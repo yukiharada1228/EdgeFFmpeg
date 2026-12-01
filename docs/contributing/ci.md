@@ -186,7 +186,10 @@ is the same 14 names. For each suite it reads the shards
 - Across all records of the run: one revision, one CI run (or none) whose
   commit is that revision, and the same preparation for every shard. Attempts of
   one run may differ, because re-running a failed shard job runs the same plan on
-  the same commit. Any problem here makes every suite invalid evidence.
+  the same commit. Under GitHub Actions the run must be the aggregate's own
+  (`GITHUB_RUN_ID`), so the report and `verify-fast` never accept the shards of
+  another run or of a local run. Any problem here makes every suite invalid
+  evidence.
 - The log, the preparation log, the Vitest JSON and every test output must
   match their recorded hashes. They are copied into
   `.build/evidence/<run>/shards/`. Two shards that wrote the same output path
@@ -213,6 +216,7 @@ is the same 14 names. For each suite it reads the shards
 | A failed `--prepare` step, even with Vitest exit 0 | `tests-<suite>` fails, suite `invalid-evidence` |
 | A command other than the suite's, or a record field missing or inconsistent | suite `invalid-evidence` |
 | Records from different revisions or CI runs, or mixed preparation | every suite `invalid-evidence` |
+| In CI, records of another run or of a local run | every suite `invalid-evidence` |
 | Two shards wrote different bytes to one output path | suite `invalid-evidence` |
 | No Vitest JSON (the process crashed) | suite `invalid-evidence` |
 | A failed test or a non-zero exit | `tests-<suite>` and the suite fail, as in a serial run |
@@ -327,10 +331,22 @@ integration branch must pass one before its work counts as validated.
 
 The selection prefers selecting too much to missing a test. Every test file is
 selected when a changed file matches `fastLane.allTestsWhenChanged`, when no
-branch point is found or when the graph cannot be built. The patterns cover the
-npm and Vitest configuration, TypeScript configuration, `wrangler.jsonc`, the
-submodule and every pin of the reference, and the bootstrap, build, test, CI and
-report tools.
+branch point is found or when the graph cannot be built. The patterns cover what
+every shard's run depends on, whatever it tests:
+
+- the npm and Vitest configuration, TypeScript configuration and
+  `wrangler.jsonc`;
+- the submodule and every pin of the reference;
+- the bootstrap, build, codec, test, CI and report tools;
+- the rest of the shard harness: `tools/extract-capabilities/**` (the
+  `--prepare` step), `tools/linux/probe.mjs` (each suite's Vitest options),
+  `tools/differential-runner/platform-corpus.mjs` and `reference-identity.mjs`
+  (the platform and policy every record carries and the check applies), and
+  `compat/test-contracts.json` (the policy `verify-fast` applies).
+
+`tests/unit/ci-shards.test.js` bundles `plan.mjs`, `shard.mjs`,
+`verify-fast.mjs`, `affected.mjs`, the extractor and `bootstrap.mjs`, and fails
+when a module of that import closure is not covered.
 
 The changes are taken from the branch point. The candidates are the remote
 branches matching `fastLane.bases` (`wave2/prep`, `wave2/base`, `feat/**`,
@@ -372,6 +388,27 @@ the edge.
 
 Run `node tools/ci/affected.mjs` to see the local selection and why each test is
 in it, or add `--changed <file> ...` to try a change set.
+
+### Checking the selection: `tools/ci/replay-fast.mjs`
+
+`node tools/ci/replay-fast.mjs --worktree <dir> --out <dir> <branch>[@<commit>] ...`
+replays the plan job of a push of each branch, with this checkout's
+`tools/ci`, in a separate worktree it checks out at `origin/<branch>` (or at
+`<commit>`). It then computes, without `affected.mjs` or esbuild, the tests
+that must be selected, from the diff against the branch's own base (the newest
+of `wave2/prep` and `wave2/base` below it):
+
+| Category | Required tests |
+|---|---|
+| imports | The changed tests, and every test whose imports, resolved by the TypeScript compiler, reach a changed file. Workspace packages resolve through their `exports`; type-only imports, re-exports and literal dynamic imports count. |
+| runtime | Every test whose run-time closure reaches a changed file: the imports, plus every module a source names by a quoted path (a Workers fixture, the main module of a Wrangler configuration), but never a test file another source names. |
+| names | Every test whose own source names a changed file, or a directory holding one, by a quoted path from the root or from the test's directory. |
+| helpers | Every test whose run-time closure holds a source that names a changed path that way. |
+| registry state | Every test whose run-time closure holds a registry module (`packages/**/registry*.ts`) that changed or reaches a change, such as `tests/differential/video-negotiation.test.ts`, and every registry test. |
+
+A branch passes when the selection holds every required test and its merge base
+is the branch's base. Each result also has the fast plan's shards and estimated
+seconds, the required tests' seconds and the full plan's seconds.
 
 ## Local: `npm run validate:fast`
 
@@ -457,6 +494,13 @@ documentation to `e78d1eb`, and its run had a clean worktree. For each run,
 - Every test name and status is unchanged.
 - contracts: 1,120 passed and 35 not applicable.
 
+### Fast-lane coverage
+
+Run 45891814638 ran the fast lane of `wave2/ci-fast-probe2`, a comment in
+`packages/avfilter/src/video-ops/formats.ts` on top of `12c8c0f`. It selected
+553 of 696 test files (132 unit, 75 integration, 239 differential and 107
+workers) in 16 shards and passed in 12 min 53 s.
+
 ### Wall times
 
 | Run | Wall time | Where the time went |
@@ -513,10 +557,14 @@ Locally the run is CPU-bound:
   `develop` does not run this workflow, so a new branch's first run takes the
   build from another run's `reference-build-<key>` artifact, or builds it. That
   artifact keeps the repository's default retention.
-- **Hubs in the fast lane.** A change that reaches a test only through a
-  registry or a package entry point is not tested in the fast lane. Only the
-  full pipeline on the integration branch tests it, so merge to integration
-  before relying on it.
+- **The fast lane costs about as much as the full pipeline.** Following the
+  graph through package entry points and registries selects every test that
+  sees a changed package, and the repository-scan edges add a floor of 377
+  test files to every change. A one-line change to an avfilter module selects
+  553 of 696 files, in 16 shards of about 590 s, the same as the full plan. The
+  fast lane still skips the report job, and a newer push cancels it. See
+  [Fast-lane coverage](#fast-lane-coverage) for the measured cost of each
+  branch and what a narrower selection could save.
 - **Pull requests.** A pull request from a `wave2/**` branch runs the full
   pipeline on top of the push's fast lane.
 - **Job concurrency.** A full run has 19 jobs, 16 of them at once. GitHub's
