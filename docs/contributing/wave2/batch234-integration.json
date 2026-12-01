@@ -1,0 +1,806 @@
+{
+ "label": "merge-b234",
+ "recordedBy": "land-join",
+ "branch": "wave2/integration",
+ "base": "origin/wave2/integration b0f4368 (batch 1 record), then origin/wave2/prep 9b3ab1a merged as 81f0175",
+ "head": "3763d2f",
+ "accepted": [
+  {
+   "slug": "vf-yaepblur",
+   "spec": 19,
+   "mergeCommit": "f2097d3",
+   "auditedHead": "cde0552",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45845885296
+  },
+  {
+   "slug": "vf-chromanr",
+   "spec": 20,
+   "mergeCommit": "a3b181a",
+   "auditedHead": "7b42b69",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45845575413
+  },
+  {
+   "slug": "vf-deblock",
+   "spec": 21,
+   "mergeCommit": "bcb8939",
+   "auditedHead": "d1f9dc2",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45847046384
+  },
+  {
+   "slug": "af-apulsator",
+   "spec": 24,
+   "mergeCommit": "2186d4d",
+   "auditedHead": "4056c57",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846083583
+  },
+  {
+   "slug": "af-stereotools",
+   "spec": 25,
+   "mergeCommit": "160cc0d",
+   "auditedHead": "7411496",
+   "reportStatus": "complete",
+   "auditVerdict": "fixed",
+   "auditFixes": [
+    {
+     "commit": "7411496",
+     "subject": "fix(avfilter): keep the sign of stereotools phase=-0 (audit-af)",
+     "description": "phase=-0 was normalised to +0, giving signed-zero output differences from native with exit 0 on both sides. The step now keeps -0, with a differential test on every platform that also checks native's phase=-0 and phase=0 outputs differ."
+    }
+   ],
+   "fastLaneRun": 45888429817,
+   "agentHead": "75946af",
+   "agentHeadFastLaneRun": 45845793274
+  },
+  {
+   "slug": "fmt-fsb",
+   "spec": 27,
+   "mergeCommit": "98a4290",
+   "auditedHead": "015c77d",
+   "reportStatus": "complete",
+   "auditVerdict": "fixed",
+   "auditFixes": [
+    {
+     "commit": "015c77d",
+     "subject": "fix(containers): refuse FSB3 sample rates above INT_MAX/2 (demuxer.fsb)",
+     "description": "From 2^30 Hz the CLI rescales decoded timestamps through 1/28224000, so native framecrc pts leave the sample clock while EdgeFFmpeg kept sample-exact pts. Rates above 1073741823 are now refused after every native-status check, with a differential regression test (1073741823 Hz byte for byte; native pts and the refusal at 1073741824 and 2147483647 Hz)."
+    }
+   ],
+   "fastLaneRun": 45889743531,
+   "agentHead": "5cfe8ea",
+   "agentHeadFastLaneRun": 45845601619
+  },
+  {
+   "slug": "fmt-rsd",
+   "spec": 28,
+   "mergeCommit": "fe6a68e",
+   "auditedHead": "5553828",
+   "reportStatus": "complete",
+   "auditVerdict": "fixed",
+   "auditFixes": [
+    {
+     "commit": "5553828",
+     "subject": "fix(containers): refuse declared RSD sample rates above INT_MAX/2 (demuxer.rsd)",
+     "description": "Same timestamp divergence from 2^30 Hz: declared rates above 1073741823 are now refused after the native-status start check, with a differential regression test (1073741823 Hz byte for byte; native pts and the refusal at 1073741824 and 2147483647 Hz)."
+    }
+   ],
+   "fastLaneRun": 45889927696,
+   "agentHead": "b5a9d19",
+   "agentHeadFastLaneRun": 45845476697
+  },
+  {
+   "slug": "fmt-oma",
+   "spec": 31,
+   "mergeCommit": "8a73997",
+   "auditedHead": "7979aaa",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45845529452
+  },
+  {
+   "slug": "fmt-framehash",
+   "spec": 32,
+   "mergeCommit": "9a27afc",
+   "auditedHead": "9c1bfa6",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846395409
+  },
+  {
+   "slug": "af-alimiter",
+   "spec": 33,
+   "mergeCommit": "0a0a515",
+   "auditedHead": "ef09de4",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846222634
+  },
+  {
+   "slug": "af-aphaser",
+   "spec": 34,
+   "mergeCommit": "0b54de7",
+   "auditedHead": "e772b79",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846803487
+  },
+  {
+   "slug": "af-flanger",
+   "spec": 35,
+   "mergeCommit": "6913335",
+   "auditedHead": "55c2ee8",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45845952738
+  },
+  {
+   "slug": "vf-median",
+   "spec": 38,
+   "mergeCommit": "850ea4c",
+   "auditedHead": "844777b",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846103799
+  },
+  {
+   "slug": "vf-edgedetect",
+   "spec": 39,
+   "mergeCommit": "6473e9e",
+   "auditedHead": "d41f18e",
+   "reportStatus": "complete",
+   "auditVerdict": "fixed",
+   "auditFixes": [
+    {
+     "commit": "d41f18e",
+     "subject": "docs(edgedetect): list the three negotiation contract titles verbatim",
+     "description": "Docs only: the proposed-contracts table abbreviated two of the three generated negotiation test titles; it now lists all three verbatim with the report's ids (negotiation.wires, .colormix, .canny)."
+    }
+   ],
+   "fastLaneRun": 45888986840,
+   "agentHead": "6000d53",
+   "agentHeadFastLaneRun": 45846279322
+  },
+  {
+   "slug": "vf-gradfun",
+   "spec": 40,
+   "mergeCommit": "424b49b",
+   "auditedHead": "6cfc7fd",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846668829
+  },
+  {
+   "slug": "vf-removegrain",
+   "spec": 41,
+   "mergeCommit": "32207a9",
+   "auditedHead": "ad99eb8",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846335892
+  },
+  {
+   "slug": "vf-hqx",
+   "spec": 42,
+   "mergeCommit": "0160b0d",
+   "auditedHead": "4e40130",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846549185
+  },
+  {
+   "slug": "vf-xstack",
+   "spec": 43,
+   "mergeCommit": "8ee0284",
+   "auditedHead": "65e5c48",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846386973
+  },
+  {
+   "slug": "vf-swaprect",
+   "spec": 44,
+   "mergeCommit": "4b8fa63",
+   "auditedHead": "cc7798e",
+   "reportStatus": "partial",
+   "auditVerdict": "fixed",
+   "auditFixes": [
+    {
+     "commit": "cc7798e",
+     "subject": "test: classify the swaprect undefined int conversions by host architecture",
+     "description": "The option test hard-coded linux-x64 native behaviour for the undefined int conversions w=1/0 and w=3e9 (x86-64 faults with a signal, arm64 saturates and exits 0), so it failed on darwin-arm64. Both cases are now named, refused by EdgeFFmpeg with 'outside int' on every platform, and checked natively per architecture; the linux-x64 assertions are unchanged."
+    }
+   ],
+   "fastLaneRun": 45888262349,
+   "agentHead": "f8503ed",
+   "agentHeadFastLaneRun": 45847183573
+  },
+  {
+   "slug": "vf-lut",
+   "spec": 45,
+   "mergeCommit": "8df9b97",
+   "auditedHead": "64fb0c4",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45847218986
+  },
+  {
+   "slug": "fmt-sdx",
+   "spec": 48,
+   "mergeCommit": "8267cbc",
+   "auditedHead": "7429fc3",
+   "reportStatus": "complete",
+   "auditVerdict": "fixed",
+   "auditFixes": [
+    {
+     "commit": "7429fc3",
+     "subject": "fix(containers): leave mov-claimed SDX heads undetected and refuse empty sdx data",
+     "description": "Thirteen mov atom tags at byte 4 score 50 or more in mov_probe, so native detects mov (or nothing, on a tie) where EdgeFFmpeg decoded sdx: a bounded 12-byte confirm now leaves those heads undetected (-f sdx still reads them). Input with no sample data is refused before output (native prints the 1/90000 time base)."
+    }
+   ],
+   "fastLaneRun": 45890864696,
+   "agentHead": "16a2a1c",
+   "agentHeadFastLaneRun": 45846226392
+  },
+  {
+   "slug": "fmt-nsp",
+   "spec": 49,
+   "mergeCommit": "0053cef",
+   "auditedHead": "63852ac",
+   "reportStatus": "complete",
+   "auditVerdict": "fixed",
+   "auditFixes": [
+    {
+     "commit": "63852ac",
+     "subject": "fix(containers): leave FORM DS16 heads undetected where native's probes tie",
+     "description": "aiff, iff, wsvqa, rl2 and wc3 probes also score 100 on a FORM head by its form type, so native's probe tie detects nothing (exit 183) where EdgeFFmpeg detected nsp: the confirm now resolves false for those 16 types (-f nsp still reads them)."
+    }
+   ],
+   "fastLaneRun": 45891159361,
+   "agentHead": "49bfa39",
+   "agentHeadFastLaneRun": 45846227032
+  },
+  {
+   "slug": "fmt-smjpeg",
+   "spec": 50,
+   "mergeCommit": "c111de9",
+   "auditedHead": "45f6411",
+   "reportStatus": "complete",
+   "auditVerdict": "fixed",
+   "auditFixes": [
+    {
+     "commit": "45f6411",
+     "subject": "test(containers): assert the smjpeg reference build before every comparison",
+     "description": "The reference-build assertion (commit and --disable-x86asm) ran only in its own test, so a contract run filtered to one title compared against an unchecked native build; harness() now asserts it first."
+    }
+   ],
+   "fastLaneRun": 45891516851,
+   "agentHead": "95dbaa3",
+   "agentHeadFastLaneRun": 45845940421
+  },
+  {
+   "slug": "fmt-caf",
+   "spec": 51,
+   "mergeCommit": "11c15e2",
+   "auditedHead": "ea6a039",
+   "reportStatus": "complete",
+   "auditVerdict": "fixed",
+   "auditFixes": [
+    {
+     "commit": "ea6a039",
+     "subject": "docs(containers): record caf's shared tagged-input divergence honestly",
+     "description": "Docs and report: the page said tagged inputs never reach the info chunk, which is false for tagged WAV, AIFF and AU inputs (their pre-registry demuxers do not flag tags). Recorded as a shared, pre-existing divergence and a needed shared edit."
+    }
+   ],
+   "fastLaneRun": 45891589277,
+   "agentHead": "bc4a184",
+   "agentHeadFastLaneRun": 45845861269
+  },
+  {
+   "slug": "fmt-voc",
+   "spec": 52,
+   "mergeCommit": "0981cc9",
+   "auditedHead": "a13bdcf",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846540743
+  },
+  {
+   "slug": "af-biquad",
+   "spec": 53,
+   "mergeCommit": "156faef",
+   "auditedHead": "cd8a22e",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846778671
+  },
+  {
+   "slug": "vf-chromakey",
+   "spec": 54,
+   "mergeCommit": "92e93d2",
+   "auditedHead": "6a7438a",
+   "reportStatus": "partial",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846661425
+  },
+  {
+   "slug": "vf-colorkey",
+   "spec": 55,
+   "mergeCommit": "ad0184a",
+   "auditedHead": "105bc4d",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846268753
+  },
+  {
+   "slug": "vf-drawbox",
+   "spec": 56,
+   "mergeCommit": "9b6af69",
+   "auditedHead": "67bd47a",
+   "reportStatus": "partial",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45847432094
+  },
+  {
+   "slug": "vf-kirsch",
+   "spec": 57,
+   "mergeCommit": "32f144a",
+   "auditedHead": "50f3ddd",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846634897
+  },
+  {
+   "slug": "vf-sobel",
+   "spec": 58,
+   "mergeCommit": "3c7de04",
+   "auditedHead": "17ba2bb",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45847561547
+  },
+  {
+   "slug": "vf-cas",
+   "spec": 61,
+   "mergeCommit": "3fb5731",
+   "auditedHead": "df4b349",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846543960
+  },
+  {
+   "slug": "vf-despill",
+   "spec": 62,
+   "mergeCommit": "ddeaf13",
+   "auditedHead": "f284f18",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45847021792
+  },
+  {
+   "slug": "vf-colorcontrast",
+   "spec": 63,
+   "mergeCommit": "24324f4",
+   "auditedHead": "5ec26ae",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846100529
+  },
+  {
+   "slug": "vf-colorize",
+   "spec": 65,
+   "mergeCommit": "fccaa1e",
+   "auditedHead": "a8f7393",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846800801
+  },
+  {
+   "slug": "vf-colorbalance",
+   "spec": 66,
+   "mergeCommit": "24b4dae",
+   "auditedHead": "c890ba4",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45845977558
+  },
+  {
+   "slug": "vf-colorcorrect",
+   "spec": 67,
+   "mergeCommit": "3763d2f",
+   "auditedHead": "cab7b14",
+   "reportStatus": "complete",
+   "auditVerdict": "accept",
+   "auditFixes": [],
+   "fastLaneRun": 45846551310
+  }
+ ],
+ "deferred": [
+  {
+   "slug": "fmt-msf",
+   "spec": 26,
+   "auditedHead": "132037c",
+   "reportStatus": "complete",
+   "auditVerdict": "defer",
+   "fastLaneRun": 45845768407,
+   "reason": "Explicit input -ss 0 (also -ss 0.0000001 and 00:00:00) is accepted but diverges silently. msf has neither read_seek nor AVFMT_GENERIC_INDEX, so native's seek_frame_generic reads and discards packets until dts > 0, warns 'could not seek to position 0.000' and continues from the third packet; demux.open receives seek=0n whether -ss is absent or 0, so the module cannot refuse it in its owned files. Reproducer: a 64-byte 'MSF\\x43' header (codec 0, 2 channels, size 16384, rate 44100) plus 16384 payload bytes with byte i = i&255; `ffmpeg -ss 0 -i in.msf -bitexact -f framecrc out.crc` gives 6 rows natively (first pts 1024) and 8 rows in EdgeFFmpeg (first pts 0), both exit 0; copy, WAV and raw outputs diverge the same way. Also open, fixable in msf.ts but left because the branch is deferred: decoded framecrc pts diverge at rates of 2^30 and above (refuse sampleRate > 1073741823 as fmt-fsb 015c77d does), and the differential timing test's single 35-output native call hit ETIMEDOUT at 60 s in about 1 of 3 macOS runs (splitting the native batch would make it robust). Audit evidence: .claude/worktrees/audit-fmt-a/.build/audit-fmt-a/{msf,msf2}.jsonl and repro/summary-msf.txt (macOS arm64).",
+   "auditIssues": [
+    "DEFER (cannot be fixed in owned files): an explicit input -ss 0 is accepted but diverges silently. -ss 0.0000001 and 00:00:00 behave the same. msf has neither read_seek nor AVFMT_GENERIC_INDEX, so native's seek_frame_generic reads and discards packets until dts > 0, warns 'could not seek to position 0.000', and continues from the third packet. demux.open receives seek=0n whether -ss is absent or 0, so the module cannot tell the two apart. The spec only requires refusing -ss > 0. Reproducer: 64-byte header 'MSF\\x43', RB32 codec 0, channels 2, size 16384, rate 44100, zero padding to 0x40, then 16384 payload bytes where byte i = i&255. Command: `ffmpeg -ss 0 -i in.msf -bitexact -f framecrc out.crc`. Native exits 0 with 6 rows, the first '0,       1024,       1024,      512,     2048, 0x3d38fc2d'. EdgeFFmpeg exits 0 with 8 rows, the first '0,          0,          0,      512,     2048, 0x3d38fc2d'. Copy, WAV and raw outputs diverge the same way.",
+    "Fixable in msf.ts but not fixed, because the branch is deferred anyway: at rates of 1073741824 (2^30) and above, decoded framecrc pts diverge. fftools audio_samplerate_update finds 1 >= INT_MAX/rate and moves timestamps to a 1/28224000 time base; native logs 'Audio timestamps cannot be represented exactly'. Reproducer: msf with codec 0, 1 channel, rate 1073741824 and 4096 payload bytes; `ffmpeg -i in.msf -bitexact -f framecrc out.crc`. Row 2 is pts 495 natively and 512 in EdgeFFmpeg; exit 0 on both. The fix is to refuse sampleRate > 1073741823 after the native-status checks, as done on fmt-fsb 015c77d.",
+    "Shared and pre-existing, not refused: AIFF output of guessed 3+ channel layouts lacks native's CHAN chunk. This is documented in msf-support.md, and raw s16le -ac 3..16 to AIFF diverges the same way on wave2/prep. Separately, sample-format conversion above 64 channels succeeds in EdgeFFmpeg where native's aresample fails with EINVAL (SWR_CH_MAX 64); this also happens with raw PCM input on the base.",
+    "Test flake on macOS: the timing test's single native call with 35 outputs (including -frames:a 0 outputs) hung natively in about 1 of 3 runs, and 2 of 6 in isolated repeats of a 30-output subset, which hit the 60 s timeout. Splitting the native batch would make it robust."
+   ],
+   "sharedEditsNeeded": [
+    "Pass an input-seek-set flag (or seek as null when -ss is absent) to ContainerDemuxer.open, so demuxers without read_seek or AVFMT_GENERIC_INDEX can refuse an explicit -ss 0 (affects msf, genh and siff)",
+    "PCM path: AIFF CHAN chunk for guessed 3+ channel layouts",
+    "PCM path: refuse sample-format conversion above 64 channels (native SWR_CH_MAX, EINVAL)"
+   ],
+   "auditFixes": []
+  },
+  {
+   "slug": "fmt-genh",
+   "spec": 29,
+   "auditedHead": "e205818",
+   "reportStatus": "complete",
+   "auditVerdict": "defer",
+   "fastLaneRun": 45845550919,
+   "reason": "Explicit input -ss 0 diverges silently: genh has no read_seek and no AVFMT_GENERIC_INDEX, so native's generic seek drops the first two packets ('could not seek to position 0.000'), and demux.open receives seek=0n either way, so the module cannot refuse it in its owned files. Reproducer: a 60-byte 'GENH' header (RL32 channels 2 @4, interleave 100 @8, rate 8000 @12, codec 13 @24, start 60 @28, header_size 60 @32) plus 2400 payload bytes with byte i = i&255; `ffmpeg -ss 0 -i in.genh -bitexact -f framecrc out.crc` gives 10 rows natively (first pts 200) and 12 in EdgeFFmpeg (first pts 0), both exit 0; copy, WAV, AU, W64 and raw outputs diverge too. Also open and fixable but left because the branch is deferred: decoded pts diverge at rates of 2^30 and above (native row 2 pts 114 against 100 at 1073741824 Hz); refuse sampleRate > 1073741823 after the native-status checks. Audit evidence: .claude/worktrees/audit-fmt-a/.build/audit-fmt-a/genh.jsonl and repro/summary-genh.txt (macOS arm64).",
+   "auditIssues": [
+    "DEFER (cannot be fixed in owned files): explicit input -ss 0 diverges silently. genh has no read_seek and no GENERIC_INDEX, so native's generic seek drops the first two packets ('could not seek to position 0.000'), and demux.open gets seek=0n either way. Reproducer: 60-byte header 'GENH', RL32 channels 2 @4, interleave 100 @8, rate 8000 @12, codec 13 @24, start 60 @28, header_size 60 @32, then 2400 payload bytes where byte i = i&255. Command: `ffmpeg -ss 0 -i in.genh -bitexact -f framecrc out.crc`. Native exits 0 with 10 rows, the first '0,        200,        200,      100,      400, 0x299a5a3c'. EdgeFFmpeg exits 0 with 12 rows, the first '0,          0,          0,      100,      400, 0x486a69bc'. Copy, WAV, AU, W64 and raw outputs diverge too.",
+    "Fixable but not fixed (the branch is deferred): rates of 2^30 and above diverge in decoded pts. Same header with rate 1073741824: native row 2 pts is 114 ('Audio timestamps cannot be represented exactly after sample rate change: 1 -> 1073741824'), EdgeFFmpeg's is 100. Refuse sampleRate > 1073741823 after the native-status checks.",
+    "Shared and pre-existing: decode with a sample-format conversion above 64 channels. pcm_u8 to the default s16 of framecrc, WAV, AU, W64 or raw at 255 channels: native exits 234 (SWR EINVAL) while EdgeFFmpeg exits 0. Raw u8 -ac 65 shows the same divergence on the base."
+   ],
+   "sharedEditsNeeded": [
+    "Pass an input-seek-set flag (or null seek when -ss is absent) to ContainerDemuxer.open so genh can refuse an explicit -ss 0",
+    "PCM path: refuse sample-format conversion above 64 channels (native SWR_CH_MAX, EINVAL)"
+   ],
+   "auditFixes": []
+  },
+  {
+   "slug": "fmt-siff",
+   "spec": 30,
+   "auditedHead": "b09a300",
+   "reportStatus": "complete",
+   "auditVerdict": "defer",
+   "fastLaneRun": 45846045261,
+   "reason": "Explicit input -ss 0 diverges silently: siff has no read_seek and no AVFMT_GENERIC_INDEX, so native's generic seek drops the first two packets, and demux.open receives seek=0n either way, so the module cannot refuse it in its owned files. Reproducer: 'SIFF', BE32 size, 'SOUN', 'SHDR', BE32 8, 4 zero bytes, RL16 rate 8000, RL16 bits 8, 'BODY', BE32 48000, then 48000 bytes with byte i = i&255; `ffmpeg -ss 0 -i in.son -bitexact -f framecrc out.crc` gives 4 rows natively (first pts 16000) and 6 in EdgeFFmpeg (first pts 0), both exit 0; at 22050 Hz 8-bit native's 16-bit wrap correction also splits the first row (614 samples); copy, WAV, AU, AIFF and raw outputs diverge too. Audit evidence: .claude/worktrees/audit-fmt-a/.build/audit-fmt-a/siff.jsonl and repro/summary-siff.txt (macOS arm64).",
+   "auditIssues": [
+    "DEFER (cannot be fixed in owned files): explicit input -ss 0 diverges silently. siff has no read_seek and no GENERIC_INDEX, so native's generic seek drops the first two packets, and demux.open gets seek=0n either way. Reproducer: 'SIFF', BE32 size, 'SOUN', 'SHDR', BE32 8, 4 zero bytes, RL16 rate 8000, RL16 bits 8, 'BODY', BE32 48000, then 48000 bytes where byte i = i&255. Command: `ffmpeg -ss 0 -i in.son -bitexact -f framecrc out.crc`. Native exits 0 with 4 rows, the first '0,      16000,      16000,     8000,    16000, 0x9b367941'. EdgeFFmpeg exits 0 with 6 rows, the first '0,          0,          0,     8000,    16000, 0x0ffd9941'. With 22050 Hz 8-bit, native's 16-bit wrap correction also splits the first row (614 samples). Copy, WAV, AU, AIFF and raw outputs diverge too."
+   ],
+   "sharedEditsNeeded": [
+    "Pass an input-seek-set flag (or null seek when -ss is absent) to ContainerDemuxer.open so siff can refuse an explicit -ss 0"
+   ],
+   "auditFixes": []
+  },
+  {
+   "slug": "fmt-iff",
+   "spec": 46,
+   "auditedHead": "8524791",
+   "reportStatus": "complete",
+   "auditVerdict": "defer",
+   "fastLaneRun": 45890326878,
+   "reason": "-c copy into WAV, W64 and AIFF (and CAF once fmt-caf is merged, which it now is) exits 0 with headers that differ from native: native iff_read_header sets block_align = channels * bits (bits, not bytes) and stream copy keeps that value. Reproducer: alaw.iff = FORM/MAUD, MHDR bits 8, rate 8000/1, 1 channel, compression 2, MDAT 9000 bytes; native `-i alaw.iff -c:a copy -bitexact out.wav` writes nBlockAlign 8 at byte 32 while EdgeFFmpeg writes 1, both exit 0; with s16.iff (16 bits, 2 channels) native's AIFF COMM numSampleFrames is 1125 against 9000; CAF mBytesPerPacket is 32 natively and 4 in EdgeFFmpeg. Setting copyRefusal in the owned files would also refuse the framecrc and raw copies that match and are tested, which would drop evidence. The audit's own fixes (explicit MONO/STEREO layout masks; a FORM DS16 MAUD head no longer claimed) are on the audited head 8524791. Audit evidence: .claude/worktrees/audit-fmt-b/.build/audit-fmt-b/{iff,iff2,guess,cross,shared-aiff,shared-rate,shared-rate2}/rows.tsv (macOS arm64).",
+   "auditIssues": [
+    "DEFER, cannot be fixed in owned files: -c copy into WAV, W64 and AIFF exits 0 with headers that differ from native, and so does CAF once fmt-caf is merged. Native iff_read_header sets block_align = channels * bits (bits, not bytes), and stream copy keeps that value. Reproducer: alaw.iff = FORM/MAUD, MHDR bits 8, rate 8000/1, 1 channel, compression 2, MDAT 9000 bytes. Native `.build/reference/ffmpeg -i alaw.iff -c:a copy -bitexact out.wav` writes nBlockAlign 8 at byte 32. EdgeFFmpeg `ffmpeg.exec(['-i','/alaw.iff','-c:a','copy','-bitexact','/out.wav'])` exits 0 and writes 1. With s16.iff (16 bits, 2 channels), native `-c:a copy -bitexact out.aiff` writes COMM numSampleFrames 0x00000465 (1125); EdgeFFmpeg writes 0x00002328 (9000). CAF mBytesPerPacket is 32 natively and 4 in EdgeFFmpeg. Setting copyRefusal would also refuse the framecrc and raw copies that do match and are tested, which would drop evidence.",
+    "Shared and pre-existing, reachable through iff with 3 or more channels: AIFF output from an unspecified-layout input writes no CHAN chunk, while native writes the guessed layout's CHAN. au and sox inputs with 3, 4 or 6 channels into AIFF already differ the same way.",
+    "Shared and pre-existing: decoded framecrc timestamps diverge at sample rates of about 2^30 and above (second pts 8217 natively, 8192 in EdgeFFmpeg). AIFF input at 1073741824 Hz shows the same divergence.",
+    "The report records the copy issue in sharedEditsNeeded and notes, and states that the audit evidence comes from macOS arm64."
+   ],
+   "sharedEditsNeeded": [
+    "PCM path and container contract: carry the native copy block_align (or a per-muxer copy refusal) on the stream info, so that iff -c copy into wav, w64, aiff and caf can either mirror channels*bits or be refused before output.",
+    "aiff.ts and the AIFF stream in avformat/src/index.ts: write CHAN only for native-order layouts with more than 2 channels (aiffenc.c), and use the guessed layout (layoutMask) for unspecified inputs with 3 or more channels."
+   ],
+   "auditFixes": [
+    {
+     "commit": "8524791",
+     "subject": "fix(containers): mirror iff's explicit mono/stereo layouts and its nsp probe tie"
+    }
+   ],
+   "agentHead": "64d1f81",
+   "agentHeadFastLaneRun": 45845919356
+  },
+  {
+   "slug": "fmt-laf",
+   "spec": 47,
+   "auditedHead": "e43e86d",
+   "reportStatus": "complete",
+   "auditVerdict": "defer",
+   "fastLaneRun": 45890534375,
+   "reason": "Input -ss 0 (also 0.0, 00:00:00 and -0) exits 0 but its output differs from native: the CLI seeks for any -ss, and laf_read_seek resets index, stored_index and nb_stored before returning -1, so native emits one stale leading packet made of rate copies of the first buffered sample. Reproducer: t.laf = quality 1, 1 stream, position 0/0, rate 8000, 3 blocks with mask 1; native `-ss 0 -i t.laf -c:a copy -bitexact -f framecrc out.crc` gives 4 rows (0x618701c6 stale, then 0xca568991, 0xc5b93da1, 0x57c5daae) and EdgeFFmpeg 3 rows, both exit 0. demux.open receives seek 0n both when -ss is absent and for -ss 0, so the module cannot refuse it in its owned files. The audit's own fix (FC and unmatched positions report the native mono mask 0x4) is on the audited head e43e86d. Audit evidence: .claude/worktrees/audit-fmt-b/.build/audit-fmt-b/{laf,laf-ss,laf-ac,guess,cross}/rows.tsv (macOS arm64).",
+   "auditIssues": [
+    "DEFER, cannot be fixed in owned files: input -ss 0 (also 0.0, 00:00:00, -0) exits 0 but its output differs from native. The CLI seeks for any -ss, and laf_read_seek resets index, stored_index and nb_stored before returning -1. Native then emits one stale leading packet made of rate copies of the first buffered sample. Reproducer: t.laf = quality 1, 1 stream, position 0/0, rate 8000, 3 blocks with mask 1. Native `.build/reference/ffmpeg -ss 0 -i t.laf -c:a copy -bitexact -f framecrc out.crc` gives 4 rows: 0x618701c6 (stale), then 0xca568991, 0xc5b93da1 and 0x57c5daae. EdgeFFmpeg gives 3 rows (0xca568991, 0xc5b93da1, 0x57c5daae at pts 0, 8000 and 16000) and exits 0. demux.open receives seek 0n both when -ss is absent and for -ss 0, so the module cannot refuse it.",
+    "Shared and pre-existing in aiff.ts: the single-speaker layouts (FL, FR, SL, SR, LFE) into AIFF differ from native, because aiff.ts writes CHAN for any non-canonical mask while aiffenc.c writes it only when there are more than 2 channels. Mono into AIFF matches.",
+    "The docs and report now record both open issues, with macOS provenance for the audit evidence."
+   ],
+   "sharedEditsNeeded": [
+    "ContainerDemuxer open options: distinguish an absent input seek from -ss 0 (for example seek: null), so laf can refuse -ss 0.",
+    "aiff.ts: write CHAN only for native-order layouts with more than 2 channels."
+   ],
+   "auditFixes": [
+    {
+     "commit": "e43e86d",
+     "subject": "fix(containers): report laf mono as the native-order FC layout"
+    }
+   ],
+   "agentHead": "b380c84",
+   "agentHeadFastLaneRun": 45846023256
+  },
+  {
+   "slug": "vf-vibrance",
+   "spec": 64,
+   "auditedHead": "73586e4",
+   "reportStatus": "complete",
+   "auditVerdict": "defer",
+   "fastLaneRun": 45846247274,
+   "reason": "Silent divergence on non-writable input. With split fan-out, [0:v]split[a][b];[a]vibrance=intensity=0.5[l];[b]vibrance=intensity=0.5[r];[l][r]hstack diverges from native at native default threads for gbrp 17x9 and 5x3, rgb24 64x16 and bgr24 128x8 (18 DIVERGE rows on graph, actor and timed, all with EdgeFFmpeg exit 0) and matches at -filter_complex_threads 1. In vf_vibrance.c, when the input is not writable out != in: vibrance_slice8 (gbrp) offsets the input planes by slice_start times the output linesize, so later slices read wrong, possibly out-of-bounds rows, and vibrance_slice8p writes ptr[x*step+aoffset] with step=3 and aoffset=3 for rgb24/bgr24, the next pixel's byte, racing with other slices. The branch documents this as unsupported scope but produces the sequential result instead of refusing, while the wave rule requires refusing cases where native reads out-of-bounds memory. The descriptor API has no input-writability or fan-out hook, so the only in-file refusal is rejecting gbrp, rgb24 and bgr24 entirely, which also refuses every yuv and gray source (native negotiates them to gbrp) and plain chains where native is deterministic and EdgeFFmpeg matches: a coordinator decision. Reproducers: .claude/worktrees/audit-vf-c/.build/audit-vf-c/repro-gbrp-17x9.raw and repro-rgb24-64x16.raw, with vibthreads.jsonl and vibrepro.jsonl (macOS arm64).",
+   "auditIssues": [
+    "Silent divergence on non-writable input. Reproducer input: .build/audit-vf-c/repro-gbrp-17x9.raw (3 random gbrp 17x9 frames). Native: .build/reference/ffmpeg -v error -cpuflags 0 -f rawvideo -pixel_format gbrp -video_size 17x9 -framerate 25 -i repro-gbrp-17x9.raw -filter_complex \"[0:v]split[a][b];[a]vibrance=intensity=0.5[l];[b]vibrance=intensity=0.5[r];[l][r]hstack[x]\" -map \"[x]\" -c:v rawvideo -bitexact -f rawvideo - gives sha256 prefix 084fa68aca117ed1 at default threads (stable over 3 runs) and 0b2ec940618ea02c with -filter_complex_threads 1. EdgeFFmpeg, same argv through FFmpeg.exec with createMediaBackend (and the actor and timed backends): exit 0, 2754 bytes, sha256 0b2ec940618ea02c; first byte differing from native default threads is 34. rgb24 64x16 (repro-rgb24-64x16.raw), same graph: native default threads gave e831caa95d42e422, 5dc2e1e2bef5675d and cc8db6bbbac0c830 on three runs; single thread e831caa95d42e422; EdgeFFmpeg exit 0, e831caa95d42e422. Cause in vf_vibrance.c: when av_frame_is_writable(in) is false, out != in. vibrance_slice8 (gbrp) offsets the input planes by slice_start * the out linesize, so slices after the first read wrong, possibly out-of-bounds, input rows. vibrance_slice8p writes ptr[x*step+aoffset] with step=3 and aoffset=3 for rgb24/bgr24: that is the next pixel's R byte, and at x=width-1 the next row's first byte, which races with other slices. The branch documents this in 'Unsupported scope' and produces the sequential result instead of refusing; the wave rule says refuse cases where native reads out-of-bounds memory. Native shows the same thread dependence for fps=50,vibrance, but EdgeFFmpeg refuses fps, so that form is unreachable.",
+    "Not fixable inside the owned files without a scope cut. The descriptor API (frame/geometry) has no input-writability or fan-out hook, so the only in-file refusal is rejecting gbrp, rgb24 and bgr24 entirely. That also refuses every yuv and gray source, which native negotiates to gbrp, and plain chains where native is deterministic and EdgeFFmpeg matches. Left to the coordinator."
+   ],
+   "sharedEditsNeeded": [
+    "Descriptor/planner support for refusing vibrance on gbrp/rgb24/bgr24 when its input pad can receive a non-writable frame (fan-out with more than one live consumer, frame-duplicating producers), e.g. a descriptor flag listing the hazard formats that the graph, stream, actor and timed planners check before output. Alternatively, a coordinator decision to refuse gbrp, rgb24 and bgr24 in vibrance outright, which can be done in the owned files."
+   ],
+   "auditFixes": []
+  }
+ ],
+ "missing": [],
+ "notInThisRecord": [
+  "The five batch 2-4 join specs (22 vf-xmedian, 23 vf-limitdiff, 36 vf-midequalizer, 37 vf-hysteresis, 60 vf-mix) wait on wave2/join-prep and have not been launched.",
+  "vf-convolution (spec 59): origin/wave2/vf-convolution fe2114a reports complete, ownership OK and fast lane 45890107889 passed, but it was not audited or merged."
+ ],
+ "mechanicalChecks": "Every audited branch touches only its ownedFiles plus its declared registry lines (added lines only), with no owned file left untouched (.build/wave2-b234/ownership.json), and its report parses. Each merge was checked by .build/merge-b234/merge.sh: no conflict, no registry line removed, the union registries equal the parent plus the branch's added lines, and no duplicate registry entries. All 37 merges were clean; each merge's second parent is the audited head.",
+ "integrationFixes": [],
+ "sharedEditsNeeded": [
+  {
+   "id": "input-seek-set",
+   "edit": "ContainerDemuxer.open: distinguish an absent input seek from an explicit -ss 0 (an input-seek-set flag, or seek: null when -ss is absent), so demuxers without read_seek or AVFMT_GENERIC_INDEX (and laf, whose read_seek fails after resetting its state) can refuse -ss 0.",
+   "neededBy": [
+    "fmt-msf",
+    "fmt-genh",
+    "fmt-siff",
+    "fmt-laf"
+   ],
+   "auditItems": [
+    {
+     "slug": "fmt-msf",
+     "item": "Pass an input-seek-set flag (or seek as null when -ss is absent) to ContainerDemuxer.open, so demuxers without read_seek or AVFMT_GENERIC_INDEX can refuse an explicit -ss 0 (affects msf, genh and siff)"
+    },
+    {
+     "slug": "fmt-genh",
+     "item": "Pass an input-seek-set flag (or null seek when -ss is absent) to ContainerDemuxer.open so genh can refuse an explicit -ss 0"
+    },
+    {
+     "slug": "fmt-siff",
+     "item": "Pass an input-seek-set flag (or null seek when -ss is absent) to ContainerDemuxer.open so siff can refuse an explicit -ss 0"
+    },
+    {
+     "slug": "fmt-laf",
+     "item": "ContainerDemuxer open options: distinguish an absent input seek from -ss 0 (for example seek: null), so laf can refuse -ss 0."
+    }
+   ]
+  },
+  {
+   "id": "aiff-chan",
+   "edit": "aiff.ts and the AIFF stream in packages/avformat/src/index.ts: write CHAN only for native-order layouts with more than 2 channels (aiffenc.c), and use the guessed layout (layoutMask) for unspecified inputs with 3 or more channels.",
+   "neededBy": [
+    "fmt-msf",
+    "fmt-fsb",
+    "fmt-rsd",
+    "fmt-iff",
+    "fmt-laf"
+   ],
+   "auditItems": [
+    {
+     "slug": "fmt-msf",
+     "item": "PCM path: AIFF CHAN chunk for guessed 3+ channel layouts"
+    },
+    {
+     "slug": "fmt-fsb",
+     "item": "PCM path: AIFF CHAN chunk for guessed 3+ channel layouts"
+    },
+    {
+     "slug": "fmt-rsd",
+     "item": "PCM path: AIFF CHAN chunk for guessed 3+ channel layouts"
+    },
+    {
+     "slug": "fmt-iff",
+     "item": "aiff.ts and the AIFF stream in avformat/src/index.ts: write CHAN only for native-order layouts with more than 2 channels (aiffenc.c), and use the guessed layout (layoutMask) for unspecified inputs with 3 or more channels."
+    },
+    {
+     "slug": "fmt-laf",
+     "item": "aiff.ts: write CHAN only for native-order layouts with more than 2 channels."
+    }
+   ]
+  },
+  {
+   "id": "swr-ch-max",
+   "edit": "PCM path: refuse sample-format conversion above 64 channels (native SWR_CH_MAX, EINVAL).",
+   "neededBy": [
+    "fmt-msf",
+    "fmt-fsb",
+    "fmt-rsd",
+    "fmt-genh"
+   ],
+   "auditItems": [
+    {
+     "slug": "fmt-msf",
+     "item": "PCM path: refuse sample-format conversion above 64 channels (native SWR_CH_MAX, EINVAL)"
+    },
+    {
+     "slug": "fmt-fsb",
+     "item": "PCM path: refuse sample-format conversion above 64 channels (native SWR_CH_MAX, EINVAL)"
+    },
+    {
+     "slug": "fmt-rsd",
+     "item": "PCM path: refuse sample-format conversion above 64 channels (native SWR_CH_MAX, EINVAL)"
+    },
+    {
+     "slug": "fmt-genh",
+     "item": "PCM path: refuse sample-format conversion above 64 channels (native SWR_CH_MAX, EINVAL)"
+    }
+   ]
+  },
+  {
+   "id": "copy-block-align",
+   "edit": "PCM path and container contract: carry the native copy block_align (or a per-muxer copy refusal) on the stream info, so that iff -c copy into wav, w64, aiff and caf can either mirror channels*bits or be refused before output.",
+   "neededBy": [
+    "fmt-iff"
+   ],
+   "auditItems": [
+    {
+     "slug": "fmt-iff",
+     "item": "PCM path and container contract: carry the native copy block_align (or a per-muxer copy refusal) on the stream info, so that iff -c copy into wav, w64, aiff and caf can either mirror channels*bits or be refused before output."
+    }
+   ]
+  },
+  {
+   "id": "pcm-input-tags",
+   "edit": "wav.ts, aiff.ts and au.ts: set info.metadata for inputs whose native demuxer exports tags (WAV LIST/INFO, AIFF NAME/ANNO, AU annotation), so muxers that cannot write them (smjpeg _TXT, caf info) refuse those inputs.",
+   "neededBy": [
+    "fmt-smjpeg",
+    "fmt-caf"
+   ],
+   "auditItems": [
+    {
+     "slug": "fmt-smjpeg",
+     "item": "wav.ts, aiff.ts and au.ts: set info.metadata for inputs whose native demuxer exports tags (WAV LIST/INFO, AIFF NAME/ANNO, AU annotation)."
+    },
+    {
+     "slug": "fmt-caf",
+     "item": "wav.ts, aiff.ts and au.ts: set info.metadata for tagged inputs."
+    }
+   ]
+  },
+  {
+   "id": "filter-parse-status",
+   "edit": "A channel for filter parse errors to carry native exit statuses (EINVAL/ERANGE) through the media and timed backends.",
+   "neededBy": [
+    "vf-chromakey",
+    "vf-colorkey"
+   ],
+   "auditItems": [
+    {
+     "slug": "vf-chromakey",
+     "item": "A channel for filter parse errors to carry native exit statuses (EINVAL/ERANGE) through the media and timed backends, as reported by the branch."
+    },
+    {
+     "slug": "vf-colorkey",
+     "item": "The same exit-status channel for filter parse errors, as reported by the branch."
+    }
+   ]
+  },
+  {
+   "id": "sample-aspect-ratio",
+   "edit": "A sample aspect ratio on VideoFrameData or in descriptor geometry() on every path (frame-graph shapes do not carry sampleAspectRatio, and actor-video/execute.ts runs the unnegotiated step), needed for sar/dar.",
+   "neededBy": [
+    "vf-swaprect",
+    "vf-drawbox"
+   ],
+   "auditItems": [
+    {
+     "slug": "vf-swaprect",
+     "item": "Frame-graph shapes do not carry sampleAspectRatio, and actor-video/execute.ts runs the unnegotiated step (needed for sar/dar), as reported by the branch."
+    },
+    {
+     "slug": "vf-drawbox",
+     "item": "A sample aspect ratio on VideoFrameData or in descriptor geometry() on every path (needed for sar/dar; the branch did not list it under sharedEditsNeeded, but its notes explain it)."
+    }
+   ]
+  },
+  {
+   "id": "filter-ss-timestamps",
+   "edit": "Media -vf output -ss and -filter_complex input -ss timestamp handling, needed for t on the linear, graph and stream paths.",
+   "neededBy": [
+    "vf-swaprect"
+   ],
+   "auditItems": [
+    {
+     "slug": "vf-swaprect",
+     "item": "Media -vf output -ss and -filter_complex input -ss timestamp handling (needed for t on the linear, graph and stream paths), as reported by the branch."
+    }
+   ]
+  },
+  {
+   "id": "join-negotiation-cases",
+   "edit": "tests/helpers/video-negotiation-cases.ts: a join-aware mode (vf-xstack keeps its own join form meanwhile).",
+   "neededBy": [
+    "vf-xstack"
+   ],
+   "auditItems": [
+    {
+     "slug": "vf-xstack",
+     "item": "tests/helpers/video-negotiation-cases.ts: a join-aware mode (reported by the branch; it keeps its own join form meanwhile)."
+    }
+   ]
+  },
+  {
+   "id": "non-writable-input-hazard",
+   "edit": "Descriptor/planner support for refusing a filter on given formats when its input pad can receive a non-writable frame (fan-out with more than one live consumer, frame-duplicating producers), e.g. a descriptor flag listing the hazard formats that the graph, stream, actor and timed planners check before output; or a coordinator decision to refuse gbrp, rgb24 and bgr24 in vibrance outright.",
+   "neededBy": [
+    "vf-vibrance"
+   ],
+   "auditItems": [
+    {
+     "slug": "vf-vibrance",
+     "item": "Descriptor/planner support for refusing vibrance on gbrp/rgb24/bgr24 when its input pad can receive a non-writable frame (fan-out with more than one live consumer, frame-duplicating producers), e.g. a descriptor flag listing the hazard formats that the graph, stream, actor and timed planners check before output. Alternatively, a coordinator decision to refuse gbrp, rgb24 and bgr24 in vibrance outright, which can be done in the owned files."
+    }
+   ]
+  }
+ ],
+ "darwinEvidence": {
+  "platform": "darwin arm64, pinned macOS reference, at 3763d2f",
+  "typecheck": "pass",
+  "lint": "pass",
+  "boundaries": "pass",
+  "unitTests": "the 37 branches' unit files plus the 7 audio, container and video registry unit files: 44 files, 265 tests passed",
+  "differentialTests": "the 37 branches' differential files plus video-negotiation: 38 files, 201 passed and 48 skipped (linux-x64-gated cases, which the full lane runs)",
+  "logs": ".build/merge-b234/{typecheck,lint,boundaries,unit,diff}.log in the wave2-int worktree"
+ },
+ "ci": [
+  {
+   "run": 45892518252,
+   "head": "3763d2f",
+   "lane": "full",
+   "conclusion": "success",
+   "jobs": "plan, reference, 7 differential, 3 integration, 5 workers, 1 unit and report succeeded; checks and fast were skipped (fast-lane jobs)"
+  }
+ ],
+ "notes": [
+  "Fast-lane runs: for an accept verdict, fastLaneRun is the run on the audited head, which is the agent's own head. For a fixed verdict, fastLaneRun is the run on the audited head (after the audit fix) and agentHeadFastLaneRun the earlier run on the agent's head.",
+  "The six deferred branches were never merged, so the integration history has no reverts.",
+  "Audit verdicts are in .build/wave2-b234/verdicts.json of the main checkout; their evidence paths name the audit worktrees and the platform (macOS arm64) they ran on."
+ ]
+}
