@@ -1,7 +1,7 @@
 {
  "capabilityId": "filter.convolution",
  "slug": "vf-convolution",
- "status": "complete",
+ "status": "partial",
  "filesChanged": [
   "packages/avfilter/src/video-ops/convolution.ts",
   "packages/avfilter/src/video-convolution.ts",
@@ -97,21 +97,28 @@
   },
   {
    "file": "tests/differential/video-convolution.test.ts",
+   "name": "refuses column planes whose native 16-column groups can pass the row before opening outputs on every path, and runs the one-job sizes where native output is fixed",
+   "passed": 1,
+   "failed": 0
+  },
+  {
+   "file": "tests/differential/video-convolution.test.ts",
    "name": "negotiates every accepted source as native does and refuses the packed-alpha gbrap picks before output on every path",
    "passed": 1,
    "failed": 0
   }
  ],
  "nativeComparisons": {
-  "count": 4437,
+  "count": 4439,
   "details": [
-   "1428 integer raw byte comparisons (714 linear + 714 graph): 17 integer filters x 6 formats (gray, yuv420p, yuv422p, yuv444p, yuva420p, gbrp) x 7 sizes (1x1, 2x2, 5x3, 7x5, 8x6, 17x9, 40x7) x 3 frames (noise, ramp/edges, constant); plus 504 native default-threads vs -filter_complex_threads 1 agreements for the 12 filters without column mode (all platforms)",
-   "840 float raw byte comparisons (420 linear + 420 graph): 10 float rdiv/bias filters x 6 formats x 7 sizes; plus 252 thread agreements for the 6 filters without column mode (linux-x64 only)",
-   "1728 integer whole-output CLI comparisons: 6 formats x {7x5,17x9} x 4 chains x {rawvideo,framecrc} x 3 timing scopes (none, -ss 0.04 input + -t 0.05, -ss 0.04 -frames:v 1) x 6 executions (-vf linear, -filter_complex graph, two-input stream, timed activation and producer = actor, timed pull = timed)",
-   "288 float whole-output CLI comparisons: 6 formats x 7x5 x 2 chains x 2 muxers x 2 scopes x 6 executions (linux-x64 only)",
-   "24 createReplayVideoExecution graphs (raw bytes and PTS)",
+   "1303 integer raw byte comparisons over 17 integer filters x 6 formats (gray, yuv420p, yuv422p, yuv444p, yuva420p, gbrp) x 7 sizes (1x1, 2x2, 5x3, 7x5, 8x6, 17x9, 40x7) x 3 frames (noise, ramp/edges, constant): 1178 on the linear and graph planners (589 + 589) and, for the 125 filter/format/size cases with a refused column plane, 125 kernel (convolveVideoFrame) comparisons with single-threaded native plus 250 planner refusals; plus 504 native default-threads vs -filter_complex_threads 1 agreements for the 12 filters without column mode (all platforms)",
+   "754 float raw byte comparisons over 10 float rdiv/bias filters x 6 formats x 7 sizes: 668 on the two planners and 86 kernel comparisons for refused column planes (plus 172 planner refusals); plus 252 thread agreements for the 6 filters without column mode (linux-x64 only)",
+   "1728 integer whole-output CLI comparisons over 6 formats x {7x5, 17x9, 16x1} x 4 chains x {rawvideo, framecrc} x 3 timing scopes (none, -ss 0.04 input + -t 0.05, -ss 0.04 -frames:v 1) x 6 executions (-vf linear, -filter_complex graph, two-input stream, timed activation and producer = actor, timed pull = timed); the other 864 runs, with a column plane at 7x5 or 17x9, are native-accepted and refused here with exit 1 and no output opened",
+   "456 float whole-output CLI comparisons over 6 formats x {7x5, 16x1} x 2 chains x 2 muxers x 2 scopes x 6 executions, plus 120 column-plane refusals (linux-x64 only)",
+   "42 createReplayVideoExecution graphs at 5x4 and 5x1 (raw bytes and PTS), plus 6 refusals of the column branch at 5x4",
    "16 native refusal-status observations (10 native refusals: exit 234 EINVAL, 222 ERANGE or 8 option not found from os.constants.errno; 6 natively accepted forms refused here) with 80 EdgeFFmpeg path refusals",
    "24 null-filter cases: 17 native SIGSEGV observations refused here on 5 paths (85 refusals) and 7 byte matches where the plane is absent",
+   "27 column-hazard observations: 3 sizes where one-thread native output differs between -cpuflags 0 and the default alignment (the kernel equals the default), 6 native-accepted multi-job sizes refused on 5 paths (30 refusals, no output opened), and 18 linear/graph matches at 9 one-job sizes where native default and single threads at both alignments agree (27 agreement checks)",
    "89 per-source negotiation checks (13 sources byte-exact on every path, 4 packed-alpha sources refused naming gbrap)"
   ]
  },
@@ -122,7 +129,7 @@
   "expression or non-decimal rdiv/bias values (constant decimal literals only)",
   "processed identity square planes with rdiv != 1 or bias != 0, which crash natively (null filter pointer, SIGSEGV)",
   "9-16 bit formats (filter16_*) and native formats without frame storage here (yuva444p, yuva422p, yuv440p, yuvj440p, yuvj411p, yuv411p, yuv410p, gbrap, gray9-16); negotiated picks such as gbrap from packed RGB with alpha are refused by name",
-  "native column-mode outputs whose 16-column groups overrun the frame linesize (slice threading, -cpuflags 0): EdgeFFmpeg returns the defined mirrored column result, equal to single-threaded native at the default alignment",
+  "processed column-mode planes unless native runs one slice job (plane 1, or plane 0 of gray, one sample wide or high) and the plane is at most 16 samples wide or one row high: native filter_column writes whole 16-column groups past the row end, so its output depends on slice threads and buffer alignment. Refused in geometry and frame on every path before output; the kernel still computes the single-threaded native result and is compared with it",
   "no planes option exists natively; per-plane selection is by identity matrices",
   "EdgeFFmpeg CLI exit status for filter refusals is 1, not native errno status (shared front-end mapping)",
   "no H.264/MP4 framecrc convolution comparison"
@@ -137,7 +144,7 @@
    "modes": [
     "bit-exact-video"
    ],
-   "scope": "1428 linear/graph raw comparisons over 17 integer filters, 6 formats and 7 sizes, and 504 native thread-agreement checks."
+   "scope": "1178 linear/graph raw comparisons over 17 integer filters, 6 formats and 7 sizes, 125 kernel comparisons and 250 planner refusals for refused column planes, and 504 native thread-agreement checks."
   },
   {
    "id": "video.convolution-float-matrix",
@@ -146,7 +153,7 @@
    "modes": [
     "bit-exact-video"
    ],
-   "scope": "840 linear/graph raw comparisons of float rdiv/bias, conversion and rounding edges, and 252 thread-agreement checks.",
+   "scope": "668 linear/graph raw comparisons of float rdiv/bias, conversion and rounding edges, 86 kernel comparisons and 172 planner refusals for refused column planes, and 252 thread-agreement checks.",
    "platforms": [
     "linux-x64"
    ]
@@ -159,7 +166,7 @@
     "bit-exact-video",
     "bit-exact"
    ],
-   "scope": "1728 rawvideo and framecrc CLI outputs with and without -ss/-t on linear, graph, stream, actor (activation, producer) and timed (pull)."
+   "scope": "1728 rawvideo and framecrc CLI outputs with and without -ss/-t on linear, graph, stream, actor (activation, producer) and timed (pull), and 864 column-plane refusals before output."
   },
   {
    "id": "video.convolution-float-cli",
@@ -169,7 +176,7 @@
     "bit-exact-video",
     "bit-exact"
    ],
-   "scope": "288 float rawvideo and framecrc CLI outputs on the five paths.",
+   "scope": "456 float rawvideo and framecrc CLI outputs on the five paths, and 120 column-plane refusals before output.",
    "platforms": [
     "linux-x64"
    ]
@@ -181,7 +188,7 @@
    "modes": [
     "bit-exact-video"
    ],
-   "scope": "24 replay graphs, raw bytes and PTS."
+   "scope": "42 replay graphs at 5x4 and 5x1, raw bytes and PTS, and 6 column-branch refusals."
   },
   {
    "id": "video.convolution-refusals",
@@ -201,6 +208,16 @@
     "bit-exact-video"
    ],
    "scope": "17 native SIGSEGV cases refused on five paths before output; 7 byte matches where the plane is absent."
+  },
+  {
+   "id": "video.convolution-column-hazard",
+   "file": "tests/differential/video-convolution.test.ts",
+   "name": "refuses column planes whose native 16-column groups can pass the row before opening outputs on every path, and runs the one-job sizes where native output is fixed",
+   "modes": [
+    "rejection",
+    "bit-exact-video"
+   ],
+   "scope": "Native one-thread column output differs between -cpuflags 0 and the default alignment at 3 sizes; 6 multi-job sizes refused on five paths before output; 9 one-job sizes match on both planners where native threads and alignments agree."
   },
   {
    "id": "video.convolution-negotiation",
@@ -237,7 +254,7 @@
    "modes": [
     "unit"
    ],
-   "scope": "Null-filter refusal, budgets, storage, settings and cancellation."
+   "scope": "Null-filter and column-plane refusals, budgets, storage, settings and cancellation."
   },
   {
    "id": "video.convolution-plans",
@@ -254,9 +271,10 @@
   "Setup: the sandbox Node was v22.23.5 and bootstrap requires Node 24; /opt/node24 (v24.22.3) was used for every command. bootstrap --only npm,submodule,reference --allow-unpinned-reference took 232.1s (npm 9.7s, submodule 12.6s, reference build 209.8s). Baseline typecheck+lint+boundaries 60s clean; registry unit test 8/8 before changes.",
   "The sandbox reference (ac302e4d) differs from the linux-x64 pin; the differential tests check only commit 946fcce0 and --disable-x86asm from build-metadata.json.",
   "Native defect found: an identity square matrix with rdiv != 1 or bias != 0 on a processed plane makes native call a null filter pointer (SIGSEGV), e.g. convolution=0bias=5. Refused here in geometry and frame.",
-  "Native defect found: filter_column writes 16-column groups from every slice start past the row end; when a group passes the linesize (slice threads, -cpuflags 0) native output depends on write order (observed: gray 64x9 and 128x9 default threads vs -filter_threads 1; 8x6, 17x9, 32x9, 33x9 under -cpuflags 0). EdgeFFmpeg returns the defined result; column filters are compared with single-threaded native, and the [THREADS] agreement is asserted for square and row filters only. The negotiation filter avoids column mode because the helper runs native with -cpuflags 0.",
+  "Native defect found: filter_column writes 16-column groups from every slice start past the row end; when a group passes the linesize (slice threads, -cpuflags 0) native output depends on write order. The branch first returned the single-threaded result for every column plane; the audit (below) refuses the thread-dependent ones instead.",
   "The scope mentions a planes option, but vf_convolution.c declares none (native: Option not found, exit 8). It is refused; per-plane selection uses identity matrices.",
-  "Float gate: no macOS difference was measured (precaution). Mutating the emulation to a fused multiply-add or to a double intermediate fails the float matrix test on this Linux build.",
-  "Differential file runtime: about 22s with --maxWorkers=1 on 4 vCPUs."
+  "Float gate: the branch recorded it as a precaution. The audit measured a darwin-arm64 difference: on 256x256 yuv444p noise, convolution=0m=1:0mode=row:0rdiv=0.7:1m=1:1mode=row:1rdiv=0.9:1bias=0.1:... differs from the macOS reference in 5469 bytes and the 0rdiv=0.07:0bias=0.2 filter in 489, while EdgeFFmpeg equals an unfused (-ffp-contract=off) macOS build exactly, so the gate is needed. Mutating the emulation to a fused multiply-add or to a double intermediate fails the float matrix test on the sandbox Linux build.",
+  "Differential file runtime: about 22s with --maxWorkers=1 on 4 vCPUs.",
+  "Audit (audit-vf-convolution, macOS arm64): native column mode at default threads differed from -filter_threads 1 in 52 of 60 format/size cases (gray, yuv420p, yuv444p, gbrp; 5x3 to 176x144), including the plain -vf convolution=0m=1 2 1:0mode=column on gray 9x7 (first differing byte 9 on linear, graph and timed, EdgeFFmpeg exit 0), and repeated default-thread runs disagreed with each other at 6 sizes. The wave rule refuses cases where native output depends on out-of-bounds reads and writes, so processed column planes are now refused in geometry and frame unless native runs one slice job (plane 1, or plane 0 of gray, one sample wide or high) and the plane is at most 16 samples wide or one row high, where native default and single threads at both alignments agree. Status is now partial. Column cases already compared are kept: refused ones are compared through the convolveVideoFrame kernel with single-threaded native, and the CLI, float CLI and replay tests gained 16x1, 16x1 and 5x1 sizes where column planes run on the paths."
  ]
 }

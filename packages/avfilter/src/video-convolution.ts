@@ -75,8 +75,18 @@ function convolutionLayout(pixelFormat:string,width:number,height:number,setting
  for(const [index,plane]of settings.planes.slice(0,layout.planes.length).entries())if(plane.mode==='square'&&!plane.copy&&plane.matrix.every((value,i)=>value===(i===plane.matrix.length>>1?1:0)))throw new VideoConvolutionError(`Convolution identity matrix ${index}m with rdiv or bias is not implemented (native calls a null filter)`);
  return layout;
 }
-/** Geometry check shared by every path: an executable eight-bit layout and no native null-filter plane; any plane size is accepted (the edges mirror). */
-export function convolutionGeometry(pixelFormat:string,width:number,height:number,settings:VideoConvolutionSettings):void{for(const plane of settings.planes)checkPlane(plane);convolutionLayout(pixelFormat,width,height,settings);}
+/** filter_slice runs filter_column on 16-column groups from each slice start and writes whole groups: one that passes the frame linesize
+ * lands in the next row. Native runs FFMIN3(planeheight[1], planewidth[1], threads) jobs and aligns linesizes to av_cpu_max_align() (8
+ * bytes under -cpuflags 0), so its column output depends on slice threads and alignment. It is defined only for one job (plane 1, or
+ * plane 0 of gray, one sample wide or high) with each processed column plane at most 16 samples wide, where a group never leaves its
+ * row or lands on a row its own job rewrites later, or one row high, where it lands past the plane. Every other processed column plane is refused. */
+export function convolutionColumnGeometry(pixelFormat:string,width:number,height:number,settings:VideoConvolutionSettings):void{
+ const {planes}=convolutionLayout(pixelFormat,width,height,settings),jobs=planes[1]??planes[0]!,single=jobs.width===1||jobs.height===1;
+ for(const [index,plane]of planes.entries())if(settings.planes[index]!.mode==='column'&&!(single&&(plane.width<=16||plane.height===1)))throw new VideoConvolutionError(`Convolution column mode on plane ${index} is not implemented for this size (native filter_column writes 16-column groups past the row, so its output depends on slice threads and buffer alignment)`);
+}
+/** Geometry check shared by every path: an executable eight-bit layout, no native null-filter plane and no thread-dependent column plane;
+ * any other plane size is accepted (the edges mirror). */
+export function convolutionGeometry(pixelFormat:string,width:number,height:number,settings:VideoConvolutionSettings):void{for(const plane of settings.planes)checkPlane(plane);convolutionColumnGeometry(pixelFormat,width,height,settings);}
 /** av_clip_uint8((int)sum * rdiv + bias + 0.5f): unfused float operations, then the x86-64 cvttss2si conversion (INT_MIN when out of range). */
 export function convolutionSample(sum:number,rdiv:number,bias:number):number{
  const value=Math.fround(Math.fround(Math.fround(Math.fround(sum)*rdiv)+bias)+0.5);
