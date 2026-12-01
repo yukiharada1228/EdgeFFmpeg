@@ -18,7 +18,9 @@ The filters are joins. They run only inside filtergraphs (`-filter_complex`, or 
 
 ## Synchronization
 
-Native calls `ff_framesync_init` with three inputs, each with `sync=1`, `before=EXT_STOP` and `after=EXT_INFINITY`. These are the `vf_stack` semantics without `shortest`, and the shared join synchronization implements them on every path. An input that ends early repeats its last frame until the longest input ends. The output timestamp is the sync event rescaled to the framesync time base, and `INT64_MIN` is clamped to `INT64_MIN + 1`. The output size, sample aspect ratio and frame rate come from `source`. Frame properties, including metadata, are copied from `source`.
+Native calls `ff_framesync_init` with three inputs, each with `sync=1`, `before=EXT_STOP` and `after=EXT_INFINITY`. The shared join synchronization implements them on every path, with `shortest` off. An input that ends early repeats its last frame until the longest input ends. The output timestamp is the sync event rescaled to the framesync time base, and `INT64_MIN` is clamped to `INT64_MIN + 1`. The output size, sample aspect ratio and frame rate come from `source`. Frame properties, including metadata, are copied from `source`.
+
+The descriptors declare `join: {rate: 'base', props: 'base'}` (`packages/avfilter/src/video-join.ts`). `config_output` sets `ol->frame_rate = il->frame_rate`, so the output frame rate is `source`'s declared rate even when the inputs' rates differ, and the output time base is the `av_gcd_q` of the input time bases. `process_frame` calls `av_frame_copy_props(out, src)`, so output frames keep `source`'s duration value, interlacing and decoder time base, and `-enc_time_base demux` succeeds as natively. The end-of-input mode is the default `after` (EXT_INFINITY on every pad, since the step's `shortest` is always false).
 
 `vf_maskedminmax` has no framesync options. `shortest`, `eof_action`, `repeatlast` and `ts_sync_mode` therefore fail natively with `Option not found` (exit status 8). Here they fail with `Unsupported maskedmin option` (`Unsupported maskedmax option`), like any other unknown option.
 
@@ -63,6 +65,10 @@ Three mutations of the kernel were each caught by this file: `<=`/`>=` tie handl
 
 `tests/differential/video-maskedminmax.test.ts` keeps its own per-source negotiation test. `tests/helpers/video-negotiation-cases.ts` always runs the linear path, which a join cannot take. The helper was not edited. The new test follows its method on the four join paths.
 
+### Join clock (added at integration)
+
+This branch was written before the join frame-rate rule (`wave2/join-prep`) and followed the `vf_stack` clock. At integration (`land-join`) the descriptors declare the rule in Synchronization, and the differential file gained `gives maskedmin and maskedmax input 0's frame rate and props and EXT_INFINITY after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths`. It calls `compareJoinRates` (`tests/helpers/video-join-rate.ts`) for `maskedmin`, `maskedmax`, `maskedmin=planes=1` and `maskedmax=planes=6`: input rates 25/10, 10/25, 30000/1001 vs 25 and 25 vs 30000/1001 and input lengths 5/2 and 2/5 frames (input 0 takes the first value, so both input orders are covered), each in framecrc, rawvideo and framecrc with `-enc_time_base demux`, on the stream, actor and timed paths: 72 byte-identical outputs per token, 288 in all. The unit file gained `declares the native join rule of maskedmin and maskedmax: input 0's frame rate and props, EXT_INFINITY after every input`, which checks the `videoJoinPlan` of the registered descriptor. These cases ran locally on darwin arm64 against the pinned macOS reference (commit 946fcce0, `--disable-x86asm`); on linux x64 they run in the `wave2/integration` full CI lane recorded in `docs/contributing/wave2/batch1-integration.json`. The sandbox evidence above is unchanged.
+
 `tests/unit/video-maskedminmax.test.ts` covers:
 
 - parsing: defaults, shorthand, expressions, rounding, the range, unknown and framesync options, and `enable=`;
@@ -87,5 +93,6 @@ Three mutations of the kernel were each caught by this file: `<=`/`>=` tie handl
 | `filter.maskedmin.timed` | `tests/differential/video-maskedminmax.test.ts` | `matches native maskedmin and maskedmax through the timed backend on the actor and timed paths in rawvideo and framecrc` | actor, timed | timed backend `producer` and `pull` schedulers, split and three-input graphs |
 | `filter.maskedmin.reject` | `tests/differential/video-maskedminmax.test.ts` | `refuses maskedmin and maskedmax size mismatches, framesync options, out-of-range planes and enable= before opening any output on every path` | graph, stream, actor, timed | refusals before output, with native's status recorded |
 | `filter.maskedmin.negotiation` | `tests/differential/video-maskedminmax.test.ts` | `negotiates every executable source as native does and refuses the packed-alpha gbrap picks before output on every join path` | graph, stream, actor, timed | native picks from 14 sources, with gbrap refused by name |
+| `filter.maskedmin.join-rate` | `tests/differential/video-maskedminmax.test.ts` | `gives maskedmin and maskedmax input 0's frame rate and props and EXT_INFINITY after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths` | stream, actor, timed | base-input rate and props, EXT_INFINITY, unequal rates and lengths in both input orders |
 
-All six contracts run on every platform.
+All seven contracts run on every platform.

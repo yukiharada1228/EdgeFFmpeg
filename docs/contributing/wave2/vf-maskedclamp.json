@@ -1,7 +1,7 @@
 {
   "capabilityId": "filter.maskedclamp",
   "slug": "vf-maskedclamp",
-  "status": "partial",
+  "status": "complete",
   "filesChanged": [
     "packages/avfilter/src/video-ops/maskedclamp.ts",
     "packages/avfilter/NOTICE-MASKEDCLAMP",
@@ -103,7 +103,6 @@
     "cpuflags": "0"
   },
   "unsupported": [
-    "unequal input frame rates: native takes the base frame rate; the shared join role uses the common rate or 1/0, so framecrc (and CFR rawvideo when base has the lower rate) differ. Not refused: the descriptor cannot see rates (see sharedEditsNeeded)",
     "enable= timelines (native accepts) and runtime commands undershoot/overshoot/planes/enable (native accepts)",
     "the generic threads= filter option (native accepts)",
     "formats without frame storage here: 9-16 bit, yuv440p, yuv411p, yuv410p, yuvj*, yuva422p, yuva444p, gbrap (refused by name at negotiation)",
@@ -168,16 +167,58 @@
     }
   ],
   "sharedEditsNeeded": [
-    "A join output frame-rate hook on the descriptor (for example outputFrameRate(step, inputRates)) read by activation/plan.ts, activation/actors.ts and the frame-graph/stream clocks (videoGraphClocks), so maskedclamp can use the base input rate as native config_output does (ol->frame_rate = il->frame_rate) instead of the vf_stack equal-or-1/0 rule; alternatively a hook to refuse unequal input rates at plan time. Without it unequal-rate inputs diverge silently.",
     "tests/helpers/video-negotiation-cases.ts: nativeNegotiationOutcome always runs the linear path, so it cannot serve join operators; a paths filter (or a join-aware variant) would let joins reuse it. This branch mirrors it inline for graph/stream/actor/timed."
   ],
   "notes": [
-    "Status partial only because unequal input frame rates diverge without an explicit refusal; equal-rate inputs are byte-exact on all four join paths.",
+    "(Superseded at integration: the join frame-rate rule resolves it, so the status is now complete; see integration.) Status partial only because unequal input frame rates diverge without an explicit refusal; equal-rate inputs are byte-exact on all four join paths.",
     "Spec [FS-OPTS] says accept shortest, but native maskedclamp uses AVFILTER_DEFINE_CLASS (no framesync options): shortest, eof_action, repeatlast and ts_sync_mode fail natively with Option not found (exit 8). They are refused here to match native; the step always carries shortest:false.",
     "EdgeFFmpeg CLI failures exit 1; native statuses are pinned from os.constants.errno on the host.",
     "Native creates its output file before failing on a size mismatch; EdgeFFmpeg opens none.",
     "Setup: npm run bootstrap failed in 0.4s (Node.js 24+ is required; installing Node 24 via npx n was denied by the sandbox permission policy), so the documented fallback ran: git submodule update + npm ci + npm run reference:build took 4m08s in total. Baseline typecheck+lint+boundaries 1m28s (all passing); baseline registry test passed. Differential file ~6s; unit+registry ~2s.",
     "Node version used: v22.23.5.",
     "Mutation check: applying the bright bound before the dark bound fails the kernel test on the crossed-bounds set."
-  ]
+  ],
+  "integration": {
+    "label": "land-join",
+    "branch": "wave2/integration",
+    "change": "The branch followed the vf_stack join clock (common rate or 1/0). Under the join frame-rate rule from wave2/join-prep the descriptor now declares join {rate:'base',props:'base'}: config_output sets ol->frame_rate = il->frame_rate (input 0's rate), the output time base is the av_gcd_q of the input time bases, and av_frame_copy_props from the base carries its duration, interlacing and decoder time base (-enc_time_base demux succeeds). End of input: EXT_INFINITY on every pad, as native config_output sets it; the class is AVFILTER_DEFINE_CLASS, so shortest, eof_action, repeatlast and ts_sync_mode stay refused as natively (Option not found, status 8).",
+    "filesChanged": [
+      "packages/avfilter/src/video-ops/maskedclamp.ts",
+      "tests/unit/video-maskedclamp.test.ts",
+      "tests/differential/video-maskedclamp.test.ts",
+      "docs/contributing/maskedclamp.md",
+      "docs/contributing/wave2/vf-maskedclamp.json"
+    ],
+    "addedTests": [
+      {
+        "file": "tests/unit/video-maskedclamp.test.ts",
+        "title": "declares the native join rule of maskedclamp: input 0's frame rate and props, EXT_INFINITY after every input"
+      },
+      {
+        "file": "tests/differential/video-maskedclamp.test.ts",
+        "title": "gives maskedclamp input 0's frame rate and props and EXT_INFINITY after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths"
+      }
+    ],
+    "nativeComparisonsAdded": {
+      "count": 144,
+      "details": [
+        "compareJoinRates for maskedclamp, maskedclamp=5:10:planes=1: rate pairs 25/10, 10/25, 30000/1001 vs 25, 25 vs 30000/1001 x length pairs 5/2, 2/5 (input 0 first, so both input orders) x framecrc, rawvideo, framecrc -enc_time_base demux x stream, actor, timed: 72 byte-identical outputs per token, 144 in all"
+      ]
+    },
+    "proposedContract": {
+      "id": "filter.maskedclamp.join-rate",
+      "file": "tests/differential/video-maskedclamp.test.ts",
+      "name": "gives maskedclamp input 0's frame rate and props and EXT_INFINITY after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths",
+      "scope": "base-input rate and props, EXT_INFINITY on every pad, unequal rates and lengths in both input orders"
+    },
+    "mutations": [],
+    "platforms": "darwin arm64, pinned macOS reference (commit 946fcce0, --disable-x86asm), run locally at integration; linux x64 in the wave2/integration full CI lane recorded in docs/contributing/wave2/batch1-integration.json. The sandbox counts above are unchanged and keep their own platform.",
+    "statusBefore": "partial",
+    "resolvedUnsupported": [
+      "unequal input frame rates: native takes the base frame rate; the shared join role uses the common rate or 1/0, so framecrc (and CFR rawvideo when base has the lower rate) differ. Not refused: the descriptor cannot see rates (see sharedEditsNeeded)"
+    ],
+    "resolvedSharedEditsNeeded": [
+      "A join output frame-rate hook on the descriptor (for example outputFrameRate(step, inputRates)) read by activation/plan.ts, activation/actors.ts and the frame-graph/stream clocks (videoGraphClocks), so maskedclamp can use the base input rate as native config_output does (ol->frame_rate = il->frame_rate) instead of the vf_stack equal-or-1/0 rule; alternatively a hook to refuse unequal input rates at plan time. Without it unequal-rate inputs diverge silently."
+    ]
+  }
 }

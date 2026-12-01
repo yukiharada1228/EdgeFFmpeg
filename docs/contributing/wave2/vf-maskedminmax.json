@@ -230,5 +230,42 @@
   "The sandbox reference (ac302e4d...) differs from the linux-x64 pin in compat/reference-pins.json (5e43da9ad1ee, built with Debian gcc 12.2.0); it was accepted with --allow-unpinned-reference and checked only for commit 946fcce0 and --disable-x86asm.",
   "Integer-only kernel: no platform gating; the differential file runs in about 10 s on this sandbox.",
   "Registry test examples: split=3[a][b][c];[a][b][c]maskedmin, a flipped planes=1 variant, split=3[a][b][c];[a][b][c]maskedmax and a transposed planes=0 variant; all pass on graph, stream, actor and timed from the 8x8 gray source."
- ]
+ ],
+ "integration": {
+  "label": "land-join",
+  "branch": "wave2/integration",
+  "change": "The branch followed the vf_stack join clock (common rate or 1/0). Under the join frame-rate rule from wave2/join-prep the descriptor now declares join {rate:'base',props:'base'}: config_output sets ol->frame_rate = il->frame_rate (input 0's rate), the output time base is the av_gcd_q of the input time bases, and av_frame_copy_props from the source carries its duration, interlacing and decoder time base (-enc_time_base demux succeeds). End of input: EXT_INFINITY on every pad, as native config_output sets it; the class is AVFILTER_DEFINE_CLASS, so shortest, eof_action, repeatlast and ts_sync_mode stay refused as natively (Option not found, status 8).",
+  "filesChanged": [
+   "packages/avfilter/src/video-ops/maskedmin.ts",
+   "packages/avfilter/src/video-ops/maskedmax.ts",
+   "tests/unit/video-maskedminmax.test.ts",
+   "tests/differential/video-maskedminmax.test.ts",
+   "docs/contributing/maskedminmax.md",
+   "docs/contributing/wave2/vf-maskedminmax.json"
+  ],
+  "addedTests": [
+   {
+    "file": "tests/unit/video-maskedminmax.test.ts",
+    "title": "declares the native join rule of maskedmin and maskedmax: input 0's frame rate and props, EXT_INFINITY after every input"
+   },
+   {
+    "file": "tests/differential/video-maskedminmax.test.ts",
+    "title": "gives maskedmin and maskedmax input 0's frame rate and props and EXT_INFINITY after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths"
+   }
+  ],
+  "nativeComparisonsAdded": {
+   "count": 288,
+   "details": [
+    "compareJoinRates for maskedmin, maskedmax, maskedmin=planes=1, maskedmax=planes=6: rate pairs 25/10, 10/25, 30000/1001 vs 25, 25 vs 30000/1001 x length pairs 5/2, 2/5 (input 0 first, so both input orders) x framecrc, rawvideo, framecrc -enc_time_base demux x stream, actor, timed: 72 byte-identical outputs per token, 288 in all"
+   ]
+  },
+  "proposedContract": {
+   "id": "filter.maskedmin.join-rate",
+   "file": "tests/differential/video-maskedminmax.test.ts",
+   "name": "gives maskedmin and maskedmax input 0's frame rate and props and EXT_INFINITY after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths",
+   "scope": "base-input rate and props, EXT_INFINITY on every pad, unequal rates and lengths in both input orders"
+  },
+  "mutations": [],
+  "platforms": "darwin arm64, pinned macOS reference (commit 946fcce0, --disable-x86asm), run locally at integration; linux x64 in the wave2/integration full CI lane recorded in docs/contributing/wave2/batch1-integration.json. The sandbox counts above are unchanged and keep their own platform."
+ }
 }

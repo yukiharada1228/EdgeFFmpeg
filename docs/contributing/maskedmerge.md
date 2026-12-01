@@ -28,7 +28,9 @@ The output takes its size, sample aspect ratio, frame rate and props (metadata) 
 
 ## Synchronization
 
-Role `join` with three pads. Native configures every pad `sync=1`, `before=EXT_STOP`, `after=EXT_INFINITY`. That is the vf_stack configuration the shared join engines implement, with `shortest` off. Inputs of unequal length repeat their last frame until the longest input ends. This is tested on every flagged path.
+Role `join` with three pads. Native configures every pad `sync=1`, `before=EXT_STOP`, `after=EXT_INFINITY`, with `shortest` off: inputs of unequal length repeat their last frame until the longest input ends. This is tested on every flagged path.
+
+The descriptor declares `join: {rate: 'base', props: 'base'}` (`packages/avfilter/src/video-join.ts`). `config_output` sets `ol->frame_rate = il->frame_rate`, so the output frame rate is `base`'s declared rate even when the inputs' rates differ, and the output time base is the `av_gcd_q` of the input time bases. `process_frame` calls `av_frame_copy_props(out, base)`, so output frames keep `base`'s duration value, interlacing and decoder time base, and `-enc_time_base demux` succeeds as natively. The end-of-input mode is the default `after` (EXT_INFINITY on every pad, since the step's `shortest` is always false).
 
 ## Formats and geometry
 
@@ -68,6 +70,10 @@ Integer only, with no arithmetic profile. The reference is built with `--disable
 
 `tests/unit/video-maskedmerge.test.ts` (5 tests) covers parsing and every refusal, the format list, geometry refusals, hand-computed arithmetic including the rounding edges, the plane mask, owned output planes, inputs not mutated, `maxFrameBytes`, malformed strides, unsynchronized timestamps, AbortSignal, linear rejection, plan-time size refusals and runtime-command refusal. The descriptor's four examples run on every flagged path in `tests/unit/video-operator-registry.test.ts`.
 
+### Join clock (added at integration)
+
+This branch was written before the join frame-rate rule (`wave2/join-prep`) and followed the `vf_stack` clock. At integration (`land-join`) the descriptor declares the rule in Synchronization, and the differential file gained `gives maskedmerge input 0's frame rate and props and EXT_INFINITY after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths`. It calls `compareJoinRates` (`tests/helpers/video-join-rate.ts`) for `maskedmerge` and `maskedmerge=planes=5`: input rates 25/10, 10/25, 30000/1001 vs 25 and 25 vs 30000/1001 and input lengths 5/2 and 2/5 frames (input 0 takes the first value, so both input orders are covered), each in framecrc, rawvideo and framecrc with `-enc_time_base demux`, on the stream, actor and timed paths: 72 byte-identical outputs per token, 144 in all. The unit file gained `declares the native join rule of maskedmerge: input 0's frame rate and props, EXT_INFINITY after every input`, which checks the `videoJoinPlan` of the registered descriptor. These cases ran locally on darwin arm64 against the pinned macOS reference (commit 946fcce0, `--disable-x86asm`); on linux x64 they run in the `wave2/integration` full CI lane recorded in `docs/contributing/wave2/batch1-integration.json`. The sandbox evidence above is unchanged.
+
 ## Proposed contracts
 
 | id | File | Test title | Scope |
@@ -79,6 +85,7 @@ Integer only, with no arithmetic profile. The reference is built with `--disable
 | `filter.maskedmerge.threads` | `tests/differential/video-maskedmerge.test.ts` | `agrees with native maskedmerge under default threads and -filter_threads 1` | native thread independence |
 | `filter.maskedmerge.refusals` | `tests/differential/video-maskedmerge.test.ts` | `fails like native for maskedmerge size mismatches and refused options before opening any output on every path` | refusals |
 | `filter.maskedmerge.negotiation` | `tests/differential/video-maskedmerge.test.ts` | `negotiates every source as native does on the join paths and refuses picks without storage by name before output` | per-source negotiation |
+| `filter.maskedmerge.join-rate` | `tests/differential/video-maskedmerge.test.ts` | `gives maskedmerge input 0's frame rate and props and EXT_INFINITY after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths` | base-input rate and props, EXT_INFINITY, unequal rates and lengths |
 
 Every contract covers all platforms. None is gated.
 

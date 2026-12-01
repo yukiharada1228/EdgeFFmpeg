@@ -20,7 +20,11 @@ The output takes its size, properties and metadata from `base` (`av_frame_copy_p
 
 ## Synchronization
 
-Native maskedclamp configures framesync with every input at `sync=1`, `before=EXT_STOP` and `after=EXT_INFINITY`. This is the vf_stack join semantics of the shared join role with `shortest=0`. Inputs of unequal length repeat their last frame until every input has ended. Native maskedclamp declares its class with `AVFILTER_DEFINE_CLASS`, not `FRAMESYNC_DEFINE_CLASS`, so it has no `shortest`, `eof_action`, `repeatlast` or `ts_sync_mode` option. Native fails each of them with `Option not found` (exit 8), and they are refused here with `Unsupported maskedclamp option`. The step always carries `shortest: false`.
+Native maskedclamp configures framesync with every input at `sync=1`, `before=EXT_STOP` and `after=EXT_INFINITY`, with `shortest` off. Inputs of unequal length repeat their last frame until every input has ended.
+
+The descriptor declares `join: {rate: 'base', props: 'base'}` (`packages/avfilter/src/video-join.ts`). `config_output` sets `ol->frame_rate = il->frame_rate`, so the output frame rate is `base`'s declared rate even when the inputs' rates differ, and the output time base is the `av_gcd_q` of the input time bases. `process_frame` calls `av_frame_copy_props(out, base)`, so output frames keep `base`'s duration value, interlacing and decoder time base, and `-enc_time_base demux` succeeds as natively. The end-of-input mode is the default `after` (EXT_INFINITY on every pad).
+
+Native maskedclamp declares its class with `AVFILTER_DEFINE_CLASS`, not `FRAMESYNC_DEFINE_CLASS`, so it has no `shortest`, `eof_action`, `repeatlast` or `ts_sync_mode` option. Native fails each of them with `Option not found` (exit 8), and they are refused here with `Unsupported maskedclamp option`. The step always carries `shortest: false`.
 
 This differs from the wave specification's [FS-OPTS] wording, which says to accept `shortest`. The native filter refuses `shortest`, so accepting it would diverge from native.
 
@@ -42,7 +46,6 @@ Natively, packed RGB with alpha (rgba, bgra, argb, abgr) converts to `gbrap`, wh
 
 ## Unsupported scope
 
-- **Unequal input frame rates.** Native sets the output frame rate to the base input's rate (`ol->frame_rate = il->frame_rate`). The shared join role uses the common rate when every input has the same rate and `1/0` otherwise, which is the vf_stack behaviour. With inputs at 25/10/25 fps, framecrc output differed from native on the stream, actor and timed paths. With 10/25/25 fps, rawvideo output differed as well, because the CFR output clock differs. Rawvideo at 25/10/25 fps matched. The descriptor cannot see frame rates, so it can neither refuse these inputs nor fix them. That needs a shared join-clock hook (see the report's `sharedEditsNeeded`). Until then, only equal input rates are supported. Nothing in the tests claims more than that.
 - **Formats without frame storage.** The high-bit-depth formats (9 to 16 bit), `yuv440p`, `yuv411p`, `yuv410p`, `yuvj*`, `yuva422p`, `yuva444p` and `gbrap` have no frame storage here. Any negotiation that picks one is refused by name.
 - **Timelines and commands.** `enable=` timelines and runtime commands are refused (see Refused forms).
 
@@ -70,6 +73,10 @@ Total: 990 native comparisons. A mutation that applied the bright bound before t
 
 `tests/unit/video-maskedclamp.test.ts` (5 tests) covers parsing, ranges, messages and every refused option. It also covers geometry refusals, the clamp order on crossed bounds, the shoot values 0, 5, 255 and 65535, plane masks on yuva420p, owned tight output and an unmutated padded input. Further tests cover metadata and pts from base, the MIN timestamp clamp, budgets, malformed strides on each input, plane counts, invalid settings and `AbortSignal`. The last test covers the graph plan, linear refusal, multi-input geometry refusal, `enable=` refusal on the actor parser and refused runtime commands.
 
+### Join clock (added at integration)
+
+This branch was written before the join frame-rate rule (`wave2/join-prep`) and followed the `vf_stack` clock. At integration (`land-join`) the descriptor declares the rule in Synchronization, and the differential file gained `gives maskedclamp input 0's frame rate and props and EXT_INFINITY after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths`. It calls `compareJoinRates` (`tests/helpers/video-join-rate.ts`) for `maskedclamp` and `maskedclamp=5:10:planes=1`: input rates 25/10, 10/25, 30000/1001 vs 25 and 25 vs 30000/1001 and input lengths 5/2 and 2/5 frames (input 0 takes the first value, so both input orders are covered), each in framecrc, rawvideo and framecrc with `-enc_time_base demux`, on the stream, actor and timed paths: 72 byte-identical outputs per token, 144 in all. The unit file gained `declares the native join rule of maskedclamp: input 0's frame rate and props, EXT_INFINITY after every input`, which checks the `videoJoinPlan` of the registered descriptor. Before the rule, inputs at 25/10/25 fps diverged from native in framecrc, and at 10/25/25 fps in rawvideo too (the branch's own probe, recorded as unsupported scope); those orders are now byte-identical. These cases ran locally on darwin arm64 against the pinned macOS reference (commit 946fcce0, `--disable-x86asm`); on linux x64 they run in the `wave2/integration` full CI lane recorded in `docs/contributing/wave2/batch1-integration.json`. The sandbox evidence above is unchanged.
+
 `tests/helpers/video-negotiation-cases.ts` could not be used as is. Its `nativeNegotiationOutcome` always runs the linear path, which a join does not have. The negotiation test therefore mirrors it on the four join paths, importing only `negotiationSources`.
 
 ## Proposed test contracts
@@ -84,3 +91,4 @@ All of them run on every platform.
 | `filter.maskedclamp.reject` | `tests/differential/video-maskedclamp.test.ts` | `refuses size mismatches, framesync and out-of-range options and enable= before opening any output on every path` | native status parity, no output opened |
 | `filter.maskedclamp.negotiation` | `tests/differential/video-maskedclamp.test.ts` | `negotiates every accepted source as native does on the four join paths and refuses picks without storage by name` | native picks from 14 sources; gbrap refused by name |
 | `filter.maskedclamp.threads` | `tests/differential/video-maskedclamp.test.ts` | `agrees with native under default slice threads and -filter_threads 1` | thread invariance |
+| `filter.maskedclamp.join-rate` | `tests/differential/video-maskedclamp.test.ts` | `gives maskedclamp input 0's frame rate and props and EXT_INFINITY after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths` | base-input rate and props, EXT_INFINITY, unequal rates and lengths in both input orders |

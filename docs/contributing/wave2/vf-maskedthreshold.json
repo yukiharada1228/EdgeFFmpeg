@@ -192,10 +192,47 @@
  "sharedEditsNeeded": [],
  "notes": [
   "Unselected planes are copied from the REFERENCE input, not the source as the scope line says: threshold_slice calls av_image_copy_plane(dst, ..., ref, ...). Implemented and tested as native does (a source-copy mutation fails the matrix test).",
-  "[FS-OPTS] says accept shortest, but vf_maskedthreshold declares no framesync options: native refuses shortest, eof_action, repeatlast and ts_sync_mode with 'Option not found' (probed). They are refused here too; the step's shortest is always false. Sync semantics are vf_stack's (sync=1, EXT_STOP before, EXT_INFINITY after), matched with unequal lengths.",
+  "[FS-OPTS] says accept shortest, but vf_maskedthreshold declares no framesync options: native refuses shortest, eof_action, repeatlast and ts_sync_mode with 'Option not found' (probed). They are refused here too; the step's shortest is always false. Sync is sync=1, EXT_STOP before, EXT_INFINITY after, matched with unequal lengths; at integration the clock moved from the vf_stack rule to join rate 'base', props 'base' (see integration).",
   "tests/helpers/video-negotiation-cases.ts always runs a linear chain, which a join cannot have, so the per-source negotiation test mirrors its graph/stream/actor/timed and CLI checks inside the differential file (helper used read-only for negotiationSources). A join-aware option in the helper would let later joins reuse it; not required for this branch.",
   "Native creates (empty) output files before failing graph configuration; the refusal test asserts native output is empty and that EdgeFFmpeg opens no output.",
   "Setup: Node 24 could not be installed (npm-based Node download was denied by the sandbox policy), so bootstrap (which requires Node 24) was replaced by the documented fallback: git submodule update --init upstream/ffmpeg (47 s), npm ci (8 s), npm run reference:build (2 min 41 s). All tests ran on Node v22.23.5. Baseline typecheck+lint+boundaries+registry test: green, 1 min 11 s.",
   "Differential file runs in about 16 s with --maxWorkers=1. No linux-gated cases: integer kernels only."
- ]
+ ],
+ "integration": {
+  "label": "land-join",
+  "branch": "wave2/integration",
+  "change": "The branch followed the vf_stack join clock (common rate or 1/0). Under the join frame-rate rule from wave2/join-prep the descriptor now declares join {rate:'base',props:'base'}: config_output sets ol->frame_rate = il->frame_rate (input 0's rate), the output time base is the av_gcd_q of the input time bases, and av_frame_copy_props from the source carries its duration, interlacing and decoder time base (-enc_time_base demux succeeds). End of input: EXT_INFINITY on every pad, as native config_output sets it; the class is AVFILTER_DEFINE_CLASS, so shortest, eof_action, repeatlast and ts_sync_mode stay refused as natively (Option not found, status 8).",
+  "filesChanged": [
+   "packages/avfilter/src/video-ops/maskedthreshold.ts",
+   "tests/unit/video-maskedthreshold.test.ts",
+   "tests/differential/video-maskedthreshold.test.ts",
+   "docs/contributing/maskedthreshold.md",
+   "docs/contributing/wave2/vf-maskedthreshold.json"
+  ],
+  "addedTests": [
+   {
+    "file": "tests/unit/video-maskedthreshold.test.ts",
+    "title": "declares the native join rule of maskedthreshold: input 0's frame rate and props, EXT_INFINITY after both inputs"
+   },
+   {
+    "file": "tests/differential/video-maskedthreshold.test.ts",
+    "title": "gives maskedthreshold input 0's frame rate and props and EXT_INFINITY after both inputs, with unequal rates and lengths in both input orders on the stream, actor and timed paths"
+   }
+  ],
+  "nativeComparisonsAdded": {
+   "count": 147,
+   "details": [
+    "compareJoinRates for maskedthreshold, maskedthreshold=threshold=40:mode=diff: rate pairs 25/10, 10/25, 30000/1001 vs 25, 25 vs 30000/1001 x length pairs 5/2, 2/5 (input 0 first, so both input orders) x framecrc, rawvideo, framecrc -enc_time_base demux x stream, actor, timed: 72 byte-identical outputs per token, 144 in all",
+    "the refusal test gained ts_sync_mode=nearest (native Option not found) on the stream, actor and timed paths: 10 refusals x 3 + 2 x 4 = 38 checks"
+   ]
+  },
+  "proposedContract": {
+   "id": "filter.maskedthreshold.join-rate",
+   "file": "tests/differential/video-maskedthreshold.test.ts",
+   "name": "gives maskedthreshold input 0's frame rate and props and EXT_INFINITY after both inputs, with unequal rates and lengths in both input orders on the stream, actor and timed paths",
+   "scope": "base-input rate and props, EXT_INFINITY on every pad, unequal rates and lengths in both input orders"
+  },
+  "mutations": [],
+  "platforms": "darwin arm64, pinned macOS reference (commit 946fcce0, --disable-x86asm), run locally at integration; linux x64 in the wave2/integration full CI lane recorded in docs/contributing/wave2/batch1-integration.json. The sandbox counts above are unchanged and keep their own platform."
+ }
 }
