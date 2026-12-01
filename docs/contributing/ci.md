@@ -41,16 +41,24 @@ reference ─────────┴─> shard × 16 (unit 1, integration 3,
   generated FLAC investigation inputs as the `worker-reference-and-codec`
   artifact. It restores them from the Actions cache when every pinned input is
   unchanged (see [Reference cache](#reference-cache)), and builds them otherwise.
-  Either way it then generates the FLAC investigation inputs and runs
-  `bootstrap --check` as `node`.
+  Either way it then generates the FLAC investigation inputs, runs
+  `bootstrap --check` as `node`, and records or re-verifies the whole-tree
+  manifest. The manifest hash is the job output `tree-sha256`. The artifact also
+  carries the job's `.build/bootstrap/last-run.json`, which `reference-evidence`
+  carried in the old workflow.
 - **shard** (one job per plan entry) checks out the commit, downloads the
-  artifact, runs `npm ci` and `bootstrap --check`, and then runs
+  artifact, verifies every file of the tree against `tree-sha256`, runs `npm ci`
+  and `bootstrap --check`, and then runs
   `node tools/ci/shard.mjs --suite <suite> --index <i> --out .build/shards --prepare`.
   It uploads `shard-<suite>-<i>`.
-- **report** downloads the artifact and every shard, runs `bootstrap --check`
-  and `npm run compat:report -- --from-shards .build/shards`, and uploads
-  `reference-evidence` with the same paths as before. It runs whenever the run
-  is not cancelled, so failing shards still produce a failure report.
+- **report** downloads the artifact and every shard, verifies the tree against
+  `tree-sha256`, runs `bootstrap --check` and
+  `npm run compat:report -- --from-shards .build/shards`, and uploads
+  `reference-evidence` with the same paths as before. Before the gates that
+  follow the tests, the aggregate writes back the files the shards' tests wrote,
+  such as `compat/reports/inverse-instability.json`, so the upload carries every
+  file the old workflow's did. It runs whenever the run is not cancelled, so
+  failing shards still produce a failure report.
   - The FATE gate runs `make` in `.build/reference`. An artifact does not keep
     the build tree's timestamps, and the fresh checkout's sources are newer than
     any restored object. Without a fix, `make` would rebuild FFmpeg: in run
@@ -58,8 +66,8 @@ reference ─────────┴─> shard × 16 (unit 1, integration 3,
   - The job therefore first gives every file of the restored tree one timestamp,
     newer than the checkout. `make` then treats the tree as built, as it was in
     the job that built it. `bootstrap --check` still verifies the programs and
-    libraries, and `referenceStable` fails the report if `make` relinks either
-    program.
+    libraries, `reference-tree.mjs` has checked every file's content before,
+    and `referenceStable` fails the report if `make` relinks either program.
 
 Where each check runs:
 
@@ -88,6 +96,8 @@ Security and permissions are unchanged in kind:
   - `git` setup, `chmod`, `chown` and the report job's timestamp step;
   - in the reference job, `tools/ci/reference-cache.mjs`, which reads the
     checkout and the artifacts API;
+  - `tools/ci/reference-tree.mjs verify` on a restored or downloaded tree,
+    before the workspace is handed to `node`;
   - the reference job's `npm ci` and build steps, as before.
 - Matrix values reach shell steps through environment variables, never
   through interpolation, and `shard.mjs` validates them.
@@ -139,11 +149,18 @@ runs one shard.
 - The shard records source and reference snapshots before and after the run.
   These are the same `snapshotSource` and `snapshotReference` that
   `compat:report` uses.
-- It writes `<suite>-<i>.json` (Vitest JSON), `<suite>-<i>.log` and
+- Files the tests create or rewrite under `compat/reports`, `.build/evidence`
+  and `.build/fate-execution` (`OUTPUT_ROOTS`) are copied to
+  `<suite>-<i>.outputs/<path>` and listed with their size and SHA-256. A serial
+  `compat:report` run leaves such files for its evidence upload; today it is
+  `compat/reports/inverse-instability.json`, which
+  `tests/differential/pixel-inverse.test.ts` writes.
+- It writes `<suite>-<i>.json` (Vitest JSON), `<suite>-<i>.log`,
+  `<suite>-<i>.prepare.log` (with `--prepare`), `<suite>-<i>.outputs/` and
   `<suite>-<i>.shard.json`. The record holds the files, the plan hash, the
   command, the exit code, the timings, the log and report hashes, the checkout
   root, the revision, both snapshots, the platform, Node, the preparation step
-  and the CI run.
+  with its log hash, the test outputs and the CI run.
 
 ## Aggregate: `compat:report --from-shards <dir>`
 
@@ -157,9 +174,25 @@ is the same 14 names. For each suite it reads the shards
 - Every planned shard must be present once, with no extra shard of the suite.
 - Each shard record must name this plan (mode and hash), list exactly its
   planned files, and come from the same Node, `process.platform` and
-  `process.arch`, and the same platform id.
-- The log and the Vitest JSON must match their recorded hashes. They are copied
-  into `.build/evidence/<run>/shards/`.
+  `process.arch`, the same platform id, reference and policy, and the
+  aggregate's revision.
+- Its command must be exactly the suite's (`shardCommand`: its files, the
+  suite's npm-script options and the JSON reporter). Its exit code or signal,
+  start, finish and duration, log and report names with their hashes, checkout
+  root, snapshots and list of test outputs must be present and consistent.
+- A shard that ran `--prepare` must record `npm run reference:extract` as
+  passed with exit code 0, and its log. A failed preparation fails the suite even
+  when Vitest exited 0: the shard did not test the intended tree.
+- Across all records of the run: one revision, one CI run (or none) whose
+  commit is that revision, and the same preparation for every shard. Attempts of
+  one run may differ, because re-running a failed shard job runs the same plan on
+  the same commit. Any problem here makes every suite invalid evidence.
+- The log, the preparation log, the Vitest JSON and every test output must
+  match their recorded hashes. They are copied into
+  `.build/evidence/<run>/shards/`. Two shards that wrote the same output path
+  must have written the same bytes. The outputs are then written back into the
+  checkout (`restoreOutputs`), where a serial run would have left them, and
+  `execution.testOutputs` lists them.
 - Each shard's Vitest JSON must report exactly its files, with counts that agree
   (`summarizeSuite`). The merged results of all shards are then summarized
   against the suite's full file list, with the same platform policy as a serial
@@ -176,7 +209,11 @@ is the same 14 names. For each suite it reads the shards
 | Partial: a planned file has no results, or counts disagree | suite `invalid-evidence` |
 | A file in two shards, or a file outside the plan | suite `invalid-evidence` |
 | A different plan, file list, Node or platform | suite `invalid-evidence` |
-| Log or Vitest JSON altered after the run | suite `invalid-evidence` |
+| Log, preparation log, Vitest JSON or a test output altered after the run, or missing | suite `invalid-evidence` |
+| A failed `--prepare` step, even with Vitest exit 0 | `tests-<suite>` fails, suite `invalid-evidence` |
+| A command other than the suite's, or a record field missing or inconsistent | suite `invalid-evidence` |
+| Records from different revisions or CI runs, or mixed preparation | every suite `invalid-evidence` |
+| Two shards wrote different bytes to one output path | suite `invalid-evidence` |
 | No Vitest JSON (the process crashed) | suite `invalid-evidence` |
 | A failed test or a non-zero exit | `tests-<suite>` and the suite fail, as in a serial run |
 | A shard on another source snapshot or reference | `sourceStable` or `referenceStable` false, validation fails |
@@ -184,14 +221,14 @@ is the same 14 names. For each suite it reads the shards
 The report also gains `execution`: `{mode: "shards", directory, plan: {sha256, counts, files, estimatedSeconds, file}, records, sourceStable, referenceStable}`,
 and `{mode: "serial"}` otherwise. Each suite gains `shards`. The Markdown report
 names the shard plan. `tests/unit/ci-shards.test.js` covers the planner, the
-lane rule, the selection and every rejection in the table above except the
-platform check.
+lane rule, the selection, the branch point, the tree manifest, the evidence
+comparison and every rejection in the table above except the platform check.
 
 ## Reference cache
 
 `node tools/ci/reference-cache.mjs pins` gives the cache key and the build pins.
 
-- The key is `reference-v1-linux-x64-<sha256>`. The hash covers `.gitmodules`,
+- The key is `reference-v2-linux-x64-<sha256>`. The hash covers `.gitmodules`,
   `compat/upstream.lock.json`, `compat/configure.flags`,
   `compat/reference-container.lock.json`, `compat/reference-pins.json`, the
   upstream gitlink, every tracked file under `tools/upstream-build`,
@@ -203,17 +240,41 @@ platform check.
   therefore no longer repeats them as literals, and the key covers exactly what
   the build uses. `KEY_VERSION` must be bumped when the build steps change.
 - The step also fails when `EDGEFFMPEG_CONTAINER_IMAGE` is not the locked image.
-- The cache holds `.build/reference` and the two `.wasm` files.
+- The cache holds `.build/reference`, the two `.wasm` files and the tree
+  manifest `.build/reference-tree.json`.
+- `tools/ci/reference-tree.mjs` makes the manifest: the path, size and SHA-256
+  of every file under `.build/reference` and of both `.wasm` files. It includes
+  hidden files and follows the configure link `src` to the FFmpeg sources the
+  way `upload-artifact` follows it, because the build tree's Makefile, which the
+  FATE gate runs, reads its sources through `./src`. File modes and timestamps
+  are not part of it: artifacts drop the executable bit, and the report job
+  gives the tree one timestamp. The manifest hash is the SHA-256 of the sorted
+  entries.
+- The job that builds the tree records the manifest after `bootstrap --check`,
+  and saves the cache as `<key>-tree-<manifest sha256>` and the artifact as
+  `reference-build-<key>-tree-<manifest sha256>`. A later run restores the
+  newest entry by the prefix `<key>-tree-`.
 - Actions caches are visible only to their own branch and the default branch
   (`develop`, which does not run this workflow yet). On a miss, the reference
-  job therefore looks for an unexpired `reference-build-<key>` artifact from
-  another run of this repository, not a fork. The reference job uploads that
-  artifact whenever it builds.
-- Whatever the cache or the artifact restores is used only after
+  job therefore looks for the newest unexpired
+  `reference-build-<key>-tree-<sha256>` artifact from another run of this
+  repository, not a fork. The reference job uploads that artifact whenever it
+  builds.
+- Whatever the cache or the artifact restores is used only after every file has
+  matched the manifest hash its key or artifact name records, and
   `bootstrap --check` has matched `ffmpeg`, `ffprobe` and the six pinned
-  libraries to the linux-x64 pin and both modules to their locks. A miss is
-  saved only after that check. `reference-provenance` records which source was
-  used: `cache`, `artifact of run <id>` or `built`.
+  libraries to the linux-x64 pin and both modules to their locks. On a mismatch,
+  `verify` lists the files that differ from the restored manifest file, as a
+  diagnosis only. The tree is verified again after `bootstrap --check`, and the
+  verified hash becomes the job output `tree-sha256`.
+- Every shard and the report verify the downloaded tree against `tree-sha256`
+  before they use it. `bootstrap --check` covers the programs, libraries and
+  codecs; the manifest covers every other file the tests and the FATE gate read,
+  such as `ffbuild/config.mak`, `config.h`, the `tests/` tree and the sources
+  behind `src`.
+- A miss is saved only after both checks. `reference-provenance` records which
+  source was used (`cache <key>`, `artifact of run <id>` or `built`), the
+  manifest hash and the manifest.
 
 ## Fast lane
 
@@ -236,41 +297,78 @@ integration branch must pass one before its work counts as validated.
 - It changed.
 - It is a registry test: its name contains `registry`. There are six today, the
   audio-filter, video-operator and container registry tests.
-- It reaches a changed file through the dependency graph. The graph has the
-  static imports from esbuild's metafile, JSON imports included. It also has
-  repository paths written literally in a test or a module, such as a Workers
-  fixture bundled at run time, a corpus file or directory, or a tool the test
-  spawns.
-  - The graph is not followed through the hubs in `fastLane.hubs`: package
-    entry points (`packages/*/src/index.ts`) and registries
-    (`packages/**/registry.ts`, `packages/**/registry-*.ts`). They re-export
-    every capability, so nearly every test reaches every module through them.
-    For example, `acopy.ts` is in 315 test bundles. A change to a hub is
-    covered by the registry tests.
+- It reaches a changed file through the dependency graph. The graph is followed
+  through every module: package entry points (`packages/*/src/index.ts`),
+  barrels and registries included. A test that sees registry state through an
+  index, such as `tests/differential/video-negotiation.test.ts`, is therefore
+  selected for every operator the registry holds. The edges are:
+  - imports: static and literal dynamic imports and re-exports, from esbuild's
+    metafile, JSON imports included;
+  - path literals: a repository file or directory a source names, from the root
+    (`'tests/fixtures/x'`) or relative to the source's own directory
+    (`'../../compat/x.json'`, `new URL('./a.wasm', import.meta.url)`). The
+    static parts of a template (`${root}/compat/behavior-specs/${name}`) and
+    consecutive string arguments (`join(dir, '..', 'fixtures', 'a.json')`)
+    count too. A name that is no file falls back to the directory that holds it;
+  - workspace specifiers: `'@edge-ffmpeg/<name>'` names that package's manifest
+    and its `exports`, so a type-only import, which esbuild drops, still
+    reaches the package;
+  - directories: a referenced directory depends on every tracked file under it,
+    and every module under it becomes an entry of the graph (a Workers fixture
+    bundled at run time);
+  - npm scripts: a source that runs `npm run <script>` depends on every path
+    the script names;
+  - repository scans: a source that lists files (`git ls-files`,
+    `snapshotSource`) depends on every file.
+  - Referenced modules and text files (JSON corpora, YAML, Python and shell
+    tools) are scanned for path literals in turn.
+- A changed file was deleted, and a source still names it, or its directory
+  held it.
 
-Every test file is selected when a changed file matches
-`fastLane.allTestsWhenChanged`, when no branch point is found or when the graph
-cannot be built. The patterns cover the npm and Vitest configuration,
-TypeScript configuration, `wrangler.jsonc`, the submodule and every pin of the
-reference, and the bootstrap, build, test, CI and report tools.
+The selection prefers selecting too much to missing a test. Every test file is
+selected when a changed file matches `fastLane.allTestsWhenChanged`, when no
+branch point is found or when the graph cannot be built. The patterns cover the
+npm and Vitest configuration, TypeScript configuration, `wrangler.jsonc`, the
+submodule and every pin of the reference, and the bootstrap, build, test, CI and
+report tools.
 
-The changes are taken from the branch point: of the remote branches matching
-`fastLane.bases` (`feat/**`, `develop`, `main`, `prep/**`, `*/integration*`,
-`linux-green/**`, `ci-fast/**`), the one whose merge base with the head is the
-fewest commits behind it. They also include uncommitted and untracked files when
-the tool runs locally. Each suite gets
+The changes are taken from the branch point. The candidates are the remote
+branches matching `fastLane.bases` (`wave2/prep`, `wave2/base`, `feat/**`,
+`develop`, `main`, `prep/**`, `linux-green/**`, `ci-fast/**`), except:
+
+- the branch itself;
+- branches matching `fastLane.notBases` (`**/integration*`): an integration
+  branch merges feature branches, so it is downstream of them;
+- any branch that already contains the head: its merge base would be the head
+  and hide the whole change.
+
+Of the rest, the one whose merge base with the head is the fewest commits
+behind it wins, and a tie goes to the earlier pattern. The plan records the
+base, the merge base and the rejected candidates. The changes also include
+uncommitted and untracked files when the tool runs locally. Each suite gets
 `ceil(estimated seconds / 360)` shards, at most its full-pipeline count.
 
 Examples, against the current tree:
 
 | Change | Selected test files |
 |---|---|
-| The `wave1/af-acopy` commit (filter, registry line, two tests, docs) | 8: both acopy tests and the six registry tests |
-| `packages/avfilter/src/video-ops/formats.ts` | 35 (13 differential, 22 unit) |
-| `packages/avformat/src/flac-wave-trim.ts` | 22 |
-| `tests/helpers/reference-pixel-profile.ts` | 102 |
-| `compat/behavior-specs/bmp/linux-x64/manifest.json` | 18 |
-| `docs/contributing/wave1/vf-copy.json` | 6, the registry tests only |
+| The `wave1/af-acopy` commit (filter, registry line, two tests, docs) | 553 (132 unit, 75 integration, 239 differential, 107 workers) |
+| `packages/avfilter/src/video-ops/formats.ts` | 553 |
+| `packages/avformat/src/flac-wave-trim.ts` | 493 |
+| `tests/helpers/reference-pixel-profile.ts` | 377 |
+| `compat/behavior-specs/bmp/linux-x64/manifest.json` | 377 |
+| `docs/contributing/wave1/vf-copy.json` | 377 |
+
+377 is the floor: every change selects the six registry tests and the 371 tests
+that reach a repository scan. Their shortest chains end in
+`tools/codecs/openh264/stage-source.mjs` (194 tests),
+`tools/compatibility-report/source.mjs` (120) and
+`tools/compatibility-report/run.mjs` (56). The first is reached through
+`tools/differential-runner/platform-corpus.mjs`, which names
+`.github/workflows/linux-probe.yml`, which names `tools/codecs`.
+`stage-source.mjs` runs `git ls-files` over the OpenH264 sources, not this
+repository, but a static scan cannot tell the two apart, so the selection keeps
+the edge.
 
 Run `node tools/ci/affected.mjs` to see the local selection and why each test is
 in it, or add `--changed <file> ...` to try a change set.
