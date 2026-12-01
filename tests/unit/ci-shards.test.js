@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { planShards, validatePlan, shardMatrix, laneFor, suiteFiles, SUITES, fastPlan } from '../../tools/ci/plan.mjs';
-import { readShardDirectory, collectSuite, checkShardSet, restoreOutputs, shardCommand } from '../../tools/compatibility-report/shards.mjs';
+import { readShardDirectory, collectSuite, checkShardSet, restoreOutputs, shardCommand, ciRunId } from '../../tools/compatibility-report/shards.mjs';
 import { summarizeSuite } from '../../tools/compatibility-report/summarize.mjs';
 import { globMatcher, affectedTests, branchPoint } from '../../tools/ci/affected.mjs';
 import { treeManifest, verifyTree, recordedHash } from '../../tools/ci/reference-tree.mjs';
@@ -128,6 +128,25 @@ it('rejects a failed --prepare step, a command or record that is not the shard r
   expect(checkShardSet(records(list => { list[1].preparation = null; }), { revision: 'commit' }).join()).toContain('some shards ran --prepare');
   expect(checkShardSet(records(list => { list[0].revision = 'old'; list[0].ci.sha = 'old'; }), { revision: 'commit' }).join()).toContain('revisions old, commit');
   expect(checkShardSet(records(list => { list[0].ci.sha = 'other'; }), { revision: 'commit' }).join()).toContain('records CI commit other');
+  // A CI aggregate takes only the shards of its own run.
+  expect(checkShardSet(records(), { revision: 'commit', runId: '1' })).toEqual([]);
+  expect(checkShardSet(records(list => { for (const meta of list) meta.ci.runId = '7'; }), { revision: 'commit', runId: '1' }).join()).toContain('shard unit-1 comes from CI run 7, not this CI run 1');
+  expect(checkShardSet(records(list => { for (const meta of list) meta.ci = null; }), { revision: 'commit', runId: '1' }).join()).toContain('comes from a local run, not this CI run 1');
+  expect(ciRunId({ GITHUB_ACTIONS: 'true', GITHUB_RUN_ID: '45889155550' })).toBe('45889155550');
+  expect(ciRunId({ GITHUB_RUN_ID: '45889155550' })).toBe(null);
+});
+it('selects every test when a file the shard harness runs or reads changes', async () => {
+  // The harness of every shard and of the fast-lane check: the planner, the shard runner with its --prepare step, the
+  // fast-lane check and bootstrap --check, through every module they import, and the files they read for every suite.
+  const { build } = await import('esbuild');
+  const config = JSON.parse(readFileSync(join(import.meta.dirname, '../../tools/ci/shards.json'), 'utf8'));
+  const global = globMatcher(config.fastLane.allTestsWhenChanged);
+  const entries = ['tools/ci/plan.mjs', 'tools/ci/shard.mjs', 'tools/ci/verify-fast.mjs', 'tools/ci/affected.mjs', 'tools/extract-capabilities/index.mjs', 'tools/bootstrap/bootstrap.mjs'];
+  const result = await build({ absWorkingDir: join(import.meta.dirname, '../..'), entryPoints: entries, bundle: true, write: false, metafile: true, platform: 'node', format: 'esm', packages: 'external', logLevel: 'silent', outdir: join(tmpdir(), 'edgeffmpeg-harness') });
+  const closure = Object.keys(result.metafile.inputs);
+  expect(closure).toEqual(expect.arrayContaining(entries));
+  expect(closure.filter(file => !global(file))).toEqual([]);
+  expect(['package.json', 'package-lock.json', 'vitest.config.mjs', 'compat/test-contracts.json', 'compat/reference-pins.json'].filter(file => !global(file))).toEqual([]);
 });
 it('keeps the files tests write under compat/reports and restores them, rejecting altered, foreign or conflicting outputs', () => {
   const output = (shard, path, text) => { shard.meta.outputs.push({ path, size: Buffer.byteLength(text), sha256: sha(text) }); shard.files[`${shard.id}.outputs/${path}`] = text; };

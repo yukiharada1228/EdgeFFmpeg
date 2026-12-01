@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "comment": "Sharded validation (docs/contributing/ci.md). shards: CI jobs per suite; each shard runs its files with the options of the suite's npm script, and compat:report --from-shards requires every planned shard. profile: the tools/ci/test-durations.json profile that balances them. fastLane: the affected-test selection of wave2/** pushes (tools/ci/affected.mjs); bases are the remote branches whose nearest merge base with HEAD is the branch point, except notBases (integration branches, downstream of the branches they merge) and branches that already contain HEAD.",
+ "comment": "Sharded validation (docs/contributing/ci.md). shards: CI jobs per suite; each shard runs its files with the options of the suite's npm script, and compat:report --from-shards requires every planned shard. profile: the tools/ci/test-durations.json profile that balances them. fastLane: the affected-test selection of wave2/** pushes (tools/ci/affected.mjs); allTestsWhenChanged holds every pin and tool a shard's run depends on whatever it tests: the configuration, the reference and its pins, and the import closure of plan.mjs, shard.mjs (with its --prepare step, reference:extract), verify-fast.mjs and bootstrap.mjs, with the test contracts verify-fast applies (tests/unit/ci-shards.test.js checks the closure); bases are the remote branches whose nearest merge base with HEAD is the branch point, except notBases (integration branches, downstream of the branches they merge) and branches that already contain HEAD.",
  "profile": "linux-x64",
  "shards": {"unit": 1, "integration": 3, "differential": 7, "workers": 5},
  "fastLane": {
@@ -8,6 +8,6 @@
   "notBases": ["**/integration*"],
   "shardSeconds": 360,
   "registryTest": "registry",
-  "allTestsWhenChanged": ["package.json", "package-lock.json", "vitest.config.mjs", "tsconfig*.json", "wrangler.jsonc", ".gitmodules", "upstream/ffmpeg", "compat/upstream.lock.json", "compat/configure.flags", "compat/reference-pins.json", "compat/reference-container.lock.json", "tools/bootstrap/**", "tools/upstream-build/**", "tools/codecs/**", "tools/testing/**", "tools/ci/**", "tools/compatibility-report/**", ".github/workflows/ci.yml"]
+  "allTestsWhenChanged": ["package.json", "package-lock.json", "vitest.config.mjs", "tsconfig*.json", "wrangler.jsonc", ".gitmodules", "upstream/ffmpeg", "compat/upstream.lock.json", "compat/configure.flags", "compat/reference-pins.json", "compat/reference-container.lock.json", "tools/bootstrap/**", "tools/upstream-build/**", "tools/codecs/**", "tools/testing/**", "tools/ci/**", "tools/compatibility-report/**", "tools/extract-capabilities/**", "tools/linux/probe.mjs", "tools/differential-runner/platform-corpus.mjs", "tools/differential-runner/reference-identity.mjs", "compat/test-contracts.json", ".github/workflows/ci.yml"]
  }
 }

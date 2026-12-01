@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { snapshotSource, snapshotReference, sha256 } from './source.mjs';
 import { renderMarkdown } from './render.mjs';
 import { summarizeSuite, summarizeCapabilities, summarizeContracts, validationStatus, summarizeFateExecution, runPlatform, platformPolicy } from './summarize.mjs';
-import { readShardDirectory, collectSuite, checkShardSet, restoreOutputs } from './shards.mjs';
+import { readShardDirectory, collectSuite, checkShardSet, restoreOutputs, ciRunId } from './shards.mjs';
 import { suiteFiles, fullPlan } from '../ci/plan.mjs';
 const root = resolve(import.meta.dirname, '../..');
 // --from-shards <dir>: take the four test suites from shard records (tools/ci/shard.mjs) instead of running them here.
@@ -56,8 +56,8 @@ try {
     plan = fullPlan(before.files.map(entry => entry.file));
     writeFileSync(resolve(directory, 'plan.json'), JSON.stringify(plan, null, 1) + '\n');
     try { shards = readShardDirectory(shardDirectory); } catch (error) { shardFailure = String(error); shards = new Map(); }
-    // Records that disagree with each other (revision, CI run, preparation) invalidate every suite.
-    const setProblems = shardFailure ? [] : checkShardSet(shards, { revision: before.revision });
+    // Records that disagree with each other or with this CI run (revision, run, preparation) invalidate every suite.
+    const setProblems = shardFailure ? [] : checkShardSet(shards, { revision: before.revision, runId: ciRunId() });
     if (setProblems.length) shardFailure = `Inconsistent shard records: ${setProblems.join('; ')}`;
     execution = { mode: 'shards', directory: relative(root, shardDirectory) || '.', plan: { sha256: plan.sha256, counts: plan.counts, files: plan.files, estimatedSeconds: plan.estimatedSeconds, file: relative(root, resolve(directory, 'plan.json')) }, records: shards.size, failure: shardFailure };
   }

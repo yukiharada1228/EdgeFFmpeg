@@ -7,7 +7,7 @@
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {readShardDirectory,collectSuite,checkShardSet,restoreOutputs} from '../compatibility-report/shards.mjs';
+import {readShardDirectory,collectSuite,checkShardSet,restoreOutputs,ciRunId} from '../compatibility-report/shards.mjs';
 import {passing,platformPolicy} from '../compatibility-report/summarize.mjs';
 import {SUITES,validatePlan} from './plan.mjs';
 
@@ -19,7 +19,7 @@ const shards=readShardDirectory(directory),records=[...shards.values()],problems
 const revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),host=`${process.platform}-${process.arch}`;
 const first=records[0];
 if(records.length&&first.platform?.host!==host)problems.push(`shards ran on ${first.platform?.host}, not ${host}`);
-problems.push(...checkShardSet(shards,{revision}).map(problem=>`inconsistent shard records: ${problem}`));
+problems.push(...checkShardSet(shards,{revision,runId:ciRunId()}).map(problem=>`inconsistent shard records: ${problem}`));
 const outputs=new Map();
 const policy=first?platformPolicy(JSON.parse(readFileSync(resolve(root,'compat/test-contracts.json'),'utf8')),first.platform):undefined;
 for(const suite of SUITES){

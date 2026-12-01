@@ -41,11 +41,13 @@ export function readShardDirectory(directory){
 /**
  * Checks that hold across every shard record of a run, whatever its suite: one revision (the aggregate's), one CI run
  * (or none) whose commit is that revision, and the same preparation for every shard (all ran --prepare or none did).
+ * runId: the aggregate's own CI run (ciRunId: GITHUB_RUN_ID under GitHub Actions); every record must then come from
+ * that run, so a CI aggregate never accepts shards of another run or of a local run.
  * Attempts of one run may differ: re-running a failed shard job runs the same plan on the same commit, and each record
  * is still checked against the plan, the source and the reference on its own. Returns the problems; any problem makes
  * every suite invalid evidence.
  */
-export function checkShardSet(shards,{revision}){
+export function checkShardSet(shards,{revision,runId=null}){
  const records=[...shards.values()],problems=[];
  if(!records.length)return problems;
  const revisions=[...new Set(records.map(meta=>meta.revision))];
@@ -53,10 +55,13 @@ export function checkShardSet(shards,{revision}){
  const runs=[...new Set(records.map(meta=>JSON.stringify(meta.ci===null||meta.ci===undefined?null:{runId:meta.ci.runId,sha:meta.ci.sha})))];
  if(runs.length!==1)problems.push(`the shard records come from ${runs.length} different CI runs or mix CI and local runs`);
  for(const meta of records)if(meta.ci&&meta.ci.sha!==meta.revision)problems.push(`shard ${meta.id} records CI commit ${meta.ci.sha} for revision ${meta.revision}`);
+ if(runId!==null)for(const meta of records)if(String(meta.ci?.runId??'')!==String(runId))problems.push(`shard ${meta.id} comes from ${meta.ci?`CI run ${meta.ci.runId}`:'a local run'}, not this CI run ${runId}`);
  const prepared=new Set(records.map(meta=>meta.preparation===null||meta.preparation===undefined?'without':'with'));
  if(prepared.size!==1)problems.push('some shards ran --prepare and some did not');
  return problems;
 }
+/** The aggregate's CI run: GITHUB_RUN_ID under GitHub Actions, else null (a local aggregate accepts any one run). */
+export function ciRunId(env=process.env){return env.GITHUB_ACTIONS==='true'&&env.GITHUB_RUN_ID?String(env.GITHUB_RUN_ID):null;}
 /** Vitest JSON names files by absolute path; a shard that ran in another checkout path is rebased onto this root. */
 function rebase(raw,shardRoot,root){
  if(!Array.isArray(raw?.testResults)||typeof shardRoot!=='string'||shardRoot===root)return raw;
