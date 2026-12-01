@@ -70,7 +70,9 @@ export function maskedclampVideoFrames(frames:readonly VideoFrameData[],step:Mas
  // The sync event is rescaled without PASS_MINMAX, clamping MIN to MIN+1, as in vf_stack.
  return {width:base.width,height:base.height,pixelFormat:layout.pixelFormat,planes:layout.planes.map(plane=>data.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:layout.planes.map(plane=>plane.rowBytes),pts:base.pts===null?null:{value:base.pts.value===-(1n<<63n)?-(1n<<63n)+1n:base.pts.value,timeBase:{...base.pts.timeBase}},metadata:{...base.metadata}};
 }
-/** enable= and runtime commands are refused: the descriptor sets neither timeline nor geometryCommands. */
-export const maskedclampOperator=defineVideoOperator<MaskedclampStep>({name:'maskedclamp',role:'join',paths:['graph','stream','actor','timed'],examples:['split=3[a][b][c];[a][b][c]maskedclamp','split=3[a][b][c];[b]hflip[d];[c]vflip[e];[a][d][e]maskedclamp=5:10:planes=1','split=3[a][b][c];[a]vflip[d];[c]hflip[e];[d][b][e]maskedclamp=undershoot=255:overshoot=0'],
+/** enable= and runtime commands are refused: the descriptor sets neither timeline nor geometryCommands. framesync sync=1,
+ * before=EXT_STOP and after=EXT_INFINITY on every pad; config_output sets ol->frame_rate = il->frame_rate and process_frame calls
+ * av_frame_copy_props(out, base): join rate 'base', props 'base'. */
+export const maskedclampOperator=defineVideoOperator<MaskedclampStep>({name:'maskedclamp',role:'join',paths:['graph','stream','actor','timed'],join:{rate:'base',props:'base'},examples:['split=3[a][b][c];[a][b][c]maskedclamp','split=3[a][b][c];[b]hflip[d];[c]vflip[e];[a][d][e]maskedclamp=5:10:planes=1','split=3[a][b][c];[a]vflip[d];[c]hflip[e];[d][b][e]maskedclamp=undershoot=255:overshoot=0'],
  parse:pads,formats:()=>maskedclampPixelFormats,geometry:(_step,inputs)=>maskedclampGeometry(inputs),
  combine:(frames,step,options)=>maskedclampVideoFrames(frames,step,options),stateful:()=>true});

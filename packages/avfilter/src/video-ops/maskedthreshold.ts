@@ -73,9 +73,10 @@ export function maskedthresholdVideoFrames(frames:readonly VideoFrameData[],step
  // process_frame rescales the sync event without PASS_MINMAX, clamping MIN to MIN+1.
  return {width:source.width,height:source.height,pixelFormat:layout.pixelFormat,planes:layout.planes.map(plane=>data.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:layout.planes.map(plane=>plane.rowBytes),pts:source.pts===null?null:{value:source.pts.value===-(1n<<63n)?-(1n<<63n)+1n:source.pts.value,timeBase:{...source.pts.timeBase}},metadata:{...source.metadata}};
 }
-/** Two-input join with vf_stack sync semantics (sync=1, before=EXT_STOP, after=EXT_INFINITY on both inputs).
+/** Two-input join: framesync sync=1, before=EXT_STOP and after=EXT_INFINITY on both inputs; config_output sets
+ * ol->frame_rate = il->frame_rate and process_frame calls av_frame_copy_props(out, src) from input 0: join rate 'base', props 'base'.
  * enable= and runtime commands are refused: the descriptor sets neither timeline nor geometryCommands. */
-export const maskedthresholdOperator=defineVideoOperator<MaskedthresholdStep>({name:'maskedthreshold',role:'join',paths:['graph','stream','actor','timed'],
+export const maskedthresholdOperator=defineVideoOperator<MaskedthresholdStep>({name:'maskedthreshold',role:'join',paths:['graph','stream','actor','timed'],join:{rate:'base',props:'base'},
  examples:['split[a][b];[a][b]maskedthreshold','split[a][b];[a]hflip[c];[c][b]maskedthreshold=threshold=40:mode=diff','split[a][b];[a]vflip[c];[b][c]maskedthreshold=200:1:abs','format=yuv420p,split[a][b];[a]hflip[c];[c][b]maskedthreshold=threshold=30:planes=5:mode=1'],
  parse:pads,
  formats:()=>maskedthresholdPixelFormats,

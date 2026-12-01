@@ -12,6 +12,7 @@ import {executableFormat} from '../../packages/avfilter/src/video-ops/formats.js
 import {collectingOutput} from '../helpers/output.js';
 import {runBoundedCases} from '../helpers/native-oracle.js';
 import {negotiationSources} from '../helpers/video-negotiation-cases.js';
+import {compareJoinRates} from '../helpers/video-join-rate.js';
 const ffmpeg=resolve('.build/reference/ffmpeg'),formats=['gray','yuv420p','yuv422p','yuv444p','yuva420p','gbrp'] as const,sizes=[[1,1],[2,2],[5,3],[7,5],[8,6],[17,9]] as const;
 /** The sandbox build need not reproduce the pinned binary: only its commit and the scalar C paths are required. */
 const reference=()=>{const metadata=JSON.parse(readFileSync('.build/reference/build-metadata.json','utf8')) as {commit:string;flags:readonly string[]};expect(metadata.commit.startsWith('946fcce0')).toBe(true);expect(metadata.flags).toContain('--disable-x86asm');};
@@ -123,3 +124,8 @@ it('agrees with native under default slice threads and -filter_threads 1',async(
   expect(count).toBe(3);
  }finally{rmSync(root,{recursive:true,force:true});}
 },60000);
+// vf_maskedclamp config_output: sync=1, before=EXT_STOP and after=EXT_INFINITY on every pad and ol->frame_rate = il->frame_rate;
+// process_frame: av_frame_copy_props(out, base), which carries input 0's duration and decoder time base (-enc_time_base demux).
+it('gives maskedclamp input 0\'s frame rate and props and EXT_INFINITY after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths',async()=>{
+ for(const token of ['maskedclamp','maskedclamp=5:10:planes=1'])expect(await compareJoinRates({ours:token,inputs:3,props:'base'}),token).toEqual([72,0]);
+},240000);

@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {compileVideoFilterChain,compileVideoFilterGraph,compileMultiInputVideoFilterGraph,planTimedVideoGraph,videoOperator,VideoFilterError} from '@edge-ffmpeg/avfilter';
+import {compileVideoFilterChain,compileVideoFilterGraph,compileMultiInputVideoFilterGraph,planTimedVideoGraph,videoOperator,VideoFilterError,videoJoinPlan} from '@edge-ffmpeg/avfilter';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import {createFrameActors} from '../../packages/avfilter/src/activation/actors.js';
 import {maskedthresholdOperator,maskedthresholdPixelFormats,maskedthresholdVideoFrames,maskedthresholdGeometry,parseMaskedthresholdOptions,VideoMaskedthresholdError} from '../../packages/avfilter/src/video-ops/maskedthreshold.js';
@@ -70,4 +70,8 @@ it('plans maskedthreshold as a two-input join only, refuses size mismatches at p
  try{for(const [command,argument]of [['threshold','0'],['planes','0'],['mode','1']] as const)expect(actors.sendFilterCommand('maskedthreshold',command,argument).code,command).toBe(-38);
   actors.sendFrameInput(0,{kind:'frame',duration:1n,frame:gray(Uint8Array.of(1,2,3,4,5,6),3,2,3,0n)});actors.sendFrameInput(1,{kind:'frame',duration:1n,frame:gray(Uint8Array.of(1,9,3,9,5,9),3,2,3,0n)});actors.endInput(0,-541478725,1n);actors.endInput(1,-541478725,1n);
   const result=await actors.readFrame(0);expect(result.code).toBe(0);expect([...result.event!.frame.planes[0]!]).toEqual([1,9,3,9,5,9]);}finally{actors.dispose();}
+});
+it('declares the native join rule of maskedthreshold: input 0\'s frame rate and props, EXT_INFINITY after both inputs',()=>{
+ // config_output sets ol->frame_rate = il->frame_rate and process_frame calls av_frame_copy_props from input 0; the class has no framesync options.
+ for(const name of ['maskedthreshold'])for(const options of [null,'threshold=40:mode=diff']){const op=videoOperator(name)!;expect(op.join,name).toBeDefined();expect(videoJoinPlan(op,op.parse!({name,options}).configuration,2),`${name}=${options}`).toEqual({rate:'base',props:'base',shortest:false});}
 });

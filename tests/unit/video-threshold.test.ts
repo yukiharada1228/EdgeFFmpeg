@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {compileVideoFilterChain,compileVideoFilterGraph,planTimedVideoGraph,videoOperator} from '@edge-ffmpeg/avfilter';
+import {compileVideoFilterChain,compileVideoFilterGraph,planTimedVideoGraph,videoOperator,videoJoinPlan} from '@edge-ffmpeg/avfilter';
 import {pixelLayout} from '@edge-ffmpeg/avutil';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import {createFrameActors} from '../../packages/avfilter/src/activation/actors.js';
@@ -65,4 +65,8 @@ it('plans the join on graph and timed paths, refuses linear chains, size mismatc
  const actors=createFrameActors('split=4[a][b][c][d];[a][b][c][d]threshold',{maxSteps:256,maxQueuedFrames:8,maxQueuedBytes:1<<14,maxFrameBytes:64,numericProfile:'linux-x64',inputs:[{timeBase:time,frameRate:{num:25n,den:1n},geometry:{format:'gray',width:3,height:2}}]});
  try{for(const [command,argument]of [['planes','0'],['enable','0']] as const)expect(actors.sendFilterCommand('threshold',command,argument).code,command).toBeLessThan(0);
   actors.sendFrameInput(0,{kind:'frame',duration:1n,frame:{...source,pts:{value:0n,timeBase:time}}});actors.endInput(0,-541478725,1n);const result=await actors.readFrame(0);expect(result.code).toBe(0);expect([...result.event!.frame.planes[0]!]).toEqual([0,100,255,50,128,200]);}finally{actors.dispose();}
+});
+it('declares the native join rule of threshold: input 0\'s frame rate and props, EXT_STOP after every input',()=>{
+ // config_output sets ol->frame_rate = il->frame_rate and process_frame calls av_frame_copy_props from input 0; the class has no framesync options.
+ for(const name of ['threshold'])for(const options of [null,'planes=1']){const op=videoOperator(name)!;expect(op.join,name).toBeDefined();expect(videoJoinPlan(op,op.parse!({name,options}).configuration,4),`${name}=${options}`).toEqual({rate:'base',props:'base',shortest:true});}
 });

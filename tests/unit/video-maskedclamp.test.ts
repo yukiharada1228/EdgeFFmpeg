@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {compileVideoFilterChain,compileVideoFilterGraph,compileMultiInputVideoFilterGraph,videoOperator} from '@edge-ffmpeg/avfilter';
+import {compileVideoFilterChain,compileVideoFilterGraph,compileMultiInputVideoFilterGraph,videoOperator,videoJoinPlan} from '@edge-ffmpeg/avfilter';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import {createFrameActors} from '../../packages/avfilter/src/activation/actors.js';
 import {maskedclampOperator,maskedclampPixelFormats,maskedclampGeometry,maskedclampVideoFrames,parseMaskedclampOptions} from '../../packages/avfilter/src/video-ops/maskedclamp.js';
@@ -63,4 +63,8 @@ it('plans maskedclamp on graph paths, refuses linear chains, size mismatches bef
  const actors=createFrameActors('split=3[a][b][c];[a][b][c]maskedclamp=0:0',{maxSteps:256,maxQueuedFrames:4,maxQueuedBytes:1<<12,maxFrameBytes:64,numericProfile:'linux-x64',inputs:[{timeBase:{num:1n,den:25n},frameRate:{num:25n,den:1n},geometry:{format:'gray',width:3,height:2}}]});
  try{for(const [command,argument]of [['undershoot','0'],['overshoot','10'],['planes','0'],['enable','0']] as const)expect(actors.sendFilterCommand('maskedclamp',command,argument).code,command).toBe(command==='enable'?-1163346256:-38);
   actors.sendFrameInput(0,{kind:'frame',duration:1n,frame:source});actors.endInput(0,-541478725,1n);const result=await actors.readFrame(0);expect(result.code).toBe(0);expect([...result.event!.frame.planes[0]!]).toEqual([9,1,200,30,40,50]);}finally{actors.dispose();}
+});
+it('declares the native join rule of maskedclamp: input 0\'s frame rate and props, EXT_INFINITY after every input',()=>{
+ // config_output sets ol->frame_rate = il->frame_rate and process_frame calls av_frame_copy_props from input 0; the class has no framesync options.
+ for(const name of ['maskedclamp'])for(const options of [null,'5:10:planes=1']){const op=videoOperator(name)!;expect(op.join,name).toBeDefined();expect(videoJoinPlan(op,op.parse!({name,options}).configuration,3),`${name}=${options}`).toEqual({rate:'base',props:'base',shortest:false});}
 });

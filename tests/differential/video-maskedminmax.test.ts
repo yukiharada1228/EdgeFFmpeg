@@ -12,6 +12,7 @@ import type {ExecutionBackend} from '@edge-ffmpeg/core';
 import {createMediaBackend,createTimedVideoBackend} from '@edge-ffmpeg/avformat';
 import type {TimedVideoScheduler} from '@edge-ffmpeg/avformat';
 import {collectingOutput} from '../helpers/output.js';
+import {compareJoinRates} from '../helpers/video-join-rate.js';
 const ffmpeg=resolve('.build/reference/ffmpeg'),formats=['gray','yuv420p','yuv422p','yuv444p','yuva420p','gbrp'] as const,sizes=[[1,1],[2,2],[5,3],[7,5],[8,6],[17,9]] as const,ops=['maskedmin','maskedmax'] as const;
 /** The sandbox reference: the pinned commit built without x86 assembly. The binary hash is not pinned. */
 function reference(){const metadata=JSON.parse(readFileSync('.build/reference/build-metadata.json','utf8')) as {commit:string;flags:string[]};expect(metadata.commit.startsWith('946fcce0')).toBe(true);expect(metadata.flags).toContain('--disable-x86asm');}
@@ -162,4 +163,9 @@ it('negotiates every executable source as native does and refuses the packed-alp
   expect(matched).toEqual({yuv420p:'yuv420p',rgb24:'gbrp',bgr24:'gbrp',yuv422p:'yuv422p',yuv444p:'yuv444p',gray:'gray',nv12:'yuv420p',nv21:'yuv420p',yuva420p:'yuva420p',gbrp:'gbrp'});
   expect(checks).toBe(14*4);
  }finally{rmSync(root,{recursive:true,force:true});}
+},240000);
+// vf_maskedminmax config_output: sync=1, before=EXT_STOP and after=EXT_INFINITY on every pad and ol->frame_rate = il->frame_rate;
+// process_frame: av_frame_copy_props(out, src) from input 0, which carries its duration and decoder time base (-enc_time_base demux).
+it('gives maskedmin and maskedmax input 0\'s frame rate and props and EXT_INFINITY after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths',async()=>{
+ for(const token of ['maskedmin','maskedmax','maskedmin=planes=1','maskedmax=planes=6'])expect(await compareJoinRates({ours:token,inputs:3,props:'base'}),token).toEqual([72,0]);
 },240000);

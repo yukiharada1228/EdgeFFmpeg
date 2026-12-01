@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
-import {compileVideoFilterChain,compileVideoFilterGraph,videoOperator} from '@edge-ffmpeg/avfilter';
+import {compileVideoFilterChain,compileVideoFilterGraph,videoOperator,videoJoinPlan} from '@edge-ffmpeg/avfilter';
 import {createFrameActors} from '../../packages/avfilter/src/activation/actors.js';
 import {maskedMinMaxFrames,maskedMinMaxGeometry,maskedMinMaxPixelFormats,parseMaskedMinMax} from '../../packages/avfilter/src/video-maskedminmax.js';
 import type {MaskedMinMaxStep} from '../../packages/avfilter/src/video-maskedminmax.js';
@@ -79,4 +79,8 @@ it('plans maskedmin and maskedmax only as three-input joins, refuses linear chai
   // The source and filter2 are the input and filter1 is vflipped [30,40,10,20]: |s-f2| = 0 never exceeds |s-f1| and filter1 wins.
   expect([...result.event!.frame.planes[0]!]).toEqual([30,40,10,20]);
  }finally{actors.dispose();}
+});
+it('declares the native join rule of maskedmin and maskedmax: input 0\'s frame rate and props, EXT_INFINITY after every input',()=>{
+ // config_output sets ol->frame_rate = il->frame_rate and process_frame calls av_frame_copy_props from input 0; the class has no framesync options.
+ for(const name of ['maskedmin','maskedmax'])for(const options of [null,'planes=1']){const op=videoOperator(name)!;expect(op.join,name).toBeDefined();expect(videoJoinPlan(op,op.parse!({name,options}).configuration,3),`${name}=${options}`).toEqual({rate:'base',props:'base',shortest:false});}
 });

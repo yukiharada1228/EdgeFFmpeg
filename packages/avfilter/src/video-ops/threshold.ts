@@ -67,8 +67,10 @@ export function thresholdVideoFrames(frames:readonly VideoFrameData[],step:Thres
  // The synchronized event is rescaled without PASS_MINMAX, clamping MIN to MIN+1, as for vf_stack.
  return {width:size.width,height:size.height,pixelFormat:layout.pixelFormat,planes:layout.planes.map(plane=>data.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:layout.planes.map(plane=>plane.rowBytes),pts:first.pts===null?null:{value:first.pts.value===-(1n<<63n)?-(1n<<63n)+1n:first.pts.value,timeBase:{...first.pts.timeBase}},metadata:{...first.metadata}};
 }
-/** enable= and runtime commands are refused: the descriptor sets neither timeline nor geometryCommands. */
-export const thresholdOperator=defineVideoOperator<ThresholdStep>({name:'threshold',role:'join',paths:['graph','stream','actor','timed'],
+/** enable= and runtime commands are refused: the descriptor sets neither timeline nor geometryCommands. config_output sets
+ * sync=1, before=EXT_STOP and after=EXT_STOP on all four pads (the output ends with the shortest input) and
+ * ol->frame_rate = il->frame_rate; process_frame calls av_frame_copy_props(out, in) from input 0: join rate 'base', props 'base'. */
+export const thresholdOperator=defineVideoOperator<ThresholdStep>({name:'threshold',role:'join',paths:['graph','stream','actor','timed'],join:{rate:'base',props:'base',after:(_step,inputs)=>Array.from({length:inputs},()=>'stop' as const)},
  examples:['split=4[a][b][c][d];[a][b][c][d]threshold','split=4[a][b][c][d];[a]hflip[e];[b]vflip[f];[e][f][c][d]threshold=planes=1','split=4[a][b][c][d];[d]hflip[e];[b][a][c][e]threshold=0'],
  parse:pads,formats:()=>thresholdPixelFormats,geometry:(_step,inputs)=>thresholdGeometry(inputs),
  combine:(frames,step,options)=>thresholdVideoFrames(frames,step,options),stateful:()=>true});

@@ -16,6 +16,7 @@ import {createFrameActors} from '../../packages/avfilter/src/activation/actors.j
 import {executeTimedGraph} from '../../packages/avformat/src/actor-video/execute.js';
 import type {Store} from '../../packages/avformat/src/actor-video/spool/index.js';
 import {collectingOutput} from '../helpers/output.js';
+import {compareJoinRates} from '../helpers/video-join-rate.js';
 const ffmpeg=resolve('.build/reference/ffmpeg'),formats=['gray','yuv420p','yuv422p','yuv444p','yuva420p','gbrp'] as const,sizes=[[1,1],[2,2],[5,3],[7,5],[8,6],[17,9]] as const;
 const metadata=JSON.parse(readFileSync(resolve('.build/reference/build-metadata.json'),'utf8')) as {commit:string;flags:string[]};
 /** Structured ramps and extremes in even bytes, LCG noise in odd bytes. */
@@ -183,3 +184,8 @@ it('negotiates every source as native does on the join paths and refuses picks w
   expect(checks).toBe(68);
  }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
+// vf_maskedmerge config_output: sync=1, before=EXT_STOP and after=EXT_INFINITY on every pad and ol->frame_rate = il->frame_rate;
+// process_frame: av_frame_copy_props(out, base), which carries input 0's duration and decoder time base (-enc_time_base demux).
+it('gives maskedmerge input 0\'s frame rate and props and EXT_INFINITY after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths',async()=>{
+ for(const token of ['maskedmerge','maskedmerge=planes=5'])expect(await compareJoinRates({ours:token,inputs:3,props:'base'}),token).toEqual([72,0]);
+},240000);

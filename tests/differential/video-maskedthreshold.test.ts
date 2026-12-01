@@ -15,6 +15,7 @@ import type {ReplayVideoSource,TimedVideoOutputEvent} from '@edge-ffmpeg/avfilte
 import {createFrameActors} from '../../packages/avfilter/src/activation/actors.js';
 import {executeTimedGraph} from '../../packages/avformat/src/actor-video/execute.js';
 import {negotiationSources} from '../helpers/video-negotiation-cases.js';
+import {compareJoinRates} from '../helpers/video-join-rate.js';
 const ffmpeg=resolve('.build/reference/ffmpeg'),formats=['gray','yuv420p','yuv422p','yuv444p','yuva420p','gbrp'] as const,sizes=[[1,1],[2,2],[5,3],[7,5],[8,6],[17,9]] as const;
 const time={num:1n,den:25n},rate={num:25n,den:1n};
 /** The sandbox build is accepted by provenance, never by a pinned digest. */
@@ -132,6 +133,7 @@ it('refuses size mismatches, framesync options, enable= and out-of-range options
    ['shortest','[0:v][1:v]maskedthreshold=shortest=1[o]','Unsupported maskedthreshold option'],
    ['eof_action','[0:v][1:v]maskedthreshold=eof_action=repeat[o]','Unsupported maskedthreshold option'],
    ['repeatlast','[0:v][1:v]maskedthreshold=repeatlast=0[o]','Unsupported maskedthreshold option'],
+   ['ts_sync_mode','[0:v][1:v]maskedthreshold=ts_sync_mode=nearest[o]','Unsupported maskedthreshold option'],
    ['mode','[0:v][1:v]maskedthreshold=mode=2[o]','Invalid maskedthreshold mode'],
    ['threshold','[0:v][1:v]maskedthreshold=threshold=65536[o]','Invalid maskedthreshold threshold'],
    ['planes','[0:v][1:v]maskedthreshold=planes=all[o]','Invalid maskedthreshold planes'],
@@ -155,7 +157,7 @@ it('refuses size mismatches, framesync options, enable= and out-of-range options
     expect(result.exitCode,`${graph} ${mode}`).not.toBe(0);expect(io.opened,`${graph} ${mode}`).toBe(0);expect(JSON.stringify(result.diagnostics),`${graph} ${mode}`).toContain(message);count++;
    }
   }
-  expect(count).toBe(9*3+2*4);
+  expect(count).toBe(10*3+2*4);
  }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
 /** Per-source negotiation for a join. tests/helpers/video-negotiation-cases.ts always runs a linear chain, which a join never has,
@@ -193,3 +195,8 @@ it('negotiates every accepted source as native does and refuses the packed-alpha
  expect(matched).toEqual({yuv420p:'yuv420p',rgb24:'gbrp',bgr24:'gbrp',yuv422p:'yuv422p',yuv444p:'yuv444p',gray:'gray',nv12:'yuv420p',nv21:'yuv420p',yuva420p:'yuva420p',gbrp:'gbrp'});
  expect(checks).toBe(14*4+4*4);
 },180000);
+// vf_maskedthreshold config_output: sync=1, before=EXT_STOP and after=EXT_INFINITY on both pads and ol->frame_rate = il->frame_rate;
+// process_frame: av_frame_copy_props(out, src) from input 0, which carries its duration and decoder time base (-enc_time_base demux).
+it('gives maskedthreshold input 0\'s frame rate and props and EXT_INFINITY after both inputs, with unequal rates and lengths in both input orders on the stream, actor and timed paths',async()=>{
+ for(const token of ['maskedthreshold','maskedthreshold=threshold=40:mode=diff'])expect(await compareJoinRates({ours:token,inputs:2,props:'base'}),token).toEqual([72,0]);
+},240000);

@@ -18,6 +18,7 @@ import type {Store} from '../../packages/avformat/src/actor-video/spool/index.js
 import {executableFormat} from '../../packages/avfilter/src/video-ops/formats.js';
 import {negotiationSources} from '../helpers/video-negotiation-cases.js';
 import {collectingOutput} from '../helpers/output.js';
+import {compareJoinRates} from '../helpers/video-join-rate.js';
 const ffmpeg=resolve('.build/reference/ffmpeg'),metadata=JSON.parse(readFileSync('.build/reference/build-metadata.json','utf8')) as {commit:string;flags:readonly string[]};
 /** The executable members of the native list. */
 const formats=['yuv444p','yuv422p','yuva420p','yuv420p','gbrp','gray'] as const,sizes=[[1,1],[2,2],[5,3],[7,5],[8,6],[17,9]] as const,time={num:1n,den:25n},rate={num:25n,den:1n},EOF=-541478725;
@@ -151,6 +152,10 @@ it('refuses size mismatches and unsupported options that native refuses before o
    ['shortest/graph','one',['-filter_complex','[0:v]split=4[a][b][c][d];[a][b][c][d]threshold=shortest=1[out]','-map','[out]','-f','rawvideo'],media(),'any','Unsupported threshold option'],
    ['planes/actor','one',['-filter_complex','[0:v]split=4[a][b][c][d];[a][b][c][d]threshold=planes=16[out]','-map','[out]','-c:v','rawvideo','-f','framecrc'],timed('producer'),'any','Invalid threshold planes'],
    ['shortest/timed','one',['-filter_complex','[0:v]split=4[a][b][c][d];[a][b][c][d]threshold=shortest=0[out]','-map','[out]','-c:v','rawvideo','-f','framecrc'],timed('pull'),'any','Unsupported threshold option'],
+   // AVFILTER_DEFINE_CLASS(threshold) has no framesync options: native fails with AVERROR_OPTION_NOT_FOUND (status 8).
+   ['eof_action/graph','one',['-filter_complex','[0:v]split=4[a][b][c][d];[a][b][c][d]threshold=eof_action=pass[out]','-map','[out]','-f','rawvideo'],media(),8,'Unsupported threshold option'],
+   ['repeatlast/actor','one',['-filter_complex','[0:v]split=4[a][b][c][d];[a][b][c][d]threshold=repeatlast=0[out]','-map','[out]','-c:v','rawvideo','-f','framecrc'],timed('producer'),8,'Unsupported threshold option'],
+   ['ts_sync_mode/timed','one',['-filter_complex','[0:v]split=4[a][b][c][d];[a][b][c][d]threshold=ts_sync_mode=nearest[out]','-map','[out]','-c:v','rawvideo','-f','framecrc'],timed('pull'),8,'Unsupported threshold option'],
    ['linear','one',['-vf','threshold','-f','rawvideo'],media(),'any','Unsupported video filter'],
   ];
   for(const [label,kind,after,backend,status,message]of cases){
@@ -160,7 +165,7 @@ it('refuses size mismatches and unsupported options that native refuses before o
    // Native exits with AVERROR(EINVAL) (234) for the size mismatch; filter refusals here surface as execution failures with status 1.
    expect(result.exitCode,label).toBe(1);expect(opened,label).toBe(0);expect(JSON.stringify(result.diagnostics),label).toContain(message);rmSync(out,{force:true});count++;
   }
-  expect(existsSync(join(root,'out.bin'))).toBe(false);expect(count).toBe(8);
+  expect(existsSync(join(root,'out.bin'))).toBe(false);expect(count).toBe(11);
  }finally{rmSync(root,{recursive:true,force:true});}
 },60000);
 /** Two frames through each join path from one source; every planner runs before the first frame is produced. */
@@ -201,3 +206,8 @@ it('negotiates every accepted source as native does and refuses picks without fr
   expect(checks).toBe(68);
  }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
+// vf_threshold config_output: sync=1, before=EXT_STOP and after=EXT_STOP on all four pads (the output ends with the shortest input) and
+// ol->frame_rate = il->frame_rate; process_frame: av_frame_copy_props(out, in) from input 0 (-enc_time_base demux succeeds).
+it('gives threshold input 0\'s frame rate and props and EXT_STOP after every input, with unequal rates and lengths in both input orders on the stream, actor and timed paths',async()=>{
+ for(const token of ['threshold','threshold=planes=1'])expect(await compareJoinRates({ours:token,inputs:4,props:'base'}),token).toEqual([72,0]);
+},240000);

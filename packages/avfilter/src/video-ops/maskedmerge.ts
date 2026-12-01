@@ -71,8 +71,9 @@ export function maskedMergeVideoFrames(frames:readonly VideoFrameData[],step:Mas
  // av_rescale_q without PASS_MINMAX clamps INT64_MIN to INT64_MIN+1, as vf_stack does.
  return {width:base.width,height:base.height,pixelFormat:layout.pixelFormat,planes:layout.planes.map(plane=>data.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:layout.planes.map(plane=>plane.rowBytes),pts:base.pts===null?null:{value:base.pts.value===-(1n<<63n)?-(1n<<63n)+1n:base.pts.value,timeBase:{...base.pts.timeBase}},metadata:{...base.metadata}};
 }
-/** Three synchronized inputs (vf_stack framesync semantics: sync=1, EXT_STOP before, EXT_INFINITY after on every pad). */
-export const maskedmergeOperator=defineVideoOperator<MaskedMergeStep>({name:'maskedmerge',role:'join',paths:['graph','stream','actor','timed'],
+/** Three synchronized inputs: framesync sync=1, before=EXT_STOP and after=EXT_INFINITY on every pad (config_output). config_output
+ * sets ol->frame_rate = il->frame_rate and process_frame calls av_frame_copy_props(out, base): join rate 'base', props 'base'. */
+export const maskedmergeOperator=defineVideoOperator<MaskedMergeStep>({name:'maskedmerge',role:'join',paths:['graph','stream','actor','timed'],join:{rate:'base',props:'base'},
  examples:['split=3[a][b][c];[a][b][c]maskedmerge','split=3[a][b][c];[a]hflip[x];[c]vflip[z];[x][b][z]maskedmerge=planes=1','format=yuv420p,split=3[a][b][c];[a][b][c]maskedmerge=planes=5','format=gbrp,split=3[a][b][c];[c]transpose[t];[t]transpose=2[m];[a][b][m]maskedmerge=planes=0'],
  parse:pads,formats:()=>maskedmergePixelFormats,geometry:(_step,inputs)=>maskedMergeGeometry(inputs),
  combine:(frames,step,options)=>maskedMergeVideoFrames(frames,step,options),stateful:()=>true});
