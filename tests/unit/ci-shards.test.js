@@ -234,7 +234,22 @@ it('selects every test that reaches a change: through hubs and barrels, relative
       expect(required.length, change[0]).toBeGreaterThan(0);
       expect(await tests(change), change[0]).toEqual(expect.arrayContaining(required));
     }
-    expect([...requiredTests(root, tracked, ['packages/x/src/types.ts']).required.keys()]).toEqual(['tests/unit/type-only.test.ts']);
+    const oracle = change => requiredTests(root, tracked, change);
+    expect([...oracle(['packages/x/src/types.ts']).categories.imports.keys()]).toEqual(['tests/unit/type-only.test.ts']);
+    // Run-time closure: a Workers fixture the test names; registry state: whatever reaches the registry that holds the
+    // change (here a test through the package index, and one through a tool it spawns), and every registry test.
+    const leaf = oracle(['packages/x/src/leaf.ts']);
+    expect(leaf.registries).toEqual(['packages/x/src/registry.ts']);
+    expect([...leaf.categories.imports.keys()].sort()).toEqual(['tests/unit/direct.test.ts', 'tests/unit/through-hub.test.ts']);
+    expect([...leaf.categories.runtime.keys()].sort()).toEqual(['tests/unit/direct.test.ts', 'tests/unit/spawn.test.ts', 'tests/unit/through-hub.test.ts', 'tests/unit/workers-fixture.test.ts']);
+    expect([...leaf.categories.registryState.keys()].sort()).toEqual(['tests/unit/spawn.test.ts', 'tests/unit/through-hub.test.ts', 'tests/unit/x-registry.test.ts']);
+    expect(await tests(['packages/x/src/leaf.ts'])).toEqual(expect.arrayContaining([...leaf.required.keys()]));
+    // Helpers: a module in a test's run-time closure that names the changed file by path.
+    write('tests/helpers/corpus.ts', "export const corpus = 'compat/behavior-specs/y.json';\n");
+    write('tests/unit/via-helper.test.ts', "import {corpus} from '../helpers/corpus.js';\nconsole.log(corpus);\n");
+    const helped = requiredTests(root, [...tracked, 'tests/helpers/corpus.ts', 'tests/unit/via-helper.test.ts'].sort(), ['compat/behavior-specs/y.json']);
+    expect([...helped.categories.helpers.keys()]).toEqual(['tests/unit/via-helper.test.ts']);
+    expect([...helped.categories.names.keys()]).toEqual([]);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 it('takes the branch point from an upstream base, never from an integration branch or a branch that already holds the commit', () => {
