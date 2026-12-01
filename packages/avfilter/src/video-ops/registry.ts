@@ -75,6 +75,7 @@ import {colorcorrectOperator} from './colorcorrect.js';
 import {maskedmergeOperator} from './maskedmerge.js';
 import {maskedminOperator} from './maskedmin.js';
 import {maskedmaxOperator} from './maskedmax.js';
+import {maskedclampOperator} from './maskedclamp.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -151,6 +152,7 @@ export const videoOperators=Object.freeze([
  maskedmergeOperator,
  maskedminOperator,
  maskedmaxOperator,
+ maskedclampOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;
