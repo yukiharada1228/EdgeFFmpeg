@@ -36,7 +36,8 @@ counts at queue boundaries. The checked-in known-difference record documents
 144 repeated runs with identical output bytes/status and either zero or one
 diagnostic. Only the new single-corrupt-packet tail fixture accepts that causal
 range inside the default queues/active stages. Required and distant packets,
-other recovery fixtures, output bytes and exit codes retain strict comparisons.
+other recovery fixtures, output bytes and exit codes retain strict comparisons,
+with the single exact GAPS exception below.
 Multiple corrupt packets at those boundaries, threshold-sensitive error-rate
 policies and general scheduler behavior remain unverified.
 
@@ -48,3 +49,13 @@ formats, fractional and extreme clocks, and publication failures. The test-only
 with pinned static-library and compiler provenance; no Native executable is
 imported into the media runtime. Stop characterization is reproducible with
 `tools/differential-runner/pbm-whole-packet/characterize-stop.mjs`.
+
+One exact GAPS/pbm_pipe/seek-zero/PBM-raw-output/rate 50/duration 0.12 command
+also has Native diagnostic counts 4 or 6 with identical bytes/status. A fresh
+120-run, four-process Native characterization reproduced both. Its exception
+is bound to the full input SHA256 and exact option arrays; both Native and Edge
+must belong to the discrete set {4,6}, not the interval 4..6. A separate audit
+checks 120 current-host Native draws, payload/status stability and rejects changed
+input/options or count 5. The other 719 cases of each 720-row seek GAPS matrix retain exact
+counter comparison. The initial 341-pass/1-failure report is retained. This is
+not full scheduler or diagnostic certification.

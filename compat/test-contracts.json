@@ -32249,7 +32249,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.e4c98156c400e01d3aa9",
@@ -32259,7 +32259,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.c894951e709251518932",
@@ -32269,7 +32269,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.a4f3890c88f27cc9822b",
@@ -32279,7 +32279,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.a6de414577752e662dcc",
@@ -32289,7 +32289,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.40663e0b27244b01d147",
@@ -32299,7 +32299,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.bbaec5a936c4599f927a",
@@ -32309,7 +32309,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.631949d5080d0d8e91e1",
@@ -32319,7 +32319,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.929a8dc408d283529d00",
@@ -32329,7 +32329,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.3a2e1a2a03b6f875c087",
@@ -32339,7 +32339,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.3cfa9107577bceed032a",
@@ -32349,7 +32349,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.7b29ad0010e5beb8e12c",
@@ -32359,7 +32359,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.2d57b34e2a7f5c791b43",
@@ -32369,7 +32369,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.0cc4a316364e7291032f",
@@ -32379,7 +32379,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.71b320cdabc901b9d9b4",
@@ -32389,7 +32389,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.c82812954d70066270ed",
@@ -32399,7 +32399,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.89fbb4a90da3db540778",
@@ -32409,7 +32409,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.5e3ade6f228591777f1e",
@@ -32419,7 +32419,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.513270d190c992499223",
@@ -32429,7 +32429,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.a675f6e2b532c13bf971",
@@ -32439,7 +32439,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.e1548f934ada7ed6cfdc",
@@ -32449,7 +32449,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.c2273facf55a57641f72",
@@ -32459,7 +32459,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.a5662fc2b8215e7e9d10",
@@ -32469,7 +32469,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "shuffleplanes-packed-storage.760f5becd72983f2b49e",
@@ -32488,7 +32488,7 @@
     "modes": [
       "protocol"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.6266b7c7a835effe7773",
@@ -32497,7 +32497,7 @@
     "modes": [
       "protocol"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.b6092df892708bc22cd3",
@@ -32506,7 +32506,7 @@
     "modes": [
       "protocol"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.23c458d72019f2fba07b",
@@ -32515,7 +32515,7 @@
     "modes": [
       "protocol"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.6f57a0d8eecc3e1e253a",
@@ -32525,7 +32525,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.fe4d78129cdabf9b1498",
@@ -32535,7 +32535,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.8da7be482e4d43cfa50b",
@@ -32545,7 +32545,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.3c37a163811b6b705dfc",
@@ -32555,7 +32555,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.b73a852e50e8f55e3abb",
@@ -32565,7 +32565,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.4e678339ecd8909d5ac6",
@@ -32575,7 +32575,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.e318db23ba94b87002e2",
@@ -32585,7 +32585,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.ce9b17a007897b9675b1",
@@ -32595,7 +32595,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.853d76b73487f7e6ce00",
@@ -32605,7 +32605,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.1d16dbd69e67d52541a9",
@@ -32615,7 +32615,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.7636b85627ac3b4e7bac",
@@ -32625,7 +32625,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.b016347665431c60e8b9",
@@ -32635,7 +32635,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.5fd3f37c58b41d913436",
@@ -32645,7 +32645,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.140d50d731b887568502",
@@ -32655,7 +32655,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.e602e3a03d1f5610c48c",
@@ -32665,7 +32665,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.eae1d67b7b1ee8749670",
@@ -32675,7 +32675,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "pbm-input-seek.29960c0db0cb88667d03",
@@ -32685,7 +32685,7 @@
       "protocol",
       "bit-exact"
     ],
-    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. Only the new single-corrupt-packet stop-credit fixture admits the documented causal Native diagnostic 0/1 range; other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
+    "scope": "Scoped regular-file PBM decoded input seeking for image2pipe/pbm_pipe, parser flush/index/packet-position semantics, signed seeks, timestamp policies, input/output duration and synchronization clocks; bounded paged semantic whole-file parsing, oversized sparse-source demux policy, ownership/cancellation and R2 publication controls. Byte and exit comparisons are strict. The single-corrupt-packet stop-credit fixture admits its documented causal Native diagnostic0/1 range. One exact GAPS fixture, bound to input SHA256 and fullargs, admits only the reproduced discrete Native set{4,6}, rejecting5; all other counters remain strict. Streamcopy seek, decoder-rate overrides, general pthread scheduling, exact log rendering and full production conformance remain incomplete. See docs/contributing/pbm-input-seek.md and compat/known-differences/pbm-native-stop-diagnostics.json."
   },
   {
     "id": "shuffleplanes-packed-storage.b2952a251a28a3ab97b4",
@@ -32972,5 +32972,14 @@
       "bit-exact"
     ],
     "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-seek-counter-policy.dcd2f0b3e936039a3a8a",
+    "file": "tests/differential/pbm-seek-counter-policy.test.ts",
+    "name": "audits the exact Native GAPS stop diagnostic alternatives with unchanged bytes and status",
+    "modes": [
+      "protocol"
+    ],
+    "scope": "One exact input-hash/options-bound GAPS stop command admits the independently reproduced discrete Native diagnostic set{4,6};5 is rejected. Other719 cases of each720-row seek GAPS matrix retain exact counters. All byte/status comparisons remain strict. Native120 concurrent draws and changed-payload/options negative controls audit the exception; no general scheduler/log certification."
   }
 ]

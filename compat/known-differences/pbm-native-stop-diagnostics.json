@@ -6,10 +6,10 @@
   "referenceCommit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
   "platform": "darwin-arm64",
   "referenceBinarySha256": "1b86106f46cfa087eec387b83bc37ba95bdea5043e738259cac9b7c01c2eab92",
-  "scope": "Single-input frame-local PBM decoding at an asynchronous output-stop boundary; one invalid packet in otherwise valid 9x9 P4 frames.",
-  "nativeBehavior": "The same fixed binary/input/options produces either zero or one decoder diagnostic at the queue tail while output bytes and exit status remain identical. No requirement that every run observes both alternatives is inferred.",
+  "scope": "Default single-input frame-local PBM output stopping: the single-invalid-packet bounded tail and one exact hash/options-bound GAPS command.",
+  "nativeBehavior": "Fixed Native input/binary/options can report different decoder diagnostic counts at the asynchronous stop boundary with identical output bytes/status. The single-invalid-packet fixture records zero/one; the exact GAPS fixture records four/six. A run is not required to observe every declared alternative.",
   "edgeBehavior": "The adapter chooses bounded deterministic stop credits for the default single-input frame-local pipeline. Required corrupt packets retain exact counts; a new boundary control accepts only the causal 0/1 set inside the two two-frame queues and active stages. Bytes, exit status and counters outside that tail remain strict.",
-  "comparisons": "All existing contracts are unchanged. Only the newly introduced stop-credit fixture uses a diagnostic range; other seek recovery controls retain exact diagnostic comparisons.",
+  "comparisons": "Existing bytes and exit status comparisons remain strict. The single-corrupt-packet tail fixture uses a causal diagnostic range. One exact GAPS fixture/command has the independently reproduced discrete Native alternatives 4 or6; counts5 are not accepted. Other seek recovery counters retain exact comparison.",
   "samples": [
     {
       "frames": 100,
@@ -254,5 +254,28 @@
   ],
   "reproduce": "node tools/differential-runner/pbm-whole-packet/characterize-stop.mjs (24 repetitions of six conditions; records the actual outcome set and stable-output hashes without requiring both interleavings on every run).",
   "remainingWork": "General pthread scheduling, multiple corrupt packets at a stop boundary, threshold-sensitive max_error_rate/xerror combinations, temporal/nonlinear graphs and complete cross-platform protocol conformance remain unverified.",
-  "sourceConstruction": "For each sample, concatenate N P4 frames: ASCII header P4\\n9 9\\n and 18 bytes filled with frameIndex modulo 256; insert two ASCII x bytes immediately before badPacket."
+  "sourceConstruction": "For each sample, concatenate N P4 frames: ASCII header P4\\n9 9\\n and 18 bytes filled with frameIndex modulo 256; insert two ASCII x bytes immediately before badPacket.",
+  "gapsStopCounterAlternatives": {
+    "fixtureName": "PBM decode GAPS rawvideo xerrorfalse limitnull pbm seek pbm_pipe 0  -r,50,-t,0.12",
+    "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+    "nativeOutputSha256": "3c190f3a2f7a06bded721e8c95f77e1a31a0585f10ca849b4318089e71bb7f35",
+    "recordedPlatform": "darwin-arm64",
+    "referenceBinarySha256": "1b86106f46cfa087eec387b83bc37ba95bdea5043e738259cac9b7c01c2eab92",
+    "repetitions": 120,
+    "workers": 4,
+    "observedErrors": {
+      "4": 4,
+      "6": 116
+    },
+    "outputAndStatusStable": true,
+    "allowedDiscreteCounts": [
+      4,
+      6
+    ],
+    "binding": "Exact fixture name, input SHA256 and full before/after option arrays; 719 other cases in each 720-row GAPS matrix retain strict counts. Other Native alternatives fail pending review.",
+    "reproduction": "node tools/differential-runner/pbm-whole-packet/characterize-gaps-stop.mjs; automated Native audit runs120 current-host trials and requires stable output/status and counts in the declared set. Each run retains raw stderr and provenance in a private ignored run directory. Observing both alternatives on every run is not required.",
+    "negativeControls": "A changed input byte, copyts flag or output frame limit removes the exception; the unobserved intermediate count5 is rejected.",
+    "historicalFailure": "The initial scoped copy-time regression run retained341passes/1failure: Edge6 versus Native4, with identical bytes/status. A later standalone strict rerun passing does not erase that record.",
+    "certification": false
+  }
 }

@@ -5508,3 +5508,21 @@ PBM input seeking, decoder-rate overrides, global timestamp flags and streamcopy
 timing remain incomplete, alongside broader codec/container/filter/protocol
 coverage, temporal/nonlinear/compressed checkpoint state, general multi-WorkUnit
 orchestration and measured production resource/conformance evidence.
+
+## Native diagnostic counter scope correction
+
+A scoped regression retained 341 passes and one failed strict diagnostic count:
+Edge 6 versus Native 4 for one GAPS/pbm_pipe/seek-zero/PBM-raw-output/rate50/
+duration0.12 command. Complete bytes and exit status already matched. Repeating
+that exact pinned Native command 120 times on four processes produced counts 4
+and 6 with identical output/status. This confirms the existing asynchronous-stop
+limitation rather than a deterministic per-draw diagnostic equality guarantee.
+
+The exception now requires the exact fixture name, input SHA256 and option
+arrays; both Native and Edge must be in the discrete set {4,6}, rejecting 5.
+The other 719 cases in each 720-row GAPS matrix retain strict counts, and every
+byte/status assertion remains unchanged. A dedicated 120-draw current-host
+Native audit and negative controls reject modified inputs/options. Focused
+Native audit plus Node/R2 GAPS tests pass. The failed report is retained; these
+checks do not turn the running whole-project report green or certify logs.
+The protocol audit adds one scoped contract, bringing this snapshot to 3,265.

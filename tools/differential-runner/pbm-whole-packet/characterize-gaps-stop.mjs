@@ -1,0 +1,16 @@
+import {build} from 'esbuild';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {mkdirSync,readFileSync,writeFileSync,renameSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash,randomUUID} from 'node:crypto';
+import {localReferenceIdentity} from '../reference-identity.mjs';
+const identity=localReferenceIdentity(),directory=resolve('.build/pbm-gaps-stop-characterization'),hash=data=>createHash('sha256').update(data).digest('hex');
+mkdirSync(directory,{recursive:true});const runId=new Date().toISOString().replaceAll(':','-')+'-'+randomUUID(),runDirectory=directory+'/runs/'+runId;mkdirSync(runDirectory,{recursive:true});
+const built=await build({stdin:{contents:"export {pbmInputSeekRecovery} from './tests/helpers/pbm-input-seek-cases.js';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node',target:'es2022'}),bundle=runDirectory+'/fixture.mjs';writeFileSync(bundle,built.outputFiles[0].text);
+const {pbmInputSeekRecovery}=await import(pathToFileURL(bundle)),name='PBM decode GAPS rawvideo xerrorfalse limitnull pbm seek pbm_pipe 0  -r,50,-t,0.12',row=pbmInputSeekRecovery('GAPS').find(row=>row.name===name);if(!row)throw Error('Characterized GAPS fixture changed');
+const file=runDirectory+'/input.pbm';writeFileSync(file,row.bytes);const args=['-v','repeat+warning',...row.before,'-i',file,...row.after,'pipe:1'],run=promisify(execFile),samples=Array(120);let next=0;
+await Promise.all(Array.from({length:4},async()=>{for(;;){const index=next++;if(index>=samples.length)break;try{const result=await run('.build/reference/ffmpeg',args,{encoding:'buffer',timeout:5000,maxBuffer:2097152});samples[index]={status:0,outputSha256:hash(result.stdout),errors:(String(result.stderr).match(/Error submitting packet to decoder/g)??[]).length,stderr:String(result.stderr)};}catch(error){if(typeof error.code!=='number')throw error;samples[index]={status:error.code,outputSha256:hash(error.stdout),errors:(String(error.stderr).match(/Error submitting packet to decoder/g)??[]).length,stderr:String(error.stderr)};}}}));
+localReferenceIdentity();const result={reference:identity.metadata,referenceBinarySha256:hash(readFileSync('.build/reference/ffmpeg')),fixtureBundleSha256:hash(readFileSync(bundle)),inputSha256:hash(row.bytes),name,args,workers:4,samples,observedErrors:[...new Set(samples.map(x=>x.errors))].sort((a,b)=>a-b),stableOutputAndStatus:samples.every(x=>x.status===samples[0].status&&x.outputSha256===samples[0].outputSha256)};
+const serialized=JSON.stringify(result,null,2)+'\n';writeFileSync(runDirectory+'/result.json',serialized);const temporary=directory+'/result-'+runId+'.tmp';writeFileSync(temporary,serialized);renameSync(temporary,directory+'/result.json');console.log({samples:samples.length,errors:result.observedErrors,stableOutputAndStatus:result.stableOutputAndStatus});if(!result.stableOutputAndStatus)process.exitCode=1;
