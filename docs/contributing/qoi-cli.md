@@ -22,8 +22,10 @@ Native QOI selects RGB24 for the tested palette input even when palette alpha
 is present; an explicit RGBA output requests alpha storage. Color conversion
 uses the configured reference arithmetic or explicit scalar dispatch. Decoded
 QOI converts into fourteen tested bounded 8-bit output layouts. Raw input
-`-color_trc linear` carries the transfer tag. On re-encoding, the initial input
-frame establishes the encoder transfer context, matching Native even when later
+`-color_trc linear` carries the transfer tag. On re-encoding, the first frame delivered to the encoder establishes its
+transfer context. The decoder retains the probed first header as its transfer
+default for later unspecified headers. Without output time selection the first
+input frame establishes the encoder context, matching Native even when later
 QOI packet color-space bytes differ. Mixed transfer patterns have explicit
 complete-file comparisons; per-frame encoder-context changes are not invented.
 
@@ -47,8 +49,7 @@ regeneration also pass. Raw evidence is under `.build/qoi-cli`.
 The first attempts retain the missing frontend color_trc registration and a
 fault-test row selection error; no comparison cases were removed to pass.
 
-Filename/image patterns, input/output seeking and duration trimming,
-general scheduling/filter graphs, multiple streams, changing decoded geometry/formats,
+Filename/image patterns, input seeking and broader scheduling/filter graphs, multiple streams, changing decoded geometry/formats,
 broader encoder options, malformed-input/error-policy parity and production
 Cloudflare certification remain unfinished. Strict decoded raster validation
 can differ from Native's unspecified malformed/truncated pixel behavior. Full
@@ -94,8 +95,8 @@ stream specifier that does not match the video decoder. Automatically probed
 input retains its original demux rate and only applies matching decoder values.
 Packet copy rescales its original packet timestamps/durations into the selected
 output clock; decoded output uses the forced decoder clock. Invalid selected
-rates produce Native's exit code 234 before output publication. Output clock and fps scheduling are connected below; seeking and duration
-trimming remain unfinished.
+rates produce Native's exit code 234 before output publication. Output clock, fps scheduling and output time selection are connected below;
+input seeking remains unfinished.
 
 The scoped input-rate matrix compares 756 complete successful Native outputs
 per Node/workerd runtime, plus eleven invalid input refusals per runtime. It
@@ -124,3 +125,18 @@ faults and a duplicate-output read-limit unit control exercise cleanup and
 backpressure. Native comparisons remain scoped development evidence; broad
 scheduling, seeking, duration trimming, changing input geometry and production
 conformance remain unfinished.
+
+Output `-ss`, `-t` and `-to`, together with input `-t`/`-to`, now compose with
+QOI copy, decoding, encoding, filters and fps scheduling. Decoded trim boundaries
+round in the decoder clock, while packet copy retains whole packets and compares
+microsecond DTS boundaries. The encoder deadline also applies when a short output
+duration rounds to zero filter ticks. Invalid durations and stop/start relations
+match Native exit 234 before publication. Input `-ss` remains unimplemented.
+
+The time matrix compares 4,158 successful complete Native outputs per Node/workerd
+runtime: ordinary boundary/zero/negative-start selections, mixed transfer headers,
+forced input rates and filtered/final-size combinations. Twenty-four invalid time
+requests per runtime compare Native refusals. Additional real launcher cases,
+zero-duration read bounds and R2 publication faults supplement these comparisons.
+This remains finite scoped compatibility, with general input seeking, malformed
+recovery, changing geometry and production conformance unfinished.

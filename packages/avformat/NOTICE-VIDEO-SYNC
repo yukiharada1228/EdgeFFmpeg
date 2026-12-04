@@ -47,5 +47,6 @@ qoi-stream.ts composes the same clock selection, encoder synchronization and
 packet-duration helpers with bounded QOI/rawvideo payloads. Duplicated frames
 reuse immutable encoded payloads; frame limits drain under output backpressure.
 The QOI encoder's initial transfer context and accepted-source publication fence
-remain separate from timestamp scheduling. This does not add seeking or duration
-selection, full decoder error-policy parity or production certification.
+remain separate from timestamp scheduling. Finite output selection and input duration boundaries also compose the shared
+time-range helpers. Input seeking, full decoder error-policy parity and
+production certification remain outside this scope.

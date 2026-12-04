@@ -10,3 +10,7 @@ The bounded TypeScript command backend reuses original project option parsing,
 virtual I/O, pixel conversion, framecrc formatting and transactional publication
 code. It does not link or execute FFmpeg at runtime. Native FFmpeg is a test
 oracle only. Scope/refusals are documented in docs/contributing/qoi-cli.md.
+
+Finite trim boundaries follow fftools/ffmpeg_filter.c and libavfilter/trim.c;
+packet-copy DTS limits/offsets follow fftools/ffmpeg_mux.c at the same pinned
+LGPL commit. Shared timestamp scheduling provenance is in NOTICE-VIDEO-SYNC.

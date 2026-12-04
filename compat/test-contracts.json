@@ -48126,5 +48126,1337 @@
       "semantic"
     ],
     "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.time.6ed6ec3a5868240b",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.02",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.7f8ef84a5676fb99",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.02",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.410100046a5c8f90",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.a07707084af79eb2",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.67ef78a43e207bb5",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.06",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.0b53e433e5288b38",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.06",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.29b033d184e2a361",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss -0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.80b5e9a7d3d8cae6",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss -0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.c3a07acde0848d8d",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -t 0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.392aac2fdf954f54",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -t 0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.d4d8c47de74d422b",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -t 0.000001",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.b0da25e6cf4573ba",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -t 0.000001",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.7e2d086cb69a4192",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -t 0.06",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.49253a6cfaf1d250",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -t 0.06",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.15fb3708cf18bf0c",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.04 -t 0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.5b75330aadf2fb16",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.04 -t 0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.b00f99c56da76ab1",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.08 -to 0.16",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.6c389f2bcd70a893",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.08 -to 0.16",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.a7129d2cfe827c87",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.16",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.cd917c064f379a86",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.16",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.2ddbbb0047c2efa5",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24 -t 0 / ",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.124d89162a81284d",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba -t 0 / ",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.6a528e5a522df386",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24 -t 0.06 / ",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.f4dda8bdca15c3d2",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba -t 0.06 / ",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.6d32c6b35e6d66b9",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24 -to 0.08 / -ss 0.02",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.7b3d452d455c284f",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba -to 0.08 / -ss 0.02",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.7d163590c4e750b2",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24 -t 0.08 / -t 0.06 -r 50",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.870651cbe42c8730",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba -t 0.08 / -t 0.06 -r 50",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.5863745cf3267ee2",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.02 -t 0.06 -enc_time_base 1/100",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.6534f8f3dd9f007e",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.02 -t 0.06 -enc_time_base 1/100",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.11fba4f9b3237ff3",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss -0.04 -t 0.08 -fps_mode cfr",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.513224a8ec3e255b",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss -0.04 -t 0.08 -fps_mode cfr",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.5abd723a24a1e534",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 001 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.b1e9594b55f0d56c",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 001 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.a134aaf29e42e67c",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 010 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.c19e3e190e6c73cc",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 010 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.4e73ad21cf699f21",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 011 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.94d6b3902dbac95f",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 011 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.280c8714aa6c6bef",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 100 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.34ad9d60edb2096c",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 100 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.6dc7cf0dbfc241fc",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 101 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.618ea9df4c653327",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 101 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.0e7de918ce7c8b4a",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 110 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.c0eec904377cebd8",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 110 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.79382fc0e5202154",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native combined QOI time selection filteredfalse rgb24",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.bc8b40543ee63a53",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native combined QOI time selection filteredfalse rgba",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.586a0b60f06313f4",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native combined QOI time selection filteredtrue rgb24",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.801947f81c1cc561",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native combined QOI time selection filteredtrue rgba",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.82490aebc8c680cc",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 24 Native invalid QOI time refusals without output publication",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.79ce5082a3cce558",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"timeOptions\":{\"before\":[],\"after\":[\"-ss\",\"0.04\",\"-t\",\"0.04\"]},\"pixel\":\"rgba\",\"base\":{\"outputClock\":[\"-ss\",\"0.04\",\"-t\",\"0.04\"],\"pixel\":\"rgba\",\"inputFormat\":\"qoi_pipe\",\"codec\":\"copy\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.7e84e594f9e82515",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"timeOptions\":{\"before\":[],\"after\":[\"-ss\",\"0.04\",\"-t\",\"0.04\"]},\"pixel\":\"rgba\",\"base\":{\"outputClock\":[\"-ss\",\"0.04\",\"-t\",\"0.04\"],\"pixel\":\"rgba\",\"inputFormat\":\"rawvideo\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.540f9eb20d6dc4db",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"timeOptions\":{\"before\":[],\"after\":[\"-ss\",\"0.04\",\"-t\",\"0.04\"]},\"pixel\":\"rgba\",\"base\":{\"outputClock\":[\"-ss\",\"0.04\",\"-t\",\"0.04\"],\"pixel\":\"rgba\",\"inputFormat\":\"auto\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.b158c5c0282f6d76",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"timeOptions\":{\"before\":[\"-t\",\"0.08\"],\"after\":[\"-t\",\"0.06\",\"-r\",\"50\"]},\"pixel\":\"rgba\",\"base\":{\"outputClock\":[\"-t\",\"0.06\",\"-r\",\"50\"],\"pixel\":\"rgba\",\"inputFormat\":\"qoi_pipe\",\"codec\":\"copy\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.e1c290d5aaed3455",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"timeOptions\":{\"before\":[\"-t\",\"0.08\"],\"after\":[\"-t\",\"0.06\",\"-r\",\"50\"]},\"pixel\":\"rgba\",\"base\":{\"outputClock\":[\"-t\",\"0.06\",\"-r\",\"50\"],\"pixel\":\"rgba\",\"inputFormat\":\"rawvideo\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.a9c8bd49a75f0afd",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"timeOptions\":{\"before\":[\"-t\",\"0.08\"],\"after\":[\"-t\",\"0.06\",\"-r\",\"50\"]},\"pixel\":\"rgba\",\"base\":{\"outputClock\":[\"-t\",\"0.06\",\"-r\",\"50\"],\"pixel\":\"rgba\",\"inputFormat\":\"auto\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.b82ed7768b450bfa",
+    "file": "tests/unit/qoi-cli.test.ts",
+    "name": "rejects invalid QOI time limits before virtual I/O with Native invalid-argument exit",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.12b3c0ad6441c32b",
+    "file": "tests/unit/qoi-cli.test.ts",
+    "name": "publishes a zero-duration QOI header without reading another media packet",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.990409fbbbd957d0",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.02",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.736889fe7c56d6b2",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.02",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.acaeb064304c2e99",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.aa97a8abfd7f6646",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.71741488895fe978",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.06",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.6cc9d06098c340d9",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.06",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.afe7c8ec6bafc26c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss -0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.17b65410b61bfe7c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss -0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.2f9ac801382875e7",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -t 0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.5fd819636c142f31",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -t 0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.ca0afd5c151dc06c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -t 0.000001",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.0291f356bb367c64",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -t 0.000001",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.e5512d2083fe9603",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -t 0.06",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.ecd6b0982ea493c5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -t 0.06",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.497dd288529504e7",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.04 -t 0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.ee59ae81d0d50540",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.04 -t 0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.e1e0a80e5367db56",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.08 -to 0.16",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.446643cca0d979a8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.08 -to 0.16",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.5b0741afd95a56d1",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.16",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.5df3df4f5dc9c10f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.16",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.0c3ea77d1521a742",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24 -t 0 / ",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.602849eaa22e6032",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba -t 0 / ",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.18a824ff95b46bb8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24 -t 0.06 / ",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.1cbbea9649a80c6a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba -t 0.06 / ",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.bfa7010a3094f8a8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24 -to 0.08 / -ss 0.02",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.f917d1b78ae9603e",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba -to 0.08 / -ss 0.02",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.8e18abef553be930",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24 -t 0.08 / -t 0.06 -r 50",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.7e962e5133689457",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba -t 0.08 / -t 0.06 -r 50",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.2fd5b26e7c131935",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss 0.02 -t 0.06 -enc_time_base 1/100",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.8bd2a18f74bfefd1",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss 0.02 -t 0.06 -enc_time_base 1/100",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.64867ba4a88a6bb3",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgb24  / -ss -0.04 -t 0.08 -fps_mode cfr",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.de19760f70d62459",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI time selection rgba  / -ss -0.04 -t 0.08 -fps_mode cfr",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.6b913d463d4a266d",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 001 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.468d15328cf694e6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 001 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.dbc4c8b1809e62a8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 010 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.c70efc48ee6de89e",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 010 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.cbf7fc579ff7bf3b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 011 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.581e5bc562ea2bbb",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 011 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.8ede89015301648e",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 100 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.652dffc3429480eb",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 100 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.2a27865a00e1623e",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 101 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.bc91b5b8a0720bc2",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 101 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.2b3440a738b2846b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 110 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.4c6299bacf5fc742",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native QOI mixed-transfer time selection 110 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.f53fad3344fd42f6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native combined QOI time selection filteredfalse rgb24",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.6192a26fefdebf58",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native combined QOI time selection filteredfalse rgba",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.a4a4945365efe290",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native combined QOI time selection filteredtrue rgb24",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.fdacbeacd4692bfd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native combined QOI time selection filteredtrue rgba",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.6440878abc937200",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 24 Native invalid QOI time refusals without R2 publication",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.2060ac2bdf9204f4",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames0 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.56194900a22c19e8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames0 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.837711eafcb2a2cb",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames0 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.d8e2ff85a144d7cd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames0 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.5646a822b35afb98",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames0 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.a6ab8441a4aaed42",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames0 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.6eb0e5caf5853a51",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames0 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.9622e5031ec66602",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames1 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.ec1e31646fc50949",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames1 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.fe7c2b7bf09fb2bf",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames1 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.49f4b4ac6eb61a11",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames1 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.2db9876e45213659",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames1 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.80ef2450faa9cb09",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames1 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.6b15de16847c108b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI rawvideo frames1 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.549cb8173693be71",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames0 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.adc92a18f65f0695",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames0 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.3383942406217d71",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames0 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.a9bc8149387107c7",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames0 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.41db179b599b1c90",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames0 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.25c6be3f078d0411",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames0 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.2ae137049cb369cc",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames0 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.c6bb158592c92f52",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames1 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.43371e6a0559037e",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames1 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.f109a1337d9077bb",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames1 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.84d41a9fba8b61f5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames1 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.11b714eae4be5b0c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames1 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.7f07e554a72d0b69",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames1 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.7dfcb7c28e699cb6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI qoi frames1 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.3961eda608edd4f9",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames0 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.f0e20e89962fa0a8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames0 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.6c32976e81a0bb2a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames0 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.498cbecd5b6169d6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames0 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.7aebad49fd18ae22",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames0 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.fe37e549de7b2463",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames0 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.35923cff4ae2187c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames0 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.6788e972a237c72b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames1 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.d92bc02ba1eb57e2",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames1 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.06e3e43d11b58e14",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames1 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.7c0b1323fdcfe69c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames1 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.59e72b22b8634358",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames1 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.ceb1f1ba0bee2d6a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames1 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.time.bbaa6b333d948652",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects time-selected QOI copy frames1 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
   }
 ]

@@ -1,3 +1,7 @@
+import {qoiInvalidTimeCases} from '../helpers/qoi-cli-cases.js';
+import {qoiCombinedTimeCliCases} from '../helpers/qoi-cli-cases.js';
+import {qoiMixedTimeCliCases} from '../helpers/qoi-cli-cases.js';
+import {qoiTimeCliCases,qoiTimeOptions} from '../helpers/qoi-cli-cases.js';
 import {qoiFilteredOutputClockCases} from '../helpers/qoi-cli-cases.js';
 import {qoiInvalidOutputClockCases} from '../helpers/qoi-cli-cases.js';
 import {qoiOutputClockCliCases,qoiOutputClockOptions} from '../helpers/qoi-cli-cases.js';
@@ -40,3 +44,11 @@ for(const options of [qoiOutputClockOptions[0],qoiOutputClockOptions[9]])for(con
 it('matches 16 Native invalid QOI output clock refusals without output publication',async()=>{for(const row of qoiInvalidOutputClockCases()){let opens=0;const native=spawnSync('.build/reference/ffmpeg',['-v','error',...row.before,'-i','pipe:0',...row.after,'pipe:1'],{input:row.bytes,timeout:5000,maxBuffer:2097152}),api=new FFmpeg({backend:createMediaBackend({pixelArithmetic:arithmetic}),filesystem:{async openRead(){return {size:BigInt(row.bytes.length),async readAt(at,length){return row.bytes.subarray(Number(at),Number(at)+length);}};},async openWrite(){opens++;throw Error('output opened');}}}),actual=await api.exec([...row.before,'-i','/input',...row.after,'/output']);expect(native.status,row.name).toBe(234);expect(actual.exitCode,row.name+JSON.stringify(actual.diagnostics)).toBe(native.status);expect(opens).toBe(0);}});
 
 for(const mode of [false,true])it('matches 126 Native filtered and resized QOI output clock passthrough'+mode,async()=>{const rows=qoiFilteredOutputClockCases(mode);expect(rows).toHaveLength(126);for(const row of rows)await compare(row);});
+
+for(const options of qoiTimeOptions)for(const pixel of ['rgb24','rgba'] as const)it('matches 90 Native QOI time selection '+pixel+' '+options.before.join(' ')+' / '+options.after.join(' '),async()=>{const rows=qoiTimeCliCases(options,pixel);expect(rows).toHaveLength(90);for(const row of rows)await compare(row);});
+
+for(const flags of qoiTransferPatterns)for(const start of ['0.04','0.08'])it('matches 81 Native QOI mixed-transfer time selection '+flags.map(Number).join('')+' start'+start,async()=>{const rows=qoiMixedTimeCliCases(flags,start);expect(rows).toHaveLength(81);for(const row of rows)await compare(row);});
+
+for(const filtered of [false,true])for(const pixel of ['rgb24','rgba'] as const)it('matches Native combined QOI time selection filtered'+filtered+' '+pixel,async()=>{const rows=qoiCombinedTimeCliCases(filtered,pixel);expect(rows).toHaveLength(filtered?63:90);for(const row of rows)await compare(row);});
+
+it('matches 24 Native invalid QOI time refusals without output publication',async()=>{for(const row of qoiInvalidTimeCases()){let opens=0;const native=spawnSync('.build/reference/ffmpeg',['-v','error',...row.before,'-i','pipe:0',...row.after,'pipe:1'],{input:row.bytes,timeout:5000,maxBuffer:2097152}),api=new FFmpeg({backend:createMediaBackend({pixelArithmetic:arithmetic}),filesystem:{async openRead(){return {size:BigInt(row.bytes.length),async readAt(at,length){return row.bytes.subarray(Number(at),Number(at)+length);}};},async openWrite(){opens++;throw Error('output opened');}}}),actual=await api.exec([...row.before,'-i','/input',...row.after,'/output']);expect(native.status,row.name).toBe(234);expect(actual.exitCode,row.name+JSON.stringify(actual.diagnostics)).toBe(native.status);expect(opens).toBe(0);}});

@@ -1,3 +1,7 @@
+import {qoiInvalidTimeCases} from '../helpers/qoi-cli-cases.js';
+import {qoiCombinedTimeCliCases} from '../helpers/qoi-cli-cases.js';
+import {qoiMixedTimeCliCases} from '../helpers/qoi-cli-cases.js';
+import {qoiTimeCliCases,qoiTimeOptions} from '../helpers/qoi-cli-cases.js';
 import {qoiFilteredOutputClockCases} from '../helpers/qoi-cli-cases.js';
 import {qoiInvalidOutputClockCases} from '../helpers/qoi-cli-cases.js';
 import {qoiOutputClockCliCases,qoiOutputClockOptions} from '../helpers/qoi-cli-cases.js';
@@ -58,3 +62,13 @@ it('matches 16 Native invalid QOI output clock refusals without R2 publication',
 for(const mode of [false,true])it('matches 126 Native filtered and resized QOI output clock passthrough'+mode,async()=>{const rows=qoiFilteredOutputClockCases(mode);expect(rows).toHaveLength(126);for(const row of rows)await compare(row);});
 
 for(const codec of ['rawvideo','qoi'])for(const limit of [0,1] as const)for(const mode of ['late-change','late-replace','fence-failure','fence-short','fence-cancel','write-failure','cancel'])it(`rejects synchronized QOI ${codec} frames${limit} publication after ${mode} on R2`,async()=>{const row=faultCase(qoiCliCases('rgba',true,'qoi_pipe',codec),limit),actual=await call({...row,after:['-r','50','-enc_time_base','1/100',...row.after]},mode);expect(actual.exitCode,JSON.stringify(actual.diagnostics)).not.toBe(0);expect(actual.data).toBeNull();expect(actual.commits).toBe(0);expect(actual.aborts).toBe(1);expect(actual.temporary).toBe(0);if(mode.startsWith('late-'))expect(actual.replaced).toBe(true);if(mode.startsWith('fence-'))expect(actual.fenceReads).toBe(1);expect((await (await mf.getR2Bucket('MEDIA_BUCKET')).list()).objects).toHaveLength(0);});
+
+for(const options of qoiTimeOptions)for(const pixel of ['rgb24','rgba'] as const)it('matches 90 Native QOI time selection '+pixel+' '+options.before.join(' ')+' / '+options.after.join(' '),async()=>{const rows=qoiTimeCliCases(options,pixel);expect(rows).toHaveLength(90);for(const row of rows)await compare(row);});
+
+for(const flags of qoiTransferPatterns)for(const start of ['0.04','0.08'])it('matches 81 Native QOI mixed-transfer time selection '+flags.map(Number).join('')+' start'+start,async()=>{const rows=qoiMixedTimeCliCases(flags,start);expect(rows).toHaveLength(81);for(const row of rows)await compare(row);});
+
+for(const filtered of [false,true])for(const pixel of ['rgb24','rgba'] as const)it('matches Native combined QOI time selection filtered'+filtered+' '+pixel,async()=>{const rows=qoiCombinedTimeCliCases(filtered,pixel);expect(rows).toHaveLength(filtered?63:90);for(const row of rows)await compare(row);});
+
+it('matches 24 Native invalid QOI time refusals without R2 publication',async()=>{for(const row of qoiInvalidTimeCases()){const native=spawnSync('.build/reference/ffmpeg',['-v','error',...row.before,'-i','pipe:0',...row.after,'pipe:1'],{input:row.bytes,timeout:5000,maxBuffer:2097152}),actual=await call(row);expect(native.status,row.name).toBe(234);expect(actual.exitCode,row.name+JSON.stringify(actual.diagnostics)).toBe(native.status);expect(actual.data).toBeNull();expect(actual.commits).toBe(0);expect(actual.aborts).toBe(0);expect(actual.temporary).toBe(0);expect((await (await mf.getR2Bucket('MEDIA_BUCKET')).list()).objects).toHaveLength(0);}});
+
+for(const codec of ['rawvideo','qoi','copy'])for(const limit of [0,1] as const)for(const mode of ['late-change','late-replace','fence-failure','fence-short','fence-cancel','write-failure','cancel'])it(`rejects time-selected QOI ${codec} frames${limit} publication after ${mode} on R2`,async()=>{const row=faultCase(qoiCliCases('rgba',true,'qoi_pipe',codec),limit),actual=await call({...row,after:['-ss','0.04','-t','0.06','-r','50',...row.after]},mode);expect(actual.exitCode,JSON.stringify(actual.diagnostics)).not.toBe(0);expect(actual.data).toBeNull();expect(actual.commits).toBe(0);expect(actual.aborts).toBe(1);expect(actual.temporary).toBe(0);if(mode.startsWith('late-'))expect(actual.replaced).toBe(true);if(mode.startsWith('fence-'))expect(actual.fenceReads).toBe(1);expect((await (await mf.getR2Bucket('MEDIA_BUCKET')).list()).objects).toHaveLength(0);});
