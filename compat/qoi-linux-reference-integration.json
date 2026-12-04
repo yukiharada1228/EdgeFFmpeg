@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "status": "passed",
-  "runId": 47379290371,
-  "artifactId": 15865030939,
-  "archiveSha256": "78ad9a1710e647e834f4fefc06aa0ac3679cd9306a4a992920711d198066d184",
-  "sourceCommit": "f5e82a7e3d52c561c54c4ac2121fd4919510b9de",
-  "sourceSha256": "e91895e92af8fa48f747a87bfde3bbdf7a87bc7e47f037cd9e841a2448a691a7",
-  "reportSha256": "894660cd72ae6fed698bbb5128941a561a3269e489f1cb49c60435ebb67696b5",
+  "runId": 47384295218,
+  "artifactId": 15872274557,
+  "archiveSha256": "c8ceba541ce041865135130d0c6dff4001e8f639a9273dd7419b8925ac1c77ac",
+  "sourceCommit": "69961c749d64542f6df942a0aa60115ba9b88b3f",
+  "sourceSha256": "bd47be03b799b366b2a76c2c643c0978b9a6f226baaa1407b25eb9aca024e33f",
+  "reportSha256": "5c273d5ddc9639cdf7768b79a6a77a9b86709b329b9cb2c1e9aa50ce2e4df8f9",
   "testFiles": 40,
-  "passed": 1622,
+  "passed": 1882,
   "failed": 0,
   "notRun": 0,
   "candidateOnly": false,
@@ -65,6 +65,6 @@
     }
   ],
   "compatibilityCertified": false,
-  "runUrl": "https://github.com/yukiharada1228/EdgeFFmpeg/actions/runs/47379290371",
-  "scope": "Normal committed-pin Linux PNG/QOI integration at f5e82a7. Includes bounded automatic QOI probing, linear filters and output sizing, fresh PNG bootstrap and offline reuse. Later QOI input/output rate and time-selection changes are outside this snapshot. Full-project and production conformance are not established."
+  "runUrl": "https://github.com/yukiharada1228/EdgeFFmpeg/actions/runs/47384295218",
+  "scope": "Normal committed-pin Linux PNG/QOI integration at 69961c7. Includes bounded automatic QOI probing, linear filters, output sizing, input/output rate and time selection, fresh PNG bootstrap and offline reuse. Later regular-file input seeking, timestamp flags and PNG auto-probe are outside this snapshot. Full-project and production conformance are not established."
 }

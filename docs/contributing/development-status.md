@@ -32,19 +32,20 @@ unfinished. See [QOI command evidence](qoi-cli.md).
 
 
 
-## Linux QOI probing/filter/size snapshot verified
+## Linux QOI rate/time snapshot verified
 
-Normal run `47379290371` passed 1,622 tests across forty files with zero
-failures/skips at `f5e82a7`. Artifact `15865030939` was downloaded and verified
+Normal run `47384295218` passed 1,882 tests across forty files with zero
+failures/skips at `69961c7`. Artifact `15872274557` was downloaded and verified
 against GitHub ZIP SHA256
-`78ad9a1710e647e834f4fefc06aa0ac3679cd9306a4a992920711d198066d184`.
+`c8ceba541ce041865135130d0c6dff4001e8f639a9273dd7419b8925ac1c77ac`.
 The raw report, all forty test source hashes, clean before/after source snapshots,
 three committed reference pins, nine auxiliary ELF binaries and static zlib were
 audited. Fresh PNG bootstrap and offline reuse passed. The canonical metadata and
 runner-recorded binary hashes match their pins; canonical binaries are absent
 from this integration artifact. See `compat/qoi-linux-reference-integration.json`.
-This covers QOI automatic probing, linear filters and output sizing. Subsequent
-input/output rates, time selection and input seeking remain outside this Linux snapshot;
+This covers QOI automatic probing, linear filters, output sizing, input/output
+rates and time selection. Subsequent input seeking, timestamp flags and PNG
+auto-probe remain outside this Linux snapshot;
 full-project and production conformance are not established.
 
 
