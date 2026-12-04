@@ -1,0 +1,73 @@
+import {resolveRawVideoInputOptions,resolveVideoOutputOptions} from './video-output/option-order.js';
+import {pngEncoderOption,pngSampleAspect,pngEncoderPixelFormat,resolvePngEncoderOptions} from './png-options.js';
+import type {PngBackendConfiguration,PngCommandEncoderOptions} from './png-options.js';
+import type {ExpressionNumericProfile,MediaPacket} from '@edge-ffmpeg/avutil';
+import {pixelLayout,parseVideoFrameRate,parseVideoSize} from '@edge-ffmpeg/avutil';
+import {ExecutionError,ResourceContext} from '@edge-ffmpeg/core';
+import type {ExecutionBackend} from '@edge-ffmpeg/core';
+import {parseFrameLimit} from '@edge-ffmpeg/cli';
+import {decodePng,encodeRawVideo,encodePng,decodeRawVideo} from '@edge-ffmpeg/avcodec';
+import {openPngStream,openRawVideo,frameCrcChecksum,ffmpegReferenceMuxerSoftware} from '@edge-ffmpeg/containers';
+import {canConvertPixelFormat,convertVideoFrame,pixelConversionStateBytes,UnstablePixelReferenceError} from '@edge-ffmpeg/swscale';
+import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
+import {assertOutputPolicy} from './output-policy.js';
+import {openOutputGroup,OutputGroupError} from './output-group.js';
+const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
+export const pngCodecOption=(name:string)=>/^-((c|codec)(:v(:0)?|:0)?|vcodec)$/.test(name);
+/** Fresh header dimensions for encoded-packet copy; no inflation/pixel requirement. */
+function copyDimensions(data:Uint8Array){
+ const empty={width:0,height:0};if(data.length<33)return empty;const view=new DataView(data.buffer,data.byteOffset,data.byteLength);
+ if(view.getUint32(8)!==13||String.fromCharCode(...data.subarray(12,16))!=='IHDR')return empty;
+ const width=view.getUint32(16),height=view.getUint32(20),stride=8*width+1024;
+ if(!width||!height||stride>=2147483647||stride*(height+128)>=2147483647)return empty;
+ for(let at=8;data.length-at>=12;){const length=view.getUint32(at),end=at+length+12;if(end>data.length)return empty;const type=String.fromCharCode(...data.subarray(at+4,at+8));if(type==='IDAT')return {width,height};at=end;}
+ return empty;
+}
+/** Declared finite PNG image2pipe decoding/copy with bounded transactional output. */
+export function createPngBackend(arithmetic:PixelArithmetic='aarch64',numericProfile:ExpressionNumericProfile=arithmetic==='x86_64'?'linux-x64':'darwin-arm64',configuration?:PngBackendConfiguration):ExecutionBackend{return {async execute(command,context){
+ if(command.inputs.length!==1||command.outputs.length!==1)unsupported('PNG stream requires one input and one output');const input=command.inputs[0]!,output=command.outputs[0]!;
+ for(const file of [input,output])if(!file.url.startsWith('/')||file.url==='/'||/[\\\0]/.test(file.url)||file.url.split('/').some(part=>part==='.'||part==='..'))unsupported('PNG requires absolute virtual paths');
+ if(input.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('PNG input and output paths must differ');
+ const conversionArithmetic=command.global.some(option=>option.name==='-cpuflags'&&option.value==='0')?'scalar':arithmetic;
+ let overwrite=false,noOverwrite=false;for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(option.name==='-cpuflags'&&option.value==='0')continue;else if(option.name!=='-hide_banner')unsupported('Unsupported PNG global option: '+option.name);}
+ let inputFormat:string|null=null,inputCodec:string|null=null,rate={num:25n,den:1n},width=0,height=0,sourcePixel='yuv420p',rawParameters=false;
+ const rawDeclaration=input.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo';if(rawDeclaration&&input.options.some(option=>option.name.split(':')[0]==='-r'))unsupported('PNG raw input decoder rate overrides are not connected');
+ for(const option of rawDeclaration?resolveRawVideoInputOptions(input.options):input.options){if(option.name==='-f')inputFormat=option.value;else if(pngCodecOption(option.name))inputCodec=option.value;else if(option.name==='-video_size'||option.name==='-s'){rawParameters=true;({width,height}=parseVideoSize(option.value??''));}else if(option.name==='-pixel_format'||option.name==='-pix_fmt'){rawParameters=true;sourcePixel=option.value??'';}else if(option.name==='-framerate')rate=parseVideoFrameRate(option.value??'',numericProfile);else if(option.name!=='-bitexact'&&!(option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported('Unsupported PNG input option: '+option.name);}
+ const rawInput=inputFormat==='rawvideo';if(!rawInput&&rawParameters)unsupported('PNG image2pipe raw input parameters are not connected');if(!rawInput&&(inputFormat!=='image2pipe'||inputCodec!=='png'))unsupported('PNG requires declared PNG image2pipe or rawvideo input');if(rawInput&&inputCodec!==null&&inputCodec!=='rawvideo')unsupported('Raw PNG encoder input requires rawvideo decoder');
+ const encoderOptions:PngCommandEncoderOptions={};let hasEncoderOptions=false;
+ let format:string|null=null,codec:string|null=null,target:string|null=null,maxFrames:bigint|null=null,bitexact=false,maps=0;
+ for(const option of resolvePngEncoderOptions(resolveVideoOutputOptions(output.options))){if(option.name==='-f')format=option.value;else if(pngCodecOption(option.name))codec=option.value??'';else if(option.name==='-pix_fmt')target=option.value;else if(['-frames','-frames:v','-frames:v:0','-frames:0','-vframes'].includes(option.name))maxFrames=parseFrameLimit(option.value??'');else if(option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??''))bitexact=true;else if(option.name==='-map'){if(++maps>1||!['0','0:0','0:v','0:v:0','0:v:0?'].includes(option.value??''))unsupported('Unsupported PNG map');}else if(pngEncoderOption(option,encoderOptions))hasEncoderOptions=true;else if(!['-an','-sn','-dn'].includes(option.name))unsupported('Unsupported PNG output option: '+option.name);}
+ codec??=format==='image2pipe'?'mjpeg':'rawvideo';
+ if(!['rawvideo','framecrc','image2pipe'].includes(format??'')||!['rawvideo','copy','png'].includes(codec))unsupported('Unsupported PNG output codec or format');
+ const pngEncoding=codec==='png';if(rawInput&&!pngEncoding)unsupported('Raw input requires PNG encoding in this backend');if(!pngEncoding&&hasEncoderOptions)unsupported('PNG encoder options require PNG encoding');if(pngEncoding&&!configuration)unsupported('PNG encoding requires a trusted configured zlib module');if(encoderOptions.dpi&&encoderOptions.dpm)throw new ExecutionError('invalid-arguments','Only one PNG physical resolution option may be set',{exitCode:234});
+ if(codec==='copy')target=null;
+ const reserve=(format==='framecrc'?512:0)+(codec==='copy'?0:65536)+(pngEncoding?8388608+16384:0),available=context.budget.maxResidentBytes-reserve,slots=pngEncoding?24:codec==='copy'?3:12,maxFrameBytes=Math.min(context.budget.maxBufferBytes,Math.floor(available/slots)),maxPacketBytes=maxFrameBytes;
+ if(maxPacketBytes<20)throw new ExecutionError('resource-budget','PNG packet/header payload exceeds budget');
+ if(rawInput&&pngEncoding){
+  const source=pixelLayout(sourcePixel,width,height),selected=pngEncoderPixelFormat(target??sourcePixel),destination=pixelLayout(selected,width,height);
+  if(source.bytes>maxFrameBytes||destination.bytes>maxFrameBytes)throw new ExecutionError('resource-budget','PNG raw conversion frame exceeds budget');
+  if(source.pixelFormat!==selected){if(!canConvertPixelFormat(source.pixelFormat,selected))unsupported('PNG raw pixel conversion is not implemented');try{if(pixelConversionStateBytes(source.pixelFormat,selected,width,height,conversionArithmetic)>maxFrameBytes)throw new ExecutionError('resource-budget','PNG raw conversion state exceeds budget');}catch(error){if(error instanceof UnstablePixelReferenceError)unsupported(error.message);throw error;}}
+ }
+ const resources=pngEncoding?new ResourceContext(context.budget,context.signal):null,releasePipeline=resources?.reserveExternalMemory(12*maxFrameBytes+65536+(format==='framecrc'?512:0));
+ try{
+ context.signal.throwIfAborted();const handle=await context.filesystem.openRead(input.url),iterator=(rawInput?(await openRawVideo(handle,{width,height,pixelFormat:sourcePixel,frameRate:rate,maxFrameBytes,maxReadBytes:context.budget.maxBufferBytes,signal:context.signal})).packets():openPngStream(handle,{frameRate:rate,maxPacketBytes,maxReadBytes:context.budget.maxBufferBytes,signal:context.signal}))[Symbol.asyncIterator]();
+ try{
+  await handle.probeRead?.(context.signal);const first=await iterator.next();if(first.done)throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
+  const options={maxFrameBytes,maxPacketBytes,maxInflatedBytes:Math.min(context.budget.maxBufferBytes,2*maxFrameBytes),maxResidentBytes:Math.max(1,available),verifyCrc:false,signal:context.signal},initial=codec==='copy'?null:rawInput?decodeRawVideo(first.value,{width,height,pixelFormat:sourcePixel},options):await decodePng(first.value,options),info=initial??copyDimensions(first.value.data),pixel=initial?(pngEncoding?pngEncoderPixelFormat(target??initial.pixelFormat):target??initial.pixelFormat):null,aspect=initial&&pngEncoding?pngSampleAspect(encoderOptions,initial.width,initial.height):{num:0n,den:1n};
+  if(initial&&pixel){const layout=pixelLayout(pixel,initial.width,initial.height);if(layout.bytes>maxFrameBytes)throw new ExecutionError('resource-budget','PNG converted frame exceeds budget');if(pixel!==initial.pixelFormat&&(!canConvertPixelFormat(initial.pixelFormat,pixel)||pixelConversionStateBytes(initial.pixelFormat,pixel,initial.width,initial.height,conversionArithmetic)>maxFrameBytes))unsupported('PNG pixel conversion is not implemented or exceeds state budget');}
+  await assertOutputPolicy(context,output.url,overwrite,noOverwrite);const group=await openOutputGroup(context.filesystem,[output.url],overwrite,context.signal),writer=group.writers[0]!;
+  const write=async(data:Uint8Array)=>{for(let at=0;at<data.length;at+=context.budget.maxBufferBytes){context.signal.throwIfAborted();await writer.write(data.subarray(at,at+context.budget.maxBufferBytes));context.signal.throwIfAborted();}};
+  try{
+   const encoder=new TextEncoder();if(format==='framecrc'){if(!bitexact)await write(encoder.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await write(encoder.encode(`#tb 0: ${rate.den}/${rate.num}\n#media_type 0: video\n#codec_id 0: ${codec==='copy'||pngEncoding?'png':'rawvideo'}\n#dimensions 0: ${info.width}x${info.height}\n#sar 0: ${aspect.num}/${aspect.den}\n`));}
+   let next:IteratorResult<MediaPacket>=first,count=0n;
+   while(!next.done&&(maxFrames===null||count<maxFrames)){
+    context.signal.throwIfAborted();let data:Uint8Array;
+    if(codec==='copy')data=next.value.data;else{const frame=count===0n?initial!:rawInput?decodeRawVideo(next.value,{width,height,pixelFormat:sourcePixel},options):await decodePng(next.value,options);if(frame.width!==initial!.width||frame.height!==initial!.height||frame.pixelFormat!==initial!.pixelFormat)unsupported('Changing PNG decode format is not connected');const converted=pixel===frame.pixelFormat?frame:convertVideoFrame(frame,pixel!,{maxFrameBytes,maxStateBytes:maxFrameBytes,arithmetic:conversionArithmetic,signal:context.signal});data=pngEncoding?(await encodePng(converted,{...encoderOptions,module:configuration!.module,reserveExternalMemory:resources!.reserveExternalMemory.bind(resources),maxFrameBytes,maxPacketBytes,signal:context.signal,sampleAspectRatio:aspect})).data:encodeRawVideo(converted,rate,options).data;}
+    if(format==='framecrc'){const stamp=String(next.value.pts??count).padStart(10),sum=frameCrcChecksum(data,context.signal).toString(16).padStart(8,'0');await write(encoder.encode(`0, ${stamp}, ${stamp}, ${String(next.value.duration??1n).padStart(8)}, ${String(data.length).padStart(8)}, 0x${sum}\n`));}else await write(data);
+    count++;if(maxFrames!==null&&count>=maxFrames)break;next=await iterator.next();
+   }
+   context.signal.throwIfAborted();await writer.commit();await group.commit();return [output.url];
+  }catch(error){if(error instanceof OutputGroupError)throw error;try{await group.abort(error);}catch(cleanup){throw new OutputGroupError('PNG output cleanup failed',group.effects(),error,[cleanup]);}throw error;}
+ }finally{await iterator.return?.();}
+ }finally{releasePipeline?.();}
+}};}

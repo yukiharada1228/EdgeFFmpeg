@@ -64,3 +64,11 @@ export {muxFlacFrameCrc} from './flac/framecrc.js';
 export type {FlacFrameCrcFormat,FlacFrameCrcOptions} from './flac/framecrc.js';
 export {muxFlac} from './flac/mux.js';
 export type {FlacMuxOptions,FlacMuxMetadataPolicy} from './flac/mux.js';
+
+export {openPngStream,PngStreamError} from './png-stream.js';
+export type {PngStreamOptions} from './png-stream.js';
+
+export {openPbmStream,PbmStreamError} from './pbm-stream.js';
+export type {PbmStreamOptions} from './pbm-stream.js';
+
+export type {PbmPacketStream} from './pbm-stream.js';

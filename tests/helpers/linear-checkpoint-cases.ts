@@ -1,0 +1,5 @@
+import {lowColorSources} from './low-color-cases.js';
+import {pngEncoderFrame,pngEncoderWire} from './png-encode-cases.js';
+const sources=[...lowColorSources,'rgb4_byte','bgr4_byte','rgb8','bgr8'];export {sources as lowColorSources};
+export const linearCheckpointSpecs=[{filter:'scale=7:11',target:'rgb4_byte',dw:7,dh:11},{filter:'scale=7:11',target:'rgb8',dw:7,dh:11},{filter:'scale=7:11,format=rgb8,format=gray,scale=9:5,format=bgr4_byte',target:'bgr4_byte',dw:9,dh:5},{filter:'vflip,scale=7:11,format=rgb8,hflip',target:'rgb8',dw:7,dh:11},{filter:'hflip',target:'monow',dw:9,dh:9},{filter:'format=gray,negate,vflip',target:'gray',dw:9,dh:9},{filter:'transpose=1,scale=7:11',target:'bgr8',dw:7,dh:11}];
+export function linearCheckpointCases(source:string){const rows=[];for(const spec of linearCheckpointSpecs)for(const scalar of [false,true]){const frames=[0,1,2,3].map(i=>pngEncoderFrame(source,9,9,false,i));rows.push({...spec,name:`linear ${source} ${spec.filter} ${spec.target} scalar${scalar}`,source,sw:9,sh:9,scalar,frames,bytes:Buffer.concat(frames.map(f=>Buffer.from(pngEncoderWire(f))))});}return rows;}

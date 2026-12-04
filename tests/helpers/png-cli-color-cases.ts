@@ -1,0 +1,4 @@
+import {pngCase} from './png-cases.js';
+export const pngColorSources=[{name:'gray',type:0,transparency:false},{name:'rgb',type:2,transparency:false},{name:'rgb-trns',type:2,transparency:true},{name:'palette',type:3,transparency:false},{name:'palette-trns',type:3,transparency:true},{name:'rgba',type:6,transparency:false}] as const;
+export const pngColorTargets=['bgr24','bgra','rgb24','rgba','argb','abgr','gbrp','gray','yuv420p','yuva420p','yuv422p','yuv444p','nv12','nv21'] as const;
+export function pngColorStream(row:{readonly type:number;readonly transparency:boolean},interlace:number){const images=[0,1,2].map(seed=>pngCase(3,5,8,row.type,interlace,seed,row.transparency,7,false,seed).data),input=new Uint8Array(images.reduce((n,image)=>n+image.length,0));let at=0;for(const image of images){input.set(image,at);at+=image.length;}return input;}

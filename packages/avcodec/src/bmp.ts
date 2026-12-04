@@ -10,6 +10,41 @@ import type {MediaPacket,VideoFrameData} from '@edge-ffmpeg/avutil';
 import {decodeBmpRle} from './bmp-rle.js';
 export class BmpError extends Error {}
 export interface BmpOptions {readonly maxFrameBytes:number;readonly maxPacketBytes:number;readonly rleLineAlignment?:8|16|32|64;readonly signal?:AbortSignal}
+export interface BmpDimensions {readonly width:number;readonly height:number}
+export interface BmpHeaderProbe extends BmpDimensions {readonly dimensionsUpdated:boolean;readonly pixelFormatKnown:boolean}
+/** Dimension-only model of fresh Native BMP decoder initialization. Later pixel
+ * failures must not erase dimensions already established for packet-copy metadata.
+ * Validation order follows bmp.c; the allocation-free size bound follows
+ * ff_set_dimensions / av_image_check_size2 with an initially unknown pixel format.
+ */
+export function probeBmpHeader(packet:MediaPacket,options:Pick<BmpOptions,'maxPacketBytes'|'signal'>):BmpHeaderProbe {
+ options.signal?.throwIfAborted();
+ if(!Number.isSafeInteger(options.maxPacketBytes)||options.maxPacketBytes<1||options.maxPacketBytes>2147483647)throw new BmpError('Invalid BMP resource budget');
+ const data=packet.data;
+ if(!(data instanceof Uint8Array)||data.length>options.maxPacketBytes)throw new BmpError('Invalid BMP packet size');
+ const empty=(dimensionsUpdated=false)=>({width:0,height:0,dimensionsUpdated,pixelFormatKnown:false});
+ if(data.length<14||data[0]!==0x42||data[1]!==0x4d)return empty();
+ // Native AVPacket padding makes truncated header fields read as zero bytes.
+ const u16=(at:number)=>(data[at]??0)+256*(data[at+1]??0),u32=(at:number)=>u16(at)+65536*u16(at+2),i32=(at:number)=>{const value=u32(at);return value>=2147483648?value-4294967296:value;};
+ const offset=u32(10),header=u32(14);
+ if(header+14>offset)return empty();
+ let size=Math.min(u32(2),data.length);if(size===14||size===header+14)size=data.length-2;
+ if(size<=offset||![12,40,56,64,108,124].includes(header))return empty();
+ const core=header===12;
+ if(u16(core?22:26)!==1)return empty();
+ if(!core&&![0,1,2,3].includes(u32(30)))return empty();
+ const width=core?u16(18):i32(18),height=Math.abs(core?u16(20):i32(22)),stride=8*width+1024;
+ if(width<=0||height<=0||width>2147483647||height>2147483647||stride>=2147483647||stride*(height+128)>=2147483647)return empty(true);
+ const depth=u16(core?24:28),compression=core?0:u32(30),masks=[u32(54),u32(58),u32(62)].join(',');
+ const pixelFormatKnown=depth===24||depth===8||((depth===1||depth===4)&&offset-header-14>0)||
+  depth===32&&(compression!==3||['4278190080,16711680,65280','16711680,65280,255','65280,16711680,4278190080','255,65280,16711680'].includes(masks))||
+  depth===16&&(compression===0||compression===3&&['63488,2016,31','31744,992,31','3840,240,15'].includes(masks));
+ return {width,height,dimensionsUpdated:true,pixelFormatKnown};
+}
+/** Fresh decoder dimensions, without requiring a known pixel format. */
+export function probeBmpDimensions(packet:MediaPacket,options:Pick<BmpOptions,'maxPacketBytes'|'signal'>):BmpDimensions {
+ const {width,height}=probeBmpHeader(packet,options);return {width,height};
+}
 /** Finite BMP packet decoder. The output owns tight, top-to-bottom pixel storage. */
 export function decodeBmp(packet:MediaPacket,options:BmpOptions):VideoFrameData {
   options.signal?.throwIfAborted();

@@ -10,7 +10,7 @@ export function transposeVideoFrame(frame:VideoFrameData,direction:0|1|2|3,optio
  const {maxFrameBytes,signal}=options;signal?.throwIfAborted();
  if(!Number.isInteger(direction)||direction<0||direction>3)throw new VideoTransposeError('Invalid video transpose direction');
  const layout=pixelLayout(frame.pixelFormat,frame.width,frame.height);
- if(layout.pixelFormat==='pal8'||layout.pixelFormat==='monob')throw new VideoTransposeError('Paletted or bit-packed transpose requires format negotiation');
+ if(['pal8','monow','monob'].includes(layout.pixelFormat))throw new VideoTransposeError('Paletted or bit-packed transpose requires format negotiation');
  if(layout.pixelFormat==='yuv422p')throw new VideoTransposeError('Transpose requires equal horizontal and vertical chroma subsampling');
  const output=pixelLayout(frame.pixelFormat,frame.height,frame.width);
  if(!Number.isSafeInteger(maxFrameBytes)||maxFrameBytes<1||layout.bytes>maxFrameBytes)throw new VideoTransposeError('Transpose frame exceeds allocation limit');

@@ -1,0 +1,10 @@
+import {spawnSync} from 'node:child_process';
+import {it,expect} from 'vitest';
+import {createPixelDitherState,pixelDitherConfiguration,serializePixelDitherState,restorePixelDitherState,resizeVideoFrame,disposePixelDitherState} from '@edge-ffmpeg/swscale';
+import {lowColorSources,ditherCheckpointCases} from '../helpers/dither-checkpoint-cases.js';
+import {pngEncoderWire} from '../helpers/png-encode-cases.js';
+import {pinnedReference} from '../helpers/reference-identity.js';
+pinnedReference();const limits={maxStateBytes:1048576,maxCheckpointBytes:1048576};
+it.each(lowColorSources)('resumes default low-color state exactly as Native from %s',source=>{for(const row of ditherCheckpointCases(source)){const arithmetic=row.scalar?'scalar' as const:process.arch==='arm64'?'aarch64' as const:'x86_64' as const,native=spawnSync('.build/reference/ffmpeg',['-v','error',...(row.scalar?['-cpuflags','0']:[]),'-f','rawvideo','-pixel_format',source,'-s',`${row.sw}x${row.sh}`,'-i','pipe:0','-vf',`scale=${row.dw}:${row.dh}`,'-pix_fmt',row.target,'-f','rawvideo','pipe:1'],{input:row.bytes,timeout:5000}),configuration=pixelDitherConfiguration(row.frames[0]!,{width:row.dw,height:row.dh,pixelFormat:row.target},arithmetic);expect(native.status,String(native.stderr)).toBe(0);
+ for(const split of [1,2,3]){let state=createPixelDitherState(row.dw,limits);const chunks:Uint8Array[]=[];for(let i=0;i<4;i++){const frame={...row.frames[i]!,pts:{value:9007199254740993n+BigInt(i),timeBase:{num:1001n,den:30000n}}};if(i===split){const bytes=serializePixelDitherState(state,limits);disposePixelDitherState(state);state=restorePixelDitherState(bytes,configuration,limits);expect(serializePixelDitherState(state,limits)).toEqual(bytes);bytes.fill(0);}const out=resizeVideoFrame(frame,row.dw,row.dh,{...limits,maxFrameBytes:1048576,outputPixelFormat:row.target,arithmetic,ditherState:state});expect(out.pts).toEqual(frame.pts);chunks.push(pngEncoderWire(out));}expect(Buffer.concat(chunks.map(Buffer.from)),`${row.name} split${split}`).toEqual(native.stdout);disposePixelDitherState(state);}
+}});

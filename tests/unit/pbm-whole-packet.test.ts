@@ -1,0 +1,17 @@
+import {expect,it} from 'vitest';
+import {openPbmStream} from '@edge-ffmpeg/containers';
+import {pbmCase} from '../helpers/pbm-cases.js';
+it('retains the strict reader capability after caller mutation',async()=>{
+ const frame=pbmCase(9,9,0).data,reader={size:BigInt(frame.length),async readAt(at:bigint,length:number){return frame.subarray(Number(at),Number(at)+length);}},stream=openPbmStream(reader,{frameRate:{num:25n,den:1n},maxPacketBytes:64,maxReadBytes:3});reader.readAt=async()=>{throw Error('replaced strict reader');};const packets=[];for await(const packet of stream)packets.push(packet);expect(packets).toHaveLength(1);expect(packets[0]!.data).toEqual(Uint8Array.from(frame));
+});
+it('reads a bounded prefix of a large logical Native packet without allocating the source',async()=>{
+ const frame=pbmCase(9,9,0).data,size=BigInt(frame.length)*10000000n;let read=0,largest=0;
+ const stream=openPbmStream({size,async readAt(at,length){read+=length;largest=Math.max(largest,length);return Uint8Array.from({length},(_,i)=>frame[Number((at+BigInt(i))%BigInt(frame.length))]!);}},{parserMode:'native',parserPacketMode:'whole-file',frameRate:{num:25n,den:1n},maxPacketBytes:64,maxReadBytes:17}),iterator=stream[Symbol.asyncIterator](),first=await iterator.next();expect(first.done).toBe(false);expect(first.value.data).toEqual(Uint8Array.from(frame));expect(stream.packetPosition).toBe(0n);expect(read).toBeLessThanOrEqual(4096);expect(largest).toBeLessThanOrEqual(17);await iterator.return?.();const before=read;expect((await iterator.next()).done).toBe(true);expect(read).toBe(before);
+});
+it('owns configuration capabilities and each yielded whole-file packet',async()=>{
+ const frame=pbmCase(9,9,0).data,bytes=Buffer.concat([frame,frame]),reader={size:BigInt(bytes.length),async readAt(at:bigint,length:number){return bytes.subarray(Number(at),Number(at)+length);}},options={parserMode:'native' as const,parserPacketMode:'whole-file' as const,frameRate:{num:25n,den:1n},maxPacketBytes:64,maxReadBytes:17},stream=openPbmStream(reader,options),iterator=stream[Symbol.asyncIterator]();options.maxPacketBytes=1;options.maxReadBytes=0;reader.readAt=async()=>{throw Error('replaced reader');};const first=await iterator.next();expect(first.value.data).toEqual(Uint8Array.from(frame));first.value.data.fill(255);const second=await iterator.next();expect(second.value.data).toEqual(Uint8Array.from(frame));expect(stream.packetPosition).toBe(-1n);expect((await iterator.next()).done).toBe(true);
+});
+it('aborts paged input immediately and refuses an oversized packet before materializing it',async()=>{
+ const frame=pbmCase(9,9,0).data,controller=new AbortController();let reads=0;const cancelled=openPbmStream({size:250000000n,async readAt(_at,length){reads++;controller.abort(new Error('stop paged read'));return new Uint8Array(length);}},{parserMode:'native',parserPacketMode:'whole-file',frameRate:{num:25n,den:1n},maxPacketBytes:64,maxReadBytes:17,signal:controller.signal});await expect(cancelled[Symbol.asyncIterator]().next()).rejects.toThrow('stop paged read');expect(reads).toBe(1);
+ const oversized=openPbmStream({size:BigInt(frame.length),async readAt(at,length){return frame.subarray(Number(at),Number(at)+length);}},{parserMode:'native',parserPacketMode:'whole-file',frameRate:{num:25n,den:1n},maxPacketBytes:8,maxReadBytes:3});await expect(oversized[Symbol.asyncIterator]().next()).rejects.toThrow('budget');
+});

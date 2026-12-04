@@ -46,7 +46,7 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  parseTimed?(token:FilterToken):FilterPads<T>;
  /** Candidate formats shared by every pad, in preference order: a non-empty list of negotiableFormats
   * entries without duplicates, as native query_formats declares them. A negotiated format outside
-  * negotiationOrder is refused before output. Absent means every negotiable format. */
+  * the executable-format table is refused before output. Absent means every negotiable format. */
  formats?(step:S|T):readonly string[];
  /** formats() leaves out the yuvj420p, yuvj422p and yuvj444p siblings that native lists beside the yuv420p,
   * yuv422p and yuv444p it names; every negotiator adds them back. Absent means formats() is the native list. */

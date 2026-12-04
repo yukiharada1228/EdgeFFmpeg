@@ -7,7 +7,7 @@ export function flipVideoFrame(frame:VideoFrameData,direction:'horizontal'|'vert
  const {maxFrameBytes,signal}=options;signal?.throwIfAborted();
  if(direction!=='horizontal'&&direction!=='vertical')throw new VideoFlipError('Invalid video flip direction');
  const layout=pixelLayout(frame.pixelFormat,frame.width,frame.height);
- if(layout.pixelFormat==='monob'&&direction==='horizontal')throw new VideoFlipError('Bit-packed horizontal flip requires format negotiation');
+ if(['monow','monob'].includes(layout.pixelFormat)&&direction==='horizontal')throw new VideoFlipError('Bit-packed horizontal flip requires format negotiation');
  if(!Number.isSafeInteger(maxFrameBytes)||maxFrameBytes<1||layout.bytes>maxFrameBytes)throw new VideoFlipError('Flip frame exceeds allocation limit');
  if(frame.planes.length!==layout.planes.length||frame.linesizes.length!==layout.planes.length)throw new VideoFlipError('Invalid flip plane count');
  let resident=0n;

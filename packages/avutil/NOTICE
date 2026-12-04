@@ -53,3 +53,10 @@ Copyright (c)2006 Michael Niedermayer <michaelni@gmx.at>.
 LGPL-2.1-or-later;see LICENSES/LGPL-2.1-or-later.txt and pinned upstream source.
 The TypeScript table preserves wide native masks as bigint;it does not implement
 arbitrary layouts or all channel-layout operations.
+
+video-rate.ts adapts signed colon-ratio dispatch, bounded reduction and retry
+from libavutil/parseutils.c av_parse_ratio/av_parse_video_rate at the same pinned
+commit, LGPL-2.1-or-later. Input colon fields currently require signed32 range;
+C scanf overflow behavior remains unimplemented. Bounded expression dispatch
+and fresh evaluation on the INT_MAX retry now use the existing profiled eval.c
+adaptation. Input/operation/evaluation limits remain explicit.

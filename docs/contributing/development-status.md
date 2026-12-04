@@ -2,7 +2,37 @@
 
 The detailed design is the target, not a list of implemented features.
 
-## Latest complete validation: v35 passed
+## Full validation on 2026-12-04: failed snapshot retained
+
+Run `2026-12-04T08-58-04.363Z-287a8599-1e97-4634-b31f-da179d11b9b8`
+finished with unchanged source and reference snapshots. Unit tests passed 3,100
+cases (11 platform cases not applicable), integration 2,081, differential 1,646
+with one failure (24 not applicable), and Workers 1,207 with five failures.
+All other required gates and the five reviewed FATE profiles passed. This run
+remains failed; subsequent focused checks do not change its historical result.
+
+The differential failure was the shuffleplanes stored-format list missing six
+formats implemented after that expectation. The original source/map comparisons
+remain; additional six-format Native and workerd/R2 evidence accompanies the
+expectation migration. The five Workers failures were exact physical-read counts
+that omitted output-selection preroll. Two source frames now run through filters
+before output selection so scaler/dither history is retained. Native output
+bytes and timestamp anchors remain unchanged; the updated runtime file passes
+all 94 tests.
+
+The isolated PBM input-seek implementation and its Native SDK oracle are
+documented in [pbm-input-seek.md](pbm-input-seek.md). Its final `npm run check`
+passes 3,104 unit cases in 295 files, with 11 platform cases not applicable,
+plus type/declaration/lint/boundary gates. All 251 previous PBM timing,
+synchronization, recovery and error-rate tests pass again. These are scoped
+development checks; a fresh combined project report is still required.
+
+Project status remains 239 partial and 2,260 unimplemented capabilities, with
+zero complete conformance certifications. Toolchain reproducibility, canonical
+Linux and production Cloudflare evidence, general resource measurements and
+the unported FATE definitions remain unfinished.
+
+## Historical complete validation: v35 passed
 
 The full local run finished on 2026-11-22 at 17:58:38 UTC. All 1,242 tests
 passed with zero failures or skips: 565 unit, 84 integration, 358 differential
@@ -3754,3 +3784,1697 @@ labelled as the other's. It checked the following:
   `.github/linux-probe.json` values it interpolates into shell steps.
 
 The approval of the `40a90c7` budgets remains unconfirmed (see the open items).
+
+### Public BMP reference row capacity (2026-12-04)
+
+Closed the CLI BMP row-alignment gap recorded in the Linux CI open items above.
+`createMediaBackend` now forwards its validated `bmpRleLineAlignment` to every
+BMP decoder invocation. The default follows the selected reference numeric
+profile (16 for darwin-arm64, 64 for linux-x64); callers can explicitly select
+8, 16, 32 or 64 without execution-host detection. Packet copy still bypasses
+decoding. See [BMP scope](bmp.md).
+
+Validation on darwin-arm64:
+
+- `bootstrap:check` verified the reference binaries, all six reference libraries,
+  the upstream checkout, dependencies and both Wasm codecs against their pins.
+- `npm run check` passed: 254 unit files, 2,933 tests passed and 11 platform-gated
+  tests skipped. This run started before the BMP edits; post-edit validation is
+  recorded separately below rather than treating the source as frozen.
+- The new differential test matches all 1,536 cached controlled Native allocator
+  profiles through the public command path, plus 1,152 reference-default cases.
+- The new local workerd test matches 336 commands without Node compatibility,
+  including explicit overrides and both reference defaults.
+- Four BMP differential files and the existing R2 transactional BMP CLI Worker
+  test passed together: five files, six tests. The existing Worker test retains
+  its 54 output cases and six failure/recovery controls.
+- After all source and test edits, the four TypeScript checks and ESLint over
+  all five changed TypeScript files passed; `git diff --check` was clean.
+
+These scoped checks do not certify full BMP compatibility, production Workers
+limits or completion of the detailed design. The tracked capability manifest
+still contains 2,499 entries: 2,284 unimplemented and 215 partial, with no
+conformant or bitexact certifications. The broader completion objective remains
+open, including the codec/container/filter/protocol inventory, full CLI
+semantics, production resource evidence, FATE coverage and project-wide license
+verification.
+
+
+### BMP color conversion and packed RGB input (2026-12-04)
+
+An isolated worktree integrates public BMP color conversion and direct pal8 /
+little-endian RGB555/565/444 input conversion. The original worktree remains
+frozen for its ongoing full compatibility report; its results must not be
+attributed to this later source. The isolated worktree uses its own pinned
+upstream checkout and copy-on-write reference/codec artifacts, verified by
+`bootstrap:check`. No Native or external server is used by media execution.
+
+The first integrated color stage passed `npm run check` (2,939 unit tests,
+11 existing platform-gated skips) and 33 focused tests. The subsequent packed
+RGB stage passed the same check (2,942 unit tests, 11 platform-gated skips),
+21 new Node tests and 12 new local workerd tests. Both checks include all four
+TypeScript configurations, declaration emission, ESLint and package boundaries.
+The new conversion evidence and remaining gaps are detailed in [BMP scope](bmp.md).
+
+Comparison contracts retain all 1,155 prior entries and add 57 scoped entries:
+27 for public RLE profiles/color/palettes and 30 for packed RGB input. The four
+pixel-format entries pal8/rgb555le/rgb565le/rgb444le now track their tested partial
+implementation; no conformant or bitexact certification is assigned. General
+codecs, containers, filters, protocols, CLI semantics, production resource
+verification and full FATE coverage remain part of the completion objective.
+
+### Rawvideo indexed/packed color integration (2026-12-04)
+
+The new shared input conversions also run through the existing public rawvideo
+backend. Eight Node tests compare all 3,360 commands with live pinned Native,
+including complete framecrc headers and packet clocks. Twelve local workerd/R2
+tests pass the same 3,360 comparisons and four publication/integrity controls.
+Four distinct frames, per-frame palettes, fourteen output formats, widths
+3/8/17, 30000/1001, default/scalar and all/two/zero/input-time/output-time
+selection are retained. See [raw indexed color scope](raw-indexed-color.md).
+
+All four TypeScript configurations and ESLint over the four new TypeScript files
+passed. No production code changed after the packed RGB stage; these tests prove
+its integration with raw packet reading, time selection and framecrc. Twenty
+new comparison contracts resolve exactly to the twenty passed assertions,
+bringing the retained contract list to 1,232 (all 1,155 prior entries preserved).
+The full Workers run started before this new Worker file was added, so its
+results and this file's targeted results are separate evidence. The original
+worktree's full compatibility report still tests its earlier frozen source.
+
+### Frozen RLE source full validation completed (2026-12-04)
+
+The original worktree's full report completed successfully at
+`.build/evidence/2026-12-03T18-52-56.197Z-568c3431-beae-43b4-af37-42211593ddfa/`.
+All fifteen gates passed, including five reviewed FATE profiles. Unit 2,933,
+integration 2,081, differential 707 and Workers 278 tests passed: 5,999 total,
+with 35 platform-not-applicable skips (11 unit, 24 differential). All 1,155
+existing comparison contracts resolve: 1,120 passed and 35 not applicable.
+Source and reference were stable; the gate log and suite evidence hashes were
+verified. Source SHA256 is
+`9740fdf54e79edc044bf309f80726650c3261a38205bee9118d6872e29d32155`;
+report SHA256 is
+`f9e3520bafc1fc5e5a6445bf3f5587cae0696509d2d39b4b0091a8e242ffbc13`.
+This frozen RLE-profile source predates the color/packed/framecrc changes below;
+it does not certify that later source or full FFmpeg compatibility.
+
+### BMP framecrc and copy dimension metadata (2026-12-04)
+
+BMP image2pipe now supports framecrc with implicit/rawvideo encoding, BMP
+re-encoding and packet copy, including non-bitexact software headers. Named
+Node and local workerd/R2 matrices each match all 12,096 valid Native outputs.
+A dimension-only fresh decoder probe allows copy to retain Native metadata when
+pixel decoding fails: twelve mutations match 432 further Native outputs per
+path, with 384 valid-copy outputs checked after the probe change. See
+[BMP framecrc scope](bmp-framecrc.md).
+
+The preceding color/packed worktree's full Workers run passed 300/300 tests in
+115 files. It finished before the new raw indexed and BMP framecrc Worker files
+were introduced; their targeted results are separate evidence. The new framecrc
+code also passed the prior unit/check gates and all 21 existing BMP regression
+tests in thirteen Node/Worker files. Final checks after the dimension-probe API
+addition are recorded with the integration evidence, rather than attributing
+the earlier frozen report to this source. No compatibility status is promoted
+to conformant or bitexact; production resource and broad conformance work remain.
+
+### BMP stream-info prefixes and bounded rawvideo rate clocks (2026-12-04)
+
+BMP copy/framecrc now distinguishes headers that preserve prior dimensions,
+reset them or establish a pixel format. Incomplete first headers trigger bounded
+metadata scanning through the same pinned source, without decoded pixels or a
+cached prefix. Default Native 5,000,000-byte / five-second limits include the
+whole crossing packet and rounded microsecond duration. Node and local
+workerd/public R2 each match 15,552 malformed-prefix outputs, 612 palette/mask
+outputs and 54 limit-boundary cases. Cancellation and changed/same-content input
+generation replacement fail before output provisioning. See
+[BMP stream-info scope](bmp-stream-info.md).
+
+Positive decimal/fraction video rates now follow Native bounded approximation
+and the INT_MAX retry. A pinned libavutil C oracle verifies 197 inputs in Node
+and workerd. Rawvideo distinguishes demux timestamps from inferred encoding
+cadence; 320 complete Native CLI outputs per Node/R2 cover twenty rates and four
+input counts. Copy preserves the existing buffered-probe duration transitions
+and seek flushing. The fixed 12,768-byte probe state must fit the resident budget
+before input/output I/O; copy/forced-rate paths skip it. See
+[video-rate scope](video-rate-approximation.md).
+
+The original rejection assertion for `1001001/999983` was retained as a stronger
+exact Native-result assertion, `939053/938098`. An initial average-rate-only
+implementation failed existing rawvideo regressions and was replaced with the
+bounded standard-rate probe; all thirteen tests across five rate/rawvideo
+Node/Worker files subsequently passed. The larger R2 count matrix initially
+exceeded the default five-second test deadline. Its 320 comparisons now run as
+four independently named eighty-case assertions, preserving that deadline and
+all input cases. The final nine rate/resource assertions passed. Earlier failed
+logs remain in `.build/bmp-streaminfo/`.
+
+Comparison contracts retain all 1,387 preceding entries and add 44 named
+assertions, totaling 1,431. The regenerated manifest still tracks 2,499 features:
+2,280 unimplemented and 219 partial; no conformance certification is assigned.
+These are finite scoped comparisons, not full probing/rate compatibility or
+production resource evidence. The independent full report in the completion
+worktree remains tied to source
+`ce5e14be13bad22611ed916afc2bdccd0a9b084ba5e35eee34da815bcc584b17`,
+which predates this wave. Its results must not certify the later source.
+
+After the final rate-probe budget change, `npm run check` passed all four
+TypeScript configurations, declaration emission, ESLint, package boundaries
+and 2,951 unit tests in 261 files; eleven existing platform-gated tests were
+not applicable on this host. `git diff --check` passed. Targeted evidence resolves
+all 44 new contracts exactly to passed assertions and verifies byte-for-byte
+preservation of the preceding 1,387 contract objects. Source/reference hashes,
+report hashes and the scoped receipt are stored in `.build/bmp-streaminfo/`.
+
+### Signed colon video-rate syntax (2026-12-04)
+
+The shared video-rate parser now implements Native's signed32 colon-ratio path,
+including integer rather than floating reduction, signed normalization, the
+INT_MAX retry, and scanf-compatible whitespace boundaries. A trailing newline
+is checked as actual trailing input; JavaScript's end-anchor behavior does not
+silently accept it. Full expressions and C scanf overflow outside signed32 remain
+open rather than being described as supported.
+
+Node and local workerd each pass 166 pinned libavutil comparisons covering the
+signed extrema, signs, zeros, whitespace and invalid syntax. The C oracle now
+passes complete test strings in separate process arguments so whitespace is
+preserved; all 197 prior approximation cases still pass. Each Node/public R2
+path also passes 96 complete rawvideo and 72 BMP CLI comparisons. The matrices
+retain all input counts, codec paths, limits and header variants and check R2
+publication/staging cleanup. See [rate syntax scope](video-rate-approximation.md).
+
+Twelve exact assertion contracts are added without changing the preceding
+1,431 objects, bringing the total to 1,443. Capability extraction retains
+2,280 unimplemented and 219 partial features with no conformance promotions.
+The frozen completion-worktree report predates these changes and remains
+separate evidence; none of its results certifies this later source.
+
+Final `npm run check` passed all four TypeScript configurations, declaration
+emission, ESLint, package boundaries and all 2,951 unit tests in 261 files;
+eleven existing platform-gated cases were not applicable. `git diff --check`
+passed. All twelve new contracts resolve to passed assertions with complete
+preservation of the preceding contract objects. Scoped evidence, source and
+reference hashes are recorded under `.build/video-rate-colon/`.
+
+### Bounded video-rate expressions and profile propagation (2026-12-04)
+
+The shared parser now connects the existing av_expr evaluator for scientific,
+arithmetic, function/state and SI/hex rate expressions. A zero/infinite initial
+approximation triggers a fresh parse/evaluation at INT_MAX, preserving Native's
+state-reset semantics. A stateful retry fixture distinguishes this from reusing
+a compiled context. The selected reference numeric profile is forwarded through
+rawvideo/BMP inputs, forced decoder rates, output rate/max-rate options and the
+legacy, replay and timed graph planners.
+
+Node and local workerd each match 109 pinned libavutil expressions, including
+lazy branches, finite loops, deterministic random state, whitespace and failures.
+Each Node/public R2 path also matches 288 complete rawvideo outputs and 216 BMP
+outputs. Eighteen input expressions retain all four raw input counts, all codec
+paths, zero/two BMP limits and header variants. BMP assertions are divided by
+codec while retaining the default five-second test deadline. All twenty final
+new assertions passed. See [rate expression scope](video-rate-approximation.md).
+
+Twelve additional whitespace fixtures exposed an existing decimal fast-path
+issue: JavaScript's end anchor accepts a position before a final newline, which
+incorrectly increased the decimal denominator. Fast matches now require complete
+input consumption; the same cases pass through the Native-equivalent evaluator.
+An intermediate test run completed all comparisons but failed its count checks
+because eighteen CLI expressions had been included while expected totals still
+assumed eight. The expected counts now describe all eighteen cases; none were
+removed. Earlier logs remain under `.build/video-rate-expression/`.
+
+Separate unit and eight-command R2 controls verify explicit profile routing,
+including an override independent of pixel arithmetic. Linux-labelled controls
+are routing evidence, not new Linux Native numerical comparisons. Unit guards
+cover input length, NUL, invalid profiles and evaluation exhaustion. Existing
+`1+2` and `1e3` rejection inputs were retained as exact 3/1 and 1000/1 assertions.
+The prior 197 approximation and 166 colon cases pass in Node/workerd, and three
+existing Native complex-graph/output-clock regression files pass unchanged.
+
+Twenty comparison contracts preserve all 1,443 previous objects, totaling
+1,463. Capability extraction retains 2,280 unimplemented and 219 partial entries;
+no conformant/bitexact status is assigned. Unrestricted expression resources,
+all diagnostics, wall-clock-dependent values, complete graph/container cadence
+inference and production resource measurements remain open. The older frozen
+completion-worktree full report remains evidence for its own source only.
+
+After the whitespace correction and final test partition, `npm run check`
+passed all four TypeScript configurations, declaration emission, ESLint,
+package boundaries and 2,954 unit tests in 262 files; eleven existing
+platform-gated tests were not applicable. `git diff --check` passed. The scoped
+receipt verifies all twenty new contracts against passed assertions and exact
+preservation of the prior objects. Source/reference/evidence hashes are in
+`.build/video-rate-expression/`; they do not substitute for a full new-source
+compatibility report.
+
+### Frozen color/packed/framecrc full validation completed (2026-12-04)
+
+The independent completion-worktree report finished with all fourteen gates
+passed and stable source/reference snapshots. It is stored at
+`.build/evidence/2026-12-03T20-44-11.820Z-6f5df470-04c3-4525-adfe-d4a2ba9ec6ab/`.
+Unit 2,947, integration 2,081, differential 816 and Workers 393 tests passed:
+6,237 total, with 35 platform-not-applicable cases. All 1,387 contracts resolve
+(1,352 passed, 35 not applicable), and five reviewed FATE definitions executed.
+Gate-log and suite-evidence hashes were verified and the evidence was copied
+back without modifying the frozen worktree. Source SHA256 remains
+`ce5e14be13bad22611ed916afc2bdccd0a9b084ba5e35eee34da815bcc584b17`;
+report SHA256 is
+`20e34460b6f768737a9d1c00e4cb337aa95d83c7581f3998911da43bc18df26c`.
+This predates stream-info, rate-expression and PNG changes; none is certified
+by that report, and project-wide compatibility remains uncertified.
+
+### PNG decoding with a separately pinned auxiliary oracle (2026-12-04)
+
+A public asynchronous decodePng API now handles all fifteen standard legal
+PNG color/depth pairs, all five byte filters, palette/transparency and Adam7
+passes. Output is owned tight storage, with byte and timestamp snapshots before
+awaiting decompression. Five gray-alpha/high-depth wire layouts are added.
+Web DecompressionStream replaces any need for FFmpeg or Node at runtime.
+Budgets preflight owned packet/output/inflated/predictor/chunk payloads before
+inflation, reject excess/truncated scanlines and observe cancellation. See
+[PNG scope and setup](png.md), including the remaining resource limitations.
+
+The canonical reference has PNG disabled because autodetection disables zlib.
+It is unchanged. A minimal auxiliary build from the same clean pinned upstream
+is recorded separately in compat/png-reference-pins.json, with flags, artifacts,
+compiler, OS build, SDK zlib stub and header/runtime versions. The build command
+is npm run reference:png and does not update reviewed pins. Initial auxiliary
+provenance is Darwin arm64 only; Linux Native provenance remains to complete.
+Native comparison contracts explicitly gate this scope instead of treating an
+unavailable oracle as successful. The initial canonical-oracle failure log is
+retained. A misdirected configure invocation was corrected by quarantining only
+new, baseline-absent outputs under .build/png/misdirected-configure before
+building in the dedicated directory; existing source and reference paths were
+not replaced.
+
+Node and local workerd/R2 each match 956 complete auxiliary Native raw outputs:
+900 format/depth/filter/Adam7/size/transparency cases and 56 packed-row padding
+cases. An initial nonzero-padding test exposed lost monochrome wire padding;
+noninterlaced rows now preserve the Native bytes without masking comparisons.
+R2 controls prevent publication after cancellation, budget failure, changed or
+same-content generation replacement, and write failure. Unit coverage also
+checks CRC policy, bounded inflation, Buffer ownership, bigint timestamp
+snapshots, cancellation and high-depth layouts. All 42 final assertions pass.
+
+Forty-two contracts retain all preceding 1,463 objects, totaling 1,505. PNG and
+five additional pixel wire formats move to partial: 225 partial and 2,274
+unimplemented capabilities, with no conformance/bitexact certifications. PNG
+encoding, CLI/registry/image-stream integration, APNG/LOCO/ancillary/color/text
+metadata, full malformed-input parity, Linux Native provenance and production
+heap/CPU measurements remain incomplete. Direct codec and R2 fixture execution
+does not imply a connected PNG FFmpeg command backend.
+
+The first post-registration check passed type/declaration/lint/boundary gates
+and 2,958 unit assertions but failed one contract-description policy assertion.
+New platform-scoped contract descriptions lacked the required explicit wording
+that other platforms are reported as not applicable. The descriptions were
+corrected without modifying that test, its requirement or the preceding 1,463
+contract objects. The failed log remains in `.build/png/check-complete.log`.
+Final verification is recorded after rerunning the complete check.
+
+After correcting the platform-scope descriptions, the complete `npm run check`
+rerun passed all four TypeScript configurations, declaration emission, ESLint,
+package boundaries and 2,959 unit tests in 263 files; eleven existing cases were
+platform-not-applicable. No test assertion or deadline was weakened. `git diff
+--check` passed. The scoped receipt verifies 42 passed new contracts, unchanged
+preceding objects, auxiliary artifact hashes and the unchanged canonical reference.
+These checks do not certify full PNG or project completion.
+
+### PNG image2pipe command integration (2026-12-04)
+
+openPngStream now scans PNG chunk headers and extents before allocating one
+bounded packet, preserving bigint frame clocks and closing without reading an
+unrequested next image. createMediaBackend dispatches explicitly declared PNG
+image2pipe to decode/rawvideo and opaque PNG copy paths, supporting rawvideo,
+framecrc and explicit image2pipe output. Default image2pipe MJPEG encoding stays
+unsupported rather than silently choosing rawvideo. Frame-count selection,
+supported pixel conversions, maps, overwrite policy and software/bitexact
+headers use the existing transactional output-group lifecycle.
+
+A separate CLI oracle extends the same pinned upstream in
+.build/png-cli-reference. Its configuration/artifact/compiler/OS/zlib provenance
+is recorded in compat/png-cli-reference-pins.json; canonical and decoder-only
+references remain unchanged. Both reviewed PNG auxiliary profiles are Darwin
+arm64 only. The shared verifier now independently checks each profile, rather
+than reusing verification of one binary for the other. See [PNG CLI scope](png.md).
+
+Each Node/public R2 path matches 2,904 complete CLI commands: 2,160 default-format
+cases across all fifteen standard color/depth pairs, 672 color conversions and
+72 CRC/default-encoder/copy cases. Three differently colored images exercise
+zero/two/all output limits, interlace, integer/fractional/expression rates and
+both header variants. RGB transparency keys follow the per-frame source seed,
+and RGB/palette RGBA outputs must include actual zero-alpha pixels. The CLI
+follows Native's default unchecked chunk-CRC policy while the direct codec API
+retains its strict default; IHDR/IDAT/IEND CRC-only damage is compared explicitly.
+
+The first default-format matrix completed its comparisons but had an incorrect
+expected total. The corrected matrix retains every combination and expands to
+all-frame selection and distinct source images. A 112-command R2 transparency
+matrix reached the default five-second deadline, so scalar/default paths now
+use separate 56-command assertions with the same deadline and all 672 cases.
+Earlier logs are preserved under .build/png-cli. No old assertion was weakened.
+
+Eight R2 fault controls abort before publication after cancellation, write
+failure and changed/same-content source generation replacement, for decode and
+copy. Five new unit assertions cover framing/reads/clocks, truncated tails,
+cancellation, budget preflight and path rejection. The path guard uses a separate
+sufficient-budget instance so the resource check cannot make it vacuously pass.
+The combined decoder/CLI regression run passed 145 assertions; expanded CRC and
+actual-alpha fixtures subsequently pass their targeted runs. Prior PNG decoder
+outputs remain separately pinned and covered by that combined run.
+
+One hundred three new contracts retain all preceding 1,505 objects, totaling
+1,608. Capability counts remain 225 partial and 2,274 unimplemented; no conformance
+status is promoted. PNG encoding, complete detection/registry integration,
+time/rate/filter options, dynamic decode formats, ancillary/aspect/color metadata,
+malformed stream-info recovery, Linux Native provenance and production heap/CPU/
+R2-operation measurements remain open. These scoped command paths do not complete
+the project or certify the later source with an earlier frozen full report.
+
+Final `npm run check` passed all four TypeScript configurations, declaration
+emission, ESLint, package boundaries and 2,964 unit tests in 264 files; eleven
+existing platform-gated cases were not applicable. `git diff --check` passed.
+The scoped receipt in `.build/png-cli/` resolves all 103 new contracts against
+the latest applicable assertion results and verifies unchanged preceding objects,
+canonical reference artifacts and decoder-only oracle, alongside the distinct
+CLI oracle hashes. This is not a full report for the current source or a project
+completion/conformance claim.
+
+### PNG encoder compression foundation
+
+Added tools/codecs/zlib with a source/archive/toolchain/artifact-pinned zlib
+1.2.12 compression-only Wasm recipe, original row-stream ABI and test-only native
+oracle. The module has no imports and fixed 8 MiB linear memory. Sixty-six
+level/row-size combinations match the same pinned native source byte-for-byte
+and independently inflate to their original inputs. An initial comparison with
+host Node compression differed; the explicit native row-stream oracle avoids
+using that unpinned compressor as a compatibility reference. Public codec/API,
+PNG framing/filtering/Adam7, trusted handle validation, resource ownership,
+Workers checks and FFmpeg PNG output comparison remain to implement. This wave
+changes no capability status or compatibility contract; it is build foundation,
+not a PNG encoder completion claim.
+
+The PNG compression foundation now includes an internal TypeScript row adapter.
+It accepts a trusted build-pinned WebAssembly.Module (no runtime byte compilation),
+rejects imported host functions, checks ABI/fixed memory, bounds pointers/rows and
+output chunks, and reserves/releases linear memory plus one current output chunk.
+The caller must account for loaded modules, input rows and retained output chunks;
+ABI/import checks are not provenance checks for untrusted arbitrary modules.
+
+Six unit assertions include all 66 native compressed-stream hashes through this
+adapter, independent decompression, ownership, consumer return, source exceptions,
+foreign imports, cancellation, oversized rows and budget refusal. A licensed,
+pinned base64 test fixture supports clean-checkout lifecycle tests. The offline
+build driver verifies the official archive and every extracted file, the clean
+emsdk checkout/version, local build inputs and final artifact identity; its
+isolated-cache rebuild reproduces the pinned Wasm hash. `npm run check` passed
+all four type configurations, declaration generation, lint, package boundaries,
+and 2,970 unit tests in 265 files (11 platform cases not applicable). No capability
+or contract status is promoted: PNG framing/filtering/Adam7 encoding, public
+integration, Workers execution and FFmpeg PNG-output comparisons remain open.
+
+### PNG encoder API and Workers verification
+
+Added public encodePng, covering ten encoder wire formats (plus gray8 alias),
+positive padded strides, exact owned bigint clocks, six prediction methods,
+Adam7, compression default/clipping, palette alpha, dpi/dpm, sample aspect and
+significant-bit headers. Header order, predictor cost/ties and byte packing follow
+the pinned pngenc.c with LGPL provenance recorded. Compression uses the existing
+fixed 8 MiB separately licensed zlib-only Wasm module supplied by the runtime.
+Unknown frame metadata and resource excess fail explicitly. The bounded encoder
+currently permits filtered rows up to 1 MiB; that is an implementation limit to
+remove, not a permanent scope exclusion. Temporary payload leases do not certify
+total heap/native retention or account for caller-retained returned packets.
+
+The existing auxiliary CLI oracle lacked rawvideo decoding and could not accept
+encoder test input. It was preserved; a third independent encoder reference adds
+that decoder, with reviewed configuration/artifact/SDK/zlib/OS provenance in
+compat/png-encoder-reference-pins.json. Both previous auxiliary profiles and the
+canonical reference are unchanged. Linux encoder Native provenance remains open.
+
+Node and R2/workerd each match 1,674 complete Native PNG byte streams: 1,584
+format/size/prediction/compression/interlace/palette combinations and 90 physical,
+aspect, significance/default/clipping cases. The R2 path statically imports
+CompiledWasm, uses bounded 4096-byte reads/writes, commits one output and checks
+staging cleanup. Six fault controls cover memory/packet budgets, cancellation,
+write failure and changed/same-content input generations without publication.
+Twelve encoder unit assertions cover all ten formats, padded input ownership,
+exact clocks, independent decode roundtrips, preflight and cleanup. Six prior
+compression foundation assertions are now registered alongside the encoder wave.
+
+All preceding 1,608 contract objects remain unchanged; 64 additions total 1,672.
+Capability counts remain 225 partial / 2,274 unimplemented / zero certified. The
+canonical feature manifest has no enabled PNG encoder ID; no absent ID is added.
+Existing PNG decoder and CRC/default/copy CLI regressions passed against their
+own preserved auxiliary profiles. Final npm run check passed all four TypeScript
+configurations, declarations, lint, package boundaries and 2,982 unit tests in
+266 files; 11 existing platform cases were not applicable. git diff --check passed.
+Scoped source/result/reference receipts are under .build/png-encode. Earlier full
+reports certify their own frozen sources, not this later implementation.
+
+PNG command encoding, complete registry integration, APNG, color/ICC/EXIF/text
+metadata, negative-stride frames, general malformed Native diagnostics, Linux
+oracle provenance and measured production memory/CPU/R2 limits remain open.
+The project remains incomplete against the full detailed development design.
+
+### PNG command encoder connection
+
+Connected createMediaBackend({png:{module}}) to declared rawvideo and PNG
+image2pipe inputs, with PNG image2pipe/raw/framecrc output. The trusted compiled
+module is captured at backend creation; missing module and insufficient resident
+budget fail before I/O. Positive-stride frames, frame limits, one video map,
+bitexact mux headers and the encoder's prediction/compression/density/aspect/
+significance/codec flags use the existing transactional output-group lifecycle.
+Display aspect is reduced to sample aspect using dimensions. Typed raw size and
+pixel aliases use existing Native precedence; decoder-rate overrides remain
+explicitly unsupported in this path.
+
+Native comparisons exposed missing monob color expansion and codec option
+resolution differences. Visible packed bits now expand into eight gray/RGB/
+alpha/planar targets; monochrome output conversion and YUV expansion remain
+unsupported. Forty-eight additional canonical Native raw outputs cover three
+sizes and scalar/default arithmetic. Private PNG AVOptions now model Native
+AVDictionary swap/remove/append replacement, signed same-key flag appending,
+stream filtering and canonical-key replacement before validating final values.
+Tests retain overridden invalid values and the cross-key reordering case rather
+than deleting them. Initial failing logs remain under .build/png-encode.
+
+Each Node and R2/workerd path matches 572 complete encoder commands: 360 raw
+inputs, 40 PNG-to-PNG inputs, 90 header/default/clipping cases, 70 pixel-format
+negotiation cases, nine private dictionary sequences and three raw/output aliases.
+Six R2 fault controls cover cancellation, write failure, input generation change/
+same-content replacement, missing module and resident budget. They commit no
+output and leave no staging objects. Five new unit assertions cover option
+resolution, pre-I/O refusal, captured module configuration, requested-frame reads
+and visible monochrome expansion with padded strides.
+
+All preceding 1,672 contract objects remain unchanged; 67 additions total 1,739.
+No capability status is promoted: 225 partial / 2,274 unimplemented / zero
+certified. The complete preceding PNG decode/copy CLI matrix passes 98 regression
+assertions (2,904 Native commands per Node/R2 path plus existing R2 fault controls).
+Final npm run check passed four TypeScript configurations, declaration generation,
+lint, package boundaries and 2,987 unit tests in 267 files; 11 existing platform
+cases were not applicable. git diff --check passed. Scoped source, reference,
+contract-prefix and result receipts are under .build/png-encode-cli; earlier full
+reports remain evidence for their own frozen sources only.
+
+This does not complete the detailed design: default/general encoder negotiation,
+complete timing/filter/multi-stream behavior, dynamic decode formats, APNG and
+color/ICC/EXIF/text metadata, Linux PNG oracle provenance and measured production
+memory/CPU/R2 limits remain open. Current positive decimal/integer option scopes
+and row/payload limits are implementation limits, not permanent exclusions.
+
+### Additional PNG default input negotiation and packing
+
+PNG command encoding now selects RGB24/RGBA for twenty-two additional declared
+raw input formats: ordinary BGR/alpha permutations, unused-byte RGB layouts,
+555/565/444, planar RGB, supported YUV/semiplanar families and systematic byte
+formats. Existing inverse and packed-RGB arithmetic is reused. Raw conversion
+geometry/state preflight now runs before opening virtual files, preserving the
+existing explicit aarch64 aligned NV12/NV21 diagnostic instead of introducing
+an implicit scalar fallback.
+
+Added input descriptors for four unused-byte RGB layouts and four systematic
+byte formats. Unused storage never supplies alpha. Systematic input follows
+Native swscale destination-word arithmetic; high rgb4_byte/bgr4_byte indices
+exposed carry differences from avutil/BMP palette packing. The corrected code
+preserves those bytes across destinations, including alpha. Per-pixel temporary
+objects were removed; fixed channel shifts are resolved once per conversion.
+Source/copyright provenance is recorded in packages/swscale/NOTICE. Generic
+conversion into these formats, systematic gray/YUV conversion and unused-byte
+RGB-to-YUV remain incomplete rather than silently reinterpreted.
+
+Node and R2 each compare 260 complete PNG outputs across three sizes, scalar/
+default arithmetic and Adam7/sequential output. Four additional cases per runtime
+are retained diagnostic refusals, not successful Native comparisons. The existing
+historical instability evidence is not attributed to a new auxiliary binary as
+a fresh measurement. Two universal R2 assertions verify the declared arithmetic
+profile refuses before virtual files are opened. Two hundred forty canonical
+Native raw outputs cover eight input packings and RGB/alpha/planar destinations,
+plus gray for unused-byte RGB. R2 additionally matches 112 complete raw commands
+through the ordinary rawvideo backend. Three unit assertions cover default format
+selection, padded owned storage, opaque alpha and high-index carry. Initial
+mismatch and corrected-run logs remain under .build/png-negotiation.
+
+The eight input packing formats were absent from implementation-progress despite
+existing wire layouts; their new conversion/command evidence now marks them
+partial. Existing monob support was likewise annotated only at codec level and
+is now explicitly partial with its already registered Native/API/Workers tests.
+Capability counts are 234 partial / 2,265 unimplemented / zero certified, with the
+same 2,499 reference IDs. No absent encoder ID or full conformance claim is added.
+All preceding 1,739 contract objects remain unchanged; 65 additions total 1,804.
+
+The new scoped run passes 65 assertions, and the preceding PNG encoder command
+matrix passes 54 regression assertions (572 complete Native commands per Node/R2
+path plus its existing fault controls). Final npm run check passed four type
+configurations, declaration generation, lint, boundaries and 2,990 unit tests in
+268 files; 11 existing platform cases were not applicable. git diff --check passed.
+Scoped source/reference/prefix/result receipts are under .build/png-negotiation.
+The earlier complete-suite reports remain tied to their own frozen sources.
+
+Further high-depth/default negotiation, complete time/filter/multi-stream
+behavior, dynamic decode formats, APNG, color/ICC/EXIF/text metadata, Linux PNG
+oracle provenance and measured production heap/CPU/R2 limits remain open. The
+full detailed development design is still the objective and is not complete.
+
+### Systematic palettes to gray/YUV and direct gray PNG
+
+Extended rgb8/bgr8/rgb4_byte/bgr4_byte input conversion to gray, yuv444p,
+yuv422p, yuv420p, yuva420p, nv12 and nv21. Native's systematic RGB entries are
+used before RGB destination-word wrapping; palette Y/U/V rounds/clips to eight
+bits before full-width chroma filtering. The existing pal8 state/filter/range
+machinery is reused with its exact state preflight. YUV alpha is opaque even
+where a high index carries into alpha in an RGB destination word. No per-pixel
+objects or full palette/frame intermediates are introduced. Source/provenance
+is retained in packages/swscale/NOTICE; see systematic-yuv.md.
+
+Two hundred twenty-four direct canonical Native raw outputs cover four sources,
+seven targets, four odd/even sizes, padded input and scalar/default arithmetic,
+including every byte index. Node and R2 each match 448 complete raw/framecrc
+commands against the canonical reference. Sixteen R2 cancellation/write/changed-
+and same-content input-generation controls publish no output or staging residue.
+Three unit assertions cover unclipped palette luma, owned planes/exact clocks,
+opaque YUV alpha, independent state/frame budgets, cancellation and storage.
+The earlier unit assertion that gray was unsupported now verifies the Native
+positive result; refusal to convert into systematic packing remains covered.
+
+Direct systematic-to-gray conversion also feeds PNG image2pipe/framecrc without
+substituting a wrapped RGB intermediate. Node and R2 each match 64 complete PNG
+commands against the preserved auxiliary encoder oracle. These PNG comparisons
+remain Darwin arm64 scoped; canonical raw comparisons use this host's reviewed
+reference. Combined new scoped results pass 114 assertions, including the three
+existing PNG negotiation unit assertions. Prior RGB/padding/PNG defaults pass
+62 additional regressions; the retained inverse-profile diagnostics are unchanged.
+
+All preceding 1,804 contract objects remain unchanged; 111 additions total 1,915.
+Capability counts remain 234 partial / 2,265 unimplemented / zero certified.
+Final npm run check passed four TypeScript configurations, declarations, lint,
+package boundaries and 2,993 unit tests in 269 files; 11 existing platform cases
+were not applicable. git diff --check passed. Scoped source/reference/contract/
+result receipts are under .build/systematic-yuv. Previous complete-suite reports
+remain evidence for their own frozen sources only.
+
+This does not complete systematic output quantization, alternate matrix/range
+configuration, general scaling/filter compatibility, remaining codec/container/
+protocol breadth, production resource certification or the full detailed design.
+The complete original objective remains active.
+
+### Unused-byte RGB input to YUV
+
+Enabled rgb0/bgr0/0rgb/0bgr input conversion to yuv444p, yuv422p, yuv420p,
+yuva420p, nv12 and nv21 after verifying the existing four-byte RGB descriptors
+and generic fixed-point path against Native. No palette quantization or bgr24
+shortcut is substituted. Ignored storage bytes never affect color or alpha;
+YUVA output supplies 255. Existing bounded chroma state, source stride, frame
+budgets, cancellation, owned planes and exact copied clocks apply unchanged.
+See padded-yuv.md. Generic output packing and alternate matrix/range remain open.
+
+The API matches 192 complete canonical Native raw outputs across four sources,
+six targets, four sizes and scalar/default arithmetic. Node and R2 each match
+384 complete raw/framecrc commands. Sixteen R2 cancellation, write failure,
+changed- and same-content generation controls commit no output or staging residue.
+Two unit assertions sweep unused byte values across an image, preserve YUV and
+opaque alpha, check ownership/clocks and enforce state/frame/cancellation bounds.
+The earlier unit refusal of padded RGB-to-YUV now asserts support, with full
+Native evidence rather than retaining an obsolete unsupported-feature expectation.
+
+The new run passes 93 assertions, including the three existing PNG negotiation
+unit assertions. Prior padded RGB, systematic YUV and gray-PNG behavior passes
+112 separate regressions. All preceding 1,915 contract objects remain unchanged;
+90 additions total 2,005. Capability counts remain 234 partial / 2,265 unimplemented
+/ zero certified. Final npm run check passed four TypeScript configurations,
+declarations, lint, package boundaries and 2,995 unit tests in 270 files; 11
+existing platform cases were not applicable. git diff --check passed. Scoped
+source/reference/contract/result receipts are under .build/padded-yuv. Earlier
+complete-suite reports remain tied to their own frozen sources.
+
+The full detailed design remains incomplete, including remaining conversions,
+scaling/filter breadth, codec/container/protocol breadth, distributed semantics
+and measured production resource/compatibility certification. No permanent
+feature exclusion or complete-project claim is introduced by this scope.
+
+### Monochrome input to same-size YUV
+
+Connected monob input to YUV444/YUV422/YUV420/YUVA420/NV12/NV21. Initial Native
+comparisons rejected ordinary gray full-to-limited mapping: monoblack2Y's internal
+white endpoint produces visible luma 255 and black produces 0. The conversion now
+preserves those endpoints, neutral chroma 128 and opaque alpha with no chroma
+state. Visible bit positions, positive row padding, owned planes/exact clocks,
+frame/storage guards and cancellation reuse the established converter machinery.
+Source/copyright provenance is in packages/swscale/NOTICE; see monob-yuv.md.
+
+The canonical reference matches 144 direct complete raw outputs and 288 complete
+raw/framecrc commands per Node/R2 runtime across six targets, four sizes,
+scalar/default arithmetic and black/white/mixed patterns. Four R2 cancellation,
+write and changed/same-content generation controls publish no output or staging
+residue. Three unit assertions cover endpoints, neutral chroma/opaque alpha,
+unused tail bits and row padding, zero state, ownership/clocks and preflight.
+The failed ordinary-gray run is retained under .build/monob-yuv.
+
+Grayscale depth-one PNG input also matches 96 complete raw/framecrc commands per
+Node/R2 runtime against the preserved auxiliary PNG CLI oracle, including Adam7
+and nonzero unused bits. That oracle remains Darwin arm64 scoped. Indexed-palette
+or transparency-driven decode formats are separate scopes. No explicit or hidden
+Native process dependency is introduced in the media runtime.
+
+The new scoped run passes 37 assertions; previous monob gray/RGB and padded YUV
+behavior passes 75 regressions. All preceding 2,005 contract objects remain
+unchanged; 37 additions total 2,042. Capability counts remain 234 partial / 2,265
+unimplemented / zero certified. Final npm run check passed four TypeScript
+configurations, declarations, lint, boundaries and 2,998 unit tests in 271 files;
+11 existing platform cases were not applicable. git diff --check passed. Scoped
+source/reference/prefix/result receipts are under .build/monob-yuv. Earlier full
+reports continue to certify only their own frozen sources.
+
+Monochrome output quantization, scaling and general range/matrix handling,
+remaining codecs/containers/protocols, distributed semantics and measured
+production resource/conformance certification remain open against the full design.
+
+### White-zero monochrome input layout and conversions
+
+Added monow to tight pixel layouts and raw frame decoding/encoding. Rows are
+ceil(width/8), zero bits mean white and one bits mean black. Visible input bits
+invert into fourteen gray/RGB/alpha/planar/semiplanar targets through the existing
+same-size monochrome model. YUV luma remains 0/255, chroma neutral and alpha
+opaque. Identity raw encoding preserves complete row bytes and unused tail bits;
+conversion ignores nonvisible bits and padded row storage. No monochrome output
+quantizer, scaling algorithm or default PNG negotiation is silently introduced.
+See monow.md and the retained input.c monowhite2Y provenance in swscale/NOTICE.
+
+Canonical Native comparisons match 336 complete direct outputs and 720 complete
+raw/framecrc commands per Node/R2 path, including four sizes, scalar/default
+profiles, black/white/mixed patterns and identity bytes. Four R2 cancellation,
+write and changed/same-content generation controls publish no output or staging
+residue. Four units cover layout/raw ownership/exact bigint clocks, bit polarity,
+endpoint luma/chroma/alpha, padded/tail-bit invariance and budget/storage/abort
+preflight. The new scoped run passes 52 assertions and preceding monob gray/RGB/
+YUV behavior passes 33 regressions.
+
+All preceding 2,042 contract objects remain unchanged; 52 additions total 2,094.
+Monow is now explicitly partial, yielding 235 partial / 2,264 unimplemented /
+zero certified capabilities across the same 2,499 reference IDs. Final npm run
+check passed four type configurations, declarations, lint, boundaries and 3,002
+unit tests in 272 files; 11 existing platform cases were not applicable.
+git diff --check passed. Scoped source/reference/prefix/result receipts are under
+.build/monow; earlier full-suite reports remain tied to their frozen sources.
+
+General monochrome output quantization, default PNG negotiation, PBM/container
+support, scaling/filter/range breadth, other codecs/protocols/distributed behavior
+and measured production certification remain incomplete against the full design.
+
+### PBM single-image codecs and binary packet stream
+
+Added bounded P1/P4 decode and P4 encode APIs with owned monow pixels, exact
+bigint/rational clocks and visible packed-row handling. Incremental header parsing
+adapts pinned Native token/comment/numeric-prefix behavior, including the single
+final delimiter and CRLF raster boundary. Tight concatenated P4 streams use
+bounded range reads and frame/packet/header limits. PBM CLI routing, ASCII stream
+packetization, general PNM and malformed-input recovery remain unimplemented;
+see pbm.md and avcodec/NOTICE-PBM for scope and source provenance.
+
+Canonical Native comparisons match 48 codec outputs per Node and workerd/R2
+runtime, four complete Node framecrc streams and one complete R2 stream-copy
+output. Six R2 fault controls publish no output or staging residue. Five units
+cover parsing, ownership/clocks, storage/budgets, bounded reads and termination.
+The scoped run passes 23 assertions; preceding monow behavior passes 52 regression
+assertions. Full npm run check passes four type configurations, declarations,
+lint, package boundaries and 3,007 unit tests in 273 files; 11 existing platform
+cases are not applicable. Earlier failed development runs remain under .build/pbm.
+
+All preceding 2,094 contract objects are preserved; 23 additions total 2,117.
+PBM codec/decoder/encoder entries are partial, yielding 238 partial and 2,261
+unimplemented capabilities, with zero certified, across the same 2,499 reference
+IDs. Scoped source, reference, contract-prefix and result receipts are under
+.build/pbm. Previous full reports remain tied to their own frozen source trees.
+General codec/container/filter/protocol breadth, CLI integration, distributed
+semantics and measured production resource/conformance certification remain
+incomplete against the full design; this addition does not establish completion.
+
+### PBM CLI decoding, copy and encoding
+
+Connected explicitly declared P4 image2pipe input to monow/gray/RGB/YUV raw
+output, framecrc, P4 re-encoding and packet copy. Declared monow raw input also
+encodes P4. The new avformat backend retains exact rational packet clocks,
+bounded read/write sizes, frame-limit termination, preflight and transactional
+output cleanup; no Node/native/Wasm runtime dependency is introduced. See pbm.md
+for invocation and the remaining API/CLI distinction (P1 is still API-only).
+
+The scoped run passes 42 assertions. Canonical Native output matches 600 complete
+commands per Node and workerd/R2 runtime: 480 conversion commands, 96 encoding
+commands and 24 copy commands. These cover 15 targets, four dimensions, two
+rates, scalar/default conversion, raw/image2pipe/framecrc outputs, bitexact
+headers and frame limits including zero. Four R2 cancellation/write/input-change/
+same-content-replacement controls leave no output or staging residue. Four units
+check unsupported/budget preflight, stopping reads at a frame limit, late
+truncation/dimension changes and surfaced cleanup failure. Initial test-harness
+count/selection/type errors are retained under .build/pbm-cli; corrected runs
+pass. Existing PBM API/stream and PNG CLI paths pass 91 regression assertions.
+
+All prior 2,117 contract objects are preserved; 42 additions total 2,159. The
+capability count remains 238 partial / 2,261 unimplemented / zero certified.
+Full npm run check passes four type configurations, declarations, lint,
+boundaries and 3,011 unit tests in 274 files; 11 existing platform cases are not
+applicable. git diff --check passes. Scoped source/reference/result/contract
+receipts are under .build/pbm-cli; earlier full reports certify their frozen
+sources only. P1 packetization, automatic detection, monochrome output
+quantization, timing/filter breadth, other codecs/protocols/distributed behavior
+and measured production certification remain incomplete against the full design.
+
+### ASCII PBM and mixed P1/P4 CLI packetization
+
+Extended PBM packetization to P1 ASCII and mixed P1/P4 streams. Following pinned
+pnm_parser.c, ASCII packets end at the next P outside comments or at EOF,
+including trailing whitespace and unterminated final comments. Binary frames
+retain exact header-derived extents. ASCII scanning uses bounded blocks (at most
+4 KiB/read budget), constant scanner state, bounded lookahead and packet-budget
+checks, then rereads the accepted packet through the same generation-checked
+handle. It does not infer boundaries from pixel count or resynchronize damaged
+headers. See pbm.md and containers/NOTICE-PBM for scope and adapted provenance.
+
+Canonical Native output matches 912 complete commands per Node and workerd/R2
+runtime: 720 conversions across 15 targets and 192 copy/P4 encoding commands.
+Cases include four dimensions, scalar/default arithmetic, raw/framecrc output,
+frame limits, ASCII-comment P markers, EOF comments and mixed binary marker
+bytes. Four R2 failure controls publish no output or staging residue. Six units
+cover exact packet bytes/clocks, mixed boundaries, exact-budget lookahead,
+consumer termination, scan budgets/cancellation/errors and long-comment block
+I/O counts. The scoped run passes 42 assertions; existing binary/API/CLI behavior
+passes 48 regressions. The initial one-byte raster scan exceeded R2 test timing;
+block scanning resolves that cost and has an explicit read-count regression.
+The initial harness count error and timeout logs remain under .build/pbm-ascii.
+
+Contracts total 2,201 after 42 additions. One prior unit contract retains its ID
+but updates its name: valid ASCII is now accepted, so its obsolete refusal is
+replaced by ASCII packet-budget overflow; truncation and binary/count guards
+remain. All other 2,158 prior objects are preserved exactly. The explicit
+migration and source/reference/result receipts are under .build/pbm-ascii.
+Capability counts remain 238 partial / 2,261 unimplemented / zero certified.
+Full npm run check passes four type configurations, declarations, lint,
+boundaries and 3,017 unit tests in 275 files; 11 existing platform cases are not
+applicable. git diff --check passes. Earlier full-suite reports remain tied to
+their own frozen source trees. Implicit detection, other PNM formats, monochrome
+output quantization, timing/filter breadth, other codecs/protocols/distributed
+semantics and measured production certification remain open against the design.
+
+### Explicit pbm_pipe and conservative PBM magic detection
+
+Added explicit pbm_pipe input with default PBM decoder and bounded implicit
+P1/P4 recognition following img2dec.c's CR/LF/comment-or-digit magic rule.
+Automatic routing retains the exact reader opened by the common input probe,
+including captured size/read capability, rather than reopening after detection.
+Probe cancellation detaches from an uncooperative provider and observes late
+failure. R2 input generation changes during detection are rejected. See pbm.md
+and avformat/NOTICE-PBM for the source, bounds and unsupported score/extension
+competition. Explicit conflicting codecs/raw parameters fail before I/O.
+
+The scoped run passes 46 assertions: six units, 17 Native Node groups and 23
+local workerd/R2 groups. Complete Native output matches 551 commands per runtime
+across 15 output targets, four dimensions, automatic/explicit selection, P1/P4/
+mixed streams, raw/framecrc outputs, P4 encoding/copy and seven declared header
+styles. Six R2 failure controls include changed and same-content replacement
+between initial probing and signature reads; none publishes output or staging
+residue. Existing PBM, WAV and MP4 paths pass 59 regression assertions.
+
+Initial CRLF fixtures exposed Native parser recovery of an extra trailing byte.
+The exact valid stream fixtures now exclude that byte; the recovery difference
+is explicitly tracked in compat/known-differences/pbm-parser-recovery.json and
+its failing comparison log remains under .build/pbm-probe. General recovery and
+EOF/error policy still require implementation, rather than a conformance claim.
+One lint expression was corrected before the final checks.
+
+All preceding 2,201 contract objects are unchanged; 46 additions total 2,247.
+pbm_pipe is partial, yielding 239 partial / 2,260 unimplemented / zero certified
+capabilities. Full npm run check passes four type configurations, declarations,
+lint, boundaries and 3,023 unit tests in 276 files; 11 existing platform cases
+are not applicable. git diff --check passes. Scoped source/reference/result/
+contract receipts are under .build/pbm-probe; prior full reports continue to
+certify only their frozen sources. Broader parser/codec/container/filter/protocol,
+distributed and measured production conformance work remains against the design.
+
+### Optional Native PBM parser recovery and EOF packet API
+
+Added parserMode native to openPbmStream, preserving strict mode as the default
+and current CLI behavior. The new mode adapts pinned pnm_parse/ff_combine_frame:
+semantic 4096-byte demux chunks, retry windows, buffered prefix/overread, ASCII
+continuation, binary remaining-byte state and repeated EOF drains. Physical range
+read sizes do not change packet boundaries. Recovery preserves invalid prefixes
+or short EOF tails when Native does; it does not simply remove junk. Other PNM
+types remain explicitly unsupported. See pbm.md and containers/NOTICE-PBM.
+
+Seventy scoped malformed/boundary inputs match complete Native copied bytes and
+framecrc packet timestamp/duration/size/checksum records across three Node read
+profiles (1/17/4096 bytes) and local workerd/R2. That is 420 Native command outputs
+for Node and 140 for R2. Five units cover prefix/tail preservation, truncated EOF
+flush versus strict refusal, budgets/ownership, overread drains, cancellation and
+bad reads. Six R2 fault controls publish no output or staging residue. Fifteen
+new assertions pass; 61 existing strict/API/CLI/detection regressions pass.
+Initial testing distinguished ffprobe from the required ffmpeg copy frontend;
+the oracle was corrected to actual copy/framecrc commands. A missing repeated
+EOF drain was then fixed. All development logs remain under .build/pbm-recovery.
+
+All preceding 2,247 contracts are preserved; 15 additions total 2,262. Counts
+remain 239 partial / 2,260 unimplemented / zero certified. Full npm run check
+passes four type configurations, declarations, lint, boundaries and 3,028 unit
+tests in 277 files; 11 existing platform cases are not applicable. git diff
+--check passes. Scoped source/reference/result/prefix receipts are under
+.build/pbm-recovery; earlier full reports certify only their frozen sources.
+
+The CLI recovery difference remains open: this parser API emits malformed packets
+that require separate decode-error, diagnostics, exit-status and publication
+policies before CLI integration. General PNM recovery, other codecs/containers/
+filters/protocols, distributed behavior and measured production conformance also
+remain incomplete against the full design. No complete-project claim is made.
+
+### Native parser recovery for CLI PBM packet copy
+
+CLI PBM packet copy now uses Native parser retry/overread/EOF behavior. It
+preserves malformed packet prefixes and short EOF tails rather than deleting
+junk, and supports buffered suffix drops and truncated copy packets. Empty input
+returns 234; rawvideo copy without known dimensions returns 234 before output
+creation. Image2pipe/framecrc retain the Native unknown-dimension behavior.
+Decode/encoding paths remain strict until their error and timestamp semantics
+are integrated; no invalid packet is silently treated as decoded pixels.
+
+Added current parser dimensions to native-mode stream metadata. Copy stream-info
+analysis replays the same accepted reader with default 5 MB/5 s limits and
+already-read semantic-block lookahead, retaining no prefix packet queue. Output
+then replays packets with output frame limits. Source replacement between passes
+is detected by R2. Copy budget reservation accounts for parser/overread working
+buffers and semantic input blocks. See pbm.md and avformat/NOTICE-PBM for scope,
+source and remaining general stream-info limitations.
+
+Complete output and status match 262 Native Node commands and 259 workerd/R2
+commands: 73 malformed/empty/EOF inputs across three muxers, 40 time/block metadata
+cases and three 5 MB boundary cases on Node. Four R2 failure controls leave no
+output or staging residue. Three new units cover metadata/tails/one reader,
+unknown-dimension raw mux refusal and cleanup failure. Twelve new assertions
+pass; 57 parser/API/CLI regressions pass. Native dimension-missing and empty-input
+failures were incorporated rather than removing those comparisons. Development
+logs remain under .build/pbm-copy-recovery.
+
+Contracts total 2,274 after 12 additions. One previous copy unit retains its ID
+but now permits bounded Native metadata reads while keeping exact output-frame
+assertions; its migration is recorded and all other 2,261 objects are unchanged.
+Counts remain 239 partial / 2,260 unimplemented / zero certified. Full npm run
+check passes four type configurations, declarations, lint, boundaries and 3,031
+unit tests in 278 files; 11 existing platform cases are not applicable. git diff
+--check passes. Scoped source/reference/result/contract receipts are under
+.build/pbm-copy-recovery. Earlier full reports remain tied to frozen sources.
+
+CLI decode/encoding error-rate/xerror policy, dropped-frame timestamps, exact
+diagnostics and failure-publication semantics remain open, along with broader
+codec/container/filter/protocol, distributed and measured production conformance
+requirements. The known-difference entry distinguishes completed copy recovery
+from incomplete decode recovery; the full compatibility objective is unchanged.
+
+### Native PBM decode/re-encode recovery, synchronization and partial results
+
+Connected Native parser mode to PBM decoding and P4 re-encoding, sharing bounded
+stream-info replay with packet copy. Codec-invalid packets produce recoverable
+warnings by default, while budget/read/cancel/unsupported failures remain hard
+errors. Framecrc preserves packet PTS gaps. Raw/image2pipe use the established
+Native VSCFR synchronizer for prior/current-frame copies and EOF history.
+Default float32 error-rate > float32(2/3) returns 69; xerror returns 183 and
+noxerror follows command order. Configurable error-rate overrides are still open.
+
+Deterministic codec failures after initialization can seal a valid output prefix
+and return it through ExecResult.outputs with a nonzero status. Early xerror
+before a valid frame produces no initialized output. Source/write/cancellation/
+cleanup failure aborts publication; a final accepted-source generation fence
+also detects replacement after media prefetch. See pbm.md, avformat/NOTICE-PBM
+and the updated known-difference record for scope, provenance and remaining
+long-input queue, changing-dimension and diagnostic limitations.
+
+Complete output/status matches 852 Native commands per Node and workerd/R2
+runtime: 14 malformed/gap patterns, raw/P4 encoders, three muxers, xerror/default
+policy, four frame limits and a conversion extension across 15 targets/two rates/
+scalar-default arithmetic. Decoder warning-category counts use Native repeat+error
+to disable repeated-log suppression; exact Native log rendering is not certified.
+Four R2 faults publish nothing. Five new units cover warnings/gaps, float32 rate
+boundaries, early/late partial publication, toggle order and source/write/cancel
+fences. The scoped run passes 67 assertions; preceding parser/copy/CLI behavior
+passes 90 regressions. Initial warning-count comparisons exposed Native log
+coalescing and were normalized with its repeat flag; development logs remain.
+
+Contracts total 2,341 after 67 additions. One truncation-refusal unit retains its
+ID but now checks Native warning recovery and preflight refusal of unsupported
+dimension changes; all other 2,273 prior objects are unchanged. Counts remain
+239 partial / 2,260 unimplemented / zero certified. Full npm run check passes
+four type configurations, declarations, lint, boundaries and 3,036 unit tests in
+279 files; 11 existing platform cases are not applicable. git diff --check
+passes. Scoped source/reference/result/migration receipts are under
+.build/pbm-decode-recovery. Older full reports remain tied to frozen sources.
+
+General asynchronous decoder/filter lookahead under frame limits, changing decode
+dimensions, error-rate options, full PNM/codec/container/filter/protocol breadth,
+distributed behavior and measured production conformance remain incomplete
+against the full design. These scoped results do not certify project completion.
+
+### Configurable Native float32 PBM decoder error rate
+
+Added global max_error_rate classification and validation before input I/O,
+including implicit inputs. PBM decoding uses the final valid float32 value;
+each earlier occurrence is still validated. Copy validates but does not apply
+a decoder threshold. Raw-input PBM encoding reports sealed output/status 69
+when a negative threshold rejects its zero-error rate. Bounded parse_number/
+av_strtod grammar includes special values, libc-profile hex/NaN syntax, SI/
+binary/byte/dB suffixes and empty/whitespace behavior, with explicit 256-character
+and NUL guards. Other backends continue to reject unsupported error policies.
+See pbm.md and avformat/NOTICE-PBM for source and compatibility boundaries.
+
+Complete output/status matches 900 Native commands per Node and workerd/R2
+runtime over 44 values and xerror/copy/raw-encoder scope. A new test-only scalar
+kernel links the pinned avutil archive and verifies more than 290 conversions
+for acceptance and float32 bits (NaN classification, not payload bits). Source,
+compiler, executable and reference-library hashes are recorded. Four units check
+global positions, grammar/rounding, invalid-before-I/O and overwrite/publication.
+The scoped run passes 95 assertions. All 80 selected decoder/copy regressions
+pass after the diagnostic-count correction below. Initial NaN-payload differences
+were fixed using the selected libc profile; development logs are retained.
+
+Revalidation found that an earlier limited-output warning-count assertion was
+not a deterministic Native contract. The same pinned zero-frame command emitted
+four or six warnings under concurrent execution, always with identical empty
+bytes and status zero. The 120-run evidence is retained under .build/pbm-error-rate.
+Twenty-eight previous scope objects were explicitly corrected: unlimited-output
+warning counts remain exact comparisons and every output/status assertion stays.
+Their IDs/names and all other 2,313 prior objects are unchanged. This scheduling
+issue can occur for short input as well as long input; the known difference now
+records that boundary. No global queue/log conformance is claimed.
+
+Contracts total 2,436 after 95 additions and 28 recorded scope corrections.
+Capability counts remain 239 partial / 2,260 unimplemented / zero certified.
+Full npm run check passes four type configurations, declarations, lint,
+boundaries and 3,040 unit tests in 280 files; 11 existing platform cases are not
+applicable. Final lint after the Native-test correction and git diff --check pass.
+Scoped source/reference/kernel/result/migration receipts are under
+.build/pbm-error-rate. Earlier full reports certify only their frozen sources.
+
+General Native queue/limited-output error-count behavior, changing dimensions,
+other PNM/backends/codecs/containers/filters/protocols, distributed semantics and
+measured production conformance remain incomplete against the full design.
+
+### Packed monochrome bicubic resize and changing-size PBM decode output
+
+Extended the bounded component scaler to packed monow/monob input and fourteen
+gray/RGB/YUV output targets. It retains Native's 16383 monochrome white level,
+14-bit horizontal filtering/shift-13 stage and default range/output arithmetic;
+it does not quantize into gray8 first. Neutral chroma, opaque alpha, shared axes/
+row workspaces, padding/tail exclusion, owned planes and exact copied clocks
+reuse existing resize machinery. See monochrome-resize.md and swscale/NOTICE.
+
+PBM decode byte-format output now binds encoder/filter dimensions to the first
+actual frame and resizes subsequent P1/P4 frames into that geometry. Copy keeps
+its distinct stream-info dimension model. Packed monow/P4 output quantization
+and explicit PBM filter commands remain unsupported; default packed-output
+changing-size refusal is retained. Native packet timing, recovery/synchronization,
+error-rate handling and final generation fences remain in place.
+
+Complete Native comparisons match 336 direct API outputs and 1,008 full CLI
+commands per Node and workerd/R2 runtime. The API matrix covers two polarities,
+six geometries, scalar/default arithmetic and fourteen targets; the CLI matrix
+covers four mixed P1/P4 size sequences, three muxers and one/two/unrestricted
+frame limits. Six API and four CLI R2 fault controls leave no output or staging
+residue. Three units cover endpoints, chroma/alpha, padding/tail invariance,
+ownership/clocks/metadata and budget/storage/cancellation preflight. The new run
+passes 69 assertions; 76 existing decoder and substantial gray/RGB/YUV/fused-scale
+regression assertions pass. Initial syntax, range-model, polarity-fixture and
+readonly-test issues were corrected; development logs are under .build/mono-resize.
+
+All prior 2,436 contracts are unchanged; 69 additions total 2,505. Counts remain
+239 partial / 2,260 unimplemented / zero certified. Full npm run check passes
+four type configurations, declarations, lint, boundaries and 3,043 unit tests in
+281 files; 11 existing platform cases are not applicable. git diff --check
+passes. Scoped source/reference/result/prefix receipts are under .build/mono-resize;
+canonical/PNG auxiliary/float-kernel artifacts are preserved. Older full reports
+remain tied to frozen sources.
+
+Packed monochrome output quantization, general color profiles, explicit PBM
+filters, Native queue/log scheduling, other codec/container/filter/protocol and
+distributed breadth, and measured production resource/conformance certification
+remain incomplete against the unchanged full design objective.
+
+### Default packed monochrome output and PBM quantization
+
+Implemented default ordered-dither monow/monob output from sixteen gray/RGB/YUV/
+monochrome layouts in conversion and bicubic resizing, raw CLI output and PBM
+encoding. Changing-size P1/P4 decoded streams now also produce packed output and
+P4 re-encoding. Native fixed-point writer selection, scalar/default padding and
+legacy planar paired-row tails are modeled, including non-visible output bits.
+See monochrome-output.md and swscale/NOTICE for layout/profile boundaries.
+
+The new scoped run passes 84 assertions: complete Native bytes/status match 640
+API outputs and 984 CLI commands per Node and workerd/R2 runtime. Six API and
+four CLI fault controls prevent publication after cancellation, write failure,
+source changes or exhausted budgets. Selected existing monochrome/PBM/conversion
+regressions pass 85 assertions. Four new unit tests cover tails, ownership, exact
+clocks, canonical wire layout and resource/storage/cancellation rejection.
+
+Six prior contract objects explicitly migrate newly supported predicates and
+packed-dimension behavior; the unsupported raw-input preflight now uses gray16be
+instead of gray. All other 2,499 prior objects remain unchanged. Adding 84
+contracts totals 2,589. Capability counts remain 239 partial / 2,260 unimplemented
+and zero certified. Full npm run check passes four type configurations,
+declarations, lint, package boundaries and 3,047 unit tests in 282 files; 11
+existing platform cases are not applicable. Scoped results, six migrations and
+source/reference receipts are under .build/mono-output. Earlier full reports
+remain tied to their frozen sources.
+
+Custom dither/error diffusion, general matrix/range profiles, additional source
+layouts, explicit PBM filters, Native queue/log scheduling, the remaining
+codec/container/filter/protocol and distributed breadth, and measured production
+resource/conformance certification remain incomplete against the full design.
+
+### Explicit static PBM video filter execution
+
+Connected the existing bounded linear video compiler to PBM decoding and
+raw-input PBM encoding, including packed monochrome format negotiation. Decoded
+input dimension changes reconstruct the graph with the first output geometry as
+an encoder constraint. Plan frame/state/intermediate bounds are checked before
+output and on reconfiguration. Raw-input encoding now fences even a fully
+buffered source generation before publication. See pbm.md for current scope.
+
+The new run passes 42 assertions and compares complete bytes/status for 736
+Native commands per Node and workerd/R2 runtime: 480 decode commands across eight
+static chains, 160 raw PBM encoding commands and 96 changing-size commands.
+Eight fault commands exercise cancellation, write failures and source changes in
+both decode and raw encoding. Four units cover syntax/copy/resource preflight,
+packed flip/transpose boundaries, exact clocks/ownership and format negotiation.
+
+Native horizontal-flip format rules now exclude bitstreams and packed unequal
+chroma layouts. An automatic mono hflip can select bgr4_byte; that output path
+remains explicitly unsupported, while format=gray,hflip is compared as its own
+Native command. Full unit validation passes 3,051 tests in 283 files with 11
+existing platform cases not applicable, plus four type configurations,
+declarations, lint and package boundary checks.
+
+Four prior test contracts explicitly migrate supported-null preflight, packed
+shuffle format expectations, newly executable five-path mono output and the
+format-observation marker (vflip replaces the incorrect every-format hflip
+assumption). Every Native byte/format comparison remains. The other 2,585 prior
+objects are unchanged; 42 additions total 2,631 contracts. Capability counts
+remain 239 partial / 2,260 unimplemented / zero certified. Scoped reports and
+source/reference/migration receipts are under .build/pbm-filters; older full
+reports remain tied to frozen sources.
+
+Automatic four-bit output, actor/temporal PBM graphs, custom dither/general color
+profiles, other codec/container/filter/protocol and distributed breadth, and
+measured production conformance remain incomplete against the full design.
+
+Final selected regressions pass 105 assertions, including all 2,601 existing
+Native format-selection cases, the updated five-path packed-output comparisons,
+raw monochrome CLI and PBM decoder recovery on Node/R2. Initial unit/test-marker
+failures are retained in the development logs; corrected final reports are
+separate. git diff --check passes. Canonical/PNG auxiliary/zlib/native-float
+reference artifacts are preserved by the scoped receipt audit.
+
+### Default byte-stored four/eight-bit color output and stateful diffusion
+
+Implemented rgb4_byte/bgr4_byte/rgb8/bgr8 output from sixteen source layouts in
+conversion and default bicubic resizing. The fused kernel retains Q6 RGB and
+14-bit monochrome input, gray range stages, chroma pairing, one/two/general
+vertical writers, signed matrix arithmetic, default ED and Bayer/table paths.
+Systematic low-color inputs now convert/resize to packed monochrome, and
+low-color identity owns visible bytes/clocks/metadata. See low-color-output.md
+and swscale/NOTICE for sources, arithmetic and compatibility boundaries.
+
+Added bounded opaque PixelDitherState and sequential resize contexts. Native's
+final-row diffusion errors survive subsequent frames; source/output geometry,
+format and arithmetic changes replace the state. Linear/frame/replay/actor/timed
+converters retain independent contexts, replay bounds include replicated dither
+rows and raw CLI output retains its command context. PBM graph reconfiguration
+tracks the current input geometry instead of reviving an earlier plan. Automatic
+mono hflip now uses Native's chosen bgr4_byte intermediate without substitution.
+
+The new run passes 98 assertions. Complete Native comparisons match 868 API
+command outputs (876 output frames) and 1,152 CLI commands per Node and
+workerd/R2 runtime. API coverage includes sixteen source layouts, four low-color
+targets, six resize geometries, scalar/default arithmetic, four systematic input
+layouts to packed output and multi-frame state retention. CLI coverage includes
+1,024 three-frame raw commands, 96 PBM/raw-PBM hflip commands and 32 changing-PBM
+commands. Six API and four CLI fault controls prevent publication. Four units
+check ownership/clocks, state authenticity/bounds, resource rejection, geometry
+reset and gray8 alias behavior. Initial fixture imports, zero-weight padded RGB
+reads and an unused context binding were corrected; development logs remain.
+
+Selected regressions pass 79 assertions, including all 2,601 Native format picks
+and five execution paths' byte comparisons. New output support changes the pick
+matrix to 878 executable/1,723 refused cases and the five-path matrix to 25
+matched/27 refusal checks. Five old contracts explicitly migrate those counts,
+independent shuffle-layout expectations, the new PBM hflip stage and the rgba
+low-color support predicate; all comparison assertions remain. The other 2,626
+prior objects are unchanged. Adding 98 contracts totals 2,729. Capability counts
+remain 239 partial / 2,260 unimplemented / zero certified.
+
+Full npm run check passes four type configurations, declarations, lint,
+package boundaries and 3,055 unit tests in 284 files, with 11 existing platform
+cases not applicable. git diff --check passes. Scoped source/reference/result/
+migration receipts live under .build/low-color; canonical/PNG auxiliary/zlib/
+native-float artifacts are preserved. Earlier full reports remain frozen-source
+reports. Custom dithering, restartable ED state, general color profiles, nibble
+packing, additional input-resize paths, remaining codec/container/filter/protocol
+and distributed breadth, and measured production conformance remain incomplete
+against the full design objective.
+
+### Frame-boundary low-color dither state checkpoints
+
+Added a canonical versioned state codec and configuration binding for explicit
+PixelDitherState instances. Complete-frame snapshots preserve three signed32
+error rows, fixed zero sentinels and uint64 completed-frame count. Restore checks
+byte/state limits, exact canonical metadata, implementation/configuration,
+optional expected position, checksum and sentinels before exposing owned state.
+Snapshot locking prevents reentrant mutation; restore owns its input copy. Busy,
+failed, disposed and uninitialized states cannot be snapshotted, and an
+interrupted render poisons the state. See dither-checkpoints.md for integration,
+byte layout, budget ownership and the outer execution-envelope requirement.
+
+The new scoped run passes 50 assertions. Complete Native comparison covers 260
+four-frame commands and 780 continuation variants per Node and workerd/R2 runtime,
+with restoration after frame 1/2/3. Sixteen source layouts, four targets, two
+geometries and scalar/selected-host arithmetic cover default ED/Bayer. Four extra
+saturated-white cases expose residuals above 255, retained as signed32 rather
+than incorrectly restricted to a byte. Exact clocks and canonical state ownership
+are checked. A disposed Worker is replaced with a fresh instance using only
+persisted R2 state; Core envelopes bind job/input/graph/implementation, frame
+position and content-addressed state/raw-prefix references. Both prefix length
+and SHA-256 are checked before continuation; final generation fences guard output.
+
+Twelve R2 fault cases reject identity, prefix-size/content, state-digest/checksum,
+configuration, position, budget, cancellation, writer and input generation
+failures with no output/staging residue. Six units cover canonical/wide signed32
+state, ownership, configuration/version/counter/field/checksum/sentinel rejection,
+budgets, cancellation, poisoning and reentrant mutation. Initial fixture
+persistence options and typed-buffer inference were corrected; development logs
+remain. Selected previous low-color API/CLI/R2 regressions pass all 98 assertions.
+
+All prior 2,729 contract objects remain unchanged; 50 additions total 2,779.
+Capability counts remain 239 partial / 2,260 unimplemented / zero certified.
+Full npm run check passes four type configurations, declarations, lint, package
+boundaries and 3,061 unit tests in 285 files; 11 existing platform cases are not
+applicable. Final typecheck and changed-test lint also pass after strengthening
+prefix/canonical tests. git diff --check passes. Scoped source/reference/result
+receipts are under .build/dither-checkpoint; canonical/PNG auxiliary/zlib/native-
+float artifacts remain pinned. Older full reports certify their frozen sources.
+
+The component codec does not export a running CLI/graph's private contexts.
+Automatic graph/context checkpoint integration, complete stateful-node metadata,
+general transactional distributed video orchestration, other codec/container/
+filter/protocol breadth and measured production conformance remain incomplete
+against the unchanged full design objective.
+
+### Complete fixed linear video plan and resize-context checkpoints
+
+Connected state snapshots to PixelResizeContext and VideoFilterPlan. Fixed linear
+plans expose checkpointable/statefulStages/frames, snapshot every independent
+low-color stage, bind the exact graph/source/options/arithmetic/configuration,
+and atomically restore only into fresh plans. Stateless chains carry only their
+position. Busy/failed/disposed guards and reentrant locks protect frame boundaries;
+partial execution failure poisons the plan. A saved prior boundary can resume
+correctly after a component has already advanced during a failed frame. Timed
+planning now reports statefulRegistration, including automatic converters, and
+marks explicit low-color scales in original-node statefulNodes.
+
+Native comparison exposed two existing multi-stage numeric gaps: transpose's
+query must include the full non-paletted/non-bitstream equal-subsampling list,
+and full-range gray must reach the low-color matrix directly. Added four
+systematic inputs to the fused low-color palette-YUV ingress and applied Native
+RGB/monochrome/palette range overrides. Numeric state implementation v2 rejects
+v1 blobs after this correction; structural wire version remains 1. See
+linear-video-checkpoints.md, dither-checkpoints.md and the package notices.
+
+The new scoped run passes 59 assertions. Complete Native comparison matches 280
+four-frame commands and 840 continuation variants per Node and workerd/R2 runtime:
+twenty sources, seven chains, 9x9 source geometry and scalar/selected-host
+arithmetic. Cases include two low-color stages, automatic monochrome intermediates,
+stateless processing and fresh-worker persisted-R2 handoff. Core job/input/graph/
+implementation envelopes, content-addressed state/prefix objects, exact clocks
+and final generation fences are exercised. Thirteen fault cases reject identity,
+prefix size/content, state digest/checksum, graph/numeric profile/position,
+budgets, cancellation, write and source-generation failures without publication
+or staging residue. Six units cover full-plan/context ownership, graph/configuration
+binding, atomic/canonical restore, failure/reentrancy and stateful-node metadata.
+
+Selected previous low-color/checkpoint/CLI/R2 and Native format-selection
+regressions pass 147 assertions. One old rejection contract explicitly migrates
+the gray range-mismatch fixture and adds v1-implementation refusal; all its prior
+rejection checks remain. The other 2,778 prior objects are unchanged. Adding 59
+contracts totals 2,838. Capability counts remain 239 partial / 2,260 unimplemented
+/ zero certified. Full npm run check passes four type configurations,
+declarations, lint, package boundaries and 3,067 unit tests in 286 files; 11
+existing platform cases are not applicable. Final type/changed-test checks and
+git diff --check pass. The final complete checkpoint matrix and focused six-unit
+run include the strengthened partial-execution failure assertion.
+
+Initial range/query mismatches, a pseudo-node metadata type guard and a constant
+binding lint issue were corrected; development logs remain under
+.build/linear-checkpoint. Scoped source/reference/result/migration receipts
+preserve canonical/PNG auxiliary/zlib/native-float artifacts. Older full reports
+remain tied to frozen sources. General automatic CLI/Workflow orchestration,
+nonlinear/temporal graph state export, complete color profiles, remaining codec/
+container/filter/protocol breadth and measured production conformance remain
+incomplete against the unchanged full design objective.
+
+### Bounded video pipeline through the checkpoint runner and actual Workflows
+
+Added create/inspect/validateVideoCheckpointPipeline in avformat: finite complete
+raw frames, fixed linear checkpointable graph, rawvideo/PBM encoding and
+raw/image2pipe/framecrc chunks. The media component has no Cloudflare imports.
+Preflight bounds complete-frame payloads, intermediate/state memory, ranged
+reads, unit output, complete serialized state and at most 256 revisions before
+input I/O. New scalar snapshot bounds on dither/linear plans include maximum
+counter/checksum header spelling. Existing numeric implementation remains v2;
+this wave does not change the pixel arithmetic or prior state wire encoding.
+
+The canonical owned pipeline snapshot binds immutable config, input size,
+received frames, output bytes, unit count, completion and nested filter state.
+Restore checks derived counters and journal head before source I/O and adopts a
+fresh graph atomically. Busy/foreign/disposed/failed states are refused; an
+interrupted unit poisons its state. The input adapter must fence the pinned
+version on every range read; the component also probes unit boundaries. Terminal
+validation deliberately reads only committed state, allowing finalization replay
+after the original input is deleted. See video-checkpoint-pipeline.md for API,
+limits, registry integration and the outer envelope/integrity requirement.
+
+The new scoped run passes 32 assertions: eight units, 23 Node differential cases
+and one actual-workerd Workflow integration case with multiple jobs. The Node
+matrix compares 984 complete five-frame Native commands across twenty source
+layouts, seven chains, three output formats and scalar/selected-host arithmetic,
+including PBM encoding from three layouts with bitexact/frame-rate variations.
+Every command continues with unitFrames 1/2/3 and restores after every unit:
+2,952 complete continuation runs. Actual Workflows compare ten Native outputs,
+retain SQLite/R2/Workflow storage across full runtime replacement, replay an
+identical descriptor after an injected lost commit acknowledgement, refuse a
+stale owner, collect orphan attempts, verify committed state/outputs and preserve
+no-clobber destinations. Terminal publication/reassembly still match after input
+deletion. Two more jobs refuse input replacement/cancellation after a committed
+prefix without publishing; two refuse incomplete input/state budgets before any
+checkpoint objects. Local persisted Workflow reactivation uses explicit
+pause/resume after restart, as in the audio test; production automatic wake-up is
+not claimed. One fixture optional-property type error was corrected.
+
+All 2,838 prior contract objects remain unchanged; 32 additions total 2,870.
+Capability counts stay 239 partial / 2,260 unimplemented / zero certified.
+Selected previous dither/linear checkpoints, Node/R2 and actual audio Workflow
+regressions pass 66 assertions. Full npm run check passes all four type configs,
+declarations, lint, package boundaries and 3,075 unit tests in 287 files; 11
+existing platform cases remain not applicable. Scoped evidence/source receipts
+are under .build/video-pipeline. Canonical/auxiliary PNG/zlib/native-float reference
+artifacts remain unchanged and pinned. Older full reports cover frozen sources.
+
+General resumable FFmpeg.exec command planning, compressed video input/encoding,
+nonlinear/temporal state export, multi-WorkUnit planning for larger jobs, remaining
+codec/container/filter/protocol breadth and measured production resource and
+compatibility evidence remain incomplete against the unchanged full objective.
+
+### Scoped CLI command planning into resumable video execution
+
+Added planVideoCheckpointCommand and planParsedVideoCheckpointCommand. They reuse
+the ordinary backend's stream matching, raw demux typed-dictionary precedence,
+output option resolution, size/rate parsing and numeric profile checks. The
+owned result binds normalized paths, overwrite policy, canonical component config
+and static bounds without source reads or output writes. Supported fixed single
+rawvideo commands now lower to the existing raw/PBM checkpoint pipeline. Optional
+output sizing uses the existing graph negotiation's scaler registration order
+and is included in both pipeline and nested graph identity; snapshots without
+that optional field retain their prior encoding and remain valid.
+
+The planner validates component limits/filter length before graph compilation.
+Commands requiring unsupported time ranges/frame limits, streamcopy, output
+synchronization, separate inferred encoder cadence, complex/temporal graph state
+or multiple files fail explicitly before execution. Forced input decoder clocks
+use the shared resolver. Input/output path binding and overwrite policy are
+verified by the Workflow fixture when translating argv into the normal spec.
+See video-checkpoint-command.md for the public API, supported scope and binding
+requirements. This does not replace every FFmpeg.exec backend with a resumable
+implementation.
+
+The new scoped run passes 30 assertions: five units, 24 Node differential cases
+and one actual Workflow integration case with seven jobs. Complete Native
+comparison covers 1,294 commands/restored runs: 1,200 rawvideo commands from twenty
+sources, ten option/graph variants, scalar/selected-host arithmetic and three
+muxers; 90 PBM commands from three source layouts, including omitted target/filter
+negotiation; four explicit decoder clocks including rational and high/low rates.
+Every unit is serialized, disposed and restored. Typed input precedence, unmatched
+output options, aliases, defaults, repeated sizing, bitexact and frame-rate
+variants are compared. Seven argv-planned actual Workflow jobs produce Native
+bytes; fifteen commits persist across a full runtime replacement, and -y replaces
+a pre-existing destination. Unsupported synchronization and mismatched path
+bindings are rejected before starting a Workflow. Local restarted instances use
+explicit pause/resume reactivation, not a claimed production automatic wake-up.
+
+Initial fixtures incorrectly rewrote an input pixel format, treated a valid
+virtual directory-like path as statically invalid, and expected an unreduced
+frame-rate spelling; they were corrected using actual parser/reference behavior.
+A tuple inference type error was also corrected. Prior pipeline, linear state and
+Native negotiation regressions pass 41 assertions. Full npm run check passes
+all four type configurations, declarations, lint, package boundaries and 3,080
+unit tests in 288 files; 11 platform cases remain not applicable. Final focused
+type/lint checks cover the final source. All 2,870 prior contract objects remain
+unchanged; 30 additions total 2,900. Capability counts remain 239 partial / 2,260
+unimplemented / zero certified. Scoped source/results/reference receipts are in
+.build/video-command; canonical/PNG auxiliary/zlib/native-float artifacts remain
+pinned, and older reports remain tied to their frozen source revisions.
+
+Broad CLI checkpoint orchestration, compressed video input/encoding, temporal and
+nonlinear state export, larger multi-WorkUnit planning, remaining codec/container/
+filter/protocol coverage and measured production runtime/conformance remain
+incomplete against the unchanged complete EdgeFFmpeg objective.
+
+### Time selection with complete filter preroll in checkpointed video
+
+Connected input/output -ss/-t/-to, frame limits and shared timestamp flags to the
+existing rawvideo time-range model. Canonical optional timeline config binds the
+physical input window, graph frame count, discarded output prefix, output origin
+and input-trim negotiation hint. Journal inputPosition counts graph frames within
+that window; plan.outputFrames separately counts emitted packets. Unit limits
+include discarded frames, so seeking never hides an unbounded preroll in one
+unit. Timeline fields, source bounds, timestamp overflow and derived state/output
+positions are validated before exposing restored state.
+
+Native comparison showed a real history bug in ordinary executeRawVideo: output
+seeking skipped the frames that should already have passed through stateful
+scalers. Both the resumable component and the ordinary encoded rawvideo path now
+process that prefix before discarding its packets. Input seeking instead resets
+filter state after input trim. Streamcopy behavior is unchanged. The framecrc
+size model includes output origins and decimal-width boundaries.
+
+Finite inputs can select empty output. A zero-frame graph window commits one
+terminal revision with an explicitly empty nested state; it does not invent an
+initialized dither codec. Other windows must still contain strict real graph
+state, including windows that processed only discarded frames. Empty raw and
+header-only framecrc output finalize and replay normally. Timeline wire snapshots
+use raw-video-pipeline-timeline-v1; configurations without a timeline retain the
+old implementation path. Numeric dither stays v2. The test registry code identity
+advances to video-checkpoint-pipeline-v2. See video-checkpoint-time.md for API,
+position/clock semantics, bindings and limits.
+
+The scoped run passes 50 assertions. Complete Native comparison covers 4,800
+checkpointed/restored commands on Node: twenty raw and three PBM source layouts,
+twenty-five time selections, scalar/selected-host arithmetic, three muxers and
+extra fractional/high rates (30000/1001, 7/3, 1000) on three layouts. Every unit
+serializes/disposes/restores. Both ordinary Node and workerd/R2 CLI paths match
+756 full Native commands, including automatic conversion and output sizing;
+four R2 faults publish nothing or retain staging objects. Five units exercise
+preroll/physical seek, immutable canonical timelines, source/identity bounds,
+empty snapshots and wide CRC byte counters.
+
+Fourteen actual Workflow jobs match Native output. A complete runtime replacement
+occurs after a discarded frame is committed with zero output bytes; resumed
+state retains both scaler histories. Other jobs cover empty raw/CRC/PBM output,
+seek/duration/stop/frame limits, copyts, forced clocks and wide timestamps.
+Publication replay still works after each completed input is deleted. Another
+job rejects source replacement during preroll without advancing the committed
+prefix or publishing output. Local restarted instances use explicit pause/resume
+reactivation; production automatic wake-up remains unproven.
+
+Previous checkpoint/pipeline/CLI, broad signed/raw timing/probe, and low-color CLI
+regressions pass 143 assertions (62 + 35 + 46). Full npm run check passes four
+type configurations, declarations, lint, package boundaries and 3,085 unit tests
+in 289 files; 11 existing platform cases remain not applicable. Final focused
+type/lint checks and git diff --check pass. One prior command rejection contract
+explicitly migrates now-supported time/frame selections to positive frame-count
+assertions, retaining all remaining unsupported-operation checks. The other
+2,899 prior objects are unchanged; 50 additions total 2,950. Capability counts
+stay 239 partial / 2,260 unimplemented / zero certified. Scoped evidence/source/
+migration receipts are under .build/video-time. Canonical/auxiliary PNG/zlib/
+native-float reference artifacts remain pinned; older reports cover frozen
+sources. The initial old rejection assertion is retained in the smoke log and
+resolved by the documented feature migration.
+
+Separate inferred encoder cadence, compressed video input/encoding, temporal or
+nonlinear state export, broad automatic CLI/multi-WorkUnit orchestration,
+remaining codec/container/filter/protocol coverage and measured production
+resource/conformance evidence remain incomplete against the full objective.
+
+### Encoder synchronization decision-state checkpoints
+
+Exported createVideoEncoderSync and its SyncFrame/SyncRun/mode types, adding
+bounded checkpoint/atomic fresh restore with a versioned caller payload codec.
+The snapshot includes the last received immutable payload (even when dropped),
+converted duration, three previous-copy history entries, next PTS, emitted/input
+counters, dropped status and EOF closure. Configuration binds exact target clock,
+mode, start offset, duplication policy and codec id. Canonical signed/uint64
+fields, impossible state/counter combinations, payload length/checksum and wire
+budgets are checked before decoding. An oversized input is rejected before
+copying even when maxCheckpointBytes is looser than the structural bound.
+
+Serialization and restore hold a reentrancy lock around callbacks, own wire data,
+and can be retried after read-only failure. Interrupted push/finish poisons the
+live decision state; it cannot be saved after partial mutation. Closed/fresh/empty
+and all-dropped snapshots retain their proper behavior. Dispose drops the held
+reference without invalidating a caller's returned payloads. Codec decoding must
+independently bound decoded allocations and cannot persist external resources.
+videoEncoderSyncCheckpointBytes exposes a conservative complete wire bound.
+The default numeric algorithm remains unchanged; pathological clock/budget and
+counter exhaustion are refused in supported signed64 domains.
+
+A development-only oracle extracts the three timing functions verbatim from the
+pinned FFmpeg Git object, preserves its license notice and links pinned libavutil.
+Source/functions/library/binary/compiler/reference provenance is recorded. The
+adapter models compressed fg_output_frame selections with zero flags; it does
+not certify keyframe propagation or diagnostic counters. See NOTICE-VIDEO-SYNC
+and encoder-sync-checkpoints.md for the protocol, ownership and integration
+boundaries. No Native executable is imported by production media code.
+
+The scoped run passes 27 assertions: six units, four kernel differential cases,
+one complete-file differential case, four workerd/R2 kernel cases and twelve R2
+fault controls. There are 1,776 Native kernel sequences and 7,320 restored
+boundaries per Node and workerd/R2 runtime: all four modes, fixed/fractional/
+millisecond clocks, changing source clocks, backward/repeated/negative PTS,
+variable duration/start offsets, excessive-duplication skips and compressed
+million-copy runs. Node restores after each push and EOF; R2 persists every
+prefix, then replaces the whole runtime and restores each stored boundary.
+Complete retained payload bytes, output selection, timestamps, duration, counters
+and dropped state are checked. Another 64 complete Native rawvideo/framecrc
+files match after per-frame restoration. R2 faults refuse identity, prefix size/
+content, state digest/checksum, mode/configuration, positions, budgets,
+cancellation, writer failure and changed/replaced input with zero publication
+and staging residue.
+
+Existing encoder synchronization, actual complex-output clocks and PBM recovery
+regressions pass 69 assertions. Full npm run check passes four type configs,
+declarations, lint, package boundaries and 3,091 unit tests in 290 files; 11
+platform cases remain not applicable. An initial unused test import was removed;
+final focused type/lint and git diff --check pass. All 2,950 prior contract objects
+remain unchanged; 27 additions total 2,977. Capability counts remain 239 partial /
+2,260 unimplemented / zero certified. Scoped source/results/reference and Native
+kernel provenance are under .build/encoder-sync-checkpoint. Canonical/auxiliary
+PNG/zlib/native-float artifacts remain unchanged; older reports retain their
+frozen-source scope.
+
+The component captures timing decisions, not a complete encoder, muxer, graph or
+pending run queue. An owner must commit returned runs with the state, or persist
+a partially drained run's payload/count/cursor separately. Automatic output-sync
+integration into the existing checkpoint pipeline/CLI, compressed and temporal
+codec/filter state, remaining feature breadth and measured production runtime/
+resource/conformance evidence remain incomplete against the full objective.
+
+### Synchronized video checkpoint pipeline
+
+Connected output rate/max-rate/mode/encoder-clock planning to a bounded raw/PBM
+checkpoint pipeline. Producer progress and drained output progress are separate:
+a unit can emit a pending duplicate without reading another input frame. Saved
+state includes the producer graph, encoder synchronization decisions, unread
+encoded packets and compressed pending runs with independent cursors. Output
+limits cap source work during preflight; private producer chunk capacity is
+independent of the bounded published chunk. Snapshot validation is pure and
+terminal publication replay survives deletion of the original source. Ordinary
+unsynchronized pipeline wire paths remain unchanged. See video-sync-pipeline.md.
+
+The scoped combined run passes 130 assertions: 36 new and 94 regressions. New
+coverage includes 2,898 complete Native files with restoration after every unit,
+six ownership/budget/corruption controls, eighteen Native-identical actual
+Workflow jobs and two further replacement/cancellation jobs. The main Workflow
+emits fifty one-packet units, replaces the complete runtime with a duplicate
+pending, replays a lost acknowledgement and rejects a stale owner. Local
+persisted Workflows require explicit pause/resume reactivation after restart;
+production automatic wake-up is not established. Three old regression groups
+initially exceeded the default five-second test allowance under concurrent load;
+the combined rerun passed with two workers and a sixty-second group allowance.
+Native child process deadlines and comparison assertions were retained.
+
+Full npm run check passes type checks, declarations, lint, package boundaries
+and 3,097 unit tests in 291 files; eleven existing platform cases are not
+applicable. Final focused lint and type checks pass. Three existing command
+contracts explicitly migrate newly supported synchronization behavior while
+retaining contradictory-option and unsupported-operation controls. The other
+2,974 prior contracts are unchanged; 36 additions total 3,013. Capability counts
+remain 239 partial / 2,260 unimplemented / zero certified. Scoped receipts,
+source hashes and immutable reference verification are under
+.build/video-sync-pipeline. Historical full reports retain their frozen scope.
+
+This supplies resumable synchronized command planning and the registered
+Workflow example. General FFmpeg.exec backend replacement, compressed/temporal/
+nonlinear state export, broad multi-WorkUnit orchestration, remaining feature
+coverage and measured production resource/conformance evidence remain open.
+
+### Ordinary rawvideo output synchronization
+
+The ordinary FFmpeg.exec/createMediaBackend rawvideo encode path now accepts
+output rate/max-rate/mode/encoder-clock selections and inferred cadence, using
+the shared timing decisions. It filters at source cadence with output-seek
+preroll, applies output frame limits after duplication and drains compressed
+runs under mux backpressure. A final source generation fence runs before
+publication, including after a limited last copy; filter and timing state are
+released on completion or failure. Streamcopy keeps its separate policy. See
+video-sync-cli.md for supported outputs, ownership and resource limits.
+
+The combined scoped run passes 64 assertions, including 38 new and 26 existing
+regressions. New comparison evidence covers 1,754 complete Native files on Node
+and 420 on workerd/R2. Long source input and a 2,000-copy output stream without a
+256-revision journal; six R2 fault controls retain zero publication/staging
+residue. The final-copy controls reject changes after the last source packet
+was read. An initial test expansion accidentally requested three formats outside
+the established source-layout set; it was corrected to use that canonical set,
+without changing implementation support claims or prior tests.
+
+The new inferred-cadence case also checks that encoded source timestamps are not
+mistaken for encoder-clock timestamps. All 3,013 prior contract objects remain
+unchanged; 38 additions total 3,051. Capability counts stay 239 partial / 2,260
+unimplemented / zero certified. Receipts are scoped to .build/video-sync-cli;
+the previous pipeline receipt describes its earlier source snapshot. Remaining
+codec/backend and temporal graph integration, multi-WorkUnit orchestration,
+feature coverage and production conformance are still incomplete.
+
+Final npm run check passes four type configurations, declaration generation,
+lint, package boundaries and 3,097 unit tests in 291 files, with eleven existing
+platform cases not applicable. git diff --check and pinned reference/oracle/
+auxiliary-codec artifact audits pass. This is scoped evidence, not a fresh
+project-wide differential/FATE/production certification.
+
+### Ordinary synchronized PBM encoding
+
+Rawvideo-to-PBM encoding now shares the ordinary streaming timing adapter.
+Output rate/max-rate/mode/encoder clocks, input/output time selection, copyts and
+frame limits use source-cadence filtering and post-synchronization output limits.
+The timed mux labels PBM framecrc correctly and counts complete encoded packets,
+including P4 headers. Explicit rawvideo decoder selection and forced input
+clocks are accepted by the shared frontend. A final generation fence refuses
+late replacement before publication. Legacy PBM-source recovery/copy and raw
+error-policy paths retain their separately documented scope. See pbm-sync-cli.md.
+
+The combined scoped run passes 141 assertions: 40 new and 101 existing
+regressions. The new Node matrix matches 2,666 complete Native files, including
+twenty source layouts, three output muxers, scalar/host arithmetic, extra source
+clocks, inferred/forced clocks, long input, a large duplicate run and empty
+output. Actual workerd/R2 compares 630 Native files plus six publication fault
+controls. An initial inferred-cadence comparison exposed that requests without
+explicit rate selections were still dispatched to the old raw PBM branch;
+normal raw encoding now uses the shared path and the comparison passes.
+
+Full npm run check passes four type configurations, declarations, lint, package
+boundaries and 3,097 unit tests in 291 files; eleven existing platform cases
+remain not applicable. Final focused lint/type and git diff --check pass.
+All 3,051 previous contract objects remain unchanged; forty additions total
+3,091. Capability counts remain 239 partial / 2,260 unimplemented / zero
+certified. Scoped reference/source/result evidence is under .build/pbm-sync-cli;
+previous receipts retain their frozen-source scope. Canonical and auxiliary
+reference/oracle artifacts are unchanged.
+
+PBM-source timing options, temporal/nonlinear and compressed state export,
+broader codec/container/protocol coverage, general multi-WorkUnit orchestration
+and measured production resource/conformance evidence remain incomplete.
+
+### PBM-source output synchronization
+
+PBM image2pipe/pbm_pipe decoding now resolves output rate, maximum rate,
+synchronization mode and encoder clock using the shared helpers. It preserves
+the recovering parser, metadata probe, decoder-error counters, read-ahead limits
+and final source generation fence. Output copies drain bounded retained encoded
+payloads, and framecrc normalizes duration in the selected clock. All-invalid
+input falls back to the source header clock before encoder initialization.
+Filter/resize/sync contexts are disposed on every exit and superseded filter
+plans are released after a replacement is constructed. See pbm-input-sync.md.
+
+Scoped verification passes 189 assertions: 37 new and 152 old recovery/error-rate
+regressions. There are 1,776 complete Native file/status comparisons each on Node
+and actual workerd/R2, spanning six targets, twelve policies, three muxers,
+scalar/host arithmetic, four extra input clocks and damaged/gapped/truncated/
+all-invalid streams. Decoder-error counts are compared in the established
+unlimited-read cases. Six R2 fault controls retain zero output and staging
+residue, including source replacement after buffered reads. The new option
+control refuses contradictory clocks before I/O. The first all-invalid CRC
+comparison exposed a header-clock mismatch; the Native fallback is now applied
+and the same comparison passes.
+
+Full npm run check passes four type configurations, declarations, lint, package
+boundaries and 3,098 unit tests in 292 files; eleven existing platform cases are
+not applicable. Final focused type/lint and git diff --check pass. All 3,091
+prior contract objects remain unchanged; 37 additions total 3,128. Capability
+counts remain 239 partial / 2,260 unimplemented / zero certified. Scoped source,
+results and pinned artifact audits live under .build/pbm-input-sync; older
+receipts retain their frozen-source scope.
+
+PBM-source time trimming, decoder-rate overrides and timestamp flags, streamcopy
+synchronization, temporal/nonlinear and compressed state export, general
+multi-WorkUnit orchestration and production conformance remain incomplete.
+
+### PBM-source output time selection
+
+Output ss/t/to now composes the recovering PBM decoder with source-cadence filter
+preroll, source-tick start/first-selected-frame duration and independent encoder
+offset/deadline/copy limits. Time parsing preserves t-over-to precedence and
+rejects invalid ranges before I/O. Headers are written lazily: when seeking
+removes every valid frame or xerror occurs before selection, Native's input-clock
+fallback is retained. Reachable initialization still uses the requested clock
+for zero-frame/zero-duration limits. Existing bounded read-ahead/error counters,
+source fencing and transactional cleanup are preserved. See pbm-output-time.md.
+
+The scoped combined run passes 220 assertions: 31 new and 189 previous output
+sync/recovery/error-rate controls. Complete Native comparisons cover 1,590 files
+and exit statuses per Node and actual workerd/R2, including three output targets,
+fifteen selections, three muxers, scalar/host arithmetic and four extra source
+clocks. Damaged/gapped/all-invalid/truncated streams, xerror, two scaler histories
+and six R2 publication faults are covered. The initial run exposed eager-header
+clock mismatches after seek-beyond-EOF or early xerror; deferred initialization
+fixes those comparisons without relaxing byte/status/error-count assertions.
+
+Full npm run check passes four type configurations, declarations, lint, package
+boundaries and 3,099 unit tests in 293 files; eleven platform cases remain not
+applicable. Final focused lint and git diff --check pass. All 3,128 prior
+contract objects remain unchanged; 31 additions total 3,159. Capability counts
+remain 239 partial / 2,260 unimplemented / zero certified. Scoped source/result/
+pinned artifact audits are under .build/pbm-output-time; earlier receipts retain
+their frozen-source scope.
+
+PBM-source input-side selection, decoder-rate overrides, global timestamp flags
+and streamcopy timing remain incomplete, as do temporal/nonlinear and compressed
+state export, broader feature coverage, general multi-WorkUnit orchestration and
+production resource/conformance evidence.
+
+### PBM-source input duration
+
+Input t/to now applies a source-tick/first-valid-frame duration before user
+filters for PBM image2pipe and pbm_pipe. Zero and sub-tick rounded durations
+preserve Native's disabled input-filter condition, separately from the exact
+output deadline. Negotiation records the inserted trim, and frames past the
+input boundary do not advance user scaler histories. Output seek preroll, copy
+limits, recovering read-ahead/error accounting, final generation checks and
+transactional cleanup compose with that input selection. See
+pbm-input-duration.md.
+
+The scoped combined run passes 251 assertions: 31 new and 220 prior output-time,
+synchronization, recovery and error-rate controls. There are 4,200 complete Native
+file/status comparisons each on Node and actual workerd/R2, covering both
+formats, three targets, ten input durations, three output selections, scalar/
+host arithmetic, three muxers and four extra clocks. Damaged/gapped/truncated/
+all-invalid streams and xerror are included. Six publication fault controls use
+a one-frame input duration; invalid durations are rejected before I/O.
+
+Native input ss behavior is characterized in twenty-four separate file/pipe,
+format, signed-position and copyts cases. It differs materially between the two
+demuxers and transports. Those observations are saved with reference/input hashes
+under .build/pbm-input-time, explicitly marked unimplemented; the API still
+refuses input ss rather than claiming a frame-drop approximation is equivalent.
+
+Full npm run check passes four type configurations, declarations, lint, package
+boundaries and 3,100 unit tests in 294 files; eleven existing platform cases are
+not applicable. Focused lint and git diff --check pass. All 3,159 prior contract
+objects remain unchanged; 31 additions total 3,190. Capability counts stay
+239 partial / 2,260 unimplemented / zero certified. Scoped source/results/pinned
+reference audits live under .build/pbm-input-time; older receipts retain their
+frozen-source scope.
+
+PBM input seeking, decoder-rate overrides, global timestamp flags and streamcopy
+timing remain incomplete, alongside broader codec/container/filter/protocol
+coverage, temporal/nonlinear/compressed checkpoint state, general multi-WorkUnit
+orchestration and measured production resource/conformance evidence.

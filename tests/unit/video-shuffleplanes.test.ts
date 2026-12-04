@@ -20,14 +20,14 @@ it('derives every per-step format list from the native query_formats rule for al
  let runnable=0,entries=0;
  for(let code=0;code<256;code++){
   // The members with frame storage, derived independently from the plane layouts.
-  const map=[code&3,code>>2&3,code>>4&3,code>>6&3] as unknown as ShuffleplanesMap,expected=negotiationOrder.filter(format=>{
+  const map=[code&3,code>>2&3,code>>4&3,code>>6&3] as unknown as ShuffleplanesMap,expected=negotiableFormats.filter(format=>([...negotiationOrder,'monow','monob','rgb4_byte','bgr4_byte','rgb8','bgr8'] as readonly string[]).includes(format)).filter(format=>{
    const layout=pixelLayout(format,4,4),planes=layout.planes.length,subsampled=layout.planes.some(plane=>plane.height<4||plane.rowBytes/plane.width>0&&plane.width<4);
    for(let i=0;i<4;i++){if(map[i]!>=planes)return false;if(subsampled&&(i===1||i===2)!==(map[i]===1||map[i]===2))return false;}return true;
   }),list=shuffleplanesFormats(map),step=parse(map.join(':'));
   // Native lists every non-palette AVPixelFormat the rule admits, in AVPixelFormat order; four-plane formats admit every map.
   expect(list,map.join(':')).toEqual(negotiableFormats.filter(format=>list.includes(format)));expect(list.length,map.join(':')).toBeGreaterThan(0);expect(list).not.toContain('pal8');entries+=list.length;
   expect(list.filter(executableFormat),map.join(':')).toEqual(expected);expect(shuffleplanesOperator.formats!(step)).toBe(list);if(expected.length)runnable++;
-  for(const format of negotiationOrder)if(expected.includes(format))expect(()=>shuffleplanesOperator.validate!(format,step)).not.toThrow();else expect(()=>shuffleplanesOperator.validate!(format,step),format).toThrow(VideoShuffleplanesError);
+  for(const format of [...negotiationOrder,'monow','monob','rgb4_byte','bgr4_byte','rgb8','bgr8'])if(expected.includes(format))expect(()=>shuffleplanesOperator.validate!(format,step)).not.toThrow();else expect(()=>shuffleplanesOperator.validate!(format,step),format).toThrow(VideoShuffleplanesError);
  }
  // 9,619 entries over the 256 lists, as the pinned libavutil gives them (av_pix_fmt_count_planes, log2_chroma_w/h, PAL flag).
  expect([runnable,entries]).toEqual([93,9619]);expect(shuffleplanesFormats([0,1,2,3])).toEqual('yuva420p yuva422p yuva444p yuva420p9be yuva420p9le yuva422p9be yuva422p9le yuva444p9be yuva444p9le yuva420p10be yuva420p10le yuva422p10be yuva422p10le yuva444p10be yuva444p10le yuva420p16be yuva420p16le yuva422p16be yuva422p16le yuva444p16be yuva444p16le gbrap gbrap16be gbrap16le gbrap12be gbrap12le gbrap10be gbrap10le gbrapf32be gbrapf32le yuva422p12be yuva422p12le yuva444p12be yuva444p12le gbrap14be gbrap14le gbrapf16be gbrapf16le gbrap32be gbrap32le'.split(' '));expect(shuffleplanesFormats([0,1,2,3]).filter(executableFormat)).toEqual(['yuva420p']);

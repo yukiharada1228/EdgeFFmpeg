@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "comment": "Separately reviewed PNG CLI reference. Canonical and decoder-only references remain unchanged. No automatic pin updates.",
+  "platforms": {
+    "darwin-arm64": {
+      "schemaVersion": 1,
+      "purpose": "Auxiliary PNG CLI oracle; canonical and decoder references are unchanged",
+      "commit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
+      "platform": "darwin",
+      "arch": "arm64",
+      "flags": [
+        "--disable-autodetect",
+        "--disable-doc",
+        "--disable-debug",
+        "--disable-x86asm",
+        "--disable-everything",
+        "--enable-zlib",
+        "--enable-decoder=png",
+        "--enable-encoder=rawvideo",
+        "--enable-parser=png",
+        "--enable-demuxer=image2pipe",
+        "--enable-muxer=rawvideo",
+        "--enable-protocol=pipe",
+        "--enable-filter=null",
+        "--enable-filter=format",
+        "--enable-filter=scale",
+        "--enable-encoder=png",
+        "--enable-muxer=framecrc",
+        "--enable-muxer=image2pipe",
+        "--enable-demuxer=rawvideo"
+      ],
+      "compiler": "Apple clang version 21.0.0 (clang-2100.0.123.102)\nTarget: arm64-apple-darwin25.5.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin\n",
+      "osBuild": "25F71",
+      "sdkZlib": {
+        "path": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib/libz.tbd",
+        "sha256": "134edaa6559929b481e2fb125dff204c28162ebd647c6997a5be8b00984a311f"
+      },
+      "zlib": [
+        "1.2.12",
+        "1.2.12"
+      ],
+      "artifacts": {
+        "ffmpeg": "a9c688d4c9e1595915ba029bd43dc31519edb254eb2df97bf0d959213c374994",
+        "ffprobe": "c6634aefc8916e790c37187f4b8147567b16d6801f33d9802c0aadb6fae32bc0",
+        "zlib-version": "4296c74086a2f884992c989ebf37d2425e81e5158bff4fa8ebef3d953d5df0a8"
+      },
+      "version": "ffmpeg version n9.0.2 Copyright (c) 2000-2026 the FFmpeg developers\nbuilt with Apple clang version 21.0.0 (clang-2100.0.123.102)\nconfiguration: --disable-autodetect --disable-doc --disable-debug --disable-x86asm --disable-everything --enable-zlib --enable-decoder=png --enable-encoder=rawvideo --enable-parser=png --enable-demuxer=image2pipe --enable-muxer=rawvideo --enable-protocol=pipe --enable-filter=null --enable-filter=format --enable-filter=scale --enable-encoder=png --enable-muxer=framecrc --enable-muxer=image2pipe --enable-demuxer=rawvideo\nlibavutil      61.  1.102 / 61.  1.102\nlibavcodec     63.  1.102 / 63.  1.102\nlibavformat    63.  1.102 / 63.  1.102\nlibavdevice    63.  1.102 / 63.  1.102\nlibavfilter    12.  1.102 / 12.  1.102\nlibswscale     10.  1.102 / 10.  1.102\nlibswresample   7.  1.102 /  7.  1.102\n\nExiting with exit code 0\n",
+      "reproducibleToolchainPinned": false
+    }
+  }
+}

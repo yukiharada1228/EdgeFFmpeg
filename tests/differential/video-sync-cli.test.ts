@@ -1,0 +1,15 @@
+import {spawnSync} from 'node:child_process';
+import {it,expect} from 'vitest';
+import {FFmpeg} from '@edge-ffmpeg/core';
+import {createMediaBackend} from '@edge-ffmpeg/avformat';
+import {lowColorSources} from '../helpers/video-checkpoint-command-cases.js';
+import {videoSyncPipelineCases} from '../helpers/video-sync-pipeline-cases.js';
+import type {VideoCheckpointCliCase} from '../helpers/video-checkpoint-command-cases.js';
+import {pinnedReference} from '../helpers/reference-identity.js';
+pinnedReference();
+const cases=(source:string)=>videoSyncPipelineCases(source).filter(row=>row.argv[row.argv.lastIndexOf('-f')+1]!=='image2pipe');
+async function compare(rows:VideoCheckpointCliCase[]){for(const row of rows){const native=spawnSync('.build/reference/ffmpeg',['-v','error',...row.argv.map(arg=>arg==='/input/media'?'pipe:0':arg==='/output/media'?'pipe:1':arg)],{input:row.bytes,timeout:5000,maxBuffer:2097152});expect(native.status,row.name+String(native.stderr)).toBe(0);const chunks:Uint8Array[]=[];let committed:Uint8Array|undefined;const api=new FFmpeg({backend:createMediaBackend({pixelArithmetic:row.options.arithmetic!}),budget:{maxResidentBytes:33554432,maxBufferBytes:1048576,maxCpuTimeMs:60000,maxPendingPackets:8},filesystem:{async openRead(){return {size:BigInt(row.bytes.length),async readAt(at,length){return row.bytes.slice(Number(at),Number(at)+Math.min(length,17));}};},async outputExists(){return false;},async openWrite(){return {async write(bytes){chunks.push(bytes.slice());},async commit(){committed=Buffer.concat(chunks);},async abort(){chunks.length=0;}};}}});const result=await api.exec(row.argv);expect(result.exitCode,row.name+JSON.stringify(result.diagnostics)).toBe(0);expect(committed,row.name).toEqual(native.stdout);}return rows.length;}
+it.each(lowColorSources)('preserves Native encoder synchronization in ordinary rawvideo CLI execution from %s',async source=>{expect(await compare(cases(source))).toBe(60);},60000);
+it.each(['30000/1001','7/3','1000'])('preserves Native synchronized rawvideo output with source clock %s',async rate=>{for(const source of ['gray','rgb24','monow']){const rows=cases(source).map(row=>({...row,argv:row.argv.map((arg,index,all)=>all[index-1]==='-framerate'?rate:arg)}));expect(await compare(rows)).toBe(60);}},60000);
+it('streams more than 256 source frames and a large pending duplicate run through the ordinary API',async()=>{const base=cases('gray')[0]!,long={...base,name:'long source',bytes:Uint8Array.from({length:base.bytes.length*100},(_,i)=>base.bytes[i%base.bytes.length]!)},copies={...base,name:'large duplicate run',argv:base.argv.map((arg,index,all)=>all[index-1]==='-r'?'10000':arg)};expect(await compare([long,copies])).toBe(2);},60000);
+it('keeps decoded source timestamps separate from inferred encoder cadence in ordinary execution',async()=>{for(const source of ['gray','rgb24','monow']){const rows=cases(source).slice(0,4).map(row=>({...row,name:row.name+' inferred',argv:row.argv.flatMap((arg,index,all)=>arg==='-r'||all[index-1]==='-r'?[]:[all[index-1]==='-framerate'?'500001/1000001':arg])}));expect(await compare(rows)).toBe(4);}},60000);

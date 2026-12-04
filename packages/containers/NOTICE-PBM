@@ -1,0 +1,19 @@
+The ASCII packet boundary scanner in src/pbm-stream.ts adapts
+upstream/ffmpeg/libavcodec/pnm_parser.c at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 in the pinned upstream submodule.
+Copyright (c) 2002, 2003 Fabrice Bellard.
+Licensed under GNU Lesser General Public License version 2.1 or later.
+See the COPYING.LGPLv2.1 and LICENSES/LGPL-2.1-or-later.txt and packages/avcodec/NOTICE-PBM for the
+related header/raster implementation. P4 uses header-derived packet extents.
+Native parser mode additionally adapts pnm_parse and parser.c ff_combine_frame
+from the same pinned source, including semantic 4096-byte demux packets, retry
+windows, buffered overread, ASCII continuation and EOF flushing. It does not
+provide other PNM codecs or certify global parser compatibility.
+
+parser.c copyright (c) 2003 Fabrice Bellard and Michael Niedermayer;
+LGPL-2.1-or-later, with the original full notices retained in the submodule.
+
+Packet-position tracking additionally adapts parser.c ff_fetch_timestamp and
+av_parser_parse2. src/pbm-whole-packet.ts adapts the same PNM parser/combine-frame
+semantics to a virtual post-flush whole-file packet with bounded physical reads.
+It does not allocate the semantic file packet in full. The same pinned upstream
+commit, LGPL-2.1-or-later license and parser copyrights above apply.

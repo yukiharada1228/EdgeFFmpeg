@@ -1,7 +1,7 @@
 import {pixelLayout,rescale} from '@edge-ffmpeg/avutil';
 import {synchronizationTimeBase} from './frame-sync.js';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
-import {resizeVideoFrame,pixelResizeStateBytes} from '@edge-ffmpeg/swscale';
+import {createPixelResizeContext,pixelResizeStateBytes} from '@edge-ffmpeg/swscale';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import {parseFilterTopology,filterTopologyOrder} from './filter-topology.js';
 import {requireVideoPath} from './video-ops/registry.js';
@@ -44,12 +44,13 @@ export function compileMultiFrameGraph(description:string){
   for(const [index,pad]of graph.outputs.entries()){const before=negotiated.nodes[pad.node]!.outputs[pad.pad]!,output=negotiated.sinks[index]!;account(before,output);account(output,output,true);}
   const required=sourceBytes+allocated+state;if(required>BigInt(Number.MAX_SAFE_INTEGER)||state>BigInt(Number.MAX_SAFE_INTEGER))throw new Error('Graph payload allocation exceeds safe size');
   const checkBudget=(budget:GraphFrameBudget,storage=Number(sourceBytes))=>{if(!Number.isSafeInteger(budget.maxFrameBytes)||budget.maxFrameBytes<maxFrameBytes||!Number.isSafeInteger(budget.maxStateBytes)||budget.maxStateBytes<Number(state)||!Number.isSafeInteger(budget.maxResidentBytes)||budget.maxResidentBytes<Number(required)+storage-Number(sourceBytes))throw new Error('Graph typed payload exceeds configured budget');};
+  const resizeContexts:ReturnType<typeof createPixelResizeContext>[]=[];
   const applyBatch=(frames:readonly VideoFrameData[],budget:GraphFrameBudget):readonly VideoFrameData[]=>{
    budget.signal?.throwIfAborted();if(frames.length!==sources.length)throw new Error('Source frame binding count mismatch');let storage=0n;
    for(const [index,frame]of frames.entries()){storage+=BigInt(validate(frame,budget.maxFrameBytes));if(!same({format:pixelLayout(frame.pixelFormat,frame.width,frame.height).pixelFormat,width:frame.width,height:frame.height},sources[index]!))throw new Error('Frame does not match configured graph source');}
    const first=frames[0]!.pts;for(const frame of frames){const pts=frame.pts;if(pts===null?first!==null:first===null||pts.value*pts.timeBase.num*first.timeBase.den!==first.value*first.timeBase.num*pts.timeBase.den)throw new Error('Batch frames must be synchronized before graph processing');}
    if(storage>BigInt(Number.MAX_SAFE_INTEGER))throw new Error('Source storage exceeds safe size');checkBudget(budget,Number(storage));
-   const pixels={maxFrameBytes:budget.maxFrameBytes,maxStateBytes:budget.maxStateBytes,arithmetic,...(budget.signal?{signal:budget.signal}:{})},convert=(value:VideoFrameData,target:Geometry)=>same({format:pixelLayout(value.pixelFormat,value.width,value.height).pixelFormat,width:value.width,height:value.height},target)?value:resizeVideoFrame(value,target.width,target.height,{...pixels,outputPixelFormat:target.format}),values=new Map<number,VideoFrameData>();
+   let conversionIndex=0;const pixels={maxFrameBytes:budget.maxFrameBytes,maxStateBytes:budget.maxStateBytes,arithmetic,...(budget.signal?{signal:budget.signal}:{})},convert=(value:VideoFrameData,target:Geometry)=>{const index=conversionIndex++;if(same({format:pixelLayout(value.pixelFormat,value.width,value.height).pixelFormat,width:value.width,height:value.height},target))return value;const resize=resizeContexts[index]??=createPixelResizeContext();return resize(value,target.width,target.height,{...pixels,outputPixelFormat:target.format});},values=new Map<number,VideoFrameData>();
    for(const index of order){budget.signal?.throwIfAborted();const node=graph.nodes[index]!,op=operators[index]!,plan=negotiated.nodes[index]!,inputs=plan.inputs.map((geometry,pad)=>{const edge=incoming[index]![pad];return convert(edge?values.get(edge.node)!:frames[sourceFor(index,pad)]!,geometry);});let current=inputs[0]!;const step=node.configuration;
     if(op.role==='join'){
      const stamp=inputs[0]!.pts,clock=stamp?synchronizationTimeBase(inputs.map(input=>input.pts!.timeBase)):null;

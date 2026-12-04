@@ -106,3 +106,81 @@ Copyright (C) 2009 Konstantin Shishkov
 Context/table implementation by Michael Niedermayer (michaelni@gmx.at).
 
 This adaptation is LGPL-2.1-or-later under LICENSES/LGPL-2.1-or-later.txt.
+
+convert.ts systematic rgb8/bgr8/rgb4_byte/bgr4_byte input tables and destination-
+dependent packed-word carry behavior adapt update_palette in libswscale/swscale.c
+at the same pinned commit, Copyright (C) 2001-2011 Michael Niedermayer
+<michaelni@gmx.at>, LGPL-2.1-or-later. This is deliberately distinct from the
+BMP encoder's avutil systematic palette byte order. No full palette/YUV or
+systematic-output conversion conformance is claimed.
+
+Systematic gray/YUV input expansion also follows update_palette's unclipped RGB
+entries and eight-bit pal_yuv rounding/clipping, with the existing palToY/palToUV
+and chroma filtering model. It deliberately does not derive YUV from a wrapped
+RGB destination word. Provenance, fixed commit, copyright and LGPL terms above
+apply; alternate matrix/range configuration and complete conformance remain open.
+
+Same-size monob input-to-YUV endpoint behavior follows monoblack2Y_c in
+libswscale/input.c at the pinned commit, Copyright (C) 2001-2012 Michael
+Niedermayer <michaelni@gmx.at>, LGPL-2.1-or-later. Native's internal 14-bit white
+endpoint yields visible luma 255; it is not the ordinary gray full-to-limited
+mapping. Source scaling, alternate range configuration and full conformance are
+not certified by this scoped TypeScript behavior model.
+
+White-zero monow input follows monowhite2Y_c in the same pinned input.c,
+Copyright (C) 2001-2012 Michael Niedermayer <michaelni@gmx.at>, LGPL-2.1-or-later.
+Its visible bit inversion shares the same-size monochrome endpoint model; no
+monochrome output quantizer or complete scaling/range behavior is introduced.
+
+Packed monochrome bicubic resizing extends the existing component kernel using
+monowhite2Y_c/monoblack2Y_c and hScale16To15_c in pinned input.c/swscale.c,
+Copyright (c) 2001-2012 Michael Niedermayer, LGPL-2.1-or-later. The white source
+level is 16383 before the 14-bit horizontal filter and shift-13 stage. Default
+monochrome gray/RGB range conversion and neutral YUV chroma follow the existing
+range/output stages; this is not a general monochrome output quantizer or a
+complete range/matrix implementation. The pinned submodule retains full notices.
+
+monochrome-output.ts adapts default ordered monochrome quantization and dispatch
+from libswscale/output.c, input.c, swscale.c, yuv2rgb.c, slice.c, vscale.c and
+AArch64 hscale.S/swscale.c at the pinned commit above.
+Copyright (C) 2001-2012 Michael Niedermayer <michaelni@gmx.at>
+Copyright (C) 2009 Konstantin Shishkov
+Copyright (C) 2015 Pedro Arthur <bygrandao@gmail.com>
+Copyright (c) 2016 Clément Bœsch
+Copyright (c) 2019-2021 Sebastian Pop
+Copyright (c) 2022 Jonathan Swinney
+This adaptation is LGPL-2.1-or-later under the included license. It models
+ordered-dither thresholds, signed fixed-point writer arithmetic, initialized
+row padding, AArch64 horizontal replication and the legacy planar paired-row
+tail over canonical tight input planes. It does not execute native instructions.
+The earlier notices describe earlier input-only additions; default monochrome
+output is now implemented with the bounds in monochrome-output.md. General
+range/matrix profiles and custom dithering remain incomplete.
+
+low-color.ts adapts fixed-point low-color output, default Floyd-Steinberg error
+diffusion, ordered Bayer tables, table quantization and dispatch from pinned
+libswscale/output.c, yuv2rgb.c, input.c, swscale.c, utils.c and vscale.c.
+Copyright (C) 2001-2012 Michael Niedermayer <michaelni@gmx.at>
+Copyright (C) 2009 Konstantin Shishkov
+Copyright (C) 2015 Pedro Arthur <bygrandao@gmail.com>
+LGPL-2.1-or-later under the included license. The adaptation fuses bounded
+component filtering with byte-stored four/eight-bit output, preserves signed
+matrix arithmetic and keeps three bounded error rows per scaler instance.
+monochrome-output.ts additionally follows the same pinned systematic palette
+YUV ingress for low-color input. The independent context API and resource guards
+retain the same license. No native process or host instruction executes here.
+
+pixel-dither-state.ts and low-color-formats.ts factor the low-color component's
+state ownership/configuration support. They retain LGPL-2.1-or-later under the
+included license. The canonical state codec, frame-boundary/reentrancy guards,
+owned restore buffers and execution-envelope integration tests are new support
+code; no FFmpeg serialized-state format or process is used. Numeric diffusion
+and matrix provenance remains the low-color.ts attribution above.
+
+Default low-color numeric implementation v2 follows range_override_needed in
+pinned libswscale/utils.c: RGB, monochrome and palette ingress has limited-range
+internal YUV, while full-range gray can go directly to the output matrix. Palette
+byte ingress reuses update_palette's eight-bit YUV rounding before filtering.
+The pinned avfiltergraph.c non-YUV range selection and vf_transpose.c query explain
+the newly exercised multi-stage paths. Existing copyright and LGPL terms above
+apply. Resize context checkpoint methods are new state ownership support code.

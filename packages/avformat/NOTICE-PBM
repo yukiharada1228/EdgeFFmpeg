@@ -1,0 +1,54 @@
+PBM magic recognition in src/pbm-probe.ts adapts pbm_probe and pnm_probe from
+upstream/ffmpeg/libavformat/img2dec.c at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+Copyright (c) 2000, 2001, 2002 Fabrice Bellard; (c) 2004 Michael Niedermayer.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1, LICENSES/LGPL-2.1-or-later.txt and the
+full notices in the pinned source. Runtime routing adds bounded probe reads,
+retained generation-checked input handles and cancellation; general image2
+format detection and extension-score competition remain incomplete.
+
+The bounded replay analysis model in src/pbm-copy.ts also adapts default
+avformat_find_stream_info byte/time limits and parse_packet semantic-block
+lookahead from libavformat/demux.c and img2dec.c at the same pinned commit.
+demux.c copyright (c) 2000, 2001, 2002 Fabrice Bellard; LGPL-2.1-or-later.
+This is scoped packet-copy stream-info behavior, not the complete Native probe.
+
+PBM decode recovery in src/pbm-decode.ts adapts the xerror handling and default
+float32 decode_error_rate check in fftools/ffmpeg_dec.c and ffmpeg_opt.c at the
+same pinned commit (LGPL-2.1-or-later; full upstream notices remain in the
+submodule). It reuses the existing ffmpeg_filter.c video_sync_process adaptation
+in src/video-output/sync.ts for VFR/CFR gap handling. This is scoped CLI behavior,
+not the complete decoder/filter scheduler or exact diagnostic renderer.
+Source-generation fences and explicit sealed partial-output reporting are
+runtime adaptations; read/write/cancellation failures do not publish outputs.
+
+native-float-option.ts adapts bounded OPT_TYPE_FLOAT parsing from
+fftools/cmdutils.c parse_number (copyright (c) 2000-2003 Fabrice Bellard) and
+libavutil/eval.c av_strtod (copyright (c) 2002-2006 Michael Niedermayer;
+(c) 2006 Oded Shimon), LGPL-2.1-or-later at the same pinned commit. Signed hex
+rounding reuses the existing reference-libc profile implementation. The test-only
+float-option/oracle.c wrapper links pinned avutil to compare float32 values;
+its executable is never imported into media runtime packages.
+
+The explicit PBM static filter path reuses the existing avfilter linear compiler,
+whose individual operator notices apply. On dimension changes it reconstructs
+a bounded plan with a fixed encoder output geometry. Raw-input PBM encoding now
+uses the same accepted-source generation fence as decoded PBM before publication.
+No native process or external transcoding service runs in these paths.
+
+PBM-source output selection in pbm-decode.ts also follows the fixed
+libavfilter/trim.c trim_filter_frame source-tick start and first-selected-frame
+duration rules, composed with the shared fftools encoder synchronization model.
+The output header retains the input-clock fallback when no selected frame
+initializes encoding. Streamcopy time selection remains outside this adaptation's current scope.
+
+Input duration selection in pbm-decode.ts applies the same pinned trim.c
+first-valid-frame/source-tick duration condition before user filters. Input
+seeking in pbm-input-seek.ts adapts generic-index selection and parser flushing
+from libavformat/seek.c and img2dec.c at the same pinned commit. Copyright
+(c) 2000-2002 Fabrice Bellard; (c) 2004 Michael Niedermayer; LGPL-2.1-or-later.
+The bounded stop-credit model in pbm-decode-tail.ts follows the default queue
+capacities in fftools/ffmpeg_sched.c (copyright (c) 2023 Anton Khirnov;
+LGPL-2.1-or-later); it does not emulate pthread scheduling.
+See compat/known-differences/pbm-native-stop-diagnostics.json for the scoped
+reference nondeterminism. Exact diagnostic rendering is not certified.

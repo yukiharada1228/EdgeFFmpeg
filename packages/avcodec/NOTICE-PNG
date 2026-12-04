@@ -1,0 +1,20 @@
+PNG decoder format selection, byte filters, Adam7 reconstruction, palette and
+transparency semantics follow FFmpeg libavcodec/pngdec.c and pngdsp.c at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8. pngdec.c: Copyright (c) 2003
+Fabrice Bellard. pngdsp.c: Copyright (c) 2008 Loren Merrit <lorenm@u.washington.edu>.
+LGPL-2.1-or-later; see COPYING.LGPLv2.1 and the original notices in upstream/ffmpeg.
+
+This TypeScript adaptation uses bounded owned packets, Web DecompressionStream,
+exact inflated extents, cancellation and explicit payload budgets. It does not
+link or execute FFmpeg at runtime. The auxiliary Native reference is only a
+development oracle. Standard PNG byte filters and IEEE CRC32 are mathematical
+format operations. APNG, metadata/color side data and nonstandard LOCO filtering
+are not implemented by this decoder and are not certified by these tests.
+
+PNG encoder header ordering, palette/alpha layout, prediction choices (including
+mixed-filter cost/ties), Adam7 packing and 4096-byte IDAT segmentation follow
+libavcodec/pngenc.c at the same pinned commit, Copyright (c) 2003 Fabrice Bellard,
+LGPL-2.1-or-later. TypeScript adaptation: png-encode.ts, png-encode-rows.ts.
+Compression is separately licensed zlib 1.2.12 compiled without FFmpeg sources;
+see tools/codecs/zlib/LICENSE.zlib and COPYING.emscripten. The runtime must supply
+the trusted pinned module; no native process is used in the media runtime.

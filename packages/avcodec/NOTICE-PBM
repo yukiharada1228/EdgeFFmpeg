@@ -1,0 +1,7 @@
+PBM P1/P4 token parsing, dimension interpretation, one-bit raster semantics and
+P4 output order adapt libavcodec/pnm.c, pnmdec.c and pnmenc.c at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8. Copyright (c) 2002, 2003 Fabrice
+Bellard. LGPL-2.1-or-later; see COPYING.LGPLv2.1 and pinned upstream notices.
+The adaptation adds explicit finite budgets, incremental bounded header state,
+owned tight pixels, exact bigint clocks and cancellation. Other PNM types,
+malformed parser recovery and complete format conformance remain open.

@@ -1,0 +1,44 @@
+Video output synchronization:
+  src/video-output/sync.ts adapts adjust_frame_pts_to_encoder_tb,
+  video_sync_process and fg_output_frame timing semantics from
+  upstream/ffmpeg/fftools/ffmpeg_filter.c at pinned commit
+  946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+  LGPL-2.1-or-later. Upstream source and its complete license notice remain in
+  the pinned submodule; see packages/containers/COPYING.LGPLv2.1.
+
+src/video-output/sync-checkpoint.ts provides an original bounded canonical wire
+codec around this TypeScript timing state. It serializes the retained immutable
+payload through a caller-supplied versioned codec. It does not execute FFmpeg.
+Payload decoding must bound its own allocations and avoid external resource
+references. Timing state is not a complete encoder, graph or authenticated job
+checkpoint. The enclosing Core envelope binds job/input/graph/code and SHA-256.
+
+The development-only tools/differential-runner/video-sync-checkpoint adapter
+extracts the three timing functions verbatim from that pinned Git object and
+links the pinned Native libavutil archive. The generated source preserves the
+upstream LGPL notice. Provenance records function/source/library/binary hashes,
+reference configuration and compiler version. It compares compressed payload
+selection, PTS, duration, output count and dropped-state behavior with zero frame
+flags. Keyframe propagation, diagnostic counters and non-default Native policies
+are outside this scoped kernel comparison. Project-wide licensing and full
+FFmpeg conformance remain unaudited.
+
+src/video-sync-pipeline.ts adds original bounded producer/encoded-queue/pending-
+run coordination and a composite checkpoint wire record around the existing
+fixed linear video and timing components. CLI clock/trim selection reuses the
+already attributed output option, clock and trim implementations. Its byte-span
+accounting and durability protocol do not execute Native FFmpeg. Existing
+production ownership, license and conformance qualifications above still apply.
+
+raw-video.ts also composes the shared timing decision implementation into the
+ordinary single-input rawvideo CLI adapter. It drains compressed runs under mux
+backpressure and retains source-clock timestamps until synchronization.
+
+The ordinary rawvideo adapter also feeds stateless PBM encoding into the shared
+synchronizer and timed mux. The PBM source decoder's separate recovery path is
+not replaced by this adapter.
+
+pbm-stream.ts resolves explicit PBM-source output clocks with the same shared
+helpers. pbm-decode.ts preserves its recovering parser/error accounting while
+using those clocks in the existing synchronization component and CRC packet
+formatting. All-invalid decode output retains the source-clock fallback.
