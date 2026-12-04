@@ -115083,5 +115083,1454 @@
       "semantic"
     ],
     "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.bdead0caf1c34622",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded gray rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.a5ee6ecdef61b3f5",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded ya8 rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.cb1d02c8ef5811c9",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded monow rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.0ac71c91666ff8da",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded monob rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.bc43c443114fd058",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded gray16be rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.069657b162db4c91",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded ya16be rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.774a74688ab08973",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded rgb24 rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.8c76cd8e1f496a5a",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded bgr24 rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.2fa2063383156953",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded rgba rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.9a1643fe70641dd5",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded bgra rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.7dcee3f8d471c5ad",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded argb rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.5d43d2565fd30a55",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded abgr rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.a557c9cfe9615997",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded gbrp rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.80d99e358c54b055",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded pal8 rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.4afd331b63562058",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded rgb48be rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.44855711d5704e5b",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "owns tight wide RGB output and exact clocks from padded rgba64be rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.93ea1d6ec89ae04a",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights gray wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.0ad0507678a4f1cb",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights ya8 wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.8e1c43c76ba7bc0e",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights monow wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.d0d4d11cd119a0ab",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights monob wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.03a2f11b7920ec0c",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights gray16be wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.8e97d5c82aded7da",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights ya16be wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.2bec251289cd5aa5",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights rgb24 wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.5ad6f28c94cc69ea",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights bgr24 wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.5f5b4ded26000077",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights rgba wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.e759747ba73cbd60",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights bgra wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.51ec9d2bd3b87a16",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights argb wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.4740d56e5fd33ddd",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights abgr wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.1ac1f6651564c211",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights gbrp wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.131053029f174807",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights pal8 wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.7806cf39192e003f",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights rgb48be wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.aed4323c6753e9c6",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "preflights rgba64be wide RGB storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.3f9f106a14d1bfd4",
+    "file": "tests/unit/wide-rgb-output.test.ts",
+    "name": "normalizes the gray8 alias into wide output",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.1bd302c9cbd63bd0",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize gray to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.9767320fe2b79e47",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize gray to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.a38ea34bc5a6f6e0",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize gray to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.64201ae8e234f38b",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize gray to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.68c8a3fce77152a1",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize ya8 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.589b56330d19852a",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize ya8 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.0459112cd1d17763",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize ya8 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.e4087f2a484548fa",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize ya8 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.bdb31f5573cd499e",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize monow to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.e3da6cd0e6d12096",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize monow to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.91ae6d190d02069b",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize monow to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.d0026b93ffa0804e",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize monow to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.369301faf37f4e0f",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize monob to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.271bfb99bb664073",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize monob to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.6ac33eb147797f8b",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize monob to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.1f3a71aaa2937474",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize monob to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.69649be7985bd59f",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize gray16be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.1a8dae4409cbc75e",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize gray16be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.a4cc14344f385d47",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize gray16be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.089777cc2fb9d299",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize gray16be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.95e8eaa0aeca9c2f",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize ya16be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.311591027f752a79",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize ya16be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.b012c9ca5f7ac888",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize ya16be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.4d5ed8fc0aabc504",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize ya16be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.a466096161ff3265",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize rgb24 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.d4ae282eb4bc6dfc",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize rgb24 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.d3623871665bf7bc",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize rgb24 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.a01b3abe36f607d4",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize rgb24 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.4bad51a8a970dfdd",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize bgr24 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.64861ecc87c884d6",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize bgr24 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.1c235becdc1d6faf",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize bgr24 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.afecbdf2751c2984",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize bgr24 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.d7731f7ff605be1d",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize rgba to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.9b088236f4cb5025",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize rgba to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.e1800870e64d0997",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize rgba to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.57f21e3ec8e059bd",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize rgba to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.bbc50104645a17fe",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize bgra to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.792da8c8b84c6f81",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize bgra to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.00ec46ae545456a2",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize bgra to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.2823036a397e1386",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize bgra to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.411388b8f5672453",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize argb to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.6bbd723deee43820",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize argb to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.99f0f56356b12bfb",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize argb to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.580dbff73f95bcaf",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize argb to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.314a54e493d3a76c",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize abgr to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.bd99556353fa98a9",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize abgr to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.6e6c6548e1e94601",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize abgr to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.7333b74252e998c3",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize abgr to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.84faf9aa6ac7934d",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize gbrp to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.ef7b9141d2b49f07",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize gbrp to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.d50626a454018532",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize gbrp to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.877dc482e8019e16",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize gbrp to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.3f52b0a1055bbc66",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize pal8 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.91e206a018f60a5b",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize pal8 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.916339837f9414f1",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize pal8 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.1632ee1a35c7fda1",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize pal8 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.cd810b0e84483468",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize rgb48be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.33bf4d0538e7e183",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize rgb48be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.1f5371b05e5e5a0b",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize rgb48be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.6adb84162e58fff4",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize rgb48be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.91c9304d631b9a7e",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize rgba64be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.bfcf70526e47ecf5",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize rgba64be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.055c4af505a105be",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize rgba64be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.9b48d96027662e0d",
+    "file": "tests/differential/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize rgba64be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.5a16f01b98842d1f",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd gray to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.66f2b100ffa75ac9",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd gray to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.b07cba4753fcc52b",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd gray to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.898bef95c0e058db",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd gray to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.c3b5ed3f1c7d9064",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd ya8 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.ff87ed7ca043f2e1",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd ya8 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.e5ba42162e0f8cff",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd ya8 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.c1e3abb1256345bb",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd ya8 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.443f2bfe2fb43c10",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd monow to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.490e806c0610fdbb",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd monow to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.a2a943fc60321ddf",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd monow to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.19097335fcbfa942",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd monow to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.1597fdd06feb441e",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd monob to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.28ec2c3732a257d3",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd monob to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.aeed6b76d4709ade",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd monob to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.87afeb4b3c44f6bb",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd monob to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.2114dfc4bd06c227",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd gray16be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.9151c72565726556",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd gray16be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.9e4b9c55eb93605a",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd gray16be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.0308adfd88ba445b",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd gray16be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.535bd67b24046968",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd ya16be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.27abbb33b775a001",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd ya16be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.b28f0428e3cb03e0",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd ya16be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.1a07076736b02775",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd ya16be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.51ea6e9b779f9e68",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd rgb24 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.eeee74fd4f6f9f49",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd rgb24 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.b4676a5c2cd1a4a3",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd rgb24 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.07df5a7fc4a2c918",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd rgb24 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.f826095f1c7724f5",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd bgr24 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.0649699f53fe52b2",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd bgr24 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.f280ce6818965488",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd bgr24 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.2cb46d398a5be1c1",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd bgr24 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.6a34e2b98b972ed4",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd rgba to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.db673bc2f77db62e",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd rgba to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.32d6962ee6916079",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd rgba to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.04e5ded13edd10c7",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd rgba to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.f553f200c68fb840",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd bgra to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.06d7a1e3bf067d8c",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd bgra to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.a20e01616dcad43a",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd bgra to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.4b5dca7b5e823a4c",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd bgra to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.55f21dab3ade463c",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd argb to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.33bf6728f9ce8f59",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd argb to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.993b1fe2a081bd68",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd argb to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.e678d27e7516f176",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd argb to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.7e143ae19bfc49db",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd abgr to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.ec76d546f3520462",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd abgr to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.f19966fd3e8c4bf3",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd abgr to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.5aafce27ad4eff88",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd abgr to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.ffeda8c345dfd0c0",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd gbrp to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.02edc2a6c2576c25",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd gbrp to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.417da8540c968447",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd gbrp to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.f785ed06b36b1dab",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd gbrp to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.ed25b27f9e61bd66",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd pal8 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.08c2e5229447c9f2",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd pal8 to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.4c240d00cc85bc0c",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd pal8 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.37686fc2bf1db93c",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd pal8 to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.b2c42fbd540e947e",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd rgb48be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.61a9e423124ad51a",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd rgb48be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.6bb88ade6c560b2e",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd rgb48be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.2cfed2a3d11dd98b",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd rgb48be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.c605171bc891b005",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd rgba64be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.cc6ea268f49d26c4",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd rgba64be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.69d099655d69ffd0",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output scalar conversion and resize on workerd rgba64be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.rgb-output.b3b24b2a0b643e22",
+    "file": "tests/workers/wide-rgb-output.test.ts",
+    "name": "matches complete Native wide RGB-output default conversion and resize on workerd rgba64be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from sixteen byte/mono/palette/wide gray/RGB layouts into rgb48be/rgba64be. Each Node/workerd runtime matches 2816 complete canonical Native outputs: 32 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Thirty-three units cover padded packed/planar/palette storage, owned output, exact clocks, state/storage/cancellation, aspect and gray8 alias. Preserves source precision, independent alpha, paired chroma and wide RGB identity copy; byte RGB follows matrix arithmetic rather than replicated RGB bytes. Finite current-host API scope; complete changing-format PNG integration, arbitrary metadata/general scaling, new Linux Native and production certification remain incomplete."
   }
 ]

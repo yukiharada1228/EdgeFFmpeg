@@ -30,6 +30,7 @@
   "tests/differential/wide-low-color.test.ts",
   "tests/differential/wide-low-plan-checkpoint.test.ts",
   "tests/differential/wide-monochrome.test.ts",
+  "tests/differential/wide-rgb-output.test.ts",
   "tests/differential/wide-rgb-pixel.test.ts",
   "tests/differential/ya16-pixel.test.ts",
   "tests/differential/ya8-pixel.test.ts",
@@ -61,6 +62,7 @@
   "tests/unit/qoi.test.ts",
   "tests/unit/wide-low-color.test.ts",
   "tests/unit/wide-monochrome.test.ts",
+  "tests/unit/wide-rgb-output.test.ts",
   "tests/unit/wide-rgb-pixel.test.ts",
   "tests/unit/ya16-pixel.test.ts",
   "tests/workers/gray-wide-output.test.ts",
@@ -91,6 +93,7 @@
   "tests/workers/wide-low-checkpoint.test.ts",
   "tests/workers/wide-low-color.test.ts",
   "tests/workers/wide-monochrome.test.ts",
+  "tests/workers/wide-rgb-output.test.ts",
   "tests/workers/wide-rgb-pixel.test.ts",
   "tests/workers/ya16-pixel.test.ts",
   "tests/workers/ya8-pixel.test.ts"

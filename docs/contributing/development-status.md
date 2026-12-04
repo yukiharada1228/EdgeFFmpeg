@@ -5793,3 +5793,9 @@ Byte/mono/wide-gray and byte RGB/palette input now converts/resizes to
 canonical Native outputs; 29 units cover storage, clocks, guards and aliases.
 Wide RGB destinations and full changing-format PNG integration remain open.
 See [sixteen-bit gray output](gray-wide-output.md).
+
+Sixteen byte/mono/palette/wide layouts now convert/resize to RGB48BE/RGBA64BE.
+Node and actual workerd each match 2,816 complete canonical Native outputs;
+33 units cover owned storage and resource/clock/alias guards. Complete PNG
+changing-format integration and broader conformance remain unfinished.
+See [sixteen-bit RGB output](wide-rgb-output.md).

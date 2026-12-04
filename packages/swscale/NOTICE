@@ -229,3 +229,8 @@ Byte/mono/RGB/palette input to gray16/YA16 adapts pinned swscale.c
 hScale8To19/hScale16To19 and range stages, output.c yuv2plane1/X_16 and
 yuv2ya16 writers, and swscale_unscaled.c planarCopyWrapper byte replication.
 Existing LGPL notices apply; see docs/contributing/gray-wide-output.md.
+
+Byte/gray/mono/palette sources to RGB48/RGBA64 extend the pinned input.c
+RGB/palette/gray/mono readers, swscale.c hScale8To19/hScale16To19 and
+output.c yuv2rgba64_full_1/2/X precision and alpha rules. Existing LGPL
+notices apply; docs/contributing/wide-rgb-output.md records finite evidence.
