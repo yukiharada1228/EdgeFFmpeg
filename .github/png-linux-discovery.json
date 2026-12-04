@@ -88,7 +88,7 @@
     "tests/differential/png-encode-cli.test.ts": "d94e45fe1336017ed766d7d46fbf6e5b5afd74c46090b0eebb154a38c1083968",
     "tests/differential/png-encode.test.ts": "f3749562305a270151e9992b1bdbe8aae062bd3bc866c1fdb72edfeac940eafa",
     "tests/differential/png-input-packing.test.ts": "cd9cad942bb0e082d0d1bd71667bc1b02cfe33362b192d0b0088f46d4327114c",
-    "tests/differential/png-negotiation.test.ts": "f29028996b3af755af982cc26fd2066f956bee1e18e7a6ffc0730793a1f3ddfa",
+    "tests/differential/png-negotiation.test.ts": "435d795c25083c2153e814ed3cc5d48e2a8bb6f8d5e7291804b3b4c36144864f",
     "tests/differential/png-padding.test.ts": "26d6f9c976924349558a6016ee03e7d9f55fe1144d02bbac0f3c9304ffd4eeff",
     "tests/differential/png.test.ts": "d8a02cdb75740fdaf208b27d76a36e688cc34bb42832af365c8ffa819ce188d5",
     "tests/differential/systematic-gray-png.test.ts": "2c5d54c6a59a145b38121d52cc96340815ad1b3c7e059acf0dbec11f20fb7afa",
@@ -104,8 +104,18 @@
     "tests/workers/png-cli.test.ts": "ee949dfa86b625b8a9104cc7e0df087a149748d9da19397d1beca273315becca",
     "tests/workers/png-encode-cli.test.ts": "60a186383204efa4ed3e6f9d7212b0d0f8537f43b4973a04cdbfe66602a0b48d",
     "tests/workers/png-encode.test.ts": "a84eb0507a4e917580acba386454d9394dbb5aca007bd54297d911be5f56b8c5",
-    "tests/workers/png-negotiation.test.ts": "bd60e65491f67084115530b944fba4414799a345a0b816e51a2040d5cc3e05c4",
+    "tests/workers/png-negotiation.test.ts": "a1d959a99241dc4f6b888f50c8261a1933fc95f365050ddd53f258c0db2f9496",
     "tests/workers/png.test.ts": "5ec7f208bdba3c4e5a8db0b5a79169e5dae7b8ef7981b74e63ad27343b9eb668",
     "tests/workers/systematic-yuv.test.ts": "761799561ff79958de49f1810a4446806eae00cff71d3c4021490349cd25727a"
+  },
+  "comparisonTestSourceCommit": "11c2097bd4787dac2dc8cbbd1a6c7cbeac9c0c4a",
+  "previousComparison": {
+    "runId": 47353949324,
+    "artifactId": 15851552412,
+    "status": "failed",
+    "passed": 382,
+    "byteDifferences": 6,
+    "timeouts": 19,
+    "sourceAndPinsStable": true
   }
 }

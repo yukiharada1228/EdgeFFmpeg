@@ -52,3 +52,13 @@ unchanged. Test assertions, matrices and child/test deadlines remain unchanged.
 The comparison receipt rejects missing files, skips, failures, source/reference
 changes or pin changes. A passing receipt still does not set a capability
 certification or automatically add a reviewed Linux platform pin.
+
+## First comparison and arithmetic correction
+
+Run47353949324 passed382 tests and failed25: six YUV PNG byte comparisons
+and19 grouped workerd timeouts. Source/reference/pins remained stable, and
+all26 source-bound test files ran. This is failed evidence, not conformance.
+The negotiation tests now choose the verified reference pixel arithmetic,
+keeping the explicit aarch64 NV12/NV21 refusal controls. The same54 tests
+passed on the reviewed macOS reference; Linux results remain pending.
+No deadlines, matrix cases, byte assertions or runtime code changed.
