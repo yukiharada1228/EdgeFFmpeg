@@ -10,7 +10,7 @@
   "emsdk": {"url": "https://github.com/emscripten-core/emsdk.git", "directory": ".build/toolchains/emsdk"},
   "openh264": {"url": "https://github.com/cisco/openh264.git", "directory": ".build/vendor/openh264"},
   "flac": {"url": "https://downloads.xiph.org/releases/flac/flac-1.5.0.tar.xz", "archive": ".build/vendor/flac-1.5.0.tar.xz", "source": ".build/vendor/flac-1.5.0"},
-  "pngSeekReference": {"pins": "compat/png-seek-reference-pins.json", "directory": ".build/png-seek-reference", "recipe": "tools/upstream-build/png-seek.mjs", "comment": "Additional step only on hosts with a reviewed seek pin. Existing three PNG profiles remain mandatory; Linux seek review is pending."},
+  "pngSeekReference": {"pins": "compat/png-seek-reference-pins.json", "directory": ".build/png-seek-reference", "recipe": "tools/upstream-build/png-seek.mjs", "comment": "Additional step only on hosts with a reviewed seek pin. Existing three PNG profiles remain mandatory; Darwin and locked-container Linux seek pins are reviewed."},
   "flacInvestigation": {
     "comment": "Byte-identical copies of the untracked generators that produced the original .build/flac-investigation evidence. They are staged at their original paths so recorded generatorSha256/adapterSha256 values stay true. outputs: content pins per pinned reference ffmpeg hash; every ffmpeg in compat/reference-pins.json must have one, and each is recorded only from a run of that platform's reference ('source').",
     "files": {

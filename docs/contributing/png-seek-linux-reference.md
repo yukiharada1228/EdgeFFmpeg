@@ -21,8 +21,13 @@ pin is restored in finally and source cleanliness rechecked. The workflow also
 checks the original hashes of all existing reviewed pin files. Proposals and
 reports are artifacts for review; no workflow commits or certifies a pin.
 
-Linux seek promotion is pending actual candidate evidence and artifact audit.
-Darwin remains the only reviewed seek profile. The normal build entry point and
+Linux candidate run 47422258570 passed all 1,254 assertions with zero skips.
+Artifact 15889603805 (SHA256 cf4896aa4a6bc2f95ac6ff1abb5260d7dfdeeb12b8e3cf626a690f595311f015)
+was audited against source 8cbf216: all 2,764 source entries, six test files,
+3 ELF64 binaries/static zlib, independent-path reproduction and clean pin
+restoration matched. Its Linux pin is adopted; the compact audit is recorded in
+compat/png-seek-linux-reference-integration.json. This does not certify later
+low-color/dynamic-format changes or the whole project. The normal build entry point and
 bootstrap can use the separate Linux recipe only after a reviewed Linux seek pin
 exists. Generic metadata/plan units are not proof of Linux Native seek behavior.
 

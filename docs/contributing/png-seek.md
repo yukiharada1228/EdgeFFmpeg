@@ -18,7 +18,7 @@ and cancellation checked; oversized Native whole-file demux packets are refused
 without allocating the file. Input/source generation fences still precede output
 publication, including empty output. Scaler state is processed before time trim.
 
-A dedicated verified Darwin Native reference provides actual file transport and
+Dedicated verified Darwin and locked-container Linux Native references provides actual file transport and
 png_pipe, so these tests compare regular file input and direct automatic/indexed
 routes rather than using the old pipe-only image2pipe equivalent. The comparison
 matrix contains 594 groups and 15,138 complete commands per Node/R2 runtime:
@@ -29,11 +29,11 @@ frame limits, and rawvideo-to-PNG. The real trusted-module Node launcher adds
 no output or temporary objects. Five units check owned replay, failed-seek parser
 position, unknown-index EOF, oversized packet preflight and bounded cancellation.
 
-The new Native seek oracle currently has a reviewed Darwin arm64 pin only.
-Native comparison contracts are restricted to that platform and kept outside the
-normal three-profile PNG comparison manifest until a Linux seek recipe/pin is
-reviewed. Bootstrap verifies/builds the seek reference only on hosts with a reviewed
-seek pin, without adding an unreviewed Linux requirement. Generic unit and R2 failure controls run without this Native reference.
-No new Linux seek parity, arbitrary metadata/dynamic format behavior, arbitrary
-filters, complete malformed-input parity or production memory/CPU certification
-is claimed. See [seek reference](png-seek-reference.md).
+Linux candidate run 47422258570 passed 1,254 assertions from source 8cbf216.
+Its exact source tree, all outputs, independent-path binaries/static zlib and
+original pin restoration were audited before adopting the Linux reference. The
+three Native comparison files now join normal bootstrap/CI verification, which
+checks the seek reference before and after comparisons. Generic unit and R2
+failure controls need no Native reference. This evidence does not cover later
+low-color/dynamic-format changes, arbitrary metadata/filters, complete malformed
+input parity or production memory/CPU certification. See [seek reference](png-seek-reference.md).

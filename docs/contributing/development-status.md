@@ -77,24 +77,25 @@ input seeking/copyts have subsequent scoped evidence below. See [PNG filter evid
 A separate reviewed Darwin PNG seek oracle now enables file and png_pipe
 transport without changing the existing references. It characterizes 189 Native
 file-input seek/timestamp commands and verifies actual compiled transport support.
-PNG runtime input seeking is recorded below; a Linux seek recipe/pin remains
-pending. See [PNG seek reference](png-seek-reference.md).
+PNG runtime input seeking and its reviewed Linux reference are recorded below. See [PNG seek reference](png-seek-reference.md).
 
 PNG input seeking now preserves Native generic parser/index state and composes
 copyts/start_at_zero with raw input ranges, clocks, durations and filters. The
-Darwin file/png_pipe oracle compares 15,138 complete commands per Node/R2 runtime,
+reviewed Darwin/Linux file/png_pipe oracles compare 15,138 complete commands per Node/R2 runtime,
 with 198 real launcher commands, 24 R2 fault controls and five bounded-seek units.
-Native applicability is Darwin-only until Linux seek reference review; full
-metadata/error/production conformance remains incomplete. See [PNG seek evidence](png-seek.md).
+Linux candidate run 47422258570 passed 1,254 assertions and its source/artifacts
+were audited before pin adoption. Full metadata/error/production conformance
+remains incomplete. See [PNG seek evidence](png-seek.md).
 
 Linux seek reference candidate tooling now uses an independent static-zlib
 recipe, distinct-path binary reproduction, strict runtime identity and temporary
-proposal pins restored after testing. Actual Linux candidate review is pending.
+proposal pins restored after testing. Its 1,254-assertion candidate is audited
+and the Linux seek pin adopted; normal four-profile confirmation follows.
 A preceding normal Linux run passed 5,823 tests but timed out two 126-command QOI
 groups; those time bounds are corrected without removing comparisons. See
 [Linux seek candidate scope](png-seek-linux-reference.md).
 
-YA8 and wide 16-bit gray/alpha/RGB frame input now convert and resizes directly to
+YA8 and wide 16-bit gray/alpha/RGB frame input now converts and resizes directly to
 indexed/low-color output while preserving full source precision and resumable
 error diffusion. Node/workerd each match 2,200 complete Native files and one hundred
 four-frame checkpoint commands; complete-plan continuation and resource units

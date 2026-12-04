@@ -15,11 +15,11 @@ missing or extra artifact declarations, and platform fallback. The build never
 updates reviewed pins automatically; `--record-existing` still requires the
 exact compiled configuration and clean upstream.
 
-Only Darwin arm64 is currently reviewed for this new profile. It is a separate bootstrap step only on hosts with a reviewed seek pin.
-The three-profile normal PNG comparison gate stays unchanged until a separately
-reviewed Linux recipe and pin exist. The existing Linux profile checks remain mandatory. No
-Linux seek behavior, new production resource guarantee or completed EdgeFFmpeg
-input-seek implementation is claimed by this preparation step. Subsequent
+Darwin arm64 and locked-container Linux x86_64 are reviewed for this profile. It is a separate bootstrap step only on hosts with a reviewed seek pin.
+Linux candidate evidence and the adopted pin are recorded in
+[Linux seek review](png-seek-linux-reference.md). Normal PNG comparisons now verify
+all four profiles, with the existing three checks still mandatory. This does not
+claim project-wide or production conformance. Subsequent
 runtime comparisons are recorded separately in [PNG seeking](png-seek.md).
 
 Run `node tools/png-reference/seek.mjs` to verify, then

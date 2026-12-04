@@ -15,7 +15,7 @@ const definitions=[
  {id:'submodule',verify:verifySubmodule,build:buildSubmodule,needs:[],tools:['git']},
  {id:'reference',verify:verifyReference,build:buildReference,needs:['submodule'],tools:['git','cc','make']},
  {id:'png-reference',verify:verifyPngReferences,build:buildPngReferences,needs:['submodule','reference'],tools:platform()==='linux'?['cc','make','cmake','python3','pkg-config','tar']:['cc','make']},
- ...(hasPngSeekReference(resolve(import.meta.dirname,'../..'))?[{id:'png-seek-reference',verify:verifyPngSeek,build:buildPngSeek,needs:['submodule','reference'],tools:['cc','make']}]:[]),
+ ...(hasPngSeekReference(resolve(import.meta.dirname,'../..'))?[{id:'png-seek-reference',verify:verifyPngSeek,build:buildPngSeek,needs:['submodule','reference'],tools:platform()==='linux'?['cc','make','cmake','python3','pkg-config','tar']:['cc','make']}]:[]),
  {id:'openh264',verify:verifyOpenh264,build:buildOpenh264,needs:[],tools:['git','bash','make','python3']},
  {id:'flac',verify:verifyFlac,build:buildFlac,needs:[],tools:['git','bash','python3','cmake','tar']},
  {id:'flac-investigation',verify:verifyInvestigation,build:buildInvestigation,needs:['reference','flac'],tools:[]}
