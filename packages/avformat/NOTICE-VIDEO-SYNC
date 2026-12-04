@@ -48,5 +48,6 @@ packet-duration helpers with bounded QOI/rawvideo payloads. Duplicated frames
 reuse immutable encoded payloads; frame limits drain under output backpressure.
 The QOI encoder's initial transfer context and accepted-source publication fence
 remain separate from timestamp scheduling. Finite output selection and input duration boundaries also compose the shared
-time-range helpers. Input seeking, full decoder error-policy parity and
-production certification remain outside this scope.
+time-range helpers. Regular-file input seeking now supplies source-clock positions and preserves
+empty-input fallback clocks. Full decoder error-policy parity and production
+certification remain outside this scope.

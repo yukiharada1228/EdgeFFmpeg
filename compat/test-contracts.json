@@ -49548,5 +49548,1634 @@
       "bit-exact"
     ],
     "scope": "One forced rawvideo cadence with 48 finite 3x5 RGBA frames, input -ss -1 and rawvideo framecrc output against a regular-file Native reference. Ten cadences cover low/unreliable/trusted/high stream-info probing, including default 5 MB/5 s caps and first-two-packet duration accounting. No arbitrary raw seek/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.input-seek.e2e6a8b3148b8536",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.2c374bc5944b68b1",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.18e8a7667c2de9a4",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.43cf393236320486",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.9319960f0f85e5a3",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start0.001",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.e6eab70bd8f28837",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start0.001",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.df12e6c3526e09d8",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start0.02",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.8fb3d2847dc37c7e",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start0.02",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.bbe578043fb6c80f",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.b3eb8b09fc4e7eed",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.f5050ea2a1090975",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.9910ce4061e3c854",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.8908b96d5e661db2",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start0.12",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.ea0aba886362b550",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start0.12",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.d899c46302b68026",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start1",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.282fa2663225c4b1",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start1",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.82d33418beb2ffc5",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek qoi_pipe rgb24 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.068ec8774af3475b",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek image2pipe rgb24 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.bb9a4c2ff5b99aa6",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek auto rgb24 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.9db130a57dd8f71d",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek qoi_pipe rgba start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.79ff8e4a74ecb576",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek image2pipe rgba start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.d577d955c6a07019",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek auto rgba start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.cc1cb58fc13d41f8",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek qoi_pipe rgb24 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.7315d3e97f2aabf6",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek image2pipe rgb24 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.9d4ee585e4c0a5a1",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek auto rgb24 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.3ab5b989327e8199",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek qoi_pipe rgba start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.ad77b8f95d6adb25",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek image2pipe rgba start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.72821fae8c5d764f",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek auto rgba start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.f60cc82d26ccddd6",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek qoi_pipe rgb24 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.83825ea50851e936",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek image2pipe rgb24 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.5eb078fff326bb13",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek auto rgb24 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.33d8cf5d19e99839",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek qoi_pipe rgba start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.77731cadd88ee539",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek image2pipe rgba start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.2d8a662f33697160",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek auto rgba start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.8a082730b5c78ee3",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native combined regular-file QOI input seek rgb24 start-0.4",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.8f64411f037951a7",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native combined regular-file QOI input seek rgba start-0.4",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.8ce997ce1fde3a9f",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native combined regular-file QOI input seek rgb24 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.8fb1113effad9c4b",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native combined regular-file QOI input seek rgba start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.326703fadad94cf3",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native combined regular-file QOI input seek rgb24 start0.5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.563c3451fc293fbc",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native combined regular-file QOI input seek rgba start0.5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.7f4fb76a9c147fe9",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 001 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.0de5c7ff157abdef",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 001 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.fbafffe48ded50c1",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 010 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.287c4ed976ad5126",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 010 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.ba89439aa77bab44",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 011 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.548ac12a9f6efef8",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 011 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.7d069d70469cbf14",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 100 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.1757696a0cad73c5",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 100 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.839bdd9665893852",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 101 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.46a8e28042b95be0",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 101 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.342bf5fd8d0007b5",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 110 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.ae8678ec411e8161",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 110 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.cda2fbe466c635d1",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 1/2 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.d7ed7f0dab079b56",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 1 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.73a9a9df3ceeba8b",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 2 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.e83115290287e7ad",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 7/3 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.feec6df4a3dd273d",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 4 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.6bc3e18ce746ba21",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 4.9 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.998bed91acb941bf",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 25 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.bca7b49763ef2000",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 101 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.dfe5e4b34e8de5ad",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 1000 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.d5c594c07eb1022d",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 2000 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.a86fe13f60cca735",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 12 Native invalid QOI input seek refusals without output publication",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.2ad86d11cd3180d9",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"inputSeek\":\"-0.04\",\"pixel\":\"rgba\",\"base\":{\"outputClock\":[],\"pixel\":\"rgba\",\"inputFormat\":\"qoi_pipe\",\"codec\":\"copy\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.ce76687e5755479e",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"inputSeek\":\"-0.04\",\"pixel\":\"rgba\",\"base\":{\"outputClock\":[],\"pixel\":\"rgba\",\"inputFormat\":\"rawvideo\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.31143756e9b837bf",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"inputSeek\":\"-0.04\",\"pixel\":\"rgba\",\"base\":{\"outputClock\":[],\"pixel\":\"rgba\",\"inputFormat\":\"auto\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.9160cec003e5862d",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"inputSeek\":\"0\",\"pixel\":\"rgba\",\"base\":{\"outputClock\":[],\"pixel\":\"rgba\",\"inputFormat\":\"qoi_pipe\",\"codec\":\"copy\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.5495e14f351aa162",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"inputSeek\":\"0\",\"pixel\":\"rgba\",\"base\":{\"outputClock\":[],\"pixel\":\"rgba\",\"inputFormat\":\"rawvideo\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.3eff729e9c8ae859",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"inputSeek\":\"0\",\"pixel\":\"rgba\",\"base\":{\"outputClock\":[],\"pixel\":\"rgba\",\"inputFormat\":\"auto\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.4cac777ad5c53cc2",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: combined {\"inputSeek\":\"0.5\",\"pixel\":\"rgba\",\"base\":{\"outputClock\":[],\"pixel\":\"rgba\",\"inputFormat\":\"qoi_pipe\",\"codec\":\"copy\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.027859f3482c58ef",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: combined {\"inputSeek\":\"0.5\",\"pixel\":\"rgba\",\"base\":{\"outputClock\":[],\"pixel\":\"rgba\",\"inputFormat\":\"rawvideo\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.84fc29d6bada758b",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: combined {\"inputSeek\":\"0.5\",\"pixel\":\"rgba\",\"base\":{\"outputClock\":[],\"pixel\":\"rgba\",\"inputFormat\":\"auto\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":false}}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.7996b1e54456f748",
+    "file": "tests/unit/qoi-cli.test.ts",
+    "name": "retains one declared QOI source and its captured capabilities across seek replay",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.b18fc9750ce7d04e",
+    "file": "tests/unit/qoi-cli.test.ts",
+    "name": "cancels a QOI input seek prepass before opening output",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.0d90dfd659f112f4",
+    "file": "tests/unit/qoi-cli.test.ts",
+    "name": "validates QOI input seek syntax and stop bounds before virtual I/O",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.a4874f3eeaf4959d",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.9a2cbc12740b00bc",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.61de24334fd5a2e4",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.ba640367a075f1a8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.cd6cbed2891b745c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start0.001",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.32de650804297bf0",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start0.001",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.b1c1fd8e9b9d8fd3",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start0.02",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.4accd4507b1eb632",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start0.02",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.775c2c6de4d8286d",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.3071f47ce99266ea",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.45f6053cabd841b7",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.354c1c0450140df6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start0.08",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.ff4daf5608cf9110",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start0.12",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.18f283cb64afe0a5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start0.12",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.b76259d804b8fbd0",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgb24 start1",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.da3aed772e34dc80",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native regular-file QOI input seek rgba start1",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.1fc9ecac06dc9aed",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek qoi_pipe rgb24 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.1a8678b7fd858897",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek image2pipe rgb24 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.646ce0de902c3261",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek auto rgb24 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.e57ef05714a12dfb",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek qoi_pipe rgba start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.6622ec7da323bdff",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek image2pipe rgba start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.c008acf5e3bfdc15",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek auto rgba start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.0ea93f50c51128bd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek qoi_pipe rgb24 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.70b296f53382b2c1",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek image2pipe rgb24 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.0cebcedc971a01af",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek auto rgb24 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.52ae33cb852a1689",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek qoi_pipe rgba start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.e42e6366b8411ee3",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek image2pipe rgba start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.f719e08c741db55b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek auto rgba start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.65153dd75e98a628",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek qoi_pipe rgb24 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.570ba24f6081d6ef",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek image2pipe rgb24 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.610f5c36fb423112",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek auto rgb24 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.b0605d0f806ba6dc",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek qoi_pipe rgba start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.6b3e3b4c6cc4b40b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek image2pipe rgba start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.1194ffd0aa932266",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native large regular-file QOI input seek auto rgba start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.c878da7eb4d44ca8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native combined regular-file QOI input seek rgb24 start-0.4",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.4711d13b25c8dbd0",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native combined regular-file QOI input seek rgba start-0.4",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.3f30457c1882fc12",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native combined regular-file QOI input seek rgb24 start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.8cd418bd5dba9213",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native combined regular-file QOI input seek rgba start0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.9315f71a4ee756cd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native combined regular-file QOI input seek rgb24 start0.5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.df63e44c50430cad",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native combined regular-file QOI input seek rgba start0.5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.bc7919a99671bd08",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 001 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.ee79e64fff5ad0ad",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 001 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.eb41f272e6abfe2a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 010 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.e311709b0c75123d",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 010 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.8c170d4dd458f71b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 011 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.0e58f5b065c10a66",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 011 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.01998711eb5a048c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 100 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.3f58f3211ae9cd5f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 100 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.ae4668625059b213",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 101 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.9fb4aab7a6ebd990",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 101 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.75805866da906edc",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 110 start-0.04",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.4a83bdfa8cea1bbe",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 81 Native mixed regular-file QOI input seek 110 start0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.d1d101001c6cefe3",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 1/2 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.4f45d7bb02d690dd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 1 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.c758e39953c1858e",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 2 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.5f856c29ed100c90",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 7/3 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.ab66f9208c88c646",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 4 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.0f4b6d4ac7f78b31",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 4.9 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.edcf22a71608f7a0",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 25 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.9ae206c398722962",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 101 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.d0cf9d845915314d",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 1000 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.6587f768e267d4a4",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native raw stream-info failed QOI seek at 2000 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.247d33bce655296e",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 12 Native invalid QOI input seek refusals without R2 publication",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.0c889f6c957f8c5b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames0 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.8070782ca887243b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames0 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.87c48fb1b7868881",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames0 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.d98b023a1e81ca1f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames0 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.55c35de0e2e386ca",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames0 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.bb782df8223968b4",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames0 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.da35925d37a964fc",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames0 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.51812cdceb2e42d8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames1 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.85219a1cb810e7cc",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames1 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.f747b2c23848f530",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames1 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.01d115bfbbe39237",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames1 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.3d57910d1bd70ff5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames1 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.c487746b588d0030",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames1 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.4e43be0d1605c253",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI qoi_pipe qoi frames1 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.321c1a16aaef0669",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames0 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.14605e46ab30c4da",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames0 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.61226c9345b88509",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames0 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.bb638e440ddc2c22",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames0 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.912f731e65ebf144",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames0 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.6621eb1cd900a27e",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames0 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.57e3082f401c8591",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames0 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.9312f2f052c4a8de",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames1 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.329d3492f90cf2e6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames1 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.eb6c2af49d2f3637",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames1 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.fb819dd2aa277ca6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames1 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.75038b80418d53be",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames1 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.c86a16961e2fcb7c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames1 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.08453f5ea912b246",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI image2pipe copy frames1 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.10ca1da5bf583f25",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames0 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.8e443776bcd4d14c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames0 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.dae09ce500709864",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames0 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.254d61927ed02183",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames0 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.b426440c2fbc3ebd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames0 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.40316388838c05d5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames0 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.b3afacfbc3b2cbec",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames0 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.540c3c9b4684ce02",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames1 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.b0285fa9c24c4759",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames1 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.8b72118e26743a8b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames1 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.d55bb45b3f150a5e",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames1 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.3f5432262a35d4c7",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames1 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.a53683b912f7413f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames1 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.4fef1df96553bcbd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects input-seek QOI rawvideo qoi frames1 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.input-seek.d6b676d04290be16",
+    "file": "tests/unit/qoi-cli.test.ts",
+    "name": "bounds QOI post-flush signed32 extent failure without allocating the source",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
   }
 ]

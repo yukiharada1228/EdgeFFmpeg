@@ -14,3 +14,8 @@ oracle only. Scope/refusals are documented in docs/contributing/qoi-cli.md.
 Finite trim boundaries follow fftools/ffmpeg_filter.c and libavfilter/trim.c;
 packet-copy DTS limits/offsets follow fftools/ffmpeg_mux.c at the same pinned
 LGPL commit. Shared timestamp scheduling provenance is in NOTICE-VIDEO-SYNC.
+
+Input seeking composes libavformat/seek.c generic-index flushing with
+img2dec.c post-flush whole-file packet behavior at the same pinned commit.
+Raw stream-info probe accounting follows libavformat/demux.c; the shared
+raw-video-rate.ts module records its existing LGPL provenance.

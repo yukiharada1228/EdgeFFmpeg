@@ -1,6 +1,6 @@
 # Development status
 
-## QOI probing, linear filters and output sizing
+## QOI command execution and timed input seeking
 
 QOI commands accept undeclared inputs through a bounded fourteen-byte Native
 header probe that retains the accepted source handle. Shared linear video
@@ -15,17 +15,17 @@ Local Node and workerd comparisons add 648 automatically probed outputs,
 per runtime. Input rates preserve distinct explicitly selected/automatically
 probed demux timing and matching decoder clocks. Eleven invalid input-rate
 requests per runtime match Native refusals. The latest QOI CLI suites pass
-198 Node differential/launcher tests, 498 workerd/R2 tests and fifteen unit
-controls with no skips/failures. These include 126 new filtered, resized, synchronized or
-time-selected publication fault controls. Output clocks now compose the shared
+270 Node differential/launcher tests, 603 workerd/R2 tests and nineteen unit
+controls with no skips/failures. These include 168 new filtered, resized, synchronized, time-selected or
+input-seek publication fault controls. Output clocks now compose the shared
 CFR/VFR/passthrough and encoder-timebase helpers, with 2,412 successful Native
 output comparisons and sixteen invalid clock refusals per runtime. Four typechecks, lint, declarations,
 boundaries and capability regeneration pass. Output -ss/-t/-to and input durations add 4,158 successful Native comparisons
 and 24 invalid time refusals per runtime, including mixed transfer defaults.
-The preceding full unit snapshot
-passed 3,133 tests with 11 platform exclusions; the size change has scoped unit
-verification. Linux jobs are still in progress, and production certification,
-input seeking, broader scheduling, patterns and broad codec/filter support remain
+The latest full unit suite passed 3,142 tests with 11 platform exclusions.
+Regular-file input seeking adds 3,178 successful Native comparisons and twelve
+invalid seek refusals per runtime; shared rawvideo timing regressions pass. Linux jobs are still in progress, and production certification,
+timestamp flags, broader error policies/scheduling, patterns and codec/filter support remain
 unfinished. See [QOI command evidence](qoi-cli.md).
 
 
@@ -42,7 +42,7 @@ audited. Fresh PNG bootstrap and offline reuse passed. The canonical metadata an
 runner-recorded binary hashes match their pins; canonical binaries are absent
 from this integration artifact. See `compat/qoi-linux-reference-integration.json`.
 This covers QOI automatic probing, linear filters and output sizing. Subsequent
-input/output rates and time selection remain outside this Linux snapshot;
+input/output rates, time selection and input seeking remain outside this Linux snapshot;
 full-project and production conformance are not established.
 
 
@@ -87,7 +87,7 @@ At that preparation checkpoint, Linux relocation/normal-verifier evidence and
 pin promotion were pending. The subsequent review and integration are recorded above. See [reference integration](png-linux-reference.md).
 
 
-## Declared QOI command execution
+## Declared QOI command execution (historical checkpoint)
 
 QOI packet APIs now connect through public FFmpeg/createMediaBackend and the
 real Node launcher. Declared image2pipe/qoi_pipe input decodes, re-encodes or
@@ -116,7 +116,7 @@ review and setup changes are recorded above.
 Historical failed runs remain retained and failed.
 
 
-## QOI packet codec and finite stream parser
+## QOI packet codec and finite stream parser (historical checkpoint)
 
 The public codec package now encodes and decodes bounded RGB24/RGBA QOI
 packets, including padded input rows, transparent index entries, wrapped

@@ -13,6 +13,7 @@
   "tests/differential/qoi-cli.test.ts",
   "tests/differential/qoi-stream.test.ts",
   "tests/differential/qoi.test.ts",
+  "tests/differential/raw-video-negative-probe.test.ts",
   "tests/differential/systematic-gray-png.test.ts",
   "tests/integration/qoi-cli.test.ts",
   "tests/unit/png-deflate.test.ts",

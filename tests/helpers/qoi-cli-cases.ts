@@ -1,7 +1,7 @@
 import {pngEncoderFrame,pngEncoderWire} from './png-encode-cases.js';
 import {encodeQoi} from '@edge-ffmpeg/avcodec';
-import {qoiFrame,qoiVisible,qoiOptions} from './qoi-cases.js';
-export interface QoiCliCase {name:string;bytes:Uint8Array;before:string[];after:string[]}
+import {qoiFrame,qoiVisible,qoiOptions,qoiPatterns} from './qoi-cases.js';
+export interface QoiCliCase {nativeFile?:boolean;name:string;bytes:Uint8Array;before:string[];after:string[]}
 export function qoiCliStream(pixel:'rgb24'|'rgba',linear=false){return Uint8Array.from(['black','ramp','palette'].flatMap(pattern=>Array.from(encodeQoi(qoiFrame(pixel,3,5,pattern,0,linear),qoiOptions).data)));}
 export function qoiCliCases(pixel:'rgb24'|'rgba',linear:boolean,inputFormat:'image2pipe'|'qoi_pipe',codec:string):QoiCliCase[]{
  const bytes=qoiCliStream(pixel,linear),rows:QoiCliCase[]=[];
@@ -91,3 +91,14 @@ export function qoiMixedTimeCliCases(flags:readonly boolean[],start:string):QoiC
 export function qoiCombinedTimeCliCases(filtered:boolean,pixel:'rgb24'|'rgba'):QoiCliCase[]{const options=filtered?{before:['-t','0.08'],after:['-ss','0.02','-t','0.06','-r','50','-vf','scale=7:9,format=gray,hflip','-s','5x7','-pix_fmt','rgba']}:{before:['-r','7/3','-t','0.8'],after:['-ss','0.3','-t','0.6','-r','5']};return qoiTimeCliCases(options,pixel).filter(row=>!filtered||(JSON.parse(row.name) as {base:{codec:string}}).base.codec!=='copy');}
 
 export function qoiInvalidTimeCases():QoiCliCase[]{const options=[{before:['-t','-1'],after:[]},{before:['-to','-1'],after:[]},{before:[],after:['-t','-1']},{before:[],after:['-ss','bad']},{before:[],after:['-ss','0.08','-to','0.04']},{before:[],after:['-t','bad']}];return options.flatMap(options=>['qoi_pipe','image2pipe','rawvideo','auto'].map(inputFormat=>qoiTimeCliCases(options,'rgba').find(row=>{const p=JSON.parse(row.name) as {base:{inputFormat:string;codec:string;format:string;limit:number}};return p.base.inputFormat===inputFormat&&p.base.codec==='qoi'&&p.base.format==='framecrc'&&p.base.limit===2;})!));}
+
+export const qoiInputSeekStarts=['-0.04','0','0.001','0.02','0.04','0.08','0.12','1'];
+export function qoiInputSeekCliCases(start:string,pixel:'rgb24'|'rgba'):QoiCliCase[]{return qoiOutputClockCliCases([],pixel).map(row=>({...row,nativeFile:true,name:JSON.stringify({inputSeek:start,pixel,base:JSON.parse(row.name) as unknown}),before:[...row.before,'-ss',start]}));}
+
+export function qoiLargeInputSeekCases(start:string,pixel:'rgb24'|'rgba'):QoiCliCase[]{const bytes=Uint8Array.from(['black','ramp','palette','random','luma','wrap'].flatMap(pattern=>Array.from(encodeQoi(qoiFrame(pixel,257,97,pattern,0,true),qoiOptions).data)));return qoiInputSeekCliCases(start,pixel).filter(row=>{const p=(JSON.parse(row.name) as {base:{inputFormat:string;format:string;limit:number|null}}).base;return p.inputFormat!=='rawvideo'&&p.format!=='rawvideo'&&p.limit!==null;}).map(row=>({...row,name:'large '+row.name,bytes}));}
+export function qoiCombinedInputSeekCases(start:string,pixel:'rgb24'|'rgba'):QoiCliCase[]{return qoiInputSeekCliCases(start,pixel).map(row=>({...row,name:'combined '+row.name,before:[...row.before,'-r','7/3','-t','0.8'],after:['-r','5','-ss','0.1','-t','0.5',...row.after]}));}
+export function qoiMixedInputSeekCases(flags:readonly boolean[],start:string):QoiCliCase[]{return qoiMixedTimeCliCases(flags,'0').map(row=>({...row,nativeFile:true,name:JSON.stringify({mixedInputSeek:flags,start,base:row.name}),before:[...row.before,'-ss',start]}));}
+
+export function qoiRawProbeSeekCase(rate:string):QoiCliCase{const bytes=Uint8Array.from(Array.from({length:48},(_,i)=>Array.from(qoiVisible(qoiFrame('rgba',3,5,qoiPatterns[i%qoiPatterns.length]!)))).flat()),row=qoiRawCliCases('rgba',true).find(row=>row.name.includes('25 framecrc framesnull bitexacttrue'))!,before=[...row.before];before.splice(before.indexOf('-framerate'),2);return {...row,nativeFile:true,name:'raw stream-info failed seek rate'+rate,bytes,before:[...before,'-r',rate,'-ss','-1']};}
+
+export function qoiInvalidInputSeekCases():QoiCliCase[]{return [['-ss','bad'],['-ss','NaN'],['-ss','0.2','-to','0.1']].flatMap(options=>['qoi_pipe','image2pipe','rawvideo','auto'].map(inputFormat=>{const row=qoiInputSeekCliCases('0','rgba').find(row=>{const p=(JSON.parse(row.name) as {base:{inputFormat:string;codec:string;format:string;limit:number}}).base;return p.inputFormat===inputFormat&&p.codec==='qoi'&&p.format==='framecrc'&&p.limit===2;})!;return {...row,name:JSON.stringify({invalidInputSeek:options,inputFormat}),before:[...row.before.slice(0,-2),...options]};}));}

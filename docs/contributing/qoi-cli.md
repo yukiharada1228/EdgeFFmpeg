@@ -49,7 +49,7 @@ regeneration also pass. Raw evidence is under `.build/qoi-cli`.
 The first attempts retain the missing frontend color_trc registration and a
 fault-test row selection error; no comparison cases were removed to pass.
 
-Filename/image patterns, input seeking and broader scheduling/filter graphs, multiple streams, changing decoded geometry/formats,
+Filename/image patterns, broader timestamp/error policies and scheduling/filter graphs, multiple streams, changing decoded geometry/formats,
 broader encoder options, malformed-input/error-policy parity and production
 Cloudflare certification remain unfinished. Strict decoded raster validation
 can differ from Native's unspecified malformed/truncated pixel behavior. Full
@@ -96,7 +96,7 @@ input retains its original demux rate and only applies matching decoder values.
 Packet copy rescales its original packet timestamps/durations into the selected
 output clock; decoded output uses the forced decoder clock. Invalid selected
 rates produce Native's exit code 234 before output publication. Output clock, fps scheduling and output time selection are connected below;
-input seeking remains unfinished.
+finite regular-file input seeking is described below.
 
 The scoped input-rate matrix compares 756 complete successful Native outputs
 per Node/workerd runtime, plus eleven invalid input refusals per runtime. It
@@ -123,20 +123,41 @@ composition. Node and workerd each compare 2,412 successful complete Native
 outputs and sixteen invalid output-clock refusals. Additional R2 publication
 faults and a duplicate-output read-limit unit control exercise cleanup and
 backpressure. Native comparisons remain scoped development evidence; broad
-scheduling, seeking, duration trimming, changing input geometry and production
-conformance remain unfinished.
+timestamp/error policies, broader scheduling, changing input geometry and
+production conformance remain unfinished.
 
 Output `-ss`, `-t` and `-to`, together with input `-t`/`-to`, now compose with
 QOI copy, decoding, encoding, filters and fps scheduling. Decoded trim boundaries
 round in the decoder clock, while packet copy retains whole packets and compares
 microsecond DTS boundaries. The encoder deadline also applies when a short output
 duration rounds to zero filter ticks. Invalid durations and stop/start relations
-match Native exit 234 before publication. Input `-ss` remains unimplemented.
+match Native exit 234 before publication. Input `-ss` is described below.
 
 The time matrix compares 4,158 successful complete Native outputs per Node/workerd
 runtime: ordinary boundary/zero/negative-start selections, mixed transfer headers,
 forced input rates and filtered/final-size combinations. Twenty-four invalid time
 requests per runtime compare Native refusals. Additional real launcher cases,
 zero-duration read bounds and R2 publication faults supplement these comparisons.
-This remains finite scoped compatibility, with general input seeking, malformed
+This remains finite scoped compatibility, with broader timestamp/error policies, malformed
 recovery, changing geometry and production conformance unfinished.
+
+Input `-ss` now compares seekable virtual handles against regular Native files.
+Indexed qoi_pipe/automatic input reproduces the generic-index parser flush and
+replay behavior; an unknown parsed position can warn and leave empty input with
+exit zero. Non-indexed image2pipe continues after the Native seek scan. Rawvideo
+uses the shared physical input range and stream-info probe accounting. The exact
+accepted handle and its size/read/probe capabilities are captured before replay;
+seeking does not reopen the source. Empty post-seek output retains Native's source
+clock fallback. The signed32 post-flush whole-file extent failure is bounded
+without allocating the logical source size.
+
+The seek matrix compares 3,178 complete regular-file Native outputs per Node and
+workerd runtime, including streams larger than the normal AVIO buffer, forced
+raw cadences, output time/fps composition and mixed transfer defaults. Twelve
+invalid requests per runtime match Native exit 234. Nine additional real Node
+launcher cases, 42 R2 publication faults and source-retention/cancellation/extent
+controls supplement the comparisons. The latest QOI CLI checks pass 270 Node
+comparison/launcher tests, 603 Workers tests and nineteen unit controls. Full
+units pass 3,142 tests with eleven platform exclusions. Broad malformed recovery,
+timestamp flags, image patterns, arbitrary parameter changes and production
+conformance remain unfinished. Reports are under `.build/qoi-seek/`.
