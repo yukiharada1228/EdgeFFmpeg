@@ -84945,5 +84945,1157 @@
       "semantic"
     ],
     "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "ya8.pixel.d5a8954f6066f8fe",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize gray to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.6fbc12c071a2600e",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize gray to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.e5848d45ea3a9fac",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.68662e2eb57df800",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.c4faac2125a2a4e1",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.3b9b582f8892887f",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.bf9628dfdf5a6e7a",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize rgb24 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.a321dfcf24585f7c",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize rgb24 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.1c452e07a4b6e5aa",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.f317f714068b83d0",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.bfbf9876053e26dc",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize bgr24 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.1fcd9d06d2ca9970",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize bgr24 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.690821be03b69ab2",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.f8b22577a26f309f",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.d0edf2be5f02502c",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize rgba to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.398cc448f342a64a",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize rgba to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.00945f66b4f1c7be",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.70447889333b7861",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.57824b4a79579bc2",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize bgra to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.e2a9a15f33fa3913",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize bgra to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.9574b4c1e02f94a6",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.13ed6ebd02ccd636",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.a2659bb19b491917",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize argb to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.fc6cc2b402b639f6",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize argb to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.61c4f9d870070666",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.e051baf2464ed6de",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.8c2016494b3c49a7",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize abgr to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.90f81428dbab7c1a",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize abgr to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.6db0907da10be4b4",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.6f576de32674d630",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.8a660955d72745c5",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize gbrp to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.9be8928d4713d0ba",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize gbrp to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.5db1cbcf59502df0",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.42523e55f06113e5",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.c78660245cc41c87",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize yuv420p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.f9dbb063383ffdbb",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize yuv420p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.58e714f9ad8d8662",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to yuv420p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.f09afceaa447b52c",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to yuv420p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.12ae36ccb3b05f96",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize yuv422p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.19041c813ae48346",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize yuv422p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.37f303bd8e42b050",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to yuv422p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.b67d6d5e52cd2c9b",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to yuv422p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.674ad6a362815d48",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize yuv444p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.5e1e3cbfa960a599",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize yuv444p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.bcee9f34289573ec",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to yuv444p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.d3d87ec6196be010",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to yuv444p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.86d6335f2ecce1f6",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize yuva420p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.39818990abe37cb8",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize yuva420p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.772bce2a630be539",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to yuva420p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.54969efc1ceca7cf",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to yuva420p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.f5884826a747cacf",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize nv12 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.00d295daa20d20c7",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize nv12 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.40c96b372118d82c",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to nv12",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.fec3d5ecddd8e6ff",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to nv12",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.e97ef14efcf281f4",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize nv21 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.21e8697c35f07b8a",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize nv21 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.9018617ad797631b",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize ya8 to nv21",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.10a5b0b1d8188e5b",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize ya8 to nv21",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.dce35b20c0290220",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize pal8 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.4a07e21166ebc47f",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize pal8 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.7dcf93c1d081fbfb",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize monob to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.c84d23859393ee0a",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize monob to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.d060cd72c7e2a8e4",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize monow to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.f42648b39ce4fb25",
+    "file": "tests/differential/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize monow to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.4c43aace2924c347",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd gray to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.7cb41d586fdba70d",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd gray to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.0a1e026be1854834",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.fbc112e11c2ed954",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.d60bcd8db7595d5b",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.8c60bf15aa618fed",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.5421ad35d7503da8",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd rgb24 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.05b194682b405c0d",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd rgb24 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.1e5d4ddd2cbd0c1f",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.229ebadae6c581ba",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.bc1a0fb6e7d27c03",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd bgr24 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.055b4c94ceefb2e6",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd bgr24 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.ff92e4b1e1f21e75",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.358df20a12a4fdbe",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.65be09d4545ff472",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd rgba to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.ae356f4a117f1152",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd rgba to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.283811684ffcbec2",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.7a48c6494e0c8e5b",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.7ad18b3e91d8434a",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd bgra to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.70c4e2e08ed07f9b",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd bgra to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.bb53beb451e40080",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.87741cee449d9ca1",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.e09ddaf1815b3039",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd argb to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.6fae9ea2014b5ab8",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd argb to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.3debeb52b926d42a",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.cc3059d77306550e",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.e2bcd0d89e3693af",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd abgr to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.68d9f295e31e2018",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd abgr to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.125b1c5c75015114",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.ae4a8dd6367d1e10",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.06fec3a1d6a797c9",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd gbrp to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.4f777927f269f115",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd gbrp to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.c52d54bd9e7b0c65",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.f6984752e84703f5",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.5ddea0cf7d2cf49b",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd yuv420p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.a653e490bd6f9ce1",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd yuv420p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.1a9fb2dfb75c57ee",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to yuv420p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.6706d611536f4ae7",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to yuv420p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.e6934daa7a995ca1",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd yuv422p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.9ef0656770707d7d",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd yuv422p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.031318361d229b73",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to yuv422p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.bb66af1d67d3de71",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to yuv422p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.890e816ef14f50a8",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd yuv444p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.716c8f44f52198f1",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd yuv444p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.94b1ccf61b9c4907",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to yuv444p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.69967d19c0a1d30b",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to yuv444p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.01f1fead33aae7d2",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd yuva420p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.9002953b48689c91",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd yuva420p to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.4dc998f8d822698c",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to yuva420p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.c4ac330f68918dc8",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to yuva420p",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.eb4883d9bf851696",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd nv12 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.554ea1ec1f480acd",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd nv12 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.1f11b600a8fe6226",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to nv12",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.8d9acd6fa3b9f472",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to nv12",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.788768cbbe5e2382",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd nv21 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.79a1eb45130bfffc",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd nv21 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.6d9a890e42aedcde",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd ya8 to nv21",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.b6433425b7f9f36a",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd ya8 to nv21",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.abc4d2e5639c8fdc",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd pal8 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.40aef2e4a96a8d8a",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd pal8 to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.862fdacadd68231f",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd monob to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.dd9e4a5dd9234a41",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd monob to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.3f17ecb99c1e42ff",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 scalar conversion and resize on workerd monow to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "ya8.pixel.470b7a824dbc93e1",
+    "file": "tests/workers/ya8-pixel.test.ts",
+    "name": "matches complete Native YA8 aarch64 conversion and resize on workerd monow to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct packed YA8 convert/resize frame APIs, independent luma and alpha, Native RGB/palette alpha rounding and monochrome gray range. Each Node/workerd runtime compares 376 complete raw outputs against canonical Native: 32 advertised pairs across odd/even source geometry, unchanged/up/down size where supported, scalar and selected-host arithmetic. Palette source is conversion-only. No R2 publication, arbitrary metadata/architecture, high-depth PNG filter completion or full production certification."
   }
 ]

@@ -4403,9 +4403,11 @@
       "tests/workers/png.test.ts",
       "tests/differential/png-cli.test.ts",
       "tests/workers/png-cli.test.ts",
-      "tests/unit/png-stream.test.ts"
+      "tests/unit/png-stream.test.ts",
+      "tests/differential/ya8-pixel.test.ts",
+      "tests/workers/ya8-pixel.test.ts"
     ],
-    "notes": "Tight packed wire layout and PNG decoder output only. Public decodePng API and scoped default-format PNG CLI: standard legal PNG color/depth pairs, filters, Adam7, palette/transparency, strict optional CRC, owned snapshots and explicit finite budgets. Node/workerd each match 956 raw outputs against a separately pinned auxiliary Darwin PNG/zlib build; canonical disabled-autodetect reference remains unchanged and has no PNG decoder. No PNG encoder/APNG/LOCO/metadata support; scoped CLI/stream support is documented separately or full malformed-input/production-resource/Linux Native certification. See docs/contributing/png.md. Color conversion and resizing for this format remain unimplemented."
+    "notes": "Tight packed wire layout and PNG decoder output only. Public decodePng API and scoped default-format PNG CLI: standard legal PNG color/depth pairs, filters, Adam7, palette/transparency, strict optional CRC, owned snapshots and explicit finite budgets. Node/workerd each match 956 raw outputs against a separately pinned auxiliary Darwin PNG/zlib build; canonical disabled-autodetect reference remains unchanged and has no PNG decoder. No PNG encoder/APNG/LOCO/metadata support; scoped CLI/stream support is documented separately or full malformed-input/production-resource/Linux Native certification. See docs/contributing/png.md. Direct frame conversion and resizing now support packed YA8 with independent alpha handling. Thirty-two advertised pairs, two source geometries and scalar/selected-host arithmetic compare 376 complete Native outputs per Node/workerd runtime. Palette input has conversion-only coverage. Broader PNG filter integration, arbitrary color metadata and full production conformance remain incomplete. See docs/contributing/ya8-pixel.md."
   },
   "pixelFormat.ya16be": {
     "implementation": "partial",

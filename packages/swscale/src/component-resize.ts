@@ -15,24 +15,25 @@ function components(format:string):Component[]{
  const rgb:Record<string,string>={rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
  if(Object.hasOwn(rgb,format))return [...rgb[format]!].map((name,i)=>({name:name as Name,plane:format==='gbrp'?i:0,step:format==='gbrp'?1:rgb[format]!.length,offset:format==='gbrp'?0:i}));
  if(['gray','monow','monob'].includes(format))return [{name:'Y',plane:0,step:1,offset:0}];
+ if(format==='ya8')return [{name:'Y',plane:0,step:2,offset:0},{name:'A',plane:0,step:2,offset:1}];
  if(format==='nv12'||format==='nv21')return [{name:'Y',plane:0,step:1,offset:0},{name:'U',plane:1,step:2,offset:format==='nv12'?0:1},{name:'V',plane:1,step:2,offset:format==='nv12'?1:0}];
  return [...(format==='yuva420p'?'YUVA':'YUV')].map((name,i)=>({name:name as Name,plane:i,step:1,offset:0}));
 }
 export function componentResizeSamples(input:PixelLayout,output:PixelLayout):readonly ResizeSample[]{
- const source=components(input.pixelFormat),rgb=isRgbResizeFormat(input.pixelFormat),monochrome=['monow','monob'].includes(input.pixelFormat),gray=input.pixelFormat==='gray'||monochrome,q9=gray&&isRgbResizeFormat(output.pixelFormat);
+ const source=components(input.pixelFormat),rgb=isRgbResizeFormat(input.pixelFormat),monochrome=['monow','monob'].includes(input.pixelFormat),gray=['gray','ya8'].includes(input.pixelFormat)||monochrome,q9=gray&&isRgbResizeFormat(output.pixelFormat);
  return components(output.pixelFormat).map(target=>{
-  const name=q9&&target.name!=='A'?'Y':target.name,previous=source.find(c=>c.name===name)??null;
+  const componentQ9=q9&&target.name!=='A',name=componentQ9?'Y':target.name,previous=source.find(c=>c.name===name)??null;
   if(gray&&(name==='U'||name==='V')||name==='A'&&!previous)return {source:null,target,width:1,height:1,q6:false,paired:false,range:null,constant:name==='A'?255:128,q9:false};
   if(rgb&&name!=='A'){
    // Native chooses paired RGB chroma from the floor-shifted destination
    // width, before rounding the actual chroma plane width upward.
    const subsampled=['yuv420p','yuv422p','yuva420p','nv12','nv21'].includes(output.pixelFormat);
    const paired=(name==='U'||name==='V')&&input.width%2===0&&Math.floor(output.width/(subsampled?2:1))<=input.width/2;
-   return {source:null,target,width:paired?input.width/2:input.width,height:input.height,q6:true,paired,range:output.pixelFormat==='gray'?'full':null,constant:null,q9:false};
+   return {source:null,target,width:paired?input.width/2:input.width,height:input.height,q6:true,paired,range:['gray','ya8'].includes(output.pixelFormat)?'full':null,constant:null,q9:false};
   }
   if(!previous)throw new RangeError('Unsupported resize component');
   const p=input.planes[previous.plane]!;
-  return {source:previous,target,width:p.width,height:p.height,q6:rgb,paired:false,range:monochrome?(output.pixelFormat==='gray'?'full':null):gray&&output.pixelFormat!=='gray'&&!q9?'limited':output.pixelFormat==='gray'&&!gray?'full':null,constant:null,q9};
+  return {source:previous,target,width:p.width,height:p.height,q6:rgb,paired:false,range:target.name==='A'?null:monochrome?(['gray','ya8'].includes(output.pixelFormat)?'full':null):gray&&!['gray','ya8'].includes(output.pixelFormat)&&!componentQ9?'limited':['gray','ya8'].includes(output.pixelFormat)&&!gray?'full':null,constant:null,q9:componentQ9};
  });
 }
 /** Sequential component evaluation with one reusable signed32 output row. */

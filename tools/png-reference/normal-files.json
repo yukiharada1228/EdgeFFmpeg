@@ -19,6 +19,7 @@
   "tests/differential/qoi.test.ts",
   "tests/differential/raw-video-negative-probe.test.ts",
   "tests/differential/systematic-gray-png.test.ts",
+  "tests/differential/ya8-pixel.test.ts",
   "tests/integration/png-input-rate.test.ts",
   "tests/integration/png-module-loader.test.ts",
   "tests/integration/png-output-clock.test.ts",
@@ -54,5 +55,6 @@
   "tests/workers/qoi-cli.test.ts",
   "tests/workers/qoi-stream.test.ts",
   "tests/workers/qoi.test.ts",
-  "tests/workers/systematic-yuv.test.ts"
+  "tests/workers/systematic-yuv.test.ts",
+  "tests/workers/ya8-pixel.test.ts"
 ]

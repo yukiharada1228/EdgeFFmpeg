@@ -26,7 +26,7 @@ export interface PixelResizeOptions {readonly maxFrameBytes:number;readonly dith
 export function canResizePixelFormat(format:string,destination:string=videoStoragePixelFormat(format)):boolean{
  if(monochromeOutputFormats.includes(destination as 'monow'))return monochromeInputFormats.includes(videoStoragePixelFormat(format) as 'gray');
  if(lowColorFormats.includes(destination as 'rgb8'))return lowColorSources.includes((format==='gray8'?'gray':videoStoragePixelFormat(format)) as 'gray');
- const supported=(name:string)=>isRgbResizeFormat(videoStoragePixelFormat(name))||['gray','gray8','yuv420p','yuv422p','yuv444p','yuva420p','nv12','nv21'].includes(videoStoragePixelFormat(name));
+ const supported=(name:string)=>isRgbResizeFormat(videoStoragePixelFormat(name))||['gray','gray8','ya8','yuv420p','yuv422p','yuv444p','yuva420p','nv12','nv21'].includes(videoStoragePixelFormat(name));
  return videoStoragePixelFormat(destination)===destination&&(supported(format)||['monow','monob'].includes(format))&&(supported(destination)||monochromeOutputFormats.includes(destination as 'monow')&&monochromeInputFormats.includes(format as 'gray'));
 }
 const axisKey=(one:number,src:number,dst:number)=>`${one}/${src}/${dst}`;
@@ -34,7 +34,7 @@ function resizePlan(pixelFormat:string,sw:number,sh:number,dw:number,dh:number,o
  const input=pixelLayout(videoStoragePixelFormat(pixelFormat),sw,sh),output=pixelLayout(outputPixelFormat,dw,dh);
  if(!canResizePixelFormat(input.pixelFormat,output.pixelFormat))throw new PixelResizeError('Unsupported resize pixel format');
  const axes=new Map<string,{src:number;dst:number;one:number;bytes:number}>();let rowWidth=0;
- const low=lowColorFormats.includes(output.pixelFormat as 'rgb8'),mono=monochromeOutputFormats.includes(output.pixelFormat as 'monow'),inverse=isRgbResizeFormat(output.pixelFormat)&&!isRgbResizeFormat(input.pixelFormat)&&!['gray','monow','monob'].includes(input.pixelFormat)?inverseResizePlan(input,output):null,rgb=isRgbResizeFormat(input.pixelFormat)&&isRgbResizeFormat(output.pixelFormat),samples=low||mono||rgb||inverse?[]:componentResizeSamples(input,output);
+ const low=lowColorFormats.includes(output.pixelFormat as 'rgb8'),mono=monochromeOutputFormats.includes(output.pixelFormat as 'monow'),inverse=isRgbResizeFormat(output.pixelFormat)&&!isRgbResizeFormat(input.pixelFormat)&&!['gray','ya8','monow','monob'].includes(input.pixelFormat)?inverseResizePlan(input,output):null,rgb=isRgbResizeFormat(input.pixelFormat)&&isRgbResizeFormat(output.pixelFormat),samples=low||mono||rgb||inverse?[]:componentResizeSamples(input,output);
  const addAxis=(src:number,dst:number,one:number)=>{const key=axisKey(one,src,dst);if(!axes.has(key))axes.set(key,{src,dst,one,bytes:bicubicAxisBound(src,dst,one,arithmetic==='scalar'?1:undefined).bytes});};
  if(low){const chroma=lowColorGeometry(input.pixelFormat,sw,sh,dw);addAxis(sw,dw,16384);addAxis(sh,dh,4096);addAxis(chroma.sw,chroma.cw,16384);addAxis(chroma.sh,dh,4096);}
  else if(mono){addAxis(sw,dw,16384);addAxis(sh,dh,4096);addAxis(monochromeChromaHeight(input.pixelFormat,sh),dh,4096);}

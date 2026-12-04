@@ -184,3 +184,9 @@ byte ingress reuses update_palette's eight-bit YUV rounding before filtering.
 The pinned avfiltergraph.c non-YUV range selection and vf_transpose.c query explain
 the newly exercised multi-stage paths. Existing copyright and LGPL terms above
 apply. Resize context checkpoint methods are new state ownership support code.
+
+YA8 packed luma/alpha component interpretation follows the pinned input.c
+AV_PIX_FMT_YA8 yuy2ToY_c/uyvyToY_c paths. RGB/palette alpha expansion and gray
+range/interpolation reuse the pinned input.c/output.c fixed-point rules already
+adapted by convert.ts and component-resize.ts. See docs/contributing/ya8-pixel.md
+for finite Native comparison scope; no additional project-wide license claim.

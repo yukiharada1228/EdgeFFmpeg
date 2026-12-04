@@ -31,6 +31,7 @@ function systematicChannel(format:string,index:number,name:'R'|'G'|'B'):number{
 }
 
 const packing={
+ ya8:packed('gray',['Y','A']),
  rgb0:padded(['R','G','B',null]),bgr0:padded(['B','G','R',null]),'0rgb':padded([null,'R','G','B']),'0bgr':padded([null,'B','G','R']),
  rgb8:packed('rgb',['R','G','B','A']),bgr8:packed('rgb',['R','G','B','A']),rgb4_byte:packed('rgb',['R','G','B','A']),bgr4_byte:packed('rgb',['R','G','B','A']),
  rgb555le:packed('rgb',['R','G','B']),rgb565le:packed('rgb',['R','G','B']),rgb444le:packed('rgb',['R','G','B']),pal8:packed('rgb',['B','G','R','A']),monow:planar('gray',['Y']),monob:planar('gray',['Y']),gray:planar('gray',['Y']),rgb24:packed('rgb',['R','G','B']),bgr24:packed('rgb',['B','G','R']),
@@ -135,7 +136,7 @@ export function convertVideoFrame(frame:VideoFrameData,outputPixelFormat:string,
    for(let column=0;column<plane.width;column++){
     if((column&4095)===0)signal?.throwIfAborted();
     let value:number;
-    if(!color||component.name==='A'){value=previous?((input.pixelFormat==='pal8'||monochrome||packedRgb||systematic)?read(component.name,row,column):frame.planes[previous.plane]![inputOffset+column*previous.step]!):255;if(rgbChroma&&component.name==='A')value=Math.min(255,value+(value>=128?1:0));}
+    if(!color||component.name==='A'){value=previous?((input.pixelFormat==='pal8'||monochrome||packedRgb||systematic)?read(component.name,row,column):frame.planes[previous.plane]![inputOffset+column*previous.step]!):255;if((rgbChroma||output.pixelFormat==='ya8'&&source.family==='rgb')&&component.name==='A')value=Math.min(255,value+(value>=128?1:0));}
     else if(source.family==='gray'){const gray=read('Y',row,column);value=destination.family==='rgb'?gray:component.name==='Y'?(monochrome?gray:grayToLimited(gray)):128;}
     else if(destination.family==='gray')value=source.family==='rgb'?(paletteInput?limitedToGray(paletteYuv('Y',row,column)*128):rgbToGray(read('R',row,column),read('G',row,column),read('B',row,column))):metadata.colorRange===2?read('Y',row,column):limitedToGray(read('Y',row,column)*128);
     else if(fastBgr)value=rgbToYuvTruncated(component.name as 'Y',read('R',row,column),read('G',row,column),read('B',row,column));
