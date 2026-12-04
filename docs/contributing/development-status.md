@@ -67,6 +67,14 @@ and default bicubic resize into thirteen layouts. Node/workerd each compare
 aspect and resource guards are covered separately. The broader PNG filter
 integration remains tracked independently. See [wide RGB evidence](wide-rgb-pixel.md).
 
+PNG command filters and final output-size scaling now compose all fifteen
+wire formats with raw/copy/PNG outputs, output clocks and time selection. The
+finite matrix compares 4,194 Native-equivalent commands per Node/R2 runtime;
+real Node launchers, preflight controls, R2 publication failures and palette-plan
+checkpoint continuation supplement that scope. Direct Native auto-probe parity,
+input seeking, copyts, arbitrary filters/metadata and production certification
+remain unfinished. See [PNG filter evidence](png-filter.md).
+
 ## QOI command execution and timed input seeking
 
 QOI commands accept undeclared inputs through a bounded fourteen-byte Native

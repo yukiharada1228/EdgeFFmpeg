@@ -400,3 +400,9 @@ clocks, time selection and explicit/automatic PNG input. Negative controls rejec
 wrong-size/modified/directory modules before media I/O and recheck modified
 module bytes after a successful cached launch. These loader checks do not add
 new codec conformance or production resource certification.
+
+## Linear filter and final size integration
+
+PNG command execution now connects the shared bounded linear filter planner and
+final output size. See [PNG filter evidence](png-filter.md) for the fifteen-format
+comparison matrix, launcher checks, publication controls and remaining limits.

@@ -2,7 +2,7 @@
 // Adapted format negotiation and loss scoring; see ../NOTICE for provenance.
 import {requireVideoPath} from './video-ops/registry.js';
 import type {StaticVideoStep} from './video-ops/registry.js';
-import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,negotiableFormat,executableFormat,requireExecutableFormat,declaredFormats,storageFormat,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from './video-ops/formats.js';
+import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,negotiableFormat,frameStorageFormat,requireExecutableFormat,declaredFormats,storageFormat,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from './video-ops/formats.js';
 import type {FormatGroup as Group} from './video-ops/formats.js';
 /** Bounded linear negotiation over every native format; picks without storage here are refused. */
 export type NegotiationStep=StaticVideoStep;
@@ -13,7 +13,7 @@ export function negotiateVideoFormats(source:string,steps:readonly NegotiationSt
  if(steps.length>34)throw new Error('Video graph exceeds negotiation node limit');
  const supported=negotiableFormat;
  // A legacy yuvj source negotiates under its own name, as native does; its links store the planar layout.
- if(!executableFormat(storageFormat(source))||target!==undefined&&!executableFormat(target))throw new Error('Unsupported video negotiation format');
+ if(!frameStorageFormat(storageFormat(source))||target!==undefined&&!frameStorageFormat(target))throw new Error('Unsupported video negotiation format');
  const nodes:Node[]=steps.map(step=>{
   const op=requireVideoPath(step.name,'linear'),formats=op.formats?.(step);
   if(formats&&(!formats.length||formats.some(format=>!supported(format))||new Set(formats).size!==formats.length))throw new Error('Invalid video format candidates');
@@ -43,7 +43,7 @@ export function negotiateVideoFormats(source:string,steps:readonly NegotiationSt
  const result:NegotiatedVideoStage[]=[];let current=source;
  for(let node=start.next!;node!==end;node=node.next!){
   const output=root(node.output!),selected=choose(current,output.values);output.values=[selected];
-  requireExecutableFormat(selected,node.next===end?'Video output':`Video filter ${node.next!.step!.name} input`,current);current=selected;
+  if(selected!==current||!frameStorageFormat(storageFormat(current)))requireExecutableFormat(selected,node.next===end?'Video output':`Video filter ${node.next!.step!.name} input`,current);current=selected;
   const step=node.step!,role=requireVideoPath(step.name,'linear').role;
   if(role==='resize'||role==='frame')result.push(Object.freeze({...(role==='frame'?{operation:step.name}:{}),step,pixelFormat:storageFormat(selected)}));
  }

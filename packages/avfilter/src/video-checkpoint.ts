@@ -5,7 +5,7 @@ import type {PixelResizeOptions,PixelDitherConfiguration,PixelResizeCheckpointLi
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import type {VideoFilterStage} from './video.js';
 export type VideoFilterCheckpointLimits=PixelResizeCheckpointLimits;
-const low=(format:string)=>['rgb4_byte','bgr4_byte','rgb8','bgr8'].includes(format),MAX=(1n<<64n)-1n;
+const low=(format:string)=>['pal8','rgb4_byte','bgr4_byte','rgb8','bgr8'].includes(format),MAX=(1n<<64n)-1n;
 const exact=(value:unknown,names:readonly string[])=>!!value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===names.length&&names.every(name=>Object.hasOwn(value,name));
 /** Private state owner for a fixed linear graph. Operators must be frame-local;
  * every conversion stage owns one independent scaler context. */
