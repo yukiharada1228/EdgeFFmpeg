@@ -1,5 +1,6 @@
 import {expect,it} from 'vitest';
-import {execFileSync} from 'node:child_process';
+import {execFile,execFileSync} from 'node:child_process';
+import {promisify} from 'node:util';
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
@@ -17,13 +18,17 @@ it('runs explicit Linux x86_64 numeric profiles through the launcher against loc
   }
  }finally{rmSync(root,{recursive:true,force:true});}
 });
-it('runs resized Linux MMXEXT and explicit scalar overrides through the staged Node launcher',()=>{
- const fixture=JSON.parse(readFileSync('compat/behavior-specs/resize-inverse-linux.json','utf8')) as {cases:{id:string;format:string;destination:string;sw:number;sh:number;dw:number;dh:number;native:{default:string;scalar:string}}[]},root=mkdtempSync(join(tmpdir(),'edge-linux-resize-'));let count=0;
+it('runs resized Linux MMXEXT and explicit scalar overrides through the staged Node launcher',async()=>{
+ const fixture=JSON.parse(readFileSync('compat/behavior-specs/resize-inverse-linux.json','utf8')) as {cases:{id:string;format:string;destination:string;sw:number;sh:number;dw:number;dh:number;native:{default:string;scalar:string}}[]},root=mkdtempSync(join(tmpdir(),'edge-linux-resize-')),run=promisify(execFile),jobs:(()=>Promise<void>)[]=[];let count=0;
  try{
   for(const source of ['yuv420p','yuva420p'])for(const target of ['bgr24','bgra','rgba']){
-   const c=fixture.cases.find(c=>c.format===source&&c.destination===target&&c.native.default!==c.native.scalar)!;expect(c).toBeDefined();let seed=73;const input=Uint8Array.from({length:pixelLayout(c.format,c.sw,c.sh).bytes},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed>>>24;});writeFileSync(join(root,'input.raw'),input);
-   for(const profile of ['default','scalar'] as const){const output=`${count++}.raw`,result=JSON.parse(execFileSync(process.execPath,[resolve('tools/cli/run.mjs'),'--root',root,'--',...(profile==='scalar'?['-cpuflags','0']:[]),'-f','rawvideo','-pixel_format',c.format,'-s',`${c.sw}x${c.sh}`,'-i','/input.raw','-s',`${c.dw}x${c.dh}`,'-pix_fmt',c.destination,'-f','rawvideo',`/${output}`],{encoding:'utf8',env:{...process.env,EDGEFFMPEG_PIXEL_ARITHMETIC:'x86_64'}}));expect(result.exitCode).toBe(0);expect(createHash('sha256').update(readFileSync(join(root,output))).digest('hex')).toBe(c.native[profile]);}
+   const c=fixture.cases.find(c=>c.format===source&&c.destination===target&&c.native.default!==c.native.scalar)!;expect(c).toBeDefined();let seed=73;const input=Uint8Array.from({length:pixelLayout(c.format,c.sw,c.sh).bytes},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed>>>24;});const sourceFile=`${source}-${target}.raw`;writeFileSync(join(root,sourceFile),input);
+   for(const profile of ['default','scalar'] as const){const output=`${count++}.raw`;jobs.push(async()=>{const result=JSON.parse((await run(process.execPath,[resolve('tools/cli/run.mjs'),'--root',root,'--',...(profile==='scalar'?['-cpuflags','0']:[]),'-f','rawvideo','-pixel_format',c.format,'-s',`${c.sw}x${c.sh}`,'-i',`/${sourceFile}`,'-s',`${c.dw}x${c.dh}`,'-pix_fmt',c.destination,'-f','rawvideo',`/${output}`],{encoding:'utf8',env:{...process.env,EDGEFFMPEG_PIXEL_ARITHMETIC:'x86_64'}})).stdout);expect(result.exitCode).toBe(0);expect(createHash('sha256').update(readFileSync(join(root,output))).digest('hex')).toBe(c.native[profile]);});}
   }
+  // Keep the existing five-second test deadline and all twelve CLI/checksum
+  // comparisons. Three independent processes overlap startup and file I/O;
+  // distinct source/output paths keep the staged filesystems independent.
+  for(let offset=0;offset<jobs.length;offset+=3){const results=await Promise.allSettled(jobs.slice(offset,offset+3).map(job=>job()));for(const result of results)if(result.status==='rejected')throw result.reason;}
   expect(count).toBe(12);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

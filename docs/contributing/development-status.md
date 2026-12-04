@@ -50,6 +50,18 @@ This follow-up adds 28 scoped contracts, bringing the candidate total to 3,264.
 It is outside the currently frozen 3,236-contract full-validation snapshot.
 The complete project and production conformance remain unproven.
 
+The subsequent frozen full run
+`2026-12-04T10-44-06.466Z-beb665a3-03fc-41eb-b8c4-fb7a3308fad9` has one
+integration failure: the twelve-launch Linux resize test exceeded Vitest's
+unchanged five-second deadline. Its standalone rerun passed both tests with no
+output mismatch. The follow-up retains all twelve original Native raw hashes,
+the same test/contract name and the five-second deadline, but runs independent
+CLI processes in batches of at most three with distinct input/output paths.
+All children in a batch settle before cleanup. One ordinary run and three
+simultaneous repeated suites pass; fresh type and focused lint checks pass.
+This changes test scheduling, not a product latency guarantee. The frozen full
+run retains its failure regardless of these focused results.
+
 ## Historical complete validation: v35 passed
 
 The full local run finished on 2026-11-22 at 17:58:38 UTC. All 1,242 tests
