@@ -48,7 +48,7 @@ The first attempts retain the missing frontend color_trc registration and a
 fault-test row selection error; no comparison cases were removed to pass.
 
 Filename/image patterns, general seek/duration/rate
-synchronization, filters, multiple streams, changing decoded geometry/formats,
+synchronization, general filter graphs, multiple streams, changing decoded geometry/formats,
 broader encoder options, malformed-input/error-policy parity and production
 Cloudflare certification remain unfinished. Strict decoded raster validation
 can differ from Native's unspecified malformed/truncated pixel behavior. Full
@@ -60,3 +60,20 @@ three input rates, three codecs, three muxers, frame limits and bitexact mode.
 Probe controls also cover invalid headers/providers, stalled-read cancellation
 and retained source capabilities. Recognition does not relax decoder budgets
 or strict malformed-raster validation.
+
+Finite `-vf` linear graphs now reuse the public video filter planner, including
+format negotiation, reflection, transposition and bounded constant-size scaling.
+The QOI encoder selects RGB24/RGBA from the negotiated filtered format. Plans
+reserve frame, state and intermediate storage before opening output and dispose
+filter state on completion or failure. Streamcopy rejects filtering before I/O.
+The scoped matrix covers twelve chains, decoded/raw input, both source layouts
+and transfer flags, rawvideo/QOI codecs, three muxers and zero/two frame limits.
+General scheduling and graph topologies beyond the shared linear planner remain
+unimplemented.
+
+Scoped filter validation passes all 310 QOI CLI workerd/R2 tests, including
+28 additional filtered publication fault controls. The twelve filter groups
+compare 864 Native outputs in Node and another 864 through R2. Eight added real
+Node launcher cases pass. Full units pass 3,133 cases with 11 platform exclusions;
+this is local development evidence and does not establish Linux or production
+conformance. Raw reports are `.build/qoi-filter-*.json`.

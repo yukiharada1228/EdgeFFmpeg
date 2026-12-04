@@ -1,3 +1,4 @@
+import {qoiFilterCliCases,qoiFilterChains} from '../helpers/qoi-cli-cases.js';
 import {it,expect,beforeAll,afterAll} from 'vitest';
 import {build} from 'esbuild';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
@@ -28,3 +29,7 @@ for(const scalar of [false,true]){
 for(const flags of qoiTransferPatterns)for(const input of ['image2pipe','qoi_pipe'] as const)it.each(['rawvideo','copy','qoi'])(`matches Native QOI mixed transfer ${flags.map(Number).join('')} ${input} CLI %s encoder context through R2`,async codec=>{const cases=qoiMixedCliCases(flags,codec,input);expect(cases).toHaveLength(18);for(const row of cases)await compare(row);});
 
 for(const pixel of ['rgb24','rgba'] as const)for(const linear of [false,true])for(const rate of ['25','30000/1001','1+2'])it.each(['rawvideo','copy','qoi'])(`matches 18 Native automatically probed ${pixel} linear${linear} ${rate} QOI %s outputs through R2`,async codec=>{for(const row of qoiCliCases(pixel,linear,'qoi_pipe',codec).filter(c=>c.before.at(-1)===rate))await compare({...row,name:'auto '+row.name,before:row.before.slice(2)});});
+
+for(const filter of qoiFilterChains)it('matches 72 Native QOI filtered outputs '+filter,async()=>{const rows=qoiFilterCliCases(filter);expect(rows).toHaveLength(72);for(const row of rows)await compare(row);});
+
+for(const codec of ['rawvideo','qoi'])for(const limit of [0,1] as const)for(const mode of ['late-change','late-replace','fence-failure','fence-short','fence-cancel','write-failure','cancel'])it(`rejects filtered QOI ${codec} frames${limit} publication after ${mode} on R2`,async()=>{const row=faultCase(qoiCliCases('rgba',true,'qoi_pipe',codec),limit),actual=await call({...row,after:['-vf','scale=7:9,format=rgba,hflip',...row.after]},mode);expect(actual.exitCode,JSON.stringify(actual.diagnostics)).not.toBe(0);expect(actual.data).toBeNull();expect(actual.commits).toBe(0);expect(actual.aborts).toBe(1);expect(actual.temporary).toBe(0);if(mode.startsWith('late-'))expect(actual.replaced).toBe(true);if(mode.startsWith('fence-'))expect(actual.fenceReads).toBe(1);expect((await (await mf.getR2Bucket('MEDIA_BUCKET')).list()).objects).toHaveLength(0);});

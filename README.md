@@ -47,8 +47,9 @@ and changes made after the historical full validation below.
 The public [QOI library APIs](docs/contributing/qoi.md) now encode/decode
 bounded RGB24/RGBA packets and parse finite concatenated streams through paged
 range reads. Native packet/pixel comparisons and local workerd/R2 checks cover
-this scope. Declared QOI command-line conversion is connected; automatic
-probing and general time/filter behavior remain unfinished.
+this scope. QOI command-line conversion accepts explicit declarations or bounded
+header-based automatic probing. Finite linear video filters are connected;
+general time scheduling and full filter behavior remain unfinished.
 
 ## Latest development validation
 

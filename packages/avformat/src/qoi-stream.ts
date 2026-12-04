@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // QOI header/context interpretation follows pinned Native sources; see NOTICE-QOI.
+import {compileVideoFilterChain} from '@edge-ffmpeg/avfilter';
 import {fenceImageSource} from './image-source-fence.js';
 import {resolveRawVideoInputOptions,resolveVideoOutputOptions} from './video-output/option-order.js';
 import type {ExpressionNumericProfile,MediaPacket} from '@edge-ffmpeg/avutil';
@@ -25,7 +26,7 @@ function qoiEncoderPixelFormat(pixel:string):string{
  if(['rgb24','bgr24','rgb0','bgr0','0rgb','0bgr','gray','gray8','gbrp','yuv420p','yuv422p','yuv444p','nv12','nv21','rgb555le','rgb565le','rgb444le','rgb8','bgr8','rgb4_byte','bgr4_byte','pal8','monob','monow'].includes(pixel))return 'rgb24';
  return unsupported('QOI encoder pixel negotiation is not connected: '+pixel);
 }
-/** Declared finite QOI image2pipe decoding/copy with bounded transactional output. */
+/** Finite QOI image2pipe decoding/copy with bounded transactional output. */
 export function createQoiBackend(arithmetic:PixelArithmetic='aarch64',numericProfile:ExpressionNumericProfile=arithmetic==='x86_64'?'linux-x64':'darwin-arm64'):ExecutionBackend{return {async execute(command,context){
  if(command.inputs.length!==1||command.outputs.length!==1)unsupported('QOI stream requires one input and one output');const input=command.inputs[0]!,output=command.outputs[0]!;
  for(const file of [input,output])if(!file.url.startsWith('/')||file.url==='/'||/[\\\0]/.test(file.url)||file.url.split('/').some(part=>part==='.'||part==='..'))unsupported('QOI requires absolute virtual paths');
@@ -36,39 +37,47 @@ export function createQoiBackend(arithmetic:PixelArithmetic='aarch64',numericPro
  const rawDeclaration=input.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo';if(rawDeclaration&&input.options.some(option=>option.name.split(':')[0]==='-r'))unsupported('QOI raw input decoder rate overrides are not connected');
  for(const option of rawDeclaration?resolveRawVideoInputOptions(input.options):input.options){if(option.name==='-f')inputFormat=option.value;else if(qoiCodecOption(option.name))inputCodec=option.value;else if(option.name==='-video_size'||option.name==='-s'){rawParameters=true;({width,height}=parseVideoSize(option.value??''));}else if(option.name==='-pixel_format'||option.name==='-pix_fmt'){rawParameters=true;sourcePixel=option.value??'';}else if(option.name==='-color_trc'){if(option.value!=='linear')unsupported('QOI input transfer tag requires linear');inputLinear=true;}else if(option.name==='-framerate')rate=parseVideoFrameRate(option.value??'',numericProfile);else if(option.name!=='-bitexact'&&!(option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported('Unsupported QOI input option: '+option.name);}
  const rawInput=inputFormat==='rawvideo';if(!rawInput&&inputLinear)unsupported('QOI decoded input transfer overrides are not connected');if(!rawInput&&rawParameters)unsupported('QOI image2pipe raw input parameters are not connected');if(!rawInput&&!(inputFormat==='image2pipe'&&inputCodec==='qoi'||inputFormat==='qoi_pipe'&&(inputCodec===null||inputCodec==='qoi')))unsupported('QOI requires declared QOI image2pipe or rawvideo input');if(rawInput&&inputCodec!==null&&inputCodec!=='rawvideo')unsupported('Raw QOI encoder input requires rawvideo decoder');
- let format:string|null=null,codec:string|null=null,target:string|null=null,maxFrames:bigint|null=null,bitexact=false,maps=0;
- for(const option of resolveVideoOutputOptions(output.options)){if(option.name==='-f')format=option.value;else if(qoiCodecOption(option.name))codec=option.value??'';else if(option.name==='-pix_fmt')target=option.value;else if(['-frames','-frames:v','-frames:v:0','-frames:0','-vframes'].includes(option.name))maxFrames=parseFrameLimit(option.value??'');else if(option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??''))bitexact=true;else if(option.name==='-map'){if(++maps>1||!['0','0:0','0:v','0:v:0','0:v:0?'].includes(option.value??''))unsupported('Unsupported QOI map');}else if(!['-an','-sn','-dn'].includes(option.name))unsupported('Unsupported QOI output option: '+option.name);}
+ let format:string|null=null,codec:string|null=null,target:string|null=null,maxFrames:bigint|null=null,bitexact=false,maps=0,filterSpec:string|null=null;
+ for(const option of resolveVideoOutputOptions(output.options)){if(option.name==='-f')format=option.value;else if(qoiCodecOption(option.name))codec=option.value??'';else if(option.name==='-pix_fmt')target=option.value;else if(['-vf','-filter','-filter:v','-filter:v:0','-filter:0'].includes(option.name))filterSpec=option.value;else if(['-frames','-frames:v','-frames:v:0','-frames:0','-vframes'].includes(option.name))maxFrames=parseFrameLimit(option.value??'');else if(option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??''))bitexact=true;else if(option.name==='-map'){if(++maps>1||!['0','0:0','0:v','0:v:0','0:v:0?'].includes(option.value??''))unsupported('Unsupported QOI map');}else if(!['-an','-sn','-dn'].includes(option.name))unsupported('Unsupported QOI output option: '+option.name);}
  codec??=format==='image2pipe'?'mjpeg':'rawvideo';
  if(!['rawvideo','framecrc','image2pipe'].includes(format??'')||!['rawvideo','copy','qoi'].includes(codec))unsupported('Unsupported QOI output codec or format');
  const qoiEncoding=codec==='qoi';if(rawInput&&!qoiEncoding)unsupported('Raw input requires QOI encoding in this backend');
+ if(codec==='copy'&&filterSpec!==null)unsupported('Video filtering and streamcopy cannot be combined');
+ const filters=filterSpec===null?null:compileVideoFilterChain(filterSpec);
  if(codec==='copy')target=null;
  const reserve=(format==='framecrc'?512:0)+(codec==='copy'?0:65536),available=context.budget.maxResidentBytes-reserve,slots=codec==='copy'?3:12,maxFrameBytes=Math.min(context.budget.maxBufferBytes,Math.floor(available/slots)),maxPacketBytes=maxFrameBytes;
  if(maxPacketBytes<20)throw new ExecutionError('resource-budget','QOI packet/header payload exceeds budget');
- if(rawInput&&qoiEncoding){
+ if(rawInput&&qoiEncoding&&!filters){
   const source=pixelLayout(sourcePixel,width,height),selected=qoiEncoderPixelFormat(target??sourcePixel),destination=pixelLayout(selected,width,height);
   if(source.bytes>maxFrameBytes||destination.bytes>maxFrameBytes)throw new ExecutionError('resource-budget','QOI raw conversion frame exceeds budget');
   if(source.pixelFormat!==selected){if(!canConvertPixelFormat(source.pixelFormat,selected))unsupported('QOI raw pixel conversion is not implemented');try{if(pixelConversionStateBytes(source.pixelFormat,selected,width,height,conversionArithmetic)>maxFrameBytes)throw new ExecutionError('resource-budget','QOI raw conversion state exceeds budget');}catch(error){if(error instanceof UnstablePixelReferenceError)unsupported(error.message);throw error;}}
  }
 
  context.signal.throwIfAborted();const handle=await context.filesystem.openRead(input.url),iterator=(rawInput?(await openRawVideo(handle,{width,height,pixelFormat:sourcePixel,frameRate:rate,maxFrameBytes,maxReadBytes:context.budget.maxBufferBytes,signal:context.signal})).packets():openQoiStream(handle,{frameRate:rate,maxPacketBytes,maxReadBytes:context.budget.maxBufferBytes,signal:context.signal}))[Symbol.asyncIterator]();
+ let disposeFilters:(()=>void)|undefined;
  try{
   await handle.probeRead?.(context.signal);const first=await iterator.next();if(first.done)throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
-  const options={maxFrameBytes,maxPacketBytes,maxResidentBytes:Math.max(1,available),signal:context.signal},initial=codec==='copy'?null:rawInput?decodeRawVideo(first.value,{width,height,pixelFormat:sourcePixel},options):decodeQoi(first.value,options),info=initial??copyDimensions(first.value.data),pixel=initial?(qoiEncoding?qoiEncoderPixelFormat(target??initial.pixelFormat):target??initial.pixelFormat):null,aspect={num:0n,den:1n};
+  const options={maxFrameBytes,maxPacketBytes,maxResidentBytes:Math.max(1,available),signal:context.signal},initial=codec==='copy'?null:rawInput?decodeRawVideo(first.value,{width,height,pixelFormat:sourcePixel},options):decodeQoi(first.value,options),info=initial??copyDimensions(first.value.data),aspect={num:0n,den:1n};
+  let selected=target??initial?.pixelFormat;
+  if(initial&&filters&&target===null){const natural=filters.plan(initial.pixelFormat,initial.width,initial.height,{arithmetic:conversionArithmetic});selected=natural.pixelFormat;natural.dispose();}
+  const pixel=initial?(qoiEncoding?qoiEncoderPixelFormat(selected!):selected!):null,filterPlan=initial&&filters?filters.plan(initial.pixelFormat,initial.width,initial.height,{outputPixelFormat:pixel!,arithmetic:conversionArithmetic}):null;
+  if(filterPlan)disposeFilters=()=>filterPlan.dispose();
+  if(filterPlan&&(filterPlan.maxFrameBytes>maxFrameBytes||filterPlan.stateBytes>maxFrameBytes||filterPlan.intermediateBytes>maxFrameBytes))throw new ExecutionError('resource-budget','QOI filter exceeds frame or state budget');
   if(codec==='copy'&&(!info.width||!info.height))unsupported('QOI streamcopy dimensions could not be established');
   if(initial&&rawInput&&inputLinear)initial.metadata={colorTransfer:'linear'};
-  if(initial&&pixel){const layout=pixelLayout(pixel,initial.width,initial.height);if(layout.bytes>maxFrameBytes)throw new ExecutionError('resource-budget','QOI converted frame exceeds budget');if(pixel!==initial.pixelFormat&&(!canConvertPixelFormat(initial.pixelFormat,pixel)||pixelConversionStateBytes(initial.pixelFormat,pixel,initial.width,initial.height,conversionArithmetic)>maxFrameBytes))unsupported('QOI pixel conversion is not implemented or exceeds state budget');}
+  if(initial&&pixel&&!filterPlan){const layout=pixelLayout(pixel,initial.width,initial.height);if(layout.bytes>maxFrameBytes)throw new ExecutionError('resource-budget','QOI converted frame exceeds budget');if(pixel!==initial.pixelFormat&&(!canConvertPixelFormat(initial.pixelFormat,pixel)||pixelConversionStateBytes(initial.pixelFormat,pixel,initial.width,initial.height,conversionArithmetic)>maxFrameBytes))unsupported('QOI pixel conversion is not implemented or exceeds state budget');}
   await assertOutputPolicy(context,output.url,overwrite,noOverwrite);const group=await openOutputGroup(context.filesystem,[output.url],overwrite,context.signal),writer=group.writers[0]!;
   const write=async(data:Uint8Array)=>{for(let at=0;at<data.length;at+=context.budget.maxBufferBytes){context.signal.throwIfAborted();await writer.write(data.subarray(at,at+context.budget.maxBufferBytes));context.signal.throwIfAborted();}};
   try{
-   const encoder=new TextEncoder();if(format==='framecrc'){if(!bitexact)await write(encoder.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await write(encoder.encode(`#tb 0: ${rate.den}/${rate.num}\n#media_type 0: video\n#codec_id 0: ${codec==='copy'||qoiEncoding?'qoi':'rawvideo'}\n#dimensions 0: ${info.width}x${info.height}\n#sar 0: ${aspect.num}/${aspect.den}\n`));}
+   const encoder=new TextEncoder();if(format==='framecrc'){if(!bitexact)await write(encoder.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await write(encoder.encode(`#tb 0: ${rate.den}/${rate.num}\n#media_type 0: video\n#codec_id 0: ${codec==='copy'||qoiEncoding?'qoi':'rawvideo'}\n#dimensions 0: ${filterPlan?.width??info.width}x${filterPlan?.height??info.height}\n#sar 0: ${aspect.num}/${aspect.den}\n`));}
    let next:IteratorResult<MediaPacket>=first,count=0n;
    while(!next.done&&(maxFrames===null||count<maxFrames)){
     context.signal.throwIfAborted();let data:Uint8Array;
-    if(codec==='copy')data=next.value.data;else{const frame=count===0n?initial!:rawInput?decodeRawVideo(next.value,{width,height,pixelFormat:sourcePixel},options):decodeQoi(next.value,options);if(frame.width!==initial!.width||frame.height!==initial!.height||frame.pixelFormat!==initial!.pixelFormat)unsupported('Changing QOI decode format is not connected');if(rawInput&&inputLinear)frame.metadata={colorTransfer:'linear'};const converted=pixel===frame.pixelFormat?frame:convertVideoFrame(frame,pixel!,{maxFrameBytes,maxStateBytes:maxFrameBytes,arithmetic:conversionArithmetic,signal:context.signal});data=qoiEncoding?encodeQoi({...converted,metadata:initial!.metadata.colorTransfer==='linear'?{colorTransfer:'linear'}:{}},options).data:encodeRawVideo(converted,rate,options).data;}
+    if(codec==='copy')data=next.value.data;else{const frame=count===0n?initial!:rawInput?decodeRawVideo(next.value,{width,height,pixelFormat:sourcePixel},options):decodeQoi(next.value,options);if(frame.width!==initial!.width||frame.height!==initial!.height||frame.pixelFormat!==initial!.pixelFormat)unsupported('Changing QOI decode format is not connected');if(rawInput&&inputLinear)frame.metadata={colorTransfer:'linear'};const converted=filterPlan?filterPlan.apply(frame,{maxFrameBytes,maxStateBytes:maxFrameBytes,arithmetic:conversionArithmetic,signal:context.signal}):pixel===frame.pixelFormat?frame:convertVideoFrame(frame,pixel!,{maxFrameBytes,maxStateBytes:maxFrameBytes,arithmetic:conversionArithmetic,signal:context.signal});data=qoiEncoding?encodeQoi({...converted,metadata:initial!.metadata.colorTransfer==='linear'?{colorTransfer:'linear'}:{}},options).data:encodeRawVideo(converted,rate,options).data;}
     if(format==='framecrc'){const stamp=String(next.value.pts??count).padStart(10),sum=frameCrcChecksum(data,context.signal).toString(16).padStart(8,'0');await write(encoder.encode(`0, ${stamp}, ${stamp}, ${String(next.value.duration??1n).padStart(8)}, ${String(data.length).padStart(8)}, 0x${sum}\n`));}else await write(data);
     count++;if(maxFrames!==null&&count>=maxFrames)break;next=await iterator.next();
    }
    await fenceImageSource(handle,context.signal);await writer.commit();await group.commit();return [output.url];
   }catch(error){if(error instanceof OutputGroupError)throw error;try{await group.abort(error);}catch(cleanup){throw new OutputGroupError('QOI output cleanup failed',group.effects(),error,[cleanup]);}throw error;}
- }finally{await iterator.return?.();}
+ }finally{disposeFilters?.();await iterator.return?.();}
 }};}

@@ -46155,5 +46155,563 @@
       "bit-exact"
     ],
     "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.filter.cc776cefb6bfc266",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs null",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.2ea5f6606250834e",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs hflip",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.3254d190111fcbe3",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs vflip",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.963fbcaafa3f853f",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs transpose=1",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.add6a49adc0cb36f",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs hflip,vflip,transpose=2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.17b6c16ee7d1b9bd",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs scale=7:9",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.ec0a82081f0a1323",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs scale=2:3,format=gray",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.5933e12c4d608dff",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs format=rgba,hflip",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.716d1da45ceb646f",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs format=rgb24,vflip",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.faa90b0c8e0a17af",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs format=gray,scale=9:7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.315608ea731fbdf2",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs scale=9:7,format=yuv420p",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.258c1f631e6a6cea",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs format=yuv444p,transpose=1,scale=5:9",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.d62c493c4bc16c2e",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"filter\":\"hflip\",\"pixel\":\"rgba\",\"linear\":true,\"raw\":false,\"codec\":\"rawvideo\",\"format\":\"framecrc\",\"limit\":2}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.f048068f9345c4f4",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"filter\":\"hflip\",\"pixel\":\"rgba\",\"linear\":true,\"raw\":false,\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.063626fb626e9329",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"filter\":\"scale=7:9\",\"pixel\":\"rgba\",\"linear\":true,\"raw\":false,\"codec\":\"rawvideo\",\"format\":\"framecrc\",\"limit\":2}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.42254f5c98103250",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"filter\":\"scale=7:9\",\"pixel\":\"rgba\",\"linear\":true,\"raw\":false,\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.b77d791cf2b024c8",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"filter\":\"format=rgba,hflip\",\"pixel\":\"rgba\",\"linear\":true,\"raw\":false,\"codec\":\"rawvideo\",\"format\":\"framecrc\",\"limit\":2}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.085746ba244fd49c",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"filter\":\"format=rgba,hflip\",\"pixel\":\"rgba\",\"linear\":true,\"raw\":false,\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.f01ee40b7f4e6941",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"filter\":\"format=gray,scale=9:7\",\"pixel\":\"rgba\",\"linear\":true,\"raw\":false,\"codec\":\"rawvideo\",\"format\":\"framecrc\",\"limit\":2}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.f661de9833e6c50c",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"filter\":\"format=gray,scale=9:7\",\"pixel\":\"rgba\",\"linear\":true,\"raw\":false,\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.263520e858b1c0b2",
+    "file": "tests/unit/qoi-cli.test.ts",
+    "name": "rejects QOI streamcopy filters before opening files",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.ed8b6a2b115880b9",
+    "file": "tests/unit/qoi-cli.test.ts",
+    "name": "rejects QOI filter frame and intermediate storage over budget before opening output",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.3085093f9db06285",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs null",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.346680135ae94ac1",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs hflip",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.304035f90a1f65ed",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs vflip",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.78660081c598c2d7",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs transpose=1",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.3ecf9d4c4470cf1a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs hflip,vflip,transpose=2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.125c80b1849b75e5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs scale=7:9",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.e1e879eb2b8112ce",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs scale=2:3,format=gray",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.f730f17e0fdf9e5e",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs format=rgba,hflip",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.c79e73755a108ac3",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs format=rgb24,vflip",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.208da71dd75f24f3",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs format=gray,scale=9:7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.bb5e0b0fd8b904a2",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs scale=9:7,format=yuv420p",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.26dfb75853a65f67",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 72 Native QOI filtered outputs format=yuv444p,transpose=1,scale=5:9",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.05875833729d8e14",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames0 publication after late-change on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.073ae97fc98bd1ee",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames0 publication after late-replace on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.16209d80cb107d63",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames0 publication after fence-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.d0c13b8c6629a175",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames0 publication after fence-short on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.b7f125c0da2dc42a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames0 publication after fence-cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.4b10908240b1955b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames0 publication after write-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.8ada0e12146ab4d9",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames0 publication after cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.f105b9b2950f8021",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames1 publication after late-change on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.ecf89757b1b1851a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames1 publication after late-replace on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.1604bd40e5a9c055",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames1 publication after fence-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.455f6c6fff0af24a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames1 publication after fence-short on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.6e27db560a80d507",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames1 publication after fence-cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.92bd67dbad3508ef",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames1 publication after write-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.0445965f09822ece",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI rawvideo frames1 publication after cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.b6936cd2692a358b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames0 publication after late-change on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.d99c8e88aea603ab",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames0 publication after late-replace on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.42cfc818f61b1771",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames0 publication after fence-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.a86eb2b2240c476d",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames0 publication after fence-short on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.570aa8f5967e44dd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames0 publication after fence-cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.26f56e4867f2cd77",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames0 publication after write-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.f71e6db45a9c86a4",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames0 publication after cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.1235e69fe9b9e535",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames1 publication after late-change on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.a836df3fec681699",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames1 publication after late-replace on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.a9f1e77447a7e702",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames1 publication after fence-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.9de2a6599ef11649",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames1 publication after fence-short on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.cccee64a4f4a9b00",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames1 publication after fence-cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.87f9e1b7c7daf14d",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames1 publication after write-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.filter.0a59f1f1f871f037",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects filtered QOI qoi frames1 publication after cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
   }
 ]

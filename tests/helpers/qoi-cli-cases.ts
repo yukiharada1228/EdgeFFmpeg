@@ -16,3 +16,13 @@ export function qoiDecodeColorCliCases(pixel:'rgb24'|'rgba',scalar:boolean):QoiC
 
 export const qoiTransferPatterns=[[false,false,true],[false,true,false],[false,true,true],[true,false,false],[true,false,true],[true,true,false]] as const;
 export function qoiMixedCliCases(flags:readonly boolean[],codec:string,inputFormat:'image2pipe'|'qoi_pipe'):QoiCliCase[]{const bytes=Uint8Array.from(flags.flatMap((linear,i)=>Array.from(encodeQoi(qoiFrame('rgba',3,5,['ramp','palette','black'][i]!,0,linear),qoiOptions).data))),rows:QoiCliCase[]=[];for(const format of ['rawvideo','framecrc','image2pipe'])for(const limit of [0,2,null])for(const bitexact of [false,true])rows.push({name:`mixed${flags.map(Number).join('')} ${inputFormat} ${codec} ${format} frames${limit} bitexact${bitexact}`,bytes,before:['-f',inputFormat,...(inputFormat==='image2pipe'?['-c:v','qoi']:[])],after:[...(limit===null?[]:['-frames:v',String(limit)]),'-c:v',codec,...(bitexact?['-bitexact']:[]),'-f',format]});return rows;}
+
+export const qoiFilterChains=['null','hflip','vflip','transpose=1','hflip,vflip,transpose=2','scale=7:9','scale=2:3,format=gray','format=rgba,hflip','format=rgb24,vflip','format=gray,scale=9:7','scale=9:7,format=yuv420p','format=yuv444p,transpose=1,scale=5:9'];
+export function qoiFilterCliCases(filter:string):QoiCliCase[]{
+ const rows:QoiCliCase[]=[];
+ for(const pixel of ['rgb24','rgba'] as const)for(const linear of [false,true])for(const raw of [false,true])for(const codec of raw?['qoi']:['rawvideo','qoi'])for(const format of ['rawvideo','framecrc','image2pipe'])for(const limit of [0,2]){
+  const row=(raw?qoiRawCliCases(pixel,linear):qoiCliCases(pixel,linear,'qoi_pipe',codec)).find(row=>row.name.includes('25 '+format+' frames'+limit+' bitexacttrue'))!;
+  rows.push({...row,name:JSON.stringify({filter,pixel,linear,raw,codec,format,limit}),after:['-vf',filter,...row.after]});
+ }
+ return rows;
+}
