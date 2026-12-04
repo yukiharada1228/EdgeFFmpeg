@@ -319,3 +319,23 @@ rates, raw/copy codecs, rawvideo/framecrc outputs, frame limits and bitexact fla
 (4320 outputs per Node/workerd runtime). Four real Node launcher cases and
 sixteen R2 publication fault controls supplement the matrix. These scoped
 checks do not certify full PNG or demuxer conformance.
+
+Input `-r` now separates demux timing from the decoder override. Explicit
+image2pipe/png_pipe/rawvideo formats receive typed rates after generic
+`-framerate`, while auto-probed PNG retains its generic/default demux rate.
+Only matching video stream selectors force the decoder clock; packet copy
+rescales the original packet timestamps and durations into the output clock.
+Invalid rates and unsupported selectors refuse declared commands before I/O.
+
+The rate matrix covers six option orders/selectors, all fifteen PNG color/depth
+pairs, both interlace modes, three input routes, raw/copy output, frame limits
+and bitexact flags (12960 complete outputs per runtime). Thirty-six real Node
+launcher commands and sixteen R2 fault controls supplement the matrix. The
+reference still lacks png_pipe: explicit transport
+comparisons use its image2pipe rate, and automatic-route comparisons construct
+equivalent decoded clocks or original copy timestamps with an output rate.
+These are complete-output checks, not a direct Native auto-probe assertion.
+RAW-to-PNG encoding additionally covers five overrides, including unmatched
+selectors, with sequential/Adam7 output and framecrc limits (60 additional
+complete Native outputs per Node/workerd runtime). Input seeking,
+output frame synchronization and timestamp flags remain incomplete for PNG.

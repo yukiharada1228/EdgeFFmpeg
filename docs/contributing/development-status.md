@@ -1,5 +1,22 @@
 # Development status
 
+## PNG automatic input and input rates
+
+PNG accepts automatic signature recognition and explicit png_pipe input while
+retaining the accepted source handle. Input `-r` now distinguishes format-level
+rate dictionaries from matching decoder stream overrides, with automatic-probe
+provenance retained. Copy timestamps and durations rescale into the output
+clock instead of receiving synthetic decoder timestamps. Six rate option
+orders/selectors cover 12,960 complete output comparisons per Node/workerd
+runtime; RAW-to-PNG adds sixty rate comparisons per runtime. Thirty-six real
+Node launcher cases and sixteen R2 fault controls supplement this scope.
+The auxiliary reference has no png_pipe demuxer, so these comparisons use
+image2pipe output equivalence, with explicit timing controls for the automatic
+route. They do not prove direct Native auto-probe equivalence. Full PNG seeking,
+output synchronization, general error policies and production certification
+remain incomplete. See [PNG evidence](png.md). The full unit snapshot passes
+3,149 tests with eleven platform exclusions.
+
 ## QOI command execution and timed input seeking
 
 QOI commands accept undeclared inputs through a bounded fourteen-byte Native

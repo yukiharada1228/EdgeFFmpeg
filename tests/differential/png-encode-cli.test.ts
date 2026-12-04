@@ -21,3 +21,9 @@ it.skipIf(!hasPngEncoderReferencePin)('matches Native PNG command pixel format n
 it.skipIf(!hasPngEncoderReferencePin)('matches Native PNG codec option dictionary ordering',async()=>{expect(await compare(pngEncoderOrderCliCases())).toBe(9);});
 
 it.skipIf(!hasPngEncoderReferencePin)('matches Native PNG command raw and output option aliases',async()=>{expect(await compare(pngEncoderAliasCliCases())).toBe(3);});
+
+it.skipIf(!hasPngEncoderReferencePin)('matches Native PNG raw encoder input rate overrides and stream selectors',async()=>{
+ const cases=pngEncoderRawCliCases('rgb24').filter(row=>row.after.at(-1)==='framecrc');
+ const variants=[['-r','7'],['-r:v','30000/1001','-framerate','3'],['-r:a','7'],['-r:v:1','7'],['-r','7','-r:v:0','11']];
+ expect(await compare(cases.flatMap(row=>variants.map(options=>({...row,name:row.name+' rate '+options.join(' '),before:[...row.before,...options]}))))).toBe(cases.length*variants.length);
+});

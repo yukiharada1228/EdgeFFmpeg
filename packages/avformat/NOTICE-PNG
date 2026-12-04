@@ -14,3 +14,7 @@ provenance is separately recorded by packages/avcodec/NOTICE-PNG.
 PNG automatic recognition follows png_probe in libavformat/img2dec.c at the same
 pinned commit (LGPL-2.1-or-later; original file copyright notices apply). It
 recognizes the exact eight-byte PNG signature independently of the filename.
+
+Input rate option scoping and demux/decoder clock separation follow pinned
+fftools/ffmpeg_demux.c and cmdutils.c, sharing the existing video option
+resolution and timestamp rescaling components (see NOTICE-VIDEO-SYNC).
