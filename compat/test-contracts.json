@@ -49458,5 +49458,95 @@
       "semantic"
     ],
     "scope": "Finite QOI output -ss/-t/-to and input duration selection. Node/workerd each compare 4158 complete Native outputs across boundary/zero/negative-output-start selections, four input routes, copy/raw/QOI, fps clocks, filters/final size, forced input rates and mixed transfer defaults. Twenty-four invalid time requests per runtime match Native exit 234. Six Node launcher additions, 42 time-selected R2 publication faults and zero-duration/preflight unit controls supplement comparisons. Input seeking, changing geometry, malformed recovery and production conformance remain unfinished."
+  },
+  {
+    "id": "raw-video.negative-probe.61b5a51ee3c00011",
+    "file": "tests/differential/raw-video-negative-probe.test.ts",
+    "name": "matches Native negative rawvideo seek after default stream-info probing at 1/2 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "One forced rawvideo cadence with 48 finite 3x5 RGBA frames, input -ss -1 and rawvideo framecrc output against a regular-file Native reference. Ten cadences cover low/unreliable/trusted/high stream-info probing, including default 5 MB/5 s caps and first-two-packet duration accounting. No arbitrary raw seek/error-policy or production conformance certification."
+  },
+  {
+    "id": "raw-video.negative-probe.fba8de69bf0c2ed1",
+    "file": "tests/differential/raw-video-negative-probe.test.ts",
+    "name": "matches Native negative rawvideo seek after default stream-info probing at 1 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "One forced rawvideo cadence with 48 finite 3x5 RGBA frames, input -ss -1 and rawvideo framecrc output against a regular-file Native reference. Ten cadences cover low/unreliable/trusted/high stream-info probing, including default 5 MB/5 s caps and first-two-packet duration accounting. No arbitrary raw seek/error-policy or production conformance certification."
+  },
+  {
+    "id": "raw-video.negative-probe.4b2f45dcfe26dfa0",
+    "file": "tests/differential/raw-video-negative-probe.test.ts",
+    "name": "matches Native negative rawvideo seek after default stream-info probing at 2 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "One forced rawvideo cadence with 48 finite 3x5 RGBA frames, input -ss -1 and rawvideo framecrc output against a regular-file Native reference. Ten cadences cover low/unreliable/trusted/high stream-info probing, including default 5 MB/5 s caps and first-two-packet duration accounting. No arbitrary raw seek/error-policy or production conformance certification."
+  },
+  {
+    "id": "raw-video.negative-probe.b29dfa96ebdaac35",
+    "file": "tests/differential/raw-video-negative-probe.test.ts",
+    "name": "matches Native negative rawvideo seek after default stream-info probing at 7/3 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "One forced rawvideo cadence with 48 finite 3x5 RGBA frames, input -ss -1 and rawvideo framecrc output against a regular-file Native reference. Ten cadences cover low/unreliable/trusted/high stream-info probing, including default 5 MB/5 s caps and first-two-packet duration accounting. No arbitrary raw seek/error-policy or production conformance certification."
+  },
+  {
+    "id": "raw-video.negative-probe.207163c18a6def7c",
+    "file": "tests/differential/raw-video-negative-probe.test.ts",
+    "name": "matches Native negative rawvideo seek after default stream-info probing at 4 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "One forced rawvideo cadence with 48 finite 3x5 RGBA frames, input -ss -1 and rawvideo framecrc output against a regular-file Native reference. Ten cadences cover low/unreliable/trusted/high stream-info probing, including default 5 MB/5 s caps and first-two-packet duration accounting. No arbitrary raw seek/error-policy or production conformance certification."
+  },
+  {
+    "id": "raw-video.negative-probe.004913bf24846c53",
+    "file": "tests/differential/raw-video-negative-probe.test.ts",
+    "name": "matches Native negative rawvideo seek after default stream-info probing at 4.9 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "One forced rawvideo cadence with 48 finite 3x5 RGBA frames, input -ss -1 and rawvideo framecrc output against a regular-file Native reference. Ten cadences cover low/unreliable/trusted/high stream-info probing, including default 5 MB/5 s caps and first-two-packet duration accounting. No arbitrary raw seek/error-policy or production conformance certification."
+  },
+  {
+    "id": "raw-video.negative-probe.9ae304c681973950",
+    "file": "tests/differential/raw-video-negative-probe.test.ts",
+    "name": "matches Native negative rawvideo seek after default stream-info probing at 25 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "One forced rawvideo cadence with 48 finite 3x5 RGBA frames, input -ss -1 and rawvideo framecrc output against a regular-file Native reference. Ten cadences cover low/unreliable/trusted/high stream-info probing, including default 5 MB/5 s caps and first-two-packet duration accounting. No arbitrary raw seek/error-policy or production conformance certification."
+  },
+  {
+    "id": "raw-video.negative-probe.6c2facd99fc462f8",
+    "file": "tests/differential/raw-video-negative-probe.test.ts",
+    "name": "matches Native negative rawvideo seek after default stream-info probing at 101 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "One forced rawvideo cadence with 48 finite 3x5 RGBA frames, input -ss -1 and rawvideo framecrc output against a regular-file Native reference. Ten cadences cover low/unreliable/trusted/high stream-info probing, including default 5 MB/5 s caps and first-two-packet duration accounting. No arbitrary raw seek/error-policy or production conformance certification."
+  },
+  {
+    "id": "raw-video.negative-probe.e305f3dd9eb6e5d1",
+    "file": "tests/differential/raw-video-negative-probe.test.ts",
+    "name": "matches Native negative rawvideo seek after default stream-info probing at 1000 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "One forced rawvideo cadence with 48 finite 3x5 RGBA frames, input -ss -1 and rawvideo framecrc output against a regular-file Native reference. Ten cadences cover low/unreliable/trusted/high stream-info probing, including default 5 MB/5 s caps and first-two-packet duration accounting. No arbitrary raw seek/error-policy or production conformance certification."
+  },
+  {
+    "id": "raw-video.negative-probe.19c7be01c967cd6e",
+    "file": "tests/differential/raw-video-negative-probe.test.ts",
+    "name": "matches Native negative rawvideo seek after default stream-info probing at 2000 fps",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "One forced rawvideo cadence with 48 finite 3x5 RGBA frames, input -ss -1 and rawvideo framecrc output against a regular-file Native reference. Ten cadences cover low/unreliable/trusted/high stream-info probing, including default 5 MB/5 s caps and first-two-packet duration accounting. No arbitrary raw seek/error-policy or production conformance certification."
   }
 ]

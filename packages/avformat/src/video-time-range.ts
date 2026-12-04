@@ -1,3 +1,4 @@
+import {rawVideoProbeFrames} from './raw-video-rate.js';
 import {ExecutionError} from '@edge-ffmpeg/core';
 import {videoFrameRate} from '@edge-ffmpeg/avutil';
 import type {Rational} from '@edge-ffmpeg/avutil';
@@ -13,7 +14,7 @@ export function rawVideoTimeRange(total:bigint,frameRate:Rational,input:TimeOpti
   if(typeof total!=='bigint'||total<0n||(options.maxFrames!==null&&(typeof options.maxFrames!=='bigint'||options.maxFrames<0n)))throw new ExecutionError('invalid-time','Invalid raw video time range');
   const inputDuration=resolveDuration(input),outputDuration=resolveDuration(output),toFrames=(time:bigint)=>near(time*rate.num,base),inputBase=toFrames(input.seek),timestampBase=options.copyTs?0n:inputBase;
   if(inputDuration!==null&&inputDuration<0n||outputDuration!==null&&outputDuration<0n)throw new ExecutionError('invalid-time','Negative raw video duration');
-  const seekProbe=min(total,min((5000000n+BigInt(options.frameBytes)-1n)/BigInt(options.frameBytes),rate.num>=2000n*rate.den?21n:rate.num>=1000n*rate.den?41n:1n));
+  const seekProbe=rawVideoProbeFrames(rate,total,options.frameBytes);
   let start=options.physicalSeek===false?0n:inputBase<0n?seekProbe:total===0n?0n:min(inputBase,total-1n),end=total;
   const lowerBound=(from:bigint,to:bigint,predicate:(index:bigint)=>boolean)=>{let low=from,high=to;while(low<high){const middle=(low+high)/2n;if(predicate(middle))high=middle;else low=middle+1n;}return low;};
   let timestamp:(absolute:bigint)=>bigint;

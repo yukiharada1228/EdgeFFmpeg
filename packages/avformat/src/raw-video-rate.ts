@@ -23,3 +23,13 @@ export function rawVideoDecodedRate(rate:Rational,frames:bigint,frameBytes:numbe
  }
  return probe.finish({num:0n,den:1n},{num:0n,den:1n},null);
 }
+
+/** Packets buffered by default raw stream-info analysis before a failed seek.
+ * Native accumulates codec_info_duration after the first two packets; include
+ * the packet that crosses the analyzed-duration boundary. */
+export function rawVideoProbeFrames(rate:Rational,total:bigint,frameBytes:number):bigint{
+ if(typeof total!=='bigint'||total<0n||typeof rate.num!=='bigint'||typeof rate.den!=='bigint'||rate.num<=0n||rate.den<=0n||!Number.isSafeInteger(frameBytes)||frameBytes<1)throw new RangeError('Invalid raw stream-info bounds');
+ const limit=needsRawVideoRateProbe(rate)?(rate.num>=2000n*rate.den?21n:41n):1n,timeBase={num:rate.den,den:rate.num};let frames=0n;
+ while(frames<total&&frames<limit&&frames*BigInt(frameBytes)<5000000n){const index=frames++;if(index>1n&&rescale(index-2n,timeBase,{num:1n,den:1000000n})>=5000000n)break;}
+ return frames;
+}
