@@ -12,8 +12,8 @@ runtime; RAW-to-PNG adds sixty rate comparisons per runtime. Thirty-six real
 Node launcher cases and sixteen R2 fault controls supplement this scope.
 The auxiliary reference has no png_pipe demuxer, so these comparisons use
 image2pipe output equivalence, with explicit timing controls for the automatic
-route. They do not prove direct Native auto-probe equivalence. Full PNG seeking,
-trim/copyts, general error policies and production certification
+route. They do not prove direct Native auto-probe equivalence. PNG input seeking,
+copyts, general error policies and production certification
 remain incomplete. See [PNG evidence](png.md). The full unit snapshot passes
 3,150 tests with eleven platform exclusions.
 
@@ -24,6 +24,14 @@ all fifteen wire formats and raw/copy/PNG outputs. Actual Node launcher
 verification adds 120 commands; four invalid clock requests per runtime and
 twelve R2 publication failures are verified. These use the auxiliary Native
 image2pipe equivalent with the same explicit automatic-probe limitation.
+
+PNG output time selection and input durations now compose the same bounded
+clock pipeline. Sixteen settings add 8,352 complete Native-equivalent outputs
+per Node/workerd runtime, including signed output starts, zero/tiny durations,
+streamcopy and RAW-to-PNG. Actual Node launcher checks add 192 commands;
+twenty-four invalid-time requests per runtime and twenty-four R2 publication
+fault controls pass. PNG input seeking and timestamp-preservation flags remain
+unconnected; this is a scoped compatibility increment.
 
 ## QOI command execution and timed input seeking
 

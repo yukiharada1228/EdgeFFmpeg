@@ -22,3 +22,8 @@ resolution and timestamp rescaling components (see NOTICE-VIDEO-SYNC).
 PNG output clock selection, frame duplication/drop/flush and packet durations
 share the adaptations from pinned fftools/ffmpeg_filter.c and libavformat/mux.c;
 see NOTICE-VIDEO-SYNC and the shared video-output source provenance.
+
+PNG decoded frame trim and copy timestamp selection adapt the same pinned
+fftools/ffmpeg_filter.c / ffmpeg_mux.c timing rules as the existing video/QOI
+pipelines. Shared signed time parsing and encoder deadlines preserve separate
+selection and synchronization clocks; see NOTICE-VIDEO-SYNC.

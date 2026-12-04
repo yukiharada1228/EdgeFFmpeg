@@ -337,7 +337,7 @@ equivalent decoded clocks or original copy timestamps with an output rate.
 These are complete-output checks, not a direct Native auto-probe assertion.
 RAW-to-PNG encoding additionally covers five overrides, including unmatched
 selectors, with sequential/Adam7 output and framecrc limits (60 additional
-complete Native outputs per Node/workerd runtime). Input seeking and timestamp flags remain incomplete for PNG.
+complete Native outputs per Node/workerd runtime). PNG input seeking and timestamp flags remain incomplete.
 
 PNG output now composes the shared `-r`, `-fpsmax`, `-fps_mode` and
 `-enc_time_base` parser, encoder clock and bounded synchronization component.
@@ -357,5 +357,24 @@ an equivalent output rate (without the conflicting Native fpsmax option).
 This is output equivalence, not a direct Native automatic-probe assertion.
 There are 120 actual Node launcher cases, four Native invalid-clock refusals
 per runtime, twelve synchronized R2 publication fault controls and one unit
-pre-I/O invalid-clock group. Full seeking, trim/copyts, temporal filters and
+pre-I/O invalid-clock group. Input seeking, copyts, temporal filters and
 production conformance remain incomplete.
+
+PNG accepts output `-ss`, `-t`, `-to` and input `-t`/`-to`. Signed output
+starts retain Native rounding and synchronization origins. Decoded input
+duration zero disables that input trim, while copy input duration zero emits
+no packets. Output deadlines remain separate from rounded decoded-frame
+selection, and copy selection uses original packet DTS/PTS plus the output
+origin. Skipped decoded frames still pass through validation/conversion;
+encoding and writing apply only to selected frames. Input `-ss` and global
+copyts/start-at-zero settings are still explicitly unsupported.
+
+Sixteen time settings cover all fifteen PNG color/depth pairs, three codecs,
+three muxers, limits, mixed sequential/Adam7 frames, transport/input-rate
+variants and RAW-to-PNG output. Node/workerd each match 8352 complete
+Native-equivalent outputs, with 192 real Node launcher cases. Twenty-four
+invalid-time requests per runtime match Native exit codes, and twenty-four
+R2 fault controls publish nothing. Automatic-route comparisons retain the
+explicit equivalent image2pipe oracle limitation described above. These checks
+do not establish input seeking, arbitrary metadata/error behavior, temporal
+filter support or complete PNG/production conformance.
