@@ -13,9 +13,17 @@ Node launcher cases and sixteen R2 fault controls supplement this scope.
 The auxiliary reference has no png_pipe demuxer, so these comparisons use
 image2pipe output equivalence, with explicit timing controls for the automatic
 route. They do not prove direct Native auto-probe equivalence. Full PNG seeking,
-output synchronization, general error policies and production certification
+trim/copyts, general error policies and production certification
 remain incomplete. See [PNG evidence](png.md). The full unit snapshot passes
-3,149 tests with eleven platform exclusions.
+3,150 tests with eleven platform exclusions.
+
+PNG output clocks now connect rate/max-rate, synchronization modes and encoder
+timebase selection to bounded duplicate/drop/flush processing. Ten clock
+profiles add 5,220 complete output comparisons per Node/workerd runtime across
+all fifteen wire formats and raw/copy/PNG outputs. Actual Node launcher
+verification adds 120 commands; four invalid clock requests per runtime and
+twelve R2 publication failures are verified. These use the auxiliary Native
+image2pipe equivalent with the same explicit automatic-probe limitation.
 
 ## QOI command execution and timed input seeking
 

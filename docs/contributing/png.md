@@ -337,5 +337,25 @@ equivalent decoded clocks or original copy timestamps with an output rate.
 These are complete-output checks, not a direct Native auto-probe assertion.
 RAW-to-PNG encoding additionally covers five overrides, including unmatched
 selectors, with sequential/Adam7 output and framecrc limits (60 additional
-complete Native outputs per Node/workerd runtime). Input seeking,
-output frame synchronization and timestamp flags remain incomplete for PNG.
+complete Native outputs per Node/workerd runtime). Input seeking and timestamp flags remain incomplete for PNG.
+
+PNG output now composes the shared `-r`, `-fpsmax`, `-fps_mode` and
+`-enc_time_base` parser, encoder clock and bounded synchronization component.
+Decoded/raw input may duplicate or drop frames and flush retained payloads;
+packet copy keeps original timing and does not invoke frame synchronization.
+Frame limits apply to emitted frames, and sync history is disposed on every
+output exit path. Framecrc durations use the shared mux duration inference.
+
+Ten clock profiles cover all fifteen PNG color/depth pairs, mixed sequential
+and Adam7 frames, raw/copy/PNG output, three muxers and three frame limits.
+Additional png_pipe/automatic-route and input-rate overrides plus RAW-to-PNG
+encoding total 5220 complete output comparisons per Node/workerd runtime.
+The equivalent Native image2pipe commands retain the existing probe limitation:
+automatic forced decoder rates use an explicit equivalent clock, `demux`
+encoder timebases are bound to the original demux rate, and copy timing uses
+an equivalent output rate (without the conflicting Native fpsmax option).
+This is output equivalence, not a direct Native automatic-probe assertion.
+There are 120 actual Node launcher cases, four Native invalid-clock refusals
+per runtime, twelve synchronized R2 publication fault controls and one unit
+pre-I/O invalid-clock group. Full seeking, trim/copyts, temporal filters and
+production conformance remain incomplete.

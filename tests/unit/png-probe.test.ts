@@ -17,3 +17,9 @@ it('rejects invalid PNG decoder rates and stream specifiers before declared inpu
   const result=await api.exec(['-f','image2pipe','-c:v','png',...options,'-i','/input','-c:v','rawvideo','-f','framecrc','/output']);expect(result.exitCode).not.toBe(0);expect(opens).toBe(0);
  }
 });
+it('rejects contradictory and invalid PNG output clocks before declared I/O',async()=>{
+ for(const options of [['-r','5','-fps_mode','passthrough'],['-r','5','-fpsmax','10'],['-enc_time_base','bad'],['-fps_mode','bad']]){
+  let opens=0;const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){opens++;throw Error('input opened');},async openWrite(){opens++;throw Error('output opened');}}});
+  const result=await api.exec(['-f','image2pipe','-c:v','png','-i','/input',...options,'-c:v','rawvideo','-f','framecrc','/output']);expect(result.exitCode).toBe(234);expect(opens).toBe(0);
+ }
+});

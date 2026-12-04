@@ -18,3 +18,7 @@ recognizes the exact eight-byte PNG signature independently of the filename.
 Input rate option scoping and demux/decoder clock separation follow pinned
 fftools/ffmpeg_demux.c and cmdutils.c, sharing the existing video option
 resolution and timestamp rescaling components (see NOTICE-VIDEO-SYNC).
+
+PNG output clock selection, frame duplication/drop/flush and packet durations
+share the adaptations from pinned fftools/ffmpeg_filter.c and libavformat/mux.c;
+see NOTICE-VIDEO-SYNC and the shared video-output source provenance.
