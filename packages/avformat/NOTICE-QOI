@@ -1,0 +1,11 @@
+QOI image2pipe header interpretation and initial encoder transfer tagging follow
+FFmpeg libavcodec/qoidec.c, qoienc.c and fftools/ffmpeg_enc.c at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8, LGPL-2.1-or-later. See
+COPYING.LGPLv2.1 and the original upstream notices. The codec package records
+pixel-operation provenance separately in NOTICE-QOI; finite framing provenance
+is in packages/containers/NOTICE-QOI-STREAM.
+
+The bounded TypeScript command backend reuses original project option parsing,
+virtual I/O, pixel conversion, framecrc formatting and transactional publication
+code. It does not link or execute FFmpeg at runtime. Native FFmpeg is a test
+oracle only. Scope/refusals are documented in docs/contributing/qoi-cli.md.

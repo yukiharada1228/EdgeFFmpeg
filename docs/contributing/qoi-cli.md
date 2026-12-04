@@ -1,0 +1,51 @@
+# QOI command execution
+
+`FFmpeg` with `createMediaBackend()` and the real Node launcher now connect the
+public QOI codec/parser APIs to declared finite input/output commands. The
+portable backend does not invoke a Native process or require a codec Wasm module.
+
+Accepted inputs are `-f image2pipe -c:v qoi`, `-f qoi_pipe`, and declared
+`-f rawvideo` when encoding QOI. One input/output, absolute distinct virtual
+paths and a constant decoded width/height/pixel format are required. Image
+input supports rawvideo decoding, QOI re-encoding and packet copy. Raw input
+supports QOI encoding. Output muxers are `image2pipe`, `rawvideo` and `framecrc`,
+with explicit codec selection, zero/finite/unlimited frame limits, supported
+frame-rate expressions, stream maps, bitexact headers and overwrite policy.
+
+QOI encoder format negotiation covers the tested bounded RGB, alpha, gray,
+planar/semiplanar YUV, packed RGB16/systematic, monochrome and palette inputs.
+Native QOI selects RGB24 for the tested palette input even when palette alpha
+is present; an explicit RGBA output requests alpha storage. Color conversion
+uses the configured reference arithmetic or explicit scalar dispatch. Decoded
+QOI converts into fourteen tested bounded 8-bit output layouts. Raw input
+`-color_trc linear` carries the transfer tag. On re-encoding, the initial input
+frame establishes the encoder transfer context, matching Native even when later
+QOI packet color-space bytes differ. Mixed transfer patterns have explicit
+complete-file comparisons; per-frame encoder-context changes are not invented.
+
+The backend reserves a conservative frame/packet working set, rejects unknown
+options before opening files, bounds converted-frame/state storage and writes
+chunks through the existing output group. It does not fetch another media
+packet beyond the frame limit. A final one-byte accepted-generation check runs
+before publication, including zero-frame headers. R2 controls cover changed
+bytes, equal-byte replacement, final read errors/short reads/cancellation,
+write failures and cancellation. Failure aborts staging. This final read and
+output commit are separate operations and are not atomic source/output locking.
+
+Scoped local darwin-arm64 evidence passes 312 tests: 75 Node differential
+groups, 234 actual workerd/R2 groups and three preflight/read unit tests.
+Node and workerd each compare 2,832 complete Native command outputs: 1,512
+basic cases, 672 format/conversion cases and 648 mixed-transfer cases. The R2
+suite also includes 56 publication fault controls. Eight additional real Node
+launcher comparisons pass. Full unit verification passes 3,120 cases with 11
+platform exclusions; complete type/declaration/lint/boundary checks and capability
+regeneration also pass. Raw evidence is under `.build/qoi-cli`.
+The first attempts retain the missing frontend color_trc registration and a
+fault-test row selection error; no comparison cases were removed to pass.
+
+Automatic QOI probing, filename/image patterns, general seek/duration/rate
+synchronization, filters, multiple streams, changing decoded geometry/formats,
+broader encoder options, malformed-input/error-policy parity and production
+Cloudflare certification remain unfinished. Strict decoded raster validation
+can differ from Native's unspecified malformed/truncated pixel behavior. Full
+FFmpeg compatibility is not established.

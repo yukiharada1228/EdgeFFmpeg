@@ -1,5 +1,33 @@
 # Development status
 
+## Declared QOI command execution
+
+QOI packet APIs now connect through public FFmpeg/createMediaBackend and the
+real Node launcher. Declared image2pipe/qoi_pipe input decodes, re-encodes or
+copies packets; declared rawvideo input encodes QOI. The three output muxers,
+zero/finite frame limits, scoped maps/rates, pixel negotiation/conversion and
+initial encoder transfer context have complete Native file comparisons.
+Full unit checks pass 3,120 cases (11 platform cases not applicable), with
+complete type/declaration/lint/boundary checks and capability regeneration.
+
+All 320 scoped tests pass, including 56 actual R2 publication fault controls
+and eight real Node launcher cases. Node and workerd each compare 2,832 Native
+outputs. Broader probing, patterns, filters/time synchronization, malformed
+parity and production conformance remain unfinished. See [QOI commands](qoi-cli.md).
+
+## Linux PNG discovery comparison passed
+
+Run `47360219787` completed 1,053 tests with zero failures/skips. Artifact
+`15856215525` was downloaded and its SHA256 verified as
+`d721f08a496431e5a6e1495f273a42a0fb4a79d6b1afb08304fcb194a87c95f1`.
+All 27 source-bound test files were present; source, canonical/auxiliary
+references and pins remained stable. Runtime/tests match main `0c0552a` and
+include the split groups and final source-generation controls. This establishes
+that auxiliary comparison scope on locked Linux, not full FFmpeg or production
+conformance. Formal Linux pin/verifier/build integration is still pending.
+Historical failed runs remain retained and failed.
+
+
 ## QOI packet codec and finite stream parser
 
 The public codec package now encodes and decodes bounded RGB24/RGBA QOI
@@ -12,9 +40,8 @@ controls accompany malformed-input, ownership and resource-budget checks.
 
 All 83 scoped tests pass. Full units pass 3,117 cases (11 platform cases not
 applicable); complete type checks, declarations, lint, package boundaries and
-capability regeneration pass. QOI frontend/CLI routing, automatic probing,
-image patterns, general malformed parity and production certification remain
-unfinished. Four capabilities move to partial, with no conformance certification.
+capability regeneration pass. General QOI frontend timing/filter behavior, automatic probing, image patterns,
+malformed parity and production certification remain unfinished. Four capabilities move to partial, with no conformance certification.
 See [QOI scope and APIs](qoi.md).
 
 ## Linux PNG arithmetic correction

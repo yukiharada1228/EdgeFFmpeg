@@ -47,7 +47,8 @@ and changes made after the historical full validation below.
 The public [QOI library APIs](docs/contributing/qoi.md) now encode/decode
 bounded RGB24/RGBA packets and parse finite concatenated streams through paged
 range reads. Native packet/pixel comparisons and local workerd/R2 checks cover
-this scope. QOI command-line routing remains unfinished.
+this scope. Declared QOI command-line conversion is connected; automatic
+probing and general time/filter behavior remain unfinished.
 
 ## Latest development validation
 

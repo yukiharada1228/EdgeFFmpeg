@@ -1,0 +1,28 @@
+import {it,expect,beforeAll,afterAll} from 'vitest';
+import {build} from 'esbuild';
+import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
+import {spawnSync} from 'node:child_process';
+import {qoiCliCases,qoiRawCliCases,qoiMixedCliCases,qoiTransferPatterns,qoiColorCliCases,qoiDecodeColorCliCases,qoiColorInputFormats} from '../helpers/qoi-cli-cases.js';
+import type {QoiCliCase} from '../helpers/qoi-cli-cases.js';
+import {pinnedReference} from '../helpers/reference-identity.js';
+import {referencePixelArithmetic} from '../helpers/reference-pixel-profile.js';
+pinnedReference();const arithmetic=referencePixelArithmetic();let mf:Miniflare;
+interface Result {exitCode:number;diagnostics:unknown;data:number[]|null;commits:number;aborts:number;writes:number;maxWrite:number;temporary:number;replaced:boolean;fenceReads:number}
+beforeAll(async()=>{const bundle=await build({entryPoints:['tests/workers/qoi-cli-fixture.ts'],tsconfig:'tsconfig.workers.json',bundle:true,write:false,platform:'browser',format:'esm',metafile:true});for(const name of Object.keys(bundle.metafile!.inputs))expect(name.startsWith('.build/')||name.startsWith('node:')).toBe(false);for(const output of Object.values(bundle.metafile!.outputs))expect(output.imports).toHaveLength(0);mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:bundle.outputFiles[0]!.text,compatibilityDate:'2026-11-19',r2Buckets:['MEDIA_BUCKET']}));await mf.ready;});
+afterAll(async()=>{await mf?.dispose();});
+async function call(row:QoiCliCase,mode?:string):Promise<Result>{const response=await mf.dispatchFetch('https://qoi-cli.test/',{method:'POST',body:JSON.stringify({...row,bytes:Array.from(row.bytes),arithmetic,mode})});expect(response.status).toBe(200);return await response.json() as Result;}
+async function compare(row:QoiCliCase){const native=spawnSync('.build/reference/ffmpeg',['-v','error',...row.before,'-i','pipe:0',...row.after,'pipe:1'],{input:row.bytes,timeout:5000,maxBuffer:2097152}),actual=await call(row);expect(native.status,row.name+String(native.stderr)).toBe(0);expect(actual.exitCode,row.name+JSON.stringify(actual.diagnostics)).toBe(0);expect(Buffer.from(actual.data??[]),row.name).toEqual(native.stdout);expect(actual.commits).toBe(1);expect(actual.aborts).toBe(0);expect(actual.temporary).toBe(0);expect(actual.maxWrite).toBeLessThanOrEqual(4096);expect((await (await mf.getR2Bucket('MEDIA_BUCKET')).list()).objects).toHaveLength(0);}
+for(const pixel of ['rgb24','rgba'] as const)for(const linear of [false,true])for(const rate of ['25','30000/1001','1+2']){
+ for(const input of ['image2pipe','qoi_pipe'] as const)it.each(['rawvideo','copy','qoi'])(`matches 18 Native ${pixel} linear${linear} ${input} ${rate}fps QOI CLI %s outputs through R2`,async codec=>{const cases=qoiCliCases(pixel,linear,input,codec).filter(c=>c.before.at(-1)===rate);expect(cases).toHaveLength(18);for(const row of cases)await compare(row);});
+ it(`matches 18 Native raw ${pixel} linear${linear} ${rate}fps QOI encoder CLI outputs through R2`,async()=>{const cases=qoiRawCliCases(pixel,linear).filter(c=>c.before[c.before.indexOf('-framerate')+1]===rate);expect(cases).toHaveLength(18);for(const row of cases)await compare(row);});
+}
+function faultCase(rows:QoiCliCase[],limit:0|1):QoiCliCase{const selected=rows.find(c=>c.name.includes('25 framecrc frames'+(limit===1?2:0)+' bitexactfalse'));if(!selected)throw Error('Missing QOI fault route');const after=[...selected.after];after[after.indexOf('-frames:v')+1]=String(limit);return {...selected,name:selected.name.replace('frames2','frames1'),after};}
+const routes=[...['rawvideo','copy','qoi'].flatMap(codec=>([0,1] as const).map(limit=>faultCase(qoiCliCases('rgba',false,'image2pipe',codec),limit))),...([0,1] as const).map(limit=>faultCase(qoiRawCliCases('rgba',false),limit))];
+for(const row of routes)for(const mode of ['late-change','late-replace','fence-failure','fence-short','fence-cancel','write-failure','cancel'])it('rejects '+row.name+' publication after '+mode+' on R2',async()=>{const actual=await call(row,mode);expect(actual.exitCode,JSON.stringify(actual.diagnostics)).not.toBe(0);expect(actual.data).toBeNull();expect(actual.commits).toBe(0);expect(actual.aborts).toBe(1);expect(actual.temporary).toBe(0);if(mode.startsWith('late-'))expect(actual.replaced).toBe(true);if(mode.startsWith('fence-'))expect(actual.fenceReads).toBe(1);expect((await (await mf.getR2Bucket('MEDIA_BUCKET')).list()).objects).toHaveLength(0);});
+
+for(const scalar of [false,true]){
+ it.each(qoiColorInputFormats)(`matches Native QOI raw %s encoder negotiation scalar${scalar} through R2`,async pixel=>{const cases=qoiColorCliCases(pixel,scalar);expect(cases).toHaveLength(pixel==='pal8'?20:10);for(const row of cases)await compare(row);});
+ it.each(['rgb24','rgba'] as const)(`matches Native decoded QOI %s output conversion scalar${scalar} through R2`,async pixel=>{const cases=qoiDecodeColorCliCases(pixel,scalar);expect(cases).toHaveLength(28);for(const row of cases)await compare(row);});
+}
+
+for(const flags of qoiTransferPatterns)for(const input of ['image2pipe','qoi_pipe'] as const)it.each(['rawvideo','copy','qoi'])(`matches Native QOI mixed transfer ${flags.map(Number).join('')} ${input} CLI %s encoder context through R2`,async codec=>{const cases=qoiMixedCliCases(flags,codec,input);expect(cases).toHaveLength(18);for(const row of cases)await compare(row);});

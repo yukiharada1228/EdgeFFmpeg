@@ -2,8 +2,8 @@
 
 `@edge-ffmpeg/avcodec` exports `encodeQoi`, `decodeQoi`, `inspectQoiHeader`,
 `QoiError` and their option/header types. `@edge-ffmpeg/containers` exports
-`openQoiStream`, `QoiStreamError` and `QoiStreamOptions`. These are library APIs;
-the public FFmpeg command frontend does not route QOI commands yet.
+`openQoiStream`, `QoiStreamError` and `QoiStreamOptions`. These are library APIs. The public FFmpeg command frontend now routes the
+[declared finite QOI command scope](qoi-cli.md).
 
 The codec accepts RGB24 and RGBA frames. Encoding reads only visible bytes from
 positive padded strides and follows the pinned Native encoder's run, index,
@@ -37,7 +37,7 @@ Packet/frame limits and cancellation are explicit. A caller remains responsible
 for reserving the packet plus bounded read-page storage. R2 reads retain the
 existing accepted-generation checks; the parser performs no output publication.
 
-Local darwin-arm64 verification passes 83 tests. Node and actual workerd each
+At the packet/parser checkpoint, local darwin-arm64 verification passed 83 tests. Node and actual workerd each
 compare 336 complete Native encoder packets and decoded planes, covering both
 formats, transfer flags, padding, seven pixel patterns and run boundaries.
 Parser comparisons cover three rates, five Node read-page sizes and three R2
@@ -50,6 +50,6 @@ capability regeneration also pass. The first test attempt is retained under `.bu
 Native option was incorrectly output-scoped, and one handwritten run fixture
 had a wrong count. Corrected comparisons preserve all cases.
 
-QOI CLI execution, automatic probing, files/image patterns, general malformed
-parity, complete resource/runtime certification and full FFmpeg compatibility
-remain unfinished. See package notices for the LGPL adaptation provenance.
+General QOI CLI timing/filter behavior, automatic probing, files/image patterns,
+malformed parity, complete resource/runtime certification and full FFmpeg
+compatibility remain unfinished. See package notices for the LGPL adaptation provenance.

@@ -1,0 +1,16 @@
+import {it,expect} from 'vitest';
+import {spawnSync} from 'node:child_process';
+import {FFmpeg} from '@edge-ffmpeg/core';
+import {createMediaBackend} from '@edge-ffmpeg/avformat';
+import {qoiCliCases,qoiRawCliCases,qoiMixedCliCases,qoiTransferPatterns} from '../helpers/qoi-cli-cases.js';
+import type {QoiCliCase} from '../helpers/qoi-cli-cases.js';
+import {pinnedReference} from '../helpers/reference-identity.js';
+import {referencePixelArithmetic} from '../helpers/reference-pixel-profile.js';
+pinnedReference();const arithmetic=referencePixelArithmetic();
+async function compare(row:QoiCliCase){const chunks:Uint8Array[]=[];let commits=0,aborts=0;const api=new FFmpeg({backend:createMediaBackend({pixelArithmetic:arithmetic}),budget:{maxResidentBytes:33554432,maxBufferBytes:1048576,maxCpuTimeMs:10000,maxPendingPackets:8},filesystem:{async openRead(){return {size:BigInt(row.bytes.length),async readAt(at,length){return row.bytes.subarray(Number(at),Number(at)+length);}};},async openWrite(){return {async write(bytes){chunks.push(new Uint8Array(bytes));},async commit(){commits++;},async abort(){aborts++;chunks.length=0;}};}}}),native=spawnSync('.build/reference/ffmpeg',['-v','error',...row.before,'-i','pipe:0',...row.after,'pipe:1'],{input:row.bytes,timeout:5000,maxBuffer:2097152}),actual=await api.exec([...row.before,'-i','/input',...row.after,'/output']);expect(native.status,row.name+String(native.stderr)).toBe(0);expect(actual.exitCode,row.name+JSON.stringify(actual.diagnostics)).toBe(0);expect(Buffer.concat(chunks),row.name).toEqual(native.stdout);expect(commits).toBe(1);expect(aborts).toBe(0);}
+for(const pixel of ['rgb24','rgba'] as const)for(const linear of [false,true]){
+ for(const input of ['image2pipe','qoi_pipe'] as const)it.each(['rawvideo','copy','qoi'])(`matches 54 Native ${pixel} linear${linear} ${input} QOI CLI %s outputs`,async codec=>{const cases=qoiCliCases(pixel,linear,input,codec);expect(cases).toHaveLength(54);for(const row of cases)await compare(row);});
+ it(`matches 54 Native raw ${pixel} linear${linear} QOI encoder CLI outputs`,async()=>{const cases=qoiRawCliCases(pixel,linear);expect(cases).toHaveLength(54);for(const row of cases)await compare(row);});
+}
+
+for(const flags of qoiTransferPatterns)it.each(['rawvideo','copy','qoi'])(`matches Native QOI mixed transfer ${flags.map(Number).join('')} CLI %s encoder context`,async codec=>{let count=0;for(const input of ['image2pipe','qoi_pipe'] as const)for(const row of qoiMixedCliCases(flags,codec,input)){await compare(row);count++;}expect(count).toBe(36);});
