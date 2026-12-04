@@ -22,6 +22,7 @@
   "tests/differential/qoi.test.ts",
   "tests/differential/raw-video-negative-probe.test.ts",
   "tests/differential/systematic-gray-png.test.ts",
+  "tests/differential/wide-rgb-pixel.test.ts",
   "tests/differential/ya16-pixel.test.ts",
   "tests/differential/ya8-pixel.test.ts",
   "tests/integration/png-input-rate.test.ts",
@@ -43,6 +44,7 @@
   "tests/unit/qoi-probe.test.ts",
   "tests/unit/qoi-stream.test.ts",
   "tests/unit/qoi.test.ts",
+  "tests/unit/wide-rgb-pixel.test.ts",
   "tests/unit/ya16-pixel.test.ts",
   "tests/workers/gray16-pixel.test.ts",
   "tests/workers/image-source-fence.test.ts",
@@ -65,6 +67,7 @@
   "tests/workers/qoi-stream.test.ts",
   "tests/workers/qoi.test.ts",
   "tests/workers/systematic-yuv.test.ts",
+  "tests/workers/wide-rgb-pixel.test.ts",
   "tests/workers/ya16-pixel.test.ts",
   "tests/workers/ya8-pixel.test.ts"
 ]

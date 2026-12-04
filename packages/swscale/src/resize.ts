@@ -1,3 +1,4 @@
+import {isWideRgb,canResizeWideRgb,wideRgbStateBytes,resizeWideRgb} from './wide-rgb.js';
 import {canResizeGray16,gray16StateBytes,resizeGray16} from './gray16.js';
 import {pixelDitherConfiguration,serializePixelDitherState,restorePixelDitherState,disposePixelDitherState,pixelDitherStateFrames} from './pixel-dither-state.js';
 import type {PixelDitherConfiguration} from './pixel-dither-state.js';
@@ -24,7 +25,7 @@ import {bicubicAxis,bicubicAxisBound} from './chroma-filter.js';
 import type {ChromaAxis} from './chroma-filter.js';
 export class PixelResizeError extends Error {}
 export interface PixelResizeOptions {readonly maxFrameBytes:number;readonly ditherState?:PixelDitherState;readonly maxStateBytes?:number;readonly signal?:AbortSignal;readonly outputPixelFormat?:string;readonly arithmetic?:PixelArithmetic}
-export function canResizePixelFormat(format:string,destination:string=videoStoragePixelFormat(format)):boolean{if(format==='gray16be'||format==='ya16be')return canResizeGray16(format,destination);
+export function canResizePixelFormat(format:string,destination:string=videoStoragePixelFormat(format)):boolean{if(isWideRgb(format))return canResizeWideRgb(format,destination);if(format==='gray16be'||format==='ya16be')return canResizeGray16(format,destination);
  if(monochromeOutputFormats.includes(destination as 'monow'))return monochromeInputFormats.includes(videoStoragePixelFormat(format) as 'gray');
  if(lowColorFormats.includes(destination as 'rgb8'))return lowColorSources.includes((format==='gray8'?'gray':videoStoragePixelFormat(format)) as 'gray');
  const supported=(name:string)=>isRgbResizeFormat(videoStoragePixelFormat(name))||['gray','gray8','ya8','yuv420p','yuv422p','yuv444p','yuva420p','nv12','nv21'].includes(videoStoragePixelFormat(name));
@@ -53,7 +54,7 @@ function resizePlan(pixelFormat:string,sw:number,sh:number,dw:number,dh:number,o
  return {input,output,axes,rowWidth,inverse,rgb,mono,low,samples,bytes:Number(bytes)};
 }
 /** Shared axes and bounded accumulation rows, before pixel access or typed allocations. */
-export function pixelResizeStateBytes(pixelFormat:string,sw:number,sh:number,dw:number,dh:number,outputPixelFormat:string=videoStoragePixelFormat(pixelFormat),arithmetic:PixelArithmetic='aarch64'):number{if(pixelFormat==='gray16be'||pixelFormat==='ya16be'){if(!canResizeGray16(pixelFormat,outputPixelFormat))throw new PixelResizeError('Unsupported gray16 target');pixelLayout(pixelFormat,sw,sh);pixelLayout(outputPixelFormat,dw,dh);return gray16StateBytes(sw,sh,dw,dh,arithmetic);}
+export function pixelResizeStateBytes(pixelFormat:string,sw:number,sh:number,dw:number,dh:number,outputPixelFormat:string=videoStoragePixelFormat(pixelFormat),arithmetic:PixelArithmetic='aarch64'):number{if(isWideRgb(pixelFormat))return wideRgbStateBytes(pixelFormat,sw,sh,dw,dh,outputPixelFormat,arithmetic);if(pixelFormat==='gray16be'||pixelFormat==='ya16be'){if(!canResizeGray16(pixelFormat,outputPixelFormat))throw new PixelResizeError('Unsupported gray16 target');pixelLayout(pixelFormat,sw,sh);pixelLayout(outputPixelFormat,dw,dh);return gray16StateBytes(sw,sh,dw,dh,arithmetic);}
  if(!['aarch64','scalar','x86_64'].includes(arithmetic))throw new PixelResizeError('Invalid pixel arithmetic profile');
  if(sw===dw&&sh===dh&&pixelFormat===outputPixelFormat&&lowColorFormats.includes(outputPixelFormat as 'rgb8'))return 0;
  if(!monochromeOutputFormats.includes(outputPixelFormat as 'monow')&&sw===dw&&sh===dh&&pixelLayout(videoStoragePixelFormat(pixelFormat),sw,sh).pixelFormat!==pixelLayout(outputPixelFormat,dw,dh).pixelFormat)return pixelConversionStateBytes(pixelFormat,outputPixelFormat,sw,sh,arithmetic);
@@ -61,6 +62,7 @@ export function pixelResizeStateBytes(pixelFormat:string,sw:number,sh:number,dw:
 }
 /** Fixed-default bicubic 8-bit resize with owned tight output and shared row workspace. */
 export function resizeVideoFrame(frame:VideoFrameData,width:number,height:number,options:PixelResizeOptions):VideoFrameData{
+ if(isWideRgb(frame.pixelFormat))return resizeWideRgb(frame,width,height,options);
  if(frame.pixelFormat==='gray16be'||frame.pixelFormat==='ya16be')return resizeGray16(frame,width,height,options);
  const {maxFrameBytes,signal}=options;signal?.throwIfAborted();
  if(options.arithmetic!==undefined&&!['aarch64','scalar','x86_64'].includes(options.arithmetic))throw new PixelResizeError('Invalid pixel arithmetic profile');

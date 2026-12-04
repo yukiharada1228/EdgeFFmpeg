@@ -21,4 +21,5 @@ cancellation preflights.
 
 These are scoped frame API comparisons on the current host, not Linux Native
 certification, measured production resource certification, or completed PNG
-filter support. RGB48 and RGBA64 remain unfinished in that broader matrix.
+filter support. RGB48 and RGBA64 frame support is recorded in wide-rgb-pixel.md; broader PNG
+integration is verified independently.

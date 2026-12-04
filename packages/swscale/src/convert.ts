@@ -1,3 +1,4 @@
+import {isWideRgb,canResizeWideRgb,wideRgbStateBytes,resizeWideRgb} from './wide-rgb.js';
 import {canResizeGray16,gray16StateBytes,resizeGray16} from './gray16.js';
 import {lowColorFormats,lowColorSources,lowColorGeometry,pixelDitherStateBytes,renderLowColor,validatePixelDitherState} from './low-color.js';
 import type {PixelDitherState} from './low-color.js';
@@ -44,10 +45,11 @@ const packing={
 } satisfies Partial<Record<VideoPixelFormat,Packing>>;
 function descriptor(format:string):Packing|undefined{format=videoStoragePixelFormat(format);return Object.hasOwn(packing,format==='gray8'?'gray':format)?packing[(format==='gray8'?'gray':format) as keyof typeof packing]:undefined;}
 /** Format-level support; geometry, numeric profile and resource limits are validated separately. */
-export function canConvertPixelFormat(input:string,output:string):boolean{if(input==='gray16be'||input==='ya16be')return canResizeGray16(input,output);const source=descriptor(input),destination=descriptor(output);if(lowColorFormats.includes(output as 'rgb8'))return input===output||lowColorSources.includes((input==='gray8'?'gray':videoStoragePixelFormat(input)) as 'gray');if(monochromeOutputFormats.includes(output as 'monow'))return monochromeInputFormats.includes(videoStoragePixelFormat(input) as 'gray');if(videoStoragePixelFormat(output)!==output||['pal8','rgb555le','rgb565le','rgb444le',...systematicFormats,...paddedFormats].includes(output))return false;if(source===undefined||destination===undefined)return false;
+export function canConvertPixelFormat(input:string,output:string):boolean{if(isWideRgb(input))return canResizeWideRgb(input,output);if(input==='gray16be'||input==='ya16be')return canResizeGray16(input,output);const source=descriptor(input),destination=descriptor(output);if(lowColorFormats.includes(output as 'rgb8'))return input===output||lowColorSources.includes((input==='gray8'?'gray':videoStoragePixelFormat(input)) as 'gray');if(monochromeOutputFormats.includes(output as 'monow'))return monochromeInputFormats.includes(videoStoragePixelFormat(input) as 'gray');if(videoStoragePixelFormat(output)!==output||['pal8','rgb555le','rgb565le','rgb444le',...systematicFormats,...paddedFormats].includes(output))return false;if(source===undefined||destination===undefined)return false;
  return true;}
 /** Conservative typed filter/index/row payload bound; no allocation or pixel reads. */
 export function pixelConversionStateBytes(input:string,output:string,width:number,height:number,arithmetic:PixelArithmetic='aarch64'):number{
+ if(isWideRgb(input))return wideRgbStateBytes(input,width,height,width,height,output,arithmetic);
  if((input==='gray16be'||input==='ya16be')&&canResizeGray16(input,output)){pixelLayout(input,width,height);pixelLayout(output,width,height);return gray16StateBytes(width,height,width,height,arithmetic);}
  if(!['aarch64','scalar','x86_64'].includes(arithmetic))throw new PixelConversionError('Invalid pixel arithmetic profile');
  if(!canConvertPixelFormat(input,output))throw new PixelConversionError('Unsupported pixel conversion');
@@ -61,7 +63,7 @@ export function pixelConversionStateBytes(input:string,output:string,width:numbe
  return chromaStateBytes(source.planes[1]!.width,source.planes[1]!.height,destination.planes[1]!.width,destination.planes[1]!.height);
 }
 /** Converts visible pixels into one owned tight allocation with unchanged geometry. */
-export function convertVideoFrame(frame:VideoFrameData,outputPixelFormat:string,options:PixelConversionOptions):VideoFrameData{if(frame.pixelFormat==='gray16be'||frame.pixelFormat==='ya16be')return resizeGray16(frame,frame.width,frame.height,{...options,outputPixelFormat});
+export function convertVideoFrame(frame:VideoFrameData,outputPixelFormat:string,options:PixelConversionOptions):VideoFrameData{if(isWideRgb(frame.pixelFormat))return resizeWideRgb(frame,frame.width,frame.height,{...options,outputPixelFormat});if(frame.pixelFormat==='gray16be'||frame.pixelFormat==='ya16be')return resizeGray16(frame,frame.width,frame.height,{...options,outputPixelFormat});
  const {maxFrameBytes,signal}=options,arithmetic=options.arithmetic??'aarch64';if(!['aarch64','scalar','x86_64'].includes(arithmetic))throw new PixelConversionError('Invalid pixel arithmetic profile');signal?.throwIfAborted();
  const input=pixelLayout(videoStoragePixelFormat(frame.pixelFormat),frame.width,frame.height),output=pixelLayout(outputPixelFormat,frame.width,frame.height);
  if(!canConvertPixelFormat(input.pixelFormat,output.pixelFormat))throw new PixelConversionError(`Unsupported pixel conversion: ${input.pixelFormat} to ${output.pixelFormat}`);

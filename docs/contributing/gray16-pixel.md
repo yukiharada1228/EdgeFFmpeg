@@ -24,5 +24,5 @@ allocation. These are scoped frame API checks, not production memory or CPU
 certification, arbitrary color-profile support, or durable distributed evidence.
 
 This resolves grayscale input in the ongoing PNG filter matrix. RGB48 and
-RGBA64 conversion/resize still require implementation before that complete PNG
-filter change can be committed as verified.
+RGBA64 now have scoped frame support described in wide-rgb-pixel.md; the full
+PNG filter change is verified independently.

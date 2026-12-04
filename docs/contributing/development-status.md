@@ -51,15 +51,21 @@ bicubic scaling and conversion into ten gray/alpha/8-bit RGB layouts. Node and
 workerd each compare 480 complete Native outputs across eight geometries,
 16-bit boundaries and scalar/selected-host arithmetic. Three owned-storage,
 metadata and preflight groups supplement the byte checks. The larger PNG filter
-work still needs RGB48 and RGBA64 paths. See [gray16 evidence](gray16-pixel.md).
+work is tracked independently of the frame paths below. See [gray16 evidence](gray16-pixel.md).
 
 YA16 frame APIs now preserve independent 16-bit luminance and alpha during
 conversion and default bicubic resize into eleven layouts. Node and workerd each
 match 968 complete canonical Native outputs across eleven source geometries,
 four output sizes, scalar and selected-host arithmetic. Padded ownership, exact
 clocks, aspect and allocation/cancellation controls supplement this finite scope.
-See [YA16 evidence](ya16-pixel.md). General wide RGB and full PNG filter integration
-remain unfinished.
+See [YA16 evidence](ya16-pixel.md). Wide RGB frame support is recorded below; full PNG filter integration
+is tracked independently.
+
+RGB48 and RGBA64 frame APIs now preserve wide color/alpha through conversion
+and default bicubic resize into thirteen layouts. Node/workerd each compare
+2,288 complete canonical Native raw outputs; padded ownership, exact clocks,
+aspect and resource guards are covered separately. The broader PNG filter
+integration remains tracked independently. See [wide RGB evidence](wide-rgb-pixel.md).
 
 ## QOI command execution and timed input seeking
 

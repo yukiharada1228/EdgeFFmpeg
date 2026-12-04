@@ -89283,5 +89283,995 @@
       "semantic"
     ],
     "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.4f75d37022b8506c",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgb48be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.358a683a84e7a41c",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgb48be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.4eae7ebcf97676a4",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgb48be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.9a10747744a6215f",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgb48be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.cac3d74066a5dc90",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgb48be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.52898a374e803234",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgb48be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.a8cc077fa5746ac9",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgb48be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.dde7a05ca0ab28b0",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgb48be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.4032f664d0ca6886",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgb48be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.08fce46e2bc96bde",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgb48be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.83e9fc94f72194b9",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgb48be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.94941012d0b68e6e",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgb48be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.cd510910e81d4e83",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgb48be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.2e41e2738a7b7fcc",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgb48be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.f265bafc991f70e0",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgb48be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.2892a3d15778569f",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgb48be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.41387b9833fdc739",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgb48be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.b8f6a488c5f2d50c",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgb48be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.7c80e499c94545e1",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgb48be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.4f2d280f64cce50d",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgb48be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.bc9281442d2fe31f",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgb48be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.ad92707487016960",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgb48be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.dbe0886736cb4a65",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgb48be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.69c48c6f9fb9b5b6",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgb48be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.4357917fc0c707b8",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgb48be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.6efa4e21add08e41",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgb48be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.a1aca1d0d112fada",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgba64be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.e51e04c6ec6c8dae",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgba64be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.f174af0b6aee2be6",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgba64be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.4422895bb4ac224d",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgba64be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.d8dd9b77fa9c802d",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgba64be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.93a3f5ef114012d8",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgba64be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.645ac9a6f70c1804",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgba64be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.3e2f69c4e571365e",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgba64be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.fc33cf6d72e77690",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgba64be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.3b16691f7dbe2b09",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgba64be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.934f837762682ea9",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgba64be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.9bcc790aef352537",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgba64be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.d1b215865804e745",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgba64be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.d7a6f272130d83ba",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgba64be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.7e239ea29a02e099",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgba64be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.01bbbcd659357f71",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgba64be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.6f63bd31dfebd03b",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgba64be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.464b5f38db2f3489",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgba64be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.11b6d068daea5312",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgba64be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.1cdf9a1e267b325f",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgba64be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.73ddb0574f6131f4",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgba64be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.a7e3621097d59911",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgba64be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.3edb4d2e4c35d131",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgba64be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.7b5cb543d7ac5ee4",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgba64be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.295a901cf9d9d135",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize rgba64be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.898b845ca56f61e2",
+    "file": "tests/differential/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize rgba64be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.6fc6f03b000d8cae",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgb48be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.3ec55e74b96ef97e",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgb48be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.32a393a0c862ca43",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgb48be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.509e5113a132cd78",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgb48be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.c27d652741ad8b6e",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgb48be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.2bfe7c744ded4a99",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgb48be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.c6663195fb302a63",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgb48be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.83199e901534cfba",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgb48be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.1b178903679f6805",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgb48be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.68d76f9c8629708e",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgb48be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.e83984bc76a9f429",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgb48be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.19e3d9249500c24e",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgb48be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.f690772fbdae828e",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgb48be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.ffb6642e882e2e40",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgb48be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.ec9d2ea5f24d0620",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgb48be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.dec6b87b67c2d02e",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgb48be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.671a5e1c2a42425d",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgb48be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.b1394dea192c590d",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgb48be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.5e6ada1a99b1aef0",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgb48be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.9ba3a41b1eafff79",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgb48be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.4546cd18e3d8e96c",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgb48be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.ec07d5ef162ee3b5",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgb48be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.2c4741c1d4c7436b",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgb48be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.30e20029802eabe4",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgb48be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.ac172425fa7bb91f",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgb48be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.6d263d8e61bc4b58",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgb48be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.dc43c7a93e2c9d7d",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgba64be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.5b35e63764326317",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgba64be to rgb48be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.45c7b6efbf5f4f20",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgba64be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.845ef069b6d252ee",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgba64be to rgba64be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.fed2bbc241b3c45e",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgba64be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.4c4860fcabb0b6a6",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgba64be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.3186c81c8c3c5a5f",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgba64be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.aea1ccfadedbe461",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgba64be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.5b70cbff30a1ec51",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgba64be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.eafd021a17a71035",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgba64be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.015f7cd28e38d2da",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgba64be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.52812d3e5ccf85b2",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgba64be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.c3937444cf69686b",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgba64be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.fd337403a6b43801",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgba64be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.88d008dd0e7ba340",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgba64be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.e92f37d50efa24ab",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgba64be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.53efb413e9398c4e",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgba64be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.a575060d14d89c3d",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgba64be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.7b5720f74733b6a9",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgba64be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.b08b49c8c470ebea",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgba64be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.0d8cdcaf569162ee",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgba64be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.954c0809fce631a7",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgba64be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.47d7aa8738779d06",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgba64be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.ae7a643a52396242",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgba64be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.6c3a572384968123",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB scalar conversion and resize on workerd rgba64be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.6fe4121bc1530743",
+    "file": "tests/workers/wide-rgb-pixel.test.ts",
+    "name": "matches complete Native wide RGB aarch64 conversion and resize on workerd rgba64be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.4a487d7f7912fac4",
+    "file": "tests/unit/wide-rgb-pixel.test.ts",
+    "name": "owns tight rgb48be rows and exact clocks without retaining source storage",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.6879b9ab3bcface3",
+    "file": "tests/unit/wide-rgb-pixel.test.ts",
+    "name": "owns tight rgba64be rows and exact clocks without retaining source storage",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.363ee01a5e2dc670",
+    "file": "tests/unit/wide-rgb-pixel.test.ts",
+    "name": "preserves rgb48be display aspect through resize and does not mutate source metadata",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.f07b4b711902faad",
+    "file": "tests/unit/wide-rgb-pixel.test.ts",
+    "name": "preserves rgba64be display aspect through resize and does not mutate source metadata",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.b452c3dc292b4e7b",
+    "file": "tests/unit/wide-rgb-pixel.test.ts",
+    "name": "rejects invalid rgb48be storage state geometry and cancellation before output",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
+  },
+  {
+    "id": "wide-rgb.pixel.39b0744f4660e9a1",
+    "file": "tests/unit/wide-rgb-pixel.test.ts",
+    "name": "rejects invalid rgba64be storage state geometry and cancellation before output",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete."
   }
 ]

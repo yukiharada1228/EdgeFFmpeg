@@ -17,6 +17,7 @@ function components(format:string):Component[]{
  const rgb:Record<string,string>={pal8:'BGRA',rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
  if(Object.hasOwn(rgb,format))return [...rgb[format]!].map((name,i)=>({name:name as Name,plane:format==='gbrp'?i:0,step:format==='gbrp'?1:rgb[format]!.length,offset:format==='gbrp'?0:i}));
  if(['gray','monow','monob'].includes(format))return [{name:'Y',plane:0,step:1,offset:0}];
+ if(format==='rgb48be'||format==='rgba64be')return [...(format==='rgb48be'?'RGB':'RGBA')].map((name,i)=>({name:name as Name,plane:0,step:format==='rgb48be'?6:8,offset:2*i}));
  if(format==='ya16be')return [{name:'Y',plane:0,step:4,offset:0},{name:'A',plane:0,step:4,offset:2}];
  if(format==='gray16be')return [{name:'Y',plane:0,step:2,offset:0}];
  if(format==='ya8')return [{name:'Y',plane:0,step:2,offset:0},{name:'A',plane:0,step:2,offset:1}];
@@ -24,7 +25,7 @@ function components(format:string):Component[]{
  return [...(format==='yuva420p'?'YUVA':'YUV')].map((name,i)=>({name:name as Name,plane:i,step:1,offset:0}));
 }
 export function componentResizeSamples(input:PixelLayout,output:PixelLayout):readonly ResizeSample[]{
- const source=components(input.pixelFormat),rgb=isRgbResizeFormat(input.pixelFormat),monochrome=['monow','monob'].includes(input.pixelFormat),gray=['gray','gray16be','ya8','ya16be'].includes(input.pixelFormat)||monochrome,q9=gray&&isRgbResizeFormat(output.pixelFormat);
+ const source=components(input.pixelFormat),rgb=isRgbResizeFormat(input.pixelFormat)||['rgb48be','rgba64be'].includes(input.pixelFormat),monochrome=['monow','monob'].includes(input.pixelFormat),gray=['gray','gray16be','ya8','ya16be'].includes(input.pixelFormat)||monochrome,q9=gray&&isRgbResizeFormat(output.pixelFormat);
  return components(output.pixelFormat).map(target=>{
   const componentQ9=q9&&target.name!=='A',name=componentQ9?'Y':target.name,previous=source.find(c=>c.name===name)??null;
   if(gray&&(name==='U'||name==='V')||name==='A'&&!previous)return {source:null,target,width:1,height:1,q6:false,paired:false,range:null,constant:name==='A'?255:128,q9:false};
@@ -33,7 +34,7 @@ export function componentResizeSamples(input:PixelLayout,output:PixelLayout):rea
    // width, before rounding the actual chroma plane width upward.
    const subsampled=['yuv420p','yuv422p','yuva420p','nv12','nv21'].includes(output.pixelFormat);
    const paired=input.pixelFormat!=='pal8'&&(name==='U'||name==='V')&&input.width%2===0&&Math.floor(output.width/(subsampled?2:1))<=input.width/2;
-   return {source:null,target,width:paired?input.width/2:input.width,height:input.height,q6:true,paired,range:['gray','ya8'].includes(output.pixelFormat)?'full':null,constant:null,q9:false};
+   return {source:null,target,width:paired?input.width/2:input.width,height:input.height,q6:true,paired,range:['gray','ya8','gray16be','ya16be'].includes(output.pixelFormat)?'full':null,constant:null,q9:false};
   }
   if(!previous)throw new RangeError('Unsupported resize component');
   const p=input.planes[previous.plane]!;
@@ -42,29 +43,30 @@ export function componentResizeSamples(input:PixelLayout,output:PixelLayout):rea
 }
 /** Sequential component evaluation with one reusable signed32 output row. */
 export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,samples:readonly ResizeSample[],rowWidth:number,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,signal?:AbortSignal):Uint8Array{
- const wideInput=['gray16be','ya16be'].includes(frame.pixelFormat),packedWide=output.pixelFormat==='ya16be',wideOutput=packedWide||output.pixelFormat==='gray16be';
- const monochrome=['monow','monob'].includes(frame.pixelFormat),data=new Uint8Array(output.bytes),sums=new Int32Array(rowWidth),rgb=components(frame.pixelFormat),read=(name:Name,y:number,x:number)=>{if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const c=rgb.find(c=>c.name===name)!;return frame.planes[c.plane]![y*frame.linesizes[c.plane]!+x*c.step+c.offset]!;},clip=(value:number)=>Math.max(0,Math.min(255,value));
+ const wideInput=['gray16be','ya16be','rgb48be','rgba64be'].includes(frame.pixelFormat),packedWide=output.pixelFormat==='ya16be',wideOutput=packedWide||output.pixelFormat==='gray16be';
+ const monochrome=['monow','monob'].includes(frame.pixelFormat),data=new Uint8Array(output.bytes),sums=new Int32Array(rowWidth),rgb=components(frame.pixelFormat),read=(name:Name,y:number,x:number)=>{if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const c=rgb.find(c=>c.name===name)!;const at=y*frame.linesizes[c.plane]!+x*c.step+c.offset;return wideInput?frame.planes[c.plane]![at]!*256+frame.planes[c.plane]![at+1]!:frame.planes[c.plane]![at]!;},clip=(value:number)=>Math.max(0,Math.min(255,value));
  for(const sample of samples){
   const c=monochrome&&sample.q9?frameInverseCoefficients(frame.metadata):null;
   const {target}=sample,q=output.planes[target.plane]!,h=sample.constant===null?axis(16384,sample.width,q.width):null,v=sample.constant===null?axis(4096,sample.height,q.height):null;
   const readSample=(y:number,x:number)=>{
    if(monochrome){const bit=(frame.planes[0]![y*frame.linesizes[0]!+(x>>3)]!>>(7-(x&7)))&1;return (bit^(frame.pixelFormat==='monow'?1:0))*16383;}
    if(!sample.q6){const c=sample.source!,at=y*frame.linesizes[c.plane]!+x*c.step+c.offset;return wideInput?frame.planes[c.plane]![at]!*256+frame.planes[c.plane]![at+1]!:frame.planes[c.plane]![at]!;}
-   const name=target.name;if(name==='A'){const alpha=read('A',y,x);return alpha*64+(alpha>>2);}
+   const name=target.name;if(name==='A'){const alpha=read('A',y,x);return wideInput?alpha:alpha*64+(alpha>>2);}
    if(frame.pixelFormat==='pal8')return paletteYuv(frame,target.name,y,x)*64;
    let r=read('R',y,x*(sample.paired?2:1)),g=read('G',y,x*(sample.paired?2:1)),b=read('B',y,x*(sample.paired?2:1));
    if(sample.paired){r+=read('R',y,2*x+1);g+=read('G',y,2*x+1);b+=read('B',y,2*x+1);}
+   if(wideInput){if(sample.paired){r=(r+1)>>1;g=(g+1)>>1;b=(b+1)>>1;}return Math.floor((name==='Y'?rgbLuma(r,g,b)+134234112:name==='U'?-4865*r-9528*g+14392*b+1073758208:14392*r-12061*g-2332*b+1073758208)/32768);}
    return name==='Y'?Math.floor((rgbLuma(r,g,b)+524544)/512):rgbChromaQ6(name as 'U'|'V',r,g,b,sample.paired?2:1);
   };
   const horizontal=(y:number,x:number)=>{
    let sum=0;if(h)for(let k=0;k<h.taps;k++){if((k&4095)===0)signal?.throwIfAborted();const coefficient=h.coefficients[x*h.taps+k]!;if(coefficient!==0)sum+=readSample(y,h.positions[x]!+k)*coefficient;}else sum=readSample(y,x)*16384;
    let value=Math.min(wideOutput?524287:32767,Math.floor(sum/(wideInput?(wideOutput?2048:32768):sample.q6||monochrome?8192:128)));
-   if(sample.range==='full'&&frame.metadata.colorRange!==2)value=Math.min(32767,Math.floor((value*19078-39084288)/16384));else if(sample.range==='limited')value=Math.floor((value*14071+33561472)/16384);
+   if(sample.range==='full'&&frame.metadata.colorRange!==2)value=wideOutput?Math.min(524287,Math.floor((value*306429-10041161728)/262144)):Math.min(32767,Math.floor((value*19078-39084288)/16384));else if(sample.range==='limited')value=Math.floor((value*14071+33561472)/16384);
    return value;
   };
   for(let y=0;y<q.height;y++){
    signal?.throwIfAborted();const write=(x:number,value:number)=>{const at=q.offset+y*q.rowBytes+x*target.step+target.offset;if(wideOutput){data[at]=value>>8;data[at+1]=value&255;}else data[at]=value;};
-   if(sample.constant!==null){for(let x=0;x<q.width;x++){if((x&4095)===0)signal?.throwIfAborted();write(x,sample.constant);}continue;}
+   if(sample.constant!==null){for(let x=0;x<q.width;x++){if((x&4095)===0)signal?.throwIfAborted();write(x,wideOutput&&target.name==='A'?65535:sample.constant);}continue;}
    const packedSingle=packedWide&&(v===null||v.taps===1),packedOptimized=v!==null&&(v.taps===1||v.taps===2&&v.coefficients[y*v.taps]!+(v.coefficients[y*v.taps+1]??0)===4096&&(v.coefficients[y*v.taps+1]??0)>=0&&(v.coefficients[y*v.taps+1]??0)<=4096),packedGeneral=packedWide&&v!==null&&!packedOptimized;
    // Pinned yuv2ya16_1 tests alpha bit 8 before clipping; retain wrapped negative overshoot.
    const packedValue=(value:number)=>packedSingle&&target.name==='A'&&!(value&256)?value:Math.max(0,Math.min(65535,value));

@@ -4443,9 +4443,12 @@
       "tests/workers/png.test.ts",
       "tests/differential/png-cli.test.ts",
       "tests/workers/png-cli.test.ts",
-      "tests/unit/png-stream.test.ts"
+      "tests/unit/png-stream.test.ts",
+      "tests/differential/wide-rgb-pixel.test.ts",
+      "tests/workers/wide-rgb-pixel.test.ts",
+      "tests/unit/wide-rgb-pixel.test.ts"
     ],
-    "notes": "Tight packed wire layout and PNG decoder output only. Public decodePng API and scoped default-format PNG CLI: standard legal PNG color/depth pairs, filters, Adam7, palette/transparency, strict optional CRC, owned snapshots and explicit finite budgets. Node/workerd each match 956 raw outputs against a separately pinned auxiliary Darwin PNG/zlib build; canonical disabled-autodetect reference remains unchanged and has no PNG decoder. No PNG encoder/APNG/LOCO/metadata support; scoped CLI/stream support is documented separately or full malformed-input/production-resource/Linux Native certification. See docs/contributing/png.md. Color conversion and resizing for this format remain unimplemented."
+    "notes": "Owned packed wire layout and scoped PNG decoder/encoder paths. Public decodePng API and scoped default-format PNG CLI: standard legal PNG color/depth pairs, filters, Adam7, palette/transparency, strict optional CRC, owned snapshots and explicit finite budgets. Node/workerd each match 956 raw outputs against a separately pinned auxiliary Darwin PNG/zlib build; canonical disabled-autodetect reference remains unchanged and has no PNG decoder. APNG/LOCO/general metadata and full malformed-input/production-resource/Linux Native certification remain incomplete; scoped CLI/stream support is documented separately. See docs/contributing/png.md. Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete. See docs/contributing/wide-rgb-pixel.md."
   },
   "pixelFormat.rgba64be": {
     "implementation": "partial",
@@ -4457,9 +4460,12 @@
       "tests/workers/png.test.ts",
       "tests/differential/png-cli.test.ts",
       "tests/workers/png-cli.test.ts",
-      "tests/unit/png-stream.test.ts"
+      "tests/unit/png-stream.test.ts",
+      "tests/differential/wide-rgb-pixel.test.ts",
+      "tests/workers/wide-rgb-pixel.test.ts",
+      "tests/unit/wide-rgb-pixel.test.ts"
     ],
-    "notes": "Tight packed wire layout and PNG decoder output only. Public decodePng API and scoped default-format PNG CLI: standard legal PNG color/depth pairs, filters, Adam7, palette/transparency, strict optional CRC, owned snapshots and explicit finite budgets. Node/workerd each match 956 raw outputs against a separately pinned auxiliary Darwin PNG/zlib build; canonical disabled-autodetect reference remains unchanged and has no PNG decoder. No PNG encoder/APNG/LOCO/metadata support; scoped CLI/stream support is documented separately or full malformed-input/production-resource/Linux Native certification. See docs/contributing/png.md. Color conversion and resizing for this format remain unimplemented."
+    "notes": "Owned packed wire layout and scoped PNG decoder/encoder paths. Public decodePng API and scoped default-format PNG CLI: standard legal PNG color/depth pairs, filters, Adam7, palette/transparency, strict optional CRC, owned snapshots and explicit finite budgets. Node/workerd each match 956 raw outputs against a separately pinned auxiliary Darwin PNG/zlib build; canonical disabled-autodetect reference remains unchanged and has no PNG decoder. APNG/LOCO/general metadata and full malformed-input/production-resource/Linux Native certification remain incomplete; scoped CLI/stream support is documented separately. See docs/contributing/png.md. Direct rgb48be/rgba64be conversion/default bicubic resize into thirteen layouts. Each Node/workerd runtime matches 2288 complete canonical Native raw outputs: two sources, thirteen targets, eleven geometries, four output sizes, boundary/ramp words and scalar/selected-host arithmetic. Wide matrix/paired chroma/19-bit filtering, packed full-chroma writer arithmetic, alpha rounding and grayscale range/dither follow pinned sources. Six units cover padded ownership, exact clocks/aspect and storage/state/geometry/abort guards. General metadata, Linux Native, production certification and full PNG filter integration remain incomplete. See docs/contributing/wide-rgb-pixel.md."
   },
   "pixelFormat.rgb0": {
     "implementation": "partial",

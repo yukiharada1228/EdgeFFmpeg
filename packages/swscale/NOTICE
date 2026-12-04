@@ -208,3 +208,9 @@ YA16 packed input follows read_ya16be_gray/alpha in pinned input.c; output
 adapts yuv2ya16_1/2/X_c_template in output.c, including independent alpha/luma
 rounding and the single-tap alpha bit-8 clipping guard. Existing LGPL notices
 above apply; docs/contributing/ya16-pixel.md records finite comparison scope.
+
+wide-rgb.ts adapts input.c rgb48/64ToY/UV (including paired chroma averaging),
+swscale.c hScale16To15/19 and solve_range_convert, and output.c
+yuv2rgba64_full_1/2/X at the same pinned commit. component-resize.ts shares
+these input/range rules for wide RGB grayscale output. Existing LGPL notices
+above apply; see docs/contributing/wide-rgb-pixel.md for finite evidence scope.
