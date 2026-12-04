@@ -26,3 +26,13 @@ export function qoiFilterCliCases(filter:string):QoiCliCase[]{
  }
  return rows;
 }
+
+export const qoiSizeOptions=[['-s','7x9'],['-s:v','9x7','-pix_fmt','rgba'],['-vf','transpose=1','-s:v:0','5x8'],['-vf','scale=2:3','-s','9x7'],['-s:0','2x3','-s:v:0','7x9','-pix_fmt','gray'],['-s:a','not-a-size']] as const;
+export function qoiSizeCliCases(options:readonly string[]):QoiCliCase[]{
+ const rows:QoiCliCase[]=[];
+ for(const pixel of ['rgb24','rgba'] as const)for(const linear of [false,true])for(const raw of [false,true])for(const codec of raw?['qoi']:['rawvideo','qoi',...(!options.includes('-vf')?['copy']:[])])for(const format of ['rawvideo','framecrc','image2pipe'])for(const limit of [0,2]){
+  const row=(raw?qoiRawCliCases(pixel,linear):qoiCliCases(pixel,linear,'qoi_pipe',codec)).find(row=>row.name.includes('25 '+format+' frames'+limit+' bitexacttrue'))!;
+  rows.push({...row,name:JSON.stringify({sizeOptions:options,pixel,linear,raw,codec,format,limit}),after:[...options,...row.after]});
+ }
+ return rows;
+}

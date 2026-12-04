@@ -1,5 +1,27 @@
 # Development status
 
+## QOI probing, linear filters and output sizing
+
+QOI commands accept undeclared inputs through a bounded fourteen-byte Native
+header probe that retains the accepted source handle. Shared linear video
+filters and final output-size scaling now connect raw/decoded QOI input to
+rawvideo, QOI and framecrc output. Pixel negotiation includes the filtered
+format and final size. Frame/state/intermediate storage is bounded and filter
+state is disposed on success or failure. Streamcopy ignores output sizes and
+rejects filters before I/O.
+
+Local Node and workerd comparisons add 648 automatically probed outputs,
+864 filtered outputs and 528 size-selected outputs per runtime. The latest
+QOI CLI suites pass 96 Node differential/launcher tests, 344 workerd/R2 tests
+and six unit controls with no skips/failures. These include 56 new filtered or
+resized publication fault controls. Four typechecks, lint, declarations,
+boundaries and capability regeneration pass. The preceding full unit snapshot
+passed 3,133 tests with 11 platform exclusions; the size change has scoped unit
+verification. Linux jobs are still in progress, and production certification,
+general time scheduling, patterns and broad codec/filter support remain
+unfinished. See [QOI command evidence](qoi-cli.md).
+
+
 ## Reviewed Linux PNG references and normal setup
 
 The stable candidate run `47369727131` passed 1,059 tests with zero skips/failures

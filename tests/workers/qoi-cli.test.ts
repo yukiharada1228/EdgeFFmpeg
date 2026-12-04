@@ -1,3 +1,4 @@
+import {qoiSizeCliCases,qoiSizeOptions} from '../helpers/qoi-cli-cases.js';
 import {qoiFilterCliCases,qoiFilterChains} from '../helpers/qoi-cli-cases.js';
 import {it,expect,beforeAll,afterAll} from 'vitest';
 import {build} from 'esbuild';
@@ -33,3 +34,7 @@ for(const pixel of ['rgb24','rgba'] as const)for(const linear of [false,true])fo
 for(const filter of qoiFilterChains)it('matches 72 Native QOI filtered outputs '+filter,async()=>{const rows=qoiFilterCliCases(filter);expect(rows).toHaveLength(72);for(const row of rows)await compare(row);});
 
 for(const codec of ['rawvideo','qoi'])for(const limit of [0,1] as const)for(const mode of ['late-change','late-replace','fence-failure','fence-short','fence-cancel','write-failure','cancel'])it(`rejects filtered QOI ${codec} frames${limit} publication after ${mode} on R2`,async()=>{const row=faultCase(qoiCliCases('rgba',true,'qoi_pipe',codec),limit),actual=await call({...row,after:['-vf','scale=7:9,format=rgba,hflip',...row.after]},mode);expect(actual.exitCode,JSON.stringify(actual.diagnostics)).not.toBe(0);expect(actual.data).toBeNull();expect(actual.commits).toBe(0);expect(actual.aborts).toBe(1);expect(actual.temporary).toBe(0);if(mode.startsWith('late-'))expect(actual.replaced).toBe(true);if(mode.startsWith('fence-'))expect(actual.fenceReads).toBe(1);expect((await (await mf.getR2Bucket('MEDIA_BUCKET')).list()).objects).toHaveLength(0);});
+
+for(const options of qoiSizeOptions)it('matches Native QOI output sizing '+options.join(' '),async()=>{const rows=qoiSizeCliCases(options);expect(rows).toHaveLength(options.some(option=>option==='-vf')?72:96);for(const row of rows)await compare(row);});
+
+for(const codec of ['rawvideo','qoi'])for(const limit of [0,1] as const)for(const mode of ['late-change','late-replace','fence-failure','fence-short','fence-cancel','write-failure','cancel'])it(`rejects resized QOI ${codec} frames${limit} publication after ${mode} on R2`,async()=>{const row=faultCase(qoiCliCases('rgba',true,'qoi_pipe',codec),limit),actual=await call({...row,after:['-s:v:0','7x9',...row.after]},mode);expect(actual.exitCode,JSON.stringify(actual.diagnostics)).not.toBe(0);expect(actual.data).toBeNull();expect(actual.commits).toBe(0);expect(actual.aborts).toBe(1);expect(actual.temporary).toBe(0);if(mode.startsWith('late-'))expect(actual.replaced).toBe(true);if(mode.startsWith('fence-'))expect(actual.fenceReads).toBe(1);expect((await (await mf.getR2Bucket('MEDIA_BUCKET')).list()).objects).toHaveLength(0);});

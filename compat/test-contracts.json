@@ -46713,5 +46713,410 @@
       "bit-exact"
     ],
     "scope": "Bounded QOI linear video filters. Twelve chains compare 864 complete Native outputs per Node/workerd runtime across raw/decoded inputs, RGB24/RGBA, transfer flags, three muxers, encoding/raw output and frame limits. Eight real Node launcher cases and 28 filtered R2 publication fault controls supplement provider/budget/preflight tests. No general filters, scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.7ccdb025586d571f",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"sizeOptions\":[\"-s\",\"7x9\"],\"pixel\":\"rgba\",\"linear\":true,\"raw\":false,\"codec\":\"rawvideo\",\"format\":\"framecrc\",\"limit\":2}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.664dbf5f0a86f84e",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"sizeOptions\":[\"-s\",\"7x9\"],\"pixel\":\"rgba\",\"linear\":true,\"raw\":false,\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.8c4dc44998078d47",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"sizeOptions\":[\"-vf\",\"transpose=1\",\"-s:v:0\",\"5x8\"],\"pixel\":\"rgba\",\"linear\":true,\"raw\":false,\"codec\":\"rawvideo\",\"format\":\"framecrc\",\"limit\":2}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.1b35dde180a7364d",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"sizeOptions\":[\"-vf\",\"transpose=1\",\"-s:v:0\",\"5x8\"],\"pixel\":\"rgba\",\"linear\":true,\"raw\":false,\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.ef57cf59948f390c",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native QOI output sizing -s 7x9",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.fe44a2bd40db762e",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native QOI output sizing -s:v 9x7 -pix_fmt rgba",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.af37572051b6efdf",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native QOI output sizing -vf transpose=1 -s:v:0 5x8",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.2b3fdf4d40cc443e",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native QOI output sizing -vf scale=2:3 -s 9x7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.b9fbab5008477115",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native QOI output sizing -s:0 2x3 -s:v:0 7x9 -pix_fmt gray",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.27af5bb7d975299f",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches Native QOI output sizing -s:a not-a-size",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.91119449975858e2",
+    "file": "tests/unit/qoi-cli.test.ts",
+    "name": "validates selected QOI output sizes before opening files",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.0f50a33184edaf6c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native QOI output sizing -s 7x9",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.5c1c7f529c1d1c28",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native QOI output sizing -s:v 9x7 -pix_fmt rgba",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.9ca3e5b1394475be",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native QOI output sizing -vf transpose=1 -s:v:0 5x8",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.1e2791239d622dac",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native QOI output sizing -vf scale=2:3 -s 9x7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.c467b17f9b3cb15e",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native QOI output sizing -s:0 2x3 -s:v:0 7x9 -pix_fmt gray",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.706cc4c9447310fe",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches Native QOI output sizing -s:a not-a-size",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.a76eb3e0357b5a50",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames0 publication after late-change on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.48bb64096bb7ad2f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames0 publication after late-replace on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.431b94bfda986e3c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames0 publication after fence-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.02d0f17b7c6a01f6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames0 publication after fence-short on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.c9801faa5fff0b5e",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames0 publication after fence-cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.c8760100629cb7b9",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames0 publication after write-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.5151b918fb10b7c2",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames0 publication after cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.80ccf1ea7c80de4f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames1 publication after late-change on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.e78f1c71b7523bbd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames1 publication after late-replace on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.b99e0a592cfb802a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames1 publication after fence-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.9c38fc8683d98dce",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames1 publication after fence-short on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.4102907ee5fe7e26",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames1 publication after fence-cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.f189b629ee8b0595",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames1 publication after write-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.4373cb9b964169a5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI rawvideo frames1 publication after cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.4a846062fc08da98",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames0 publication after late-change on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.92338cd4fd45d5d9",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames0 publication after late-replace on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.b194596adac7dbe5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames0 publication after fence-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.398adc10225c13da",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames0 publication after fence-short on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.48f1dd483b214548",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames0 publication after fence-cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.8485e4bff54e94a5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames0 publication after write-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.df10c8f748716418",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames0 publication after cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.24057d7bb3a5ca59",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames1 publication after late-change on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.5c58b34dbb6b2ef8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames1 publication after late-replace on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.3609249775c5737d",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames1 publication after fence-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.c0b2a756fbf1c1a4",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames1 publication after fence-short on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.61d01c465a00baa2",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames1 publication after fence-cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.24c3ea40a38733a5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames1 publication after write-failure on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.size.8e9d5edab9ebc9ea",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects resized QOI qoi frames1 publication after cancel on R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
   }
 ]

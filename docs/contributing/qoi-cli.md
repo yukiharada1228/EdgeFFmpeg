@@ -77,3 +77,11 @@ compare 864 Native outputs in Node and another 864 through R2. Eight added real
 Node launcher cases pass. Full units pass 3,133 cases with 11 platform exclusions;
 this is local development evidence and does not establish Linux or production
 conformance. Raw reports are `.build/qoi-filter-*.json`.
+
+Output `-s` (including matching video stream aliases) now adds the shared
+planner's final scaling stage, after the requested filter chain. Pixel format
+negotiation includes that stage. Last matching size wins, unmatched audio size
+options are ignored, and packet copy ignores output sizes as Native does.
+Invalid selected decoded-output dimensions fail before virtual input/output I/O.
+The size matrix covers 528 complete Native outputs per Node/workerd runtime,
+including combined filters, explicit pixel formats and packet copy.
