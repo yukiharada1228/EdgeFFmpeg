@@ -1,3 +1,4 @@
+import {verifyLinuxPngReference} from '../../tools/png-reference/linux.mjs';
 import {existsSync,readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -13,6 +14,7 @@ function verify(kind:keyof typeof profiles):string{
  const {pins,directory,command}=profiles[kind],binary=directory+'/ffmpeg';if(verified.has(kind))return binary;
  pinnedReference();const pin=pins.platforms[platform];if(!pin)throw Error('No reviewed auxiliary PNG '+kind+' reference pin for '+platform);
  if(!existsSync(directory+'/build-metadata.json'))throw Error('PNG auxiliary oracle missing; run npm run '+command);
+ if(process.platform==='linux'){const verifiedBinary=verifyLinuxPngReference(process.cwd(),directory,pin,kind);verified.add(kind);return verifiedBinary;}
  const metadata=JSON.parse(readFileSync(directory+'/build-metadata.json','utf8')) as PngReference,lock=JSON.parse(readFileSync('compat/upstream.lock.json','utf8')) as {commit:string};
  if(pins.schemaVersion!==1||pin.commit!==lock.commit||JSON.stringify(metadata)!==JSON.stringify(pin))throw Error('PNG reference metadata differs; run npm run '+command+' and review the profile');
  const hash=(path:string)=>createHash('sha256').update(readFileSync(path)).digest('hex');

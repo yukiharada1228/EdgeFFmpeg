@@ -1,5 +1,21 @@
 # Development status
 
+## Stable Linux PNG reference validation prepared
+
+The new Linux recipe uses workspace-relative include/link flags with the pinned
+static zlib source. The normal verifier retains exact binary, recipe, static-zlib
+and runtime-library identities; only the informational host-kernel label is
+excluded from metadata equality. A dedicated candidate job builds at two distinct
+workspace/source paths, requires all nine binaries and static zlib to match,
+and tests 28 source files through the normal helper using reviewable proposal
+pins. No Linux pin is promoted by that job.
+
+Local checks pass 64 selected PNG tests and 3,125 unit cases (11 platform cases
+not applicable), with complete types, lint, boundaries and workflow parsing.
+Actual Linux relocation/normal-verifier evidence, reviewed pin promotion and
+ordinary bootstrap/CI integration remain pending. See [reference integration](png-linux-reference.md).
+
+
 ## Declared QOI command execution
 
 QOI packet APIs now connect through public FFmpeg/createMediaBackend and the
@@ -50,9 +66,8 @@ Discovery run `47358827561` completed with 383 passing tests and 24 timeouts,
 no skips, unchanged source/reference/pins and all 26 files present. The six
 YUV comparisons that previously differed in bytes all completed successfully
 with the verified reference arithmetic. The run still failed on timeouts and
-is not passing compatibility evidence. The next discovery run tests the split
-groups and final image generation checks against the current main implementation;
-its result is pending. Reviewed Linux auxiliary PNG pins remain unmodified.
+is not passing compatibility evidence. The subsequent discovery run `47360219787` passed the split groups and final
+image generation checks; its evidence is recorded above. Reviewed Linux auxiliary PNG pins remain unmodified.
 
 
 ## Image source generation revalidation
@@ -64,9 +79,9 @@ The read and output commit remain separate operations. Scoped verification
 passes 70 workerd/R2 fault controls, 14 stable Native comparisons, 127 existing
 Node command regressions and 3,109 unit tests (11 platform cases not applicable).
 See [the generation check scope](image-source-fence.md). Whole-project and
-production conformance remain unproven; Linux auxiliary PNG comparisons still
-have unresolved timeout failures. The six earlier byte differences passed after
-selecting the verified reference arithmetic.
+production conformance remain unproven. A subsequent Linux auxiliary PNG
+comparison passed 1,053 cases, while formal pin/build/CI integration is still
+under validation.
 
 
 ## Scoped PBM streamcopy clocks and time selection

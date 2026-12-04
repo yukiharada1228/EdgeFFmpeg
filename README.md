@@ -63,8 +63,9 @@ image input-generation fixes have separate scoped checks. See the
 [validation record](docs/contributing/validation-2026-12-04.md) and
 [development status](docs/contributing/development-status.md). It does not
 establish canonical Linux, production Cloudflare behavior, complete FFmpeg
-compatibility or release readiness. Linux auxiliary PNG comparison still has
-unresolved failures; its reference pins have not been promoted.
+compatibility or release readiness. Linux auxiliary PNG discovery comparison
+passed its scoped matrix; normal reference/build integration is under validation
+and its reference pins have not been promoted.
 
 ### Historical v35 validation
 
