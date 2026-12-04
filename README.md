@@ -46,6 +46,22 @@ and changes made after the historical full validation below.
 
 ## Latest development validation
 
+The 2026-12-04 darwin-arm64 development report passed 8,086 tests: 3,104 unit,
+2,081 integration, 1,671 differential and 1,230 Workers. Thirty-five tests were
+not applicable to that platform and are not counted as passing. All required
+checks passed; source and reference hashes stayed stable. Five supported FATE
+definitions ran, while 2,222 explicit definitions remain unexecuted.
+
+This report covers the source captured by `61e7e70`. Later PBM rate/time and
+image input-generation fixes have separate scoped checks. See the
+[validation record](docs/contributing/validation-2026-12-04.md) and
+[development status](docs/contributing/development-status.md). It does not
+establish canonical Linux, production Cloudflare behavior, complete FFmpeg
+compatibility or release readiness. Linux auxiliary PNG comparison still has
+unresolved failures; its reference pins have not been promoted.
+
+### Historical v35 validation
+
 Full local validation v35 passed 1,242 tests with no skips: 565 unit,
 84 integration, 358 differential and 235 Workers tests. All 624 scoped
 comparison contracts and 14 required gates passed, including five reviewed
@@ -54,8 +70,8 @@ The tested source snapshot is `a82b92caff2865e3b0680ee97415998b46b483b21484a42cc
 
 This is development validation against the recorded local Native oracle and
 local workerd. It does not establish canonical Linux, production Cloudflare,
-complete FFmpeg compatibility or release readiness. The capability manifest
-still records 165 partial and 2,334 unimplemented entries, with none certified
+complete FFmpeg compatibility or release readiness. At that historical snapshot, the capability manifest
+recorded 165 partial and 2,334 unimplemented entries, with none certified
 conformant or bitexact. Earlier failed runs remain recorded.
 
 ## Development
