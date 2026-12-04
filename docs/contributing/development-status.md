@@ -94,6 +94,13 @@ A preceding normal Linux run passed 5,823 tests but timed out two 126-command QO
 groups; those time bounds are corrected without removing comparisons. See
 [Linux seek candidate scope](png-seek-linux-reference.md).
 
+YA8 and wide 16-bit gray/alpha/RGB frame input now convert and resizes directly to
+indexed/low-color output while preserving full source precision and resumable
+error diffusion. Node/workerd each match 2,200 complete Native files and one hundred
+four-frame checkpoint commands; complete-plan continuation and resource units
+supplement that scope. Changing-format PNG still has missing conversions and
+remains unfinished. See [wide low-color evidence](wide-low-color.md).
+
 ## QOI command execution and timed input seeking
 
 QOI commands accept undeclared inputs through a bounded fourteen-byte Native

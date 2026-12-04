@@ -43,7 +43,7 @@ export function negotiateVideoFormats(source:string,steps:readonly NegotiationSt
  const result:NegotiatedVideoStage[]=[];let current=source;
  for(let node=start.next!;node!==end;node=node.next!){
   const output=root(node.output!),selected=choose(current,output.values);output.values=[selected];
-  if(selected!==current||!frameStorageFormat(storageFormat(current)))requireExecutableFormat(selected,node.next===end?'Video output':`Video filter ${node.next!.step!.name} input`,current);current=selected;
+  if(storageFormat(selected)!==selected||!frameStorageFormat(selected))requireExecutableFormat(selected,node.next===end?'Video output':`Video filter ${node.next!.step!.name} input`,current);current=selected;
   const step=node.step!,role=requireVideoPath(step.name,'linear').role;
   if(role==='resize'||role==='frame')result.push(Object.freeze({...(role==='frame'?{operation:step.name}:{}),step,pixelFormat:storageFormat(selected)}));
  }

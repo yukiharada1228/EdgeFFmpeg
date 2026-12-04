@@ -73,7 +73,7 @@ export const scaleOutputFormats:readonly string[]=Object.freeze(negotiableFormat
 const executable:ReadonlySet<string>=new Set([...negotiationOrder,'monow','monob','rgb4_byte','bgr4_byte','rgb8','bgr8']);
 export const negotiableFormat=(format:string)=>table.has(format);
 export const executableFormat=(format:string)=>executable.has(format);
-/** Owned PNG layouts also permit identity links; conversion stages validate their own support. */
+/** Owned PNG layouts permit linear links; each conversion stage validates its own support. */
 export const frameStorageFormat=(format:string)=>executable.has(format)||['gray16be','rgb48be','rgba64be','ya8','ya16be','pal8'].includes(format);
 const descriptor=(format:string)=>{const value=table.get(format);if(!value)throw new Error('Unsupported video negotiation format');return value;};
 /** get_pix_fmt_score; alpha is pick_format's has_alpha, which masks FF_LOSS_ALPHA. */

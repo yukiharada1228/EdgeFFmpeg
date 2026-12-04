@@ -214,3 +214,8 @@ swscale.c hScale16To15/19 and solve_range_convert, and output.c
 yuv2rgba64_full_1/2/X at the same pinned commit. component-resize.ts shares
 these input/range rules for wide RGB grayscale output. Existing LGPL notices
 above apply; see docs/contributing/wide-rgb-pixel.md for finite evidence scope.
+
+Wide input to low-color output shares the pinned input.c rgb48/64ToY/UV and
+swscale.c hScale16To15 stages with the output.c full-chroma low-color error
+quantizers. Gray16/YA16 words retain their full sample precision and neutral
+chroma. Existing LGPL notices apply; see docs/contributing/wide-low-color.md.
