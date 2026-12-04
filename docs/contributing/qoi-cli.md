@@ -85,3 +85,23 @@ options are ignored, and packet copy ignores output sizes as Native does.
 Invalid selected decoded-output dimensions fail before virtual input/output I/O.
 The size matrix covers 528 complete Native outputs per Node/workerd runtime,
 including combined filters, explicit pixel formats and packet copy.
+
+Input `-r` and matching video stream aliases now set the decoder clock. The last
+matching value wins independently of demux timing. As in pinned Native
+`ffmpeg_demux.c`, an explicitly selected input format also receives the final
+typed `-r` value in its format-level framerate dictionary, including an audio
+stream specifier that does not match the video decoder. Automatically probed
+input retains its original demux rate and only applies matching decoder values.
+Packet copy rescales its original packet timestamps/durations into the selected
+output clock; decoded output uses the forced decoder clock. Invalid selected
+rates produce Native's exit code 234 before output publication. This does not
+implement output `-r`/fps scheduling, seeking or duration trimming.
+
+The scoped input-rate matrix compares 756 complete successful Native outputs
+per Node/workerd runtime, plus eleven invalid input refusals per runtime. It
+covers rawvideo, image2pipe, qoi_pipe and undeclared inputs, transfer/channel
+flags, codecs, three muxers, expressions, fractional rates and stream selectors.
+Thirty-six successful rows explicitly retain Native's ignored invalid audio
+rate on automatically probed video input. Failed exploratory runs are retained
+under `.build/qoi-rate-*`; the final reports distinguish complete and filtered
+suite results.

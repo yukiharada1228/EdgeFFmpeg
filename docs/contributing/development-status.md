@@ -11,9 +11,12 @@ state is disposed on success or failure. Streamcopy ignores output sizes and
 rejects filters before I/O.
 
 Local Node and workerd comparisons add 648 automatically probed outputs,
-864 filtered outputs and 528 size-selected outputs per runtime. The latest
-QOI CLI suites pass 96 Node differential/launcher tests, 344 workerd/R2 tests
-and six unit controls with no skips/failures. These include 56 new filtered or
+864 filtered outputs, 528 size-selected outputs and 756 input-rate outputs
+per runtime. Input rates preserve distinct explicitly selected/automatically
+probed demux timing and matching decoder clocks. Eleven invalid input-rate
+requests per runtime match Native refusals. The latest QOI CLI suites pass
+110 Node differential/launcher tests, 352 workerd/R2 tests and twelve unit
+controls with no skips/failures. These include 56 new filtered or
 resized publication fault controls. Four typechecks, lint, declarations,
 boundaries and capability regeneration pass. The preceding full unit snapshot
 passed 3,133 tests with 11 platform exclusions; the size change has scoped unit

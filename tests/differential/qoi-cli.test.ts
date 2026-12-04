@@ -1,3 +1,5 @@
+import {qoiIgnoredAutoRateCases,qoiInvalidInputRateCases} from '../helpers/qoi-cli-cases.js';
+import {qoiInputRateCliCases,qoiInputRateOptions} from '../helpers/qoi-cli-cases.js';
 import {qoiSizeCliCases,qoiSizeOptions} from '../helpers/qoi-cli-cases.js';
 import {qoiFilterCliCases,qoiFilterChains} from '../helpers/qoi-cli-cases.js';
 import {it,expect} from 'vitest';
@@ -22,3 +24,9 @@ for(const pixel of ['rgb24','rgba'] as const)for(const linear of [false,true])it
 for(const filter of qoiFilterChains)it('matches 72 Native QOI filtered outputs '+filter,async()=>{const rows=qoiFilterCliCases(filter);expect(rows).toHaveLength(72);for(const row of rows)await compare(row);});
 
 for(const options of qoiSizeOptions)it('matches Native QOI output sizing '+options.join(' '),async()=>{const rows=qoiSizeCliCases(options);expect(rows).toHaveLength(options.some(option=>option==='-vf')?72:96);for(const row of rows)await compare(row);});
+
+for(const options of qoiInputRateOptions)it('matches 120 Native QOI input rate overrides '+options.join(' '),async()=>{const rows=qoiInputRateCliCases(options);expect(rows).toHaveLength(120);for(const row of rows)await compare(row);});
+
+it('matches 11 Native invalid QOI input rate refusals without output publication',async()=>{for(const row of qoiInvalidInputRateCases()){let opens=0;const native=spawnSync('.build/reference/ffmpeg',['-v','error',...row.before,'-i','pipe:0',...row.after,'pipe:1'],{input:row.bytes,timeout:5000,maxBuffer:2097152}),api=new FFmpeg({backend:createMediaBackend({pixelArithmetic:arithmetic}),filesystem:{async openRead(){return {size:BigInt(row.bytes.length),async readAt(at,length){return row.bytes.subarray(Number(at),Number(at)+length);}};},async openWrite(){opens++;throw Error('output opened');}}}),actual=await api.exec([...row.before,'-i','/input',...row.after,'/output']);expect(native.status,row.name).toBe(234);expect(actual.exitCode,row.name+JSON.stringify(actual.diagnostics)).toBe(native.status);expect(opens).toBe(0);}});
+
+it('matches 36 Native QOI automatically probed unmatched invalid input rate options',async()=>{const rows=qoiIgnoredAutoRateCases();expect(rows).toHaveLength(36);for(const row of rows)await compare(row);});

@@ -24,3 +24,6 @@ it('rejects QOI filter frame and intermediate storage over budget before opening
 it('validates selected QOI output sizes before opening files',async()=>{
  for(const size of ['0x5','5x0','-1x3','bad','99999999999999999999x9']){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){opens++;throw Error('opened input');},async openWrite(){opens++;throw Error('opened output');}}});const result=await api.exec(['-f','qoi_pipe','-i','/input','-c:v','qoi','-s:v:0',size,'-f','image2pipe','/output']);expect(result.exitCode).not.toBe(0);expect(opens).toBe(0);}
 });
+it('validates QOI demux and selected decoder input rates before virtual I/O',async()=>{
+ for(const [format,options]of [['qoi_pipe',['-r','0']],['qoi_pipe',['-r:a','bad']],['image2pipe',['-c:v','qoi','-r:v:0','-1']],['rawvideo',['-pixel_format','rgba','-s','3x5','-r','bad']]] as const){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){opens++;throw Error('input opened');},async openWrite(){opens++;throw Error('output opened');}}}),result=await api.exec(['-f',format,...options,'-i','/input','-c:v','qoi','-f','framecrc','/output']);expect(result.exitCode,JSON.stringify(result.diagnostics)).toBe(234);expect(opens).toBe(0);}
+});

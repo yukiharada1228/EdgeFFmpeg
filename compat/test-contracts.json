@@ -47118,5 +47118,212 @@
       "bit-exact"
     ],
     "scope": "Finite QOI output size selection through the shared final scale planner. Six size/format/filter/stream-option configurations compare 528 complete Native outputs per Node/workerd runtime, including packet-copy size ignoring. Four real Node launcher cases and 28 resized R2 publication fault controls supplement selected-size preflight validation. No general scheduling, changing input geometry, malformed parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.9d779b35262e8ca5",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 120 Native QOI input rate overrides -framerate 25 -r 5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.f6e27c9d840d9068",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 120 Native QOI input rate overrides -r:v:0 30000/1001 -framerate 3",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.0f52aa1988576f66",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 120 Native QOI input rate overrides -r bad -r:0 7/3",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.41bab01740065c75",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 120 Native QOI input rate overrides -r:a 11",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.0db996676a138b80",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 120 Native QOI input rate overrides -framerate 7/3 -r:v 30",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.d1189eff0d4e3464",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 120 Native QOI input rate overrides -r:v 1+2 -r:a 11",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.2dc44344031d9a52",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 11 Native invalid QOI input rate refusals without output publication",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.a0a2f62da9dcf2dc",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 36 Native QOI automatically probed unmatched invalid input rate options",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.1eaf901f9fb96a2e",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"inputRates\":[\"-framerate\",\"25\",\"-r\",\"5\"],\"pixel\":\"rgba\",\"linear\":false,\"inputFormat\":\"qoi_pipe\",\"codec\":\"copy\",\"format\":\"framecrc\"}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.fd71cf952b40db83",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"inputRates\":[\"-framerate\",\"25\",\"-r\",\"5\"],\"pixel\":\"rgba\",\"linear\":false,\"inputFormat\":\"rawvideo\",\"codec\":\"qoi\",\"format\":\"framecrc\"}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.db95c9efc6f1bd37",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"inputRates\":[\"-framerate\",\"25\",\"-r\",\"5\"],\"pixel\":\"rgba\",\"linear\":false,\"inputFormat\":\"auto\",\"codec\":\"qoi\",\"format\":\"framecrc\"}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.010abafe6d4f4d4b",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"inputRates\":[\"-r:v\",\"1+2\",\"-r:a\",\"11\"],\"pixel\":\"rgba\",\"linear\":false,\"inputFormat\":\"qoi_pipe\",\"codec\":\"copy\",\"format\":\"framecrc\"}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.59b1f131e606ac97",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"inputRates\":[\"-r:v\",\"1+2\",\"-r:a\",\"11\"],\"pixel\":\"rgba\",\"linear\":false,\"inputFormat\":\"rawvideo\",\"codec\":\"qoi\",\"format\":\"framecrc\"}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.2a4ccc58dcdf8559",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"inputRates\":[\"-r:v\",\"1+2\",\"-r:a\",\"11\"],\"pixel\":\"rgba\",\"linear\":false,\"inputFormat\":\"auto\",\"codec\":\"qoi\",\"format\":\"framecrc\"}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.8e965cfdc70c675f",
+    "file": "tests/unit/qoi-cli.test.ts",
+    "name": "validates QOI demux and selected decoder input rates before virtual I/O",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.249a40e6554cca59",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 120 Native QOI input rate overrides -framerate 25 -r 5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.9542ba3446c5b9d0",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 120 Native QOI input rate overrides -r:v:0 30000/1001 -framerate 3",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.d6cfa78670538124",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 120 Native QOI input rate overrides -r bad -r:0 7/3",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.afd77e0cf8598744",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 120 Native QOI input rate overrides -r:a 11",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.fd835e887c67c7ba",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 120 Native QOI input rate overrides -framerate 7/3 -r:v 30",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.7e6849a3cc0fc8ed",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 120 Native QOI input rate overrides -r:v 1+2 -r:a 11",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.9e399bcc2cf735cd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 11 Native invalid QOI input rate refusals without R2 publication",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.input-rate.039766aa57a07c59",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 36 Native QOI automatically probed unmatched invalid input rate options",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
   }
 ]

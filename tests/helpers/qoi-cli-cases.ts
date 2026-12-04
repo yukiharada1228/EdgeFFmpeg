@@ -36,3 +36,24 @@ export function qoiSizeCliCases(options:readonly string[]):QoiCliCase[]{
  }
  return rows;
 }
+
+export const qoiInputRateOptions=[['-framerate','25','-r','5'],['-r:v:0','30000/1001','-framerate','3'],['-r','bad','-r:0','7/3'],['-r:a','11'],['-framerate','7/3','-r:v','30'],['-r:v','1+2','-r:a','11']] as const;
+export function qoiInputRateCliCases(options:readonly string[]):QoiCliCase[]{
+ const rows:QoiCliCase[]=[];
+ for(const pixel of ['rgb24','rgba'] as const)for(const linear of [false,true])for(const inputFormat of ['qoi_pipe','image2pipe','rawvideo','auto'])for(const codec of inputFormat==='rawvideo'?['qoi']:['rawvideo','qoi','copy'])for(const format of ['rawvideo','framecrc','image2pipe']){
+  const row=(inputFormat==='rawvideo'?qoiRawCliCases(pixel,linear):qoiCliCases(pixel,linear,inputFormat==='image2pipe'?'image2pipe':'qoi_pipe',codec)).find(row=>row.name.includes('25 '+format+' frames2 bitexacttrue'))!;
+  const before=row.before.slice();before.splice(before.indexOf('-framerate'),2);if(inputFormat==='auto')before.splice(0,2);
+  rows.push({...row,name:JSON.stringify({inputRates:options,pixel,linear,inputFormat,codec,format}),before:[...before,...options]});
+ }
+ return rows;
+}
+
+export function qoiInvalidInputRateCases():QoiCliCase[]{
+ const rows:QoiCliCase[]=[];for(const inputFormat of ['qoi_pipe','image2pipe','rawvideo','auto'])for(const options of [['-r','0'],['-r:a','bad'],['-r:v:0','-1']]){
+ if(inputFormat==='auto'&&options[0]==='-r:a')continue;
+ const row=qoiInputRateCliCases(['-r','5']).find(row=>{const p=JSON.parse(row.name) as {inputFormat:string;pixel:string;linear:boolean;codec:string;format:string};return p.inputFormat===inputFormat&&p.pixel==='rgba'&&!p.linear&&p.codec==='qoi'&&p.format==='framecrc';})!;
+ rows.push({...row,name:JSON.stringify({inputFormat,invalidRate:options}),before:[...row.before.slice(0,-2),...options]});
+ }return rows;
+}
+
+export const qoiIgnoredAutoRateCases=()=>qoiInputRateCliCases(['-r:a','bad']).filter(row=>(JSON.parse(row.name) as {inputFormat:string}).inputFormat==='auto');
