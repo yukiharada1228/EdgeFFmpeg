@@ -1,5 +1,18 @@
 # Development status
 
+## Image source generation revalidation
+
+PNG and BMP command paths now check the accepted input generation with a
+bounded final read before publishing output. Observed changes, short reads,
+read failures and cancellation abort staging, including zero-frame output.
+The read and output commit remain separate operations. Scoped verification
+passes 70 workerd/R2 fault controls, 14 stable Native comparisons, 127 existing
+Node command regressions and 3,109 unit tests (11 platform cases not applicable).
+See [the generation check scope](image-source-fence.md). Whole-project and
+production conformance remain unproven; Linux auxiliary PNG comparisons have
+unresolved byte differences and timeout failures.
+
+
 ## Scoped PBM streamcopy clocks and time selection
 
 PBM packet copy supports demuxer-specific input seeking, input/output duration,

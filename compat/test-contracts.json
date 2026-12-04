@@ -33621,5 +33621,785 @@
       "protocol"
     ],
     "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "image.source-fence.d7b848670963",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to rawvideo frames0 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.bd2ef5eb41e7",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to rawvideo frames0 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.8300d2d082ae",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to rawvideo frames0 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.216b96ddcbf1",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to rawvideo frames0 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.9405be3bb0b9",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to rawvideo frames0 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.f61511981013",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to rawvideo frames1 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.3debdfb403c9",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to rawvideo frames1 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.46f2dc5c9c7d",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to rawvideo frames1 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.d9e257518c38",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to rawvideo frames1 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.3d716181eb43",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to rawvideo frames1 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.0da092b0e3cc",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to copy frames0 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.94df5e2f2a28",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to copy frames0 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.c3b88213092d",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to copy frames0 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.ec7279ff6623",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to copy frames0 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.0f8a6c029267",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to copy frames0 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.981e909aa610",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to copy frames1 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.269d7fe86e8c",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to copy frames1 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.83e4e17d9547",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to copy frames1 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.2c0f2977d204",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to copy frames1 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.d4f6f1e11127",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to copy frames1 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.7b6931b9b212",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to png frames0 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.5bc7b72ed0da",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to png frames0 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.7a9404961dc2",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to png frames0 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.dee7262177b8",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to png frames0 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.24183a9efa24",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to png frames0 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.4213b81b1919",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to png frames1 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.c17eb75515fe",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to png frames1 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.d5529010b78e",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to png frames1 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.e9c5be397afe",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to png frames1 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.835441af1081",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects png to png frames1 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.c9c299b2ae59",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to rawvideo frames0 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.eb6f2b2070a9",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to rawvideo frames0 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.7e97e9094b39",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to rawvideo frames0 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.6510dc7fb6c9",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to rawvideo frames0 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.d4e77815f5e2",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to rawvideo frames0 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.5c0a5a9b6b7a",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to rawvideo frames1 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.12b78bcbac16",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to rawvideo frames1 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.2801c05f1be9",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to rawvideo frames1 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.b7b34b6ba3fc",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to rawvideo frames1 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.2e99538bb319",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to rawvideo frames1 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.82f1641124ee",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to copy frames0 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.0e8ddc395c6d",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to copy frames0 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.3a835bd50204",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to copy frames0 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.85db92938284",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to copy frames0 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.d62976025837",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to copy frames0 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.e3e8563597ae",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to copy frames1 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.769a1aa1bc11",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to copy frames1 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.94c875005e7c",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to copy frames1 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.2be2047c40a1",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to copy frames1 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.c369553909e6",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to copy frames1 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.98493b8ac36e",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to bmp frames0 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.a4c16342fa15",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to bmp frames0 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.68742dd70c50",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to bmp frames0 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.5137ce2a9907",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to bmp frames0 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.3ce8e8837907",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to bmp frames0 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.20f9f4ed3588",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to bmp frames1 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.6998bb27b707",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to bmp frames1 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.71980d233f06",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to bmp frames1 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.b858a16bd910",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to bmp frames1 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.f9c216d13174",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects bmp to bmp frames1 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.54de77d47829",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects raw to png frames0 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.de1070b6ca61",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects raw to png frames0 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.56a8c69076ea",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects raw to png frames0 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.af5d6503995a",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects raw to png frames0 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.698b1511ac0e",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects raw to png frames0 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.c5922adca372",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects raw to png frames1 publication after late-input-change with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.df19f6def340",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects raw to png frames1 publication after late-input-replace with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.c05692b88602",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects raw to png frames1 publication after fence-read-failure with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.1c9bc3750037",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects raw to png frames1 publication after fence-short-read with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.b5349373ee94",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "rejects raw to png frames1 publication after fence-cancel with no staging residue",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.5b358922fbba",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native png to rawvideo frames0 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance.",
+    "platforms": [
+      "darwin-arm64"
+    ]
+  },
+  {
+    "id": "image.source-fence.c5524825c16c",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native png to rawvideo frames1 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance.",
+    "platforms": [
+      "darwin-arm64"
+    ]
+  },
+  {
+    "id": "image.source-fence.a004056d75bd",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native png to copy frames0 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance.",
+    "platforms": [
+      "darwin-arm64"
+    ]
+  },
+  {
+    "id": "image.source-fence.e36f27a07109",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native png to copy frames1 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance.",
+    "platforms": [
+      "darwin-arm64"
+    ]
+  },
+  {
+    "id": "image.source-fence.8042a1e2e5f8",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native png to png frames0 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance.",
+    "platforms": [
+      "darwin-arm64"
+    ]
+  },
+  {
+    "id": "image.source-fence.ad094717ecee",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native png to png frames1 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance.",
+    "platforms": [
+      "darwin-arm64"
+    ]
+  },
+  {
+    "id": "image.source-fence.c7d19b11fd87",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native bmp to rawvideo frames0 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.ec71187324d3",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native bmp to rawvideo frames1 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.69e7a06c7f69",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native bmp to copy frames0 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.8803dac44c4b",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native bmp to copy frames1 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.449056fef8b8",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native bmp to bmp frames0 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.fd781ff2315a",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native bmp to bmp frames1 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance."
+  },
+  {
+    "id": "image.source-fence.038b9330b4b9",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native raw to png frames0 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance.",
+    "platforms": [
+      "darwin-arm64"
+    ]
+  },
+  {
+    "id": "image.source-fence.caee6a031f06",
+    "file": "tests/workers/image-source-fence.test.ts",
+    "name": "retains Native raw to png frames1 bytes with a final image source fence",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Final bounded image source generation revalidation before publication. Fault controls require abort and no published output or staging residue; stable comparisons retain Native bytes. No atomic source-read/output-commit guarantee or production conformance.",
+    "platforms": [
+      "darwin-arm64"
+    ]
   }
 ]

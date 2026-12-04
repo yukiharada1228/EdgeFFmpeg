@@ -1,3 +1,4 @@
+import {fenceImageSource} from './image-source-fence.js';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {probeBmpCopyStream} from './bmp-copy-probe.js';
 import {assertOutputPolicy} from './output-policy.js';
@@ -88,7 +89,7 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
    }else for(const chunk of chunks)await writeBytes(chunk);
    count++;if(maxFrames!==null&&count>=maxFrames)break;next=await iterator.next();
   }
-  context.signal.throwIfAborted();await writer.commit();await group.commit();return [output.url];
+  await fenceImageSource(handle,context.signal);await writer.commit();await group.commit();return [output.url];
  }catch(error){if(error instanceof OutputGroupError)throw error;try{await group.abort(error);}catch(cleanup){throw new OutputGroupError('BMP output cleanup failed',group.effects(),error,[cleanup]);}throw error;
  }finally{await iterator.return?.();}
 }};}
