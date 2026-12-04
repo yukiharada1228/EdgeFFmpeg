@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "status": "passed",
+  "runId": 47375245243,
+  "artifactId": 15861208843,
+  "archiveSha256": "a6f926df40acd2d3535c5adf3a0b34f1e603095224506efce6f4a15060dd255c",
+  "sourceCommit": "9834b2d038b32ec7512efd6ce3dda169b959baa6",
+  "sourceSha256": "e1ab8db229c1441d098ab55038f968ad4ed8baf3abb9e247903b5f70b7ccb9eb",
+  "reportSha256": "bab0927962bbd468db40508caa3335b47d3a85a7416e6861301488b79eb8ce49",
+  "testFiles": 39,
+  "passed": 1462,
+  "failed": 0,
+  "notRun": 0,
+  "candidateOnly": false,
+  "sourceAndReferencesStable": true,
+  "allTestSourcesBoundToCommit": true,
+  "committedPinsMatch": true,
+  "offlineBootstrapPassed": true,
+  "canonicalBinaryVerification": "runner hashes match committed pin; canonical binaries are not included in this integration artifact",
+  "binaries": [
+    {
+      "kind": "decoder",
+      "name": "ffmpeg",
+      "sha256": "f8deab29acf5c0e8fef996ff9fdf19ac22a5211f02bed69b157d342bf2f8e435"
+    },
+    {
+      "kind": "decoder",
+      "name": "ffprobe",
+      "sha256": "f69f2a067fef934ac7a8e510714dfb00db56c6dde893e75161d8ee3804d87e65"
+    },
+    {
+      "kind": "decoder",
+      "name": "zlib-version",
+      "sha256": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+    },
+    {
+      "kind": "cli",
+      "name": "ffmpeg",
+      "sha256": "6d2fa3b094ac93e0fd8904e9afb8b12e8e948881d1c35474a711364d5713da2e"
+    },
+    {
+      "kind": "cli",
+      "name": "ffprobe",
+      "sha256": "217fe2d0fff4ad8f85459f47c443cf9d29e5b315082dd0f07ea97ccb9dc7c492"
+    },
+    {
+      "kind": "cli",
+      "name": "zlib-version",
+      "sha256": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+    },
+    {
+      "kind": "encoder",
+      "name": "ffmpeg",
+      "sha256": "6b0b30869591471407b5aaad3f9cbc56848a28fc1f77ec2bdc6d3fd33f6f77d2"
+    },
+    {
+      "kind": "encoder",
+      "name": "ffprobe",
+      "sha256": "3d68719a1264d3cc27796b30e8b934f31960e91520cb85679c9eadd53b986ac9"
+    },
+    {
+      "kind": "encoder",
+      "name": "zlib-version",
+      "sha256": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+    }
+  ],
+  "compatibilityCertified": false,
+  "runUrl": "https://github.com/yukiharada1228/EdgeFFmpeg/actions/runs/47375245243",
+  "scope": "Normal committed-pin Linux PNG/QOI integration at the named source commit. Fresh reviewed PNG bootstrap, offline reuse and 39 complete test files. Later QOI probing/filter/size changes are outside this snapshot. Full-project or production conformance is not established."
+}

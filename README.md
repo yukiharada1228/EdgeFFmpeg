@@ -66,7 +66,8 @@ image input-generation fixes have separate scoped checks. See the
 establish canonical Linux, production Cloudflare behavior, complete FFmpeg
 compatibility or release readiness. Linux auxiliary PNG discovery comparison
 passed its scoped matrix and its three reference profiles are reviewed. Normal
-bootstrap/CI integration is configured, with Linux integration verification pending.
+bootstrap and offline reuse passed the 39-file Linux PNG/QOI integration with
+1,462 tests at `9834b2d`; later QOI changes have separate scoped checks.
 
 ### Historical v35 validation
 

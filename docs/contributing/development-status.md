@@ -36,9 +36,15 @@ Shared verification now serves test helpers, build commands and a new bootstrap
 step, with normal CI artifact preparation and executable restoration. Preparation
 is separate from the three parallel verification jobs. Local macOS checks pass
 1,059 PNG tests and 3,126 unit cases (11 platform exclusions), with types, lint,
-boundaries, declaration emission and bootstrap/offline checks. A dedicated normal
-Linux bootstrap + 39-file PNG/QOI integration run is the next verification step;
-no full-project or production conformance follows from these scoped checks.
+boundaries, declaration emission and bootstrap/offline checks. The normal
+Linux bootstrap + 39-file PNG/QOI integration run `47375245243` passed 1,462 tests
+with no failures/skips at `9834b2d`. Its downloaded ZIP SHA256, raw test report,
+39 source files, nine auxiliary binaries and static zlib were audited against
+the committed pins. Offline bootstrap reuse passed. The canonical binary hashes
+recorded by the runner match their pins; this integration artifact includes only
+the canonical metadata, not those binary bytes. See
+`compat/png-reference-integration.json`. Later QOI probing/filter/size changes
+are outside that snapshot. No full-project or production conformance follows.
 
 
 ## Stable Linux PNG reference validation prepared (historical checkpoint)
