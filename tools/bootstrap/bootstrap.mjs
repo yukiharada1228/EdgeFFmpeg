@@ -1,3 +1,4 @@
+import {hasPngSeekReference,verifyPngSeekReference} from '../png-reference/seek.mjs';
 import {pngProfiles,hasPngProfile,verifyPngProfile} from '../png-reference/verify.mjs';
 // Reproducible development bootstrap: pinned sources, Native reference, Wasm codecs and generated test inputs.
 // Every step verifies before it builds, builds only from pinned inputs and verifies again; see docs/contributing/environment-setup.md.
@@ -14,6 +15,7 @@ const definitions=[
  {id:'submodule',verify:verifySubmodule,build:buildSubmodule,needs:[],tools:['git']},
  {id:'reference',verify:verifyReference,build:buildReference,needs:['submodule'],tools:['git','cc','make']},
  {id:'png-reference',verify:verifyPngReferences,build:buildPngReferences,needs:['submodule','reference'],tools:platform()==='linux'?['cc','make','cmake','python3','pkg-config','tar']:['cc','make']},
+ ...(hasPngSeekReference(resolve(import.meta.dirname,'../..'))?[{id:'png-seek-reference',verify:verifyPngSeek,build:buildPngSeek,needs:['submodule','reference'],tools:['cc','make']}]:[]),
  {id:'openh264',verify:verifyOpenh264,build:buildOpenh264,needs:[],tools:['git','bash','make','python3']},
  {id:'flac',verify:verifyFlac,build:buildFlac,needs:[],tools:['git','bash','python3','cmake','tar']},
  {id:'flac-investigation',verify:verifyInvestigation,build:buildInvestigation,needs:['reference','flac'],tools:[]}
@@ -247,6 +249,9 @@ async function buildPngReferences(){
  if(platform()==='linux'){await ensurePngZlib();const stage=resolve(root,'.build/png-native-zlib');if(existsSync(stage))moveAside(stage);}for(const {directory}of Object.values(pngProfiles)){const path=resolve(root,directory);if(existsSync(path))moveAside(path);}
  if(platform()==='linux')run('png-reference',process.execPath,['tools/upstream-build/png.mjs']);else for(const flag of [null,'--cli','--encoder'])run('png-reference',process.execPath,['tools/upstream-build/png.mjs',...(flag?[flag]:[])]);
 }
+
+function verifyPngSeek(){verifyPngSeekReference(root);return ok('reviewed host PNG file/png_pipe seek reference verified');}
+function buildPngSeek(){if(!hasPngSeekReference(root))throw Error('No reviewed PNG seek profile for '+host);const path=resolve(root,lock.pngSeekReference.directory);if(existsSync(path))moveAside(path);run('png-seek-reference',process.execPath,[lock.pngSeekReference.recipe]);}
 
 // libFLAC: the official release archive, verified by SHA-256 before extraction and again member-by-member by build.py.
 const flacWasm=resolve(root,'.build/codecs/flac/edge-flac.wasm');

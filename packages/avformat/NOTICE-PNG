@@ -27,3 +27,7 @@ PNG decoded frame trim and copy timestamp selection adapt the same pinned
 fftools/ffmpeg_filter.c / ffmpeg_mux.c timing rules as the existing video/QOI
 pipelines. Shared signed time parsing and encoder deadlines preserve separate
 selection and synchronization clocks; see NOTICE-VIDEO-SYNC.
+
+PNG input seeking follows generic index/parser flushing in libavformat/seek.c
+and post-flush whole-file packets in img2dec.c at the same pinned LGPL commit.
+Native oracle file/png_pipe behavior is recorded in docs/contributing/png-seek-reference.md.

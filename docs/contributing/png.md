@@ -406,3 +406,9 @@ new codec conformance or production resource certification.
 PNG command execution now connects the shared bounded linear filter planner and
 final output size. See [PNG filter evidence](png-filter.md) for the fifteen-format
 comparison matrix, launcher checks, publication controls and remaining limits.
+
+## Input seeking and timestamp preservation
+
+Input -ss and copyts/start_at_zero now compose bounded Native parser/index state
+with existing output clocks, durations and filters. See [PNG seek evidence](png-seek.md)
+for the dedicated file/png_pipe oracle, finite comparisons and platform limits.

@@ -12,9 +12,8 @@ runtime; RAW-to-PNG adds sixty rate comparisons per runtime. Thirty-six real
 Node launcher cases and sixteen R2 fault controls supplement this scope.
 The auxiliary reference has no png_pipe demuxer, so these comparisons use
 image2pipe output equivalence, with explicit timing controls for the automatic
-route. They do not prove direct Native auto-probe equivalence. PNG input seeking,
-copyts, general error policies and production certification
-remain incomplete. See [PNG evidence](png.md). The full unit snapshot passes
+route. They do not prove direct Native auto-probe equivalence. General error policies and production certification
+remain incomplete; input seeking/copyts have separate scoped evidence below. See [PNG evidence](png.md). The full unit snapshot passes
 3,150 tests with eleven platform exclusions.
 
 PNG output clocks now connect rate/max-rate, synchronization modes and encoder
@@ -30,8 +29,8 @@ clock pipeline. Sixteen settings add 8,352 complete Native-equivalent outputs
 per Node/workerd runtime, including signed output starts, zero/tiny durations,
 streamcopy and RAW-to-PNG. Actual Node launcher checks add 192 commands;
 twenty-four invalid-time requests per runtime and twenty-four R2 publication
-fault controls pass. PNG input seeking and timestamp-preservation flags remain
-unconnected; this is a scoped compatibility increment.
+fault controls pass. PNG input seeking and timestamp-preservation flags have subsequent scoped
+evidence below; this remains a scoped compatibility increment.
 
 The real Node launcher now accepts `--png-zlib-wasm` with bounded exact-pin
 verification before compilation and media I/O. It connects the trusted zlib
@@ -43,7 +42,7 @@ Indexed PAL8 frame APIs now connect palette YUV/alpha ingestion, bicubic resize,
 fixed indexed output palettes and checkpointable error diffusion. Node/workerd
 match 504 direct output files and 48 four-frame Native commands, including 144
 fresh-context continuation variants per runtime. The larger PNG filter change
-still has missing high-depth pixel paths and is not considered complete. See
+now has separate scoped evidence below. See
 [palette frame evidence](pal8-pixel.md).
 
 Big-endian gray16 frame APIs now preserve source precision through default
@@ -72,14 +71,21 @@ wire formats with raw/copy/PNG outputs, output clocks and time selection. The
 finite matrix compares 4,194 Native-equivalent commands per Node/R2 runtime;
 real Node launchers, preflight controls, R2 publication failures and palette-plan
 checkpoint continuation supplement that scope. Direct Native auto-probe parity,
-input seeking, copyts, arbitrary filters/metadata and production certification
-remain unfinished. See [PNG filter evidence](png-filter.md).
+arbitrary filters/metadata and production certification remain unfinished;
+input seeking/copyts have subsequent scoped evidence below. See [PNG filter evidence](png-filter.md).
 
 A separate reviewed Darwin PNG seek oracle now enables file and png_pipe
 transport without changing the existing references. It characterizes 189 Native
 file-input seek/timestamp commands and verifies actual compiled transport support.
-PNG runtime input seeking remains unfinished; a Linux seek recipe/pin is also
+PNG runtime input seeking is recorded below; a Linux seek recipe/pin remains
 pending. See [PNG seek reference](png-seek-reference.md).
+
+PNG input seeking now preserves Native generic parser/index state and composes
+copyts/start_at_zero with raw input ranges, clocks, durations and filters. The
+Darwin file/png_pipe oracle compares 15,138 complete commands per Node/R2 runtime,
+with 198 real launcher commands, 24 R2 fault controls and five bounded-seek units.
+Native applicability is Darwin-only until Linux seek reference review; full
+metadata/error/production conformance remains incomplete. See [PNG seek evidence](png-seek.md).
 
 ## QOI command execution and timed input seeking
 

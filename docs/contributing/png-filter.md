@@ -32,5 +32,6 @@ comparisons use the equivalent explicit Native image2pipe route; they do not
 prove direct Native automatic-probe parity. The palette checkpoint comparisons
 use the canonical reference. These are current-host finite checks, not fresh
 Linux Native certification, general filter/metadata conformance or measured
-production resource guarantees. PNG input seeking, copyts, dynamically changing
-decode formats, arbitrary filters and full error-policy parity remain unfinished.
+production resource guarantees. Dynamically changing decode formats, arbitrary filters and full error-policy
+parity remain unfinished; input seeking/copyts now have separate scoped evidence
+in [PNG seek](png-seek.md).
