@@ -1,5 +1,23 @@
 # Development status
 
+## Scoped PBM streamcopy clocks and time selection
+
+PBM packet copy supports demuxer-specific input seeking, input/output duration,
+output seeking and clock selection without decoding or frame synchronization.
+Microsecond selection and packet-clock offsets remain separate. Invalid PBM
+input rates now preserve Native status 234 before virtual I/O. Scoped checks
+pass 66 new tests and 3,109 unit cases (11 platform cases not applicable),
+with type checking and lint. The separate Native matrices cover 3,840 time
+selection and 3,632 rate/option files per Node and actual local workerd/R2
+runtime; four sparse seek cases preserve bounded reads and xerror publication.
+See [time selection](pbm-copy-time.md) and [rate selection](pbm-copy-rate.md).
+
+One former streamcopy-rate refusal contract is explicitly migrated to a
+contradictory-clock preflight control; all other prior contracts are retained.
+The pre-existing whole-project run tests a separate frozen source snapshot.
+Full project and production conformance remain unproven.
+
+
 ## Scoped PBM forced decoder rates
 
 The decoded PBM path accepts forced input rates with separate demux and
@@ -5493,3 +5511,7 @@ PBM input seeking, decoder-rate overrides, global timestamp flags and streamcopy
 timing remain incomplete, alongside broader codec/container/filter/protocol
 coverage, temporal/nonlinear/compressed checkpoint state, general multi-WorkUnit
 orchestration and measured production resource/conformance evidence.
+
+The cumulative source also passes 315 existing regression tests in 16
+differential/Workers files, with no failures or skips. The isolated harness
+redirects both package and relative imports to the same candidate modules.

@@ -62,3 +62,24 @@ clock independently of semantic parser timing; pre-decoder fallback retains
 the demux clock. All-invalid failure selection preserves decoder-error-rate
 precedence before filter-dimension failure. General scheduling and diagnostic
 parity remain incomplete.
+
+PBM streamcopy time selection in pbm-copy.ts follows of_streamcopy in
+fftools/ffmpeg_mux.c, input_packet_process/ts_fixup in ffmpeg_demux.c and
+streamcopy initialization in ffmpeg_mux_init.c, LGPL-2.1-or-later at pinned
+commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8. Full upstream notices remain
+in the submodule. Packet-clock offsets and microsecond start/end comparisons
+are distinct from decoded frame trimming. The characterized unknown effective
+start timestamp and signed64 copyts input-duration arithmetic are represented
+explicitly; general scheduler, malformed-input and diagnostic parity remain
+incomplete. The paged post-seek parser and semantic-packet budgets retain the
+separate existing PBM source notices. Source fencing, iterator cleanup and
+transactional publication adapt this behavior to bounded virtual I/O.
+
+PBM streamcopy rate selection and output timebase inheritance follow
+streamcopy_init in fftools/ffmpeg_mux_init.c at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8, LGPL-2.1-or-later (full notices in
+the upstream submodule). Packet timebase rescaling reuses avutil's bounded
+integer rescale implementation. Streamcopy-ignored fps_mode/enc_time_base
+strings do not enter decoded-path synchronization validation. Invalid rate
+status and virtual preflight ordering are scoped frontend adaptations; general
+Native diagnostic and scheduler equivalence remain incomplete.

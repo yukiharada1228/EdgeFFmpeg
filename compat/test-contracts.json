@@ -32954,12 +32954,672 @@
     "scope": "Scoped decoded PBM forced input rates: demux/decoder clock separation, typed-rate and single-video stream matching precedence, successful-frame timestamp regeneration, seek/time selection, synchronization/encoder clocks and all-invalid decoder-error precedence. Native bytes and exit status are compared strictly. Actual local workerd/R2 and six cancellation/publication controls are included. Streamcopy rate semantics, general scheduler/diagnostic parity and production conformance remain incomplete. See docs/contributing/pbm-decoder-rate.md."
   },
   {
-    "id": "pbm-decoder-rate.746ba87def08bd50e3f7",
+    "id": "pbm-copy-time.c24af2eec3f5b2af715e",
+    "file": "tests/differential/pbm-copy-time.test.ts",
+    "name": "matches Native image2pipe streamcopy input and output time composition",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.c2dbdf3585fe5fcac7be",
+    "file": "tests/differential/pbm-copy-time.test.ts",
+    "name": "matches Native pbm_pipe streamcopy input and output time composition",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.9cfc92d037db33c65bfb",
+    "file": "tests/differential/pbm-copy-time.test.ts",
+    "name": "matches Native image2pipe streamcopy timing at 25 across recovery and muxers",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.45a9ef0ab352770f3d5f",
+    "file": "tests/differential/pbm-copy-time.test.ts",
+    "name": "matches Native image2pipe streamcopy timing at 30000/1001 across recovery and muxers",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.2df18c516ebdc898b8cb",
+    "file": "tests/differential/pbm-copy-time.test.ts",
+    "name": "matches Native image2pipe streamcopy timing at 7/3 across recovery and muxers",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.16cb8e1c19f55ff3d9fe",
+    "file": "tests/differential/pbm-copy-time.test.ts",
+    "name": "matches Native image2pipe streamcopy timing at 1001 across recovery and muxers",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.ec5e433efbbb6a5ef926",
+    "file": "tests/differential/pbm-copy-time.test.ts",
+    "name": "matches Native pbm_pipe streamcopy timing at 25 across recovery and muxers",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.f0b5601b70995b388a4e",
+    "file": "tests/differential/pbm-copy-time.test.ts",
+    "name": "matches Native pbm_pipe streamcopy timing at 30000/1001 across recovery and muxers",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.75132376b0e41625c2f3",
+    "file": "tests/differential/pbm-copy-time.test.ts",
+    "name": "matches Native pbm_pipe streamcopy timing at 7/3 across recovery and muxers",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.0ff2ff53d08bcda23b9f",
+    "file": "tests/differential/pbm-copy-time.test.ts",
+    "name": "matches Native pbm_pipe streamcopy timing at 1001 across recovery and muxers",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.9d0c99575398808bc0a3",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "matches Native image2pipe streamcopy time selection on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.2a490501584a2106074c",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "matches Native pbm_pipe streamcopy time selection on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.71ab8de2181b60cfc3ff",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "matches Native image2pipe streamcopy timing at 25 across recovery and muxers on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.915fe3bc497965d5f604",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "matches Native image2pipe streamcopy timing at 30000/1001 across recovery and muxers on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.bf4e7f5e5866fa9a421b",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "matches Native image2pipe streamcopy timing at 7/3 across recovery and muxers on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.20d855edc2da9b4f82d2",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "matches Native image2pipe streamcopy timing at 1001 across recovery and muxers on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.8ac315c09e7b6d79d763",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "matches Native pbm_pipe streamcopy timing at 25 across recovery and muxers on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.181479eccdebb0527460",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "matches Native pbm_pipe streamcopy timing at 30000/1001 across recovery and muxers on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.0a07e6869fe38571f577",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "matches Native pbm_pipe streamcopy timing at 7/3 across recovery and muxers on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.217c1813ffb5a2f7eda6",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "matches Native pbm_pipe streamcopy timing at 1001 across recovery and muxers on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.c973453a4d24d85d2c5b",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "publishes no timed PBM streamcopy output after cancel",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.187eec8015f2e92e598e",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "publishes no timed PBM streamcopy output after write-failure",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.86ac574d3b3de3957bcb",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "publishes no timed PBM streamcopy output after input-change",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.54855efb01004f3bd0b6",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "publishes no timed PBM streamcopy output after input-replace",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.02abcfe8dbb3c600f836",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "publishes no timed PBM streamcopy output after late-input-change",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.87114f13706929d19e55",
+    "file": "tests/workers/pbm-copy-time.test.ts",
+    "name": "publishes no timed PBM streamcopy output after late-input-replace",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.19a51c7265117a71394f",
+    "file": "tests/differential/pbm-copy-time-sparse.test.ts",
+    "name": "matches Native image2pipe oversized streamcopy seek with bounded physical reads",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-time.aabcb6b55daf8cb6712d",
+    "file": "tests/differential/pbm-copy-time-sparse.test.ts",
+    "name": "matches Native pbm_pipe oversized streamcopy seek with bounded physical reads",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output seek and durations with demuxer-specific paged parser seeking, microsecond packet selection, packet-clock offsets, copyts/start_at_zero and signed64 unknown-start behavior, frame limits, fractional/high clocks, recovery/all-invalid/multi-page inputs and rawvideo/image2pipe/framecrc sinks. Complete Native bytes and exit statuses are strict. Actual local workerd/R2 and six publication controls; sparse oversized post-seek packets use bounded reads and explicit xerror publication. Forced-rate/synchronized streamcopy, general scheduling/error diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-time.md."
+  },
+  {
+    "id": "pbm-copy-rate.4e8176449fc3f0dcdaa5",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate options and clock rescaling",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.d6761d7d407f9e191503",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate options and clock rescaling",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.21ae1e39404279bbd1d0",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate profile 0 with option precedence and ignored encoder settings",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.66995be44a35695c4c0b",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate profile 1 with option precedence and ignored encoder settings",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.bc2b844da2e4dfcc97e8",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate profile 2 with option precedence and ignored encoder settings",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.1be90dc73e6050a2d715",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate profile 3 with option precedence and ignored encoder settings",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.3c45fc2db3f87d2a8677",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate profile 4 with option precedence and ignored encoder settings",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.88aa0f42c037fd8fce86",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate profile 5 with option precedence and ignored encoder settings",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.68ef7b1085078ba96ab1",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate profile 0 with option precedence and ignored encoder settings",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.77ec9d38720e95bb3819",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate profile 1 with option precedence and ignored encoder settings",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.89eeeb98f818e4eff73c",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate profile 2 with option precedence and ignored encoder settings",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.0404d44bf4c8d06b9064",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate profile 3 with option precedence and ignored encoder settings",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.564b1dd536b1f8e9393d",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate profile 4 with option precedence and ignored encoder settings",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.394ae29d8c7ae9b27cc5",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate profile 5 with option precedence and ignored encoder settings",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.005f1445395bb3de4791",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe invalid input-rate status and rejects before I/O",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.8bbd551e2aec20e733e2",
+    "file": "tests/differential/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe invalid input-rate status and rejects before I/O",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.56841189db2d87dc42c0",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate options and clock rescaling on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.31f9d7796cac230959e5",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate options and clock rescaling on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.a1d0d46af98ff7a8f354",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate profile 0 with option precedence and ignored encoder settings on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.7fd4e1309dd09a403a2d",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate profile 1 with option precedence and ignored encoder settings on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.5f780ba6ee01965cd0c7",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate profile 2 with option precedence and ignored encoder settings on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.c521014a12cddf09e79e",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate profile 3 with option precedence and ignored encoder settings on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.f6d2cb516c77955f72a9",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate profile 4 with option precedence and ignored encoder settings on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.16749f1d8da1beabc2b7",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe streamcopy rate profile 5 with option precedence and ignored encoder settings on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.2adee757c41b5e84eb24",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate profile 0 with option precedence and ignored encoder settings on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.2937ff34ac4f9dde2563",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate profile 1 with option precedence and ignored encoder settings on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.6143b97166c23aa54a9b",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate profile 2 with option precedence and ignored encoder settings on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.a679c301b50b21036a49",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate profile 3 with option precedence and ignored encoder settings on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.c5c39f46039afde0ee4f",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate profile 4 with option precedence and ignored encoder settings on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.232f50167b6e996c07e3",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe streamcopy rate profile 5 with option precedence and ignored encoder settings on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.71ff91cf1ea6c4fd9eba",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native image2pipe invalid input-rate status and rejects before R2 I/O",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.a048b8d68742bf7cb938",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "matches Native pbm_pipe invalid input-rate status and rejects before R2 I/O",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.7c2de099d22b499682a2",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "publishes no rate-selected PBM streamcopy output after cancel",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.f93aaea44da85a303405",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "publishes no rate-selected PBM streamcopy output after write-failure",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.c4ecb2d4c4b21baa1ec3",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "publishes no rate-selected PBM streamcopy output after input-change",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.4e5dcced0d9405371bdd",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "publishes no rate-selected PBM streamcopy output after input-replace",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.1c6a6f0c1f87ea3df166",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "publishes no rate-selected PBM streamcopy output after late-input-change",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.391e84a897bbd96ea57c",
+    "file": "tests/workers/pbm-copy-rate.test.ts",
+    "name": "publishes no rate-selected PBM streamcopy output after late-input-replace",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
+  },
+  {
+    "id": "pbm-copy-rate.e0123e4c3c6f06dcbc82",
     "file": "tests/unit/pbm-decoder-rate.test.ts",
-    "name": "refuses unconnected PBM streamcopy decoder-rate semantics before I/O",
+    "name": "rejects contradictory PBM streamcopy output clocks before I/O",
     "modes": [
       "protocol"
     ],
-    "scope": "Scoped decoded PBM forced input rates: demux/decoder clock separation, typed-rate and single-video stream matching precedence, successful-frame timestamp regeneration, seek/time selection, synchronization/encoder clocks and all-invalid decoder-error precedence. Native bytes and exit status are compared strictly. Actual local workerd/R2 and six cancellation/publication controls are included. Streamcopy rate semantics, general scheduler/diagnostic parity and production conformance remain incomplete. See docs/contributing/pbm-decoder-rate.md."
+    "scope": "Scoped PBM streamcopy input/output rate selection: demux clock versus matching input rate, output timebase precedence, packet PTS/duration rescaling without duplication/drop, Native-ignored fps_mode/enc_time_base strings, effective stream matching and overwritten values, -r/-fpsmax contradictions and invalid input-rate status 234 before I/O. Complete Native file/status comparisons span framecrc/rawvideo/image2pipe and fractional/high clocks; local workerd/R2 and six publication faults are included. General scheduling, malformed media/option diagnostics and production conformance remain incomplete. See docs/contributing/pbm-copy-rate.md."
   }
 ]
