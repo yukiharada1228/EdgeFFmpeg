@@ -17,7 +17,7 @@ env:
 jobs:
   prepare:
     # PNG auxiliary discovery has its own isolated build job, without canonical/codec setup.
-    if: ${{ !startsWith(github.ref, 'refs/heads/linux-probe/png-aux/') }}
+    if: ${{ !startsWith(github.ref, 'refs/heads/linux-probe/png-aux/') && !startsWith(github.ref, 'refs/heads/linux-probe/png-compare/') }}
     runs-on: ubuntu-latest
     container:
       image: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496

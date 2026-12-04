@@ -1,0 +1,67 @@
+name: PNG Linux discovery comparison
+on:
+  push:
+    branches: ['linux-probe/png-compare/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  EDGEFFMPEG_CONTAINER_IMAGE: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496
+  EDGEFFMPEG_PNG_DISCOVERY: '1'
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Verify Linux runner and pinned source tag
+        run: |
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "$(uname -m)" = x86_64
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/upstream/ffmpeg"
+          tag=$(node -p "require('./compat/upstream.lock.json').tag")
+          git -C upstream/ffmpeg fetch --no-tags --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
+          test "$(git -C upstream/ffmpeg describe --tags --always)" = "$tag"
+      - name: Install the same runtime/build prerequisite packages as discovery
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends cmake python3 pkg-config
+      - run: npm ci
+      - name: Build and verify the unchanged canonical Linux reference
+        run: |
+          npm run reference:build
+          node --input-type=module - <<'NODE'
+          import {localReferenceIdentity} from './tools/differential-runner/reference-identity.mjs';
+          console.log('Verified canonical reference: '+localReferenceIdentity().id);
+          NODE
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: linux-png-aux-discovery
+          run-id: 47350988641
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: .build/png-linux-discovery-inputs
+      - name: Verify and install only the audited auxiliary artifacts
+        run: node tools/png-linux-discovery/artifacts.mjs .build/png-linux-discovery-inputs
+      - run: chown -R node:node "$GITHUB_WORKSPACE"
+      - name: Run existing PNG unit differential and workerd/R2 matrices without changing pins
+        run: runuser -u node -- env EDGEFFMPEG_PNG_DISCOVERY=1 EDGEFFMPEG_CONTAINER_IMAGE="$EDGEFFMPEG_CONTAINER_IMAGE" node tools/png-linux-discovery/run.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: linux-png-discovery-comparison
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            .build/png-linux-comparison/
+            .build/png-linux-discovery/installed-artifact.json
+            .build/reference/build-metadata.json
+            .github/png-linux-discovery.json

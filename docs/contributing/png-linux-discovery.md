@@ -35,3 +35,20 @@ The workflow checks that `.build/reference` is absent and that canonical and
 auxiliary reviewed pin files retain their original hashes. Existing Darwin
 oracles are never used as Linux evidence. Toolchain reproducibility, Linux PNG
 comparison coverage and production runtime/resource conformance remain open.
+
+## Audited-artifact comparison
+
+The separate `PNG Linux discovery comparison` workflow runs for
+`linux-probe/png-compare/**`. Its `.github/png-linux-discovery.json` binds the
+reviewed discovery run/artifact, metadata and executable hashes, runtime
+libraries and the original bytes of all 26 existing PNG/auxiliary test files.
+It first builds/verifies the ordinary canonical Linux reference, then restores
+only the exact audited auxiliary profiles. Runtime library hashes are checked
+on the comparison runner as well as the fixed zlib version.
+
+An explicit discovery-only Vitest configuration redirects the test auxiliary
+verifier to this manifest. Production verification and pin files remain
+unchanged. Test assertions, matrices and child/test deadlines remain unchanged.
+The comparison receipt rejects missing files, skips, failures, source/reference
+changes or pin changes. A passing receipt still does not set a capability
+certification or automatically add a reviewed Linux platform pin.

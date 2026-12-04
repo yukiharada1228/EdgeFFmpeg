@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Audited Linux auxiliary discovery identity; not a reviewed platform pin or compatibility certification",
+  "artifactRunId": 47350988641,
+  "artifactId": 15848218938,
+  "artifactSha256": "929cff34a325c4c152124c3b5f8fa06d32ebff6ce65d6119dcd9c6edeabfdcbd",
+  "buildCommit": "8ab87b8111585fe5ea7cdece294cb49da300f58c",
+  "upstreamCommit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
+  "containerImage": "docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496",
+  "staticZlibSha256": "9d1566af7e457865cf869a854ecf6b5089873ca179e957b3ac4e21dfa152e773",
+  "profiles": {
+    "decoder": {
+      "directory": ".build/png-reference",
+      "metadataSha256": "33daa52acd9c833db3799463ed36a70caa53ca0fdea08a9f3437250d9cb416f1",
+      "artifacts": {
+        "ffmpeg": "dd374c23c2c480a5203945ce6a07221ec5aa569b20c48198676aff41dc63875b",
+        "ffprobe": "69a02f3a6a4b59e2c5319770f3caed6b6e8b7ee882a4c13b5f846266167f77dd",
+        "zlib-version": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+      },
+      "runtimeLibraries": {
+        "/lib/x86_64-linux-gnu/libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+        "/lib/x86_64-linux-gnu/libc.so.6": "6b4a45352fd0c540a9c7c718f35ce8c8e46a4e482f9d3885a910c32d1a0e1421",
+        "/lib64/ld-linux-x86-64.so.2": "02bcda52c1a5dfc236f94d9e5255b4a0e26347d8a372a5223b650e31f291ce3c"
+      }
+    },
+    "cli": {
+      "directory": ".build/png-cli-reference",
+      "metadataSha256": "520a46014c58e1065637cc8c3def781e853e89eb044cb22794b49dd3e70b8e77",
+      "artifacts": {
+        "ffmpeg": "742360518ded1118980ccadf93bdb0952c3d3aba936d6aaf2d0bb33d4ed3e7e7",
+        "ffprobe": "94b4ea5c86584a968a67e631cbd710657ea4170c4d726165254d321ebee5b969",
+        "zlib-version": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+      },
+      "runtimeLibraries": {
+        "/lib/x86_64-linux-gnu/libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+        "/lib/x86_64-linux-gnu/libc.so.6": "6b4a45352fd0c540a9c7c718f35ce8c8e46a4e482f9d3885a910c32d1a0e1421",
+        "/lib64/ld-linux-x86-64.so.2": "02bcda52c1a5dfc236f94d9e5255b4a0e26347d8a372a5223b650e31f291ce3c"
+      }
+    },
+    "encoder": {
+      "directory": ".build/png-encoder-reference",
+      "metadataSha256": "908de5fd12be74300927a33ed5126d526d667934f2152403e32c7605a748a1b7",
+      "artifacts": {
+        "ffmpeg": "41e3f55c48c47e42ba638091db298dbfc624fbe4c0f8d4678146aa297ddf38ec",
+        "ffprobe": "c5493107bf5a692829fe2ba16578a17d40c74267ab6f7cfb28ea2ccba15f1f52",
+        "zlib-version": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+      },
+      "runtimeLibraries": {
+        "/lib/x86_64-linux-gnu/libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+        "/lib/x86_64-linux-gnu/libc.so.6": "6b4a45352fd0c540a9c7c718f35ce8c8e46a4e482f9d3885a910c32d1a0e1421",
+        "/lib64/ld-linux-x86-64.so.2": "02bcda52c1a5dfc236f94d9e5255b4a0e26347d8a372a5223b650e31f291ce3c"
+      }
+    }
+  },
+  "testFiles": [
+    "tests/differential/monob-png-yuv.test.ts",
+    "tests/differential/png-cli-color.test.ts",
+    "tests/differential/png-cli-crc.test.ts",
+    "tests/differential/png-cli.test.ts",
+    "tests/differential/png-encode-cli.test.ts",
+    "tests/differential/png-encode.test.ts",
+    "tests/differential/png-input-packing.test.ts",
+    "tests/differential/png-negotiation.test.ts",
+    "tests/differential/png-padding.test.ts",
+    "tests/differential/png.test.ts",
+    "tests/differential/systematic-gray-png.test.ts",
+    "tests/unit/png-deflate.test.ts",
+    "tests/unit/png-encode-cli.test.ts",
+    "tests/unit/png-encode.test.ts",
+    "tests/unit/png-negotiation.test.ts",
+    "tests/unit/png-stream.test.ts",
+    "tests/unit/png.test.ts",
+    "tests/workers/monob-yuv.test.ts",
+    "tests/workers/png-cli-color.test.ts",
+    "tests/workers/png-cli-crc.test.ts",
+    "tests/workers/png-cli.test.ts",
+    "tests/workers/png-encode-cli.test.ts",
+    "tests/workers/png-encode.test.ts",
+    "tests/workers/png-negotiation.test.ts",
+    "tests/workers/png.test.ts",
+    "tests/workers/systematic-yuv.test.ts"
+  ],
+  "testSourceSha256": {
+    "tests/differential/monob-png-yuv.test.ts": "f9b4322a0522906720eeca6f01290c4129b5c66972c5be811e7c601933b888ed",
+    "tests/differential/png-cli-color.test.ts": "e31e829a2b9fc2ff5fb0fc970750c9ecf2f3bbed4ac3db9483498e970c0aac42",
+    "tests/differential/png-cli-crc.test.ts": "e535d4591a634925f5e1c13eeddff6a110c12a34313d73b3edbc056caa67665f",
+    "tests/differential/png-cli.test.ts": "4048d6b66695d1412b57a99e332bd842471be923251a5094364e58f22d741ff2",
+    "tests/differential/png-encode-cli.test.ts": "d94e45fe1336017ed766d7d46fbf6e5b5afd74c46090b0eebb154a38c1083968",
+    "tests/differential/png-encode.test.ts": "f3749562305a270151e9992b1bdbe8aae062bd3bc866c1fdb72edfeac940eafa",
+    "tests/differential/png-input-packing.test.ts": "cd9cad942bb0e082d0d1bd71667bc1b02cfe33362b192d0b0088f46d4327114c",
+    "tests/differential/png-negotiation.test.ts": "f29028996b3af755af982cc26fd2066f956bee1e18e7a6ffc0730793a1f3ddfa",
+    "tests/differential/png-padding.test.ts": "26d6f9c976924349558a6016ee03e7d9f55fe1144d02bbac0f3c9304ffd4eeff",
+    "tests/differential/png.test.ts": "d8a02cdb75740fdaf208b27d76a36e688cc34bb42832af365c8ffa819ce188d5",
+    "tests/differential/systematic-gray-png.test.ts": "2c5d54c6a59a145b38121d52cc96340815ad1b3c7e059acf0dbec11f20fb7afa",
+    "tests/unit/png-deflate.test.ts": "3de7975b0c74909ee4763061a67f1b8d192b4f141cb32e14d995bab906a0b9aa",
+    "tests/unit/png-encode-cli.test.ts": "b44a2290249a0811d406bd86711699a7a3474655b9cd5764da3c4e1672cc98c5",
+    "tests/unit/png-encode.test.ts": "403970e9eca619b98d762e829bfa09aea7d12e5fbb93fd7f0606c6a190d4e7ab",
+    "tests/unit/png-negotiation.test.ts": "55cc0038b491297cbc061a9a80d8c77cf801e6a0432497a576c83bb48e2888e1",
+    "tests/unit/png-stream.test.ts": "b45e885c8f4a8f1c5d9b4d80a5e8b6b4f124962bf7297be5dc66b6d5bdaceebd",
+    "tests/unit/png.test.ts": "3a08128f0e46d8cead1b26912858181335230f746b345a3d9ae46b8abfe374ba",
+    "tests/workers/monob-yuv.test.ts": "6929942493f7a48d0427b112ec1dc376c353e7a6838738cd24e43896bc075811",
+    "tests/workers/png-cli-color.test.ts": "aa6c3abc87a8cd2b91d642a41300a15b6b41ee2146023d3ba419bc31df3900fe",
+    "tests/workers/png-cli-crc.test.ts": "a094a25a347c32d87c7aa794278ac9d55f2474c2e4962542289a66b7ed1211c0",
+    "tests/workers/png-cli.test.ts": "ee949dfa86b625b8a9104cc7e0df087a149748d9da19397d1beca273315becca",
+    "tests/workers/png-encode-cli.test.ts": "60a186383204efa4ed3e6f9d7212b0d0f8537f43b4973a04cdbfe66602a0b48d",
+    "tests/workers/png-encode.test.ts": "a84eb0507a4e917580acba386454d9394dbb5aca007bd54297d911be5f56b8c5",
+    "tests/workers/png-negotiation.test.ts": "bd60e65491f67084115530b944fba4414799a345a0b816e51a2040d5cc3e05c4",
+    "tests/workers/png.test.ts": "5ec7f208bdba3c4e5a8db0b5a79169e5dae7b8ef7981b74e63ad27343b9eb668",
+    "tests/workers/systematic-yuv.test.ts": "761799561ff79958de49f1810a4446806eae00cff71d3c4021490349cd25727a"
+  }
+}
