@@ -15,9 +15,11 @@ Local Node and workerd comparisons add 648 automatically probed outputs,
 per runtime. Input rates preserve distinct explicitly selected/automatically
 probed demux timing and matching decoder clocks. Eleven invalid input-rate
 requests per runtime match Native refusals. The latest QOI CLI suites pass
-110 Node differential/launcher tests, 352 workerd/R2 tests and twelve unit
-controls with no skips/failures. These include 56 new filtered or
-resized publication fault controls. Four typechecks, lint, declarations,
+143 Node differential/launcher tests, 407 workerd/R2 tests and thirteen unit
+controls with no skips/failures. These include 84 new filtered, resized or
+synchronized publication fault controls. Output clocks now compose the shared
+CFR/VFR/passthrough and encoder-timebase helpers, with 2,412 successful Native
+output comparisons and sixteen invalid clock refusals per runtime. Four typechecks, lint, declarations,
 boundaries and capability regeneration pass. The preceding full unit snapshot
 passed 3,133 tests with 11 platform exclusions; the size change has scoped unit
 verification. Linux jobs are still in progress, and production certification,

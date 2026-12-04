@@ -42,3 +42,10 @@ pbm-stream.ts resolves explicit PBM-source output clocks with the same shared
 helpers. pbm-decode.ts preserves its recovering parser/error accounting while
 using those clocks in the existing synchronization component and CRC packet
 formatting. All-invalid decode output retains the source-clock fallback.
+
+qoi-stream.ts composes the same clock selection, encoder synchronization and
+packet-duration helpers with bounded QOI/rawvideo payloads. Duplicated frames
+reuse immutable encoded payloads; frame limits drain under output backpressure.
+The QOI encoder's initial transfer context and accepted-source publication fence
+remain separate from timestamp scheduling. This does not add seeking or duration
+selection, full decoder error-policy parity or production certification.

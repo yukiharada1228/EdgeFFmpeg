@@ -47325,5 +47325,806 @@
       "bit-exact"
     ],
     "scope": "Finite QOI input frame-rate dictionaries and matching decoder overrides. Six rate/selector/order matrices plus ignored automatic audio selectors compare 756 successful complete Native outputs per Node/workerd runtime. Eleven invalid requests per runtime compare Native exit 234 without publication. Six real Node launcher cases and unit preflight controls supplement tests. Explicit demux selection and automatic probing retain distinct Native rate behavior. No output fps scheduling, seeking, duration trimming, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.output-clock.a2a620245aa8e95a",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"outputClock\":[\"-r\",\"5\"],\"pixel\":\"rgba\",\"inputFormat\":\"qoi_pipe\",\"codec\":\"copy\",\"format\":\"framecrc\",\"limit\":2,\"forced\":true}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.61776d128a67fc6a",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"outputClock\":[\"-r\",\"5\"],\"pixel\":\"rgba\",\"inputFormat\":\"rawvideo\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":true}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.183e428749b866c4",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"outputClock\":[\"-r\",\"5\"],\"pixel\":\"rgba\",\"inputFormat\":\"auto\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":true}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.71cbc3d5e8e97995",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"outputClock\":[\"-r\",\"50\",\"-enc_time_base\",\"1/7\"],\"pixel\":\"rgba\",\"inputFormat\":\"qoi_pipe\",\"codec\":\"copy\",\"format\":\"framecrc\",\"limit\":2,\"forced\":true}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.62c9b885766bd6a1",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"outputClock\":[\"-r\",\"50\",\"-enc_time_base\",\"1/7\"],\"pixel\":\"rgba\",\"inputFormat\":\"rawvideo\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":true}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.ff25c975d083d654",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"outputClock\":[\"-r\",\"50\",\"-enc_time_base\",\"1/7\"],\"pixel\":\"rgba\",\"inputFormat\":\"auto\",\"codec\":\"qoi\",\"format\":\"framecrc\",\"limit\":2,\"forced\":true}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.62fb477e5fa9629d",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -r 5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.d12200366204de49",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -r 5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.bab76ee9143b183e",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -r 50",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.4f587a0b6e6fab22",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -r 50",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.a881e73cd3584e7e",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -fpsmax 7/3",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.da42806d114c0b48",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -fpsmax 7/3",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.369c0c2fd73ef36c",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -fps_mode cfr",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.1b37e965e6f273a6",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -fps_mode cfr",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.6266c05180dee28e",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -fps_mode vfr",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.d4967018486e79ed",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -fps_mode vfr",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.85c3954459ec1b1d",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -fps_mode passthrough",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.244edc4c38cf9e0b",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -fps_mode passthrough",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.b18d6dba10b6f7f3",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -enc_time_base 1/100",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.a513ca4993a5b2f0",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -enc_time_base 1/100",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.a070fae26209ba7a",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -enc_time_base demux",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.e267cfe2c35009e9",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -enc_time_base demux",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.efc9e94e8465d32a",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -enc_time_base filter",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.84d28ef906c40de6",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -enc_time_base filter",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.9ea2daece7f5b78b",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -r 50 -enc_time_base 1/7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.b92ba013f53b284d",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -r 50 -enc_time_base 1/7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.1cd2ea61168fa61b",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI forced-input output clock rgb24 -r 5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.4a2922c3a2db5d40",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI forced-input output clock rgba -r 5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.e27c9dc2b8d24e65",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI forced-input output clock rgb24 -r 50 -enc_time_base 1/7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.1abe6db369120e3e",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI forced-input output clock rgba -r 50 -enc_time_base 1/7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.e478a03edfe60c0b",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 16 Native invalid QOI output clock refusals without output publication",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.3efd8b8f9571c4ff",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 126 Native filtered and resized QOI output clock passthroughfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.6cbe808a598ee732",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 126 Native filtered and resized QOI output clock passthroughtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.e702aa0493b24115",
+    "file": "tests/unit/qoi-cli.test.ts",
+    "name": "stops QOI input reads when duplicated output frames meet the limit",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.cec333cf9e1047b7",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -r 5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.b3fff401fbc03faf",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -r 5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.b404157eec49ec18",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -r 50",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.9bcf6af04ea19c5f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -r 50",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.e075ce527eb6243a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -fpsmax 7/3",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.abfdf33a5c2316ae",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -fpsmax 7/3",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.85305e1dc7fb4445",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -fps_mode cfr",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.a805b488446cf5f9",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -fps_mode cfr",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.ae9dd5e1e65ac08f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -fps_mode vfr",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.786e5dcb9ce5a617",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -fps_mode vfr",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.bdd2e80482e6022c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -fps_mode passthrough",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.4ba2d44eeb0f9986",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -fps_mode passthrough",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.6e3bad52b1b4db0f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -enc_time_base 1/100",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.aca9a4db56978238",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -enc_time_base 1/100",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.754c609857a52c0b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -enc_time_base demux",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.57dcffbac751b906",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -enc_time_base demux",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.ef19750333d09392",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -enc_time_base filter",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.55a5486f47ce2b3a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -enc_time_base filter",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.ac7af1a2f35974ad",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgb24 -r 50 -enc_time_base 1/7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.d313a4cc7a22f529",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI output clock rgba -r 50 -enc_time_base 1/7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.edf1ae7f71343146",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI forced-input output clock rgb24 -r 5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.199da11528a08f56",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI forced-input output clock rgba -r 5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.cc74bbaa6f238338",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI forced-input output clock rgb24 -r 50 -enc_time_base 1/7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.d0886d0aa815dee3",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI forced-input output clock rgba -r 50 -enc_time_base 1/7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.1a94a7917a21d6f7",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 16 Native invalid QOI output clock refusals without R2 publication",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.2a385e777839aece",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 126 Native filtered and resized QOI output clock passthroughfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.2067b66474714fe4",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 126 Native filtered and resized QOI output clock passthroughtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.ff583eb72e087d6a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames0 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.674282e1a41712ff",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames0 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.22752364606c2494",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames0 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.60c4001aa6037af4",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames0 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.e6c8a27d22b9d9b8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames0 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.739748ac67146d00",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames0 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.c75099db679a5334",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames0 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.cd5a978259be8c4c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames1 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.ad0b2357556ce73e",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames1 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.e0719b89663b4a4f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames1 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.bb5d8a009c94ce64",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames1 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.28074e8f47c2a7f6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames1 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.c28c418563e83dab",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames1 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.300158e3244be964",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI rawvideo frames1 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.7665dc32da3b5f23",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames0 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.ef4f0cbb92d37a20",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames0 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.182512fae7a67ba5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames0 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.9a598fc9ab87fe0d",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames0 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.b04e1825fabb037d",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames0 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.61ec5e3a61fd2bfa",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames0 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.a68d1276d1aadf0c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames0 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.eb3eb754fab89b3a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames1 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.cf02d39dafcfc629",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames1 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.bc45e3c4c3e01dd3",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames1 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.0b58dcf44942e5fa",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames1 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.dde90dc10890dce5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames1 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.aa3f282ce9ba4487",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames1 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
+  },
+  {
+    "id": "qoi.output-clock.99e48d19a685a754",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects synchronized QOI qoi frames1 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI output clock and synchronization through shared fps/encoder-timebase helpers. Node and workerd each compare 2412 complete Native outputs across four input routes, RGB/RGBA, raw/QOI/copy, three muxers, zero/two/unlimited limits, forced decoder rates and filter/final-size composition. Sixteen invalid requests per runtime compare Native exit 234. Six Node launcher cases, 28 synchronized R2 publication faults and a duplicate-frame input-read bound supplement comparisons. No seeking, duration trimming, changing input geometry, broad malformed policy or production certification."
   }
 ]

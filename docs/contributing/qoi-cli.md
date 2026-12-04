@@ -47,8 +47,8 @@ regeneration also pass. Raw evidence is under `.build/qoi-cli`.
 The first attempts retain the missing frontend color_trc registration and a
 fault-test row selection error; no comparison cases were removed to pass.
 
-Filename/image patterns, general seek/duration/rate
-synchronization, general filter graphs, multiple streams, changing decoded geometry/formats,
+Filename/image patterns, input/output seeking and duration trimming,
+general scheduling/filter graphs, multiple streams, changing decoded geometry/formats,
 broader encoder options, malformed-input/error-policy parity and production
 Cloudflare certification remain unfinished. Strict decoded raster validation
 can differ from Native's unspecified malformed/truncated pixel behavior. Full
@@ -94,8 +94,8 @@ stream specifier that does not match the video decoder. Automatically probed
 input retains its original demux rate and only applies matching decoder values.
 Packet copy rescales its original packet timestamps/durations into the selected
 output clock; decoded output uses the forced decoder clock. Invalid selected
-rates produce Native's exit code 234 before output publication. This does not
-implement output `-r`/fps scheduling, seeking or duration trimming.
+rates produce Native's exit code 234 before output publication. Output clock and fps scheduling are connected below; seeking and duration
+trimming remain unfinished.
 
 The scoped input-rate matrix compares 756 complete successful Native outputs
 per Node/workerd runtime, plus eleven invalid input refusals per runtime. It
@@ -105,3 +105,22 @@ Thirty-six successful rows explicitly retain Native's ignored invalid audio
 rate on automatically probed video input. Failed exploratory runs are retained
 under `.build/qoi-rate-*`; the final reports distinguish complete and filtered
 suite results.
+
+Output `-r`, `-fpsmax`, `-fps_mode` (CFR/VFR/passthrough) and
+`-enc_time_base` now use the shared output-clock and encoder-sync components.
+Compressed output runs retain immutable payloads, duplicate/drop frames under
+mux backpressure and flush the shared EOF history. The output frame limit is
+applied to emitted frames; reaching it avoids reading another input packet.
+Copy preserves packet payloads and rescales into output `-r`; encoder clock and
+sync mode options are ignored for copy, following Native. Zero-frame QOI output
+uses the selected output clock in its framecrc header.
+
+The clock matrix covers all four input routes, both source channel layouts,
+raw/QOI/copy codecs, three muxers, zero/two/unlimited frame limits, forced input
+rates, fractional clocks, explicit demux/filter clocks and filter/size
+composition. Node and workerd each compare 2,412 successful complete Native
+outputs and sixteen invalid output-clock refusals. Additional R2 publication
+faults and a duplicate-output read-limit unit control exercise cleanup and
+backpressure. Native comparisons remain scoped development evidence; broad
+scheduling, seeking, duration trimming, changing input geometry and production
+conformance remain unfinished.

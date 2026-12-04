@@ -3,7 +3,7 @@ import {FFmpeg} from '@edge-ffmpeg/core';
 import {createMediaBackend} from '@edge-ffmpeg/avformat';
 import {qoiRawCliCases,qoiCliStream} from '../helpers/qoi-cli-cases.js';
 it('refuses unsupported QOI graphs timing and source declarations before virtual I/O',async()=>{
- for(const extra of [['-vf','unknown_qoi_filter'],['-ss','1'],['-r','30'],['-fps_mode','cfr'],['-color_trc','linear'],['-map','1:v']]){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){opens++;throw Error('input opened');},async openWrite(){opens++;throw Error('output opened');}}}),result=await api.exec(['-f','image2pipe','-c:v','qoi','-i','/input','-c:v','qoi',...extra,'-f','image2pipe','/output']);expect(result.exitCode).not.toBe(0);expect(opens).toBe(0);}
+ for(const extra of [['-vf','unknown_qoi_filter'],['-ss','1'],['-r','0'],['-fps_mode','bad'],['-color_trc','linear'],['-map','1:v']]){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){opens++;throw Error('input opened');},async openWrite(){opens++;throw Error('output opened');}}}),result=await api.exec(['-f','image2pipe','-c:v','qoi','-i','/input','-c:v','qoi',...extra,'-f','image2pipe','/output']);expect(result.exitCode).not.toBe(0);expect(opens).toBe(0);}
 });
 it('preflights QOI encoding dimensions and working-set budgets and prevents self-overwrite',async()=>{
  const row=qoiRawCliCases('rgba',false)[0]!;
@@ -26,4 +26,8 @@ it('validates selected QOI output sizes before opening files',async()=>{
 });
 it('validates QOI demux and selected decoder input rates before virtual I/O',async()=>{
  for(const [format,options]of [['qoi_pipe',['-r','0']],['qoi_pipe',['-r:a','bad']],['image2pipe',['-c:v','qoi','-r:v:0','-1']],['rawvideo',['-pixel_format','rgba','-s','3x5','-r','bad']]] as const){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){opens++;throw Error('input opened');},async openWrite(){opens++;throw Error('output opened');}}}),result=await api.exec(['-f',format,...options,'-i','/input','-c:v','qoi','-f','framecrc','/output']);expect(result.exitCode,JSON.stringify(result.diagnostics)).toBe(234);expect(opens).toBe(0);}
+});
+it('stops QOI input reads when duplicated output frames meet the limit',async()=>{
+ const bytes=qoiCliStream('rgba'),chunks:Uint8Array[]=[];let reads=0,fences=0,commits=0;
+ const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){return {size:BigInt(bytes.length),async readAt(at,length){reads++;if(chunks.length){expect(at).toBe(0n);expect(length).toBe(1);fences++;}return bytes.subarray(Number(at),Number(at)+length);}};},async openWrite(){return {async write(data){chunks.push(data.slice());},async commit(){commits++;},async abort(){chunks.length=0;}};}}}),result=await api.exec(['-f','qoi_pipe','-i','/input','-r','50','-frames:v','2','-c:v','qoi','-f','image2pipe','/output']);expect(result.exitCode,JSON.stringify(result.diagnostics)).toBe(0);expect(chunks).toHaveLength(2);expect(chunks[0]).toEqual(chunks[1]);expect(commits).toBe(1);expect(fences).toBe(1);expect(reads).toBe(3);
 });

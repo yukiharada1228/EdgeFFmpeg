@@ -1,3 +1,6 @@
+import {qoiFilteredOutputClockCases} from '../helpers/qoi-cli-cases.js';
+import {qoiInvalidOutputClockCases} from '../helpers/qoi-cli-cases.js';
+import {qoiOutputClockCliCases,qoiOutputClockOptions} from '../helpers/qoi-cli-cases.js';
 import {qoiIgnoredAutoRateCases,qoiInvalidInputRateCases} from '../helpers/qoi-cli-cases.js';
 import {qoiInputRateCliCases,qoiInputRateOptions} from '../helpers/qoi-cli-cases.js';
 import {qoiSizeCliCases,qoiSizeOptions} from '../helpers/qoi-cli-cases.js';
@@ -46,3 +49,12 @@ for(const options of qoiInputRateOptions)it('matches 120 Native QOI input rate o
 it('matches 11 Native invalid QOI input rate refusals without R2 publication',async()=>{for(const row of qoiInvalidInputRateCases()){const native=spawnSync('.build/reference/ffmpeg',['-v','error',...row.before,'-i','pipe:0',...row.after,'pipe:1'],{input:row.bytes,timeout:5000,maxBuffer:2097152}),actual=await call(row);expect(native.status,row.name).toBe(234);expect(actual.exitCode,row.name+JSON.stringify(actual.diagnostics)).toBe(native.status);expect(actual.data).toBeNull();expect(actual.commits).toBe(0);expect(actual.aborts).toBe(0);expect(actual.temporary).toBe(0);expect((await (await mf.getR2Bucket('MEDIA_BUCKET')).list()).objects).toHaveLength(0);}});
 
 it('matches 36 Native QOI automatically probed unmatched invalid input rate options',async()=>{const rows=qoiIgnoredAutoRateCases();expect(rows).toHaveLength(36);for(const row of rows)await compare(row);});
+
+for(const options of qoiOutputClockOptions)for(const pixel of ['rgb24','rgba'] as const)it('matches 90 Native QOI output clock '+pixel+' '+options.join(' '),async()=>{const rows=qoiOutputClockCliCases(options,pixel);expect(rows).toHaveLength(90);for(const row of rows)await compare(row);});
+for(const options of [qoiOutputClockOptions[0],qoiOutputClockOptions[9]])for(const pixel of ['rgb24','rgba'] as const)it('matches 90 Native QOI forced-input output clock '+pixel+' '+options.join(' '),async()=>{for(const row of qoiOutputClockCliCases(options,pixel,true))await compare(row);});
+
+it('matches 16 Native invalid QOI output clock refusals without R2 publication',async()=>{for(const row of qoiInvalidOutputClockCases()){const native=spawnSync('.build/reference/ffmpeg',['-v','error',...row.before,'-i','pipe:0',...row.after,'pipe:1'],{input:row.bytes,timeout:5000,maxBuffer:2097152}),actual=await call(row);expect(native.status,row.name).toBe(234);expect(actual.exitCode,row.name+JSON.stringify(actual.diagnostics)).toBe(native.status);expect(actual.data).toBeNull();expect(actual.commits).toBe(0);expect(actual.aborts).toBe(0);expect(actual.temporary).toBe(0);expect((await (await mf.getR2Bucket('MEDIA_BUCKET')).list()).objects).toHaveLength(0);}});
+
+for(const mode of [false,true])it('matches 126 Native filtered and resized QOI output clock passthrough'+mode,async()=>{const rows=qoiFilteredOutputClockCases(mode);expect(rows).toHaveLength(126);for(const row of rows)await compare(row);});
+
+for(const codec of ['rawvideo','qoi'])for(const limit of [0,1] as const)for(const mode of ['late-change','late-replace','fence-failure','fence-short','fence-cancel','write-failure','cancel'])it(`rejects synchronized QOI ${codec} frames${limit} publication after ${mode} on R2`,async()=>{const row=faultCase(qoiCliCases('rgba',true,'qoi_pipe',codec),limit),actual=await call({...row,after:['-r','50','-enc_time_base','1/100',...row.after]},mode);expect(actual.exitCode,JSON.stringify(actual.diagnostics)).not.toBe(0);expect(actual.data).toBeNull();expect(actual.commits).toBe(0);expect(actual.aborts).toBe(1);expect(actual.temporary).toBe(0);if(mode.startsWith('late-'))expect(actual.replaced).toBe(true);if(mode.startsWith('fence-'))expect(actual.fenceReads).toBe(1);expect((await (await mf.getR2Bucket('MEDIA_BUCKET')).list()).objects).toHaveLength(0);});

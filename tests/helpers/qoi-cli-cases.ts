@@ -57,3 +57,22 @@ export function qoiInvalidInputRateCases():QoiCliCase[]{
 }
 
 export const qoiIgnoredAutoRateCases=()=>qoiInputRateCliCases(['-r:a','bad']).filter(row=>(JSON.parse(row.name) as {inputFormat:string}).inputFormat==='auto');
+
+export const qoiOutputClockOptions=[['-r','5'],['-r','50'],['-fpsmax','7/3'],['-fps_mode','cfr'],['-fps_mode','vfr'],['-fps_mode','passthrough'],['-enc_time_base','1/100'],['-enc_time_base','demux'],['-enc_time_base','filter'],['-r','50','-enc_time_base','1/7']] as const;
+export function qoiOutputClockCliCases(options:readonly string[],pixel:'rgb24'|'rgba',forced=false):QoiCliCase[]{
+ const rows:QoiCliCase[]=[];
+ for(const inputFormat of ['qoi_pipe','image2pipe','rawvideo','auto'])for(const codec of inputFormat==='rawvideo'?['qoi']:['rawvideo','qoi','copy'])for(const format of ['rawvideo','framecrc','image2pipe'])for(const limit of [0,2,null]){
+  const row=(inputFormat==='rawvideo'?qoiRawCliCases(pixel,true):qoiCliCases(pixel,true,inputFormat==='image2pipe'?'image2pipe':'qoi_pipe',codec)).find(row=>row.name.includes('25 '+format+' frames'+limit+' bitexacttrue'))!;
+  const before=[...row.before];if(inputFormat==='auto')before.splice(0,2);if(forced)before.push('-r','7/3');
+  rows.push({...row,name:JSON.stringify({outputClock:options,pixel,inputFormat,codec,format,limit,forced}),before,after:[...options,...row.after]});
+ }return rows;
+}
+
+export function qoiInvalidOutputClockCases():QoiCliCase[]{
+ const rows:QoiCliCase[]=[];for(const options of [['-r','5','-fps_mode','passthrough'],['-r','5','-fpsmax','10'],['-enc_time_base','bad'],['-fps_mode','bad']])for(const inputFormat of ['qoi_pipe','image2pipe','rawvideo','auto']){
+  const row=qoiOutputClockCliCases([], 'rgba').find(row=>{const p=JSON.parse(row.name) as {inputFormat:string;codec:string;format:string;limit:number};return p.inputFormat===inputFormat&&p.codec==='qoi'&&p.format==='framecrc'&&p.limit===2;})!;
+  rows.push({...row,name:JSON.stringify({invalidOutputClock:options,inputFormat}),after:[...options,...row.after]});
+ }return rows;
+}
+
+export function qoiFilteredOutputClockCases(passthrough:boolean):QoiCliCase[]{const options=[...(passthrough?['-fps_mode','passthrough','-enc_time_base','1/100']:['-r','50']),'-vf','scale=7:9,format=gray,hflip','-s','5x7','-pix_fmt','rgba'];return (['rgb24','rgba'] as const).flatMap(pixel=>qoiOutputClockCliCases(options,pixel).filter(row=>(JSON.parse(row.name) as {codec:string}).codec!=='copy'));}
