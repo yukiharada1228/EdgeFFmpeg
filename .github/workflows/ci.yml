@@ -36,7 +36,7 @@ jobs:
       - name: Restore reference executable modes
         run: |
           chmod +x .build/reference/ffmpeg .build/reference/ffprobe
-          for directory in png-reference png-cli-reference png-encoder-reference; do
+          for directory in png-reference png-cli-reference png-encoder-reference png-seek-reference; do
             chmod +x ".build/$directory/ffmpeg" ".build/$directory/ffprobe" ".build/$directory/zlib-version"
           done
       - run: chown -R node:node "$GITHUB_WORKSPACE"
@@ -73,7 +73,7 @@ jobs:
       - run: npm ci
       - run: npm run reference:build
       - name: Prepare and verify all reviewed PNG references
-        run: node tools/bootstrap/bootstrap.mjs --only png-reference
+        run: node tools/bootstrap/bootstrap.mjs --only png-reference,png-seek-reference
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: cisco/openh264
@@ -125,6 +125,11 @@ jobs:
             .build/png-encoder-reference/zlib-version
             .build/png-encoder-reference/build-metadata.json
             .build/png-native-zlib/lib/libz.a
+            .build/png-seek-reference/ffmpeg
+            .build/png-seek-reference/ffprobe
+            .build/png-seek-reference/zlib-version
+            .build/png-seek-reference/build-metadata.json
+            .build/png-seek-native-zlib/lib/libz.a
             .build/bootstrap/last-run.json
             .build/codecs/openh264/openh264.wasm
             .build/codecs/flac/edge-flac.wasm
@@ -158,7 +163,7 @@ jobs:
       - name: Restore reference executable modes
         run: |
           chmod +x .build/reference/ffmpeg .build/reference/ffprobe
-          for directory in png-reference png-cli-reference png-encoder-reference; do
+          for directory in png-reference png-cli-reference png-encoder-reference png-seek-reference; do
             chmod +x ".build/$directory/ffmpeg" ".build/$directory/ffprobe" ".build/$directory/zlib-version"
           done
       - run: chown -R node:node "$GITHUB_WORKSPACE"
@@ -195,7 +200,7 @@ jobs:
       - name: Restore reference executable modes
         run: |
           chmod +x .build/reference/ffmpeg .build/reference/ffprobe
-          for directory in png-reference png-cli-reference png-encoder-reference; do
+          for directory in png-reference png-cli-reference png-encoder-reference png-seek-reference; do
             chmod +x ".build/$directory/ffmpeg" ".build/$directory/ffprobe" ".build/$directory/zlib-version"
           done
       - run: chown -R node:node "$GITHUB_WORKSPACE"
