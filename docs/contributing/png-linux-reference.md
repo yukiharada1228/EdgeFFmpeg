@@ -58,3 +58,19 @@ artifact from run `47362885640`; metadata ID/digest/source are verified via
 GitHub and its binary/library bytes must match the reviewed canonical pin.
 There is no fallback if that artifact is absent. Ordinary CI builds its own
 canonical reference and does not depend on this temporary artifact.
+
+Normal run 47422261933 at source 8cbf216 passed all 6,889 assertions across 80
+files with no skips. The artifact ZIP digest, all 2,764 producing Git source
+entries, report/test-source bindings, clean before/after snapshots, nine ELF
+binaries, static zlib and original three reviewed profile pins were audited.
+Canonical binaries are not included in this artifact; their runner hashes match
+the reviewed pin, and the canonical input artifact identity also matches GitHub.
+This source predates wide low-color/monochrome/wide-output and changing-format
+PNG additions. It resolves the earlier two QOI group timeouts for this scope.
+
+The newer 105-file run 47436875579 failed while fetching zlib: the response did
+not match the original archive hash and was rejected before PNG reference
+builds or Native comparisons. No test results or new pins were established.
+Strict bounded download retries and diagnostics are now implemented; follow-up
+run 47440563123 is pending. See the successful and failed source-bound records
+in `compat/qoi-linux-reference-integration.json`.

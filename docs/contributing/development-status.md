@@ -91,8 +91,11 @@ Linux seek reference candidate tooling now uses an independent static-zlib
 recipe, distinct-path binary reproduction, strict runtime identity and temporary
 proposal pins restored after testing. Its 1,254-assertion candidate is audited
 and the Linux seek pin adopted; normal four-profile confirmation follows.
-A preceding normal Linux run passed 5,823 tests but timed out two 126-command QOI
-groups; those time bounds are corrected without removing comparisons. See
+The corrected 80-file normal Linux run at 8cbf216 passed 6,889 tests with no
+skips or failures; its full Git source, references and artifacts are audited.
+The newer 105-file run stopped before comparisons because a zlib download did
+not match its pin. Bounded strict-digest retries are added; that scope awaits
+fresh Linux execution. See
 [Linux seek candidate scope](png-seek-linux-reference.md).
 
 YA8 and wide 16-bit gray/alpha/RGB frame input now converts and resizes directly to
