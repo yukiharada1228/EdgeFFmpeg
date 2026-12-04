@@ -3,8 +3,8 @@
 The ordinary decoded `image2pipe`/`pbm_pipe` path accepts input `-ss`,
 `-copyts`/`-nocopyts` and `-start_at_zero`/`-nostart_at_zero`. Input duration,
 output time selection, synchronization, encoder clocks and frame limits compose
-with seeking. Streamcopy input seeking and input decoder-rate overrides remain
-explicitly unsupported. This is scoped compatibility, not complete image2 CLI
+with seeking. Streamcopy input seeking remains explicitly unsupported. Decoded input rate
+overrides are documented in [pbm-input-rate.md](pbm-input-rate.md). This is scoped compatibility, not complete image2 CLI
 or scheduler conformance.
 
 The input handle supports random access, so the reference transport is a regular

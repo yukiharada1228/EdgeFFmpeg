@@ -24,8 +24,8 @@ source generation checks and transactional abort/cleanup remain active.
 
 PBM decoded input seeking and timestamp policies are now implemented for the
 scoped random-access file path. See [pbm-input-seek.md](pbm-input-seek.md) for
-demuxer-specific behavior, bounded parsing and remaining limitations. Streamcopy
-input seeking and decoder-rate overrides remain unsupported.
+demuxer-specific behavior, bounded parsing and remaining limitations. Streamcopy input seeking remains unsupported. Decoded input rate overrides are
+documented in [pbm-input-rate.md](pbm-input-rate.md).
 
 See [pbm-output-time.md](pbm-output-time.md) for output selection and
 [pbm-input-sync.md](pbm-input-sync.md) for output synchronization and recovery.

@@ -32696,5 +32696,281 @@
       "bit-exact"
     ],
     "scope": "Six newly stored monow/monob/rgb8/bgr8/rgb4_byte/bgr4_byte formats: 1536 Native format-list checks and 24 complete Native kernel outputs in Node; the same 24 outputs through actual workerd/R2 with bounded writes, one commit and no staging objects. Original 3584 source/map comparison assertions remain intact. No full filter/production conformance claim."
+  },
+  {
+    "id": "pbm-input-rate.90b2e818d8789647dd96",
+    "file": "tests/differential/pbm-input-rate.test.ts",
+    "name": "preserves Native PBM forced decoder clocks and demux option precedence for V",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.65f7643ea405f3d125da",
+    "file": "tests/differential/pbm-input-rate.test.ts",
+    "name": "preserves Native PBM forced decoder clocks and demux option precedence for GAPS",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.af7db6dd56e0b8432033",
+    "file": "tests/differential/pbm-input-rate.test.ts",
+    "name": "preserves Native PBM forced decoder clocks and demux option precedence for BBBV",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.b9ac40f57e54bb8f677c",
+    "file": "tests/differential/pbm-input-rate.test.ts",
+    "name": "preserves Native PBM forced decoder clocks and demux option precedence for B",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.9a5f20b7fb9d479bf5ea",
+    "file": "tests/differential/pbm-input-rate.test.ts",
+    "name": "preserves Native PBM forced decoder clocks and demux option precedence for TRUNC",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.361eb17cea4f95304726",
+    "file": "tests/unit/pbm-input-rate.test.ts",
+    "name": "refuses invalid PBM input rate 0 before opening files",
+    "modes": [
+      "protocol"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.b2f5a3dcbebc91bff534",
+    "file": "tests/unit/pbm-input-rate.test.ts",
+    "name": "refuses invalid PBM input rate -1 before opening files",
+    "modes": [
+      "protocol"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.ba07213fd77ee915fbbc",
+    "file": "tests/unit/pbm-input-rate.test.ts",
+    "name": "refuses invalid PBM input rate 0/0 before opening files",
+    "modes": [
+      "protocol"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.e535d4e12ef7789a3abd",
+    "file": "tests/unit/pbm-input-rate.test.ts",
+    "name": "refuses invalid PBM input rate not-a-rate before opening files",
+    "modes": [
+      "protocol"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.33dfc4a1df99f024be96",
+    "file": "tests/workers/pbm-input-rate.test.ts",
+    "name": "preserves Native PBM forced decoder clocks and demux precedence for V on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.43a4a208e7e02e638232",
+    "file": "tests/workers/pbm-input-rate.test.ts",
+    "name": "preserves Native PBM forced decoder clocks and demux precedence for GAPS on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.0dd69f3b06f569035098",
+    "file": "tests/workers/pbm-input-rate.test.ts",
+    "name": "preserves Native PBM forced decoder clocks and demux precedence for BBBV on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.f5c99c688474c35f0eab",
+    "file": "tests/workers/pbm-input-rate.test.ts",
+    "name": "preserves Native PBM forced decoder clocks and demux precedence for B on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.2e10154508b3c4903fc8",
+    "file": "tests/workers/pbm-input-rate.test.ts",
+    "name": "preserves Native PBM forced decoder clocks and demux precedence for TRUNC on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.0994a493b1ac1f036baa",
+    "file": "tests/workers/pbm-input-rate.test.ts",
+    "name": "publishes no forced-clock PBM output after cancel",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.293bfee8dfd9e9b0e88e",
+    "file": "tests/workers/pbm-input-rate.test.ts",
+    "name": "publishes no forced-clock PBM output after write-failure",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.9165adfa97d3f7330883",
+    "file": "tests/workers/pbm-input-rate.test.ts",
+    "name": "publishes no forced-clock PBM output after input-change",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.da3e1013bc2b3fe72b79",
+    "file": "tests/workers/pbm-input-rate.test.ts",
+    "name": "publishes no forced-clock PBM output after input-replace",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.7478c0c57cf0366aeb90",
+    "file": "tests/workers/pbm-input-rate.test.ts",
+    "name": "publishes no forced-clock PBM output after late-input-change",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.1d89c6b31ad8852c7870",
+    "file": "tests/workers/pbm-input-rate.test.ts",
+    "name": "publishes no forced-clock PBM output after late-input-replace",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.a273c116434699bc0c39",
+    "file": "tests/differential/pbm-rate-conversion.test.ts",
+    "name": "preserves Native PBM forced-rate conversion histories at 30000/1001",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.76a1a9675c897cc39178",
+    "file": "tests/differential/pbm-rate-conversion.test.ts",
+    "name": "preserves Native PBM forced-rate conversion histories at 7/3",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.afad2b7c96bdf9c266f2",
+    "file": "tests/differential/pbm-rate-conversion.test.ts",
+    "name": "preserves Native PBM forced-rate conversion histories at 1000",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.19c97d1e7b5ceca484e6",
+    "file": "tests/differential/pbm-rate-conversion.test.ts",
+    "name": "preserves Native PBM forced-rate conversion histories at 500001/1000001",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.1ebcce6bfc23bc805ab5",
+    "file": "tests/workers/pbm-rate-conversion.test.ts",
+    "name": "preserves Native PBM forced-rate conversion histories at 30000/1001 on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.cd8c2a38847ff3a91e97",
+    "file": "tests/workers/pbm-rate-conversion.test.ts",
+    "name": "preserves Native PBM forced-rate conversion histories at 7/3 on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.2105e802681e1dfe1bf0",
+    "file": "tests/workers/pbm-rate-conversion.test.ts",
+    "name": "preserves Native PBM forced-rate conversion histories at 1000 on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
+  },
+  {
+    "id": "pbm-input-rate.f7d1508b4c74f47da5d9",
+    "file": "tests/workers/pbm-rate-conversion.test.ts",
+    "name": "preserves Native PBM forced-rate conversion histories at 500001/1000001 on R2",
+    "modes": [
+      "protocol",
+      "bit-exact"
+    ],
+    "scope": "Scoped decoded PBM input -r: format dictionary last-typed precedence and last-matching stream decoder rate; sequential successful-frame timestamps, separate demux/decoder clocks, Native empty header fallback, seeking/copyts/time/sync/encoder clock composition, recovery/xerror and low-color/scaler histories. 6480 Native complete-file/status cases plus2592 conversion cases per Node and actual workerd/R2 runtime, six R2 faults and twelve pre-I/O invalid-rate controls. Asynchronous diagnostic counts are not certified by these new tests; existing exact-counter contracts remain intact. Streamcopy forced decoder clocks, general scheduler and production conformance remain incomplete. See docs/contributing/pbm-input-rate.md."
   }
 ]

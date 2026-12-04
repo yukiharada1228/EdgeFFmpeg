@@ -32,6 +32,24 @@ zero complete conformance certifications. Toolchain reproducibility, canonical
 Linux and production Cloudflare evidence, general resource measurements and
 the unported FATE definitions remain unfinished.
 
+## PBM input-rate follow-up
+
+The decoded PBM input `-r` follow-up distinguishes format-level demux rate from
+the last matching forced decoder clock. Successful decoded frames receive
+sequential timestamps. The header fallback uses the demux clock when no frame
+decodes, or the decoder clock when decoded frames are removed by time selection.
+Complete Native file/status comparisons pass 6,480 cases plus 2,592 conversion
+cases per Node and actual workerd/R2 runtime. Six publication fault controls
+and twelve pre-I/O invalid-rate controls pass. The new rate tests do not certify
+asynchronous diagnostic counts. The full isolated check passes 3,108 unit tests
+in 296 files (11 platform cases not applicable), types/declarations/lint and
+package boundaries. All 305 previous seek/storage, PBM timing, recovery and
+error-rate tests pass again. See [pbm-input-rate.md](pbm-input-rate.md).
+
+This follow-up adds 28 scoped contracts, bringing the candidate total to 3,264.
+It is outside the currently frozen 3,236-contract full-validation snapshot.
+The complete project and production conformance remain unproven.
+
 ## Historical complete validation: v35 passed
 
 The full local run finished on 2026-11-22 at 17:58:38 UTC. All 1,242 tests

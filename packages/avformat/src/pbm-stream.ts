@@ -8,7 +8,7 @@ import {fencePbmSource} from './pbm-source-fence.js';
 import {parseNativeFloatOption} from './native-float-option.js';
 import {executePbmDecode,PbmDecodeFailure} from './pbm-decode.js';
 import {executePbmCopy} from './pbm-copy.js';
-import {resolveRawVideoInputOptions,resolveVideoOutputOptions} from './video-output/option-order.js';
+import {inputVideoRates,resolveVideoCommandOptions,resolveRawVideoInputOptions,resolveVideoOutputOptions} from './video-output/option-order.js';
 import type {ExpressionNumericProfile,MediaPacket} from '@edge-ffmpeg/avutil';
 import {pixelLayout,parseVideoFrameRate,parseVideoSize} from '@edge-ffmpeg/avutil';
 import {ExecutionError} from '@edge-ffmpeg/core';
@@ -25,6 +25,7 @@ export const pbmCodecOption=(name:string)=>/^-((c|codec)(:v(:0)?|:0)?|vcodec)$/.
 /** Declared finite PBM image2pipe decoding/copy with bounded transactional output. */
 export function createPbmBackend(arithmetic:PixelArithmetic='aarch64',numericProfile:ExpressionNumericProfile=arithmetic==='x86_64'?'linux-x64':'darwin-arm64'):ExecutionBackend{return {async execute(command,context){
  if(command.inputs.length===1&&command.outputs.length===1&&command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo'&&(!command.global.some(option=>['-xerror','-noxerror','-max_error_rate'].includes(option.name))||[...command.global,...command.inputs[0]!.options,...command.outputs[0]!.options].some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base','-ss','-t','-to','-copyts','-start_at_zero'].includes(option.name.split(':')[0]!))))return executeRawVideo(command,context,arithmetic,numericProfile);
+ command=resolveVideoCommandOptions(command);
  if(command.inputs.length!==1||command.outputs.length!==1)unsupported('PBM stream requires one input and one output');const input=command.inputs[0]!,output=command.outputs[0]!;
  for(const file of [input,output])if(!file.url.startsWith('/')||file.url==='/'||/[\\\0]/.test(file.url)||file.url.split('/').some(part=>part==='.'||part==='..'))unsupported('PBM requires absolute virtual paths');
  if(input.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('PBM input and output paths must differ');
@@ -34,6 +35,7 @@ export function createPbmBackend(arithmetic:PixelArithmetic='aarch64',numericPro
  let inputFormat:string|null=null,inputCodec:string|null=null,rate={num:25n,den:1n},width=0,height=0,sourcePixel='yuv420p',rawParameters=false;
  const rawDeclaration=input.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo';if(rawDeclaration&&input.options.some(option=>option.name.split(':')[0]==='-r'))unsupported('PBM raw input decoder rate overrides are not connected');
  for(const option of rawDeclaration?resolveRawVideoInputOptions(input.options):input.options){if(setVideoTimeOption(inputTime,option.name,option.value)){if(option.name==='-ss')inputSeekSet=true;continue;}if(option.name==='-f')inputFormat=option.value;else if(pbmCodecOption(option.name))inputCodec=option.value;else if(option.name==='-video_size'||option.name==='-s'){rawParameters=true;({width,height}=parseVideoSize(option.value??''));}else if(option.name==='-pixel_format'||option.name==='-pix_fmt'){rawParameters=true;sourcePixel=option.value??'';}else if(option.name==='-framerate')rate=parseVideoFrameRate(option.value??'',numericProfile);else if(option.name!=='-bitexact'&&!(option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported('Unsupported PBM input option: '+option.name);}
+ const inputRates=inputVideoRates(input,rate,numericProfile),demuxRate=inputRates.demuxFrameRate;rate=inputRates.frameRate;
  const inputDuration=resolveDuration(inputTime);
  const rawInput=inputFormat==='rawvideo';if(!rawInput&&rawParameters)unsupported('PBM image2pipe raw input parameters are not connected');if(!rawInput&&!(inputFormat==='image2pipe'&&inputCodec==='pbm'||inputFormat==='pbm_pipe'&&(inputCodec===null||inputCodec==='pbm')))unsupported('PBM requires declared PBM image2pipe, pbm_pipe or rawvideo input');if(rawInput&&inputCodec!==null&&inputCodec!=='rawvideo')unsupported('Raw PBM encoder input requires rawvideo decoder');
  const outputTime=timeOptions();let outputTimed=false;
@@ -54,13 +56,14 @@ export function createPbmBackend(arithmetic:PixelArithmetic='aarch64',numericPro
   if(source.pixelFormat!==selected){if(!canConvertPixelFormat(source.pixelFormat,selected))unsupported('PBM raw pixel conversion is not implemented');try{if(pixelConversionStateBytes(source.pixelFormat,selected,width,height,conversionArithmetic)>maxFrameBytes)throw new ExecutionError('resource-budget','PBM raw conversion state exceeds budget');}catch(error){if(error instanceof UnstablePixelReferenceError)unsupported(error.message);throw error;}}
  }
  const syncOptions=resolveVideoOutputOptions(output.options).some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name));
+ if(codec==='copy'&&inputRates.forced)unsupported('PBM streamcopy decoder-rate overrides are not connected');
  if(codec==='copy'&&inputSeekSet)unsupported('PBM streamcopy input seeking is not connected');
  if(codec==='copy'&&inputDuration!==null)unsupported('PBM streamcopy input duration is not connected');
  if(codec==='copy'&&outputTimed)unsupported('PBM streamcopy time selection is not connected');
  if(codec==='copy'&&syncOptions)unsupported('PBM streamcopy synchronization options are not connected');
- const timing=syncOptions?parseVideoOutputOptions(output.options,format==='framecrc'?'framecrc':'rawvideo',{copyTs:videoTimestampOptions(command.global).copyTs,directVideoSource:true,numericProfile}):null,clock=timing?rawVideoOutputClock({mode:timing.mode,sinkFrameRate:rate,filterTimeBase:{num:rate.den,den:rate.num},demuxTimeBase:{num:rate.den,den:rate.num},...(timing.outputFrameRate?{outputFrameRate:timing.outputFrameRate}:{}),...(timing.outputMaxFrameRate?{outputMaxFrameRate:timing.outputMaxFrameRate}:{}),...(timing.encoderTimeBase?{encoderTimeBase:timing.encoderTimeBase}:{})}):undefined;
+ const timing=syncOptions?parseVideoOutputOptions(output.options,format==='framecrc'?'framecrc':'rawvideo',{copyTs:videoTimestampOptions(command.global).copyTs,directVideoSource:true,numericProfile}):null,clock=timing?rawVideoOutputClock({mode:timing.mode,sinkFrameRate:rate,filterTimeBase:{num:rate.den,den:rate.num},demuxTimeBase:{num:demuxRate.den,den:demuxRate.num},...(timing.outputFrameRate?{outputFrameRate:timing.outputFrameRate}:{}),...(timing.outputMaxFrameRate?{outputMaxFrameRate:timing.outputMaxFrameRate}:{}),...(timing.encoderTimeBase?{encoderTimeBase:timing.encoderTimeBase}:{})}):undefined;
  if(codec==='copy')return executePbmCopy(context,{input:input.url,output:output.url,format:format!,rate,maxFrames,maxPacketBytes,bitexact,overwrite,noOverwrite});
- if(!rawInput)return executePbmDecode(context,{input:input.url,output:output.url,format:format!,rate,maxFrames,maxFrameBytes,maxPacketBytes,bitexact,overwrite,noOverwrite,encoding:pbmEncoding,pixel:target,arithmetic:conversionArithmetic,exitOnError,maxErrorRate,filters,inputFormat:inputFormat!,inputSeekUs:inputTime.seek,inputSeekSet,copyTs:videoTimestampOptions(command.global).copyTs,inputDurationUs:inputDuration,startUs:outputTime.seek,durationUs:outputDuration,...(clock?{clock}:{})});
+ if(!rawInput)return executePbmDecode(context,{input:input.url,output:output.url,format:format!,rate,demuxRate,forcedRate:inputRates.forced,maxFrames,maxFrameBytes,maxPacketBytes,bitexact,overwrite,noOverwrite,encoding:pbmEncoding,pixel:target,arithmetic:conversionArithmetic,exitOnError,maxErrorRate,filters,inputFormat:inputFormat!,inputSeekUs:inputTime.seek,inputSeekSet,copyTs:videoTimestampOptions(command.global).copyTs,inputDurationUs:inputDuration,startUs:outputTime.seek,durationUs:outputDuration,...(clock?{clock}:{})});
  if(exitOnError)unsupported('Raw PBM encoder xerror semantics are not connected');
  context.signal.throwIfAborted();const handle=await context.filesystem.openRead(input.url),iterator=(rawInput?(await openRawVideo(handle,{width,height,pixelFormat:sourcePixel,frameRate:rate,maxFrameBytes,maxReadBytes:context.budget.maxBufferBytes,signal:context.signal})).packets():openPbmStream(handle,{frameRate:rate,maxPacketBytes,maxReadBytes:context.budget.maxBufferBytes,signal:context.signal}))[Symbol.asyncIterator]();
  try{

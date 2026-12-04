@@ -52,3 +52,10 @@ capacities in fftools/ffmpeg_sched.c (copyright (c) 2023 Anton Khirnov;
 LGPL-2.1-or-later); it does not emulate pthread scheduling.
 See compat/known-differences/pbm-native-stop-diagnostics.json for the scoped
 reference nondeterminism. Exact diagnostic rendering is not certified.
+
+Input rate dictionary/per-stream selection reuses the existing shared option
+ordering adaptation of fftools/ffmpeg_demux.c. Forced PBM decoded timestamps
+adapt fftools/ffmpeg_dec.c video_frame_process, LGPL-2.1-or-later at the same
+commit; full upstream notices remain in the pinned submodule. Successful frames
+advance the forced clock; parser errors do not. Native executables remain
+confined to test oracles.
