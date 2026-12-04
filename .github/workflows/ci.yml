@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    # linux-probe/** branches run only .github/workflows/linux-probe.yml. A branch filter alone would exclude tags,
+    # linux-probe/** branches run isolated probe workflows. A branch filter alone would exclude tags,
     # so tags are listed to keep running CI on every tag push as `on: [push, pull_request]` did.
     branches-ignore: ['linux-probe/**']
     tags: ['**']
