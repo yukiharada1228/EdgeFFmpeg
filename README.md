@@ -67,7 +67,9 @@ establish canonical Linux, production Cloudflare behavior, complete FFmpeg
 compatibility or release readiness. Linux auxiliary PNG discovery comparison
 passed its scoped matrix and its three reference profiles are reviewed. Normal
 bootstrap and offline reuse passed the 39-file Linux PNG/QOI integration with
-1,462 tests at `9834b2d`; later QOI changes have separate scoped checks.
+1,462 tests at `9834b2d`. The 40-file extension at `f5e82a7` passed 1,622
+tests, including QOI automatic probing, linear filters and output sizing. Later
+QOI rate/time changes have separate scoped checks.
 
 ### Historical v35 validation
 

@@ -29,6 +29,23 @@ input seeking, broader scheduling, patterns and broad codec/filter support remai
 unfinished. See [QOI command evidence](qoi-cli.md).
 
 
+
+## Linux QOI probing/filter/size snapshot verified
+
+Normal run `47379290371` passed 1,622 tests across forty files with zero
+failures/skips at `f5e82a7`. Artifact `15865030939` was downloaded and verified
+against GitHub ZIP SHA256
+`78ad9a1710e647e834f4fefc06aa0ac3679cd9306a4a992920711d198066d184`.
+The raw report, all forty test source hashes, clean before/after source snapshots,
+three committed reference pins, nine auxiliary ELF binaries and static zlib were
+audited. Fresh PNG bootstrap and offline reuse passed. The canonical metadata and
+runner-recorded binary hashes match their pins; canonical binaries are absent
+from this integration artifact. See `compat/qoi-linux-reference-integration.json`.
+This covers QOI automatic probing, linear filters and output sizing. Subsequent
+input/output rates and time selection remain outside this Linux snapshot;
+full-project and production conformance are not established.
+
+
 ## Reviewed Linux PNG references and normal setup
 
 The stable candidate run `47369727131` passed 1,059 tests with zero skips/failures
