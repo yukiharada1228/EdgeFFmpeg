@@ -236117,5 +236117,1599 @@
       "semantic"
     ],
     "scope": "PNG pHYs raw integer parsing, decoder context/initial stream override, output-geometry aspect validation and first-selected-frame/empty-link encoder initialization. Each Node/R2 runtime compares 56565 complete direct Native commands in 2895 groups across seventeen metadata sequences, fifteen wire types, filters, codecs, muxers and frame limits, including actual file/png_pipe/auto, seek/copyts, output selection/rate, dpi/dpm and display aspect. Real trusted-module Node launcher adds 1209 commands in 155 groups; 126 R2 publication controls and 25 ownership/parsing/geometry/preroll units supplement this scope. Current Darwin evidence; fresh Linux execution pending. APNG/arbitrary ancillary metadata, full malformed-stream error-policy parity and production certification remain incomplete; see docs/contributing/png-phys.md. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.loco.988b5bf666687911",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d1 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.332d2af301c3be0d",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d1 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.44344e44b66ddcdf",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d2 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.38aa7b5b9b9ca07e",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d2 i0 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.e16feeabbdc42ccc",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d2 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.0252d839f6704b93",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d2 i1 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.1d976ab2969e471e",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d4 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.aac78d1b503a96cf",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d4 i0 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.de328259516f9eca",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d4 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.bc956b19a8ab70b1",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d4 i1 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.9d811f1385d81cc6",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d8 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.c4aa68a43a1ec991",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d8 i0 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.7e12c1655b8f6bf0",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d8 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.18c65cc3324075d0",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d8 i1 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.0631bfcaa426fefd",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d16 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.677964af34ba9212",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d16 i0 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.d3ec42fc0740d68a",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d16 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.aa312ac8005c223a",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d16 i1 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.91fc7e91feb62fa7",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d8 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.696e474e32eef53a",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d8 i0 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.bf82b8aec3fa8c0b",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d8 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.8978726f71ad07bc",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d8 i1 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.a57481dedbd17d8a",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d16 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.83e857536fee263e",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d16 i0 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.e4f1e350041597af",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d16 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.1c8d677d85c898d8",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d16 i1 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.7a78a3a9a659cf6a",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d1 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.3afa3fe4b86f8ba9",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d1 i0 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.444c0eb1aedfe5bc",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d1 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.8202cc5d8f8c97ef",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d1 i1 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.57c16d78aec1f7e8",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d2 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.1a5f1ed05bcea0c8",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d2 i0 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.bf307967294fdc60",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d2 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.42e0081f00f28349",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d2 i1 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.b0be80d63a18d01d",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d4 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.b72f145d036d6733",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d4 i0 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.ec3428c825e2a0ee",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d4 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.22044a16820ddf0b",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d4 i1 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.a4b8cffd52a419c2",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d8 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.2c7f03860cae3383",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d8 i0 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.b6b6a3d6a98d08a0",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d8 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.b5f8b3ee04415538",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d8 i1 t1 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.4ca1c47cedb78155",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c4d8 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.185f82af69ed122b",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c4d8 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.cd00042efc68b2eb",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c4d16 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.69d700f912374d34",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c4d16 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.48de742397b9ae11",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c6d8 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.ecf44c65217c6c76",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c6d8 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.2927933296a97f5d",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c6d16 i0 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.115affb6c15e2492",
+    "file": "tests/differential/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c6d16 i1 t0 across prediction and geometry",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.c15385eb0d923f60",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d1 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.c55d2f4d24a193ac",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d1 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.94d8369b3da38e1a",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d2 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.3a051fa587a6994b",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d2 i0 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.acf75ed5acd05c80",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d2 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.1ce5323fbca1e6c4",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d2 i1 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.84178d233333a670",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d4 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.ec0d5e17858ae47b",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d4 i0 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.01266adebb892191",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d4 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.0dd2ea2d96aae4de",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d4 i1 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.db5e57c7cc6ff09e",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d8 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.1128dadf1e4d2697",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d8 i0 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.483aef007bf87dc5",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d8 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.7ed09dec737725ed",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d8 i1 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.1991e694a9c8f428",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d16 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.6077129e96180408",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d16 i0 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.28bcc7494a7e5b44",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d16 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.421b9236045206b8",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c0d16 i1 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.c3ad3d28c5d15ed6",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d8 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.88201a05616ad4d6",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d8 i0 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.b8c1003894604426",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d8 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.89fd8e4032b21930",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d8 i1 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.d93643a55c7c0b25",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d16 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.d6c712d089640042",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d16 i0 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.4d629e6e2bd3dd78",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d16 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.18cbea77a1cbce11",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c2d16 i1 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.b3de0a2f9d9a25b4",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d1 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.dddf28c32d9c24ab",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d1 i0 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.d3bb05f56124dc5f",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d1 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.dbca0ec1d30df2a1",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d1 i1 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.722c3e7d841e5990",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d2 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.d0e1acda55d7b1a9",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d2 i0 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.2cceca618247e3b2",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d2 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.9fa27b454afbd4bc",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d2 i1 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.476d6323fcd06238",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d4 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.3f2eb1bc2fd541aa",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d4 i0 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.f5a601201717b1ae",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d4 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.a35305e03212b7ef",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d4 i1 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.ab68b702f30f5055",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d8 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.1df7b849f2419c23",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d8 i0 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.2cb85a4a967b52ac",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d8 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.cf9ff9045ac928d3",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c3d8 i1 t1 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.139eee0b94e1d788",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c4d8 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.e11c5c9ac04cd9d3",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c4d8 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.7cdda0bf57d2e717",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c4d16 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.a3354b55195ea932",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c4d16 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.e82da5591fa9a4c2",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c6d8 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.b317cd5dec278e62",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c6d8 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.74818111421ccf4f",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c6d16 i0 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.2e6d151019575d46",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "matches Native LOCO PNG c6d16 i1 t0 through owned R2 output",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.7f1f6356dcf8a607",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "does not publish LOCO PNG output after cancel",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.loco.6e3bb478846eef39",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "does not publish LOCO PNG output after budget",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.loco.c5f719549f545fc9",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "does not publish LOCO PNG output after change",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.loco.3da41f5b368fa207",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "does not publish LOCO PNG output after replace",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.loco.4241675edee1c580",
+    "file": "tests/workers/png-loco.test.ts",
+    "name": "does not publish LOCO PNG output after write-failure",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.loco.6dcdd962410e2870",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c0 depth1 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.3df8ef49677b54a7",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c0 depth2 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.0fb28b8955d7574f",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c0 depth4 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.2728d19e7ce148c9",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c0 depth8 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.f3075b770cc47d73",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c0 depth16 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.32f279940684c8a7",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c2 depth8 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.8fb881b371ab8cf4",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c2 depth16 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.835743cd9946ce56",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c3 depth1 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.2223bf8fdc306d97",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c3 depth2 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.8e68a7b608c089ff",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c3 depth4 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.dcdcb3e57c417089",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c3 depth8 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.551cdfa277796030",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c4 depth8 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.22f0b18604df9a6a",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c4 depth16 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.a05a7cfb5b3266e6",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c6 depth8 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.85c09b63bfa9598a",
+    "file": "tests/integration/png-loco.test.ts",
+    "name": "runs real Node LOCO PNG c6 depth16 with direct Native file transports",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.loco.362dc7717cc5a894",
+    "file": "tests/unit/png-loco.test.ts",
+    "name": "keeps top prediction in LOCO space and wraps RGB bytes without changing alpha",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.loco.4f9dcde5da9cb032",
+    "file": "tests/unit/png-loco.test.ts",
+    "name": "uses pinned little-endian word addition before returning big-endian RGB bytes",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.loco.a65895f3d9da7e83",
+    "file": "tests/unit/png-loco.test.ts",
+    "name": "matches transparent keys against reconstructed LOCO RGB rather than encoded differences",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.loco.fd222d4ea543d05e",
+    "file": "tests/unit/png-loco.test.ts",
+    "name": "counts the additional LOCO row before inflation and allocates no such row for Adam7",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.loco.358950835bd405b6",
+    "file": "tests/unit/png-loco.test.ts",
+    "name": "retains owned LOCO bytes and exact clocks while caller mutates the packet",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.loco.25d59bc83ee15b77",
+    "file": "tests/unit/png-loco.test.ts",
+    "name": "observes cancellation during LOCO inflation",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. Generic controls require no Native reference."
   }
 ]

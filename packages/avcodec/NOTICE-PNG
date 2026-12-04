@@ -8,8 +8,8 @@ This TypeScript adaptation uses bounded owned packets, Web DecompressionStream,
 exact inflated extents, cancellation and explicit payload budgets. It does not
 link or execute FFmpeg at runtime. The auxiliary Native reference is only a
 development oracle. Standard PNG byte filters and IEEE CRC32 are mathematical
-format operations. APNG, metadata/color side data and nonstandard LOCO filtering
-are not implemented by this decoder and are not certified by these tests.
+format operations. APNG and general metadata/color side data remain incomplete; scoped pHYs and
+LOCO decoder behavior are documented separately.
 
 PNG encoder header ordering, palette/alpha layout, prediction choices (including
 mixed-filter cost/ties), Adam7 packing and 4096-byte IDAT segmentation follow
@@ -25,3 +25,9 @@ in libavcodec/avcodec.c and av_image_check_sar in libavutil/imgutils.c.
 These files carry LGPL-2.1-or-later notices without an individual copyright
 line; the complete original notices remain in upstream/ffmpeg. Only scoped
 pHYs metadata is supported; general color/ancillary metadata remains incomplete.
+
+LOCO filter method 64 follows png_handle_row and deloco_rgb8/deloco_rgb16
+in the same pinned pngdec.c, retaining the original copyright and
+LGPL-2.1-or-later license. The owned additional predictor/output row is an
+EdgeFFmpeg resource-bound adaptation; sixteen-bit arithmetic matches the
+reviewed little-endian Native hosts.

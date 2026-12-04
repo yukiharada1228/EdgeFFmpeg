@@ -14,7 +14,7 @@ const signature=[137,80,78,71,13,10,26,10];
 const adam7=[[0,0,8,8],[4,0,8,8],[0,4,4,8],[2,0,4,4],[0,2,2,4],[1,0,2,2],[0,1,1,2]] as const;
 interface Range {offset:number;length:number}
 interface Pass {x:number;y:number;dx:number;dy:number;width:number;height:number;rowBytes:number}
-interface Header {width:number;height:number;depth:number;type:number;interlace:number}
+interface Header {width:number;height:number;depth:number;type:number;interlace:number;filter:number}
 function crc32(data:Uint8Array,start:number,end:number,signal?:AbortSignal):number{
  let crc=0xffffffff;for(let i=start;i<end;i++){if((i&4095)===0)signal?.throwIfAborted();crc^=data[i]!;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;
 }
@@ -32,9 +32,9 @@ function parse(data:Uint8Array,maxChunks:number,verifyCrc:boolean,signal?:AbortS
   if(!header&&type!=='IHDR')invalid('PNG IHDR must be first');
   if(type==='IHDR'){
    if(header||length!==13)invalid('Invalid PNG IHDR');
-   header={width:view.getUint32(body),height:view.getUint32(body+4),depth:data[body+8]!,type:data[body+9]!,interlace:data[body+12]!};
+   header={width:view.getUint32(body),height:view.getUint32(body+4),depth:data[body+8]!,type:data[body+9]!,interlace:data[body+12]!,filter:data[body+11]!};
    const valid=header.type===0?[1,2,4,8,16]:header.type===3?[1,2,4,8]:[2,4,6].includes(header.type)?[8,16]:[];
-   if(!header.width||!header.height||!valid.includes(header.depth)||data[body+10]!==0||data[body+11]!==0||header.interlace>1)invalid('Unsupported PNG IHDR fields');
+   if(!header.width||!header.height||!valid.includes(header.depth)||data[body+10]!==0||![0,64].includes(header.filter)||header.interlace>1)invalid('Unsupported PNG IHDR fields');
   }else if(type==='PLTE'){
    if(palette||ranges.length||!length||length%3||length>768||header!.type===0||header!.type===4)invalid('Invalid PNG palette');palette=range;
   }else if(type==='tRNS'){
@@ -73,27 +73,33 @@ export async function decodePng(packet:MediaPacket,options:PngOptions):Promise<V
  const pts=stamp===null?null:{value:stamp,timeBase:{num,den}},data=new Uint8Array(input),{header,palette,transparent,ranges,sampleAspectRatio}=parse(data,maxChunks,options.verifyCrc??true,signal),{width,height,depth,type}=header,channels=type===0||type===3?1:type===2?3:type===4?2:4;
  const format=type===3?'pal8':type===0?depth===1?'monob':depth===16?transparent?'ya16be':'gray16be':transparent?'ya8':'gray':type===2?depth===16?transparent?'rgba64be':'rgb48be':transparent?'rgba':'rgb24':type===4?depth===16?'ya16be':'ya8':depth===16?'rgba64be':'rgba';
  const layout=(()=>{try{return pixelLayout(format,width,height);}catch(error){throw new PngError(error instanceof Error?error.message:'Invalid PNG frame layout');}})();
- const scan=passes(header,channels),inflated=scan.reduce((sum,pass)=>sum+BigInt(pass.rowBytes+1)*BigInt(pass.height),0n),rowBytes=Math.max(...scan.map(pass=>pass.rowBytes)),resident=BigInt(data.length)+BigInt(layout.bytes)+inflated+2n*BigInt(rowBytes)+BigInt(maxChunkBytes);
+ const scan=passes(header,channels),inflated=scan.reduce((sum,pass)=>sum+BigInt(pass.rowBytes+1)*BigInt(pass.height),0n),rowBytes=Math.max(...scan.map(pass=>pass.rowBytes)),resident=BigInt(data.length)+BigInt(layout.bytes)+inflated+(header.filter===64&&!header.interlace?3n:2n)*BigInt(rowBytes)+BigInt(maxChunkBytes);
  if(layout.bytes>options.maxFrameBytes||inflated>BigInt(options.maxInflatedBytes)||inflated>2147483647n||resident>BigInt(options.maxResidentBytes))invalid('PNG decoded payload exceeds budget');
  const packed=new Uint8Array(layout.bytes),pixels=packed.subarray(0,layout.planes[0]!.bytes),outputRow=layout.planes[0]!.rowBytes,sampleBytes=depth===16?2:1,outputChannels=type===0?(transparent?2:1):type===2?(transparent?4:3):channels;
  if(type===3){const colors=packed.subarray(layout.planes[1]!.offset);for(let i=0;i<256;i++){colors[i*4+3]=255;if(palette&&i<palette.length/3){colors[i*4]=data[palette.offset+i*3+2]!;colors[i*4+1]=data[palette.offset+i*3+1]!;colors[i*4+2]=data[palette.offset+i*3]!;}if(transparent&&i<transparent.length)colors[i*4+3]=data[transparent.offset+i]!;}}
  let bytes:Uint8Array;try{bytes=await inflatePng(data,ranges,Number(inflated),maxChunkBytes,signal);}catch(error){signal?.throwIfAborted();throw new PngError(error instanceof Error?error.message:'PNG decompression failed');}
+ const loco=header.filter===64&&!header.interlace?new Uint8Array(rowBytes):null;
  let previous=new Uint8Array(rowBytes),current=new Uint8Array(rowBytes),at=0;const bpp=Math.max(1,Math.ceil(channels*depth/8)),view=new DataView(data.buffer),mask=(1<<Math.min(depth,8))-1;
  for(const pass of scan){previous.fill(0);
   for(let y=0;y<pass.height;y++){
    signal?.throwIfAborted();const filter=bytes[at++]!;if(filter>4)invalid('Invalid PNG scanline filter');
    for(let x=0;x<pass.rowBytes;x++){if((x&4095)===0)signal?.throwIfAborted();const left=x>=bpp?current[x-bpp]!:0,up=previous[x]!,upperLeft=x>=bpp?previous[x-bpp]!:0,predictor=filter===0?0:filter===1?left:filter===2?up:filter===3?(left+up)>>>1:paeth(left,up,upperLeft);current[x]=(bytes[at++]!+predictor)&255;}
-   if(format==='monob'&&!header.interlace)pixels.set(current.subarray(0,pass.rowBytes),(pass.y+y*pass.dy)*outputRow);
+   // Keep predictor rows in transformed space; Native delays deloco one row.
+   let samples=current;if(loco){loco.set(current);const step=3+Number(type===6),size=pass.rowBytes/sampleBytes;
+    for(let i=0;i<size-2;i+=step){if((i&4095)===0)signal?.throwIfAborted();if(depth===16){const g=loco[(i+1)*2]!+256*loco[(i+1)*2+1]!;for(const c of [i,i+2]){const value=(loco[c*2]!+256*loco[c*2+1]!+g)&65535;loco[c*2]=value&255;loco[c*2+1]=value>>>8;}}else{loco[i]=(loco[i]!+loco[i+1]!)&255;loco[i+2]=(loco[i+2]!+loco[i+1]!)&255;}}
+    samples=loco;
+   }
+   if(format==='monob'&&!header.interlace)pixels.set(samples.subarray(0,pass.rowBytes),(pass.y+y*pass.dy)*outputRow);
    for(let x=0;x<pass.width;x++){
     if((x&4095)===0)signal?.throwIfAborted();const ox=pass.x+x*pass.dx,oy=pass.y+y*pass.dy;
-    if(depth<8){const bit=x*depth,value=(current[bit>>>3]!>>>(8-depth-(bit&7)))&mask;
+    if(depth<8){const bit=x*depth,value=(samples[bit>>>3]!>>>(8-depth-(bit&7)))&mask;
      if(format==='monob'){if(value)pixels[oy*outputRow+(ox>>>3)]!|=1<<(7-(ox&7));}
      else if(type===3)pixels[oy*outputRow+ox]=value;
      else{const gray=value*255/mask,out=oy*outputRow+ox*outputChannels;pixels[out]=gray;if(transparent)pixels[out+1]=gray===(view.getUint16(transparent.offset)&mask)?0:255;}
     }else{
      const source=x*channels*sampleBytes,out=oy*outputRow+ox*outputChannels*sampleBytes;
-     for(let c=0;c<channels*sampleBytes;c++)pixels[out+c]=current[source+c]!;
-     if(transparent&&type!==3){let matches=true;for(let c=0;c<channels;c++){const actual=depth===16?current[source+2*c]!*256+current[source+2*c+1]!:current[source+c]!,target=view.getUint16(transparent.offset+2*c)&(depth===16?65535:255);matches&&=actual===target;}for(let c=0;c<sampleBytes;c++)pixels[out+channels*sampleBytes+c]=matches?0:255;}
+     for(let c=0;c<channels*sampleBytes;c++)pixels[out+c]=samples[source+c]!;
+     if(transparent&&type!==3){let matches=true;for(let c=0;c<channels;c++){const actual=depth===16?samples[source+2*c]!*256+samples[source+2*c+1]!:samples[source+c]!,target=view.getUint16(transparent.offset+2*c)&(depth===16?65535:255);matches&&=actual===target;}for(let c=0;c<sampleBytes;c++)pixels[out+channels*sampleBytes+c]=matches?0:255;}
     }
    }
    const swap=previous;previous=current;current=swap;

@@ -64,7 +64,7 @@ bigint timestamps, pre-inflation budgets, CRC policy, truncated/excess inflation
 invalid row filters, cancellation and high-depth layout sizes.
 
 The decoder API scope above is extended by the declared command path below.
-Complete registry/format detection, APNG state, LOCO filtering, ancillary/color/ICC/EXIF/text metadata,
+Complete registry/format detection, APNG state, ancillary/color/ICC/EXIF/text metadata,
 all malformed Native diagnostics, general trailing-packet behavior, production
 resource measurements and Linux Native comparison remain incomplete. APNG control
 chunks are rejected rather than silently treating animation as supported. No
@@ -414,3 +414,31 @@ comparison matrix, launcher checks, publication controls and remaining limits.
 Input -ss and copyts/start_at_zero now compose bounded Native parser/index state
 with existing output clocks, durations and filters. See [PNG seek evidence](png-seek.md)
 for the dedicated file/png_pipe oracle, finite comparisons and platform limits.
+
+## LOCO decoder transform
+
+IHDR filter method 64 now accepts the pinned decoder's LOCO inverse reversible
+transform. Noninterlaced rows add the middle component to the first and third
+components with byte/word wraparound. The predictor history stays in the encoded
+color space; an extra owned row separates output conversion from prediction.
+That row is included in the resident budget before decompression. Sixteen-bit
+arithmetic reproduces the pinned little-endian Native word additions even
+though returned PNG pixel layouts remain big-endian. Other host arithmetic
+profiles have not been established. The pinned decoder does not apply this
+transform to Adam7, and the implementation retains that behavior, including
+its effects on grayscale, indexed and alpha-bearing wire types.
+
+Node and actual workerd/R2 each compare 900 complete Native raw outputs:
+fifteen legal color/depth pairs, three geometries, all five scanline predictors
+plus a mixed profile, sequential/Adam7, supported transparent keys/palettes,
+and nonzero packed tail bits. The real Node launcher compares another 135
+commands across all fifteen wire types, actual file image2pipe/png_pipe/auto
+routes and raw/PNG/copy outputs, with two changing-geometry/interlace packets.
+Five R2 failure controls require no published output. Six units cover predictor
+history, 16-bit carries, transparency after reconstruction, precise additional
+row budgets, ownership/exact clocks and cancellation.
+
+These are current Darwin comparisons; fresh Linux execution is pending.
+Unsupported IHDR methods remain explicit errors. LOCO encoding, APNG,
+arbitrary ancillary metadata, full malformed-input parity and production
+resource certification remain incomplete.
