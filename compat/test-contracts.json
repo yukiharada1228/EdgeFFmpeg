@@ -88860,5 +88860,428 @@
       "semantic"
     ],
     "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.f651b0e89b15ee24",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize ya16be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.aba5793d173d70ae",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize ya16be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.ba6cd2383a6bdd2d",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize ya16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.f26d7545d27f8821",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize ya16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.f1a0ec2a1d61d307",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize ya16be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.a323d343d24bc69a",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize ya16be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.c5c658807e6f1314",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize ya16be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.ad756f9a9ad14a6d",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize ya16be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.e1bf8ed5d510d9a4",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize ya16be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.4062d0c4de6172f2",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize ya16be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.1208745b86887227",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize ya16be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.9380c350888e1558",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize ya16be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.777a8aca11f83965",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize ya16be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.55610c9f886ac108",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize ya16be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.a4985b3ba8cd3c5a",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize ya16be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.0435d3f1fbf32959",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize ya16be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.74cc9419ffff06ca",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize ya16be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.5c053e0ae6780ca8",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize ya16be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.ff139d793ab061e2",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize ya16be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.ad20a8cf6c3b1838",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize ya16be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.20e662c5b74ca823",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize ya16be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.2087efe9f9d07071",
+    "file": "tests/differential/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize ya16be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.ce8061cdb8b940b7",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize on workerd ya16be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.b8f761ddb65403f5",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize on workerd ya16be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.ea012537ae629e5b",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize on workerd ya16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.32fefa5142f1f330",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize on workerd ya16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.bf794a67c0b016d4",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize on workerd ya16be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.c7ee0517fed9ba00",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize on workerd ya16be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.62abfd5b5445cdb4",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize on workerd ya16be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.e75865f6559eab13",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize on workerd ya16be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.90ff6ef8ae51fb33",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize on workerd ya16be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.0b6da79497fd8252",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize on workerd ya16be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.f106efdb0465f44f",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize on workerd ya16be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.7cba42878dce492d",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize on workerd ya16be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.3d037343b6d68642",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize on workerd ya16be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.ddfdf2b4bcecbd39",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize on workerd ya16be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.3fef3e53c8375970",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize on workerd ya16be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.5d41569f23bf3d17",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize on workerd ya16be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.b1fab15072c525ee",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize on workerd ya16be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.8481fcaaad4d6597",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize on workerd ya16be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.ff00b9a000c2b7ce",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize on workerd ya16be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.37b793cce5377eeb",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize on workerd ya16be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.0585fac5b4897ef1",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 scalar conversion and resize on workerd ya16be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.1b4d23ddaf6621d1",
+    "file": "tests/workers/ya16-pixel.test.ts",
+    "name": "matches complete Native YA16 aarch64 conversion and resize on workerd ya16be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.42602f3d474410b6",
+    "file": "tests/unit/ya16-pixel.test.ts",
+    "name": "owns tight ya16 output from padded source rows and preserves exact timestamps",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.dc3068076f81dd35",
+    "file": "tests/unit/ya16-pixel.test.ts",
+    "name": "preserves ya16 display aspect through resize without mutating source metadata",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "ya16.pixel.591f7a61ff770ac1",
+    "file": "tests/unit/ya16-pixel.test.ts",
+    "name": "rejects ya16 storage state budgets and cancellation before producing output",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete."
   }
 ]

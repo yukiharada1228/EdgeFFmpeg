@@ -23,6 +23,6 @@ and the reusable row. Frame and retained source storage are checked before
 allocation. These are scoped frame API checks, not production memory or CPU
 certification, arbitrary color-profile support, or durable distributed evidence.
 
-This resolves grayscale input in the ongoing PNG filter matrix. RGB48, YA16 and
+This resolves grayscale input in the ongoing PNG filter matrix. RGB48 and
 RGBA64 conversion/resize still require implementation before that complete PNG
 filter change can be committed as verified.

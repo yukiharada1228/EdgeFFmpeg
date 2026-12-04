@@ -17,13 +17,14 @@ function components(format:string):Component[]{
  const rgb:Record<string,string>={pal8:'BGRA',rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
  if(Object.hasOwn(rgb,format))return [...rgb[format]!].map((name,i)=>({name:name as Name,plane:format==='gbrp'?i:0,step:format==='gbrp'?1:rgb[format]!.length,offset:format==='gbrp'?0:i}));
  if(['gray','monow','monob'].includes(format))return [{name:'Y',plane:0,step:1,offset:0}];
+ if(format==='ya16be')return [{name:'Y',plane:0,step:4,offset:0},{name:'A',plane:0,step:4,offset:2}];
  if(format==='gray16be')return [{name:'Y',plane:0,step:2,offset:0}];
  if(format==='ya8')return [{name:'Y',plane:0,step:2,offset:0},{name:'A',plane:0,step:2,offset:1}];
  if(format==='nv12'||format==='nv21')return [{name:'Y',plane:0,step:1,offset:0},{name:'U',plane:1,step:2,offset:format==='nv12'?0:1},{name:'V',plane:1,step:2,offset:format==='nv12'?1:0}];
  return [...(format==='yuva420p'?'YUVA':'YUV')].map((name,i)=>({name:name as Name,plane:i,step:1,offset:0}));
 }
 export function componentResizeSamples(input:PixelLayout,output:PixelLayout):readonly ResizeSample[]{
- const source=components(input.pixelFormat),rgb=isRgbResizeFormat(input.pixelFormat),monochrome=['monow','monob'].includes(input.pixelFormat),gray=['gray','gray16be','ya8'].includes(input.pixelFormat)||monochrome,q9=gray&&isRgbResizeFormat(output.pixelFormat);
+ const source=components(input.pixelFormat),rgb=isRgbResizeFormat(input.pixelFormat),monochrome=['monow','monob'].includes(input.pixelFormat),gray=['gray','gray16be','ya8','ya16be'].includes(input.pixelFormat)||monochrome,q9=gray&&isRgbResizeFormat(output.pixelFormat);
  return components(output.pixelFormat).map(target=>{
   const componentQ9=q9&&target.name!=='A',name=componentQ9?'Y':target.name,previous=source.find(c=>c.name===name)??null;
   if(gray&&(name==='U'||name==='V')||name==='A'&&!previous)return {source:null,target,width:1,height:1,q6:false,paired:false,range:null,constant:name==='A'?255:128,q9:false};
@@ -36,12 +37,12 @@ export function componentResizeSamples(input:PixelLayout,output:PixelLayout):rea
   }
   if(!previous)throw new RangeError('Unsupported resize component');
   const p=input.planes[previous.plane]!;
-  return {source:previous,target,width:p.width,height:p.height,q6:rgb,paired:false,range:target.name==='A'?null:monochrome?(['gray','ya8'].includes(output.pixelFormat)?'full':null):gray&&!['gray','gray16be','ya8'].includes(output.pixelFormat)&&!componentQ9?'limited':['gray','gray16be','ya8'].includes(output.pixelFormat)&&!gray?'full':null,constant:null,q9:componentQ9};
+  return {source:previous,target,width:p.width,height:p.height,q6:rgb,paired:false,range:target.name==='A'?null:monochrome?(['gray','ya8'].includes(output.pixelFormat)?'full':null):gray&&!['gray','gray16be','ya8','ya16be'].includes(output.pixelFormat)&&!componentQ9?'limited':['gray','gray16be','ya8','ya16be'].includes(output.pixelFormat)&&!gray?'full':null,constant:null,q9:componentQ9};
  });
 }
 /** Sequential component evaluation with one reusable signed32 output row. */
 export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,samples:readonly ResizeSample[],rowWidth:number,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,signal?:AbortSignal):Uint8Array{
- const wideInput=frame.pixelFormat==='gray16be',wideOutput=output.pixelFormat==='gray16be';
+ const wideInput=['gray16be','ya16be'].includes(frame.pixelFormat),packedWide=output.pixelFormat==='ya16be',wideOutput=packedWide||output.pixelFormat==='gray16be';
  const monochrome=['monow','monob'].includes(frame.pixelFormat),data=new Uint8Array(output.bytes),sums=new Int32Array(rowWidth),rgb=components(frame.pixelFormat),read=(name:Name,y:number,x:number)=>{if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const c=rgb.find(c=>c.name===name)!;return frame.planes[c.plane]![y*frame.linesizes[c.plane]!+x*c.step+c.offset]!;},clip=(value:number)=>Math.max(0,Math.min(255,value));
  for(const sample of samples){
   const c=monochrome&&sample.q9?frameInverseCoefficients(frame.metadata):null;
@@ -64,10 +65,13 @@ export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,sa
   for(let y=0;y<q.height;y++){
    signal?.throwIfAborted();const write=(x:number,value:number)=>{const at=q.offset+y*q.rowBytes+x*target.step+target.offset;if(wideOutput){data[at]=value>>8;data[at+1]=value&255;}else data[at]=value;};
    if(sample.constant!==null){for(let x=0;x<q.width;x++){if((x&4095)===0)signal?.throwIfAborted();write(x,sample.constant);}continue;}
-   const convert=(sum:number)=>wideOutput?32768+Math.max(-32768,Math.min(32767,(sum|0)>>15)):sample.q9?clip(((((sum|0)>>10)-(c?.yOffset??0)*512)*(c?.luma??8192)+2097152|0)>>22):clip((sum|0)>>19);
-   if(!v){for(let x=0;x<q.width;x++){if((x&4095)===0)signal?.throwIfAborted();write(x,wideOutput?Math.max(0,Math.min(65535,(horizontal(y,x)+4)>>3)):convert(horizontal(y,x)*4096+(sample.q9?0:wideInput&&output.pixelFormat==='gray'?gray16Dither[y&7]![x&7]!*4096:262144)));}continue;}
+   const packedSingle=packedWide&&(v===null||v.taps===1),packedOptimized=v!==null&&(v.taps===1||v.taps===2&&v.coefficients[y*v.taps]!+(v.coefficients[y*v.taps+1]??0)===4096&&(v.coefficients[y*v.taps+1]??0)>=0&&(v.coefficients[y*v.taps+1]??0)<=4096),packedGeneral=packedWide&&v!==null&&!packedOptimized;
+   // Pinned yuv2ya16_1 tests alpha bit 8 before clipping; retain wrapped negative overshoot.
+   const packedValue=(value:number)=>packedSingle&&target.name==='A'&&!(value&256)?value:Math.max(0,Math.min(65535,value));
+   const convert=(sum:number)=>packedWide?packedValue(((sum|0)>>15)+(packedGeneral?32768+(target.name==='Y'?8:0):0)):wideOutput?32768+Math.max(-32768,Math.min(32767,(sum|0)>>15)):sample.q9?clip(((((sum|0)>>10)-(c?.yOffset??0)*512)*(c?.luma??8192)+2097152|0)>>22):clip((sum|0)>>19);
+   if(!v){for(let x=0;x<q.width;x++){if((x&4095)===0)signal?.throwIfAborted();write(x,wideOutput?(packedWide?packedValue(horizontal(y,x)>>3):Math.max(0,Math.min(65535,(horizontal(y,x)+4)>>3))):convert(horizontal(y,x)*4096+(sample.q9?0:wideInput&&output.pixelFormat==='gray'?gray16Dither[y&7]![x&7]!*4096:262144)));}continue;}
    const second=v.coefficients[y*v.taps+1]??0,optimized=v.taps===1||v.taps===2&&v.coefficients[y*v.taps]!+second===4096&&second>=0&&second<=4096;
-   if(wideInput&&output.pixelFormat==='gray'&&!sample.q9)for(let x=0;x<q.width;x++)sums[x]=gray16Dither[y&7]![x&7]!*4096;else sums.fill(wideOutput?16384-1073741824:sample.q9?(output.pixelFormat==='gbrp'||!optimized?512:0):wideInput&&output.pixelFormat==='ya8'&&optimized&&v.taps===2?0:262144);
+   if(wideInput&&output.pixelFormat==='gray'&&!sample.q9)for(let x=0;x<q.width;x++)sums[x]=gray16Dither[y&7]![x&7]!*4096;else sums.fill(packedWide?(packedGeneral?(target.name==='Y'?0:16384)-1073741824:0):wideOutput?16384-1073741824:sample.q9?(output.pixelFormat==='gbrp'||!optimized?512:0):wideInput&&output.pixelFormat==='ya8'&&optimized&&v.taps===2?0:262144);
    for(let j=0;j<v.taps;j++){
     const coefficient=v.coefficients[y*v.taps+j]!;if(coefficient===0)continue;
     for(let x=0;x<q.width;x++){if((x&4095)===0)signal?.throwIfAborted();sums[x]=sums[x]!+horizontal(v.positions[y]!+j,x)*coefficient;}

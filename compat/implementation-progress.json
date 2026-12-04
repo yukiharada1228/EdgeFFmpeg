@@ -4426,9 +4426,12 @@
       "tests/workers/png.test.ts",
       "tests/differential/png-cli.test.ts",
       "tests/workers/png-cli.test.ts",
-      "tests/unit/png-stream.test.ts"
+      "tests/unit/png-stream.test.ts",
+      "tests/differential/ya16-pixel.test.ts",
+      "tests/workers/ya16-pixel.test.ts",
+      "tests/unit/ya16-pixel.test.ts"
     ],
-    "notes": "Tight packed wire layout and PNG decoder output only. Public decodePng API and scoped default-format PNG CLI: standard legal PNG color/depth pairs, filters, Adam7, palette/transparency, strict optional CRC, owned snapshots and explicit finite budgets. Node/workerd each match 956 raw outputs against a separately pinned auxiliary Darwin PNG/zlib build; canonical disabled-autodetect reference remains unchanged and has no PNG decoder. No PNG encoder/APNG/LOCO/metadata support; scoped CLI/stream support is documented separately or full malformed-input/production-resource/Linux Native certification. See docs/contributing/png.md. Color conversion and resizing for this format remain unimplemented."
+    "notes": "Owned packed wire layout and scoped PNG decoder output. Public decodePng API and scoped default-format PNG CLI: standard legal PNG color/depth pairs, filters, Adam7, palette/transparency, strict optional CRC, owned snapshots and explicit finite budgets. Node/workerd each match 956 raw outputs against a separately pinned auxiliary Darwin PNG/zlib build; canonical disabled-autodetect reference remains unchanged and has no PNG decoder. APNG/LOCO/general metadata and full malformed-input/production-resource/Linux Native certification remain incomplete; scoped CLI/stream support is documented separately. See docs/contributing/png.md. Direct ya16be frame conversion/default bicubic resize into eleven layouts with independent 16-bit luminance/alpha. Each Node/workerd runtime compares 968 complete canonical Native raw outputs: eleven source geometries, four output sizes, explicit boundaries and scalar/selected-host arithmetic. Packed single/two/general writer rounding, alpha bit-8 clipping and gray ordered dither follow pinned sources. Three unit groups cover padded ownership, exact timestamps, aspect and storage/state/overflow/abort guards. Other wide RGB formats, full PNG filter integration, Linux Native and production certification remain incomplete. See docs/contributing/ya16-pixel.md."
   },
   "pixelFormat.rgb48be": {
     "implementation": "partial",

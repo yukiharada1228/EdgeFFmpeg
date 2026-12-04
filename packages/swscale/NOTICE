@@ -203,3 +203,8 @@ and yuv2ya8_1/2/X_c (output.c), and planarCopyWrapper/DITHER_COPY
 (swscale_unscaled.c) at the pinned commit. The ordered table is
 ff_dither_8x8_128. See upstream original copyright notices and the LGPL files
 above; docs/contributing/gray16-pixel.md records the finite comparison scope.
+
+YA16 packed input follows read_ya16be_gray/alpha in pinned input.c; output
+adapts yuv2ya16_1/2/X_c_template in output.c, including independent alpha/luma
+rounding and the single-tap alpha bit-8 clipping guard. Existing LGPL notices
+above apply; docs/contributing/ya16-pixel.md records finite comparison scope.
