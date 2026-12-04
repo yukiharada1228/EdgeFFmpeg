@@ -1,0 +1,9 @@
+{
+  "repository": "yukiharada1228/EdgeFFmpeg",
+  "runId": 47362885640,
+  "artifactId": 15854149240,
+  "artifactName": "worker-reference-and-codec",
+  "archiveSha256": "5fa38db7f303c4c21527dae9f2b6b2e2ad7cfd90eeefc292a8bfc6ed62ccae23",
+  "sourceCommit": "ef45801de43569d4fed4a913269501912bb62dfa",
+  "purpose": "Temporary stable-PNG candidate job input. Canonical binaries/libraries must still match reviewed reference-pins.json. No fallback when this artifact is unavailable."
+}

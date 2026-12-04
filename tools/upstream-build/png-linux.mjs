@@ -14,7 +14,7 @@ const sha=path=>createHash('sha256').update(readFileSync(path)).digest('hex'),ru
 if(run('git',['rev-parse','HEAD'],source).trim()!==lock.commit||run('git',['status','--porcelain','--untracked-files=no'],source).trim())throw Error('PNG Linux stable build requires clean pinned upstream');
 if(sha(archive)!==zlib.archiveSha256)throw Error('Pinned zlib archive differs');
 // Reuse the existing offline source verifier rather than trusting an extracted directory.
-run('python3',['-c','import importlib.util,sys;from pathlib import Path;p=Path(sys.argv[1]);s=importlib.util.spec_from_file_location("edge_zlib_recipe",p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);m.verify_source(Path(sys.argv[2]),Path(sys.argv[3]))',join(root,'tools/codecs/zlib/build.py'),zlibSource,archive]);
+run('python3',['-B','-c','import importlib.util,sys;from pathlib import Path;p=Path(sys.argv[1]);s=importlib.util.spec_from_file_location("edge_zlib_recipe",p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);m.verify_source(Path(sys.argv[2]),Path(sys.argv[3]))',join(root,'tools/codecs/zlib/build.py'),zlibSource,archive]);
 mkdirSync(join(stage,'include'),{recursive:true});mkdirSync(join(stage,'lib/pkgconfig'),{recursive:true});
 const zlibBuildSource=join(stage,'source');rmSync(zlibBuildSource,{recursive:true,force:true});cpSync(zlibSource,zlibBuildSource,{recursive:true});
 run('cmake',['-S',zlibBuildSource,'-B',join(stage,'build'),'-DCMAKE_BUILD_TYPE=Release','-DCMAKE_POSITION_INDEPENDENT_CODE=ON'],root,{stdio:'inherit'});

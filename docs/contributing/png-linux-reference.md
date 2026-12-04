@@ -40,3 +40,11 @@ Local preparation checks pass 64 selected PNG tests, all 3,125 unit tests
 (11 platform cases not applicable), complete type checks, lint, package boundaries
 and workflow syntax validation. These do not replace the pending actual Linux
 relocation and normal-verifier comparison.
+
+The candidate job reuses the already-produced canonical reference artifact from
+run `47362885640` (its recorded ID/digest/source are in `canonical-artifact.json`)
+and still requires exact reviewed canonical binary/library hashes. This avoids
+rebuilding the unchanged canonical target for each PNG-only iteration. It has no
+fallback if the artifact is absent. Ordinary CI build integration is a later step.
+Python source verification disables bytecode-cache writes so building cannot
+introduce untracked files into the source snapshot.
