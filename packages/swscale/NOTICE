@@ -196,3 +196,10 @@ branch of avpriv_set_systematic_pal2 in libavutil/imgutils.c at the commit above
 Palette YUV clipping precedes horizontal/vertical filtering. Indexed scale output
 follows libavfilter/vf_scale.c's PAL8-to-BGR8 numeric output plus fixed palette.
 Original notices remain in the upstream files; adaptations are LGPL-2.1-or-later.
+
+gray16.ts and the wide component-resize path adapt hScale16To15_c /
+hScale16To19_c (libswscale/swscale.c), yuv2plane1/X_16_c, yuv2plane1/X_8_c
+and yuv2ya8_1/2/X_c (output.c), and planarCopyWrapper/DITHER_COPY
+(swscale_unscaled.c) at the pinned commit. The ordered table is
+ff_dither_8x8_128. See upstream original copyright notices and the LGPL files
+above; docs/contributing/gray16-pixel.md records the finite comparison scope.

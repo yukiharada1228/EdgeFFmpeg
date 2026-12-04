@@ -88473,5 +88473,392 @@
       "bit-exact-video"
     ],
     "scope": "Direct PAL8 source/destination conversion and bicubic resize with clipped Native palette YUV, independent alpha, BGR8 indexed output palette, owned planes and persistent error diffusion. Each Node/workerd runtime compares 504 complete raw outputs across 42 advertised pairs and scalar/selected-host arithmetic, plus 48 four-frame Native commands with 144 fresh-context checkpoint continuations. In-memory actual workerd evidence; no durable R2/worker replacement, arbitrary metadata/CPU, high-depth PNG filter completion or full production certification."
+  },
+  {
+    "id": "gray16.pixel.bc6905d08f528cdd",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize gray16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.f3ebaa0fe1fe83c2",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize gray16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.4f4526526776746e",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize gray16be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.5ea9630e2bfb9031",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize gray16be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.98cc5aceb964a125",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize gray16be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.eb26ac846a11f385",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize gray16be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.ae43636e35ef6f1c",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize gray16be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.4d942dab00a3209c",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize gray16be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.3b29625686147cb2",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize gray16be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.de055606695570b7",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize gray16be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.1976fd357d2406bb",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize gray16be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.4bfcead53665c87c",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize gray16be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.cff9f46ad36896c1",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize gray16be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.6be6e9e666a9cd5d",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize gray16be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.42616670a49564a8",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize gray16be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.7cca6d0251c9a90d",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize gray16be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.4cc5b8d0f0d5d1ee",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize gray16be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.2dc7d9194f579348",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize gray16be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.01ba5a718465db42",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize gray16be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.f991d8907520ddfe",
+    "file": "tests/differential/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize gray16be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.98feaa2379861ecb",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize on workerd gray16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.b42eb9bf72694df2",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize on workerd gray16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.7fd60d4540a94e33",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize on workerd gray16be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.443cab5282b64e35",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize on workerd gray16be to gray",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.455ce27b4d163da0",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize on workerd gray16be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.836f3033ec3a6530",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize on workerd gray16be to ya8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.c33089f7b90ac4e0",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize on workerd gray16be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.73a9bc8e8c32f327",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize on workerd gray16be to rgb24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.882bdf65f139cd5d",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize on workerd gray16be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.392f9832cd60ec3c",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize on workerd gray16be to bgr24",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.7368dd9cfbde1776",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize on workerd gray16be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.d1ec948644b562be",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize on workerd gray16be to rgba",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.7f66ce016e7b7d41",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize on workerd gray16be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.8f66554ff6ba1f59",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize on workerd gray16be to bgra",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.e04293a292696b65",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize on workerd gray16be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.52debe5bbbfd5244",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize on workerd gray16be to argb",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.d6f912590236a4b6",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize on workerd gray16be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.2f2eada06ca0aade",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize on workerd gray16be to abgr",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.405afe409656b87d",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 scalar conversion and resize on workerd gray16be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.4e60eb4f51c0f09b",
+    "file": "tests/workers/gray16-pixel.test.ts",
+    "name": "matches complete Native GRAY16 aarch64 conversion and resize on workerd gray16be to gbrp",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.78667c9446ecfbd3",
+    "file": "tests/unit/gray16-pixel.test.ts",
+    "name": "owns tight gray16 output from padded source rows and preserves exact timestamps",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.f6084c6a9edbe66f",
+    "file": "tests/unit/gray16-pixel.test.ts",
+    "name": "preserves gray16 display aspect through resize without mutating source metadata",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
+  },
+  {
+    "id": "gray16.pixel.9045d084eb91df11",
+    "file": "tests/unit/gray16-pixel.test.ts",
+    "name": "rejects gray16 storage state budgets and cancellation before producing output",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Direct gray16be frame conversion/default bicubic resize into ten gray/alpha/8-bit RGB layouts. Each Node/workerd runtime compares 480 complete canonical Native raw outputs: eight geometries, explicit 16-bit boundaries, scalar and selected-host profiles, every requested resize executed. 19/15-bit horizontal rows, signed vertical arithmetic, planar-copy versus scaled dither and packed YA8 rounding follow pinned sources. Three unit groups cover padded owned storage, exact timestamps, display aspect and state/storage/abort preflights. Other high-depth RGB/alpha formats, arbitrary color metadata, full PNG filter integration and production certification remain incomplete."
   }
 ]

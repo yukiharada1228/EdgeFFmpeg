@@ -4393,9 +4393,12 @@
       "tests/workers/png.test.ts",
       "tests/differential/png-cli.test.ts",
       "tests/workers/png-cli.test.ts",
-      "tests/unit/png-stream.test.ts"
+      "tests/unit/png-stream.test.ts",
+      "tests/differential/gray16-pixel.test.ts",
+      "tests/workers/gray16-pixel.test.ts",
+      "tests/unit/gray16-pixel.test.ts"
     ],
-    "notes": "Tight packed wire layout and PNG decoder output only. Public decodePng API and scoped default-format PNG CLI: standard legal PNG color/depth pairs, filters, Adam7, palette/transparency, strict optional CRC, owned snapshots and explicit finite budgets. Node/workerd each match 956 raw outputs against a separately pinned auxiliary Darwin PNG/zlib build; canonical disabled-autodetect reference remains unchanged and has no PNG decoder. No PNG encoder/APNG/LOCO/metadata support; scoped CLI/stream support is documented separately or full malformed-input/production-resource/Linux Native certification. See docs/contributing/png.md. Color conversion and resizing for this format remain unimplemented."
+    "notes": "Tight packed wire layout and PNG decoder output only. Public decodePng API and scoped default-format PNG CLI: standard legal PNG color/depth pairs, filters, Adam7, palette/transparency, strict optional CRC, owned snapshots and explicit finite budgets. Node/workerd each match 956 raw outputs against a separately pinned auxiliary Darwin PNG/zlib build; canonical disabled-autodetect reference remains unchanged and has no PNG decoder. No PNG encoder/APNG/LOCO/metadata support; scoped CLI/stream support is documented separately or full malformed-input/production-resource/Linux Native certification. See docs/contributing/png.md.  Direct gray16be conversion and default bicubic resizing now preserve source precision into ten gray/alpha/8-bit RGB layouts, with Native planar-copy versus scaled dither and 19/15-bit row arithmetic. Node/workerd each match 480 complete canonical Native outputs across eight geometries, boundary values and scalar/selected-host profiles. Owned padded storage, exact timestamps, display aspect and preflight controls are verified. Other high-depth RGB/alpha layouts, arbitrary metadata and full production conformance remain incomplete. See docs/contributing/gray16-pixel.md."
   },
   "pixelFormat.ya8": {
     "implementation": "partial",

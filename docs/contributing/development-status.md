@@ -46,6 +46,13 @@ fresh-context continuation variants per runtime. The larger PNG filter change
 still has missing high-depth pixel paths and is not considered complete. See
 [palette frame evidence](pal8-pixel.md).
 
+Big-endian gray16 frame APIs now preserve source precision through default
+bicubic scaling and conversion into ten gray/alpha/8-bit RGB layouts. Node and
+workerd each compare 480 complete Native outputs across eight geometries,
+16-bit boundaries and scalar/selected-host arithmetic. Three owned-storage,
+metadata and preflight groups supplement the byte checks. The larger PNG filter
+work still needs RGB48, YA16 and RGBA64 paths. See [gray16 evidence](gray16-pixel.md).
+
 ## QOI command execution and timed input seeking
 
 QOI commands accept undeclared inputs through a bounded fourteen-byte Native
