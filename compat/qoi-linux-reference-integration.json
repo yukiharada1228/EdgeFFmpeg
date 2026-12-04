@@ -79,5 +79,84 @@
     "failed": 0,
     "notRun": 0,
     "audit": "Archive, exact test sources, clean stable snapshots, three pins, nine auxiliary ELF binaries, static zlib and offline bootstrap verified."
+  },
+  "latestAttempt": {
+    "schemaVersion": 1,
+    "status": "verified-failed-run",
+    "runId": 47402475382,
+    "artifactId": 15883404446,
+    "archiveSha256": "db0201e41392c6b74f1b4646afb030888e0555a4208c2cd97eb50f7992b49621",
+    "sourceCommit": "4861af8ce6f6ed079fc5a66b2426c3d68eba39b2",
+    "sourceSha256": "c642d40d297c6aa360147082ebcd1915bfdf59afd82c126821f2ab57ae0b2fd3",
+    "reportSha256": "252db53fed0be0ea094f9cf6131687edb565a5b10a816cef6829f5b69998d463",
+    "testFiles": 56,
+    "passed": 5823,
+    "failed": 2,
+    "failures": [
+      {
+        "name": "matches 126 Native filtered and resized QOI output clock passthroughfalse",
+        "reason": "5000ms group timeout"
+      },
+      {
+        "name": "matches 126 Native filtered and resized QOI output clock passthroughtrue",
+        "reason": "5000ms group timeout"
+      }
+    ],
+    "notRun": 0,
+    "candidateOnly": false,
+    "sourceAndReferencesStable": true,
+    "allTestSourcesBoundToCommit": true,
+    "committedPinsMatch": true,
+    "offlineBootstrapPassed": true,
+    "canonicalBinaryVerification": "runner hashes match committed pin; canonical binaries are not included in this integration artifact",
+    "binaries": [
+      {
+        "kind": "decoder",
+        "name": "ffmpeg",
+        "sha256": "f8deab29acf5c0e8fef996ff9fdf19ac22a5211f02bed69b157d342bf2f8e435"
+      },
+      {
+        "kind": "decoder",
+        "name": "ffprobe",
+        "sha256": "f69f2a067fef934ac7a8e510714dfb00db56c6dde893e75161d8ee3804d87e65"
+      },
+      {
+        "kind": "decoder",
+        "name": "zlib-version",
+        "sha256": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+      },
+      {
+        "kind": "cli",
+        "name": "ffmpeg",
+        "sha256": "6d2fa3b094ac93e0fd8904e9afb8b12e8e948881d1c35474a711364d5713da2e"
+      },
+      {
+        "kind": "cli",
+        "name": "ffprobe",
+        "sha256": "217fe2d0fff4ad8f85459f47c443cf9d29e5b315082dd0f07ea97ccb9dc7c492"
+      },
+      {
+        "kind": "cli",
+        "name": "zlib-version",
+        "sha256": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+      },
+      {
+        "kind": "encoder",
+        "name": "ffmpeg",
+        "sha256": "6b0b30869591471407b5aaad3f9cbc56848a28fc1f77ec2bdc6d3fd33f6f77d2"
+      },
+      {
+        "kind": "encoder",
+        "name": "ffprobe",
+        "sha256": "3d68719a1264d3cc27796b30e8b934f31960e91520cb85679c9eadd53b986ac9"
+      },
+      {
+        "kind": "encoder",
+        "name": "zlib-version",
+        "sha256": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+      }
+    ],
+    "compatibilityCertified": false,
+    "followup": "Both failed 126-command groups hit the default 5000ms test-group timeout. Their 126 cases and per-command timeouts are retained; group bound raised to 30000ms. Fresh Linux confirmation is pending."
   }
 }

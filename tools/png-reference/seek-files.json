@@ -1,0 +1,8 @@
+[
+  "tests/differential/png-seek.test.ts",
+  "tests/integration/png-seek.test.ts",
+  "tests/workers/png-seek.test.ts",
+  "tests/workers/png-seek-fault.test.ts",
+  "tests/unit/png-input-seek.test.ts",
+  "tests/unit/png-seek-linux-reference.test.ts"
+]

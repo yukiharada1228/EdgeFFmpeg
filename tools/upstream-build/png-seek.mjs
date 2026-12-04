@@ -1,8 +1,12 @@
-import {pngSeekFlags} from '../png-reference/seek.mjs';
+import {pngSeekFlags,hasPngSeekReference,verifyPngSeekReference} from '../png-reference/seek.mjs';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+if(process.platform==='linux'){
+ const root=resolve(import.meta.dirname,'../..'),args=process.argv.slice(2);if(args.some(arg=>arg!=='--record-existing'))throw Error('Unsupported PNG seek build option');if(!hasPngSeekReference(root))throw Error('No reviewed Linux PNG seek pin; candidate builds use the separate CI recipe');
+ if(!args.includes('--record-existing'))execFileSync(process.execPath,[resolve(root,'tools/upstream-build/png-seek-linux.mjs')],{cwd:root,stdio:'inherit'});verifyPngSeekReference(root);process.exit(0);
+}
 if(process.platform!=='darwin'||process.arch!=='arm64')throw Error('PNG seek oracle currently requires separately reviewed Darwin arm64 build; Linux recipe/pin is pending');
 const root=resolve(import.meta.dirname,'../..'),source=resolve(root,'upstream/ffmpeg'),build=resolve(root,'.build/png-seek-reference'),lock=JSON.parse(readFileSync(resolve(root,'compat/upstream.lock.json'))),flags=pngSeekFlags;
 if(process.argv.slice(2).some(arg=>arg!=='--record-existing'))throw Error('Unsupported PNG seek oracle build option');

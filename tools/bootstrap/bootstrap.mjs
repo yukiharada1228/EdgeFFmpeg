@@ -251,7 +251,7 @@ async function buildPngReferences(){
 }
 
 function verifyPngSeek(){verifyPngSeekReference(root);return ok('reviewed host PNG file/png_pipe seek reference verified');}
-function buildPngSeek(){if(!hasPngSeekReference(root))throw Error('No reviewed PNG seek profile for '+host);const path=resolve(root,lock.pngSeekReference.directory);if(existsSync(path))moveAside(path);run('png-seek-reference',process.execPath,[lock.pngSeekReference.recipe]);}
+async function buildPngSeek(){if(!hasPngSeekReference(root))throw Error('No reviewed PNG seek profile for '+host);if(platform()==='linux')await ensurePngZlib();const path=resolve(root,lock.pngSeekReference.directory);if(existsSync(path))moveAside(path);run('png-seek-reference',process.execPath,[lock.pngSeekReference.recipe]);}
 
 // libFLAC: the official release archive, verified by SHA-256 before extraction and again member-by-member by build.py.
 const flacWasm=resolve(root,'.build/codecs/flac/edge-flac.wasm');

@@ -109137,5 +109137,41 @@
       "semantic"
     ],
     "scope": "PNG bounded seek controls: five units cover owned replay, nonindexed parser continuation, unknown indexed EOF, oversized whole-file packet preflight and frame/cancellation budgets. Twenty-four real R2 write/cancel/source-generation failures publish no output/temp. Generic controls need no Native seek reference and do not certify full Native error or production resource behavior."
+  },
+  {
+    "id": "png.seek.linux-reference.f1d9c1cada0d70e2",
+    "file": "tests/unit/png-seek-linux-reference.test.ts",
+    "name": "plans one separate Linux seek profile without rewriting the existing three profiles",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Linux PNG seek reference tooling: independent one-profile relative-path recipe, kernel-only metadata normalization, strict source/container/recipe/flags/runtime identity and no candidate execution without CI opt-in. These are metadata/plan controls, not an approved Linux seek binary pin or Native output certification."
+  },
+  {
+    "id": "png.seek.linux-reference.0ea1bebc3f736498",
+    "file": "tests/unit/png-seek-linux-reference.test.ts",
+    "name": "normalizes only the host kernel in Linux seek metadata identity",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Linux PNG seek reference tooling: independent one-profile relative-path recipe, kernel-only metadata normalization, strict source/container/recipe/flags/runtime identity and no candidate execution without CI opt-in. These are metadata/plan controls, not an approved Linux seek binary pin or Native output certification."
+  },
+  {
+    "id": "png.seek.linux-reference.a583428c744fa9a9",
+    "file": "tests/unit/png-seek-linux-reference.test.ts",
+    "name": "rejects changed seek recipe source container flags and runtime declarations",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Linux PNG seek reference tooling: independent one-profile relative-path recipe, kernel-only metadata normalization, strict source/container/recipe/flags/runtime identity and no candidate execution without CI opt-in. These are metadata/plan controls, not an approved Linux seek binary pin or Native output certification."
+  },
+  {
+    "id": "png.seek.linux-reference.ea36799e14a5c5ff",
+    "file": "tests/unit/png-seek-linux-reference.test.ts",
+    "name": "refuses missing Linux seek artifacts and candidate execution without CI opt-in",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Linux PNG seek reference tooling: independent one-profile relative-path recipe, kernel-only metadata normalization, strict source/container/recipe/flags/runtime identity and no candidate execution without CI opt-in. These are metadata/plan controls, not an approved Linux seek binary pin or Native output certification."
   }
 ]

@@ -1,3 +1,4 @@
+import {verifyLinuxPngSeekReference} from './seek-linux.mjs';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -16,6 +17,7 @@ export function validatePngSeekMetadata(pin,metadata,commit,host){
 }
 export function verifyPngSeekReference(root=process.cwd()){
  root=resolve(root);localReferenceIdentity(root);const pins=JSON.parse(readFileSync(resolve(root,pinsFile),'utf8'));if(pins.schemaVersion!==1)throw Error('Invalid PNG seek pin schema');const pin=pins.platforms[process.platform+'-'+process.arch];if(!pin)throw Error('No reviewed PNG seek reference for this platform');
+ if(process.platform==='linux')return verifyLinuxPngSeekReference(root,resolve(root,directory),pin,'seek');
  const metadata=JSON.parse(readFileSync(resolve(root,directory,'build-metadata.json'),'utf8')),lock=JSON.parse(readFileSync(resolve(root,'compat/upstream.lock.json'),'utf8'));validatePngSeekMetadata(pin,metadata,lock.commit,{platform:process.platform,arch:process.arch});
  const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');for(const name of names)if(hash(resolve(root,directory,name))!==pin.artifacts[name])throw Error('PNG seek artifact differs: '+name);
  if(hash(pin.sdkZlib.path)!==pin.sdkZlib.sha256||execFileSync('sw_vers',['-buildVersion'],{encoding:'utf8'}).trim()!==pin.osBuild||execFileSync(resolve(root,directory,'zlib-version'),[],{encoding:'utf8'}).trim()!==pin.zlib.join('\n'))throw Error('PNG seek runtime dependency differs');const binary=resolve(root,directory,'ffmpeg'),demuxers=execFileSync(binary,['-hide_banner','-demuxers'],{encoding:'utf8'}),protocols=execFileSync(binary,['-hide_banner','-protocols'],{encoding:'utf8'});if(!/^ D\s+png_pipe\s/m.test(demuxers)||!/^ D\s+image2pipe\s/m.test(demuxers)||!/^  file$/m.test(protocols))throw Error('PNG seek oracle lacks required demuxer or file protocol');return binary;

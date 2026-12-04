@@ -87,6 +87,13 @@ with 198 real launcher commands, 24 R2 fault controls and five bounded-seek unit
 Native applicability is Darwin-only until Linux seek reference review; full
 metadata/error/production conformance remains incomplete. See [PNG seek evidence](png-seek.md).
 
+Linux seek reference candidate tooling now uses an independent static-zlib
+recipe, distinct-path binary reproduction, strict runtime identity and temporary
+proposal pins restored after testing. Actual Linux candidate review is pending.
+A preceding normal Linux run passed 5,823 tests but timed out two 126-command QOI
+groups; those time bounds are corrected without removing comparisons. See
+[Linux seek candidate scope](png-seek-linux-reference.md).
+
 ## QOI command execution and timed input seeking
 
 QOI commands accept undeclared inputs through a bounded fourteen-byte Native
