@@ -1,3 +1,4 @@
+import {pngProfiles,hasPngProfile,verifyPngProfile} from '../png-reference/verify.mjs';
 // Reproducible development bootstrap: pinned sources, Native reference, Wasm codecs and generated test inputs.
 // Every step verifies before it builds, builds only from pinned inputs and verifies again; see docs/contributing/environment-setup.md.
 import {createHash} from 'node:crypto';
@@ -12,6 +13,7 @@ const definitions=[
  {id:'npm',verify:verifyNpm,build:buildNpm,needs:[],tools:['npm']},
  {id:'submodule',verify:verifySubmodule,build:buildSubmodule,needs:[],tools:['git']},
  {id:'reference',verify:verifyReference,build:buildReference,needs:['submodule'],tools:['git','cc','make']},
+ {id:'png-reference',verify:verifyPngReferences,build:buildPngReferences,needs:['submodule','reference'],tools:platform()==='linux'?['cc','make','cmake','python3','pkg-config','tar']:['cc','make']},
  {id:'openh264',verify:verifyOpenh264,build:buildOpenh264,needs:[],tools:['git','bash','make','python3']},
  {id:'flac',verify:verifyFlac,build:buildFlac,needs:[],tools:['git','bash','python3','cmake','tar']},
  {id:'flac-investigation',verify:verifyInvestigation,build:buildInvestigation,needs:['reference','flac'],tools:[]}
@@ -24,13 +26,13 @@ const show=path=>{const local=relative(root,path);return local&&!local.startsWit
 const json=path=>{const file=resolve(root,path);try{return JSON.parse(readFileSync(file,'utf8'));}catch(error){throw Error(`${show(file)} is unreadable: ${error.message}`);}};
 const lock=json('tools/bootstrap/lock.json'),upstream=json('compat/upstream.lock.json'),h264=json('tools/codecs/openh264/build.lock.json'),flac=json('tools/codecs/flac/inputs.json');
 const host=`${platform()}-${arch()}`,components=['avfilter','avformat','avcodec','swscale','swresample','avutil'];
-const usage='Usage: node tools/bootstrap/bootstrap.mjs [--check] [--offline] [--only <step,...>] [--emsdk <dir>] [--ffmpeg-source <git dir|url>] [--openh264-source <git dir|url>] [--flac-archive <file>] [--allow-unpinned-reference]\nSteps: '+steps.join(', ');
+const usage='Usage: node tools/bootstrap/bootstrap.mjs [--check] [--offline] [--only <step,...>] [--emsdk <dir>] [--ffmpeg-source <git dir|url>] [--openh264-source <git dir|url>] [--flac-archive <file>] [--zlib-archive <file>] [--allow-unpinned-reference]\nSteps: '+steps.join(', ');
 const options={only:null},args=process.argv.slice(2),userPath=path=>resolve(process.env.INIT_CWD??process.cwd(),path);
 for(let i=0;i<args.length;i++){
  const name=args[i],value=args[i+1];
  if(name==='--help'){console.log(usage);process.exit(0);}
  if(['--check','--offline','--allow-unpinned-reference'].includes(name)){options[name.slice(2)]=true;continue;}
- if(!['--only','--emsdk','--ffmpeg-source','--openh264-source','--flac-archive'].includes(name)||!value||value.startsWith('--')||Object.hasOwn(options,name.slice(2))&&options[name.slice(2)]!==null){console.error(usage);process.exit(2);}
+ if(!['--only','--emsdk','--ffmpeg-source','--openh264-source','--flac-archive','--zlib-archive'].includes(name)||!value||value.startsWith('--')||Object.hasOwn(options,name.slice(2))&&options[name.slice(2)]!==null){console.error(usage);process.exit(2);}
  options[name.slice(2)]=value;i++;
 }
 if(options.only){options.only=new Set(options.only.split(','));for(const id of options.only)if(!steps.includes(id)){console.error('Unknown step: '+id+'\n'+usage);process.exit(2);}}
@@ -227,6 +229,23 @@ function ensureOpenh264Source(){
 function buildOpenh264(){
  const emsdk=ensureEmsdk(),source=ensureOpenh264Source();clearOutput(dirname(h264Wasm));
  run('openh264',process.execPath,['tools/codecs/openh264/build.mjs','--source',source,'--emsdk',emsdk]);
+}
+
+// Auxiliary PNG Native references: all three reviewed profiles, never automatic pin updates.
+function verifyPngReferences(){
+ const kinds=Object.keys(pngProfiles);if(kinds.some(kind=>!hasPngProfile(root,kind)))return fail('unsupported',`no complete reviewed auxiliary PNG profile exists for ${host}`);
+ for(const kind of kinds)verifyPngProfile(root,kind);return ok('three reviewed PNG references, static/SDK zlib and runtime identities verified');
+}
+async function ensurePngZlib(){
+ const input=json(lock.pngReference.zlibInputs),archive=resolve(root,`.build/vendor/zlib-${input.version}.tar.gz`),source=resolve(root,`.build/vendor/zlib-${input.version}`),given=options['zlib-archive']&&userPath(options['zlib-archive']);mkdirSync(dirname(archive),{recursive:true});
+ if(given){const bytes=readFileSync(given);if(sha(bytes)!==input.archiveSha256)throw Error('--zlib-archive does not match the pinned archive hash');if(given!==archive)writeFileSync(archive,bytes);}
+ else if(!existsSync(archive)||sha(readFileSync(archive))!==input.archiveSha256){if(existsSync(archive))moveAside(archive);network(`zlib archive from ${input.source}`,'--zlib-archive <zlib-'+input.version+'.tar.gz>');const response=await fetch(input.source);if(!response.ok)throw Error('zlib download failed: '+response.status);const bytes=Buffer.from(await response.arrayBuffer());if(sha(bytes)!==input.archiveSha256)throw Error('Downloaded zlib archive differs from pinned hash');writeFileSync(archive,bytes);}
+ if(existsSync(source))moveAside(source);run('png-reference','tar',['-xzf',archive,'-C',dirname(source)]);
+}
+async function buildPngReferences(){
+ if(Object.keys(pngProfiles).some(kind=>!hasPngProfile(root,kind)))throw Error('No reviewed PNG profile for '+host+'; a build cannot establish new pins');
+ if(platform()==='linux'){await ensurePngZlib();const stage=resolve(root,'.build/png-native-zlib');if(existsSync(stage))moveAside(stage);}for(const {directory}of Object.values(pngProfiles)){const path=resolve(root,directory);if(existsSync(path))moveAside(path);}
+ if(platform()==='linux')run('png-reference',process.execPath,['tools/upstream-build/png.mjs']);else for(const flag of [null,'--cli','--encoder'])run('png-reference',process.execPath,['tools/upstream-build/png.mjs',...(flag?[flag]:[])]);
 }
 
 // libFLAC: the official release archive, verified by SHA-256 before extraction and again member-by-member by build.py.

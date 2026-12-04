@@ -16,7 +16,7 @@ env:
   EDGEFFMPEG_CONTAINER_IMAGE: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496
 jobs:
   prepare:
-    if: ${{ !startsWith(github.ref, 'refs/heads/linux-probe/png-aux/') && !startsWith(github.ref, 'refs/heads/linux-probe/png-compare/') && !startsWith(github.ref, 'refs/heads/linux-probe/png-stable/') }}
+    if: ${{ !startsWith(github.ref, 'refs/heads/linux-probe/png-aux/') && !startsWith(github.ref, 'refs/heads/linux-probe/png-compare/') && !startsWith(github.ref, 'refs/heads/linux-probe/png-stable/') && !startsWith(github.ref, 'refs/heads/linux-probe/png-verify/') }}
     runs-on: ubuntu-latest
     container:
       image: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496

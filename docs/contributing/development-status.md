@@ -1,6 +1,25 @@
 # Development status
 
-## Stable Linux PNG reference validation prepared
+## Reviewed Linux PNG references and normal setup
+
+The stable candidate run `47369727131` passed 1,059 tests with zero skips/failures
+through the normal reference helper. Its nine binaries and static zlib reproduced
+at a second workspace/source path. The downloaded artifact and exact proposed
+pin files were audited before promoting all three Linux profiles. Darwin pins
+and the canonical disabled-zlib reference are unchanged. The 852 contracts
+actually observed passing retain their identities and gain Linux applicability.
+See `compat/png-reference-review.json` for the bound review record.
+
+Shared verification now serves test helpers, build commands and a new bootstrap
+step, with normal CI artifact preparation and executable restoration. Preparation
+is separate from the three parallel verification jobs. Local macOS checks pass
+1,059 PNG tests and 3,126 unit cases (11 platform exclusions), with types, lint,
+boundaries, declaration emission and bootstrap/offline checks. A dedicated normal
+Linux bootstrap + 39-file PNG/QOI integration run is the next verification step;
+no full-project or production conformance follows from these scoped checks.
+
+
+## Stable Linux PNG reference validation prepared (historical checkpoint)
 
 The new Linux recipe uses workspace-relative include/link flags with the pinned
 static zlib source. The normal verifier retains exact binary, recipe, static-zlib
@@ -12,8 +31,8 @@ pins. No Linux pin is promoted by that job.
 
 Local checks pass 64 selected PNG tests and 3,125 unit cases (11 platform cases
 not applicable), with complete types, lint, boundaries and workflow parsing.
-Actual Linux relocation/normal-verifier evidence, reviewed pin promotion and
-ordinary bootstrap/CI integration remain pending. See [reference integration](png-linux-reference.md).
+At that preparation checkpoint, Linux relocation/normal-verifier evidence and
+pin promotion were pending. The subsequent review and integration are recorded above. See [reference integration](png-linux-reference.md).
 
 
 ## Declared QOI command execution
@@ -40,7 +59,8 @@ All 27 source-bound test files were present; source, canonical/auxiliary
 references and pins remained stable. Runtime/tests match main `0c0552a` and
 include the split groups and final source-generation controls. This establishes
 that auxiliary comparison scope on locked Linux, not full FFmpeg or production
-conformance. Formal Linux pin/verifier/build integration is still pending.
+conformance. Formal integration was still pending at that discovery checkpoint; its later
+review and setup changes are recorded above.
 Historical failed runs remain retained and failed.
 
 
@@ -67,7 +87,7 @@ no skips, unchanged source/reference/pins and all 26 files present. The six
 YUV comparisons that previously differed in bytes all completed successfully
 with the verified reference arithmetic. The run still failed on timeouts and
 is not passing compatibility evidence. The subsequent discovery run `47360219787` passed the split groups and final
-image generation checks; its evidence is recorded above. Reviewed Linux auxiliary PNG pins remain unmodified.
+image generation checks; its evidence is recorded above. Reviewed Linux auxiliary PNG pins were unmodified at that failed-run checkpoint.
 
 
 ## Image source generation revalidation

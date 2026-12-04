@@ -42,6 +42,65 @@
       },
       "version": "ffmpeg version n9.0.2 Copyright (c) 2000-2026 the FFmpeg developers\nbuilt with Apple clang version 21.0.0 (clang-2100.0.123.102)\nconfiguration: --disable-autodetect --disable-doc --disable-debug --disable-x86asm --disable-everything --enable-zlib --enable-decoder=png --enable-encoder=rawvideo --enable-parser=png --enable-demuxer=image2pipe --enable-muxer=rawvideo --enable-protocol=pipe --enable-filter=null --enable-filter=format --enable-filter=scale\nlibavutil      61.  1.102 / 61.  1.102\nlibavcodec     63.  1.102 / 63.  1.102\nlibavformat    63.  1.102 / 63.  1.102\nlibavdevice    63.  1.102 / 63.  1.102\nlibavfilter    12.  1.102 / 12.  1.102\nlibswscale     10.  1.102 / 10.  1.102\nlibswresample   7.  1.102 /  7.  1.102\n\nExiting with exit code 0\n",
       "reproducibleToolchainPinned": false
+    },
+    "linux-x64": {
+      "schemaVersion": 2,
+      "recipe": "png-linux-static-zlib-v1",
+      "recipeSha256": "5849a35f05a97f7e70b4557bcf09c275b2d8a049ce72e52d368b1a94376158e6",
+      "purpose": "Auxiliary PNG decoder oracle; canonical reference unchanged",
+      "commit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
+      "platform": "linux",
+      "arch": "x64",
+      "flags": [
+        "--disable-autodetect",
+        "--disable-doc",
+        "--disable-debug",
+        "--disable-x86asm",
+        "--disable-everything",
+        "--enable-zlib",
+        "--cc=cc",
+        "--enable-decoder=png",
+        "--enable-encoder=rawvideo",
+        "--enable-parser=png",
+        "--enable-demuxer=image2pipe",
+        "--enable-muxer=rawvideo",
+        "--enable-protocol=pipe",
+        "--enable-filter=null",
+        "--enable-filter=format",
+        "--enable-filter=scale",
+        "--extra-cflags=-I../png-native-zlib/include",
+        "--extra-ldflags=-L../png-native-zlib/lib"
+      ],
+      "compiler": "cc (Debian 12.2.0-14+deb12u1) 12.2.0\nCopyright (C) 2022 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+      "osBuild": "7.0.0-1020-azure",
+      "sdkZlib": null,
+      "zlib": [
+        "1.2.12",
+        "1.2.12"
+      ],
+      "artifacts": {
+        "ffmpeg": "f8deab29acf5c0e8fef996ff9fdf19ac22a5211f02bed69b157d342bf2f8e435",
+        "ffprobe": "f69f2a067fef934ac7a8e510714dfb00db56c6dde893e75161d8ee3804d87e65",
+        "zlib-version": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+      },
+      "version": "ffmpeg version n9.0.2 Copyright (c) 2000-2026 the FFmpeg developers\nbuilt with gcc 12 (Debian 12.2.0-14+deb12u1)\nconfiguration: --disable-autodetect --disable-doc --disable-debug --disable-x86asm --disable-everything --enable-zlib --cc=cc --enable-decoder=png --enable-encoder=rawvideo --enable-parser=png --enable-demuxer=image2pipe --enable-muxer=rawvideo --enable-protocol=pipe --enable-filter=null --enable-filter=format --enable-filter=scale --extra-cflags=-I../png-native-zlib/include --extra-ldflags=-L../png-native-zlib/lib\nlibavutil      61.  1.102 / 61.  1.102\nlibavcodec     63.  1.102 / 63.  1.102\nlibavformat    63.  1.102 / 63.  1.102\nlibavdevice    63.  1.102 / 63.  1.102\nlibavfilter    12.  1.102 / 12.  1.102\nlibswscale     10.  1.102 / 10.  1.102\nlibswresample   7.  1.102 /  7.  1.102\n\nExiting with exit code 0\n",
+      "containerImage": "docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496",
+      "zlibInputs": {
+        "archiveSha256": "91844808532e5ce316b3c010929493c0244f3d37593afd6de04f71821d5136d9",
+        "staticLibrarySha256": "9d1566af7e457865cf869a854ecf6b5089873ca179e957b3ac4e21dfa152e773"
+      },
+      "runtimeLibraries": {
+        "/lib/x86_64-linux-gnu/libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+        "/lib/x86_64-linux-gnu/libc.so.6": "6b4a45352fd0c540a9c7c718f35ce8c8e46a4e482f9d3885a910c32d1a0e1421",
+        "/lib64/ld-linux-x86-64.so.2": "02bcda52c1a5dfc236f94d9e5255b4a0e26347d8a372a5223b650e31f291ce3c"
+      },
+      "dynamicDependencies": [
+        "linux-vdso.so.1",
+        "libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6",
+        "libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6",
+        "/lib64/ld-linux-x86-64.so.2"
+      ],
+      "reproducibleToolchainPinned": false
     }
   }
 }

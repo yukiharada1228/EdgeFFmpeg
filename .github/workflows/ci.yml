@@ -8,16 +8,18 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  EDGEFFMPEG_CONTAINER_IMAGE: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496
 # Every job runs in the pinned Linux image (keep in sync with compat/reference-container.lock.json and the linux-x64
 # entry of compat/reference-pins.json). The image runs steps as root over a runner-owned checkout, so each job hands the
 # workspace to the image's unprivileged node user (uid 1000) and runs npm and the tests as that user: the permission
 # tests refuse to run as root. Actions are pinned by commit, with the release in a comment. Checkouts do not persist
 # the token: nothing after them needs it. See docs/contributing/linux-reference.md.
 jobs:
-  # foundation and workers need only the reference job's artifact, which is uploaded before its compat:report step, so
-  # they also run when that report fails. Without the artifact, the download step fails them explicitly.
+  # The preparation job builds the shared artifacts once. Foundation, Workers and the full report run in parallel
+  # afterwards, so a long compatibility report does not delay basic feedback. A missing artifact fails explicitly.
   foundation:
-    needs: reference
+    needs: prepare
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     container:
@@ -31,11 +33,16 @@ jobs:
         with:
           name: worker-reference-and-codec
           path: .build
-      - run: chmod +x .build/reference/ffmpeg .build/reference/ffprobe
+      - name: Restore reference executable modes
+        run: |
+          chmod +x .build/reference/ffmpeg .build/reference/ffprobe
+          for directory in png-reference png-cli-reference png-encoder-reference; do
+            chmod +x ".build/$directory/ffmpeg" ".build/$directory/ffprobe" ".build/$directory/zlib-version"
+          done
       - run: chown -R node:node "$GITHUB_WORKSPACE"
       - run: runuser -u node -- env HOME=/home/node npm ci
       - run: runuser -u node -- env HOME=/home/node npm run check
-  reference:
+  prepare:
     runs-on: ubuntu-latest
     container:
       image: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496
@@ -45,7 +52,7 @@ jobs:
       - name: Install codec build prerequisites
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends cmake python3 xz-utils
+          apt-get install -y --no-install-recommends cmake python3 xz-utils pkg-config
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: true
@@ -65,6 +72,8 @@ jobs:
           test "$described" = "$tag"
       - run: npm ci
       - run: npm run reference:build
+      - name: Prepare and verify all reviewed PNG references
+        run: node tools/bootstrap/bootstrap.mjs --only png-reference
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: cisco/openh264
@@ -103,6 +112,20 @@ jobs:
           if-no-files-found: error
           path: |
             .build/reference/
+            .build/png-reference/ffmpeg
+            .build/png-reference/ffprobe
+            .build/png-reference/zlib-version
+            .build/png-reference/build-metadata.json
+            .build/png-cli-reference/ffmpeg
+            .build/png-cli-reference/ffprobe
+            .build/png-cli-reference/zlib-version
+            .build/png-cli-reference/build-metadata.json
+            .build/png-encoder-reference/ffmpeg
+            .build/png-encoder-reference/ffprobe
+            .build/png-encoder-reference/zlib-version
+            .build/png-encoder-reference/build-metadata.json
+            .build/png-native-zlib/lib/libz.a
+            .build/bootstrap/last-run.json
             .build/codecs/openh264/openh264.wasm
             .build/codecs/flac/edge-flac.wasm
             .build/flac-investigation/native-cases.json
@@ -117,6 +140,29 @@ jobs:
           path: |
             .build/reference/
             .build/bootstrap/
+  reference:
+    needs: prepare
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: worker-reference-and-codec
+          path: .build
+      - name: Restore reference executable modes
+        run: |
+          chmod +x .build/reference/ffmpeg .build/reference/ffprobe
+          for directory in png-reference png-cli-reference png-encoder-reference; do
+            chmod +x ".build/$directory/ffmpeg" ".build/$directory/ffprobe" ".build/$directory/zlib-version"
+          done
+      - run: chown -R node:node "$GITHUB_WORKSPACE"
+      - run: runuser -u node -- env HOME=/home/node npm ci
       # Includes integration tests that invoke .build/reference/ffmpeg.
       - run: runuser -u node -- env HOME=/home/node npm run compat:report
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -132,7 +178,7 @@ jobs:
             .build/evidence/
             .build/fate-execution/
   workers:
-    needs: reference
+    needs: prepare
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     container:
@@ -146,7 +192,12 @@ jobs:
         with:
           name: worker-reference-and-codec
           path: .build
-      - run: chmod +x .build/reference/ffmpeg .build/reference/ffprobe
+      - name: Restore reference executable modes
+        run: |
+          chmod +x .build/reference/ffmpeg .build/reference/ffprobe
+          for directory in png-reference png-cli-reference png-encoder-reference; do
+            chmod +x ".build/$directory/ffmpeg" ".build/$directory/ffprobe" ".build/$directory/zlib-version"
+          done
       - run: chown -R node:node "$GITHUB_WORKSPACE"
       - run: runuser -u node -- env HOME=/home/node npm ci
       - run: runuser -u node -- env HOME=/home/node npm run workers:types -- --check

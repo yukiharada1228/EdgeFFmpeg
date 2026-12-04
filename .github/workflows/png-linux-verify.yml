@@ -1,0 +1,90 @@
+name: PNG Linux reviewed reference integration
+on:
+  push:
+    branches: ['linux-probe/png-verify/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  EDGEFFMPEG_PNG_NORMAL: '1'
+  EDGEFFMPEG_CONTAINER_IMAGE: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Verify runner and pinned source
+        run: |
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "$(uname -m)" = x86_64
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/upstream/ffmpeg"
+          tag=$(node -p "require('./compat/upstream.lock.json').tag")
+          git -C upstream/ffmpeg fetch --no-tags --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
+          test "$(git -C upstream/ffmpeg describe --tags --always)" = "$tag"
+          test ! -e .build/reference
+      - name: Install auxiliary build prerequisites
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends cmake python3 pkg-config xz-utils
+          dpkg-query -W cmake python3 gcc libc6 zlib1g
+      - run: npm ci
+      - name: Verify canonical artifact identity and digest against GitHub
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/png-reference/canonical-artifact.mjs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: worker-reference-and-codec
+          run-id: 47362885640
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: .build
+      - name: Verify the reused canonical reference against its reviewed pin
+        run: |
+          chmod +x .build/reference/ffmpeg .build/reference/ffprobe
+          node --input-type=module - <<'NODE'
+          import {localReferenceIdentity} from './tools/differential-runner/reference-identity.mjs';
+          console.log(localReferenceIdentity().id);
+          NODE
+      - run: chown -R node:node "$GITHUB_WORKSPACE"
+      - name: Prepare and reverify committed PNG profiles using normal bootstrap
+        run: |
+          runuser -u node -- env HOME=/home/node node tools/bootstrap/bootstrap.mjs --only png-reference
+          runuser -u node -- env HOME=/home/node node tools/bootstrap/bootstrap.mjs --offline --only png-reference
+          runuser -u node -- node tools/png-reference/verify.mjs
+      - name: Compare PNG and QOI through normal committed-pin paths
+        run: runuser -u node -- env EDGEFFMPEG_PNG_NORMAL=1 EDGEFFMPEG_CONTAINER_IMAGE="$EDGEFFMPEG_CONTAINER_IMAGE" node tools/png-reference/normal.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: linux-png-reviewed-integration
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            .build/png-linux-normal/
+            .build/png-linux-stable/canonical-artifact.json
+            .build/bootstrap/last-run.json
+            .build/bootstrap/logs/png-reference.log
+            .build/png-reference/ffmpeg
+            .build/png-reference/ffprobe
+            .build/png-reference/zlib-version
+            .build/png-reference/build-metadata.json
+            .build/png-cli-reference/ffmpeg
+            .build/png-cli-reference/ffprobe
+            .build/png-cli-reference/zlib-version
+            .build/png-cli-reference/build-metadata.json
+            .build/png-encoder-reference/ffmpeg
+            .build/png-encoder-reference/ffprobe
+            .build/png-encoder-reference/zlib-version
+            .build/png-encoder-reference/build-metadata.json
+            .build/png-native-zlib/lib/libz.a
+            .build/reference/build-metadata.json

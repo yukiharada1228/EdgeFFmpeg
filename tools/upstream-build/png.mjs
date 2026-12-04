@@ -2,6 +2,11 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+if(process.platform==='linux'){
+ const root=resolve(import.meta.dirname,'../..'),args=process.argv.slice(2);if(args.some(arg=>!['--cli','--encoder','--record-existing'].includes(arg)))throw Error('Unsupported PNG reference build option');
+ if(!args.includes('--record-existing'))execFileSync(process.execPath,[resolve(root,'tools/upstream-build/png-linux.mjs')],{cwd:root,stdio:'inherit'});
+ execFileSync(process.execPath,[resolve(root,'tools/png-reference/verify.mjs')],{cwd:root,stdio:'inherit'});process.exit(0);
+}
 const root=resolve(import.meta.dirname,'../..'),source=resolve(root,'upstream/ffmpeg'),encoder=process.argv.includes('--encoder'),cli=process.argv.includes('--cli')||encoder,build=resolve(root,encoder?'.build/png-encoder-reference':cli?'.build/png-cli-reference':'.build/png-reference'),lock=JSON.parse(readFileSync(resolve(root,'compat/upstream.lock.json'))),flags=['--disable-autodetect','--disable-doc','--disable-debug','--disable-x86asm','--disable-everything','--enable-zlib','--enable-decoder=png','--enable-encoder=rawvideo','--enable-parser=png','--enable-demuxer=image2pipe','--enable-muxer=rawvideo','--enable-protocol=pipe','--enable-filter=null','--enable-filter=format','--enable-filter=scale'];
 if(cli)flags.push('--enable-encoder=png','--enable-muxer=framecrc','--enable-muxer=image2pipe','--enable-demuxer=rawvideo');
 if(encoder)flags.push('--enable-decoder=rawvideo');

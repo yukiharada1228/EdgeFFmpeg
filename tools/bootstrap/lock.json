@@ -32,5 +32,9 @@
         "malformed-prototype-result.json": {"normalizedSha256": "8c41dc298c1317ff116d5154f3fb3a7e1d75fcddb67096fdb1882f31f472edb6", "originalSha256": "317829347d3fcb94d5a0081f345eebf0938bf1c77fc53978c44cbab3780846c0"}
       }
     }
+  },
+  "pngReference": {
+    "comment": "Auxiliary profile paths/pins and strict verification are shared by tools/png-reference/verify.mjs. Source/archive hashes are read from zlibInputs, not repeated here. Linux uses static zlib; Darwin keeps its reviewed SDK profile.",
+    "zlibInputs": "tools/codecs/zlib/inputs.json"
   }
 }

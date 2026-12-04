@@ -28,11 +28,12 @@ anything is not ready.
 - Git, a C compiler (`cc`) and Make for the reference and the oracles that tests
   compile at run time.
 - Bash, Python 3, CMake and `tar` with xz support for the two Wasm codecs.
+  Linux PNG reference preparation also needs `pkg-config` in the locked image.
 - About 5 GB of free disk space: the FFmpeg build tree is about 160 MB, the FLAC
   build copies the roughly 600 MB Emscripten cache into `.build/codecs/flac/cache`,
   and a new emsdk needs about 1.9 GB.
 - Network access only when nothing local is reused: the FFmpeg submodule, the
-  emsdk checkout and SDK, the OpenH264 commit, the libFLAC archive and the npm
+  emsdk checkout and SDK, the OpenH264 commit, the libFLAC/zlib archives and the npm
   registry.
 
 ## What the bootstrap produces
@@ -45,6 +46,7 @@ verification fails, then verifies again.
 | `npm` | `node_modules/` | `npm ci` | every non-optional `package-lock.json` entry is installed at its locked version |
 | `submodule` | `upstream/ffmpeg` | `git submodule update` (shallow from a URL, a full local clone from a local path) | the superproject gitlink and `compat/upstream.lock.json` commit; the tree is clean; `git describe --tags --always` gives `n9.0.2` |
 | `reference` | `.build/reference/` (binaries, static libraries, headers, `ffbuild/config.mak`) | `tools/upstream-build/build.mjs` (`npm run reference:build`) | `build-metadata.json` matches the binaries, commit, flags and host; the six static libraries are present; `ffmpeg`, `ffprobe` and every library in `libraries` equal the `platforms.<host>` pin in `compat/reference-pins.json` (named by `tools/bootstrap/lock.json`) |
+| `png-reference` | three `.build/png*-reference/` profiles and Linux static zlib | shared PNG build/verify tools | the three auxiliary PNG platform pins; exact binary, SDK/static-zlib and runtime identities |
 | `openh264` | `.build/codecs/openh264/openh264.wasm` | `tools/codecs/openh264/build.mjs` | `expectedWasmSha256` in `tools/codecs/openh264/build.lock.json` |
 | `flac` | `.build/codecs/flac/edge-flac.wasm` | `tools/codecs/flac/build.py` | `wasmSha256` and `wasmBytes` in `tools/codecs/flac/inputs.json` |
 | `flac-investigation` | `.build/flac-investigation/native-cases.json`, `native-error-cases.json`, `malformed-prototype-result.json` | generators in `tools/bootstrap/flac-investigation/`, run against the verified reference and FLAC module | see [FLAC investigation evidence](#flac-investigation-evidence) |
@@ -54,6 +56,10 @@ The step that verifies the submodule also checks for the release tag. FFmpeg's
 shallow checkout without the `n9.0.2` tag would embed the abbreviated commit
 hash, and so produce a different binary. When the tag is missing, the bootstrap
 fetches only that tag.
+
+PNG tests also require the three auxiliary Native profiles and the committed
+base64 Wasm compression fixture. The normal bootstrap now prepares those
+references; see [Linux PNG integration](png-linux-reference.md).
 
 Which suites need which outputs:
 
@@ -83,6 +89,7 @@ Relative paths are resolved from the directory you ran npm from.
 | `--ffmpeg-source <git dir or URL>` | Where the submodule is cloned from. A local path, such as another checkout's `upstream/ffmpeg`, gives a full clone in a few seconds and needs no network. A URL gives a shallow clone. The submodule's recorded URL is restored to `.gitmodules` afterwards. |
 | `--openh264-source <git dir or URL>` | Any repository that contains OpenH264 commit `1bca6231…`. A previous build's `.build/codecs/openh264/source` works even though its tree is patched, because only the commit is fetched into a clean `.build/vendor/openh264`. |
 | `--flac-archive <file>` | A local `flac-1.5.0.tar.xz`. It is checked against `archiveSha256` before it is copied to `.build/vendor/`. |
+| `--zlib-archive <file>` | A local `zlib-1.2.12.tar.gz`, checked against the source archive hash before Linux PNG preparation. |
 | `--offline` | Never download. A step that would need the network fails before it contacts anything, and the message names the option that avoids the download. `npm ci` runs with `--offline`, so it uses only the npm cache. |
 | `--only <step,...>` | Run only the listed steps. The other steps are still verified and reported. A selected step whose dependency is not ready fails. |
 | `--allow-unpinned-reference` | Accept a consistent reference whose hashes differ from this host's pin, for example a different compiler version. Without this option a mismatching reference is rebuilt, and the run fails if the rebuilt binaries still mismatch. Tests that pin the reference then fail. |
@@ -95,7 +102,9 @@ Without these options the bootstrap downloads only from pinned locations:
   by `emsdk install 7.0.0` and `emsdk activate 7.0.0`, as CI does;
 - `https://github.com/cisco/openh264.git` at the pinned commit;
 - `https://downloads.xiph.org/releases/flac/flac-1.5.0.tar.xz`, checked against
-  the pinned SHA-256 before it is written.
+  the pinned SHA-256 before it is written;
+- the zlib archive URL and hash in `tools/codecs/zlib/inputs.json` for Linux PNG
+  references. Darwin retains its reviewed system-SDK profile.
 
 Git checkouts are identified by commit hash. emsdk does not checksum the SDK
 archives it downloads. The toolchain is checked only indirectly: its `emcc`
@@ -267,15 +276,15 @@ it explicitly for single differential files.
 
 ## CI
 
-`.github/workflows/ci.yml` keeps its explicit, pinned build steps: the
-container image, OpenH264 and emsdk commits, Emscripten 7.0.0, and the libFLAC
-URL and SHA-256. Every job runs in the pinned image and runs npm and the tests as
-the image's unprivileged `node` user. The reference job fetches the `n9.0.2` tag
-into the shallow submodule before `reference:build`, so FFmpeg embeds the same
-version string as the pinned builds. After the codec builds it runs
-`node tools/bootstrap/bootstrap.mjs --only flac-investigation` and then
-`--check` as `node`, without `--allow-unpinned-reference`. A reference whose
-programs or libraries are not the linux-x64 pin, or outputs that differ from their
-content pins, therefore fail the job there. The three outputs are added to the
-`worker-reference-and-codec` artifact. See [Linux reference](linux-reference.md) for the probe workflow and
-the local container loop.
+`.github/workflows/ci.yml` pins the container, codec inputs and actions. Its
+`prepare` job builds the canonical reference, three reviewed PNG references,
+Wasm codecs and FLAC investigation inputs. It checks every artifact before
+uploading `worker-reference-and-codec`, including the nine PNG binaries/metadata
+and static zlib. Preparation fetches the `n9.0.2` submodule tag before compiling.
+
+Foundation checks, Workers tests and the full compatibility report then run in
+parallel, each restoring executable modes and running npm/tests as the image's
+unprivileged `node` user. They use the same reviewed container and reference
+identities. Missing or mismatching artifacts fail explicitly. The PNG-only normal
+integration workflow also checks bootstrap/offline reuse without proposal pins.
+See [Linux reference](linux-reference.md) and [PNG integration](png-linux-reference.md).
