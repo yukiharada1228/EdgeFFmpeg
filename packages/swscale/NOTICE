@@ -219,3 +219,8 @@ Wide input to low-color output shares the pinned input.c rgb48/64ToY/UV and
 swscale.c hScale16To15 stages with the output.c full-chroma low-color error
 quantizers. Gray16/YA16 words retain their full sample precision and neutral
 chroma. Existing LGPL notices apply; see docs/contributing/wide-low-color.md.
+
+Wide/YA8 monochrome input shares pinned input.c RGB16 luma and
+swscale.c hScale16To15, plus output.c monochrome writers/dither and
+libswscale/aarch64 horizontal tail behavior. Existing LGPL notices apply;
+see docs/contributing/wide-monochrome.md for finite comparison scope.

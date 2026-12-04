@@ -113364,5 +113364,455 @@
       "bit-exact-video"
     ],
     "scope": "YA8 and wide gray16be/ya16be/rgb48be/rgba64be frame conversion/default bicubic resize into pal8/rgb8/bgr8/rgb4_byte/bgr4_byte. Each Node/workerd runtime matches 2200 complete canonical Native files and 100 four-frame Native commands with 300 fresh-context continuation variants; Node complete-plan checks add 20 commands and 60 restored variants. Ten units cover padded owned storage, fixed palettes, exact clocks and resource/abort guards. Arbitrary metadata, changing-format PNG completeness, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.17d5abf0a5df5553",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize ya8 to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.4ddacc3fb889ed0f",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize ya8 to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.c5551efddf4cbb7a",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize ya8 to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.cf1575a9a873fbab",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize ya8 to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.90d92953787b23f0",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize gray16be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.4b76718c6cf95656",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize gray16be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.8c6768c67a0c03c0",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize gray16be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.35af51a213dd8546",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize gray16be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.bcd234145f337424",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize ya16be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.4159904e261bdd33",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize ya16be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.1d8e0345f10034e5",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize ya16be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.5afeba3f67760de9",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize ya16be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.600456ac4a90074b",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize rgb48be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.2cd1dfb1863d851f",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize rgb48be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.47b86a07db931f81",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize rgb48be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.d5d639ef117b32dc",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize rgb48be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.94a058337c361a29",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize rgba64be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.59a2ec4522fde340",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize rgba64be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.03af927adfae0905",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize rgba64be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.55acd4e35fb91c06",
+    "file": "tests/differential/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize rgba64be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.15679dcc6b5e7ff9",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize on workerd ya8 to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.584ed82fe939af0d",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize on workerd ya8 to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.856868120ec6f304",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize on workerd ya8 to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.06e6f0be4baf5930",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize on workerd ya8 to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.c0b9a5f1e2b4151c",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize on workerd gray16be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.f4df0dd92e23d3da",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize on workerd gray16be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.5bf35e07e1ee74d0",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize on workerd gray16be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.2ab437bb4b77c7f6",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize on workerd gray16be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.472537ab34ecda41",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize on workerd ya16be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.bb88153de3b639dd",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize on workerd ya16be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.3ad4135c5c0f50e2",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize on workerd ya16be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.fff8dd7f661f8ed8",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize on workerd ya16be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.9a47c5de39e65a6c",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize on workerd rgb48be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.103d2b237fe93856",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize on workerd rgb48be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.2d529d7fb4494fd6",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize on workerd rgb48be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.90c5598d00a419f4",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize on workerd rgb48be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.f19744bedb50065c",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize on workerd rgba64be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.a4ed2c0618c41589",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize on workerd rgba64be to monow",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.b04fe8ed7f55d781",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome scalar conversion and resize on workerd rgba64be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.0a4ae51ed209732f",
+    "file": "tests/workers/wide-monochrome.test.ts",
+    "name": "matches complete Native wide monochrome default conversion and resize on workerd rgba64be to monob",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.2b481790ef9e44d1",
+    "file": "tests/unit/wide-monochrome.test.ts",
+    "name": "owns tight monochrome output and exact clocks from padded ya8 rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.dadadd258158b126",
+    "file": "tests/unit/wide-monochrome.test.ts",
+    "name": "owns tight monochrome output and exact clocks from padded gray16be rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.b14cc7a9d047458e",
+    "file": "tests/unit/wide-monochrome.test.ts",
+    "name": "owns tight monochrome output and exact clocks from padded ya16be rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.19e60fb2cf1fdba7",
+    "file": "tests/unit/wide-monochrome.test.ts",
+    "name": "owns tight monochrome output and exact clocks from padded rgb48be rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.79ea72a2cdd4d43a",
+    "file": "tests/unit/wide-monochrome.test.ts",
+    "name": "owns tight monochrome output and exact clocks from padded rgba64be rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.c44881c11f7738e0",
+    "file": "tests/unit/wide-monochrome.test.ts",
+    "name": "preflights ya8 monochrome storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.6e3bf906d6dde57c",
+    "file": "tests/unit/wide-monochrome.test.ts",
+    "name": "preflights gray16be monochrome storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.9a0383e53bdec497",
+    "file": "tests/unit/wide-monochrome.test.ts",
+    "name": "preflights ya16be monochrome storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.0abea7bae513cbec",
+    "file": "tests/unit/wide-monochrome.test.ts",
+    "name": "preflights rgb48be monochrome storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "wide.monochrome.54a4966e9af461b2",
+    "file": "tests/unit/wide-monochrome.test.ts",
+    "name": "preflights rgba64be monochrome storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
   }
 ]

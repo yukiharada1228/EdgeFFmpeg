@@ -4,7 +4,7 @@ import {createMediaBackend} from '@edge-ffmpeg/avformat';
 import {pbmCase} from '../helpers/pbm-cases.js';
 const budget={maxResidentBytes:33554432,maxBufferBytes:65536,maxCpuTimeMs:1000,maxPendingPackets:8},before=['-f','image2pipe','-c:v','pbm','-i','/input'],after=['-c:v','rawvideo','-f','rawvideo','/output'];
 it('rejects unsupported PBM options raw formats paths and resource budgets before I/O',async()=>{
- const cases=[{args:[...before,'-vf','not_an_edge_filter',...after]},{args:['-f','rawvideo','-pixel_format','gray16be','-video_size','3x5','-i','/input','-c:v','pbm','-f','image2pipe','/output']},{args:[...before,'-c:v','pbm','-pix_fmt','gray','-f','image2pipe','/output']},{args:[...before,...after.slice(0,-1),'/input']},{args:[...before,...after],maxResidentBytes:1}];
+ const cases=[{args:[...before,'-vf','not_an_edge_filter',...after]},{args:['-f','rawvideo','-pixel_format','gray16le','-video_size','3x5','-i','/input','-c:v','pbm','-f','image2pipe','/output']},{args:[...before,'-c:v','pbm','-pix_fmt','gray','-f','image2pipe','/output']},{args:[...before,...after.slice(0,-1),'/input']},{args:[...before,...after],maxResidentBytes:1}];
  for(const row of cases){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),budget:{...budget,...(row.maxResidentBytes?{maxResidentBytes:row.maxResidentBytes,maxBufferBytes:row.maxResidentBytes}:{})},filesystem:{async openRead(){opens++;throw Error('opened');},async openWrite(){opens++;throw Error('opened');}}});expect((await api.exec(row.args)).exitCode).not.toBe(0);expect(opens).toBe(0);}
 });
 it('limits PBM copied output frames while allowing bounded Native metadata reads',async()=>{

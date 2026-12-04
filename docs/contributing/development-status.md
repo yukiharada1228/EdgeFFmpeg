@@ -5781,3 +5781,9 @@ orchestration and measured production resource/conformance evidence.
 The cumulative source also passes 315 existing regression tests in 16
 differential/Workers files, with no failures or skips. The isolated harness
 redirects both package and relative imports to the same candidate modules.
+
+Wide and YA8 input now converts/resizes to packed monow/monob. Node and actual
+workerd each match 880 complete canonical Native outputs, including packed
+tail bits; ten units cover ownership and resource guards. This finite
+current-host scope does not complete changing-format PNG or production
+conformance. See [wide monochrome](wide-monochrome.md).
