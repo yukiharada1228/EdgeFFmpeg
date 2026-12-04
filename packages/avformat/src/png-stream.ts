@@ -1,3 +1,4 @@
+import {fenceImageSource} from './image-source-fence.js';
 import {resolveRawVideoInputOptions,resolveVideoOutputOptions} from './video-output/option-order.js';
 import {pngEncoderOption,pngSampleAspect,pngEncoderPixelFormat,resolvePngEncoderOptions} from './png-options.js';
 import type {PngBackendConfiguration,PngCommandEncoderOptions} from './png-options.js';
@@ -66,7 +67,7 @@ export function createPngBackend(arithmetic:PixelArithmetic='aarch64',numericPro
     if(format==='framecrc'){const stamp=String(next.value.pts??count).padStart(10),sum=frameCrcChecksum(data,context.signal).toString(16).padStart(8,'0');await write(encoder.encode(`0, ${stamp}, ${stamp}, ${String(next.value.duration??1n).padStart(8)}, ${String(data.length).padStart(8)}, 0x${sum}\n`));}else await write(data);
     count++;if(maxFrames!==null&&count>=maxFrames)break;next=await iterator.next();
    }
-   context.signal.throwIfAborted();await writer.commit();await group.commit();return [output.url];
+   await fenceImageSource(handle,context.signal);await writer.commit();await group.commit();return [output.url];
   }catch(error){if(error instanceof OutputGroupError)throw error;try{await group.abort(error);}catch(cleanup){throw new OutputGroupError('PNG output cleanup failed',group.effects(),error,[cleanup]);}throw error;}
  }finally{await iterator.return?.();}
  }finally{releasePipeline?.();}

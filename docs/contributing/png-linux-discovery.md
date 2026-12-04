@@ -62,3 +62,18 @@ The negotiation tests now choose the verified reference pixel arithmetic,
 keeping the explicit aarch64 NV12/NV21 refusal controls. The same54 tests
 passed on the reviewed macOS reference; Linux results remain pending.
 No deadlines, matrix cases, byte assertions or runtime code changed.
+
+## Current runtime and deadline-preserving groups
+
+The next discovery comparison binds current runtime/test source to `0c0552a824c663d3f484fe1c253a149e37a4eeb9`.
+It retains every prior command matrix, splitting three Workers files into
+smaller groups with the same5000ms deadlines and unchanged byte/publication
+assertions. On macOS633 groups pass, retaining3788 Native/workerd pairs and
+13 fault controls. The command/request multiset preservation audit is described
+in the feature branch docs/contributing/png-worker-groups.md.
+
+The runtime adds final PNG/BMP input generation checks; the scope now includes
+a27th file with70 generation/read/cancellation controls and14 stable Native
+comparisons. Its helper/fixture and updated raw-PNG read unit are included.
+All27 test source hashes are bound; references and reviewed pins are unchanged.
+Linux results are pending. Previous failed artifacts remain failed evidence.

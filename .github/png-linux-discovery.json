@@ -70,6 +70,7 @@
     "tests/unit/png-negotiation.test.ts",
     "tests/unit/png-stream.test.ts",
     "tests/unit/png.test.ts",
+    "tests/workers/image-source-fence.test.ts",
     "tests/workers/monob-yuv.test.ts",
     "tests/workers/png-cli-color.test.ts",
     "tests/workers/png-cli-crc.test.ts",
@@ -93,22 +94,23 @@
     "tests/differential/png.test.ts": "d8a02cdb75740fdaf208b27d76a36e688cc34bb42832af365c8ffa819ce188d5",
     "tests/differential/systematic-gray-png.test.ts": "2c5d54c6a59a145b38121d52cc96340815ad1b3c7e059acf0dbec11f20fb7afa",
     "tests/unit/png-deflate.test.ts": "3de7975b0c74909ee4763061a67f1b8d192b4f141cb32e14d995bab906a0b9aa",
-    "tests/unit/png-encode-cli.test.ts": "b44a2290249a0811d406bd86711699a7a3474655b9cd5764da3c4e1672cc98c5",
+    "tests/unit/png-encode-cli.test.ts": "8dcdd436f05a0284385c99e4cd6f7e059b70b18838a939c8cb15bdbf3beeac96",
     "tests/unit/png-encode.test.ts": "403970e9eca619b98d762e829bfa09aea7d12e5fbb93fd7f0606c6a190d4e7ab",
     "tests/unit/png-negotiation.test.ts": "55cc0038b491297cbc061a9a80d8c77cf801e6a0432497a576c83bb48e2888e1",
     "tests/unit/png-stream.test.ts": "b45e885c8f4a8f1c5d9b4d80a5e8b6b4f124962bf7297be5dc66b6d5bdaceebd",
     "tests/unit/png.test.ts": "3a08128f0e46d8cead1b26912858181335230f746b345a3d9ae46b8abfe374ba",
+    "tests/workers/image-source-fence.test.ts": "08491c265dc054776870714694d0d7188975428913f5449015265b4f10056c8b",
     "tests/workers/monob-yuv.test.ts": "6929942493f7a48d0427b112ec1dc376c353e7a6838738cd24e43896bc075811",
-    "tests/workers/png-cli-color.test.ts": "aa6c3abc87a8cd2b91d642a41300a15b6b41ee2146023d3ba419bc31df3900fe",
+    "tests/workers/png-cli-color.test.ts": "62b2222f1466c337a45807aa75a65a09b14985347e6714cbff71df5a34f940ba",
     "tests/workers/png-cli-crc.test.ts": "a094a25a347c32d87c7aa794278ac9d55f2474c2e4962542289a66b7ed1211c0",
-    "tests/workers/png-cli.test.ts": "ee949dfa86b625b8a9104cc7e0df087a149748d9da19397d1beca273315becca",
+    "tests/workers/png-cli.test.ts": "2460341bb925dca3a20e8efb32d711861723a142490b580b2772353cb91e152f",
     "tests/workers/png-encode-cli.test.ts": "60a186383204efa4ed3e6f9d7212b0d0f8537f43b4973a04cdbfe66602a0b48d",
     "tests/workers/png-encode.test.ts": "a84eb0507a4e917580acba386454d9394dbb5aca007bd54297d911be5f56b8c5",
     "tests/workers/png-negotiation.test.ts": "a1d959a99241dc4f6b888f50c8261a1933fc95f365050ddd53f258c0db2f9496",
-    "tests/workers/png.test.ts": "5ec7f208bdba3c4e5a8db0b5a79169e5dae7b8ef7981b74e63ad27343b9eb668",
+    "tests/workers/png.test.ts": "65daf65f3198cc1b82bb91eefd54281cac7da91923082b1e92813cd16208ab66",
     "tests/workers/systematic-yuv.test.ts": "761799561ff79958de49f1810a4446806eae00cff71d3c4021490349cd25727a"
   },
-  "comparisonTestSourceCommit": "11c2097bd4787dac2dc8cbbd1a6c7cbeac9c0c4a",
+  "comparisonTestSourceCommit": "0c0552a824c663d3f484fe1c253a149e37a4eeb9",
   "previousComparison": {
     "runId": 47353949324,
     "artifactId": 15851552412,
@@ -117,5 +119,7 @@
     "byteDifferences": 6,
     "timeouts": 19,
     "sourceAndPinsStable": true
-  }
+  },
+  "comparisonRuntimeSourceCommit": "0c0552a824c663d3f484fe1c253a149e37a4eeb9",
+  "additionalScope": "Final image input generation revalidation:70 actual workerd/R2 fault controls and14 stable Native comparisons. The auxiliary binary discovery identity remains unchanged."
 }
