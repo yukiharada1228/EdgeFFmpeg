@@ -42,6 +42,7 @@
   "tests/unit/png-linux-reference.test.ts",
   "tests/unit/png-negotiation.test.ts",
   "tests/unit/png-probe.test.ts",
+  "tests/unit/png-seek-reference.test.ts",
   "tests/unit/png-stream.test.ts",
   "tests/unit/png.test.ts",
   "tests/unit/qoi-cli.test.ts",

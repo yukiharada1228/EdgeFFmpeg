@@ -50,7 +50,8 @@
     "linux:corpora": "node tools/linux/container-run.mjs corpora",
     "reference:png": "node tools/upstream-build/png.mjs",
     "reference:png:cli": "node tools/upstream-build/png.mjs --cli",
-    "reference:png:encoder": "node tools/upstream-build/png.mjs --encoder"
+    "reference:png:encoder": "node tools/upstream-build/png.mjs --encoder",
+    "reference:png:seek": "node tools/upstream-build/png-seek.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261119.1",

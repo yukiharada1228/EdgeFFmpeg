@@ -94197,5 +94197,32 @@
       "semantic"
     ],
     "scope": "Six PNG filter units cover invalid syntax/streamcopy combinations before media I/O, oversized filtered frame before opening output, and ignored invalid size under packet-preserving streamcopy. No complete Native-error or production-resource certification."
+  },
+  {
+    "id": "png.seek.reference.caab10f76beb6731",
+    "file": "tests/unit/png-seek-reference.test.ts",
+    "name": "requires the actual image_png_pipe demuxer and file transport in the seek build recipe",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG seek oracle metadata guard: actual image_png_pipe configure name/file protocol requirement, exact reviewed source/flags/metadata/artifact declarations, SDK/zlib declarations and no host fallback. Pure metadata fixtures run independently of host; no EdgeFFmpeg seek output, Linux seek pin or production certification. Dedicated Darwin Native reference and characterization are documented in docs/contributing/png-seek-reference.md."
+  },
+  {
+    "id": "png.seek.reference.d3249b67b0ef4c72",
+    "file": "tests/unit/png-seek-reference.test.ts",
+    "name": "resolves exact reviewed PNG seek metadata without a platform fallback",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG seek oracle metadata guard: actual image_png_pipe configure name/file protocol requirement, exact reviewed source/flags/metadata/artifact declarations, SDK/zlib declarations and no host fallback. Pure metadata fixtures run independently of host; no EdgeFFmpeg seek output, Linux seek pin or production certification. Dedicated Darwin Native reference and characterization are documented in docs/contributing/png-seek-reference.md."
+  },
+  {
+    "id": "png.seek.reference.317857ccf4bbb555",
+    "file": "tests/unit/png-seek-reference.test.ts",
+    "name": "rejects changed PNG seek source flags metadata and artifact declarations",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG seek oracle metadata guard: actual image_png_pipe configure name/file protocol requirement, exact reviewed source/flags/metadata/artifact declarations, SDK/zlib declarations and no host fallback. Pure metadata fixtures run independently of host; no EdgeFFmpeg seek output, Linux seek pin or production certification. Dedicated Darwin Native reference and characterization are documented in docs/contributing/png-seek-reference.md."
   }
 ]

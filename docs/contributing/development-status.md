@@ -75,6 +75,12 @@ checkpoint continuation supplement that scope. Direct Native auto-probe parity,
 input seeking, copyts, arbitrary filters/metadata and production certification
 remain unfinished. See [PNG filter evidence](png-filter.md).
 
+A separate reviewed Darwin PNG seek oracle now enables file and png_pipe
+transport without changing the existing references. It characterizes 189 Native
+file-input seek/timestamp commands and verifies actual compiled transport support.
+PNG runtime input seeking remains unfinished; a Linux seek recipe/pin is also
+pending. See [PNG seek reference](png-seek-reference.md).
+
 ## QOI command execution and timed input seeking
 
 QOI commands accept undeclared inputs through a bounded fourteen-byte Native
