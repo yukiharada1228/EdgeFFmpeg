@@ -44,6 +44,11 @@ remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence
 and changes made after the historical full validation below.
 
+The public [QOI library APIs](docs/contributing/qoi.md) now encode/decode
+bounded RGB24/RGBA packets and parse finite concatenated streams through paged
+range reads. Native packet/pixel comparisons and local workerd/R2 checks cover
+this scope. QOI command-line routing remains unfinished.
+
 ## Latest development validation
 
 The 2026-12-04 darwin-arm64 development report passed 8,086 tests: 3,104 unit,

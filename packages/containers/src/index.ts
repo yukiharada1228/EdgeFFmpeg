@@ -72,3 +72,6 @@ export {openPbmStream,PbmStreamError} from './pbm-stream.js';
 export type {PbmStreamOptions} from './pbm-stream.js';
 
 export type {PbmPacketStream} from './pbm-stream.js';
+
+export {openQoiStream,QoiStreamError} from './qoi-stream.js';
+export type {QoiStreamOptions} from './qoi-stream.js';

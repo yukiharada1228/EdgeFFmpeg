@@ -1,5 +1,33 @@
 # Development status
 
+## QOI packet codec and finite stream parser
+
+The public codec package now encodes and decodes bounded RGB24/RGBA QOI
+packets, including padded input rows, transparent index entries, wrapped
+arithmetic and linear transfer tags. The container package frames finite QOI
+streams through bounded range reads with exact packet clocks and EOF tails.
+Node and actual workerd each compare 336 complete Native packets and decoded
+planes. Packet hash/clock checks and actual workerd/R2 generation/cancellation
+controls accompany malformed-input, ownership and resource-budget checks.
+
+All 83 scoped tests pass. Full units pass 3,117 cases (11 platform cases not
+applicable); complete type checks, declarations, lint, package boundaries and
+capability regeneration pass. QOI frontend/CLI routing, automatic probing,
+image patterns, general malformed parity and production certification remain
+unfinished. Four capabilities move to partial, with no conformance certification.
+See [QOI scope and APIs](qoi.md).
+
+## Linux PNG arithmetic correction
+
+Discovery run `47358827561` completed with 383 passing tests and 24 timeouts,
+no skips, unchanged source/reference/pins and all 26 files present. The six
+YUV comparisons that previously differed in bytes all completed successfully
+with the verified reference arithmetic. The run still failed on timeouts and
+is not passing compatibility evidence. The next discovery run tests the split
+groups and final image generation checks against the current main implementation;
+its result is pending. Reviewed Linux auxiliary PNG pins remain unmodified.
+
+
 ## Image source generation revalidation
 
 PNG and BMP command paths now check the accepted input generation with a
@@ -9,8 +37,9 @@ The read and output commit remain separate operations. Scoped verification
 passes 70 workerd/R2 fault controls, 14 stable Native comparisons, 127 existing
 Node command regressions and 3,109 unit tests (11 platform cases not applicable).
 See [the generation check scope](image-source-fence.md). Whole-project and
-production conformance remain unproven; Linux auxiliary PNG comparisons have
-unresolved byte differences and timeout failures.
+production conformance remain unproven; Linux auxiliary PNG comparisons still
+have unresolved timeout failures. The six earlier byte differences passed after
+selecting the verified reference arithmetic.
 
 
 ## Scoped PBM streamcopy clocks and time selection

@@ -1,0 +1,7 @@
+QOI packet boundary detection adapts libavcodec/qoi_parser.c at FFmpeg commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8, Copyright (c) 2022 Paul B Mahol,
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and upstream/ffmpeg original notices.
+The finite TypeScript API scans bounded range-read pages for the rolling
+64-bit 0x01 end marker and emits a remaining EOF tail for decoder validation.
+It limits packet/frame counts, copies one independently owned packet at a
+time and checks cancellation. It does not execute or link FFmpeg at runtime.

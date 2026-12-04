@@ -1,0 +1,15 @@
+QOI decoder pixel operations, encoder selection and format constants adapt
+FFmpeg libavcodec/qoidec.c, qoienc.c, qoi.h and the conservative dimension
+checks in libavutil/imgutils.c at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8, under LGPL-2.1-or-later. Those
+files carry no individual copyright attribution in their pinned notices.
+See COPYING.LGPLv2.1 and the original upstream/ffmpeg source notices.
+
+This TypeScript adaptation owns decoded output and encoded packet storage,
+checks cancellation, dimensions, strides and explicit frame/packet/resident
+budgets, and rejects incomplete rasters, nonstandard signatures/end markers,
+trailing payload and overlong runs. Native malformed/truncated decode may
+return unspecified tail pixels; those cases are outside the accepted scope.
+Color-space byte 1 maps to frame metadata colorTransfer='linear'; byte 0 leaves
+transfer unspecified, as the pinned decoder does. Unknown encoder metadata is
+rejected. No native FFmpeg runtime dependency is introduced.

@@ -131,3 +131,6 @@ export type {PngEncodeOptions} from './png-encode.js';
 
 export {decodePbm,encodePbm,inspectPbmHeader,PbmHeaderParser,PbmError} from './pbm.js';
 export type {PbmOptions,PbmHeader} from './pbm.js';
+
+export {decodeQoi,encodeQoi,inspectQoiHeader,QoiError} from './qoi.js';
+export type {QoiOptions,QoiHeader} from './qoi.js';

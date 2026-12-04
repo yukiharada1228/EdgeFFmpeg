@@ -3642,7 +3642,7 @@
       "protocol"
     ],
     "referenceOptions": [],
-    "scope": "13404 cached Native rows across 2\u201332 inputs: known/unknown/backward/repeated PTS, shortest/longest, explicit input status acknowledgement, raw/effective output EOF PTS and sampled signed64 rescale boundaries. Recorded Darwin arm64 and Linux x86-64 profiles agree. Public API on Node; not full CLI, media-format or exhaustive integer-domain conformance."
+    "scope": "13404 cached Native rows across 2–32 inputs: known/unknown/backward/repeated PTS, shortest/longest, explicit input status acknowledgement, raw/effective output EOF PTS and sampled signed64 rescale boundaries. Recorded Darwin arm64 and Linux x86-64 profiles agree. Public API on Node; not full CLI, media-format or exhaustive integer-domain conformance."
   },
   {
     "id": "filter.framesync.timed-workers",
@@ -9629,7 +9629,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "f32/f64 raw and framecrc output from u8/s16/s32/f32/f64 stereo input, five chains with asetnsamples splits, output -ss/-t/-frames:a and input trim; Linux x64 reference. Wave 1 branch wave1/af-aintegral. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference, and the wave specification gated the test to linux/x64 as a precaution. aintegral's float path is additions only, so fused multiply-add contraction cannot change it; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "f32/f64 raw and framecrc output from u8/s16/s32/f32/f64 stereo input, five chains with asetnsamples splits, output -ss/-t/-frames:a and input trim; Linux x64 reference. Wave 1 branch wave1/af-aintegral. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference, and the wave specification gated the test to linux/x64 as a precaution. aintegral's float path is additions only, so fused multiply-add contraction cannot change it; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.aintegral.s16",
@@ -9642,7 +9642,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "s16le, framecrc and WAV output with -cpuflags 0 from low-amplitude zero-mean input whose integral stays within +-1; Linux x64 reference. Wave 1 branch wave1/af-aintegral. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference, and the wave specification gated the test to linux/x64 as a precaution. aintegral's float path is additions only, so fused multiply-add contraction cannot change it; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "s16le, framecrc and WAV output with -cpuflags 0 from low-amplitude zero-mean input whose integral stays within +-1; Linux x64 reference. Wave 1 branch wave1/af-aintegral. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference, and the wave specification gated the test to linux/x64 as a precaution. aintegral's float path is additions only, so fused multiply-add contraction cannot change it; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.aintegral.refusals",
@@ -10036,7 +10036,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "type=alg, oversample=1, linux/x64 unfused profile only. Wave 1 branch wave1/af-asoftclip. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated type=alg to linux/x64 as a precaution, expecting the macOS arm64 reference build to fuse param + s*s; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). The gate reads the reference build metadata, not the host. It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700). Its title is the same on every platform, so on other hosts this contract names the skipped test."
+    "scope": "type=alg, oversample=1, linux/x64 unfused profile only. Wave 1 branch wave1/af-asoftclip. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated type=alg to linux/x64 as a precaution, expecting the macOS arm64 reference build to fuse param + s*s; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). The gate reads the reference build metadata, not the host. It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700). Its title is the same on every platform, so on other hosts this contract names the skipped test."
   },
   {
     "id": "filter.asoftclip.chains",
@@ -10325,7 +10325,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux/x64 native, framecrc byte-exact, option grid x sources x channels x outputs. Wave 1 branch wave1/af-adynamicsmooth. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux/x64 native, framecrc byte-exact, option grid x sources x channels x outputs. Wave 1 branch wave1/af-adynamicsmooth. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.adynamicsmooth.differential.chains",
@@ -10338,7 +10338,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux/x64 native, composed chains, splits, time selection, empty input. Wave 1 branch wave1/af-adynamicsmooth. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux/x64 native, composed chains, splits, time selection, empty input. Wave 1 branch wave1/af-adynamicsmooth. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.adynamicsmooth.differential.files",
@@ -10351,7 +10351,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux/x64 native, WAV/AIFF/raw files byte-exact. Wave 1 branch wave1/af-adynamicsmooth. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux/x64 native, WAV/AIFF/raw files byte-exact. Wave 1 branch wave1/af-adynamicsmooth. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.adynamicsmooth.differential.refusals",
@@ -10373,7 +10373,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux x64: i/c matrix, packed and planar, five sources, three outputs, byte-exact framecrc. Wave 1 branch wave1/af-crystalizer. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux x64: i/c matrix, packed and planar, five sources, three outputs, byte-exact framecrc. Wave 1 branch wave1/af-crystalizer. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.crystalizer.native-composed",
@@ -10386,7 +10386,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux x64: channel counts, multi-frame, asetnsamples splits, composed chains. Wave 1 branch wave1/af-crystalizer. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux x64: channel counts, multi-frame, asetnsamples splits, composed chains. Wave 1 branch wave1/af-crystalizer. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.crystalizer.native-time-files",
@@ -10399,7 +10399,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux x64: output time selection, frame limits, WAV/raw files. Wave 1 branch wave1/af-crystalizer. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux x64: output time selection, frame limits, WAV/raw files. Wave 1 branch wave1/af-crystalizer. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.crystalizer.refusals",
@@ -10430,7 +10430,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux-x64. Wave 1 branch wave1/af-compensationdelay. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux-x64. Wave 1 branch wave1/af-compensationdelay. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.compensationdelay.differential.1",
@@ -10443,7 +10443,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux-x64. Wave 1 branch wave1/af-compensationdelay. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux-x64. Wave 1 branch wave1/af-compensationdelay. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.compensationdelay.differential.2",
@@ -10593,7 +10593,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "raw PCM bytes vs native across option sweeps, rates, sources and outputs (linux/x64). Wave 1 branch wave1/af-haas. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "raw PCM bytes vs native across option sweeps, rates, sources and outputs (linux/x64). Wave 1 branch wave1/af-haas. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.haas.native-framecrc",
@@ -10606,7 +10606,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "framecrc vs native across frame splits, WAV, time selection, frame limits and ring-wrap rates (linux/x64). Wave 1 branch wave1/af-haas. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "framecrc vs native across frame splits, WAV, time selection, frame limits and ring-wrap rates (linux/x64). Wave 1 branch wave1/af-haas. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.haas.native-refusals",
@@ -10628,7 +10628,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux/x64; stereo u8/s16/s32/f32/f64 sources, m {-10,-1,0,1,2.5,10}, c {0,1}, raw/WAV/framecrc f32 and s16 outputs. Wave 1 branch wave1/af-extrastereo. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux/x64; stereo u8/s16/s32/f32/f64 sources, m {-10,-1,0,1,2.5,10}, c {0,1}, raw/WAV/framecrc f32 and s16 outputs. Wave 1 branch wave1/af-extrastereo. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.extrastereo.native-chains",
@@ -10641,7 +10641,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux/x64; composed chains, asetnsamples splits, -ss/-t/-frames:a. Wave 1 branch wave1/af-extrastereo. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux/x64; composed chains, asetnsamples splits, -ss/-t/-frames:a. Wave 1 branch wave1/af-extrastereo. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.extrastereo.refusals",
@@ -10699,7 +10699,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux/x64 byte equality across delays, rates, sweeps and sources. Wave 1 branch wave1/af-stereowiden. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux/x64 byte equality across delays, rates, sweeps and sources. Wave 1 branch wave1/af-stereowiden. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.stereowiden.chains",
@@ -10712,7 +10712,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux/x64 byte equality in composed chains and with output time selection. Wave 1 branch wave1/af-stereowiden. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux/x64 byte equality in composed chains and with output time selection. Wave 1 branch wave1/af-stereowiden. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.stereowiden.refusals",
@@ -10734,7 +10734,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux/x64: framecrc of u8/s16/s32/f32/f64 sources, mono/stereo, 8000/44100 Hz, nine option sets (1-3 taps, short/long/>2048-sample/zero-sample taps, saturation, named/duplicated options, default), source codec plus s16/f32/f64 outputs. Wave 1 branch wave1/af-aecho. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux/x64: framecrc of u8/s16/s32/f32/f64 sources, mono/stereo, 8000/44100 Hz, nine option sets (1-3 taps, short/long/>2048-sample/zero-sample taps, saturation, named/duplicated options, default), source codec plus s16/f32/f64 outputs. Wave 1 branch wave1/af-aecho. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.aecho.long-input-tail",
@@ -10747,7 +10747,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux/x64: 24000-sample stereo s16/f32/f64 at 8000/44100 Hz; tail packet total equals max_samples after all input. Wave 1 branch wave1/af-aecho. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux/x64: 24000-sample stereo s16/f32/f64 at 8000/44100 Hz; tail packet total equals max_samples after all input. Wave 1 branch wave1/af-aecho. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.aecho.time-selection",
@@ -10760,7 +10760,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux/x64: aecho with asetnsamples, apad, volume and anull neighbours under output -t/-ss/-to/-frames:a and input -ss/-t, s16/f64 mono/stereo at 8000 Hz. Wave 1 branch wave1/af-aecho. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux/x64: aecho with asetnsamples, apad, volume and anull neighbours under output -t/-ss/-to/-frames:a and input -ss/-t, s16/f64 mono/stereo at 8000 Hz. Wave 1 branch wave1/af-aecho. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.aecho.empty-input",
@@ -10773,7 +10773,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux/x64: empty u8/s16/f32 stereo raw input, aecho alone and with asetnsamples, output -t/-ss/-frames:a. Wave 1 branch wave1/af-aecho. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux/x64: empty u8/s16/f32 stereo raw input, aecho alone and with asetnsamples, output -t/-ss/-frames:a. Wave 1 branch wave1/af-aecho. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.aecho.files",
@@ -10786,7 +10786,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "linux/x64: WAV and raw outputs from raw and WAV inputs in all five PCM formats, one two-tap option set. Wave 1 branch wave1/af-aecho. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "linux/x64: WAV and raw outputs from raw and WAV inputs in all five PCM formats, one two-tap option set. Wave 1 branch wave1/af-aecho. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated the float-sensitive cases to linux/x64 as a precaution, expecting the macOS arm64 reference build to contract floating-point expressions that EdgeFFmpeg evaluates unfused; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the only measured macOS difference among the gated tests is afade ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.aecho.refusals",
@@ -10908,7 +10908,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "non-default silence/unity on s16/s32/f32/f64, gated to linux x64. Wave 1 branch wave1/af-afade. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated non-default silence/unity pairs to linux/x64, expecting the macOS arm64 reference build to fuse silence + (unity - silence) * gain; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f\u2026ab92); the measured afade difference is ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
+    "scope": "non-default silence/unity on s16/s32/f32/f64, gated to linux x64. Wave 1 branch wave1/af-afade. Linux x86_64 only: the native evidence was taken on the Linux x86_64 reference. The wave specification gated non-default silence/unity pairs to linux/x64, expecting the macOS arm64 reference build to fuse silence + (unity - silence) * gain; this integration has measured no macOS arm64 difference for this test against the pinned macOS reference (sha256 1b86106f…ab92); the measured afade difference is ipar's (filter.afade.ipar). It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (it passed in GitHub Actions run 45402980700)."
   },
   {
     "id": "filter.afade.refusals",
@@ -10939,7 +10939,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "scope": "96 byte-exact comparisons and 14 native-status refusals: every ipar case formerly in the curve, format and time tests. Wave 1 branch wave1/af-afade. Added by the integration fix that moved every ipar case to linux/x64. Linux x86_64 only: measured on the pinned macOS arm64 reference (sha256 1b86106f\u2026ab92), which contracts ipar's 1 - (1 - gain) * (1 - gain) into a fused multiply-add: the formerly ungated ipar cases failed there (78 of 302 gains differ for ns=301), while EdgeFFmpeg follows the unfused linux/x64 profile. It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (the test was added after GitHub Actions run 45402980700; its 96 comparisons and 14 refusals passed there inside the then-ungated curve, format and time tests)."
+    "scope": "96 byte-exact comparisons and 14 native-status refusals: every ipar case formerly in the curve, format and time tests. Wave 1 branch wave1/af-afade. Added by the integration fix that moved every ipar case to linux/x64. Linux x86_64 only: measured on the pinned macOS arm64 reference (sha256 1b86106f…ab92), which contracts ipar's 1 - (1 - gain) * (1 - gain) into a fused multiply-add: the formerly ungated ipar cases failed there (78 of 302 gains differ for ns=301), while EdgeFFmpeg follows the unfused linux/x64 profile. It is skipped on other platforms and reported there as not applicable, so this contract resolves only on a linux/x64 run (the test was added after GitHub Actions run 45402980700; its 96 comparisons and 14 refusals passed there inside the then-ungated curve, format and time tests)."
   },
   {
     "id": "filter.swapuv.cli",
@@ -23884,7 +23884,7 @@
   {
     "id": "pbm-error-rate.207aa73824b67787171e",
     "file": "tests/differential/pbm-error-rate.test.ts",
-    "name": "matches Native max_error_rate nan(\u3042) parsing and float32 decisions",
+    "name": "matches Native max_error_rate nan(あ) parsing and float32 decisions",
     "modes": [
       "bit-exact",
       "protocol"
@@ -24370,7 +24370,7 @@
   {
     "id": "pbm-error-rate.08add59eee8736ba4d94",
     "file": "tests/workers/pbm-error-rate.test.ts",
-    "name": "matches Native max_error_rate nan(\u3042) parsing and float32 decisions on R2",
+    "name": "matches Native max_error_rate nan(あ) parsing and float32 decisions on R2",
     "modes": [
       "bit-exact",
       "protocol"
@@ -41145,5 +41145,752 @@
     "platforms": [
       "darwin-arm64"
     ]
+  },
+  {
+    "id": "qoi.library.3ceebb47cfcabc53",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packets and decoded pixels for black",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.14d9baa2c70fdb3a",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packets and decoded pixels for alpha",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.4b878a63b962eeb2",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packets and decoded pixels for palette",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.eb1b095dce507041",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packets and decoded pixels for ramp",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.59346c300d798b5d",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packets and decoded pixels for luma",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.240c8d8cba2867af",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packets and decoded pixels for wrap",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.f33ae13469c667b9",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packets and decoded pixels for random",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.88e94568ea4a483a",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packets and decoded pixels for black",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.bcde2534076abd7c",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packets and decoded pixels for alpha",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.24491c25dd6529d3",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packets and decoded pixels for palette",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.1bb4b4c499f5ffb3",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packets and decoded pixels for ramp",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.1777329fdf3a4606",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packets and decoded pixels for luma",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.281f3acdd068144c",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packets and decoded pixels for wrap",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.66480117022d8128",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packets and decoded pixels for random",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.0488b7b7b0c7b52f",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packets and decoded pixels for black",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.b2151d0c6a4daf05",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packets and decoded pixels for alpha",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.b4b58772a3860055",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packets and decoded pixels for palette",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.42eaec180279cc2b",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packets and decoded pixels for ramp",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.fdc8078079f9b85b",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packets and decoded pixels for luma",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.0f3381296ee09da3",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packets and decoded pixels for wrap",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.fecc396bf44ead96",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packets and decoded pixels for random",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.0f4e078c95b03341",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packets and decoded pixels for black",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.afc3ae14a608ca5d",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packets and decoded pixels for alpha",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.77385b7fb9b7c70d",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packets and decoded pixels for palette",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.f297a7a03a336903",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packets and decoded pixels for ramp",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.e7fa64873247b828",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packets and decoded pixels for luma",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.d7c3eddd49af2fbb",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packets and decoded pixels for wrap",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.9d18a22f36e605b2",
+    "file": "tests/differential/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packets and decoded pixels for random",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.caf6cfd4b311c0ab",
+    "file": "tests/unit/qoi.test.ts",
+    "name": "owns QOI output, ignores padded bytes and preserves copied rational timestamps",
+    "modes": [
+      "api-contract"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.a5793ee722c5c1ad",
+    "file": "tests/unit/qoi.test.ts",
+    "name": "covers every decoder opcode including transparent zero index and integer wrap",
+    "modes": [
+      "api-contract"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.1e1d64a294481c87",
+    "file": "tests/unit/qoi.test.ts",
+    "name": "rejects short rasters bad headers end markers trailing payload and overlong runs",
+    "modes": [
+      "api-contract"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.91fd1148ab77a02c",
+    "file": "tests/unit/qoi.test.ts",
+    "name": "checks QOI budgets strides metadata cancellation and clocks before returning output",
+    "modes": [
+      "api-contract"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.2257694005c4afa2",
+    "file": "tests/differential/qoi-stream.test.ts",
+    "name": "matches Native QOI packet framing clocks and hashes at 25 fps with bounded reads",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.f3b2986af5f7870c",
+    "file": "tests/differential/qoi-stream.test.ts",
+    "name": "matches Native QOI packet framing clocks and hashes at 30000/1001 fps with bounded reads",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.9837a724e798cfea",
+    "file": "tests/differential/qoi-stream.test.ts",
+    "name": "matches Native QOI packet framing clocks and hashes at 7 fps with bounded reads",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.eff41b0d9e6832e1",
+    "file": "tests/unit/qoi-stream.test.ts",
+    "name": "frames owned QOI packets across every short range-read boundary with exact clocks and no eager reads",
+    "modes": [
+      "api-contract"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.d57b7b23a5f65442",
+    "file": "tests/unit/qoi-stream.test.ts",
+    "name": "retains the rolling QOI parser state after a marker and emits a remaining EOF tail",
+    "modes": [
+      "api-contract"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.0252ed07bdd33456",
+    "file": "tests/unit/qoi-stream.test.ts",
+    "name": "enforces QOI packet and frame limits without requesting bytes outside a source",
+    "modes": [
+      "api-contract"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.fd084473e0af49f5",
+    "file": "tests/unit/qoi-stream.test.ts",
+    "name": "rejects invalid limits clocks read responses and cancellation observed after a range read",
+    "modes": [
+      "api-contract"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.0377f9e596a3e2fe",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packet and pixels in workerd for black",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.0ba45b7eaaf91819",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packet and pixels in workerd for alpha",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.b5eb5dde43b11b76",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packet and pixels in workerd for palette",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.ed60d972c9d2ea96",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packet and pixels in workerd for ramp",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.5d3702004795cdde",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packet and pixels in workerd for luma",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.fa89947e325a2786",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packet and pixels in workerd for wrap",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.c1962a09ab2939ae",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 linearfalse packet and pixels in workerd for random",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.761d18a2f0409bef",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packet and pixels in workerd for black",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.ad0736e6466bcfb6",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packet and pixels in workerd for alpha",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.1182ca582092f226",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packet and pixels in workerd for palette",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.df9fb399e9f431b7",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packet and pixels in workerd for ramp",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.e0cc97f151681a4f",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packet and pixels in workerd for luma",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.77931460fcb1c944",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packet and pixels in workerd for wrap",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.294ca6e0f081f61b",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgb24 lineartrue packet and pixels in workerd for random",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.e5713efd72ef358e",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packet and pixels in workerd for black",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.fbd1479af1fb8ed8",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packet and pixels in workerd for alpha",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.3265fcf5576d12b2",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packet and pixels in workerd for palette",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.3dbe0d0c3149838c",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packet and pixels in workerd for ramp",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.b69b0e0b34f1ff3f",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packet and pixels in workerd for luma",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.0c7bfb240de28fc1",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packet and pixels in workerd for wrap",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.e6c34ed3f5484380",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba linearfalse packet and pixels in workerd for random",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.abaca72341288913",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packet and pixels in workerd for black",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.2ae953118e9ed7ee",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packet and pixels in workerd for alpha",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.a93bb3a116666bf2",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packet and pixels in workerd for palette",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.654bceadb5aec51f",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packet and pixels in workerd for ramp",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.6ee8539cd6782dc0",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packet and pixels in workerd for luma",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.d6840ca9189d750c",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packet and pixels in workerd for wrap",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.86f2e57d734334c9",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "matches Native QOI rgba lineartrue packet and pixels in workerd for random",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.5584870ae814aa56",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "rejects QOI frame exhaustion inside actual workerd",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.1b30ed688f2cf764",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "rejects QOI packet exhaustion inside actual workerd",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.6202350d630264c3",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "rejects QOI resident exhaustion inside actual workerd",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.92a03ec9f5214781",
+    "file": "tests/workers/qoi.test.ts",
+    "name": "rejects QOI cancel exhaustion inside actual workerd",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.4bb8e323b4092c20",
+    "file": "tests/workers/qoi-stream.test.ts",
+    "name": "matches Native QOI 25 fps packet clocks and hashes through 1-byte R2 pages",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.480fdccc1c2096ad",
+    "file": "tests/workers/qoi-stream.test.ts",
+    "name": "matches Native QOI 25 fps packet clocks and hashes through 7-byte R2 pages",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.edb68bb80012efc5",
+    "file": "tests/workers/qoi-stream.test.ts",
+    "name": "matches Native QOI 25 fps packet clocks and hashes through 17-byte R2 pages",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.fe0fac717ccd5522",
+    "file": "tests/workers/qoi-stream.test.ts",
+    "name": "matches Native QOI 30000/1001 fps packet clocks and hashes through 1-byte R2 pages",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.cc39a89142561697",
+    "file": "tests/workers/qoi-stream.test.ts",
+    "name": "matches Native QOI 30000/1001 fps packet clocks and hashes through 7-byte R2 pages",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.3b7d1ab9796d6d0f",
+    "file": "tests/workers/qoi-stream.test.ts",
+    "name": "matches Native QOI 30000/1001 fps packet clocks and hashes through 17-byte R2 pages",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.9f6b1733523ecc43",
+    "file": "tests/workers/qoi-stream.test.ts",
+    "name": "matches Native QOI 7 fps packet clocks and hashes through 1-byte R2 pages",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.d4e0aaacf96e9c76",
+    "file": "tests/workers/qoi-stream.test.ts",
+    "name": "matches Native QOI 7 fps packet clocks and hashes through 7-byte R2 pages",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.644f4d759727edd1",
+    "file": "tests/workers/qoi-stream.test.ts",
+    "name": "matches Native QOI 7 fps packet clocks and hashes through 17-byte R2 pages",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.d47d5d8f3334a66f",
+    "file": "tests/workers/qoi-stream.test.ts",
+    "name": "rejects QOI parsing after R2 source change",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.60ffd824a27cfe0e",
+    "file": "tests/workers/qoi-stream.test.ts",
+    "name": "rejects QOI parsing after R2 source replace",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
+  },
+  {
+    "id": "qoi.library.f2980026cf1c26e6",
+    "file": "tests/workers/qoi-stream.test.ts",
+    "name": "rejects QOI parsing after R2 source cancel",
+    "modes": [
+      "runtime"
+    ],
+    "scope": "Bounded QOI owned-packet RGB24/RGBA encode/decode and finite end-marker packet framing. Native packets/pixels and packet hash/clock comparisons; strict malformed raster refusal, budgets, ownership and actual workerd/R2 generation controls. Public library APIs only: QOI CLI scheduling, auto-probing, files/image patterns, general malformed Native behavior and production conformance are not established."
   }
 ]

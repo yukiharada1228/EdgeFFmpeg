@@ -6473,9 +6473,16 @@
       "id": "codec.qoi",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/qoi.test.ts",
+        "tests/differential/qoi.test.ts",
+        "tests/workers/qoi.test.ts",
+        "tests/unit/qoi-stream.test.ts",
+        "tests/differential/qoi-stream.test.ts",
+        "tests/workers/qoi-stream.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -6483,7 +6490,8 @@
       "reference": {
         "name": "qoi",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "Public bounded QOI packet APIs support RGB24/RGBA, padded input rows, all six opcode families, Native run/index/diff/luma encoder choices and linear transfer tagging. Explicit frame/packet/resident limits, cancellation and owned outputs. Finite paged QOI packet parsing follows the rolling 64-bit marker, copied clocks and EOF-tail behavior. Local darwin-arm64 Native comparisons cover336 packet/pixel cases per Node and workerd runtime, plus packet hash/clock checks on Node and actual workerd/R2 with generation/cancellation controls. Strict complete signature/footer/raster validation rejects malformed Native inputs that can yield unspecified pixels. No QOI frontend/CLI routing, auto-probing, image patterns, general malformed parity or production/canonical Linux certification yet; see docs/contributing/qoi.md."
     },
     {
       "id": "codec.qpeg",
@@ -14898,9 +14906,13 @@
       "id": "decoder.qoi",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/qoi.test.ts",
+        "tests/differential/qoi.test.ts",
+        "tests/workers/qoi.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -14908,7 +14920,8 @@
       "reference": {
         "name": "qoi",
         "flags": "VF...D"
-      }
+      },
+      "notes": "Public bounded QOI packet APIs support RGB24/RGBA, padded input rows, all six opcode families, Native run/index/diff/luma encoder choices and linear transfer tagging. Explicit frame/packet/resident limits, cancellation and owned outputs. Finite paged QOI packet parsing follows the rolling 64-bit marker, copied clocks and EOF-tail behavior. Local darwin-arm64 Native comparisons cover336 packet/pixel cases per Node and workerd runtime, plus packet hash/clock checks on Node and actual workerd/R2 with generation/cancellation controls. Strict complete signature/footer/raster validation rejects malformed Native inputs that can yield unspecified pixels. No QOI frontend/CLI routing, auto-probing, image patterns, general malformed parity or production/canonical Linux certification yet; see docs/contributing/qoi.md."
     },
     {
       "id": "decoder.qpeg",
@@ -21648,9 +21661,13 @@
       "id": "demuxer.qoi_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/qoi-stream.test.ts",
+        "tests/differential/qoi-stream.test.ts",
+        "tests/workers/qoi-stream.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -21659,7 +21676,8 @@
         "name": "qoi_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Public bounded QOI packet APIs support RGB24/RGBA, padded input rows, all six opcode families, Native run/index/diff/luma encoder choices and linear transfer tagging. Explicit frame/packet/resident limits, cancellation and owned outputs. Finite paged QOI packet parsing follows the rolling 64-bit marker, copied clocks and EOF-tail behavior. Local darwin-arm64 Native comparisons cover336 packet/pixel cases per Node and workerd runtime, plus packet hash/clock checks on Node and actual workerd/R2 with generation/cancellation controls. Strict complete signature/footer/raster validation rejects malformed Native inputs that can yield unspecified pixels. No QOI frontend/CLI routing, auto-probing, image patterns, general malformed parity or production/canonical Linux certification yet; see docs/contributing/qoi.md."
     },
     {
       "id": "demuxer.r3d",
@@ -26032,9 +26050,13 @@
       "id": "encoder.qoi",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/qoi.test.ts",
+        "tests/differential/qoi.test.ts",
+        "tests/workers/qoi.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26042,7 +26064,8 @@
       "reference": {
         "name": "qoi",
         "flags": "VF...D"
-      }
+      },
+      "notes": "Public bounded QOI packet APIs support RGB24/RGBA, padded input rows, all six opcode families, Native run/index/diff/luma encoder choices and linear transfer tagging. Explicit frame/packet/resident limits, cancellation and owned outputs. Finite paged QOI packet parsing follows the rolling 64-bit marker, copied clocks and EOF-tail behavior. Local darwin-arm64 Native comparisons cover336 packet/pixel cases per Node and workerd runtime, plus packet hash/clock checks on Node and actual workerd/R2 with generation/cancellation controls. Strict complete signature/footer/raster validation rejects malformed Native inputs that can yield unspecified pixels. No QOI frontend/CLI routing, auto-probing, image patterns, general malformed parity or production/canonical Linux certification yet; see docs/contributing/qoi.md."
     },
     {
       "id": "encoder.qtrle",
