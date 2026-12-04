@@ -1,4 +1,4 @@
-# PNG deflate foundation (not yet a public encoder)
+# PNG deflate runtime module
 
 The wrapper compiles only zlib 1.2.12 compression sources, without FFmpeg,
 filesystem imports, threads or memory growth. It holds partial output between
@@ -30,11 +30,18 @@ finish are checked too. This does not verify PNG headers, filtering, interlace,
 FFmpeg bitexact output, Workers execution or a safe public Wasm handle API.
 
 The C ABI assumes trusted live context pointers and owned input/output views.
-It is not exposed to application callers. Before public integration, add bounded
-pointer validation, lifetime/resource accounting and cancellation in TypeScript.
+It is not exposed to application callers. The TypeScript adapter in packages/avcodec/src/png-deflate.ts owns pointer
+validation, lifetime/resource accounting and cancellation. The PNG command
+backend uses that adapter with a trusted build-pinned module.
 
 The TypeScript adapter accepts a trusted build-pinned WebAssembly.Module. Workers
 requires a runtime-provided compiled module; it must not compile arbitrary bytes
 at request time. The adapter validates ABI/imports and reserves linear memory
 plus its current owned output chunk. The caller budgets retained chunks, module
 loading/compiler overhead and incoming rows. No dynamic compile fallback exists.
+
+The Node CLI accepts `--png-zlib-wasm <path>` before `--`, verifies exact size
+and SHA-256 against inputs.json with bounded reads, and then compiles the module.
+See docs/contributing/png.md for a command example and the scoped encoder/CLI
+verification. This explicit local loader does not download code or use the test
+fixture as a runtime fallback.

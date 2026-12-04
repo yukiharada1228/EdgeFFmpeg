@@ -20,6 +20,7 @@
   "tests/differential/raw-video-negative-probe.test.ts",
   "tests/differential/systematic-gray-png.test.ts",
   "tests/integration/png-input-rate.test.ts",
+  "tests/integration/png-module-loader.test.ts",
   "tests/integration/png-output-clock.test.ts",
   "tests/integration/png-probe-cli.test.ts",
   "tests/integration/png-time.test.ts",

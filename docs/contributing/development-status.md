@@ -33,6 +33,12 @@ twenty-four invalid-time requests per runtime and twenty-four R2 publication
 fault controls pass. PNG input seeking and timestamp-preservation flags remain
 unconnected; this is a scoped compatibility increment.
 
+The real Node launcher now accepts `--png-zlib-wasm` with bounded exact-pin
+verification before compilation and media I/O. It connects the trusted zlib
+module to PNG encoding. Real CLI comparisons cover 138 complete outputs across
+raw/decoded sources, transports, clocks and time selection; module mutation is
+rejected even with a cached launcher. See [PNG CLI setup](png.md).
+
 ## QOI command execution and timed input seeking
 
 QOI commands accept undeclared inputs through a bounded fourteen-byte Native

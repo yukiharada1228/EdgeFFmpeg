@@ -84513,5 +84513,437 @@
       "semantic"
     ],
     "scope": "PNG output -ss/-t/-to and input -t/-to: signed decoded-frame trim origins, distinct output encoder deadlines, packet-copy DTS selection and PTS rescaling, zero/tiny durations and synchronized output. Each Node/workerd runtime compares 8352 complete Native image2pipe-equivalent outputs across 16 time settings, 15 PNG wire formats, codecs/muxers/limits, transport/input-rate variants and RAW-to-PNG. Includes 192 actual Node launchers, 24 invalid-time refusals per runtime and 24 R2 publication fault controls. Auxiliary Native lacks png_pipe; automatic-route clocks are explicit equivalent oracle commands, not direct Native auto-probe parity. Input seeking, copyts, general metadata/error policies and full production conformance remain incomplete."
+  },
+  {
+    "id": "png.node-loader.467b0aed360b237f",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher raw gray",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.aefc07fcdcc1c0b9",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher raw gray16be",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.28d633ecb1c68952",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher raw ya8",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.5d660435cc9267fb",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher raw ya16be",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.c5a9d354a5bb06fe",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher raw rgb24",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.45ab34a59077ee46",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher raw rgb48be",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.cf7e7f4cd6040b2b",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher raw rgba",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.832b53c8a77ec9b9",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher raw rgba64be",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.cf64840a0fb47a31",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher raw pal8",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.8cad015d2bd66a38",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher raw monob",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.56824e639ca7a2c3",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher decoded PNG wire group 0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.2d1a1eb786140b58",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher decoded PNG wire group 1",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.4c5c4f2752c31d16",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher decoded PNG wire group 2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.7a7777b6b51d31c0",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher decoded PNG wire group 3",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.68292e48bd900930",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher decoded PNG wire group 4",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.a7e9bb21705e6fdc",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher decoded PNG wire group 5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.9cb2e57646f65d9e",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher decoded PNG wire group 6",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.6cd1b3aaae9cd181",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher decoded PNG wire group 7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.7bbcfd02a829b299",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher decoded PNG wire group 8",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.edee57eeb2de496d",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher decoded PNG wire group 9",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.9659c928609714a3",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher clock 0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.47e04687271dd31c",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher clock 1",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.42e8195c518b2714",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher clock 2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.6a89fb9105a5f314",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher clock 3",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.116ae8ec1e1ad0b9",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher clock 4",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.5b128e90704ea90a",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher clock 5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.f2193424e59d5496",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher clock 6",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.a8c8ccac268b2559",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher clock 7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.995d2bf89bed9f57",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher clock 8",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.ddb7018ae0c4028a",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher clock 9",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.579f2add29c8e468",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 0",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.da46f0fd30dc3650",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 1",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.d934670d466dbdc2",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.2b6e56e65250f5b6",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 3",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.312034b3bca1f6f9",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 4",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.570742819d74c9dd",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 5",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.a787a7b443039282",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 6",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.56a6048d2e8e5408",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 7",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.a5424130b9a289c6",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 8",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.eeeb2e5ef3e556cf",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 9",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.bcfaf373e385a0b0",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 10",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.345797f6508122ed",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 11",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.5d13642c2452b476",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 12",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.f9afb1828f594006",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 13",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.b56098c0156cd528",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 14",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.28d94c58542372f3",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "encodes complete Native PNG bytes through the real trusted-module launcher time 15",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.c3e8ceee83338f08",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "rejects invalid PNG module sizes contents and directories before media I/O",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
+  },
+  {
+    "id": "png.node-loader.6643500413257154",
+    "file": "tests/integration/png-module-loader.test.ts",
+    "name": "rechecks PNG module bytes when the Node launcher bundle is cached",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node CLI --png-zlib-wasm loader verifies bounded regular-file reads and exact build-pinned size/SHA before compilation and media I/O. Real launcher compares 138 complete Native-equivalent outputs across ten raw pixel formats, forty decoded-wire/interlace cases, clocks, time ranges and transports. Invalid sizes/content/directories and mutation after cached launch are rejected. Auxiliary Native image2pipe equivalent retains the documented auto-probe limitation; no new full PNG or production certification."
   }
 ]

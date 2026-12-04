@@ -157,6 +157,11 @@ Finite PCM WAV stream copy is available through an explicit WAV backend. For an 
 npm run ffmpeg -- --root ./media -- -n -i /input.wav -c copy /output.wav
 ```
 
+PNG encoding uses an explicitly supplied pinned zlib module:
+`--png-zlib-wasm .build/codecs/zlib/verified-build/edge-zlib.wasm` before `--`.
+See [PNG setup and command examples](docs/contributing/png.md) for the build recipe
+and the supported raw/PNG inputs, encoder options, clocks and time ranges.
+
 See [CLI execution scope](docs/contributing/cli-execution.md) for the TypeScript API, supported arguments, result semantics and remaining limitations. Unsupported codec/filter options fail explicitly.
 
 [Staged R2 output](docs/contributing/r2-output.md) connects the WAV backend to persistent R2 objects with explicit write mounts and transaction recovery markers.

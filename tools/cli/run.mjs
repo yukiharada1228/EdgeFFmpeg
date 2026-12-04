@@ -1,12 +1,13 @@
+import {loadPngZlibModule} from './png-module.mjs';
 import {loadLauncher} from './launcher-cache.mjs';
 import { resolve } from 'node:path';
 import {readFile,stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 const args = process.argv.slice(2);
 const separator=args.indexOf('--'),settings={};let valid=separator>=0;
-for(let i=0;valid&&i<separator;i+=2){if(!['--root','--h264-wasm','--flac-wasm'].includes(args[i])||!args[i+1]||i+1>=separator||settings[args[i]])valid=false;else settings[args[i]]=args[i+1];}
+for(let i=0;valid&&i<separator;i+=2){if(!['--root','--h264-wasm','--flac-wasm','--png-zlib-wasm'].includes(args[i])||!args[i+1]||i+1>=separator||settings[args[i]])valid=false;else settings[args[i]]=args[i+1];}
 if (!valid || !settings['--root']) {
-  console.error('Usage: npm run ffmpeg -- --root <directory> [--h264-wasm <verified module>] [--flac-wasm <verified module>] -- <FFmpeg arguments>');
+  console.error('Usage: npm run ffmpeg -- --root <directory> [--h264-wasm <verified module>] [--flac-wasm <verified module>] [--png-zlib-wasm <verified module>] -- <FFmpeg arguments>');
   process.exitCode = 2;
 } else {
   try {
@@ -26,18 +27,20 @@ if (!valid || !settings['--root']) {
       if(bytes.length>1048576||bytes.length!==lock.wasmBytes||createHash('sha256').update(bytes).digest('hex')!==lock.wasmSha256)throw Error('FLAC module differs from pinned verified codec');
       flacModule=await WebAssembly.compile(bytes);
     }
+    const pngModule=settings['--png-zlib-wasm']?await loadPngZlibModule(settings['--png-zlib-wasm']):undefined;
     const {launcher} = await loadLauncher(`
         import { FFmpeg } from '@edge-ffmpeg/core';
         import { createMediaBackend } from '@edge-ffmpeg/avformat';
         import { createNodeFileSystem } from '@edge-ffmpeg/runtime-node';
-        export async function run(root, argv, remixArithmetic = 'separate', pixelArithmetic = 'aarch64', module, flacModule, numericProfile) {
+        export async function run(root, argv, remixArithmetic = 'separate', pixelArithmetic = 'aarch64', module, flacModule, numericProfile, pngModule) {
           const h264=module?{module,maxMemoryBytes:67108864,maxPacketBytes:1048576,maxFrameBytes:4194304,maxDisplayBytes:16777216,maxNalUnits:16384}:undefined;
           const flac=flacModule?{module:flacModule,maxReadBytes:65536,maxFrameBytes:4194304}:undefined;
-          const filesystem = await createNodeFileSystem({ root, maxReadBytes: (module||flacModule)?1048576:65536, maxWriteBytes: (module||flacModule)?1048576:65536 });
-          const budget=(module||flacModule)?{maxResidentBytes:134217728,maxBufferBytes:1048576,maxPendingPackets:32,maxCpuTimeMs:60000}:undefined;
-          return new FFmpeg({ filesystem, backend: createMediaBackend({ remixArithmetic, pixelArithmetic,...(numericProfile?{numericProfile}:{}),...(h264?{h264}:{}),...(flac?{flac}:{}) }),...(budget?{budget}:{}) }).exec(argv);
+          const png=pngModule?{module:pngModule}:undefined;
+          const filesystem = await createNodeFileSystem({ root, maxReadBytes: (module||flacModule||pngModule)?1048576:65536, maxWriteBytes: (module||flacModule||pngModule)?1048576:65536 });
+          const budget=(module||flacModule||pngModule)?{maxResidentBytes:134217728,maxBufferBytes:1048576,maxPendingPackets:32,maxCpuTimeMs:60000}:undefined;
+          return new FFmpeg({ filesystem, backend: createMediaBackend({ remixArithmetic, pixelArithmetic,...(numericProfile?{numericProfile}:{}),...(h264?{h264}:{}),...(flac?{flac}:{}),...(png?{png}:{}) }),...(budget?{budget}:{}) }).exec(argv);
         }`);
-    const result = await launcher.run(settings['--root'], args.slice(separator+1), process.env.EDGEFFMPEG_REMIX_ARITHMETIC ?? 'separate', process.env.EDGEFFMPEG_PIXEL_ARITHMETIC ?? 'aarch64',codecModule,flacModule,process.env.EDGEFFMPEG_NUMERIC_PROFILE);
+    const result = await launcher.run(settings['--root'], args.slice(separator+1), process.env.EDGEFFMPEG_REMIX_ARITHMETIC ?? 'separate', process.env.EDGEFFMPEG_PIXEL_ARITHMETIC ?? 'aarch64',codecModule,flacModule,process.env.EDGEFFMPEG_NUMERIC_PROFILE,pngModule);
     const summary = JSON.stringify({ exitCode: result.exitCode, outputs: result.outputs, diagnostics: result.diagnostics, effects: result.error?.effects });
     (result.exitCode === 0 ? process.stdout : process.stderr).write(summary + '\n');
     process.exitCode = result.exitCode;

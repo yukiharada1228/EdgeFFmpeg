@@ -378,3 +378,25 @@ R2 fault controls publish nothing. Automatic-route comparisons retain the
 explicit equivalent image2pipe oracle limitation described above. These checks
 do not establish input seeking, arbitrary metadata/error behavior, temporal
 filter support or complete PNG/production conformance.
+
+The Node launcher accepts `--png-zlib-wasm <path>` before its `--` separator.
+Supply the raw Wasm artifact from the pinned zlib build, for example:
+
+```sh
+npm run ffmpeg -- --root ./media --png-zlib-wasm .build/codecs/zlib/verified-build/edge-zlib.wasm -- -f rawvideo -pixel_format rgba -video_size 9x9 -framerate 25 -i /input.rgba -c:v png -frames:v 1 -pred mixed -compression_level 0 -f image2pipe /output.png
+```
+
+The Node-only loader reads at most the pinned length plus one byte, requires a
+regular file of the exact pinned size and SHA-256 from
+`tools/codecs/zlib/inputs.json`, and compiles only after verification. It passes
+that trusted module to the existing budgeted PNG backend. Module identity is
+verified on every launch, including cached launcher bundles. Test fixtures are
+never an implicit runtime fallback; reproduce the artifact using the zlib build
+instructions. Workers continue to receive a compiled module from their runtime.
+
+Real CLI verification adds 138 complete Native-equivalent PNG outputs across
+all ten raw encoder pixel formats, forty decoded-wire/interlace cases, output
+clocks, time selection and explicit/automatic PNG input. Negative controls reject
+wrong-size/modified/directory modules before media I/O and recheck modified
+module bytes after a successful cached launch. These loader checks do not add
+new codec conformance or production resource certification.
