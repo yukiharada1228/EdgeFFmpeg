@@ -37,3 +37,12 @@ filter reinitialization and first-output encoder geometry. Input trim duration
 reinitialization follows libavfilter/trim.c first_pts state
 (LGPL-2.1-or-later). Existing upstream file notices apply;
 see docs/contributing/png-dynamic.md for bounded adaptation and evidence scope.
+
+PNG physical sample-aspect propagation follows sar_override in
+fftools/ffmpeg_dec.c, first-frame/EOF filter-link initialization in
+fftools/ffmpeg_filter.c and scaler link/frame aspect behavior in
+libavfilter/vf_scale.c at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+Output geometry validation follows libavcodec/avcodec.c and
+libavutil/imgutils.c. These adaptations retain LGPL-2.1-or-later;
+complete original file notices remain in the pinned upstream submodule.
+See docs/contributing/png-phys.md for bounded behavior and evidence limits.

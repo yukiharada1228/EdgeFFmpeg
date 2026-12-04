@@ -56,7 +56,9 @@ image2pipe/png_pipe and automatic input, raw/PNG encoding, packet copy and
 static linear scale/format filters using a trusted zlib Wasm module.
 [Changing frame formats and dimensions](docs/contributing/png-dynamic.md)
 rebuild filter state while retaining the first output format and dimensions,
-including composed time selection and seeking. APNG, arbitrary ancillary
+including composed time selection and seeking. [PNG physical resolution](docs/contributing/png-phys.md)
+now propagates sample aspect through filtering, selection, copy and encoding.
+APNG, arbitrary ancillary
 metadata and complete error/resource conformance remain unfinished.
 
 ## Latest development validation

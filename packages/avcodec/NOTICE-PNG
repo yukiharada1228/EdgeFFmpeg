@@ -18,3 +18,10 @@ LGPL-2.1-or-later. TypeScript adaptation: png-encode.ts, png-encode-rows.ts.
 Compression is separately licensed zlib 1.2.12 compiled without FFmpeg sources;
 see tools/codecs/zlib/LICENSE.zlib and COPYING.emscripten. The runtime must supply
 the trusted pinned module; no native process is used in the media runtime.
+
+Pre-IDAT physical-resolution parsing adapts decode_phys_chunk in pngdec.c at
+that same pinned commit. Encoder sample-aspect validation models avcodec_open2
+in libavcodec/avcodec.c and av_image_check_sar in libavutil/imgutils.c.
+These files carry LGPL-2.1-or-later notices without an individual copyright
+line; the complete original notices remain in upstream/ffmpeg. Only scoped
+pHYs metadata is supported; general color/ancillary metadata remains incomplete.

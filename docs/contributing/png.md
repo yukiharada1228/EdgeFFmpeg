@@ -161,7 +161,9 @@ prediction includes the filter byte in signed-residual costs and preserves the
 first candidate on ties. `interlace: true` enables all seven Adam7 passes.
 `compressionLevel` defaults to -1; other signed32 integers clip to 0..9.
 `dpi`/`dpm` (0..65536, mutually exclusive when nonzero), `sampleAspectRatio`
-(default 0/1) and `bitsPerRawSample` reproduce pHYs and applicable sBIT headers.
+(inherited from frame metadata, otherwise 0/1) and `bitsPerRawSample` reproduce
+pHYs and applicable sBIT headers. See [physical sample aspect](png-phys.md) for
+output-geometry validation, command propagation and finite comparison scope.
 Indexed output writes all 256 PLTE entries and all 256 tRNS entries if any alpha
 is nonopaque. Output IDAT payloads are at most 4096 bytes.
 

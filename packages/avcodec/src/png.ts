@@ -3,7 +3,7 @@
 // (Copyright (c) 2003 Fabrice Bellard) and pngdsp.c (Copyright (c) 2008
 // Loren Merrit). See NOTICE-PNG.
 import {pixelLayout} from '@edge-ffmpeg/avutil';
-import type {MediaPacket,VideoFrameData} from '@edge-ffmpeg/avutil';
+import type {MediaPacket,VideoFrameData,Rational} from '@edge-ffmpeg/avutil';
 import {inflatePng} from './png-inflate.js';
 export class PngError extends Error {}
 export interface PngOptions {
@@ -22,7 +22,7 @@ const invalid=(message:string):never=>{throw new PngError(message);};
 const bound=(value:number)=>Number.isSafeInteger(value)&&value>0&&value<=2147483647;
 function parse(data:Uint8Array,maxChunks:number,verifyCrc:boolean,signal?:AbortSignal){
  if(data.length<signature.length||signature.some((value,index)=>data[index]!==value))invalid('Invalid PNG signature');
- const view=new DataView(data.buffer,data.byteOffset,data.byteLength),ranges:Range[]=[];let header:Header|undefined,palette:Range|undefined,transparent:Range|undefined,ended=false,idatEnded=false,chunks=0;
+ const view=new DataView(data.buffer,data.byteOffset,data.byteLength),ranges:Range[]=[];let header:Header|undefined,palette:Range|undefined,transparent:Range|undefined,ended=false,idatEnded=false,chunks=0;let sampleAspectRatio:Rational|undefined;
  for(let at=8;at<data.length;){
   signal?.throwIfAborted();if(++chunks>maxChunks)invalid('PNG chunk budget exceeded');if(data.length-at<12)invalid('Truncated PNG chunk');
   const length=view.getUint32(at),end=at+12+length;if(end>data.length)invalid('PNG chunk exceeds packet');
@@ -40,6 +40,8 @@ function parse(data:Uint8Array,maxChunks:number,verifyCrc:boolean,signal?:AbortS
   }else if(type==='tRNS'){
    if(transparent||ranges.length)invalid('Invalid PNG transparency ordering');
    if(header!.type===3?(!palette||length>palette.length/3):header!.type===0?(length!==2||header!.depth===1):header!.type===2?length!==6:true)invalid('Invalid PNG transparency');transparent=range;
+  }else if(type==='pHYs'){
+   if(ranges.length)invalid('PNG physical resolution follows IDAT');const num=length>=4?view.getUint32(body):0,den=length>=8?view.getUint32(body+4):0;sampleAspectRatio=num<=2147483647&&den>0&&den<=2147483647?{num:BigInt(num),den:BigInt(den)}:{num:0n,den:1n};
   }else if(type==='IDAT'){
    if(idatEnded||header!.type===3&&!palette)invalid('Invalid PNG IDAT ordering');ranges.push(range);
   }else if(type==='IEND'){
@@ -52,7 +54,7 @@ function parse(data:Uint8Array,maxChunks:number,verifyCrc:boolean,signal?:AbortS
   at=end;
  }
  if(!header||!ended)invalid('Incomplete PNG packet');
- return {header:header!,palette,transparent,ranges};
+ return {header:header!,palette,transparent,ranges,sampleAspectRatio};
 }
 function passes(header:Header,channels:number):Pass[]{
  const grids=header.interlace?adam7:[[0,0,1,1] as const];
@@ -68,7 +70,7 @@ export async function decodePng(packet:MediaPacket,options:PngOptions):Promise<V
  const input=packet.data,stamp=packet.pts,num=packet.timeBase?.num,den=packet.timeBase?.den;
  if(!(input instanceof Uint8Array)||input.length>options.maxPacketBytes||input.length>options.maxResidentBytes)invalid('PNG packet exceeds budget');
  if(typeof num!=='bigint'||typeof den!=='bigint'||num<=0n||den<=0n||stamp!==null&&typeof stamp!=='bigint')invalid('Invalid PNG packet timestamp');
- const pts=stamp===null?null:{value:stamp,timeBase:{num,den}},data=new Uint8Array(input),{header,palette,transparent,ranges}=parse(data,maxChunks,options.verifyCrc??true,signal),{width,height,depth,type}=header,channels=type===0||type===3?1:type===2?3:type===4?2:4;
+ const pts=stamp===null?null:{value:stamp,timeBase:{num,den}},data=new Uint8Array(input),{header,palette,transparent,ranges,sampleAspectRatio}=parse(data,maxChunks,options.verifyCrc??true,signal),{width,height,depth,type}=header,channels=type===0||type===3?1:type===2?3:type===4?2:4;
  const format=type===3?'pal8':type===0?depth===1?'monob':depth===16?transparent?'ya16be':'gray16be':transparent?'ya8':'gray':type===2?depth===16?transparent?'rgba64be':'rgb48be':transparent?'rgba':'rgb24':type===4?depth===16?'ya16be':'ya8':depth===16?'rgba64be':'rgba';
  const layout=(()=>{try{return pixelLayout(format,width,height);}catch(error){throw new PngError(error instanceof Error?error.message:'Invalid PNG frame layout');}})();
  const scan=passes(header,channels),inflated=scan.reduce((sum,pass)=>sum+BigInt(pass.rowBytes+1)*BigInt(pass.height),0n),rowBytes=Math.max(...scan.map(pass=>pass.rowBytes)),resident=BigInt(data.length)+BigInt(layout.bytes)+inflated+2n*BigInt(rowBytes)+BigInt(maxChunkBytes);
@@ -97,5 +99,5 @@ export async function decodePng(packet:MediaPacket,options:PngOptions):Promise<V
    const swap=previous;previous=current;current=swap;
   }
  }
- signal?.throwIfAborted();return {width,height,pixelFormat:layout.pixelFormat,planes:layout.planes.map(plane=>packed.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:layout.planes.map(plane=>plane.rowBytes),pts,metadata:{}};
+ signal?.throwIfAborted();return {width,height,pixelFormat:layout.pixelFormat,planes:layout.planes.map(plane=>packed.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:layout.planes.map(plane=>plane.rowBytes),pts,metadata:sampleAspectRatio?{sampleAspectRatio}:{}};
 }

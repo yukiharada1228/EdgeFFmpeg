@@ -1,5 +1,6 @@
 import {ExecutionError} from '@edge-ffmpeg/core';
 import type {PngEncodeOptions} from '@edge-ffmpeg/avcodec';
+import type {Rational} from '@edge-ffmpeg/avutil';
 import type {Option} from '@edge-ffmpeg/cli';
 export interface PngBackendConfiguration {/** Trusted build-pinned module, supplied by the runtime loader. */readonly module:WebAssembly.Module}
 export type PngCommandEncoderOptions=Pick<PngEncodeOptions,'prediction'|'compressionLevel'|'interlace'|'dpi'|'dpm'|'sampleAspectRatio'|'bitsPerRawSample'>;
@@ -29,8 +30,8 @@ export function pngEncoderOption(option:Option,state:PngCommandEncoderOptions):b
  }
  return true;
 }
-export function pngSampleAspect(options:PngCommandEncoderOptions,width:number,height:number){
- const dar=options.sampleAspectRatio;if(!dar)return {num:0n,den:1n};
+export function pngSampleAspect(options:PngCommandEncoderOptions,width:number,height:number,input:Rational={num:0n,den:1n}){
+ const dar=options.sampleAspectRatio;if(!dar)return {...input};
  let num=dar.num*BigInt(height),den=dar.den*BigInt(width),a=num,b=den;while(b){const rest=a%b;a=b;b=rest;}num/=a;den/=a;
  if(num>2147483647n||den>2147483647n)invalid('PNG sample aspect exceeds supported rational bounds');return {num,den};
 }

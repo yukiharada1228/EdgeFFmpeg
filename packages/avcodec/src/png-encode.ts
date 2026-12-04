@@ -15,7 +15,7 @@ export interface PngEncodeOptions {
 const formats:Record<string,readonly [number,number,number]>={gray:[8,0,8],gray8:[8,0,8],gray16be:[16,0,16],ya8:[8,4,16],ya16be:[16,4,32],rgb24:[8,2,24],rgb48be:[16,2,48],rgba:[8,6,32],rgba64be:[16,6,64],pal8:[8,3,8],monob:[1,0,1]};
 const invalid=(message:string):never=>{throw new PngError(message);};
 /** One owned PNG packet; borrowed input is snapshotted before asynchronous work.
- * Only metadata explicitly represented by options is supported. */
+ * Sample aspect is inherited; other supported metadata is supplied by options. */
 export async function encodePng(frame:VideoFrameData,options:PngEncodeOptions):Promise<MediaPacket>{
  const signal=options.signal;signal?.throwIfAborted();
  for(const limit of [options.maxFrameBytes,options.maxPacketBytes])if(!Number.isSafeInteger(limit)||limit<1||limit>2147483647)invalid('Invalid PNG encoder resource budget');
@@ -31,7 +31,7 @@ export async function encodePng(frame:VideoFrameData,options:PngEncodeOptions):P
   resident+=plane.length;
  }
  if(resident>options.maxFrameBytes)invalid('PNG encoder input storage exceeds budget');
- if(Object.keys(frame.metadata).length)invalid('Unsupported PNG encoder frame metadata');
+ if(Object.keys(frame.metadata).some(key=>key!=='sampleAspectRatio'))invalid('Unsupported PNG encoder frame metadata');
  const pts=frame.pts?.value??null,timeBase=frame.pts?{...frame.pts.timeBase}:{num:1n,den:25n};
  if(timeBase.num<=0n||timeBase.den<=0n)invalid('Invalid PNG encoder time base');
  const compression=options.compressionLevel??-1;if(!Number.isInteger(compression)||compression< -2147483648||compression>2147483647)invalid('Invalid PNG compression level');
@@ -39,8 +39,10 @@ export async function encodePng(frame:VideoFrameData,options:PngEncodeOptions):P
  if(!Number.isInteger(prediction)||prediction<0||prediction>5)invalid('Invalid PNG prediction method');
  const dpi=options.dpi??0,dpm=options.dpm??0;
  if(![dpi,dpm].every(value=>Number.isInteger(value)&&value>=0&&value<=65536)||dpi&&dpm)invalid('Invalid PNG physical resolution options');
- const density=dpi?Math.trunc(dpi*10000/254):dpm,aspect=options.sampleAspectRatio??{num:0n,den:1n};
- if(aspect.num<0n||aspect.num>2147483647n||aspect.den<1n||aspect.den>2147483647n)invalid('Invalid PNG sample aspect ratio');
+ const density=dpi?Math.trunc(dpi*10000/254):dpm,requestedAspect=(options.sampleAspectRatio===undefined?(frame.metadata.sampleAspectRatio===undefined?{num:0n,den:1n}:frame.metadata.sampleAspectRatio):options.sampleAspectRatio) as Rational;
+ const aspectNum=requestedAspect?.num,aspectDen=requestedAspect?.den;
+ if(typeof aspectNum!=='bigint'||typeof aspectDen!=='bigint'||aspectNum<0n||aspectNum>2147483647n||aspectDen<1n||aspectDen>2147483647n)invalid('Invalid PNG sample aspect ratio');
+ const aspect=aspectNum&&(aspectNum<aspectDen?BigInt(width)*aspectNum/aspectDen===0n:BigInt(height)*aspectDen/aspectNum===0n)?{num:0n,den:1n}:{num:aspectNum,den:aspectDen};
  const significant=options.bitsPerRawSample??0;if(!Number.isInteger(significant)||significant<0||significant>2147483647)invalid('Invalid PNG significant sample depth');
  const interlace=options.interlace??false;if(typeof interlace!=='boolean')invalid('Invalid PNG interlace option');
  const headerBytes=8+25+21+12+(type===3?768+256+24:0)+16;
