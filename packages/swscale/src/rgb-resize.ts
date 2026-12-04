@@ -1,3 +1,4 @@
+import {paletteChannel,paletteYuv} from './palette.js';
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Adapted fixed-point stages from FFmpeg libswscale/input.c, swscale.c,
 // output.c and vscale.c at 946fcce07b6dcd0331c8cc609192aeff5e1924f8.
@@ -7,18 +8,19 @@
 import type {VideoFrameData,PixelLayout} from '@edge-ffmpeg/avutil';
 import type {ChromaAxis} from './chroma-filter.js';
 import {rgbLuma,rgbChromaQ6} from './color.js';
-const orders:Readonly<Record<string,string>>={rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
+const orders:Readonly<Record<string,string>>={pal8:'BGRA',rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
 export function isRgbResizeFormat(format:string):boolean{return Object.hasOwn(orders,format);}
 export function rgbResizeRowBytes(format:string,width:number,destination:string=format):number{return (orders[format]!.includes('A')&&orders[destination]!.includes('A')?16:12)*width;}
 export function renderRgbResize(frame:VideoFrameData,output:PixelLayout,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,signal?:AbortSignal):Uint8Array{
  const {width:sw,height:sh}=frame,{width:dw,height:dh}=output,order=orders[frame.pixelFormat]!,sourcePlanar=frame.pixelFormat==='gbrp',destinationOrder=orders[output.pixelFormat]!,planar=output.pixelFormat==='gbrp',hasAlpha=order.includes('A')&&destinationOrder.includes('A'),data=new Uint8Array(output.bytes);
- const read=(name:string,y:number,x:number)=>{const component=order.indexOf(name);return sourcePlanar?frame.planes[component]![y*frame.linesizes[component]!+x]!:frame.planes[0]![y*frame.linesizes[0]!+x*order.length+component]!;};
+ const read=(name:string,y:number,x:number)=>{if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const component=order.indexOf(name);return sourcePlanar?frame.planes[component]![y*frame.linesizes[component]!+x]!:frame.planes[0]![y*frame.linesizes[0]!+x*order.length+component]!;};
  if(sw===dw&&sh===dh){
   for(const [index,plane]of output.planes.entries())for(let y=0;y<sh;y++){signal?.throwIfAborted();data.set(frame.planes[index]!.subarray(y*frame.linesizes[index]!,y*frame.linesizes[index]!+plane.rowBytes),plane.offset+y*plane.rowBytes);}return data;
  }
- const half=sw%2===0&&dw<=sw/2,cw=half?sw/2:sw,horizontal=axis(16384,sw,dw),chroma=axis(16384,cw,dw),vertical=axis(4096,sh,dh),rows=Array.from({length:hasAlpha?4:3},()=>new Int32Array(dw));
+ const half=frame.pixelFormat!=='pal8'&&sw%2===0&&dw<=sw/2,cw=half?sw/2:sw,horizontal=axis(16384,sw,dw),chroma=axis(16384,cw,dw),vertical=axis(4096,sh,dh),rows=Array.from({length:hasAlpha?4:3},()=>new Int32Array(dw));
  const q6=(name:string,y:number,x:number)=>{
   if(name==='A'){const value=read('A',y,x);return value*64+(value>>2);}
+  if(frame.pixelFormat==='pal8')return paletteYuv(frame,name,y,x)*64;
   const paired=half&&name!=='Y';let r=read('R',y,x*(paired?2:1)),g=read('G',y,x*(paired?2:1)),b=read('B',y,x*(paired?2:1));
   if(paired){r+=read('R',y,2*x+1);g+=read('G',y,2*x+1);b+=read('B',y,2*x+1);}
   return name==='Y'?Math.floor((rgbLuma(r,g,b)+524544)/512):rgbChromaQ6(name as 'U'|'V',r,g,b,paired?2:1);

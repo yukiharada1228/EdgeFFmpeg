@@ -9,8 +9,8 @@ it('expands indexed colors with padded rows, alpha and independent output storag
  expect(result.pts).toEqual(input.pts);expect(result.pts).not.toBe(input.pts);expect(result.metadata.custom).toBe('kept');
  expect(input.planes).toEqual(before);result.planes[0]![0]=0;expect(input.planes).toEqual(before);
 });
-it('preflights palette storage and chroma state without quantizing an output palette',()=>{
- expect(canConvertPixelFormat('pal8','rgba')).toBe(true);expect(canConvertPixelFormat('rgba','pal8')).toBe(false);
+it('preflights indexed palette storage and conversion state',()=>{
+ expect(canConvertPixelFormat('pal8','rgba')).toBe(true);expect(canConvertPixelFormat('rgba','pal8')).toBe(true);
  const input=frame();
  expect(()=>convertVideoFrame({...input,planes:[input.planes[0]!,new Uint8Array(1023)]},'rgba',{maxFrameBytes:4096})).toThrow('storage');
  expect(()=>convertVideoFrame(input,'rgba',{maxFrameBytes:1028})).toThrow('aggregate');

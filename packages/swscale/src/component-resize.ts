@@ -1,3 +1,4 @@
+import {paletteChannel,paletteYuv} from './palette.js';
 import {frameInverseCoefficients} from './inverse-coefficients.js';
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Adapted fixed-point filtering/range stages from FFmpeg libswscale/input.c,
@@ -12,7 +13,7 @@ type Name='Y'|'U'|'V'|'A'|'R'|'G'|'B';
 interface Component {readonly name:Name;readonly plane:number;readonly step:number;readonly offset:number}
 export interface ResizeSample {readonly source:Component|null;readonly target:Component;readonly width:number;readonly height:number;readonly q6:boolean;readonly paired:boolean;readonly range:'full'|'limited'|null;readonly constant:number|null;readonly q9:boolean}
 function components(format:string):Component[]{
- const rgb:Record<string,string>={rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
+ const rgb:Record<string,string>={pal8:'BGRA',rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
  if(Object.hasOwn(rgb,format))return [...rgb[format]!].map((name,i)=>({name:name as Name,plane:format==='gbrp'?i:0,step:format==='gbrp'?1:rgb[format]!.length,offset:format==='gbrp'?0:i}));
  if(['gray','monow','monob'].includes(format))return [{name:'Y',plane:0,step:1,offset:0}];
  if(format==='ya8')return [{name:'Y',plane:0,step:2,offset:0},{name:'A',plane:0,step:2,offset:1}];
@@ -28,7 +29,7 @@ export function componentResizeSamples(input:PixelLayout,output:PixelLayout):rea
    // Native chooses paired RGB chroma from the floor-shifted destination
    // width, before rounding the actual chroma plane width upward.
    const subsampled=['yuv420p','yuv422p','yuva420p','nv12','nv21'].includes(output.pixelFormat);
-   const paired=(name==='U'||name==='V')&&input.width%2===0&&Math.floor(output.width/(subsampled?2:1))<=input.width/2;
+   const paired=input.pixelFormat!=='pal8'&&(name==='U'||name==='V')&&input.width%2===0&&Math.floor(output.width/(subsampled?2:1))<=input.width/2;
    return {source:null,target,width:paired?input.width/2:input.width,height:input.height,q6:true,paired,range:['gray','ya8'].includes(output.pixelFormat)?'full':null,constant:null,q9:false};
   }
   if(!previous)throw new RangeError('Unsupported resize component');
@@ -38,7 +39,7 @@ export function componentResizeSamples(input:PixelLayout,output:PixelLayout):rea
 }
 /** Sequential component evaluation with one reusable signed32 output row. */
 export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,samples:readonly ResizeSample[],rowWidth:number,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,signal?:AbortSignal):Uint8Array{
- const monochrome=['monow','monob'].includes(frame.pixelFormat),data=new Uint8Array(output.bytes),sums=new Int32Array(rowWidth),rgb=components(frame.pixelFormat),read=(name:Name,y:number,x:number)=>{const c=rgb.find(c=>c.name===name)!;return frame.planes[c.plane]![y*frame.linesizes[c.plane]!+x*c.step+c.offset]!;},clip=(value:number)=>Math.max(0,Math.min(255,value));
+ const monochrome=['monow','monob'].includes(frame.pixelFormat),data=new Uint8Array(output.bytes),sums=new Int32Array(rowWidth),rgb=components(frame.pixelFormat),read=(name:Name,y:number,x:number)=>{if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const c=rgb.find(c=>c.name===name)!;return frame.planes[c.plane]![y*frame.linesizes[c.plane]!+x*c.step+c.offset]!;},clip=(value:number)=>Math.max(0,Math.min(255,value));
  for(const sample of samples){
   const c=monochrome&&sample.q9?frameInverseCoefficients(frame.metadata):null;
   const {target}=sample,q=output.planes[target.plane]!,h=sample.constant===null?axis(16384,sample.width,q.width):null,v=sample.constant===null?axis(4096,sample.height,q.height):null;
@@ -46,6 +47,7 @@ export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,sa
    if(monochrome){const bit=(frame.planes[0]![y*frame.linesizes[0]!+(x>>3)]!>>(7-(x&7)))&1;return (bit^(frame.pixelFormat==='monow'?1:0))*16383;}
    if(!sample.q6){const c=sample.source!;return frame.planes[c.plane]![y*frame.linesizes[c.plane]!+x*c.step+c.offset]!;}
    const name=target.name;if(name==='A'){const alpha=read('A',y,x);return alpha*64+(alpha>>2);}
+   if(frame.pixelFormat==='pal8')return paletteYuv(frame,target.name,y,x)*64;
    let r=read('R',y,x*(sample.paired?2:1)),g=read('G',y,x*(sample.paired?2:1)),b=read('B',y,x*(sample.paired?2:1));
    if(sample.paired){r+=read('R',y,2*x+1);g+=read('G',y,2*x+1);b+=read('B',y,2*x+1);}
    return name==='Y'?Math.floor((rgbLuma(r,g,b)+524544)/512):rgbChromaQ6(name as 'U'|'V',r,g,b,sample.paired?2:1);

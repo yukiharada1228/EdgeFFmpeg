@@ -1,3 +1,4 @@
+import {paletteYuv} from './palette.js';
 import {lowColorFormats} from './low-color.js';
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Adapted from pinned output.c yuv2mono_{1,2,X}, yuv2rgb.c ordered mono,
@@ -30,6 +31,7 @@ export function renderMonochromeOutput(frame:VideoFrameData,output:PixelLayout,a
  const h=axis(16384,frame.width,width),v=axis(4096,frame.height,height),cv=axis(4096,monochromeChromaHeight(format,frame.height),height),mono=format==='monow'||format==='monob',order=rgbOrders[format],rgb=order!==undefined;
  const read=(y:number,x:number)=>{if(mono){const bit=(frame.planes[0]![y*frame.linesizes[0]!+(x>>3)]!>>(7-(x&7)))&1;return (bit^(format==='monow'?1:0))*16383;}
   if(rgb){const component=(name:string)=>{const i=order.indexOf(name);return format==='gbrp'?frame.planes[i]![y*frame.linesizes[i]!+x]!:frame.planes[0]![y*frame.linesizes[0]!+x*order.length+i]!;};return Math.floor((rgbLuma(component('R'),component('G'),component('B'))+524544)/512);}
+  if(format==='pal8')return paletteYuv(frame,'Y',y,x);
   if(lowColorFormats.includes(format as 'rgb8')){const i=frame.planes[0]![y*frame.linesizes[0]!+x]!,r=format==='rgb8'?(i>>5)*36:format==='bgr8'?(i&7)*36:format==='rgb4_byte'?(i>>3)*255:(i&1)*255,g=(format==='rgb8'?(i>>2)&7:format==='bgr8'?(i>>3)&7:(i>>1)&3)*(format.endsWith('8')?36:85),b=format==='rgb8'?(i&3)*85:format==='bgr8'?(i>>6)*85:format==='rgb4_byte'?(i&1)*255:(i>>3)*255;return Math.max(0,Math.min(255,Math.floor((rgbLuma(r,g,b)+16384)/32768)+16));}
   return frame.planes[0]![y*frame.linesizes[0]!+x]!;
  };

@@ -1,5 +1,7 @@
 [
   "tests/differential/monob-png-yuv.test.ts",
+  "tests/differential/pal8-checkpoint.test.ts",
+  "tests/differential/pal8-pixel.test.ts",
   "tests/differential/png-cli-color.test.ts",
   "tests/differential/png-cli-crc.test.ts",
   "tests/differential/png-cli.test.ts",
@@ -40,6 +42,8 @@
   "tests/unit/qoi.test.ts",
   "tests/workers/image-source-fence.test.ts",
   "tests/workers/monob-yuv.test.ts",
+  "tests/workers/pal8-checkpoint.test.ts",
+  "tests/workers/pal8-pixel.test.ts",
   "tests/workers/png-cli-color.test.ts",
   "tests/workers/png-cli-crc.test.ts",
   "tests/workers/png-cli.test.ts",

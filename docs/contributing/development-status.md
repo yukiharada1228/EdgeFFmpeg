@@ -39,6 +39,13 @@ module to PNG encoding. Real CLI comparisons cover 138 complete outputs across
 raw/decoded sources, transports, clocks and time selection; module mutation is
 rejected even with a cached launcher. See [PNG CLI setup](png.md).
 
+Indexed PAL8 frame APIs now connect palette YUV/alpha ingestion, bicubic resize,
+fixed indexed output palettes and checkpointable error diffusion. Node/workerd
+match 504 direct output files and 48 four-frame Native commands, including 144
+fresh-context continuation variants per runtime. The larger PNG filter change
+still has missing high-depth pixel paths and is not considered complete. See
+[palette frame evidence](pal8-pixel.md).
+
 ## QOI command execution and timed input seeking
 
 QOI commands accept undeclared inputs through a bounded fourteen-byte Native

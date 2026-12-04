@@ -34,13 +34,13 @@ function resizePlan(pixelFormat:string,sw:number,sh:number,dw:number,dh:number,o
  const input=pixelLayout(videoStoragePixelFormat(pixelFormat),sw,sh),output=pixelLayout(outputPixelFormat,dw,dh);
  if(!canResizePixelFormat(input.pixelFormat,output.pixelFormat))throw new PixelResizeError('Unsupported resize pixel format');
  const axes=new Map<string,{src:number;dst:number;one:number;bytes:number}>();let rowWidth=0;
- const low=lowColorFormats.includes(output.pixelFormat as 'rgb8'),mono=monochromeOutputFormats.includes(output.pixelFormat as 'monow'),inverse=isRgbResizeFormat(output.pixelFormat)&&!isRgbResizeFormat(input.pixelFormat)&&!['gray','ya8','monow','monob'].includes(input.pixelFormat)?inverseResizePlan(input,output):null,rgb=isRgbResizeFormat(input.pixelFormat)&&isRgbResizeFormat(output.pixelFormat),samples=low||mono||rgb||inverse?[]:componentResizeSamples(input,output);
+ const low=lowColorFormats.includes(output.pixelFormat as 'rgb8'),mono=monochromeOutputFormats.includes(output.pixelFormat as 'monow'),inverse=!low&&!mono&&isRgbResizeFormat(output.pixelFormat)&&!isRgbResizeFormat(input.pixelFormat)&&!['gray','ya8','monow','monob'].includes(input.pixelFormat)?inverseResizePlan(input,output):null,rgb=isRgbResizeFormat(input.pixelFormat)&&isRgbResizeFormat(output.pixelFormat),samples=low||mono||rgb||inverse?[]:componentResizeSamples(input,output);
  const addAxis=(src:number,dst:number,one:number)=>{const key=axisKey(one,src,dst);if(!axes.has(key))axes.set(key,{src,dst,one,bytes:bicubicAxisBound(src,dst,one,arithmetic==='scalar'?1:undefined).bytes});};
  if(low){const chroma=lowColorGeometry(input.pixelFormat,sw,sh,dw);addAxis(sw,dw,16384);addAxis(sh,dh,4096);addAxis(chroma.sw,chroma.cw,16384);addAxis(chroma.sh,dh,4096);}
  else if(mono){addAxis(sw,dw,16384);addAxis(sh,dh,4096);addAxis(monochromeChromaHeight(input.pixelFormat,sh),dh,4096);}
  else if(inverse){for(const [src,dst,one]of inverse.axes)addAxis(src,dst,one);}
  else if(rgb){
-  const chromaWidth=sw%2===0&&dw<=sw/2?sw/2:sw;
+  const chromaWidth=input.pixelFormat!=='pal8'&&sw%2===0&&dw<=sw/2?sw/2:sw;
   addAxis(sw,dw,16384);addAxis(chromaWidth,dw,16384);addAxis(sh,dh,4096);
  }else for(const sample of samples){
   if(sample.constant!==null)continue;const target=output.planes[sample.target.plane]!;

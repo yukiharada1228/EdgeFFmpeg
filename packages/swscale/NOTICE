@@ -190,3 +190,9 @@ AV_PIX_FMT_YA8 yuy2ToY_c/uyvyToY_c paths. RGB/palette alpha expansion and gray
 range/interpolation reuse the pinned input.c/output.c fixed-point rules already
 adapted by convert.ts and component-resize.ts. See docs/contributing/ya8-pixel.md
 for finite Native comparison scope; no additional project-wide license claim.
+
+palette.ts adapts ff_update_palette in pinned libswscale/swscale.c and the BGR8
+branch of avpriv_set_systematic_pal2 in libavutil/imgutils.c at the commit above.
+Palette YUV clipping precedes horizontal/vertical filtering. Indexed scale output
+follows libavfilter/vf_scale.c's PAL8-to-BGR8 numeric output plus fixed palette.
+Original notices remain in the upstream files; adaptations are LGPL-2.1-or-later.

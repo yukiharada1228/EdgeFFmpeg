@@ -4277,9 +4277,13 @@
       "tests/unit/png.test.ts",
       "tests/differential/png-padding.test.ts",
       "tests/differential/png.test.ts",
-      "tests/workers/png.test.ts"
+      "tests/workers/png.test.ts",
+      "tests/differential/pal8-pixel.test.ts",
+      "tests/workers/pal8-pixel.test.ts",
+      "tests/differential/pal8-checkpoint.test.ts",
+      "tests/workers/pal8-checkpoint.test.ts"
     ],
-    "notes": "Finite indexed storage and input conversion to fourteen eight-bit RGB/gray/YUV formats. Native palette alpha and eight-bit pre-filter quantization, small/ramp/random fixtures and local workerd/R2. No output palette quantization, general resizing/metadata or production resource certification. Finite rawvideo pal8/RGB555le/RGB565le/RGB444le input conversion now has 3360 live Native Node comparisons and the same 3360 local workerd/public R2 comparisons, including complete framecrc bytes and four distinct frames at 30000/1001. Fourteen output formats, widths 3/8/17, all/two/zero frames and scoped input/output time selections are covered under default/scalar dispatch. Cancellation/write failure and changed/same-content replacement remove staged output. No general filter, clock, metadata, packed output quantization or production resource claim. PNG decoder output is also covered by the auxiliary-reference scope in docs/contributing/png.md; no general PNG/metadata certification."
+    "notes": "Finite indexed storage and input conversion to fourteen eight-bit RGB/gray/YUV formats. Native palette alpha and eight-bit pre-filter quantization, small/ramp/random fixtures and local workerd/R2. No output palette quantization, general resizing/metadata or production resource certification. Finite rawvideo pal8/RGB555le/RGB565le/RGB444le input conversion now has 3360 live Native Node comparisons and the same 3360 local workerd/public R2 comparisons, including complete framecrc bytes and four distinct frames at 30000/1001. Fourteen output formats, widths 3/8/17, all/two/zero frames and scoped input/output time selections are covered under default/scalar dispatch. Cancellation/write failure and changed/same-content replacement remove staged output. No general filter, clock, metadata, packed output quantization or production resource claim. PNG decoder output is also covered by the auxiliary-reference scope in docs/contributing/png.md; no general PNG/metadata certification. Indexed frame conversion/resize now uses Native clipped palette YUV and independent alpha, with fixed BGR8 palette output and persistent bounded error diffusion. Node/workerd each compare 504 complete files across 42 pairs and scalar/selected-host arithmetic. Forty-eight four-frame Native commands and 144 fresh-context checkpoint continuations per runtime have scoped evidence. Full high-depth PNG filtering, arbitrary metadata, production and durable distributed conformance remain incomplete. See docs/contributing/pal8-pixel.md."
   },
   "pixelFormat.rgb555le": {
     "implementation": "partial",
