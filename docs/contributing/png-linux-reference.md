@@ -74,3 +74,13 @@ builds or Native comparisons. No test results or new pins were established.
 Strict bounded download retries and diagnostics are now implemented; follow-up
 run 47440563123 is pending. See the successful and failed source-bound records
 in `compat/qoi-linux-reference-integration.json`.
+
+Normal four-profile run 47429323475 at f0b7ee3 passed all 8,448 assertions
+across 89 files with no skips. Its archive digest, all 2,774 producing Git
+source entries, report/test bindings, clean snapshots, twelve ELF binaries,
+both static zlib libraries and four original reviewed pins were audited.
+The adopted seek profile is included. This source predates wide low-color,
+monochrome, wide-output, dynamic PNG and physical-aspect additions; those
+changes gain no execution claim from this receipt. Earlier receipts remain
+preserved. Follow-up run 47440563123 passed bootstrap and is comparing its
+newer 105-file scope; its final result remains pending.

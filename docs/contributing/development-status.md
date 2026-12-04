@@ -91,8 +91,11 @@ Linux seek reference candidate tooling now uses an independent static-zlib
 recipe, distinct-path binary reproduction, strict runtime identity and temporary
 proposal pins restored after testing. Its 1,254-assertion candidate is audited
 and the Linux seek pin adopted; normal four-profile confirmation follows.
-The corrected 80-file normal Linux run at 8cbf216 passed 6,889 tests with no
-skips or failures; its full Git source, references and artifacts are audited.
+The four-profile 89-file normal Linux run at f0b7ee3 passed 8,448 tests with
+no skips or failures; all 2,774 source entries and twelve auxiliary binaries
+were audited. It includes the adopted seek reference but predates later wide
+conversions, dynamic PNG and physical-aspect work. The prior 80-file success
+and earlier receipts remain preserved.
 The newer 105-file run stopped before comparisons because a zlib download did
 not match its pin. Bounded strict-digest retries are added; that scope awaits
 fresh Linux execution. See

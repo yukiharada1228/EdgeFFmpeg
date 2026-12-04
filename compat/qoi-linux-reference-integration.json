@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "status": "passed",
-  "runId": 47422261933,
-  "artifactId": 15896661210,
-  "archiveSha256": "cec4eb407c52a63e2a83706c6b52b1c483dc142eda3566b3c803fcc533c63f91",
-  "sourceCommit": "8cbf2166d9581ff110eb4b6e7728b0c5a24b93b2",
-  "sourceSha256": "cb5ba6cfcc20f880837158a267a6768e6318d19ce5195f6c9a398169d581c11d",
-  "reportSha256": "528442552ea0fa9cb670562cfcda0f5d700cb0405814616a4e693cecd4ef168e",
-  "testFiles": 80,
-  "passed": 6889,
+  "runId": 47429323475,
+  "artifactId": 15899220446,
+  "archiveSha256": "3fcd8b120a799b1d4ef7ed88217f4650987535f40dfafc3ad668afaea0e09c7c",
+  "sourceCommit": "f0b7ee34aac9bb13990715cccd6048c88ba7c260",
+  "sourceSha256": "4f2e7958aca3e1dee41d95c4a61ecc609e7836ed5a3b8f688d8b0c8d2c04e815",
+  "reportSha256": "e11eebd5795fe5dafb79b0ef94042b854a9feee35ab2b614891ff360926dd74e",
+  "testFiles": 89,
+  "passed": 8448,
   "failed": 0,
   "failures": [],
   "notRun": 0,
@@ -63,25 +63,41 @@
       "kind": "encoder",
       "name": "zlib-version",
       "sha256": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+    },
+    {
+      "kind": "seek",
+      "name": "ffmpeg",
+      "sha256": "5d590b43df0585f92bee3c58d64d228beba9faea22223a912b9d401458ce4229"
+    },
+    {
+      "kind": "seek",
+      "name": "ffprobe",
+      "sha256": "1d6705651d5dc486f00d8e6683ebcf3a4f5461b5facc37f2f5190774c765afdd"
+    },
+    {
+      "kind": "seek",
+      "name": "zlib-version",
+      "sha256": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
     }
   ],
   "compatibilityCertified": false,
-  "allSourceFilesBoundToGit": 2764,
+  "allSourceFilesBoundToGit": 2774,
   "fullSourceSnapshotHashVerified": true,
   "canonicalArtifactBindingVerified": true,
-  "scope": "Source-bound normal Linux PNG/QOI 80-file, three-profile matrix at 8cbf216. This predates wide low-color/mono/wide-output and changing-format PNG additions; no newer feature or production certification.",
+  "scope": "Source-bound normal Linux PNG/QOI 89-file, four-profile matrix at f0b7ee3, including the adopted seek reference. This predates wide low-color/mono/wide-output, changing-format PNG and physical-aspect additions; no newer feature or production certification.",
   "previous": {
     "schemaVersion": 1,
     "status": "passed",
-    "runId": 47396948141,
-    "artifactId": 15878465867,
-    "archiveSha256": "7db71eff9d94a9dbe030674c37ce3fe59639bf06bf3cb112c5c1c3decb9af6d2",
-    "sourceCommit": "615a1ac70f52809a28c310bfead9a77b62eb8ec6",
-    "sourceSha256": "de440f46557d029387baa2867cfd3868b41e9b76a70dca424b4054cbe3c44f0b",
-    "reportSha256": "82a8eed817f991dccb601937b93b88861b56ce8652fc21f62bf88a5e1f240db0",
-    "testFiles": 45,
-    "passed": 2657,
+    "runId": 47422261933,
+    "artifactId": 15896661210,
+    "archiveSha256": "cec4eb407c52a63e2a83706c6b52b1c483dc142eda3566b3c803fcc533c63f91",
+    "sourceCommit": "8cbf2166d9581ff110eb4b6e7728b0c5a24b93b2",
+    "sourceSha256": "cb5ba6cfcc20f880837158a267a6768e6318d19ce5195f6c9a398169d581c11d",
+    "reportSha256": "528442552ea0fa9cb670562cfcda0f5d700cb0405814616a4e693cecd4ef168e",
+    "testFiles": 80,
+    "passed": 6889,
     "failed": 0,
+    "failures": [],
     "notRun": 0,
     "candidateOnly": false,
     "sourceAndReferencesStable": true,
@@ -137,43 +153,22 @@
       }
     ],
     "compatibilityCertified": false,
-    "runUrl": "https://github.com/yukiharada1228/EdgeFFmpeg/actions/runs/47396948141",
-    "scope": "Normal committed-pin Linux PNG/QOI integration at 615a1ac. Includes QOI automatic probing, filters, sizing, rates, time selection, regular-file seeking and timestamp flags, shared raw negative-seek probing, and PNG automatic signature/explicit png_pipe transport output equivalence against auxiliary Native image2pipe. Fresh PNG bootstrap and offline reuse passed. Later PNG input-rate/output-clock/time-selection and Node zlib module loader changes are outside this snapshot. Direct Native PNG auto-probe parity and full-project/production conformance are not established.",
-    "precedingSeekSnapshot": {
-      "runId": 47392573567,
-      "artifactId": 15876539517,
-      "sourceCommit": "a48c86f26a47fba15f3959e7dee14d07ffdb7eb0",
-      "archiveSha256": "ebf1b3afa931f8c578be144a74229fe6f9044363b3061f06ed05128ad2ed0c11",
-      "sourceSha256": "a4123cceedd6985a77d3b61659d320a3d050df60a742910831b6cfc3a77aa762",
-      "reportSha256": "f94533259293803c51818d1122a0fd620629643a711820f9be57ef95a44ab548",
-      "testFiles": 41,
-      "passed": 2073,
-      "failed": 0,
-      "notRun": 0,
-      "audit": "Archive, exact test sources, clean stable snapshots, three pins, nine auxiliary ELF binaries, static zlib and offline bootstrap verified."
-    },
-    "latestAttempt": {
+    "allSourceFilesBoundToGit": 2764,
+    "fullSourceSnapshotHashVerified": true,
+    "canonicalArtifactBindingVerified": true,
+    "scope": "Source-bound normal Linux PNG/QOI 80-file, three-profile matrix at 8cbf216. This predates wide low-color/mono/wide-output and changing-format PNG additions; no newer feature or production certification.",
+    "previous": {
       "schemaVersion": 1,
-      "status": "verified-failed-run",
-      "runId": 47402475382,
-      "artifactId": 15883404446,
-      "archiveSha256": "db0201e41392c6b74f1b4646afb030888e0555a4208c2cd97eb50f7992b49621",
-      "sourceCommit": "4861af8ce6f6ed079fc5a66b2426c3d68eba39b2",
-      "sourceSha256": "c642d40d297c6aa360147082ebcd1915bfdf59afd82c126821f2ab57ae0b2fd3",
-      "reportSha256": "252db53fed0be0ea094f9cf6131687edb565a5b10a816cef6829f5b69998d463",
-      "testFiles": 56,
-      "passed": 5823,
-      "failed": 2,
-      "failures": [
-        {
-          "name": "matches 126 Native filtered and resized QOI output clock passthroughfalse",
-          "reason": "5000ms group timeout"
-        },
-        {
-          "name": "matches 126 Native filtered and resized QOI output clock passthroughtrue",
-          "reason": "5000ms group timeout"
-        }
-      ],
+      "status": "passed",
+      "runId": 47396948141,
+      "artifactId": 15878465867,
+      "archiveSha256": "7db71eff9d94a9dbe030674c37ce3fe59639bf06bf3cb112c5c1c3decb9af6d2",
+      "sourceCommit": "615a1ac70f52809a28c310bfead9a77b62eb8ec6",
+      "sourceSha256": "de440f46557d029387baa2867cfd3868b41e9b76a70dca424b4054cbe3c44f0b",
+      "reportSha256": "82a8eed817f991dccb601937b93b88861b56ce8652fc21f62bf88a5e1f240db0",
+      "testFiles": 45,
+      "passed": 2657,
+      "failed": 0,
       "notRun": 0,
       "candidateOnly": false,
       "sourceAndReferencesStable": true,
@@ -229,7 +224,116 @@
         }
       ],
       "compatibilityCertified": false,
-      "followup": "Both failed 126-command groups hit the default 5000ms test-group timeout. Their 126 cases and per-command timeouts are retained; group bound raised to 30000ms. Fresh Linux confirmation is pending."
+      "runUrl": "https://github.com/yukiharada1228/EdgeFFmpeg/actions/runs/47396948141",
+      "scope": "Normal committed-pin Linux PNG/QOI integration at 615a1ac. Includes QOI automatic probing, filters, sizing, rates, time selection, regular-file seeking and timestamp flags, shared raw negative-seek probing, and PNG automatic signature/explicit png_pipe transport output equivalence against auxiliary Native image2pipe. Fresh PNG bootstrap and offline reuse passed. Later PNG input-rate/output-clock/time-selection and Node zlib module loader changes are outside this snapshot. Direct Native PNG auto-probe parity and full-project/production conformance are not established.",
+      "precedingSeekSnapshot": {
+        "runId": 47392573567,
+        "artifactId": 15876539517,
+        "sourceCommit": "a48c86f26a47fba15f3959e7dee14d07ffdb7eb0",
+        "archiveSha256": "ebf1b3afa931f8c578be144a74229fe6f9044363b3061f06ed05128ad2ed0c11",
+        "sourceSha256": "a4123cceedd6985a77d3b61659d320a3d050df60a742910831b6cfc3a77aa762",
+        "reportSha256": "f94533259293803c51818d1122a0fd620629643a711820f9be57ef95a44ab548",
+        "testFiles": 41,
+        "passed": 2073,
+        "failed": 0,
+        "notRun": 0,
+        "audit": "Archive, exact test sources, clean stable snapshots, three pins, nine auxiliary ELF binaries, static zlib and offline bootstrap verified."
+      },
+      "latestAttempt": {
+        "schemaVersion": 1,
+        "status": "verified-failed-run",
+        "runId": 47402475382,
+        "artifactId": 15883404446,
+        "archiveSha256": "db0201e41392c6b74f1b4646afb030888e0555a4208c2cd97eb50f7992b49621",
+        "sourceCommit": "4861af8ce6f6ed079fc5a66b2426c3d68eba39b2",
+        "sourceSha256": "c642d40d297c6aa360147082ebcd1915bfdf59afd82c126821f2ab57ae0b2fd3",
+        "reportSha256": "252db53fed0be0ea094f9cf6131687edb565a5b10a816cef6829f5b69998d463",
+        "testFiles": 56,
+        "passed": 5823,
+        "failed": 2,
+        "failures": [
+          {
+            "name": "matches 126 Native filtered and resized QOI output clock passthroughfalse",
+            "reason": "5000ms group timeout"
+          },
+          {
+            "name": "matches 126 Native filtered and resized QOI output clock passthroughtrue",
+            "reason": "5000ms group timeout"
+          }
+        ],
+        "notRun": 0,
+        "candidateOnly": false,
+        "sourceAndReferencesStable": true,
+        "allTestSourcesBoundToCommit": true,
+        "committedPinsMatch": true,
+        "offlineBootstrapPassed": true,
+        "canonicalBinaryVerification": "runner hashes match committed pin; canonical binaries are not included in this integration artifact",
+        "binaries": [
+          {
+            "kind": "decoder",
+            "name": "ffmpeg",
+            "sha256": "f8deab29acf5c0e8fef996ff9fdf19ac22a5211f02bed69b157d342bf2f8e435"
+          },
+          {
+            "kind": "decoder",
+            "name": "ffprobe",
+            "sha256": "f69f2a067fef934ac7a8e510714dfb00db56c6dde893e75161d8ee3804d87e65"
+          },
+          {
+            "kind": "decoder",
+            "name": "zlib-version",
+            "sha256": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+          },
+          {
+            "kind": "cli",
+            "name": "ffmpeg",
+            "sha256": "6d2fa3b094ac93e0fd8904e9afb8b12e8e948881d1c35474a711364d5713da2e"
+          },
+          {
+            "kind": "cli",
+            "name": "ffprobe",
+            "sha256": "217fe2d0fff4ad8f85459f47c443cf9d29e5b315082dd0f07ea97ccb9dc7c492"
+          },
+          {
+            "kind": "cli",
+            "name": "zlib-version",
+            "sha256": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+          },
+          {
+            "kind": "encoder",
+            "name": "ffmpeg",
+            "sha256": "6b0b30869591471407b5aaad3f9cbc56848a28fc1f77ec2bdc6d3fd33f6f77d2"
+          },
+          {
+            "kind": "encoder",
+            "name": "ffprobe",
+            "sha256": "3d68719a1264d3cc27796b30e8b934f31960e91520cb85679c9eadd53b986ac9"
+          },
+          {
+            "kind": "encoder",
+            "name": "zlib-version",
+            "sha256": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+          }
+        ],
+        "compatibilityCertified": false,
+        "followup": "Both failed 126-command groups hit the default 5000ms test-group timeout. Their 126 cases and per-command timeouts are retained; group bound raised to 30000ms. Fresh Linux confirmation is pending."
+      }
+    },
+    "latestAttempt": {
+      "schemaVersion": 1,
+      "status": "bootstrap-failed",
+      "runId": 47436875579,
+      "jobId": 145404189947,
+      "artifactId": 15894724202,
+      "archiveSha256": "7b9b95417f6c207bc8c9b02482a29d29178802667ad2e851bef4c54b224be3fe",
+      "artifactBytes": 1838,
+      "sourceCommit": "5eda2ad4461aae231d3f6c9045b983ab9c19a2df",
+      "testFilesPlanned": 105,
+      "testsExecuted": false,
+      "reason": "png-reference: Downloaded zlib archive differs from pinned hash",
+      "observedDownloadDigest": null,
+      "followup": "f1ec466 adds bounded retries with exact unchanged digest verification, byte/time bounds and observed-hash diagnostics. New normal run 47440563123 is queued; its result is not established.",
+      "compatibilityCertified": false
     }
   },
   "latestAttempt": {
@@ -245,7 +349,7 @@
     "testsExecuted": false,
     "reason": "png-reference: Downloaded zlib archive differs from pinned hash",
     "observedDownloadDigest": null,
-    "followup": "f1ec466 adds bounded retries with exact unchanged digest verification, byte/time bounds and observed-hash diagnostics. New normal run 47440563123 is queued; its result is not established.",
+    "followup": "f1ec466 adds bounded retries with exact unchanged digest verification, byte/time bounds and observed-hash diagnostics. Normal run 47440563123 has passed bootstrap and is executing comparisons; its result is not established.",
     "compatibilityCertified": false
   }
 }
