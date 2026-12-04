@@ -26,3 +26,5 @@ for(const scalar of [false,true]){
 }
 
 for(const flags of qoiTransferPatterns)for(const input of ['image2pipe','qoi_pipe'] as const)it.each(['rawvideo','copy','qoi'])(`matches Native QOI mixed transfer ${flags.map(Number).join('')} ${input} CLI %s encoder context through R2`,async codec=>{const cases=qoiMixedCliCases(flags,codec,input);expect(cases).toHaveLength(18);for(const row of cases)await compare(row);});
+
+for(const pixel of ['rgb24','rgba'] as const)for(const linear of [false,true])for(const rate of ['25','30000/1001','1+2'])it.each(['rawvideo','copy','qoi'])(`matches 18 Native automatically probed ${pixel} linear${linear} ${rate} QOI %s outputs through R2`,async codec=>{for(const row of qoiCliCases(pixel,linear,'qoi_pipe',codec).filter(c=>c.before.at(-1)===rate))await compare({...row,name:'auto '+row.name,before:row.before.slice(2)});});

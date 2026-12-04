@@ -1,11 +1,15 @@
 # QOI command execution
 
 `FFmpeg` with `createMediaBackend()` and the real Node launcher now connect the
-public QOI codec/parser APIs to declared finite input/output commands. The
+public QOI codec/parser APIs to finite input/output commands. The
 portable backend does not invoke a Native process or require a codec Wasm module.
 
 Accepted inputs are `-f image2pipe -c:v qoi`, `-f qoi_pipe`, and declared
-`-f rawvideo` when encoding QOI. One input/output, absolute distinct virtual
+`-f rawvideo` when encoding QOI. Undeclared inputs are recognized from the
+14-byte QOI header using the pinned Native signature, unsigned nonzero
+dimensions, channel and color-space conditions. Extensions do not select QOI.
+The exact accepted source handle is retained; reads are bounded and cancellable.
+One input/output, absolute distinct virtual
 paths and a constant decoded width/height/pixel format are required. Image
 input supports rawvideo decoding, QOI re-encoding and packet copy. Raw input
 supports QOI encoding. Output muxers are `image2pipe`, `rawvideo` and `framecrc`,
@@ -43,9 +47,16 @@ regeneration also pass. Raw evidence is under `.build/qoi-cli`.
 The first attempts retain the missing frontend color_trc registration and a
 fault-test row selection error; no comparison cases were removed to pass.
 
-Automatic QOI probing, filename/image patterns, general seek/duration/rate
+Filename/image patterns, general seek/duration/rate
 synchronization, filters, multiple streams, changing decoded geometry/formats,
 broader encoder options, malformed-input/error-policy parity and production
 Cloudflare certification remain unfinished. Strict decoded raster validation
 can differ from Native's unspecified malformed/truncated pixel behavior. Full
 FFmpeg compatibility is not established.
+
+Automatic probing adds 648 complete Native output comparisons in Node and
+648 through workerd/R2, covering both channel layouts, both transfer flags,
+three input rates, three codecs, three muxers, frame limits and bitexact mode.
+Probe controls also cover invalid headers/providers, stalled-read cancellation
+and retained source capabilities. Recognition does not relax decoder budgets
+or strict malformed-raster validation.

@@ -45678,5 +45678,482 @@
       "host-tool-contract"
     ],
     "scope": "Launch the actual PNG candidate runner without CI opt-in. Module imports must resolve; the runtime guard must reject proposal writes and preserve all three reviewed pin files. This is a host-tool control, not Native codec evidence or pin promotion."
+  },
+  {
+    "id": "qoi.probe.969d736b3f8cbea4",
+    "file": "tests/unit/qoi-probe.test.ts",
+    "name": "recognizes both QOI channel and transfer flags with unsigned nonzero dimensions",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.f63c09ff61fa6a14",
+    "file": "tests/unit/qoi-probe.test.ts",
+    "name": "rejects truncated headers, wrong magic, zero dimensions and invalid flags",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.2668476bb9c277d6",
+    "file": "tests/unit/qoi-probe.test.ts",
+    "name": "rejects invalid provider sizes and reads",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.612375e8d266cb84",
+    "file": "tests/unit/qoi-probe.test.ts",
+    "name": "cancels a stalled provider and observes its late rejection",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.ae18b3922d5425b4",
+    "file": "tests/unit/qoi-probe.test.ts",
+    "name": "keeps one accepted source and captured capabilities when automatically probing QOI",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.45130b34adb5cfa2",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 54 Native automatically probed rgb24 linearfalse QOI rawvideo outputs",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.8b39a3e461339e00",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 54 Native automatically probed rgb24 linearfalse QOI copy outputs",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.916fad002941b533",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 54 Native automatically probed rgb24 linearfalse QOI qoi outputs",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.8a81bfa4d62c484a",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 54 Native automatically probed rgb24 lineartrue QOI rawvideo outputs",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.c72557ad4d832923",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 54 Native automatically probed rgb24 lineartrue QOI copy outputs",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.c66dd2461c0628f4",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 54 Native automatically probed rgb24 lineartrue QOI qoi outputs",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.766fe5e9e05e23b9",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 54 Native automatically probed rgba linearfalse QOI rawvideo outputs",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.95d3282af2e80898",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 54 Native automatically probed rgba linearfalse QOI copy outputs",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.21d9277fdd23e8a5",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 54 Native automatically probed rgba linearfalse QOI qoi outputs",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.bcc660af0a38e5e1",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 54 Native automatically probed rgba lineartrue QOI rawvideo outputs",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.828524f07a10fe13",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 54 Native automatically probed rgba lineartrue QOI copy outputs",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.59bda3d265742878",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 54 Native automatically probed rgba lineartrue QOI qoi outputs",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.c921956e479a46a8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 linearfalse 25 QOI rawvideo outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.a713587cac98ca68",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 linearfalse 25 QOI copy outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.1f7ddb9d00bb8241",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 linearfalse 25 QOI qoi outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.21aaa7ab9a0d6480",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 linearfalse 30000/1001 QOI rawvideo outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.1d0062065b2cd1f0",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 linearfalse 30000/1001 QOI copy outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.fc3640e8fce684dd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 linearfalse 30000/1001 QOI qoi outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.45c3247ae49fa11b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 linearfalse 1+2 QOI rawvideo outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.96c8d35ab491ed9c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 linearfalse 1+2 QOI copy outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.4d8758228f9ccc13",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 linearfalse 1+2 QOI qoi outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.9c33a6fd35bea1f0",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 lineartrue 25 QOI rawvideo outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.d9d73318a92bb6e1",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 lineartrue 25 QOI copy outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.a6874718d5ae725b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 lineartrue 25 QOI qoi outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.e4ebc728c7326cb8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 lineartrue 30000/1001 QOI rawvideo outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.ee73abe118efac8f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 lineartrue 30000/1001 QOI copy outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.87efba4faf991c33",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 lineartrue 30000/1001 QOI qoi outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.c48f07371ce800fa",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 lineartrue 1+2 QOI rawvideo outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.9b0c92241f66dcba",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 lineartrue 1+2 QOI copy outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.769f7a13af9d39bb",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgb24 lineartrue 1+2 QOI qoi outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.ed4c38130c1b23d5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba linearfalse 25 QOI rawvideo outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.261ef34091f443db",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba linearfalse 25 QOI copy outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.78b0ab403abdd82b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba linearfalse 25 QOI qoi outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.2d396740f28a892b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba linearfalse 30000/1001 QOI rawvideo outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.574ea901dda3aded",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba linearfalse 30000/1001 QOI copy outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.e1a028ec935b9df6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba linearfalse 30000/1001 QOI qoi outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.dd831aecd8650f59",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba linearfalse 1+2 QOI rawvideo outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.45e07cc64b11eb9f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba linearfalse 1+2 QOI copy outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.6398140c4671e162",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba linearfalse 1+2 QOI qoi outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.e9ab4fa6a946211d",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba lineartrue 25 QOI rawvideo outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.0851f1df83332833",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba lineartrue 25 QOI copy outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.4395a3a58bc454c9",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba lineartrue 25 QOI qoi outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.38b7492c77a0d0e0",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba lineartrue 30000/1001 QOI rawvideo outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.8473b6e1a2dc2e8a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba lineartrue 30000/1001 QOI copy outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.1aa303df93a6f45a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba lineartrue 30000/1001 QOI qoi outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.d92bcbbb6771c78b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba lineartrue 1+2 QOI rawvideo outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.c97381fc3517187b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba lineartrue 1+2 QOI copy outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
+  },
+  {
+    "id": "qoi.probe.7945aa6187a4555f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 18 Native automatically probed rgba lineartrue 1+2 QOI qoi outputs through R2",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI header recognition and retained-source command routing. Node and workerd/R2 comparisons cover 648 complete Native outputs each across channel/transfer flags, rates, codecs, muxers, limits and bitexact mode. Unit controls bound reads and verify provider validation, cancellation and retained capabilities. No filename patterns, general filters/time synchronization, malformed-raster parity or production certification."
   }
 ]

@@ -23,6 +23,7 @@
   "tests/unit/png-stream.test.ts",
   "tests/unit/png.test.ts",
   "tests/unit/qoi-cli.test.ts",
+  "tests/unit/qoi-probe.test.ts",
   "tests/unit/qoi-stream.test.ts",
   "tests/unit/qoi.test.ts",
   "tests/workers/image-source-fence.test.ts",

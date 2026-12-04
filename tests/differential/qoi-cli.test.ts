@@ -14,3 +14,5 @@ for(const pixel of ['rgb24','rgba'] as const)for(const linear of [false,true]){
 }
 
 for(const flags of qoiTransferPatterns)it.each(['rawvideo','copy','qoi'])(`matches Native QOI mixed transfer ${flags.map(Number).join('')} CLI %s encoder context`,async codec=>{let count=0;for(const input of ['image2pipe','qoi_pipe'] as const)for(const row of qoiMixedCliCases(flags,codec,input)){await compare(row);count++;}expect(count).toBe(36);});
+
+for(const pixel of ['rgb24','rgba'] as const)for(const linear of [false,true])it.each(['rawvideo','copy','qoi'])(`matches 54 Native automatically probed ${pixel} linear${linear} QOI %s outputs`,async codec=>{for(const row of qoiCliCases(pixel,linear,'qoi_pipe',codec))await compare({...row,name:'auto '+row.name,before:row.before.slice(2)});});
