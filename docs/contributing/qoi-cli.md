@@ -159,5 +159,19 @@ launcher cases, 42 R2 publication faults and source-retention/cancellation/exten
 controls supplement the comparisons. The latest QOI CLI checks pass 270 Node
 comparison/launcher tests, 603 Workers tests and nineteen unit controls. Full
 units pass 3,142 tests with eleven platform exclusions. Broad malformed recovery,
-timestamp flags, image patterns, arbitrary parameter changes and production
+broader timestamp policies, image patterns, arbitrary parameter changes and production
 conformance remain unfinished. Reports are under `.build/qoi-seek/`.
+
+Global `-copyts`/`-nocopyts` and `-start_at_zero`/`-nostart_at_zero` now use the
+shared last-option-wins timestamp settings. Seeking preserves the original
+source-clock positions under copyts; raw physical ranges and decoded trim starts
+use the same setting. Packet-copy input limits retain Native's signed64 start
+calculation, including its distinct start_at_zero behavior. Output clock and time
+selection compose with these flags.
+
+The flag matrix compares 3,645 successful complete Native outputs per Node and
+workerd runtime across five flag orders, four seek settings, input/output time
+limits, codecs, muxers, frame limits and longer input. Six additional real Node
+launcher cases and 42 R2 publication fault controls supplement the comparisons.
+These scoped checks do not establish arbitrary timestamp/error-policy or
+production conformance.

@@ -51,3 +51,8 @@ remain separate from timestamp scheduling. Finite output selection and input dur
 time-range helpers. Regular-file input seeking now supplies source-clock positions and preserves
 empty-input fallback clocks. Full decoder error-policy parity and production
 certification remain outside this scope.
+
+The QOI adapter also composes the shared copyts/start_at_zero timestamp settings
+with source-clock seeking, raw input ranges, decoder trim and packet-copy limits.
+The signed64 copy-limit calculation follows fftools/ffmpeg_demux.c and
+ffmpeg_mux.c at the same pinned commit.

@@ -51177,5 +51177,1247 @@
       "semantic"
     ],
     "scope": "Finite regular-file QOI input seeking with Native indexed/non-indexed parser continuation and raw physical seek/probe behavior. Node/workerd each compare 3178 complete Native outputs across four input routes, RGB/RGBA, copy/raw/QOI, three muxers, limits, larger AVIO-crossing streams, mixed transfer headers and forced clocks/durations. Twelve invalid seek refusals per runtime match Native exit 234. Nine Node launcher cases, 42 R2 publication faults and captured-source/cancellation/signed32-extent units supplement comparisons. Broad malformed/error-policy parity, timestamp flags and production conformance remain unfinished."
+  },
+  {
+    "id": "qoi.timestamp.ed5856006be5aeae",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"timestampFlags\":[\"-copyts\"],\"seek\":\"-0.04\",\"timed\":true,\"base\":\"{\\\"inputSeek\\\":\\\"-0.04\\\",\\\"pixel\\\":\\\"rgba\\\",\\\"base\\\":{\\\"outputClock\\\":[],\\\"pixel\\\":\\\"rgba\\\",\\\"inputFormat\\\":\\\"qoi_pipe\\\",\\\"codec\\\":\\\"copy\\\",\\\"format\\\":\\\"framecrc\\\",\\\"limit\\\":2,\\\"forced\\\":false}}\"}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.6e3585380ed9f33f",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"timestampFlags\":[\"-copyts\"],\"seek\":\"-0.04\",\"timed\":true,\"base\":\"{\\\"inputSeek\\\":\\\"-0.04\\\",\\\"pixel\\\":\\\"rgba\\\",\\\"base\\\":{\\\"outputClock\\\":[],\\\"pixel\\\":\\\"rgba\\\",\\\"inputFormat\\\":\\\"rawvideo\\\",\\\"codec\\\":\\\"qoi\\\",\\\"format\\\":\\\"framecrc\\\",\\\"limit\\\":2,\\\"forced\\\":false}}\"}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.510e4384d18c0462",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"timestampFlags\":[\"-copyts\"],\"seek\":\"-0.04\",\"timed\":true,\"base\":\"{\\\"inputSeek\\\":\\\"-0.04\\\",\\\"pixel\\\":\\\"rgba\\\",\\\"base\\\":{\\\"outputClock\\\":[],\\\"pixel\\\":\\\"rgba\\\",\\\"inputFormat\\\":\\\"auto\\\",\\\"codec\\\":\\\"qoi\\\",\\\"format\\\":\\\"framecrc\\\",\\\"limit\\\":2,\\\"forced\\\":false}}\"}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.fdf203b59a46870a",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"timestampFlags\":[\"-copyts\",\"-start_at_zero\"],\"seek\":\"-0.04\",\"timed\":true,\"base\":\"{\\\"inputSeek\\\":\\\"-0.04\\\",\\\"pixel\\\":\\\"rgba\\\",\\\"base\\\":{\\\"outputClock\\\":[],\\\"pixel\\\":\\\"rgba\\\",\\\"inputFormat\\\":\\\"qoi_pipe\\\",\\\"codec\\\":\\\"copy\\\",\\\"format\\\":\\\"framecrc\\\",\\\"limit\\\":2,\\\"forced\\\":false}}\"}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.5179a5b816a6fa35",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"timestampFlags\":[\"-copyts\",\"-start_at_zero\"],\"seek\":\"-0.04\",\"timed\":true,\"base\":\"{\\\"inputSeek\\\":\\\"-0.04\\\",\\\"pixel\\\":\\\"rgba\\\",\\\"base\\\":{\\\"outputClock\\\":[],\\\"pixel\\\":\\\"rgba\\\",\\\"inputFormat\\\":\\\"rawvideo\\\",\\\"codec\\\":\\\"qoi\\\",\\\"format\\\":\\\"framecrc\\\",\\\"limit\\\":2,\\\"forced\\\":false}}\"}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.5eda0845bf17eacc",
+    "file": "tests/integration/qoi-cli.test.ts",
+    "name": "runs the real Node QOI launcher with Native bytes: {\"timestampFlags\":[\"-copyts\",\"-start_at_zero\"],\"seek\":\"-0.04\",\"timed\":true,\"base\":\"{\\\"inputSeek\\\":\\\"-0.04\\\",\\\"pixel\\\":\\\"rgba\\\",\\\"base\\\":{\\\"outputClock\\\":[],\\\"pixel\\\":\\\"rgba\\\",\\\"inputFormat\\\":\\\"auto\\\",\\\"codec\\\":\\\"qoi\\\",\\\"format\\\":\\\"framecrc\\\",\\\"limit\\\":2,\\\"forced\\\":false}}\"}",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.2666e20c07d23359",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seeknull timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.7c224f198d88553b",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seeknull timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.faf212f29a82214e",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seek-0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.0286f3f8a389d4f8",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seek-0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.509c7a6a9028af51",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seek0 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.3c1f2d7402197be3",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seek0 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.eb3b45e5370e9b9e",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seek0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.162908be92b88b63",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seek0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.e92b48b059509b3d",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seeknull timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.968b3f08e8348491",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seeknull timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.56bd0d39bbe64532",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seek-0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.205eedd370e54131",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seek-0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.294c044e3a59108b",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seek0 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.0049ac3b22331711",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seek0 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.485e9e6368a6f5e4",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seek0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.fb487cc19d93f027",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seek0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.7e00be6b6f0868af",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seeknull timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.82826a468ff9b65d",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seeknull timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.45a337ff45f5b8dc",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seek-0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.5b6bc9aaf722cb83",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seek-0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.4d5aba4787f11e5d",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seek0 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.15bfc562f2c1eb06",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seek0 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.ca4ad538d0ef7c66",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seek0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.7b647318d0870b35",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seek0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.7333fe7d877bb2a8",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seeknull timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.5e66597e34ff409f",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seeknull timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.24cc1dcbedbf3099",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seek-0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.324e1d4e9b56cdd5",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seek-0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.3be08a7c0cb29be0",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seek0 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.340daa925d0d00ef",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seek0 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.57a22eeac441dd69",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seek0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.a20a4e8b7f8f93b4",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seek0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.3fd53c7a187560ed",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seeknull timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.91728cdf7a3b7708",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seeknull timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.06ceb365b2859909",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seek-0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.f54d5df27798b26a",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seek-0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.9a69c334bb70de9d",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seek0 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.a7ab1b6816adcc3b",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seek0 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.77dcf53c5c2dddf2",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seek0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.ae210e7ffb000e0f",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seek0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.3388c8a6a659fa40",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 9 Native long-input QOI timestamp flags -copyts",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.30fbc7f0d4ff0294",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 9 Native long-input QOI timestamp flags -copyts -start_at_zero",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.3cb591f63fe751f6",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 9 Native long-input QOI timestamp flags -copyts -nocopyts",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.f47e3026eef42654",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 9 Native long-input QOI timestamp flags -start_at_zero -copyts -nostart_at_zero",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.ef5db598892b1b91",
+    "file": "tests/differential/qoi-cli.test.ts",
+    "name": "matches 9 Native long-input QOI timestamp flags -start_at_zero",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.658e9df988a11713",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seeknull timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.e37b05cd52f7c204",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seeknull timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.f6f6c70e417b540b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seek-0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.870d80d932c097a9",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seek-0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.9664022d67a843e4",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seek0 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.73dcf93978f6b44a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seek0 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.a58cbe0b767fbe5c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seek0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.888e7b43f3cdba0a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts seek0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.66937e4df7333512",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seeknull timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.cb057bf524efd3af",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seeknull timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.ecf94708f0699fcb",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seek-0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.26efa4d426ba07c3",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seek-0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.0fcc12214d2c8ac6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seek0 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.1a2fa0079d36db39",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seek0 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.fd49678dc606de0c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seek0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.8ee9796da87a1dfc",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -start_at_zero seek0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.b36f0eb50cd4e4fd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seeknull timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.39a1da64f72aa683",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seeknull timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.c42b9d05a53c4dae",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seek-0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.736988e959280edb",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seek-0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.61cc01fa9b3e0ba1",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seek0 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.c20954e65a5dcb56",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seek0 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.4e35742d57fb50c6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seek0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.68e81cf544e23e25",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -copyts -nocopyts seek0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.c209a367e108c001",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seeknull timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.71a8ce6a255b51a6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seeknull timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.cb51ff9b3622879a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seek-0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.2ce5e4ce59788260",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seek-0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.b5dc7c5c4f73efa0",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seek0 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.209a7aaa56ec8f84",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seek0 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.b8550489a1f5f8f2",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seek0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.d4c6f6d1531b0ecf",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero -copyts -nostart_at_zero seek0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.75d63fe0c76d08fb",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seeknull timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.cb135566cd9c8c69",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seeknull timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.822e5fd0c870aba7",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seek-0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.0ade67a790a034a2",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seek-0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.07354fa0f254468d",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seek0 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.6ef0c4ae724ac189",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seek0 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.604429171777fc9a",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seek0.04 timedfalse",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.9490888a161c17c3",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 90 Native QOI timestamp flags -start_at_zero seek0.04 timedtrue",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.6ce9f9cf3ca8bc07",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 9 Native long-input QOI timestamp flags -copyts",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.28b99e5059e778cd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 9 Native long-input QOI timestamp flags -copyts -start_at_zero",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.5723e529d016daf8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 9 Native long-input QOI timestamp flags -copyts -nocopyts",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.102277fd422f1dd5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 9 Native long-input QOI timestamp flags -start_at_zero -copyts -nostart_at_zero",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.a8b523cd91ea1eb0",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "matches 9 Native long-input QOI timestamp flags -start_at_zero",
+    "modes": [
+      "bit-exact"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.0a827032a5522dac",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames0 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.66f8fbafd5934d23",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames0 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.73b206ce91de9838",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames0 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.34eef93422987ad3",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames0 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.b7a65279b8e780f0",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames0 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.f25127c2fe1b9def",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames0 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.f7a5524f92701228",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames0 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.830a3f15c09e83ef",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames1 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.a7b9f263470d03dd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames1 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.657bfdefa1c440de",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames1 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.c8b7474cc4fe85f9",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames1 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.104ec502d3b90120",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames1 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.95d33ccc273131ee",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames1 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.cb21e299323229f5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI rawvideo frames1 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.6f9689bfe3aab3a5",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames0 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.a4d7b548c620551c",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames0 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.64443289eb857cc1",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames0 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.eaf5f0b116eca929",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames0 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.32805c3e927116b6",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames0 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.45e132ef2054b12f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames0 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.0ca231ce148f27d1",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames0 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.66343f2b83fe6866",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames1 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.11b5be04924b39f1",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames1 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.982be5c4415521ed",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames1 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.1820cb807d387aca",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames1 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.80c4df3c89259d5f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames1 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.246707196504d666",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames1 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.3ceea9d148b8733f",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI qoi frames1 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.4905b967a1da028d",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames0 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.23091ae34712c970",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames0 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.4af42f055b15da1b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames0 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.369b5f5b8b47cb95",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames0 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.3b7de59695710f25",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames0 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.65502bf8d0c3c4d8",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames0 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.6056a271cfe752bb",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames0 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.438606beff5d8a09",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames1 publication after late-change on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.9fab202bbd121a95",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames1 publication after late-replace on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.d792dd065a409e4b",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames1 publication after fence-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.da38e6f61ec25cdc",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames1 publication after fence-short on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.1908f1d8ba85ce75",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames1 publication after fence-cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.074d918247296fcd",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames1 publication after write-failure on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
+  },
+  {
+    "id": "qoi.timestamp.074b7c7c172dfa15",
+    "file": "tests/workers/qoi-cli.test.ts",
+    "name": "rejects timestamp-preserved QOI copy frames1 publication after cancel on R2",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Finite QOI copyts/start_at_zero settings and last-option wins. Node/workerd each compare 3645 complete Native outputs across five flag orders, four seek settings, copy/raw/QOI codecs, muxers, frame limits and input/output time limits, including longer regular-file input. Six real Node launcher cases and 42 R2 publication fault controls supplement comparisons. No arbitrary timestamp/error-policy or production conformance certification."
   }
 ]

@@ -15,14 +15,16 @@ Local Node and workerd comparisons add 648 automatically probed outputs,
 per runtime. Input rates preserve distinct explicitly selected/automatically
 probed demux timing and matching decoder clocks. Eleven invalid input-rate
 requests per runtime match Native refusals. The latest QOI CLI suites pass
-270 Node differential/launcher tests, 603 workerd/R2 tests and nineteen unit
-controls with no skips/failures. These include 168 new filtered, resized, synchronized, time-selected or
-input-seek publication fault controls. Output clocks now compose the shared
+321 Node differential/launcher tests, 690 workerd/R2 tests and nineteen unit
+controls with no skips/failures. These include 210 new filtered, resized, synchronized, time-selected, input-seek or
+timestamp-preserving publication fault controls. Output clocks now compose the shared
 CFR/VFR/passthrough and encoder-timebase helpers, with 2,412 successful Native
 output comparisons and sixteen invalid clock refusals per runtime. Four typechecks, lint, declarations,
 boundaries and capability regeneration pass. Output -ss/-t/-to and input durations add 4,158 successful Native comparisons
 and 24 invalid time refusals per runtime, including mixed transfer defaults.
-The latest full unit suite passed 3,142 tests with 11 platform exclusions.
+The preceding full unit snapshot passed 3,142 tests with 11 platform exclusions.
+The timestamp flag change has scoped QOI verification: copyts/start_at_zero and
+last-option-wins compare 3,645 Native outputs per Node/workerd runtime.
 Regular-file input seeking adds 3,178 successful Native comparisons and twelve
 invalid seek refusals per runtime; shared rawvideo timing regressions pass. Linux jobs are still in progress, and production certification,
 timestamp flags, broader error policies/scheduling, patterns and codec/filter support remain

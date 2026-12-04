@@ -1,3 +1,5 @@
+import {qoiLongTimestampCases} from '../helpers/qoi-cli-cases.js';
+import {qoiTimestampCliCases,qoiTimestampOptions} from '../helpers/qoi-cli-cases.js';
 import {qoiInvalidInputSeekCases} from '../helpers/qoi-cli-cases.js';
 import {qoiRawProbeSeekCase} from '../helpers/qoi-cli-cases.js';
 import {qoiLargeInputSeekCases,qoiCombinedInputSeekCases,qoiMixedInputSeekCases} from '../helpers/qoi-cli-cases.js';
@@ -67,3 +69,7 @@ for(const flags of qoiTransferPatterns)for(const start of ['-0.04','0'])it('matc
 it.each(['1/2','1','2','7/3','4','4.9','25','101','1000','2000'])('matches Native raw stream-info failed QOI seek at %s fps',async rate=>{await compare(qoiRawProbeSeekCase(rate));});
 
 it('matches 12 Native invalid QOI input seek refusals without output publication',async()=>{for(const row of qoiInvalidInputSeekCases()){let opens=0;const native=qoiNativeCommand(row),api=new FFmpeg({backend:createMediaBackend({pixelArithmetic:arithmetic}),filesystem:{async openRead(){return {size:BigInt(row.bytes.length),async readAt(at,length){return row.bytes.subarray(Number(at),Number(at)+length);}};},async openWrite(){opens++;throw Error('output opened');}}}),actual=await api.exec([...row.before,'-i','/input',...row.after,'/output']);expect(native.status,row.name).toBe(234);expect(actual.exitCode,row.name+JSON.stringify(actual.diagnostics)).toBe(native.status);expect(opens).toBe(0);}});
+
+for(const flags of qoiTimestampOptions)for(const seek of [null,'-0.04','0','0.04'])for(const timed of [false,true])it('matches 90 Native QOI timestamp flags '+flags.join(' ')+' seek'+seek+' timed'+timed,async()=>{const rows=qoiTimestampCliCases(flags,seek,timed);expect(rows).toHaveLength(90);for(const row of rows)await compare(row);});
+
+for(const flags of qoiTimestampOptions)it('matches 9 Native long-input QOI timestamp flags '+flags.join(' '),async()=>{const rows=qoiLongTimestampCases(flags);expect(rows).toHaveLength(9);for(const row of rows)await compare(row);});
