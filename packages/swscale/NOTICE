@@ -224,3 +224,8 @@ Wide/YA8 monochrome input shares pinned input.c RGB16 luma and
 swscale.c hScale16To15, plus output.c monochrome writers/dither and
 libswscale/aarch64 horizontal tail behavior. Existing LGPL notices apply;
 see docs/contributing/wide-monochrome.md for finite comparison scope.
+
+Byte/mono/RGB/palette input to gray16/YA16 adapts pinned swscale.c
+hScale8To19/hScale16To19 and range stages, output.c yuv2plane1/X_16 and
+yuv2ya16 writers, and swscale_unscaled.c planarCopyWrapper byte replication.
+Existing LGPL notices apply; see docs/contributing/gray-wide-output.md.

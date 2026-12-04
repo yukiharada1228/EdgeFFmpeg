@@ -113814,5 +113814,1274 @@
       "semantic"
     ],
     "scope": "YA8 and big-endian gray16/YA16/RGB48/RGBA64 frame conversion/default bicubic resize into monow/monob. Each Node/workerd runtime compares 880 complete canonical Native outputs, including non-visible packed tail bits: ten pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Ten units cover padded owned storage, exact clocks, state/storage/cancellation and SAR. Current-host finite scope; changing-format PNG completeness, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.6d12e8b8b03c6b97",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize gray to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.da171e833f3e9e46",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize gray to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.7cf6169d7df27555",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize gray to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.1a1bd23657105297",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize gray to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.d0eb416a090a28a3",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize ya8 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.494a7302a4a60328",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize ya8 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.97e08eb849ff9aae",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize ya8 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.a7f2a7a448c863c5",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize ya8 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.5c7c081734067242",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize monow to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.74d61baf40348a14",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize monow to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.d20a071456b8cf0c",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize monow to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.792613d057c42927",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize monow to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.0ff7b8bbab3ad73e",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize monob to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.5124031311f14613",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize monob to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.f6d26817dffaf82d",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize monob to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.141a1c0f10402c0d",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize monob to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.994f40f0e1b521f9",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize gray16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.991ee8a4283a92d6",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize gray16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.29e2ce425bc6b12e",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize gray16be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.537dfec6d4a57a76",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize gray16be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.93d68d78d94b7414",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize ya16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.55082c30e43ab211",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize ya16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.9771833e696dbbf4",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize ya16be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.445727ddce23a910",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize ya16be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.e890942f488cbeb1",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize rgb24 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.d3c5b91e444be7a9",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize rgb24 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.4ec21b1622f05e35",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize rgb24 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.66d737b0541e0200",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize rgb24 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.f36f951bf3968183",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize bgr24 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.1940f2004c857a3f",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize bgr24 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.d19d2394e81b3af5",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize bgr24 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.c9b4dd8c936f9822",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize bgr24 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.d1d2f84237231468",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize rgba to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.67fd3ca832911052",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize rgba to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.7b8e6569ed153d89",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize rgba to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.751df446b1c7e269",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize rgba to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.e9195668507fcbd2",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize bgra to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.1da4cbff2fdc0d9c",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize bgra to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.eadf9b33a25d19af",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize bgra to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.9d7cadc5e714868f",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize bgra to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.1f6ae55f75440f41",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize argb to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.7bce84acd2e4b9b4",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize argb to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.1b7feb069096cd82",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize argb to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.65cdcb07a260ed37",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize argb to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.6334abfb7bf9596e",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize abgr to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.7e4b47d65fce727e",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize abgr to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.d68a1886e1b8bdea",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize abgr to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.12e2a04b714ee7b3",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize abgr to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.c1f71b211e77df1a",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize gbrp to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.08008e80ff5f3446",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize gbrp to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.8c61f539f4c98fed",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize gbrp to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.7b6ab7f73fbcf6aa",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize gbrp to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.5c7a0af87d898dab",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize pal8 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.cfecb4186b8f14fe",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize pal8 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.5ca9025538c65c2f",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize pal8 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.bab521a2dd741034",
+    "file": "tests/differential/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize pal8 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.25edcb4a15497c8c",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd gray to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.d63c791277372bed",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd gray to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.89de34fb8ed54922",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd gray to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.5df978236dd46d01",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd gray to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.dbd322e2f55b1a11",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd ya8 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.86fbbed297c077b4",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd ya8 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.249b9b02ebfcbb04",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd ya8 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.a9107031e86b7621",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd ya8 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.df7cba1854b2bb90",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd monow to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.2ece84d3aad657a4",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd monow to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.1eb16194fc7d38ba",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd monow to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.6fed8053127a63eb",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd monow to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.f5be8d3e61dac679",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd monob to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.f35d508a7a692c3f",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd monob to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.06abf36574841f05",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd monob to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.37927848f4df7fdd",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd monob to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.a106f9b0eb490806",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd gray16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.99925b2e86ef95f6",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd gray16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.96bb2d6c2fd5786c",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd gray16be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.848a6e1543ebe75b",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd gray16be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.5395445daf26a60f",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd ya16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.839226eb5606c0d4",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd ya16be to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.7eed08abecd26bf4",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd ya16be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.22f4e6c583b2001b",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd ya16be to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.61e3ad8cd96cf93e",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd rgb24 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.21007079d52f405b",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd rgb24 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.0d44fec0610c76a5",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd rgb24 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.24df18add81d1749",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd rgb24 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.e95a76027cc92a57",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd bgr24 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.0b87b379dc094687",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd bgr24 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.5c0d118caa17d2d6",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd bgr24 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.cf7e1c2c0306db9b",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd bgr24 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.646a012c45861100",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd rgba to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.3629fd41e541e613",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd rgba to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.4c7d964531bcac7d",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd rgba to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.12da5ee7ac728f18",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd rgba to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.91772f9ff2a30e92",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd bgra to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.0d34cdb34bb6606c",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd bgra to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.c2916bef9c59a5d3",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd bgra to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.de7679eb64c94d6f",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd bgra to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.a0f0a0e34508ff1e",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd argb to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.cd67f944a35f2758",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd argb to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.35c1a4e410ff3e48",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd argb to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.415df5738fe8da87",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd argb to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.f84673bcdc41a3bc",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd abgr to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.22133928c383e19a",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd abgr to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.95386de72e3f6d47",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd abgr to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.0ab66612cf22aef4",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd abgr to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.38d298a59963a83c",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd gbrp to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.f225335b9d050242",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd gbrp to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.861947d43103a5da",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd gbrp to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.2f22b9bd52f02728",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd gbrp to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.40d9bb8ac2f038e5",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd pal8 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.68e28fe1552e2f58",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd pal8 to gray16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.8a95405be03b060b",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output scalar conversion and resize on workerd pal8 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.ce1938a37cb04eb8",
+    "file": "tests/workers/gray-wide-output.test.ts",
+    "name": "matches complete Native gray wide-output default conversion and resize on workerd pal8 to ya16be",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.9e49c25ff576480f",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded gray rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.88fbedf2ba39701a",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded ya8 rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.2e2bbdde720aa71c",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded monow rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.f2310fd0a5342d01",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded monob rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.3bb5c73077d7dc6f",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded gray16be rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.c07b15c7bd149932",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded ya16be rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.89a6eab9929869a6",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded rgb24 rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.3705e5c9082b8e19",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded bgr24 rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.9ca729e801c743cc",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded rgba rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.60c7ddcd5992bb32",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded bgra rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.4b882f0b628e2fb3",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded argb rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.2f7253ec2de667f7",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded abgr rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.bd35bb6e7be9e827",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded gbrp rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.5391410b607295d3",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "owns tight wide gray output and exact clocks from padded pal8 rows",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.5b4efc6326be929f",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights gray wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.9148a8f02ff4a903",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights ya8 wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.e97738a303454a91",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights monow wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.207908eb2fe10a31",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights monob wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.ffc79dfc2c5f01e4",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights gray16be wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.6b231d81abe6eb63",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights ya16be wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.a00e13526d4233b6",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights rgb24 wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.4bebd0dfdacc1490",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights bgr24 wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.fb72f76164aa856e",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights rgba wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.0801064ca54c7191",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights bgra wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.b6d947a1bac69dd0",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights argb wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.1d39a2f7fd476134",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights abgr wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.61aaca7756a5f3b6",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights gbrp wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.b1f4e008fcb99ab7",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "preflights pal8 wide gray storage state cancellation and aspect",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
+  },
+  {
+    "id": "gray.wide-output.d7367a5d2dcc25b2",
+    "file": "tests/unit/gray-wide-output.test.ts",
+    "name": "normalizes the gray8 alias into wide output",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Default bicubic frame conversion/resize from gray/YA8/monow/monob/gray16be/YA16BE and eight byte RGB/palette layouts into gray16be/ya16be. Each Node/workerd runtime matches 2464 complete canonical Native outputs: 28 pairs, scalar/default arithmetic, eleven source geometries and four destination sizes. Twenty-nine units cover padded storage across packed/planar/palette sources, ownership, exact clocks, state/storage/cancellation, SAR and gray8 alias. Same-size byte gray uses Native byte replication; scaled paths retain 19-bit rows and packed YA16 alpha/rounding rules. Finite current-host scope; changing-format PNG completeness, wide RGB destinations, arbitrary color metadata, new Linux Native and production certification remain incomplete."
   }
 ]

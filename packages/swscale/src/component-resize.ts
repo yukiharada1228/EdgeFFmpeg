@@ -38,7 +38,7 @@ export function componentResizeSamples(input:PixelLayout,output:PixelLayout):rea
   }
   if(!previous)throw new RangeError('Unsupported resize component');
   const p=input.planes[previous.plane]!;
-  return {source:previous,target,width:p.width,height:p.height,q6:rgb,paired:false,range:target.name==='A'?null:monochrome?(['gray','ya8'].includes(output.pixelFormat)?'full':null):gray&&!['gray','gray16be','ya8','ya16be'].includes(output.pixelFormat)&&!componentQ9?'limited':['gray','gray16be','ya8','ya16be'].includes(output.pixelFormat)&&!gray?'full':null,constant:null,q9:componentQ9};
+  return {source:previous,target,width:p.width,height:p.height,q6:rgb,paired:false,range:target.name==='A'?null:monochrome?(['gray','ya8','gray16be','ya16be'].includes(output.pixelFormat)?'full':null):gray&&!['gray','gray16be','ya8','ya16be'].includes(output.pixelFormat)&&!componentQ9?'limited':['gray','gray16be','ya8','ya16be'].includes(output.pixelFormat)&&!gray?'full':null,constant:null,q9:componentQ9};
  });
 }
 /** Sequential component evaluation with one reusable signed32 output row. */
@@ -60,7 +60,7 @@ export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,sa
   };
   const horizontal=(y:number,x:number)=>{
    let sum=0;if(h)for(let k=0;k<h.taps;k++){if((k&4095)===0)signal?.throwIfAborted();const coefficient=h.coefficients[x*h.taps+k]!;if(coefficient!==0)sum+=readSample(y,h.positions[x]!+k)*coefficient;}else sum=readSample(y,x)*16384;
-   let value=Math.min(wideOutput?524287:32767,Math.floor(sum/(wideInput?(wideOutput?2048:32768):sample.q6||monochrome?8192:128)));
+   let value=Math.min(wideOutput?524287:32767,Math.floor(sum/(wideInput?(wideOutput?2048:32768):sample.q6||monochrome?(wideOutput?512:8192):wideOutput?8:128)));
    if(sample.range==='full'&&frame.metadata.colorRange!==2)value=wideOutput?Math.min(524287,Math.floor((value*306429-10041161728)/262144)):Math.min(32767,Math.floor((value*19078-39084288)/16384));else if(sample.range==='limited')value=Math.floor((value*14071+33561472)/16384);
    return value;
   };

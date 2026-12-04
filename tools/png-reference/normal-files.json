@@ -1,4 +1,5 @@
 [
+  "tests/differential/gray-wide-output.test.ts",
   "tests/differential/gray16-pixel.test.ts",
   "tests/differential/monob-png-yuv.test.ts",
   "tests/differential/pal8-checkpoint.test.ts",
@@ -40,6 +41,7 @@
   "tests/integration/png-seek.test.ts",
   "tests/integration/png-time.test.ts",
   "tests/integration/qoi-cli.test.ts",
+  "tests/unit/gray-wide-output.test.ts",
   "tests/unit/gray16-pixel.test.ts",
   "tests/unit/png-deflate.test.ts",
   "tests/unit/png-encode-cli.test.ts",
@@ -61,6 +63,7 @@
   "tests/unit/wide-monochrome.test.ts",
   "tests/unit/wide-rgb-pixel.test.ts",
   "tests/unit/ya16-pixel.test.ts",
+  "tests/workers/gray-wide-output.test.ts",
   "tests/workers/gray16-pixel.test.ts",
   "tests/workers/image-source-fence.test.ts",
   "tests/workers/monob-yuv.test.ts",

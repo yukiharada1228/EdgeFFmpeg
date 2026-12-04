@@ -5787,3 +5787,9 @@ workerd each match 880 complete canonical Native outputs, including packed
 tail bits; ten units cover ownership and resource guards. This finite
 current-host scope does not complete changing-format PNG or production
 conformance. See [wide monochrome](wide-monochrome.md).
+
+Byte/mono/wide-gray and byte RGB/palette input now converts/resizes to
+16-bit gray/YA output. Node and actual workerd each match 2,464 complete
+canonical Native outputs; 29 units cover storage, clocks, guards and aliases.
+Wide RGB destinations and full changing-format PNG integration remain open.
+See [sixteen-bit gray output](gray-wide-output.md).
