@@ -1,3 +1,4 @@
+import {probePngInput} from './png-probe.js';
 import {createQoiBackend} from './qoi-stream.js';
 import {parseNativeFloatOption} from './native-float-option.js';
 import {probeQoiInput} from './qoi-probe.js';
@@ -75,6 +76,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const filesystem=context.filesystem;
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
+      if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='png_pipe'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='qoi_pipe'))return createQoiBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='pbm_pipe'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='image2pipe')){const qoi=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi');const png=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png');const pbm=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm');return (qoi?createQoiBackend(pixelArithmetic,numericProfile):pbm?createPbmBackend(pixelArithmetic,numericProfile):png?createPngBackend(pixelArithmetic,numericProfile,pngConfiguration):createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile)).execute(command,context);}
@@ -93,6 +95,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Non-FLAC dispatch also consumes the same source accepted by the probe.
       const acceptedReader=probedReader;
       if(acceptedReader)context={...context,filesystem:{...probeFilesystem,openRead:url=>url===probeUrl?Promise.resolve(acceptedReader):probeFilesystem.openRead(url)}};
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePngInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'png_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
       if(flacInput){

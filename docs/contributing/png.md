@@ -303,3 +303,19 @@ The progress manifest now explicitly marks those eight packing formats partial.
 Existing monob support, previously annotated only through codecs, is also marked
 partial using its existing registered Native/API/Workers evidence. This corrects
 feature tracking; it adds no conformant or bitexact certification.
+
+PNG input can now omit `-f` or explicitly use `-f png_pipe`. Automatic
+recognition uses the pinned img2dec.c eight-byte PNG signature, with bounded
+reads, prompt cancellation and reuse of the accepted input handle. A signature
+match alone does not validate the subsequent PNG headers or compressed data.
+The existing declared image2pipe decoder/copy scope applies; this does not add
+input seeking, timestamp flags or arbitrary image sequence patterns.
+
+The auxiliary pinned CLI reference does not include png_pipe. Consequently the
+new transport tests compare all complete output bytes against its declared
+image2pipe PNG input, rather than claiming a Native automatic-probe comparison.
+Both new routes cover all 15 color/depth pairs, sequential/Adam7 frames, three
+rates, raw/copy codecs, rawvideo/framecrc outputs, frame limits and bitexact flags
+(4320 outputs per Node/workerd runtime). Four real Node launcher cases and
+sixteen R2 publication fault controls supplement the matrix. These scoped
+checks do not certify full PNG or demuxer conformance.
