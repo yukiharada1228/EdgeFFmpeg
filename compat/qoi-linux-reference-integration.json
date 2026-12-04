@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "status": "passed",
-  "runId": 47384295218,
-  "artifactId": 15872274557,
-  "archiveSha256": "c8ceba541ce041865135130d0c6dff4001e8f639a9273dd7419b8925ac1c77ac",
-  "sourceCommit": "69961c749d64542f6df942a0aa60115ba9b88b3f",
-  "sourceSha256": "bd47be03b799b366b2a76c2c643c0978b9a6f226baaa1407b25eb9aca024e33f",
-  "reportSha256": "5c273d5ddc9639cdf7768b79a6a77a9b86709b329b9cb2c1e9aa50ce2e4df8f9",
-  "testFiles": 40,
-  "passed": 1882,
+  "runId": 47396948141,
+  "artifactId": 15878465867,
+  "archiveSha256": "7db71eff9d94a9dbe030674c37ce3fe59639bf06bf3cb112c5c1c3decb9af6d2",
+  "sourceCommit": "615a1ac70f52809a28c310bfead9a77b62eb8ec6",
+  "sourceSha256": "de440f46557d029387baa2867cfd3868b41e9b76a70dca424b4054cbe3c44f0b",
+  "reportSha256": "82a8eed817f991dccb601937b93b88861b56ce8652fc21f62bf88a5e1f240db0",
+  "testFiles": 45,
+  "passed": 2657,
   "failed": 0,
   "notRun": 0,
   "candidateOnly": false,
@@ -65,6 +65,19 @@
     }
   ],
   "compatibilityCertified": false,
-  "runUrl": "https://github.com/yukiharada1228/EdgeFFmpeg/actions/runs/47384295218",
-  "scope": "Normal committed-pin Linux PNG/QOI integration at 69961c7. Includes bounded automatic QOI probing, linear filters, output sizing, input/output rate and time selection, fresh PNG bootstrap and offline reuse. Later regular-file input seeking, timestamp flags and PNG auto-probe are outside this snapshot. Full-project and production conformance are not established."
+  "runUrl": "https://github.com/yukiharada1228/EdgeFFmpeg/actions/runs/47396948141",
+  "scope": "Normal committed-pin Linux PNG/QOI integration at 615a1ac. Includes QOI automatic probing, filters, sizing, rates, time selection, regular-file seeking and timestamp flags, shared raw negative-seek probing, and PNG automatic signature/explicit png_pipe transport output equivalence against auxiliary Native image2pipe. Fresh PNG bootstrap and offline reuse passed. Later PNG input-rate/output-clock/time-selection and Node zlib module loader changes are outside this snapshot. Direct Native PNG auto-probe parity and full-project/production conformance are not established.",
+  "precedingSeekSnapshot": {
+    "runId": 47392573567,
+    "artifactId": 15876539517,
+    "sourceCommit": "a48c86f26a47fba15f3959e7dee14d07ffdb7eb0",
+    "archiveSha256": "ebf1b3afa931f8c578be144a74229fe6f9044363b3061f06ed05128ad2ed0c11",
+    "sourceSha256": "a4123cceedd6985a77d3b61659d320a3d050df60a742910831b6cfc3a77aa762",
+    "reportSha256": "f94533259293803c51818d1122a0fd620629643a711820f9be57ef95a44ab548",
+    "testFiles": 41,
+    "passed": 2073,
+    "failed": 0,
+    "notRun": 0,
+    "audit": "Archive, exact test sources, clean stable snapshots, three pins, nine auxiliary ELF binaries, static zlib and offline bootstrap verified."
+  }
 }

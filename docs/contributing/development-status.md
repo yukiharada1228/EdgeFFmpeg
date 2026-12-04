@@ -71,20 +71,25 @@ unfinished. See [QOI command evidence](qoi-cli.md).
 
 
 
-## Linux QOI rate/time snapshot verified
+## Linux PNG probing and QOI seek/timestamp snapshot verified
 
-Normal run `47384295218` passed 1,882 tests across forty files with zero
-failures/skips at `69961c7`. Artifact `15872274557` was downloaded and verified
+Normal run `47396948141` passed 2,657 tests across forty-five files with zero
+failures/skips at `615a1ac`. Artifact `15878465867` was downloaded and verified
 against GitHub ZIP SHA256
-`c8ceba541ce041865135130d0c6dff4001e8f639a9273dd7419b8925ac1c77ac`.
-The raw report, all forty test source hashes, clean before/after source snapshots,
+`7db71eff9d94a9dbe030674c37ce3fe59639bf06bf3cb112c5c1c3decb9af6d2`.
+The raw report, all forty-five test source hashes, clean before/after snapshots,
 three committed reference pins, nine auxiliary ELF binaries and static zlib were
-audited. Fresh PNG bootstrap and offline reuse passed. The canonical metadata and
+audited. Fresh PNG bootstrap and offline reuse passed. Canonical metadata and
 runner-recorded binary hashes match their pins; canonical binaries are absent
-from this integration artifact. See `compat/qoi-linux-reference-integration.json`.
-This covers QOI automatic probing, linear filters, output sizing, input/output
-rates and time selection. Subsequent input seeking, timestamp flags and PNG
-auto-probe remain outside this Linux snapshot;
+from this integration artifact. The preceding seek snapshot also passed its
+artifact audit: run `47392573567`, 2,073 tests across forty-one files at `a48c86f`.
+See `compat/qoi-linux-reference-integration.json` for both identities.
+
+This covers QOI probing/filter/size/rate/time/seek/timestamp changes, shared raw
+negative-seek probing and PNG signature/explicit png_pipe transport output
+checks against the auxiliary image2pipe reference. It does not establish direct
+Native PNG auto-probe parity. Subsequent PNG input rates, output clocks, time
+selection and the real Node zlib module loader remain outside this snapshot;
 full-project and production conformance are not established.
 
 
