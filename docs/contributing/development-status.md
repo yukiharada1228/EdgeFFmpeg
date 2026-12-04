@@ -99,8 +99,9 @@ YA8 and wide 16-bit gray/alpha/RGB frame input now converts and resizes directly
 indexed/low-color output while preserving full source precision and resumable
 error diffusion. Node/workerd each match 2,200 complete Native files and one hundred
 four-frame checkpoint commands; complete-plan continuation and resource units
-supplement that scope. Changing-format PNG still has missing conversions and
-remains unfinished. See [wide low-color evidence](wide-low-color.md).
+supplement that scope. The missing frame conversion links now also support
+the scoped changing-format PNG pipeline; see [PNG reconfiguration](png-dynamic.md)
+and [wide low-color evidence](wide-low-color.md). Broader conformance remains open.
 
 ## QOI command execution and timed input seeking
 
@@ -5799,3 +5800,11 @@ Node and actual workerd each match 2,816 complete canonical Native outputs;
 33 units cover owned storage and resource/clock/alias guards. Complete PNG
 changing-format integration and broader conformance remain unfinished.
 See [sixteen-bit RGB output](wide-rgb-output.md).
+
+PNG now reconfigures bounded linear plans when decoded format or geometry changes,
+keeps first output dimensions/format and renews per-stage state, including the
+input trim duration origin. Node and R2 each compare 30,375 complete Native
+commands across all 225 wire pairs, plus 2,835 filter/time/seek commands.
+540 real CLI comparisons, 120 R2 failures after reconfiguration and four
+resource/cleanup units supplement this current-host scope. Fresh Linux and
+production conformance remain pending. See [PNG reconfiguration](png-dynamic.md).

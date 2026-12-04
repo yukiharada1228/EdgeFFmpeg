@@ -242,7 +242,7 @@ pixels. Monochrome output conversion remains incomplete;
 [monob-to-YUV input conversion](monob-yuv.md) now has a verified same-size scope.
 Further high-depth format negotiation/conversions, general filter/time/
 output-rate synchronization, input decoder-rate overrides, multiple streams,
-dynamic PNG decode formats, ancillary metadata and default format inference
+dynamic behavior beyond [scoped PNG reconfiguration](png-dynamic.md), ancillary metadata and default format inference
 remain work to complete. Declared raw input must contain whole frames.
 
 The command planner reserves an explicit pipeline payload allowance, the fixed

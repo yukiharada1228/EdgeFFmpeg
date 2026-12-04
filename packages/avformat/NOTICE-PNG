@@ -31,3 +31,9 @@ selection and synchronization clocks; see NOTICE-VIDEO-SYNC.
 PNG input seeking follows generic index/parser flushing in libavformat/seek.c
 and post-flush whole-file packets in img2dec.c at the same pinned LGPL commit.
 Native oracle file/png_pipe behavior is recorded in docs/contributing/png-seek-reference.md.
+
+Changing PNG decoded format/geometry follows pinned fftools/ffmpeg_filter.c
+filter reinitialization and first-output encoder geometry. Input trim duration
+reinitialization follows libavfilter/trim.c first_pts state
+(LGPL-2.1-or-later). Existing upstream file notices apply;
+see docs/contributing/png-dynamic.md for bounded adaptation and evidence scope.

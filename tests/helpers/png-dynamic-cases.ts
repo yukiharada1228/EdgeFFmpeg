@@ -1,0 +1,12 @@
+import {pngCase,pngFormats} from './png-cases.js';
+import {pngClockCases} from './png-output-clock-cases.js';
+export const pngDynamicOptions=[[],['-vf','null'],['-vf','scale=7:9'],['-vf','format=gray'],['-pix_fmt','rgba'],['-s','7x9']] as const;
+export const pngDynamicPairs=pngFormats.flatMap(([type,depth])=>pngFormats.map(([nextType,nextDepth])=>({type,depth,nextType,nextDepth,name:`c${type}d${depth}->c${nextType}d${nextDepth}`})));
+export function pngDynamicCases(pair:typeof pngDynamicPairs[number],options:readonly string[],route='image2pipe'){
+ const bytes=Uint8Array.from(Buffer.concat([0,1,2,3,4].map(seed=>pngCase(seed===2||seed===3?7:3,seed===2||seed===3?9:5,seed===2||seed===3?pair.nextDepth:pair.depth,seed===2||seed===3?pair.nextType:pair.type,seed%2,seed,false,7,false,seed).data)));
+ return pngClockCases([],pair.type,pair.depth,route).filter(row=>!options.includes('-vf')||row.after[row.after.indexOf('-c:v')+1]!=='copy').map(row=>({...row,bytes,name:JSON.stringify({pair:pair.name,options,base:JSON.parse(row.name)}),before:['-cpuflags','0',...row.before],after:[...options,...row.after],nativeBefore:['-cpuflags','0',...row.before],nativeAfter:[...options,...row.after]}));
+}
+export const pngDynamicGroups=pngDynamicPairs.flatMap(pair=>pngDynamicOptions.map((options,index)=>({...pair,options,name:`${pair.name} option${index}`})));
+export const pngDynamicCompositionSpecs=[{name:'output-preroll',before:[],global:[],options:['-vf','scale=7:9,format=rgba','-ss','0.08','-t','0.08','-r','50']},{name:'input-duration',before:['-t','0.16'],global:[],options:['-vf','format=gray,scale=7:9','-ss','0.04','-enc_time_base','1/100']},{name:'seek-copyts',before:['-ss','0'],global:['-copyts','-start_at_zero'],options:['-s','7x9']}] as const;
+export const pngDynamicCompositionGroups=pngDynamicPairs.filter((_,i)=>i%15===(Math.floor(i/15)+7)%15).flatMap(pair=>['image2pipe','png_pipe','auto'].flatMap(route=>pngDynamicCompositionSpecs.map(spec=>({...pair,route,spec,name:`${pair.name} ${route} ${spec.name}`}))));
+export function pngDynamicCompositionCases(group:typeof pngDynamicCompositionGroups[number]){return pngDynamicCases(group,group.spec.options,group.route).map(row=>({...row,name:JSON.stringify({composition:group.spec.name,base:JSON.parse(row.name)}),before:[...group.spec.global,...row.before,...group.spec.before],nativeBefore:[...group.spec.global,...row.nativeBefore,...group.spec.before]}));}

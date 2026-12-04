@@ -51,6 +51,14 @@ this scope. QOI command-line conversion accepts explicit declarations or bounded
 header-based automatic probing. Finite linear video filters are connected;
 general time scheduling and full filter behavior remain unfinished.
 
+The scoped [PNG command path](docs/contributing/png.md) supports bounded
+image2pipe/png_pipe and automatic input, raw/PNG encoding, packet copy and
+static linear scale/format filters using a trusted zlib Wasm module.
+[Changing frame formats and dimensions](docs/contributing/png-dynamic.md)
+rebuild filter state while retaining the first output format and dimensions,
+including composed time selection and seeking. APNG, arbitrary ancillary
+metadata and complete error/resource conformance remain unfinished.
+
 ## Latest development validation
 
 The 2026-12-04 darwin-arm64 development report passed 8,086 tests: 3,104 unit,
