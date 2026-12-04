@@ -44817,5 +44817,14 @@
       "host-tool-contract"
     ],
     "scope": "Linux PNG stable-recipe metadata and normal verifier host-tool controls. Host-kernel labels are informational; all other metadata and binary/static-zlib/runtime-library identities remain exact. Pure fixture checks do not establish Native codec parity or promote Linux pins."
+  },
+  {
+    "id": "png.linux-reference.6d94ed4ddeb8a364",
+    "file": "tests/unit/png-linux-reference.test.ts",
+    "name": "loads the actual PNG candidate runner and refuses proposal writes without explicit CI opt-in",
+    "modes": [
+      "host-tool-contract"
+    ],
+    "scope": "Launch the actual PNG candidate runner without CI opt-in. Module imports must resolve; the runtime guard must reject proposal writes and preserve all three reviewed pin files. This is a host-tool control, not Native codec evidence or pin promotion."
   }
 ]

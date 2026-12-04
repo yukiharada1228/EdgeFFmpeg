@@ -1,6 +1,6 @@
 // CI-only proposal validation. It never commits or publishes reviewed pins.
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
-import {join,resolve,basename,realpathSync} from 'node:path';
+import {readFileSync,writeFileSync,mkdirSync,realpathSync} from 'node:fs';
+import {join,resolve,basename} from 'node:path';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {snapshotSource,snapshotReference} from '../compatibility-report/source.mjs';
