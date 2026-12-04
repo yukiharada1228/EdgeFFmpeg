@@ -157428,5 +157428,50 @@
       "semantic"
     ],
     "scope": "PNG decoded pixel-format/geometry reconfiguration preserves first output format/dimensions and renews bounded per-stage state, including input-duration origin. Each Node/R2 runtime compares 30375 complete Native commands across all 225 ordered fifteen-wire-format pairs and six filter/output profiles; 2835 additional commands per runtime compose time/filter/seek and actual image2pipe/png_pipe/auto routes. Real trusted-module Node CLI adds 540 commands; 120 R2 failures after the third write forbid output/staging publication; four units cover later state/frame budgets, cancellation and cleanup errors. Current Darwin execution with dedicated verified regular-file Native oracle; fresh Linux execution pending despite reviewed reference availability. Arbitrary metadata/dynamic filters, full error policy and production certification remain incomplete. Generic controls require no Native reference."
+  },
+  {
+    "id": "bootstrap.pinned-download.2f8a8332d3941b25",
+    "file": "tests/unit/pinned-download.test.js",
+    "name": "recovers a damaged successful HTTP response while returning only exact pinned bytes",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Pinned archive transport retries at most three times against the same HTTPS source and unchanged SHA-256, with timeout/byte bounds and mismatch diagnostics. Controlled network/HTTP/corrupt-body and permanent mismatch tests prove that only reviewed bytes are returned; no Native or production certification claim."
+  },
+  {
+    "id": "bootstrap.pinned-download.b4977ba15266196b",
+    "file": "tests/unit/pinned-download.test.js",
+    "name": "fails closed after three mismatches and reports the actual digest and byte count",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Pinned archive transport retries at most three times against the same HTTPS source and unchanged SHA-256, with timeout/byte bounds and mismatch diagnostics. Controlled network/HTTP/corrupt-body and permanent mismatch tests prove that only reviewed bytes are returned; no Native or production certification claim."
+  },
+  {
+    "id": "bootstrap.pinned-download.247d42cc26585027",
+    "file": "tests/unit/pinned-download.test.js",
+    "name": "retries failed network and HTTP responses without accepting their bodies",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Pinned archive transport retries at most three times against the same HTTPS source and unchanged SHA-256, with timeout/byte bounds and mismatch diagnostics. Controlled network/HTTP/corrupt-body and permanent mismatch tests prove that only reviewed bytes are returned; no Native or production certification claim."
+  },
+  {
+    "id": "bootstrap.pinned-download.acb1d72a804c4c22",
+    "file": "tests/unit/pinned-download.test.js",
+    "name": "cancels a chunked response at the byte bound",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Pinned archive transport retries at most three times against the same HTTPS source and unchanged SHA-256, with timeout/byte bounds and mismatch diagnostics. Controlled network/HTTP/corrupt-body and permanent mismatch tests prove that only reviewed bytes are returned; no Native or production certification claim."
+  },
+  {
+    "id": "bootstrap.pinned-download.412c05d944c153da",
+    "file": "tests/unit/pinned-download.test.js",
+    "name": "rejects invalid pins before any network request",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Pinned archive transport retries at most three times against the same HTTPS source and unchanged SHA-256, with timeout/byte bounds and mismatch diagnostics. Controlled network/HTTP/corrupt-body and permanent mismatch tests prove that only reviewed bytes are returned; no Native or production certification claim."
   }
 ]

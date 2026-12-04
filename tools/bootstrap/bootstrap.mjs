@@ -1,3 +1,4 @@
+import {downloadPinnedArchive} from './pinned-download.mjs';
 import {hasPngSeekReference,verifyPngSeekReference} from '../png-reference/seek.mjs';
 import {pngProfiles,hasPngProfile,verifyPngProfile} from '../png-reference/verify.mjs';
 // Reproducible development bootstrap: pinned sources, Native reference, Wasm codecs and generated test inputs.
@@ -241,7 +242,7 @@ function verifyPngReferences(){
 async function ensurePngZlib(){
  const input=json(lock.pngReference.zlibInputs),archive=resolve(root,`.build/vendor/zlib-${input.version}.tar.gz`),source=resolve(root,`.build/vendor/zlib-${input.version}`),given=options['zlib-archive']&&userPath(options['zlib-archive']);mkdirSync(dirname(archive),{recursive:true});
  if(given){const bytes=readFileSync(given);if(sha(bytes)!==input.archiveSha256)throw Error('--zlib-archive does not match the pinned archive hash');if(given!==archive)writeFileSync(archive,bytes);}
- else if(!existsSync(archive)||sha(readFileSync(archive))!==input.archiveSha256){if(existsSync(archive))moveAside(archive);network(`zlib archive from ${input.source}`,'--zlib-archive <zlib-'+input.version+'.tar.gz>');const response=await fetch(input.source);if(!response.ok)throw Error('zlib download failed: '+response.status);const bytes=Buffer.from(await response.arrayBuffer());if(sha(bytes)!==input.archiveSha256)throw Error('Downloaded zlib archive differs from pinned hash');writeFileSync(archive,bytes);}
+ else if(!existsSync(archive)||sha(readFileSync(archive))!==input.archiveSha256){if(existsSync(archive))moveAside(archive);network(`zlib archive from ${input.source}`,'--zlib-archive <zlib-'+input.version+'.tar.gz>');const bytes=await downloadPinnedArchive(input.source,input.archiveSha256,{log:message=>console.error('[bootstrap] '+message)});writeFileSync(archive,bytes);}
  if(existsSync(source))moveAside(source);run('png-reference','tar',['-xzf',archive,'-C',dirname(source)]);
 }
 async function buildPngReferences(){

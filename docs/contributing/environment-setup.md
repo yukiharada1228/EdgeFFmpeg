@@ -288,3 +288,10 @@ unprivileged `node` user. They use the same reviewed container and reference
 identities. Missing or mismatching artifacts fail explicitly. The PNG-only normal
 integration workflow also checks bootstrap/offline reuse without proposal pins.
 See [Linux reference](linux-reference.md) and [PNG integration](png-linux-reference.md).
+
+Pinned zlib archive downloads retry transport errors or mismatched responses at
+most three times against the same source. Every attempt still has to match the
+reviewed SHA-256; failed bytes are never written as the archive. Downloads have
+bounded response bytes and a timeout. Mismatch diagnostics report the observed
+hash, size and content type. `--zlib-archive` and offline verification continue to
+require the original pin; retries do not establish new pins.
