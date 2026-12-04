@@ -153,3 +153,9 @@ license text and pinned source location above apply. The adaptation restricts
 negation to twelve declared eight-bit layouts, materializes owned tight planes,
 accepts declared flag names and bounded integer terms only, and rejects timeline,
 generic context and av_expr flag expressions. Runtime commands remain incomplete.
+
+video-checkpoint.ts coordinates the existing frame-local linear operators and
+swscale state codecs under LGPL-2.1-or-later. Its canonical graph container,
+position checks, atomic restore and reentrancy/failure guards are new support
+code; no FFmpeg serialized filter state or native process is used. Individual
+operator arithmetic and negotiation retain their recorded notices.

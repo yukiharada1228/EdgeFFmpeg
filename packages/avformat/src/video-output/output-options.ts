@@ -11,8 +11,8 @@ export function parseVideoOutputOptions(options:readonly Option[],format:'rawvid
  let rate:Rational|undefined,maximum:Rational|undefined,mode:DeclaredSyncMode='auto',encoderTimeBase:EncoderTimeBase|undefined;const remaining:Option[]=[];
  for(const option of resolveVideoOutputOptions(options)){const base=option.name.split(':')[0]!;if(!['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(base)){remaining.push(option);continue;}
   if(!['',':v',':0',':v:0'].includes(option.name.slice(base.length)))throw new Error('Unsupported output video stream specifier');if(option.value===null)throw new Error('Missing output option value');
-  if(base==='-r'){rate=parseVideoFrameRate(option.value);continue;}
-  if(base==='-fpsmax'){maximum=parseVideoFrameRate(option.value);continue;}
+  if(base==='-r'){rate=parseVideoFrameRate(option.value,context.numericProfile);continue;}
+  if(base==='-fpsmax'){maximum=parseVideoFrameRate(option.value,context.numericProfile);continue;}
   if(base==='-fps_mode'){const value=option.value.toLowerCase();if(!['auto','cfr','vfr','passthrough'].includes(value))throw new Error('Invalid fps_mode');mode=value as DeclaredSyncMode;continue;}
   encoderTimeBase=parseEncoderTimeBase(option.value,context.numericProfile);
  }

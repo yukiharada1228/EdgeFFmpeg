@@ -1,7 +1,9 @@
+import {serializeVideoEncoderSync,deserializeVideoEncoderSync} from './sync-checkpoint.js';
+import type {VideoSyncCheckpointOptions,VideoSyncRestoreOptions} from './sync-checkpoint.js';
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Scoped rawvideo/framecrc timing adapts fftools/ffmpeg_filter.c
 // adjust_frame_pts_to_encoder_tb, video_sync_process and fg_output_frame at
-// 946fcce07b6dcd0331c8cc609192aeff5e1924f8. Project-wide licensing remains unaudited.
+// 946fcce07b6dcd0331c8cc609192aeff5e1924f8. See ../../NOTICE-VIDEO-SYNC; project-wide licensing remains unaudited.
 import {rescale} from '@edge-ffmpeg/avutil';
 import type {Rational,Timestamp} from '@edge-ffmpeg/avutil';
 export type VideoSyncMode='cfr'|'vscfr'|'vfr'|'passthrough';
@@ -19,17 +21,21 @@ export function encoderPts(stamp:Timestamp,target:Rational,startTimeUs:bigint){
 }
 export function createVideoEncoderSync<T>(options:{readonly mode:VideoSyncMode;readonly timeBase:Rational;readonly startTimeUs?:bigint;readonly maxCopiesPerFrame?:bigint}){
  if(!['cfr','vscfr','vfr','passthrough'].includes(options.mode))throw new Error('Unknown video synchronization mode');const mode=options.mode,timeBase=clock(options.timeBase),startTimeUs=options.startTimeUs??0n,maxCopies=options.maxCopiesPerFrame??3240000n;
- if(typeof startTimeUs!=='bigint'||typeof maxCopies!=='bigint'||maxCopies<1n)throw new Error('Invalid video synchronization budget');
+ if(typeof startTimeUs!=='bigint'||startTimeUs<=MIN||startTimeUs>=MAX||typeof maxCopies!=='bigint'||maxCopies<1n||maxCopies>=MAX)throw new Error('Invalid video synchronization budget');
+ let busy=false,failed=false,disposed=false,used=false,inputFrames=0n;const configuration=Object.freeze({mode,timeBase,startTimeUs,maxCopies}),active=()=>{if(busy||failed||disposed)throw new Error('Video synchronization is busy, failed or disposed');},mutate=<R>(operation:()=>R):R=>{active();busy=true;try{const result=operation();used=true;return result;}catch(error){failed=true;throw error;}finally{busy=false;}};
  let nextPts=0n,frameNumber=0n,last:{payload:T;duration:bigint}|null=null,lastDropped=false,closed=false;const history=[0n,0n,0n];
  const emit=(current:{payload:T;duration:bigint}|null,count:bigint,previous:bigint)=>{
   const runs:SyncRun<T>[]=[];let first=nextPts,actual=0n;const append=(frame:{payload:T;duration:bigint},copies:bigint)=>{if(copies>0n){runs.push(Object.freeze({payload:frame.payload,firstPts:first,count:copies,duration:frame.duration,timeBase}));first+=copies;actual+=copies;}};
-  const old=last?previous<count?previous:count:0n;if(old>0n)append(last!,old);if(current&&count>old)append(current,count-old);bounded(first);nextPts=first;frameNumber+=actual;return Object.freeze(runs);
+  const old=last?previous<count?previous:count:0n;if(old>0n)append(last!,old);if(current&&count>old)append(current,count-old);bounded(first);if(frameNumber+actual>=MAX)throw new Error('Video sync output counter exhausted');nextPts=first;frameNumber+=actual;return Object.freeze(runs);
  };
  const updateHistory=(previous:bigint)=>{history[2]=history[1]!;history[1]=history[0]!;history[0]=previous;};
  return Object.freeze({timeBase,
-  get nextPts(){return nextPts;},get frameNumber(){return frameNumber;},get lastDropped(){return lastDropped;},
-  push(frame:SyncFrame<T>):readonly SyncRun<T>[] {
-   if(closed)throw new Error('Video synchronization is closed');if(typeof frame.duration!=='bigint'||frame.duration<0n||frame.duration>=MAX)throw new Error('Invalid frame duration');
+  get nextPts(){active();return nextPts;},get frameNumber(){active();return frameNumber;},get inputFrames(){active();return inputFrames;},get lastDropped(){active();return lastDropped;},get closed(){active();return closed;},
+  checkpoint(options:VideoSyncCheckpointOptions<T>):Uint8Array{active();busy=true;try{return serializeVideoEncoderSync(configuration,{nextPts,frameNumber,inputFrames,history:[...history],last,lastDropped,closed},options);}finally{busy=false;}},
+  restore(bytes:Uint8Array,options:VideoSyncRestoreOptions<T>):void{active();if(used)throw new Error('Only a fresh video synchronization state can restore');busy=true;try{const saved=deserializeVideoEncoderSync(bytes,configuration,options);nextPts=saved.nextPts;frameNumber=saved.frameNumber;inputFrames=saved.inputFrames;last=saved.last;lastDropped=saved.lastDropped;closed=saved.closed;history.splice(0,3,...saved.history);used=true;}finally{busy=false;}},
+  dispose(){if(busy)throw new Error('Video synchronization is busy');last=null;disposed=true;},
+  push(frame:SyncFrame<T>):readonly SyncRun<T>[] {active();if(closed)throw new Error('Video synchronization is closed');return mutate(()=>{
+   if(inputFrames===(1n<<64n)-1n)throw new Error('Video sync input counter exhausted');if(closed)throw new Error('Video synchronization is closed');if(typeof frame.duration!=='bigint'||frame.duration<0n||frame.duration>=MAX)throw new Error('Invalid frame duration');
    const durationInput=Number(frame.duration)*(Number(frame.pts.timeBase.num)/Number(frame.pts.timeBase.den))/(Number(timeBase.num)/Number(timeBase.den));let duration=durationInput,sync=encoderPts(frame.pts,timeBase,startTimeUs).exact,delta0=sync-Number(nextPts),delta=delta0+duration,count=1n,previous=0n;
    if(delta0<0&&delta>0&&mode!=='passthrough'){sync=Number(nextPts);duration+=delta0;delta0=0;}
    if(mode==='vscfr'&&frameNumber===0n&&delta0>=0.5){delta=duration;delta0=0;nextPts=roundEven(sync);}
@@ -40,8 +46,8 @@ export function createVideoEncoderSync<T>(options:{readonly mode:VideoSyncMode;r
    // Pinned default dts_error_threshold is108000; Native skips >threshold*30 copies.
    const duplicate=count>((previous>0n&&lastDropped?1n:0n)+(count>previous?1n:0n));let skipped=false;
    if(duplicate&&count>3240000n){count=0n;skipped=true;}if(count>maxCopies)throw new Error('Video frame duplication exceeds budget');
-   if(!skipped)lastDropped=count===previous;const current={payload:frame.payload,duration:outputDuration},runs=emit(current,count,previous);last=current;return runs;
+   if(!skipped)lastDropped=count===previous;const current={payload:frame.payload,duration:outputDuration},runs=emit(current,count,previous);last=current;inputFrames++;return runs;});
   },
-  finish():readonly SyncRun<T>[] {if(closed)return Object.freeze([]);closed=true;if(last===null||frameNumber===0n)return Object.freeze([]);const sorted=[...history].sort((a,b)=>a<b?-1:a>b?1:0),copies=sorted[1]!;updateHistory(copies);if(copies>3240000n)return Object.freeze([]);if(copies>maxCopies)throw new Error('Video flush duplication exceeds budget');lastDropped=false;return emit(null,copies,copies);}
+  finish():readonly SyncRun<T>[] {active();if(closed)return Object.freeze([]);return mutate(()=>{closed=true;if(last===null||frameNumber===0n)return Object.freeze([]);const sorted=[...history].sort((a,b)=>a<b?-1:a>b?1:0),copies=sorted[1]!;updateHistory(copies);if(copies>3240000n)return Object.freeze([]);if(copies>maxCopies)throw new Error('Video flush duplication exceeds budget');lastDropped=false;return emit(null,copies,copies);});}
  });
 }

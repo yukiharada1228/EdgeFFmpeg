@@ -51,22 +51,26 @@ yuv444p12msble 3 0 0 16 48 3 12.12.12,gbrp10msbbe 3 0 0 49 48 3 10.10.10,gbrp10m
 `;
 /** pixdesc.h flags and the FF_COLOR_* classes of get_color_type. */
 const PAL=2,RGB=32,ALPHA=128,XYZ=1024,GRAY=0,RGBCOLOR=1,YUV=2,JPEG=3,XYZCOLOR=4,NONE=5;
-interface Descriptor {readonly name:string;readonly index:number;readonly components:number;readonly w:number;readonly h:number;readonly bits:number;readonly depths:readonly number[];readonly color:number;readonly alpha:boolean;readonly scale:number}
+interface Descriptor {readonly name:string;readonly flags:number;readonly index:number;readonly components:number;readonly w:number;readonly h:number;readonly bits:number;readonly depths:readonly number[];readonly color:number;readonly alpha:boolean;readonly scale:number}
 const table=new Map<string,Descriptor>();
 for(const row of rows.split(',')){
  const [name,components,w,h,flags,bits,scale,depths]=row.trim().split(' ') as [string,string,string,string,string,string,string,string],count=Number(components),mask=Number(flags);
  // get_color_type in libavutil/pixdesc.c.
  const color=mask&PAL?RGBCOLOR:count===1||count===2?GRAY:name.startsWith('yuvj')?JPEG:mask&RGB?RGBCOLOR:mask&XYZ?XYZCOLOR:count===0?NONE:YUV;
- table.set(name,Object.freeze({name,index:table.size,components:count,w:Number(w),h:Number(h),bits:Number(bits),depths:Object.freeze(depths.split('.').map(Number)),color,alpha:(mask&ALPHA)!==0,scale:Number(scale)}));
+ table.set(name,Object.freeze({name,flags:mask,index:table.size,components:count,w:Number(w),h:Number(h),bits:Number(bits),depths:Object.freeze(depths.split('.').map(Number)),color,alpha:(mask&ALPHA)!==0,scale:Number(scale)}));
 }
 /** Every format native lists can name, in AVPixelFormat order; the default list of operators without formats(), sinks and pseudo nodes. */
 export const negotiableFormats:readonly string[]=Object.freeze([...table.keys()]);
 /** Formats with frame storage and swscale conversion here, in AVPixelFormat order. Any other negotiated format is refused before output. */
 export const negotiationOrder=['yuv420p','rgb24','bgr24','yuv422p','yuv444p','gray','nv12','nv21','argb','rgba','abgr','bgra','yuva420p','gbrp'] as const;
+/** vf_hflip rejects bitstreams and non-planar unequal chroma subsampling. */
+export const horizontalFlipFormats:readonly string[]=Object.freeze([...table.values()].filter(d=>!(d.flags&4)&&!(d.w!==d.h&&!(d.flags&16))).map(d=>d.name));
+/** vf_transpose query_formats: non-paletted, non-bitstream, equal chroma subsampling. */
+export const transposeFormats:readonly string[]=Object.freeze([...table.values()].filter(d=>!(d.flags&6)&&d.w===d.h).map(d=>d.name));
 /** vf_scale query_formats lists for automatic and explicit scale pads. */
 export const scaleInputFormats:readonly string[]=Object.freeze(negotiableFormats.filter(format=>table.get(format)!.scale&1));
 export const scaleOutputFormats:readonly string[]=Object.freeze(negotiableFormats.filter(format=>table.get(format)!.scale&2));
-const executable:ReadonlySet<string>=new Set(negotiationOrder);
+const executable:ReadonlySet<string>=new Set([...negotiationOrder,'monow','monob','rgb4_byte','bgr4_byte','rgb8','bgr8']);
 export const negotiableFormat=(format:string)=>table.has(format);
 export const executableFormat=(format:string)=>executable.has(format);
 const descriptor=(format:string)=>{const value=table.get(format);if(!value)throw new Error('Unsupported video negotiation format');return value;};

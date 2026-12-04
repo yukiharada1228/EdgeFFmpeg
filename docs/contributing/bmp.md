@@ -48,6 +48,19 @@ local aarch64 build. Malformed RLE parser state depends on Native row capacity;
 this option is an explicit reference profile, not CPU autodetection. A Native
 decoder with a controlled buffer allocator verifies all four profiles.
 
+The public `createMediaBackend` accepts `bmpRleLineAlignment` with the same
+four values. When omitted it follows `numericProfile`: 16 for `darwin-arm64`
+and 64 for `linux-x64` (including the default selected by
+`pixelArithmetic: 'x86_64'`). An explicit alignment overrides that default.
+The CLI dispatch forwards the selected capacity to every decoded BMP packet.
+`bmp-cli-rle-profile.test.ts` checks the public command path against all 1,536
+cached Native profiles, as well as both reference defaults.
+`bmp-rle-profile.test.ts` additionally checks 336 commands in local workerd
+without Node compatibility, covering all four capacities, both defaults and
+explicit overrides of the Linux reference default. These are controlled Native
+allocator profiles from the verified local corpus; running the Linux profile
+in workerd on macOS does not establish new linux-x64 Native provenance.
+
 ## Resource and compatibility limits
 
 Packet/frame allocation bounds are explicit; row reads/writes and packet counts
@@ -121,3 +134,42 @@ frame flips and positioned actor crop, and preserve packed monob vertical rows.
 Horizontal monob reflection/crop and paletted or bit-packed transpose require
 format negotiation and are rejected at unsupported direct entry points. These
 checks do not add general CLI negotiation for the new wire formats.
+
+
+## Public color conversion (2026-12-04)
+
+Declared BMP image2pipe commands now connect decoded frames to the shared pixel
+converter. The tested BMP source families are bgr24, bgra, zero-alpha bgr0,
+gray/pal8, rgb555le, rgb565le and rgb444le. Output requests cover bgr24, bgra,
+rgb24, rgba, argb, abgr, gbrp, gray, yuv420p, yuva420p, yuv422p, yuv444p, nv12
+and nv21. For BMP encoding, requests outside its supported formats negotiate
+to the corresponding encoder format, as in Native; rawvideo keeps the requested
+format. The backend forwards its pixel arithmetic profile and honors scalar
+`-cpuflags 0` for conversion.
+
+The converter reads pal8 indices directly from their palette, including alpha;
+it does not allocate an expanded RGB image. Palette YUV values round to eight
+bits before chroma filtering. Packed RGB555/565 input expands low bits for
+interleaved RGB output; planar RGB and RGB444 paths instead shift the component
+bits. Native comparisons verify these distinct paths, including every one of
+the 65,536 packed input words.
+
+Validation on the pinned darwin-arm64 reference and local workerd:
+
+- 2,240 BMP CLI comparisons across five initial source families, four widths,
+  two heights, fourteen requested targets, rawvideo/BMP and default/scalar.
+- 420 direct pal8 comparisons, including small geometry, full index ramps and
+  seeded random colors/alpha; all 420 workerd SHA256 values match Native.
+- 1,176 packed RGB input comparisons across seven widths/two heights, plus
+  84 complete-word-domain comparisons (three formats, fourteen targets and
+  default/scalar). The same 84 full-domain cases match workerd SHA256 values.
+- 2,352 packed RGB BMP CLI comparisons, plus 280 initial-family and 336 packed
+  RGB zero/two-frame comparisons through the public R2 adapter.
+- Output frame/state budget preflight, padded/subarray storage, independent
+  output ownership, cancellation and write failure. R2 tests also reject both
+  changed input and same-content generation replacement and remove staging.
+
+Conversion into packed RGB16 from other formats, output palette quantization,
+general BMP filtering/time/map semantics and complete diagnostic parity remain
+open. These checks do not establish production Workers memory/CPU bounds or new
+Linux Native provenance. The relevant capability entries remain partial.

@@ -22,3 +22,24 @@ The TypeScript adaptation negotiates over the whole table and refuses, before
 any output, every negotiated format that has no frame storage or conversion
 here instead of substituting another format. It adds no FFmpeg runtime code.
 The original source and full notices remain in the pinned upstream submodule.
+
+The shared executable-format guard now includes packed monow/monob, whose
+conversion/scaling provenance is recorded in swscale/NOTICE. Horizontal-flip
+candidate filtering additionally follows query_formats in libavfilter/vf_hflip.c
+at the same pinned commit, excluding bitstreams and non-planar unequal chroma
+subsampling. Copyright (c) 2007 Benoit Fouet; Copyright (c) 2010 Stefano Sabatini.
+This adaptation is LGPL-2.1-or-later under the included license. A negotiated
+unsupported byte-packed four-bit output is still refused rather than replaced.
+
+The executable storage table now includes rgb4_byte/bgr4_byte/rgb8/bgr8 with
+bounded default output quantizers; source provenance is in swscale/NOTICE.
+Conversion stages retain independent default error-diffusion state, including
+separate state for replay traversals. This supersedes the earlier refusal of
+Native's automatic mono-to-bgr4_byte hflip intermediate for the tested scope.
+
+The transpose query now includes every non-paletted/non-bitstream format with
+equal chroma subsampling from pinned libavfilter/vf_transpose.c, Copyright (c)
+2010 Stefano Sabatini and Copyright (c) 2008 Vitor Sessak. LGPL-2.1-or-later under
+the included license. Previously executable low-color storage can therefore be
+chosen as Native's automatic transpose intermediate. Timed planning records
+stateful registration indices for automatic low-color conversion stages.

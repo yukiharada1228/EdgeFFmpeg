@@ -94,8 +94,8 @@ export type { G711Codec, G711Format, G711Options } from './g711.js';
 export {decodeRawVideo,encodeRawVideo,RawVideoCodecError} from './raw-video.js';
 export type {RawVideoCodecOptions,RawVideoFrameFormat} from './raw-video.js';
 
-export {decodeBmp,encodeBmp,BmpError} from './bmp.js';
-export type {BmpOptions} from './bmp.js';
+export {decodeBmp,encodeBmp,probeBmpHeader,probeBmpDimensions,BmpError} from './bmp.js';
+export type {BmpOptions,BmpDimensions,BmpHeaderProbe} from './bmp.js';
 
 /** Bounded H264 decoding with an explicitly supplied trusted precompiled module. */
 export {createH264Decoder,validateH264DecoderOptions} from './h264/decoder.js';
@@ -122,3 +122,12 @@ export type {FlacDecoder,FlacDecoderInput,FlacDecoderOptions,FlacDecoderMetadata
 
 export {PARSER_FLAG_COMPLETE_FRAMES,PARSER_FLAG_USE_CODEC_TS} from './flac/parser.js';
 export type {FlacParserFlags,FlacParserInput,FlacCompleteHeader,FlacCompleteHeaderRequest} from './flac/types.js';
+
+export {decodePng,PngError} from './png.js';
+export type {PngOptions} from './png.js';
+
+export {encodePng} from './png-encode.js';
+export type {PngEncodeOptions} from './png-encode.js';
+
+export {decodePbm,encodePbm,inspectPbmHeader,PbmHeaderParser,PbmError} from './pbm.js';
+export type {PbmOptions,PbmHeader} from './pbm.js';

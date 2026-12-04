@@ -3,10 +3,10 @@
 import {filterOptions} from '../video-syntax.js';
 import {transposeVideoFrame} from '../video-transpose.js';
 import {VideoFilterParseError,singlePad,defineVideoOperator} from './descriptor.js';
-import {negotiationOrder} from './formats.js';
+import {transposeFormats} from './formats.js';
 export type TransposeStep={readonly name:'transpose';readonly direction:number;readonly passthrough:number};
 /** Equal chroma subsampling only; yuv422p needs an automatic conversion. */
-const formats=Object.freeze(negotiationOrder.filter(format=>format!=='yuv422p'));
+const formats=transposeFormats;
 const passthrough=(step:TransposeStep,width:number,height:number)=>step.passthrough===1&&width>=height||step.passthrough===2&&width<=height;
 export const transposeOperator=defineVideoOperator<TransposeStep>({name:'transpose',role:'frame',paths:['linear','graph','stream','actor','timed'],examples:['transpose','scale=4:6,transpose=dir=clock','transpose=passthrough=portrait'],
  parse(token){
@@ -22,7 +22,7 @@ export const transposeOperator=defineVideoOperator<TransposeStep>({name:'transpo
   if(direction&4){direction&=3;passthrough=1;}
   return singlePad(Object.freeze({name:'transpose',direction,passthrough}));
  },
- formats:()=>formats,jpegSiblings:true,bypass:passthrough,
+ formats:()=>formats,bypass:passthrough,
  geometry:(step,[input])=>passthrough(step,input!.width,input!.height)?{width:input!.width,height:input!.height}:{width:input!.height,height:input!.width},
  timedGeometry(step,{input}){let width=input.width,height=input.height,aspect=input.sampleAspectRatio;if(!passthrough(step,width,height)){[width,height]=[height,width];if(aspect?.num)aspect=Object.freeze({num:aspect.den,den:aspect.num});}return {width,height,sampleAspectRatio:aspect};},
  frame:(frame,step,options)=>transposeVideoFrame(frame,step.direction as 0|1|2|3,options),

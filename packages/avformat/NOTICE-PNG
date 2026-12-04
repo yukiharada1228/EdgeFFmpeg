@@ -1,0 +1,12 @@
+PNG image2pipe command scoping, codec private options and codec option dictionary
+resolution follow FFmpeg fftools/cmdutils.c, ffmpeg_mux_init.c and libavutil/dict.c
+at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8. cmdutils.c: Copyright (c)
+2000-2003 Fabrice Bellard. dict.c: Copyright (c) 2009 Michael Niedermayer. The TypeScript adaptation in
+png-options.ts models dictionary replacement (swap last/remove/append), same-key
+flag appending, stream filtering and base-name replacement. These files are
+LGPL-2.1-or-later; see upstream/ffmpeg original copyright notices and
+COPYING.LGPLv2.1 in this package. Runtime code neither links nor executes FFmpeg.
+
+PNG packet-copy dimension probing also follows libavcodec/pngdec.c at the pinned
+commit, Copyright (c) 2003 Fabrice Bellard (LGPL-2.1-or-later). Decoder and encoder
+provenance is separately recorded by packages/avcodec/NOTICE-PNG.

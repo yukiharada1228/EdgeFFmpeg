@@ -62,3 +62,14 @@ Unit tests (`tests/unit/video-shuffleplanes.test.ts`, 5 tests) cover parsing, ev
 | filter.shuffleplanes.timed | tests/differential/video-shuffleplanes.test.ts | matches native shuffleplanes framecrc and rawvideo through the actor and timed schedulers | actor, timed |
 | filter.shuffleplanes.refusals | tests/differential/video-shuffleplanes.test.ts | refuses shuffleplanes timelines, unimplemented values and picks without storage before opening CLI outputs | refusals |
 | filter.shuffleplanes.negotiation | tests/differential/video-shuffleplanes.test.ts | negotiates every accepted source as native does for three maps and refuses picks without storage before output on every path | linear, graph, stream, actor, timed, negotiation |
+
+## Packed storage expansion validation
+
+The stored-format expectation for map `0:0:0:0` now includes monow, monob,
+bgr8, bgr4_byte, rgb8 and rgb4_byte, whose frame storage was added after the
+original test. The original 3,584 source/map comparisons and their assertions
+remain in place. An additional 1,536 Native format-list checks cover all 256
+maps for these six formats. Twenty-four complete Native kernel outputs across
+four geometries are compared in Node and through actual workerd/R2, including
+one commit, bounded writes and no retained staging objects. This extends scoped
+storage evidence; other format refusals and certification limits remain.

@@ -67,3 +67,8 @@ Overwrite refusal sequencing follows pinned fftools/ffmpeg_mux_init.c and
 assert_file_overwrite in ffmpeg_opt.c. Native AVERROR_EXIT maps to0 in
 ffmpeg.c finish;the Core ExecutionExit models this graceful non-publication.
 Native OS empty-file failure effects are not reproduced by atomic VFS output.
+
+Rawvideo cadence probing reuses the bounded ff_rfps implementation with the
+raw tb_unreliable predicate, known packet DTS and default stream-info byte/time
+limits from libavformat/demux.c at the pinned commit. It keeps demux/copy clocks
+separate from inferred encoding clocks. LGPL-2.1-or-later.

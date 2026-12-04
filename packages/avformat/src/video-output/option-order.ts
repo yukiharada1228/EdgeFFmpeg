@@ -1,5 +1,5 @@
 import {parseVideoFrameRate} from '@edge-ffmpeg/avutil';
-import type {Rational} from '@edge-ffmpeg/avutil';
+import type {ExpressionNumericProfile,Rational} from '@edge-ffmpeg/avutil';
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Scoped per-stream string selection and raw demux dictionary overrides adapt
 // fftools/cmdutils.c, ffmpeg_demux.c and ffmpeg_mux_init.c at the pinned commit.
@@ -35,9 +35,9 @@ export function resolveRawVideoInputOptions(options:readonly Option[]):Option[] 
 }
 const decoderRateKey:unique symbol=Symbol('video input decoder rate');
 type ResolvedInput=FileContext&{[decoderRateKey]?:Readonly<{value:string|undefined}>};
-export function inputVideoRates(input:FileContext,demuxFrameRate:Rational){
+export function inputVideoRates(input:FileContext,demuxFrameRate:Rational,numericProfile:ExpressionNumericProfile='darwin-arm64'){
  const value=(input as ResolvedInput)[decoderRateKey]?.value;
- return Object.freeze({demuxFrameRate:Object.freeze({...demuxFrameRate}),frameRate:value===undefined?Object.freeze({...demuxFrameRate}):parseVideoFrameRate(value),forced:value!==undefined});
+ return Object.freeze({demuxFrameRate:Object.freeze({...demuxFrameRate}),frameRate:value===undefined?Object.freeze({...demuxFrameRate}):parseVideoFrameRate(value,numericProfile),forced:value!==undefined});
 }
 export function hasForcedVideoRate(input:FileContext):boolean {
  const metadata=(input as ResolvedInput)[decoderRateKey];if(metadata)return metadata.value!==undefined;

@@ -12,7 +12,7 @@ export type {AudioDelayStep,AudioDelayValue,AudioDelayOptions} from './delay.js'
 export type { AudioPadOptions, AudioPadFormat } from './pad.js';
 
 export {compileVideoFilterChain,VideoFilterError} from './video.js';
-export type {VideoFilterPlan,VideoFilterStep,VideoFilterNegotiation,VideoFilterStage} from './video.js';
+export type {VideoFilterPlan,VideoFilterStep,VideoFilterNegotiation,VideoFilterStage,VideoFilterCheckpointLimits} from './video.js';
 
 export {flipVideoFrame,VideoFlipError} from './video-flip.js';
 export type {VideoFlipOptions} from './video-flip.js';

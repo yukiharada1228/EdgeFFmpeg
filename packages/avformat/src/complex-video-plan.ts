@@ -4,7 +4,7 @@ import {ExecutionError} from '@edge-ffmpeg/core';
 import type {ResourceBudget} from '@edge-ffmpeg/core';
 import {parseFrameLimit} from '@edge-ffmpeg/cli';
 import {pixelLayout,parseVideoSize,parseVideoFrameRate} from '@edge-ffmpeg/avutil';
-import type {Rational} from '@edge-ffmpeg/avutil';
+import type {ExpressionNumericProfile,Rational} from '@edge-ffmpeg/avutil';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import {timeOptions,setVideoTimeOption as setTimeOption,resolveDuration} from './time-range.js';
 import {compileVideoFilterGraph as compileFrameGraph} from '@edge-ffmpeg/avfilter';
@@ -14,15 +14,15 @@ const invalid=(message:string):never=>{throw new ExecutionError('invalid-argumen
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 function path(value:string):string{if(!value.startsWith('/')||/[\\\0]/.test(value))invalid('Expected an absolute virtual file path');const parts=value.split('/').filter(Boolean);if(!parts.length||parts.some(part=>part==='.'||part==='..'))invalid('Invalid virtual file path');return '/'+parts.join('/');}
 /** One declared rawvideo source and named, explicitly mapped graph outputs. */
-export function planComplexVideo(argv:readonly string[],budget:Readonly<ResourceBudget>,defaultArithmetic:PixelArithmetic='aarch64'){return planComplexCommand(parseArgv(argv),budget,defaultArithmetic);}
-export function planComplexCommand(command:ParsedCommand,budget:Readonly<ResourceBudget>,defaultArithmetic:PixelArithmetic='aarch64'){
+export function planComplexVideo(argv:readonly string[],budget:Readonly<ResourceBudget>,defaultArithmetic:PixelArithmetic='aarch64',numericProfile:ExpressionNumericProfile=defaultArithmetic==='x86_64'?'linux-x64':'darwin-arm64'){return planComplexCommand(parseArgv(argv),budget,defaultArithmetic,numericProfile);}
+export function planComplexCommand(command:ParsedCommand,budget:Readonly<ResourceBudget>,defaultArithmetic:PixelArithmetic='aarch64',numericProfile:ExpressionNumericProfile=defaultArithmetic==='x86_64'?'linux-x64':'darwin-arm64'){
  command=resolveVideoCommandOptions(command);
  if(Object.values(budget).some(value=>!Number.isSafeInteger(value)||value<=0)||budget.maxBufferBytes>budget.maxResidentBytes)throw new ExecutionError('resource-budget','Invalid complex video budget');if(command.inputs.length!==1||!command.outputs.length)unsupported('Complex rawvideo currently requires one input and at least one output');
  let description:string|null=null,overwrite=false,noOverwrite=false,arithmetic=defaultArithmetic;
  for(const option of command.global){if(option.name==='-filter_complex'||option.name==='-lavfi'){if(description!==null)unsupported('Multiple complex graphs are not implemented');description=option.value;}else if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(['-xerror','-noxerror'].includes(option.name))continue;else if(option.name==='-cpuflags'&&option.value==='0')arithmetic='scalar';else if(option.name!=='-hide_banner'&&!videoTimestampFlag(option.name))unsupported(`Unsupported complex rawvideo global option: ${option.name}`);}
  if(description===null)invalid('Missing complex filter graph');
  const input=command.inputs[0]!,inputPath=path(input.url),inputTime=timeOptions();let format:string|null=null,pixelFormat='yuv420p',width=0,height=0,frameRate:Rational={num:25n,den:1n};
- for(const option of input.options){if(setTimeOption(inputTime,option.name,option.value))continue;if(option.name==='-f')format=option.value;else if(['-video_size','-s'].includes(option.name))({width,height}=parseVideoSize(option.value??''));else if(['-pixel_format','-pix_fmt'].includes(option.name))pixelFormat=option.value!;else if(option.name==='-framerate')frameRate=parseVideoFrameRate(option.value!);else if(option.name!=='-bitexact'&&!(option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported(`Unsupported complex rawvideo input option: ${option.name}`);}
+ for(const option of input.options){if(setTimeOption(inputTime,option.name,option.value))continue;if(option.name==='-f')format=option.value;else if(['-video_size','-s'].includes(option.name))({width,height}=parseVideoSize(option.value??''));else if(['-pixel_format','-pix_fmt'].includes(option.name))pixelFormat=option.value!;else if(option.name==='-framerate')frameRate=parseVideoFrameRate(option.value!,numericProfile);else if(option.name!=='-bitexact'&&!(option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported(`Unsupported complex rawvideo input option: ${option.name}`);}
  if(format!=='rawvideo')unsupported('Complex video input requires declared rawvideo');resolveDuration(inputTime);const source=pixelLayout(pixelFormat,width,height),graph=compileFrameGraph(description!);
  if(graph.graph.inputs.length!==1||graph.graph.inputs[0]!.label!==null&&!['0','0:0','0:v','0:v:0'].includes(graph.graph.inputs[0]!.label!))unsupported('Unsupported complex input stream binding');
  const bound=new Set<number>(),destinations=new Set<string>();

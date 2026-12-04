@@ -1,9 +1,9 @@
 export interface Option { name: string; value: string | null }
 export interface FileContext { url: string; options: Option[] }
 export interface ParsedCommand { global: Option[]; inputs: FileContext[]; outputs: FileContext[] }
-const globals = new Map<string, boolean>([["-noxerror", false], ["-xerror", false], ["-copyts", false], ["-nocopyts", false], ["-start_at_zero", false], ["-nostart_at_zero", false], ["-filter_complex", true], ["-lavfi", true], ["-hide_banner", false], ["-y", false], ["-n", false], ["-loglevel", true], ["-v", true], ["-cpuflags", true]]);
+const globals = new Map<string, boolean>([["-max_error_rate", true], ["-noxerror", false], ["-xerror", false], ["-copyts", false], ["-nocopyts", false], ["-start_at_zero", false], ["-nostart_at_zero", false], ["-filter_complex", true], ["-lavfi", true], ["-hide_banner", false], ["-y", false], ["-n", false], ["-loglevel", true], ["-v", true], ["-cpuflags", true]]);
 const flags = new Set(["-bitexact", "-an", "-vn", "-sn", "-dn"]);
-const values = new Set(["-acodec", "-metadata", "-map_metadata", "-map_chapters", "-metadata_header_padding", "-fpsmax", "-r", "-fps_mode", "-enc_time_base", "-frames", "-aframes", "-vframes", "-video_size", "-pixel_format", "-framerate", "-s", "-vcodec", "-guess_layout_max", "-fflags", "-c", "-codec", "-f", "-map", "-ss", "-t", "-to", "-b", "-filter", "-vf", "-af", "-preset", "-crf", "-ar", "-ac", "-pix_fmt"]);
+const values = new Set(["-pred", "-compression_level", "-dpi", "-dpm", "-bits_per_raw_sample", "-aspect", "-flags", "-acodec", "-metadata", "-map_metadata", "-map_chapters", "-metadata_header_padding", "-fpsmax", "-r", "-fps_mode", "-enc_time_base", "-frames", "-aframes", "-vframes", "-video_size", "-pixel_format", "-framerate", "-s", "-vcodec", "-guess_layout_max", "-fflags", "-c", "-codec", "-f", "-map", "-ss", "-t", "-to", "-b", "-filter", "-vf", "-af", "-preset", "-crf", "-ar", "-ac", "-pix_fmt"]);
 export class CliError extends Error {}
 /** Initial supported subset. Unknown options fail explicitly until their semantics are implemented. */
 export function parseArgv(argv: readonly string[]): ParsedCommand {

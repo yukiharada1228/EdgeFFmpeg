@@ -42,11 +42,11 @@ const nativeLists:readonly (readonly [string,readonly string[]])[]=[
 /** Representative format= lists: planar YUV only, planar YUV with alpha, gbrp/gbrap and mixed families. */
 const formatLists=['yuv420p|yuv422p|yuv444p','yuv410p|yuv411p|yuv440p|yuvj420p|yuvj422p|yuvj444p','yuv420p10le|yuv444p16le','yuva420p|yuva422p|yuva444p','yuva422p|yuva444p','gbrp|gbrap','gbrap','gbrp10le|gbrap16le','yuvj444p','gbrap|yuva444p|yuva420p','ya8|yuvj444p|gbrp','rgb0|bgr0|0rgb','nv16|nv24|p010le','yuyv422|uyvy422|yuv422p','pal8|rgb8|bgr4_byte'].map(value=>value.split('|'));
 const formatStep=(pixelFormats:readonly string[]):NegotiationStep=>({name:'format',pixelFormat:pixelFormats.length===1?pixelFormats[0]!:null,pixelFormats:Object.freeze([...pixelFormats])});
-const marker=compileVideoFilterChain('hflip').steps[0]! as NegotiationStep;
-/** The format EdgeFFmpeg negotiates on the operator's links, read from an hflip marker (an every-format frame operator
+const marker=compileVideoFilterChain('vflip').steps[0]! as NegotiationStep;
+/** The format EdgeFFmpeg negotiates on the operator's links, read from a vflip marker (an every-format frame operator
  * standing where native's showinfo stands), or the format named by the plan-time refusal. */
 function negotiated(source:string,steps:readonly NegotiationStep[],target:string|undefined):{format:string;refused:boolean}{
- try{const stages=negotiateVideoFormats(source,[...steps,marker],target);return {format:stages.find(stage=>stage.operation==='hflip')!.pixelFormat,refused:false};}
+ try{const stages=negotiateVideoFormats(source,[...steps,marker],target);return {format:stages.find(stage=>stage.operation==='vflip')!.pixelFormat,refused:false};}
  catch(error){const match=refusal.exec((error as Error).message);if(!match)throw error;return {format:match[1]!,refused:true};}
 }
 /** Accepted inputs: the executable table and, on linear chains only, the legacy JPEG-range sources whose links store planar YUV.
@@ -79,7 +79,7 @@ it('picks the format native picks, or refuses that exact format, for every accep
    const log=await nativeLog(['-f','rawvideo','-pixel_format',source,'-s','4x4','-i',join(root,source+'.raw'),'-vf',`${operator.vf},showinfo`,...(target?['-pix_fmt',target]:[]),'-f','null','-'],caseSignal),expected=shown(log),actual=negotiated(source,operator.steps,target),label=`${source}/${operator.vf}/${target}`;
    expect(actual.format,label).toBe(actual.refused?expected:storage(expected));expect(actual.refused,label).toBe(!runs(source,expected));counts[actual.refused?'refused':'matched']++;if(actual.refused)refusedFormats.add(expected);if(notable.has(label))seen.set(label,expected);
   });
-  expect(Object.fromEntries(seen)).toEqual(Object.fromEntries(notable));expect([...refusedFormats].sort().join(' ')).toBe('0rgb ayuv bgr48le gbrap gbrap10le gbrap16le gbrapf32le gbrp10le gbrp10msbbe gbrp12msbbe gbrp14be gray12be nv16 nv24 p010be p016be p212be p212le p412le p416be pal8 rgb8 x2rgb10le xv36le ya16be ya8 yuv420p10be yuv420p10le yuv420p12be yuv422p14le yuv422p9le yuv444p12le yuv444p14le yuv444p16le yuv444p9be yuva420p9be yuva420p9le yuva422p yuva422p16be yuva422p9le yuva444p yuva444p10be yuva444p12be yuva444p9be yuvj420p yuvj422p yuvj444p yuyv422');expect(counts).toEqual({matched:830,refused:1771});
+  expect(Object.fromEntries(seen)).toEqual(Object.fromEntries(notable));expect([...refusedFormats].sort().join(' ')).toBe('0rgb ayuv bgr48le gbrap gbrap10le gbrap16le gbrapf32le gbrp10le gbrp10msbbe gbrp12msbbe gbrp14be gray12be nv16 nv24 p010be p016be p212be p212le p412le p416be pal8 x2rgb10le xv36le ya16be ya8 yuv420p10be yuv420p10le yuv420p12be yuv422p14le yuv422p9le yuv444p12le yuv444p14le yuv444p16le yuv444p9be yuva420p9be yuva420p9le yuva422p yuva422p16be yuva422p9le yuva444p yuva444p10be yuva444p12be yuva444p9be yuvj420p yuvj422p yuvj444p yuyv422');expect(counts).toEqual({matched:878,refused:1723});
  }finally{rmSync(root,{recursive:true,force:true});}
 },300000);
 const concat=(chunks:readonly Uint8Array[])=>Buffer.concat(chunks.map(chunk=>Buffer.from(chunk.buffer,chunk.byteOffset,chunk.byteLength)));
@@ -122,7 +122,7 @@ it('refuses a negotiated format without storage on every path before output, and
     expect(result.exitCode,`${source}/${vf}/${args[0]}`).not.toBe(0);expect(opened,`${source}/${vf}/${args[0]}`).toBe(0);expect(result.diagnostics.at(-1)?.message,`${source}/${vf}/${args[0]}`).toMatch(`negotiates ${expected}, which is not implemented`);refused++;
    }
   }
-  expect({matched,refused}).toEqual({matched:15,refused:45});
+  expect({matched,refused}).toEqual({matched:25,refused:27});
  }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
 it('converts legacy JPEG-range sources into the format native negotiates for them on linear chains',async({signal})=>{

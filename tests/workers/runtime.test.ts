@@ -454,14 +454,17 @@ it('writes frame-limited NV12 rawvideo through staged R2 output inside workerd',
   const response=await mf.dispatchFetch('https://test/raw-video-r2');expect(await response.json()).toEqual({exitCode:0,bytes:Array.from({length:54},(_,i)=>(i*37+13)&255),staging:0});
 });
 
+// Output selection runs after filtering: both source frames are read in three-byte
+// pieces so the discarded preroll retains scaler/dither history. Output bytes
+// and timestamps below remain the original Native anchors.
 it('selects rawvideo output time boundaries and preserves encoder PTS inside workerd',async()=>{
- const response=await mf.dispatchFetch('https://test/raw-video-time');expect(await response.json()).toEqual({exitCode:0,committed:true,reads:9,text:'#tb 0: 1001/30000\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 5x3\n#sar 0: 0/1\n0,          0,          0,        1,       27, 0x0ccc015f\n'});
+ const response=await mf.dispatchFetch('https://test/raw-video-time');expect(await response.json()).toEqual({exitCode:0,committed:true,reads:18,text:'#tb 0: 1001/30000\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 5x3\n#sar 0: 0/1\n0,          0,          0,        1,       27, 0x0ccc015f\n'});
 });
 
 it('converts RGB packing and odd YUV420 planes with scoped timestamps and bounded reads inside workerd',async()=>{
  const header='#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 5x3\n#sar 0: 0/1\n';
  const expected=[['rgba','gbrp',20,45,'fa021622'],['gbrp','abgr',15,60,'759f24fd'],['nv21','yuva420p',9,42,'198a1d68'],['yuva420p','nv12',14,27,'ae350d00']] as const;
- const response=await mf.dispatchFetch('https://test/pixel-convert');expect(await response.json()).toEqual(expected.map(([source,destination,reads,bytes,checksum])=>({source,destination,exitCode:0,committed:true,reads,text:`${header}0,          1,          1,        1, ${String(bytes).padStart(8)}, 0x${checksum}\n`})));
+ const response=await mf.dispatchFetch('https://test/pixel-convert');expect(await response.json()).toEqual(expected.map(([source,destination,reads,bytes,checksum])=>({source,destination,exitCode:0,committed:true,reads:reads*2,text:`${header}0,          1,          1,        1, ${String(bytes).padStart(8)}, 0x${checksum}\n`})));
 });
 
 it('stages converted odd NV12 video with opaque alpha through R2 inside workerd',async()=>{
@@ -471,7 +474,7 @@ it('stages converted odd NV12 video with opaque alpha through R2 inside workerd'
 it('converts default BT601 colors and gray ranges with native timestamps inside workerd',async()=>{
  const header='#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 5x3\n#sar 0: 0/1\n';
  const expected=[['rgba', 'yuv444p', 20, 45, 'fa721615'], ['yuv444p', 'abgr', 15, 60, '7d4623e4'], ['gbrp', 'gray', 15, 15, '3de10778'], ['gray', 'nv21', 5, 27, 'b9670d57'], ['nv12', 'gray', 9, 15, '3eba089c']] as const;
- const response=await mf.dispatchFetch('https://test/pixel-color');expect(await response.json()).toEqual(expected.map(([source,destination,reads,bytes,checksum])=>({source,destination,exitCode:0,committed:true,reads,text:`${header}0,          1,          1,        1, ${String(bytes).padStart(8)}, 0x${checksum}\n`})));
+ const response=await mf.dispatchFetch('https://test/pixel-color');expect(await response.json()).toEqual(expected.map(([source,destination,reads,bytes,checksum])=>({source,destination,exitCode:0,committed:true,reads:reads*2,text:`${header}0,          1,          1,        1, ${String(bytes).padStart(8)}, 0x${checksum}\n`})));
 });
 
 it('stages default RGB to YUV444 color conversion through R2 inside workerd',async()=>{
@@ -480,7 +483,7 @@ it('stages default RGB to YUV444 color conversion through R2 inside workerd',asy
 
 it('resamples chroma and converts subsampled RGB with native edge and alpha behavior inside workerd',async()=>{
  const expected=[['yuv444p', 'nv21', 5, 15, 27, 'be320d26'], ['yuv420p', 'yuv444p', 5, 9, 45, '30b8191f'], ['rgb24', 'yuv420p', 5, 15, 27, 'b8410d9b'], ['bgr24', 'yuva420p', 6, 18, 48, '7e97201a'], ['rgba', 'yuva420p', 5, 20, 42, 'b80b144b']] as const;
- const response=await mf.dispatchFetch('https://test/chroma');expect(await response.json()).toEqual(expected.map(([source,destination,width,reads,bytes,checksum])=>({source,destination,width,exitCode:0,committed:true,reads,text:`#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: ${width}x3\n#sar 0: 0/1\n0,          1,          1,        1, ${String(bytes).padStart(8)}, 0x${checksum}\n`})));
+ const response=await mf.dispatchFetch('https://test/chroma');expect(await response.json()).toEqual(expected.map(([source,destination,width,reads,bytes,checksum])=>({source,destination,width,exitCode:0,committed:true,reads:reads*2,text:`#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: ${width}x3\n#sar 0: 0/1\n0,          1,          1,        1, ${String(bytes).padStart(8)}, 0x${checksum}\n`})));
 });
 
 it('stages RGB to NV12 chroma-filtered output through R2 inside workerd',async()=>{
@@ -489,7 +492,7 @@ it('stages RGB to NV12 chroma-filtered output through R2 inside workerd',async()
 
 it('converts subsampled YUV to RGB under explicit numeric profiles with native scoped timestamps inside workerd',async()=>{
  const rejected=await mf.dispatchFetch('https://test/pixel-inverse-reject');expect(await rejected.json()).toEqual({exitCode:1,diagnostic:'unsupported-command',opens:0});
- const response=await mf.dispatchFetch('https://test/pixel-inverse');expect(await response.json()).toEqual([{"source": "yuv420p", "destination": "rgb24", "width": 16, "height": 2, "scalar": false, "exitCode": 0, "committed": true, "reads": 16, "text": "#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 16x2\n#sar 0: 0/1\n0,          1,          1,        1,       96, 0xe9312d5e\n"}, {"source": "yuv420p", "destination": "rgba", "width": 6, "height": 3, "scalar": false, "exitCode": 0, "committed": true, "reads": 10, "text": "#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 6x3\n#sar 0: 0/1\n0,          1,          1,        1,       72, 0x52932e8b\n"}, {"source": "yuva420p", "destination": "bgra", "width": 5, "height": 7, "scalar": false, "exitCode": 0, "committed": true, "reads": 32, "text": "#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 5x7\n#sar 0: 0/1\n0,          1,          1,        1,      140, 0x63a94ae7\n"}, {"source": "yuv422p", "destination": "gbrp", "width": 5, "height": 3, "scalar": false, "exitCode": 0, "committed": true, "reads": 11, "text": "#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 5x3\n#sar 0: 0/1\n0,          1,          1,        1,       45, 0x34711726\n"}, {"source": "nv21", "destination": "argb", "width": 16, "height": 6, "scalar": true, "exitCode": 0, "committed": true, "reads": 48, "text": "#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 16x6\n#sar 0: 0/1\n0,          1,          1,        1,      384, 0xfe2eebc3\n"}, {"source": "nv12", "destination": "rgb24", "width": 5, "height": 3, "scalar": false, "exitCode": 0, "committed": true, "reads": 9, "text": "#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 5x3\n#sar 0: 0/1\n0,          1,          1,        1,       45, 0x0967196e\n"}]);
+ const response=await mf.dispatchFetch('https://test/pixel-inverse');expect(await response.json()).toEqual([{"source": "yuv420p", "destination": "rgb24", "width": 16, "height": 2, "scalar": false, "exitCode": 0, "committed": true, "reads": 32, "text": "#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 16x2\n#sar 0: 0/1\n0,          1,          1,        1,       96, 0xe9312d5e\n"}, {"source": "yuv420p", "destination": "rgba", "width": 6, "height": 3, "scalar": false, "exitCode": 0, "committed": true, "reads": 20, "text": "#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 6x3\n#sar 0: 0/1\n0,          1,          1,        1,       72, 0x52932e8b\n"}, {"source": "yuva420p", "destination": "bgra", "width": 5, "height": 7, "scalar": false, "exitCode": 0, "committed": true, "reads": 64, "text": "#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 5x7\n#sar 0: 0/1\n0,          1,          1,        1,      140, 0x63a94ae7\n"}, {"source": "yuv422p", "destination": "gbrp", "width": 5, "height": 3, "scalar": false, "exitCode": 0, "committed": true, "reads": 22, "text": "#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 5x3\n#sar 0: 0/1\n0,          1,          1,        1,       45, 0x34711726\n"}, {"source": "nv21", "destination": "argb", "width": 16, "height": 6, "scalar": true, "exitCode": 0, "committed": true, "reads": 96, "text": "#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 16x6\n#sar 0: 0/1\n0,          1,          1,        1,      384, 0xfe2eebc3\n"}, {"source": "nv12", "destination": "rgb24", "width": 5, "height": 3, "scalar": false, "exitCode": 0, "committed": true, "reads": 18, "text": "#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 5x3\n#sar 0: 0/1\n0,          1,          1,        1,       45, 0x0967196e\n"}]);
 });
 
 it('stages interpolated YUV420 to RGBA output through isolated R2 keys inside workerd',async()=>{

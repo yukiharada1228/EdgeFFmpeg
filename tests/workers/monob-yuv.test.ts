@@ -1,0 +1,23 @@
+import {hasPngCliReferencePin,pinnedPngCliReference} from '../helpers/png-reference.js';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {beforeAll,afterAll,it,expect} from 'vitest';
+import {build} from 'esbuild';
+import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
+import {monobYuvGroups,monobYuvCases,monobYuvTargets,monobPngYuvCases} from '../helpers/monob-yuv-cases.js';
+import type {PngEncodeCliCase} from '../helpers/png-encode-cli-cases.js';
+import {pinnedReference} from '../helpers/reference-identity.js';
+pinnedReference();const binary='.build/reference/ffmpeg';let mf:Miniflare;
+interface Result {exitCode:number;data:number[]|null;diagnostics:unknown;temporary:number;commits:number;aborts:number;readers:number;writers:number;maxWrite:number}
+beforeAll(async()=>{const root=resolve('tests/workers'),bundle=await build({entryPoints:[root+'/png-encode-cli-fixture.ts'],bundle:true,write:false,format:'esm',platform:'browser',target:'es2022',external:['./edge-zlib.wasm'],metafile:true});for(const name of Object.keys(bundle.metafile!.inputs))expect(name.startsWith('.build/')||name.startsWith('node:')).toBe(false);for(const item of Object.values(bundle.metafile!.outputs))expect(item.imports.every(i=>i.external&&i.path==='./edge-zlib.wasm')).toBe(true);mf=new Miniflare(convertV4MiniflareOptions({modules:[{type:'ESModule',path:root+'/png-encode-cli-bundle.mjs',contents:bundle.outputFiles[0]!.text},{type:'CompiledWasm',path:root+'/edge-zlib.wasm',contents:Buffer.from(readFileSync('tests/fixtures/png/zlib-1.2.12.wasm.base64','utf8'),'base64')}],modulesRoot:root,compatibilityDate:'2026-11-18',r2Buckets:['MEDIA_BUCKET']}));await mf.ready;});
+afterAll(async()=>{await mf?.dispose();});
+async function call(row:PngEncodeCliCase,mode?:string):Promise<Result>{const response=await mf.dispatchFetch('https://png.test/',{method:'POST',body:JSON.stringify({...row,bytes:Array.from(row.bytes),arithmetic:process.arch==='arm64'?'aarch64':'x86_64',mode})});expect(response.status).toBe(200);return await response.json() as Result;}
+async function compare(cases:PngEncodeCliCase[],oracle=binary){for(const row of cases){const native=spawnSync(oracle,['-v','error',...row.before,'-i','pipe:0',...row.after,'pipe:1'],{input:row.bytes,timeout:5000,maxBuffer:2097152}),edge=await call(row);expect(native.status,row.name+String(native.stderr)).toBe(0);expect(edge.exitCode,row.name+JSON.stringify(edge.diagnostics)).toBe(0);expect(Buffer.from(edge.data!),row.name).toEqual(native.stdout);expect(edge.temporary).toBe(0);expect(edge.commits).toBe(1);expect(edge.maxWrite).toBeLessThanOrEqual(4096);}return cases.length;}
+it.each(monobYuvGroups)('matches Native monochrome $source to $target raw and framecrc commands on R2',async({source,target})=>{expect(await compare(monobYuvCases(source,target))).toBe(48);});
+it.each(monobYuvGroups.filter(row=>row.target==='yuv420p').flatMap(row=>['cancel','write-failure','input-change','input-replace'].map(mode=>({...row,mode}))))('does not publish monochrome $source YUV after $mode',async({source,mode})=>{
+ const base=monobYuvCases(source,'yuv420p').find(row=>row.name.includes('16x16 scalartrue rawvideo'))!,bytes=new Uint8Array(base.bytes.length*3);for(let i=0;i<3;i++)bytes.set(base.bytes,i*base.bytes.length);
+ const result=await call({...base,bytes,after:[...base.after,'-frames:v','2']},mode);expect(result.exitCode).not.toBe(0);expect(result.data).toBeNull();expect(result.temporary).toBe(0);expect(result.commits).toBe(0);
+});
+
+it.skipIf(!hasPngCliReferencePin).each(monobYuvTargets)('matches Native monochrome PNG input to %s raw and framecrc commands on R2',async target=>{expect(await compare(monobPngYuvCases(target),pinnedPngCliReference())).toBe(16);});

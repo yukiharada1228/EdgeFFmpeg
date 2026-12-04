@@ -9,3 +9,11 @@ See COPYING.LGPLv2.1 and the original source/notices in upstream/ffmpeg.
 The TypeScript adaptation adds owned tight visible storage, finite byte budgets,
 cancellation and explicit RLE padding-capacity profiles. No FFmpeg library is
 linked into runtime code. The development-only Native oracle is separate.
+The dimension-only packet probe follows fresh decoder initialization in bmp.c
+and the initial image-size bound in libavutil/imgutils.c. It retains dimensions
+established before a later pixel-decoding failure without allocating pixels.
+
+Header metadata now also records pixel-format establishment and whether a
+failed packet preserves or resets prior dimensions, following bmp.c. The copy
+stream-info scanner follows libavformat/demux.c avformat_find_stream_info default
+byte/time bounds and parameter-completeness checks at the same pinned commit.

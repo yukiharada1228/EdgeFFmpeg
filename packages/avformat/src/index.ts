@@ -1,3 +1,9 @@
+import {parseNativeFloatOption} from './native-float-option.js';
+import {probePbmInput} from './pbm-probe.js';
+import {createPbmBackend} from './pbm-stream.js';
+import type {PngBackendConfiguration} from './png-options.js';
+export type {PngBackendConfiguration} from './png-options.js';
+import {createPngBackend,pngCodecOption} from './png-stream.js';
 import {executeFlacDecode} from './flac-decode.js';
 import type {FlacBackendConfiguration} from './flac-decode.js';
 import {probeFlacInput,executeFlacCopy} from './flac-copy.js';
@@ -9,6 +15,7 @@ import {assertOutputPolicy} from './output-policy.js';
 import {createMp4H264Backend,wantsMp4H264Decode} from './mp4-h264.js';
 import type {H264BackendConfiguration} from './mp4-h264.js';
 import {createBmpBackend} from './bmp-stream.js';
+import type {BmpOptions} from '@edge-ffmpeg/avcodec';
 import {wantsMp4Copy,executeMp4Copy,preflightMp4Copy} from './mp4-copy.js';
 import {executeComplexVideo} from './complex-video.js';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
@@ -45,12 +52,15 @@ function positiveInteger(value: string | null, name: string): number {
  * CPU and C library native option values follow (frame counts rounding to 2^63, hexadecimal -enc_time_base literals);
  * it defaults to linux-x64 with the x86_64 pixel profile and to darwin-arm64 otherwise.
  */
-export interface MediaBackendOptions {readonly remixArithmetic?:RemixArithmetic;readonly pixelArithmetic?:PixelArithmetic;readonly numericProfile?:ExpressionNumericProfile;readonly h264?:H264BackendConfiguration;readonly flac?:FlacBackendConfiguration}
+export interface MediaBackendOptions {readonly remixArithmetic?:RemixArithmetic;readonly pixelArithmetic?:PixelArithmetic;readonly numericProfile?:ExpressionNumericProfile;readonly bmpRleLineAlignment?:BmpOptions['rleLineAlignment'];readonly h264?:H264BackendConfiguration;readonly flac?:FlacBackendConfiguration;readonly png?:PngBackendConfiguration}
 export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBackend {
   const remixArithmetic=options.remixArithmetic??'separate',pixelArithmetic=options.pixelArithmetic??'aarch64';
   if(!['aarch64','scalar','x86_64'].includes(pixelArithmetic))throw new ExecutionError('unsupported-command','Invalid pixel arithmetic profile');
   const numericProfile=options.numericProfile??(pixelArithmetic==='x86_64'?'linux-x64':'darwin-arm64');
   if(numericProfile!=='darwin-arm64'&&numericProfile!=='linux-x64')throw new ExecutionError('unsupported-command','Invalid native numeric profile');
+  const bmpRleLineAlignment=options.bmpRleLineAlignment??(numericProfile==='linux-x64'?64:16);
+  if(![8,16,32,64].includes(bmpRleLineAlignment))throw new ExecutionError('unsupported-command','Invalid BMP RLE alignment profile');
+  const pngConfiguration=options.png?Object.freeze({...options.png}):undefined;
   const flac=options.flac?Object.freeze({...options.flac,remixArithmetic:options.flac.remixArithmetic??remixArithmetic}):null;
   const h264=options.h264?createMp4H264Backend(options.h264,pixelArithmetic,numericProfile):null;
   if(remixArithmetic!=='separate'&&remixArithmetic!=='fused')throw new ExecutionError('unsupported-command','Invalid remix arithmetic profile');
@@ -59,10 +69,14 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Provider callbacks must not change the request or VFS capabilities after probing.
       command={global:command.global.map(option=>({...option})),inputs:command.inputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))})),outputs:command.outputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))}))};
       rejectNativeNumericOptions(command,numericProfile);
+      for(const option of command.global)if(option.name==='-max_error_rate')parseNativeFloatOption(option.value??'',option.name,numericProfile);
       const filesystem=context.filesystem;
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
-      if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='image2pipe'))return createBmpBackend().execute(command,context);
+      if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='pbm_pipe'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
+      if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='image2pipe')){const png=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png');const pbm=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm');return (pbm?createPbmBackend(pixelArithmetic,numericProfile):png?createPngBackend(pixelArithmetic,numericProfile,pngConfiguration):createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile)).execute(command,context);}
+      if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
+      if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
       // An undeclared input is magic probed (opened) below. A request already routed to MP4 copy is checked first, so its refusals open nothing.
       if(command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&!wantsMp4H264Decode(command)&&wantsMp4Copy(command))preflightMp4Copy(command,context);
       const probeFilesystem=context.filesystem,probeUrl=command.inputs[0]?.url;
@@ -75,6 +89,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Non-FLAC dispatch also consumes the same source accepted by the probe.
       const acceptedReader=probedReader;
       if(acceptedReader)context={...context,filesystem:{...probeFilesystem,openRead:url=>url===probeUrl?Promise.resolve(acceptedReader):probeFilesystem.openRead(url)}};
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
       if(flacInput){
         const codecs=command.outputs[0]?.options.filter(option=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec')??[];
         if(codecs.at(-1)?.value==='copy'){
@@ -93,7 +108,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const input = command.inputs[0]!, output = command.outputs[0]!;
       for (const file of [input, output]) if (!file.url.startsWith('/') || file.url === '/') unsupported('PCM backend requires absolute virtual file paths');
       if (input.url.replace(/\/{2,}/g, '/') === output.url.replace(/\/{2,}/g, '/')) unsupported('Input and output paths must differ');
-      if(input.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')return executeRawVideo(command,context,pixelArithmetic);
+      if(input.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')return executeRawVideo(command,context,pixelArithmetic,numericProfile);
       let overwrite = false, noOverwrite = false, scalarConversion = false, bitexact = false, exitOnError = false;
       for (const option of command.global) {
         if (option.name === '-xerror' || option.name === '-noxerror') exitOnError = option.name === '-xerror';
@@ -330,3 +345,12 @@ export type {CompiledFlacAudioFilters,FlacAudioFilterPlan,FlacAudioFilterOptions
 
 export {createAudioCheckpointPipeline,inspectAudioCheckpointPipeline,serializeAudioCheckpointPipeline,deserializeAudioCheckpointPipeline,audioCheckpointPipelinePatches,validateAudioCheckpointPipelineConfig,AudioCheckpointPipelineError} from './audio-checkpoint-pipeline.js';
 export type {AudioCheckpointPipeline,AudioCheckpointPipelineCodec,AudioCheckpointPipelineConfig,AudioCheckpointPipelineInput,AudioCheckpointPipelineLimits,AudioCheckpointPipelinePlan,AudioCheckpointPipelinePosition,AudioCheckpointPipelineSnapshot,AudioCheckpointPipelineStage,AudioCheckpointPipelineStageCheckpoint,AudioCheckpointPipelineState,AudioCheckpointPipelineUnit} from './audio-checkpoint-pipeline.js';
+export {createVideoCheckpointPipeline,inspectVideoCheckpointPipeline,validateVideoCheckpointPipelineConfig,VideoCheckpointPipelineError} from './video-checkpoint-pipeline.js';
+export type {VideoCheckpointPipeline,VideoCheckpointPipelineConfig,VideoCheckpointSynchronization,VideoCheckpointPipelineLimits,VideoCheckpointPipelinePlan,VideoCheckpointPipelinePosition,VideoCheckpointPipelineState,VideoCheckpointPipelineUnit} from './video-checkpoint-pipeline.js';
+export {planVideoCheckpointCommand,planParsedVideoCheckpointCommand} from './video-checkpoint-command.js';
+export type {VideoCheckpointCommandOptions,VideoCheckpointCommandPlan} from './video-checkpoint-command.js';
+
+export {createVideoEncoderSync} from './video-output/sync.js';
+export type {VideoSyncMode,SyncFrame,SyncRun} from './video-output/sync.js';
+export {videoEncoderSyncCheckpointBytes} from './video-output/sync-checkpoint.js';
+export type {VideoSyncPayloadCodec,VideoSyncCheckpointOptions,VideoSyncRestoreOptions} from './video-output/sync-checkpoint.js';

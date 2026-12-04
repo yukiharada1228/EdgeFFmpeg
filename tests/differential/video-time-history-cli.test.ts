@@ -1,0 +1,8 @@
+import {spawnSync} from 'node:child_process';
+import {it,expect} from 'vitest';
+import {FFmpeg} from '@edge-ffmpeg/core';
+import {createMediaBackend} from '@edge-ffmpeg/avformat';
+import {videoTimeHistoryCliCases} from '../helpers/video-checkpoint-time-cases.js';
+import {pinnedReference} from '../helpers/reference-identity.js';
+pinnedReference();
+it.each(['gray','rgb24','rgba','yuv420p','gbrp','monow','rgb8'])('preserves Native stateful scaler history in ordinary timed rawvideo CLI execution from %s',async source=>{const rows=videoTimeHistoryCliCases(source);for(const row of rows){const native=spawnSync('.build/reference/ffmpeg',['-v','error',...row.argv.map(arg=>arg==='/input/media'?'pipe:0':arg==='/output/media'?'pipe:1':arg)],{input:row.bytes,timeout:5000,maxBuffer:2097152});expect(native.status,row.name+String(native.stderr)).toBe(0);const chunks:Uint8Array[]=[];let committed:Uint8Array|undefined;const api=new FFmpeg({backend:createMediaBackend({pixelArithmetic:row.options.arithmetic!}),budget:{maxResidentBytes:33554432,maxBufferBytes:1048576,maxCpuTimeMs:60000,maxPendingPackets:8},filesystem:{async openRead(){return {size:BigInt(row.bytes.length),async readAt(at,length){return row.bytes.slice(Number(at),Number(at)+Math.min(length,17));}};},async outputExists(){return false;},async openWrite(){return {async write(bytes){chunks.push(bytes.slice());},async commit(){committed=Buffer.concat(chunks);},async abort(){chunks.length=0;}};}}});const result=await api.exec(row.argv);expect(result.exitCode,row.name+JSON.stringify(result.diagnostics)).toBe(0);expect(committed,row.name).toEqual(native.stdout);}expect(rows.length).toBe(108);});

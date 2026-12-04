@@ -48,7 +48,7 @@ it('matches native shuffleplanes query_formats and picks for every map tuple, re
   expect([accepted,converted,refused]).toEqual([195,510,2879]);
   // Defaults, packed formats and nv12 as recorded in the specification, now as the members with frame storage of native's lists.
   const stored=(map:readonly [number,number,number,number])=>shuffleplanesFormats(map).filter(executableFormat);
-  expect(stored([0,1,2,3])).toEqual(['yuva420p']);expect(stored([0,0,0,0])).toEqual(['rgb24','bgr24','yuv444p','gray','argb','rgba','abgr','bgra','gbrp']);expect(stored([0,1,1,0])).toEqual(['yuv420p','yuv422p','yuv444p','nv12','nv21','yuva420p','gbrp']);
+  expect(stored([0,1,2,3])).toEqual(['yuva420p']);expect(stored([0,0,0,0])).toEqual(['rgb24','bgr24','yuv444p','gray','monow','monob','bgr8','bgr4_byte','rgb8','rgb4_byte','argb','rgba','abgr','bgra','gbrp']);expect(stored([0,1,1,0])).toEqual(['yuv420p','yuv422p','yuv444p','nv12','nv21','yuva420p','gbrp']);
  }finally{rmSync(root,{recursive:true,force:true});}
 },600000);
 it('matches native shuffleplanes plane copies for every accepted map tuple and table format',()=>{
@@ -164,3 +164,11 @@ it('negotiates every accepted source as native does for three maps and refuses p
  ]);
  expect(outcomes.map(outcome=>outcome.checks)).toEqual([113,77,93]);
 },120000);
+
+it('matches Native shuffleplanes packed monochrome and low-color storage expansion',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'edge-shuffleplanes-packed-')),added=['monow','monob','bgr8','bgr4_byte','rgb8','rgb4_byte'],jobs:(()=>Promise<void>)[]=[];let queries=0,copies=0;
+ try{for(const source of added){const file=join(root,source+'.raw');writeFileSync(file,noise(pixelLayout(source,4,2).bytes,17));for(let code=0;code<256;code++)jobs.push(async()=>{const map=[code&3,code>>2&3,code>>4&3,code>>6&3] as const,{stderr}=await run(ffmpeg,['-hide_banner','-v','verbose','-cpuflags','0','-f','rawvideo','-pixel_format',source,'-s','4x2','-i',file,'-vf','shuffleplanes='+map.join(':'),'-f','null','-']),picked=negotiated(stderr,source);expect(picked===source,source+'/'+map.join(':')).toBe(shuffleplanesFormats(map).includes(source));expect(shuffleplanesFormats(map)).toContain(picked);queries++;});}
+ const queue=[...jobs];await Promise.all(Array.from({length:4},async()=>{while(queue.length)await queue.shift()!();}));expect(queries).toBe(1536);
+ for(const source of added)for(const [width,height]of [[1,1],[5,3],[6,4],[17,9]] as const){const bytes=noise(pixelLayout(source,width,height).bytes,width*31+height),file=join(root,'kernel.raw');writeFileSync(file,bytes);const native=spawnSync(ffmpeg,['-v','error','-f','rawvideo','-pixel_format',source,'-s',`${width}x${height}`,'-i',file,'-vf','shuffleplanes=0:0:0:0','-pix_fmt',source,'-f','rawvideo','-'],{timeout:10000}),frame=decodeRawVideo({streamIndex:0,data:bytes,pts:9007199254740993n,dts:null,duration:1n,timeBase:{num:1n,den:25n},flags:1},{pixelFormat:source,width,height},{maxFrameBytes:65536}),actual=shuffleVideoPlanes(frame,{name:'shuffleplanes',map:[0,0,0,0]},{maxFrameBytes:65536});expect(native.status,source+String(native.stderr)).toBe(0);expect(Buffer.concat(actual.planes),source).toEqual(native.stdout);expect(actual.pts).toEqual(frame.pts);copies++;}expect(copies).toBe(24);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},600000);

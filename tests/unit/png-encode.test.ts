@@ -1,0 +1,26 @@
+import {readFileSync} from 'node:fs';
+import {it,expect} from 'vitest';
+import {encodePng,decodePng} from '@edge-ffmpeg/avcodec';
+import {pngEncoderFrame,pngEncoderFormats,pngEncoderWire} from '../helpers/png-encode-cases.js';
+const module=new WebAssembly.Module(Buffer.from(readFileSync('tests/fixtures/png/zlib-1.2.12.wasm.base64','utf8'),'base64'));
+const options={module,maxFrameBytes:1048576,maxPacketBytes:1048576};
+function account(){let live=0,peak=0;return {reserve:(size:number)=>{live+=size;peak=Math.max(peak,live);return()=>{live-=size;};},get live(){return live;},get peak(){return peak;}};}
+it.each(pngEncoderFormats)('roundtrips PNG encoder %s with Adam7 predictors strides palette alpha and owned clocks',async format=>{
+ for(const interlace of [false,true])for(const prediction of [0,1,2,3,4,5] as const){
+  const b=account(),frame=pngEncoderFrame(format,9,9,true,7),raw=pngEncoderWire(frame),pts=structuredClone(frame.pts);
+  const pending=encodePng(frame,{...options,interlace,prediction,reserveExternalMemory:b.reserve});for(const plane of frame.planes)plane.fill(0);const mutablePts=frame.pts as {value:bigint;timeBase:{num:bigint;den:bigint}};mutablePts.value=0n;mutablePts.timeBase.num=0n;
+  const packet=await pending;expect(packet.pts).toBe(pts!.value);expect(packet.timeBase).toEqual(pts!.timeBase);expect(b.live).toBe(0);expect(b.peak).toBeGreaterThan(8388608);
+  const decoded=await decodePng(packet,{maxFrameBytes:1048576,maxPacketBytes:1048576,maxInflatedBytes:1048576,maxResidentBytes:4194304}),actual=pngEncoderWire(decoded);
+  if(format==='monob'&&interlace){for(let y=0;y<9;y++)raw[y*2+1]=raw[y*2+1]!&128;}
+  expect(actual).toEqual(raw);
+ }
+});
+it('rejects encoder budgets and invalid storage before taking memory leases',async()=>{
+ const frame=pngEncoderFrame('rgba',9,9),b=account();
+ for(const change of [{maxFrameBytes:1},{prediction:6},{dpi:1,dpm:1},{compressionLevel:0.5}])await expect(encodePng(frame,{...options,...change,reserveExternalMemory:b.reserve} as Parameters<typeof encodePng>[1])).rejects.toThrow();
+ frame.linesizes[0]=1;await expect(encodePng(frame,{...options,reserveExternalMemory:b.reserve})).rejects.toThrow('storage');expect(b.live).toBe(0);expect(b.peak).toBe(0);
+});
+it('releases encoder and compressor leases on packet overflow and cancellation',async()=>{
+ const frame=pngEncoderFrame('rgba',257,9),b=account();await expect(encodePng(frame,{...options,maxPacketBytes:100,reserveExternalMemory:b.reserve})).rejects.toThrow('packet exceeds budget');expect(b.live).toBe(0);
+ const controller=new AbortController(),pending=encodePng(frame,{...options,reserveExternalMemory:b.reserve,signal:controller.signal});controller.abort(new Error('stop encode'));await expect(pending).rejects.toThrow('stop encode');expect(b.live).toBe(0);
+});

@@ -1,0 +1,305 @@
+# PNG codec scope
+
+`decodePng(packet, options)` is an asynchronous codec API. It supports standard
+PNG grayscale (1/2/4/8/16 bits), RGB (8/16), indexed color (1/2/4/8), grayscale
+with alpha (8/16) and RGBA (8/16). Both sequential and Adam7 layouts reconstruct
+all five PNG scanline filters. Palette/transparency and low-depth expansion
+follow the pinned FFmpeg decoder, including its transparent-key comparison.
+Noninterlaced monochrome preserves unused wire bits in the last byte of a row;
+interlaced passes scatter visible bits. Fifty-six nonzero-padding cases guard
+this distinction rather than masking raw packet bytes before comparison.
+
+Returned formats are monob, gray, gray16be, rgb24, rgb48be, pal8, ya8, ya16be,
+rgba and rgba64be. Palettes use the existing little-endian BGRA byte layout.
+The five additional high-depth/gray-alpha formats have tight packed wire layouts;
+this does not add their color conversions or resizing. Frame storage is owned,
+planes do not overlap, and packet timestamp values/time bases are snapshotted
+before awaiting decompression. The input bytes are also snapshotted so later
+caller mutation cannot bypass CRC checking or change decoded output.
+
+Options require positive maxPacketBytes, maxFrameBytes, maxInflatedBytes and
+maxResidentBytes. The resident payload plan counts the owned packet snapshot,
+output, exact inflated scanlines, two predictor rows and the configured maximum
+decompression chunk (65,536 bytes by default). Chunk descriptors are separately
+bounded by maxChunks (4,096 by default). Inflation rejects missing or excess
+scanline bytes and chunks exceeding the chosen bound. CRC checking is on by
+default and can be explicitly disabled. This strict default and framing checks
+can reject malformed inputs accepted by Native's default error policy.
+
+Cancellation is checked before allocation, during CRC/unfilter/pixel loops and
+around asynchronous inflation. Readers and abort listeners are released on
+success and failure. Resource plans are payload accounting, not measured total
+Worker heap/Wasm/CPU certification; platform decompressor allocations are not
+controlled by the codec. The caller must choose a budget suitable for its runtime.
+
+## Reference configuration
+
+The canonical reference disables autodetection and consequently has no zlib/PNG
+decoder. Its artifacts, flags and identity remain unchanged. A separate minimal
+oracle builds the same clean pinned upstream with zlib/PNG enabled:
+
+```
+npm run reference:png
+```
+
+`compat/png-reference-pins.json` records the reviewed auxiliary artifacts,
+configure flags, compiler, OS build, SDK zlib stub hash and header/runtime zlib
+versions. The verifier checks these before comparisons and also verifies the
+canonical reference identity. The build tool writes local metadata only; it does
+not update the reviewed pins automatically. Toolchain reproducibility is not
+certified. The initial auxiliary pin is Darwin arm64 only. Linux auxiliary
+Native provenance remains work to complete; comparisons on other platforms are
+explicitly declared not applicable, not successful.
+
+## Evidence and remaining work
+
+Each Node and local workerd/R2 path matches 956 complete raw outputs from the
+auxiliary Native oracle: 900 format/depth/size/filter/Adam7/transparency cases
+and 56 packed-padding cases. Test fixtures use three sizes, seven-byte IDAT
+pieces and all standard legal color/depth pairs. R2 uses at most seventeen-byte
+reads and seven-byte writes, verifies the committed result and staging cleanup,
+and covers cancellation, insufficient budget, changed/same-content input
+generation replacement and write failure. Unit checks cover owned snapshots,
+bigint timestamps, pre-inflation budgets, CRC policy, truncated/excess inflation,
+invalid row filters, cancellation and high-depth layout sizes.
+
+The decoder API scope above is extended by the declared command path below.
+Complete registry/format detection, APNG state, LOCO filtering, ancillary/color/ICC/EXIF/text metadata,
+all malformed Native diagnostics, general trailing-packet behavior, production
+resource measurements and Linux Native comparison remain incomplete. APNG control
+chunks are rejected rather than silently treating animation as supported. No
+conformant or bitexact capability certification is assigned.
+
+## Declared PNG command path
+
+The public media backend now accepts one explicitly declared PNG image2pipe
+input and one output. For example:
+
+```ts
+await ffmpeg.exec([
+  '-f', 'image2pipe', '-c:v', 'png', '-i', '/input/images.png',
+  '-frames:v', '2', '-c:v', 'rawvideo', '-pix_fmt', 'rgba',
+  '-bitexact', '-f', 'framecrc', '/output/frames.txt'
+]);
+```
+
+Explicit -framerate input rates, supported single-stream maps, frame-count limits, overwrite
+policy and bitexact/software headers are connected. Rawvideo encoding can write
+rawvideo, framecrc or explicit image2pipe; opaque PNG packet copy supports
+the same three output formats. Default image2pipe MJPEG encoding remains
+unimplemented rather than silently choosing rawvideo. Copy
+ignores output pixel-format preferences and does not inflate pixels. Its initial
+dimensions are probed from headers; general malformed stream-info recovery is
+not implemented. Decode supports the fifteen standard color/depth pairs at their
+default formats. Color conversion currently uses the existing supported 8-bit
+gray/RGB/RGBA/palette paths and fourteen output formats; high-depth, mono and
+YA conversion extensions remain work to complete.
+
+openPngStream scans chunk headers, validates extents and budgets, then reads one
+owned packet. It never caches an entire multi-image input. It yields exact bigint
+ordinals/timestamps, obeys bounded reads and closes at caller cancellation or
+selected frame limits. Decode requires stable format/dimensions; changing decode
+formats are rejected rather than silently publishing mismatched raw data.
+
+The CLI uses Native's default unchecked PNG chunk-CRC policy, unlike the direct
+API's strict default. Valid zlib/scanline bounds and resource checks remain in
+force. IHDR/IDAT/IEND CRC-only mutations are compared for zero/two/all outputs;
+copy retains the original encoded bytes. General err_detect policies and Native
+malformed-input diagnostics remain unimplemented.
+
+For CLI comparisons, build the independent CLI oracle:
+
+```
+npm run reference:png:cli
+```
+
+Its reviewed artifacts and provenance are in compat/png-cli-reference-pins.json.
+The canonical reference and decoder-only oracle remain unchanged. The initial
+CLI pin is Darwin arm64; other platforms are explicitly not applicable for these
+Native comparisons until reviewed CLI provenance is added.
+
+Each Node and local workerd/public R2 path matches 2,904 complete Native commands:
+2,160 default-format decode/copy cases, 672 color-conversion cases and 72 CRC/copy
+cases. Three independently colored source images, interlace on/off, three rates,
+zero/two/all outputs, both header modes, raw/framecrc and supported image2pipe
+outputs are retained. Explicit/default rawvideo encoder selection is covered.
+RGB/palette transparency fixtures also require actual zero-alpha pixels. Color matrices keep scalar/default paths as separate
+56-command assertions so the default five-second deadline is preserved.
+Eight R2 controls cover pre-publication cancellation/write failure and changed
+or same-content generation replacement for decode and copy. Existing output-group
+uncertain-commit/recovery rules still apply; these are not tests of every commit
+failure. Five additional unit assertions cover packet framing, physical read
+bounds, no unrequested next image, cancellation, budgets and path rejection.
+
+The command path reserves conservative frame/packet payload slots, a decompressor
+chunk and optional framecrc header before input I/O. It is not a measurement of
+production Worker heap, CPU, R2 operation limits or support for arbitrary image
+sizes. PNG encoding, implicit format detection/registry completion, time/output
+rate/filter options (including forced input -r), ancillary/aspect/color metadata, APNG and full malformed
+recovery remain open. No Node process or Native oracle runs inside media execution.
+
+## PNG encoder API
+
+`encodePng(frame, options)` now returns one owned MediaPacket. It accepts gray
+(gray8 alias), gray16be, ya8, ya16be, rgb24, rgb48be, rgba, rgba64be, pal8 and
+monob. Packed rows may have positive stride padding; palettes use the existing
+little-endian BGRA wire convention. Pixels, palettes and exact bigint timestamps
+are snapshotted before asynchronous compression. Sequential monochrome preserves
+unused bits; Adam7 packs visible bits and clears unused bits, matching Native.
+
+Options require a trusted build-pinned `WebAssembly.Module`,
+`reserveExternalMemory(bytes) => release`, `maxFrameBytes` and `maxPacketBytes`.
+The compression-only zlib 1.2.12 module is built with
+[the pinned offline recipe](../../../tools/codecs/zlib/README.md). Workers must
+load it as a compiled Wasm module; the codec never compiles downloaded bytes or
+invokes FFmpeg. ABI/import/memory checks do not attest arbitrary module provenance:
+the runtime loader must verify the build artifact and supply trusted modules.
+
+The encoder supports prediction 0/1/2/3/4/5 (none/sub/up/avg/paeth/mixed), default
+paeth; monochrome always uses none. First rows with prediction use sub. Mixed
+prediction includes the filter byte in signed-residual costs and preserves the
+first candidate on ties. `interlace: true` enables all seven Adam7 passes.
+`compressionLevel` defaults to -1; other signed32 integers clip to 0..9.
+`dpi`/`dpm` (0..65536, mutually exclusive when nonzero), `sampleAspectRatio`
+(default 0/1) and `bitsPerRawSample` reproduce pHYs and applicable sBIT headers.
+Indexed output writes all 256 PLTE entries and all 256 tRNS entries if any alpha
+is nonopaque. Output IDAT payloads are at most 4096 bytes.
+
+Input storage must fit maxFrameBytes. Filtered rows currently fit at most 1 MiB
+in the fixed 8 MiB Wasm module; requests exceeding this implementation budget
+fail explicitly. This is a current limit to remove through further work, not a
+permanent feature exclusion. Temporary leases cover owned tight input, predictor
+rows, bounded output assembly/copy, headers/chunks and linear Wasm memory. The
+caller accounts for incoming frame storage, trusted loaded modules/compiler
+resources and retained returned packets. Linear/payload reservations are not a
+measurement or guarantee of total isolate heap, native allocator retention,
+CPU limits or production Workers capacity. Abort checks occur in row/pixel/CRC
+loops and between bounded compression steps; all temporary leases release on
+success, input failure, cancellation or output overflow. Unknown frame metadata
+is rejected. Color/ICC/EXIF/text metadata and APNG encoding remain unimplemented.
+
+A third independent reference profile is built with
+`npm run reference:png:encoder`, using the same pinned upstream and zlib 1.2.12
+plus the rawvideo decoder needed to feed encoder tests. Its reviewed Darwin
+arm64 identity is `compat/png-encoder-reference-pins.json`; the canonical,
+decoder-only and CLI profiles remain unchanged. Other platforms' Native encoder
+comparisons are explicitly not applicable pending reviewed provenance.
+
+Each Node and R2/workerd path matches 1,674 complete Native PNG outputs: 1,584
+format/size/prediction/interlace/compression/palette cases plus 90 physical/aspect/
+significant-bit/clipping/default cases. R2 uses bounded 4096-byte reads/writes and
+transactional publication; six cancellation, input-generation, budget and write
+fault controls publish no output. Unit tests independently roundtrip every
+encoder format, preserve owned clocks/input under caller mutation, check budget
+and stride validation, and cover compression-module lifetime/ownership against
+66 pinned native zlib stream hashes. The licensed base64 module and native-hash
+test fixtures allow these unit tests without an ignored local build directory.
+
+The command path below connects the encoder API to FFmpeg.exec. These
+scoped comparisons do not certify general encoder compatibility or close APNG,
+metadata, malformed-input, Linux oracle and production resource requirements.
+
+## PNG command encoding
+
+Configure the media backend with a trusted compiled module:
+
+```ts
+const backend = createMediaBackend({ png: { module: trustedZlibModule } });
+const ffmpeg = new FFmpeg({ filesystem, backend });
+await ffmpeg.exec([
+  '-f', 'rawvideo', '-pixel_format', 'rgb24', '-video_size', '9x9',
+  '-framerate', '30000/1001', '-i', '/input/pixels.raw',
+  '-c:v', 'png', '-pred', 'mixed', '-compression_level', '9',
+  '-flags', '+ildct', '-frames:v', '2', '-f', 'image2pipe', '/output/images.png'
+]);
+```
+
+One explicitly declared rawvideo input or PNG image2pipe input can encode PNG
+into image2pipe, rawvideo or framecrc. The latter two use the explicit PNG codec;
+framecrc checksums the encoded PNG packets. Existing rawvideo/copy PNG input
+paths still work without a zlib module. PNG encoding without configuration fails
+before I/O; no module is loaded implicitly. The runtime loader must attest the
+build-pinned artifact before supplying its compiled module.
+
+Scoped options include frame counts, one matching video map, supported pixel
+conversions, bitexact mux headers, prediction, compression, dpi/dpm, significant
+bits, display aspect and codec flags ildct/bitexact. Private encoder integer
+syntax currently uses signed decimal literals; pred also accepts the six named
+methods. Display aspect currently accepts positive integer/colon/slash ratios
+and is converted to reduced sample aspect using the frame dimensions. Codec
+private option scopes are unqualified, :v, :0 or :v:0. Same-key flags append
+signed operations; codec dictionaries use Native swap/remove/append replacement,
+then stream filtering and canonical-key replacement before validation. An earlier
+invalid private value replaced before encoder initialization is not evaluated.
+Typed raw input -s/-pix_fmt override generic video_size/pixel_format regardless
+of textual position; output codec/pixel/frame aliases use existing stream rules.
+
+Encoder-native pixel formats pass through. Requested bgr24/bgra/argb/abgr select
+rgb24/rgba as Native does. Supported conversion paths include existing 8-bit
+packing/color changes plus visible monob input expansion to gray/RGB/alpha/planar
+storage. Packed row padding and unused trailing monochrome bits do not become
+pixels. Monochrome output conversion remains incomplete;
+[monob-to-YUV input conversion](monob-yuv.md) now has a verified same-size scope.
+Further high-depth format negotiation/conversions, general filter/time/
+output-rate synchronization, input decoder-rate overrides, multiple streams,
+dynamic PNG decode formats, ancillary metadata and default format inference
+remain work to complete. Declared raw input must contain whole frames.
+
+The command planner reserves an explicit pipeline payload allowance, the fixed
+Wasm allocation and encoder temporary leases under ResourceContext before output
+publication. Reads stop at the requested frame boundary, with the first frame
+still probed for zero-output requests. Output-group commit/abort, generation
+pinning and overwrite policy use the existing VFS lifecycle. These bounds do not
+certify total production heap/native retention, CPU or R2-operation limits.
+
+Each Node and R2/workerd path matches 572 complete commands against the preserved
+encoder oracle: 360 raw input cases, 40 PNG-to-PNG cases, 90 header/default/clipping
+cases, 70 scalar/default pixel negotiations, nine codec dictionary sequences and
+three raw/output alias cases. Six R2 fault controls publish no output. Eight
+additional canonical Native assertions compare 48 monochrome conversion outputs
+across eight targets, three sizes and scalar/default arithmetic. Five unit
+assertions cover option resolution, pre-I/O refusal, trusted configuration
+snapshot, requested-frame reads and padded monochrome expansion. No old contract
+is removed or promoted to complete conformance.
+
+## Additional default encoder negotiation
+
+The declared raw-to-PNG command path now selects RGB24 for bgr24, the four
+unused-byte RGB layouts (rgb0/bgr0/0rgb/0bgr), rgb555le/rgb565le/rgb444le, gbrp,
+yuv420p/yuv422p/yuv444p, nv12/nv21 and rgb8/bgr8/rgb4_byte/bgr4_byte; alpha
+bgra/argb/abgr and yuva420p select RGBA. Existing supported encoder-native formats
+continue to pass through. Conversion uses the selected arithmetic profile and
+its explicit state/frame budgets before opening raw virtual files.
+
+Unused packed bytes do not become alpha. The eight-bit fixed color tables
+preserve Native's destination-dependent packed-word arithmetic, including carry
+between components for high rgb4_byte/bgr4_byte input indices. This differs from
+the BMP palette's word order and is tested across all 256 input byte values.
+Seven RGB/alpha/planar layouts are supported for these input packings; unused-byte
+RGB input also converts to gray and now has a separate verified
+[forward YUV scope](padded-yuv.md). Conversions into these eight new packing
+formats remain incomplete. [Systematic gray/YUV conversion](systematic-yuv.md) now has a separate
+verified command/API scope. No input
+bytes are silently masked to make the high-index comparisons pass.
+
+Twenty-two additional source formats exercise three sizes, scalar/default
+arithmetic and sequential/Adam7 PNG output. Each Node and R2 path matches 260
+complete PNG outputs. Four aligned even-height default aarch64 NV12/NV21 cases
+retain the existing [inverse conversion diagnostic](pixel-inverse.md) and are
+explicit refusals, not successful output comparisons. Scalar cases remain strict
+byte comparisons. This wave retains the declared profile guard and does not
+claim fresh instability measurements for the auxiliary encoder binary. Raw
+preflight refuses the guarded profile before opening a virtual input/output.
+
+Separately, 240 canonical Native raw-output comparisons cover padded input
+strides, two sizes and scalar/default RGB/alpha/planar outputs (plus gray for
+unused-byte RGB). R2 executes 112 additional full raw-output commands across all
+eight new packings and seven RGB layouts. Three unit assertions cover defaults,
+owned padded storage, opaque alpha and destination carry. These payload/runtime
+checks do not close full color-space, scaling/filter, metadata or production
+resource certification.
+
+The progress manifest now explicitly marks those eight packing formats partial.
+Existing monob support, previously annotated only through codecs, is also marked
+partial using its existing registered Native/API/Workers evidence. This corrects
+feature tracking; it adds no conformant or bitexact certification.

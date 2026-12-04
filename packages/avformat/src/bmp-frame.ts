@@ -1,11 +1,12 @@
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
+import type {PixelConversionOptions} from '@edge-ffmpeg/swscale';
 import {convertVideoFrame} from '@edge-ffmpeg/swscale';
 import type {BmpOptions} from '@edge-ffmpeg/avcodec';
 export function bmpEncoderPixelFormat(format:string):string {
- return ['bgr0','rgb0','0bgr','0rgb'].includes(format)?'bgr24':['abgr','argb','rgba'].includes(format)?'bgra':format;
+ return ['bgr0','rgb0','0bgr','0rgb','rgb24','gbrp','yuv420p','yuv422p','yuv444p','nv12','nv21'].includes(format)?'bgr24':['abgr','argb','rgba','yuva420p'].includes(format)?'bgra':format;
 }
 /** Normalize unused bytes before the existing RGB byte-permutation converter. */
-export function prepareBmpEncodingFrame(frame:VideoFrameData,target:string,options:BmpOptions):VideoFrameData {
+export function prepareBmpEncodingFrame(frame:VideoFrameData,target:string,options:BmpOptions & PixelConversionOptions):VideoFrameData {
  if(frame.pixelFormat===target)return frame;
  const offsets:Record<string,readonly number[]>={bgr0:[0,1,2],rgb0:[2,1,0],'0bgr':[1,2,3],'0rgb':[3,2,1]};
  let source=frame;
