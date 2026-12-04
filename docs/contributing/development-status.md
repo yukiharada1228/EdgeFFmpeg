@@ -1,5 +1,20 @@
 # Development status
 
+## Scoped PBM forced decoder rates
+
+The decoded PBM path accepts forced input rates with separate demux and
+decoder clocks, single-video stream matching and Native option precedence.
+The no-decoded-frame header retains demux timing; all-invalid failures honor
+decoder-error-rate precedence. Scoped verification passes 27 tests, covering
+1,710 Native files/statuses on Node, 846 on actual local workerd/R2 and six
+publication fault controls. Seventy-six prior regression tests, type checking
+and lint pass. The isolated full unit run passes 3,109 cases (11 platform
+cases not applicable). See [pbm-decoder-rate.md](pbm-decoder-rate.md).
+
+The full project run started before this change remains a separate frozen
+snapshot. No compatibility certification or production-runtime claim follows.
+
+
 The detailed design is the target, not a list of implemented features.
 
 ## Full validation on 2026-12-04: failed snapshot retained

@@ -52,3 +52,13 @@ capacities in fftools/ffmpeg_sched.c (copyright (c) 2023 Anton Khirnov;
 LGPL-2.1-or-later); it does not emulate pthread scheduling.
 See compat/known-differences/pbm-native-stop-diagnostics.json for the scoped
 reference nondeterminism. Exact diagnostic rendering is not certified.
+
+Forced PBM decoder frame timestamps in pbm-decode.ts follow video_frame_process
+in fftools/ffmpeg_dec.c, and typed rate selection in pbm-stream.ts follows
+ffmpeg_demux.c and cmdutils.c at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8 (LGPL-2.1-or-later). Full upstream
+notices remain in the submodule. Successful decoded frames advance the forced
+clock independently of semantic parser timing; pre-decoder fallback retains
+the demux clock. All-invalid failure selection preserves decoder-error-rate
+precedence before filter-dimension failure. General scheduling and diagnostic
+parity remain incomplete.
