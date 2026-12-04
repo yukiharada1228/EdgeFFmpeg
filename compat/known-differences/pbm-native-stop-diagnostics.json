@@ -9,7 +9,7 @@
   "scope": "Default single-input frame-local PBM output stopping: the single-invalid-packet bounded tail and one exact hash/options-bound GAPS command.",
   "nativeBehavior": "Fixed Native input/binary/options can report different decoder diagnostic counts at the asynchronous stop boundary with identical output bytes/status. The single-invalid-packet fixture records zero/one; the exact GAPS fixture records four/six. A run is not required to observe every declared alternative.",
   "edgeBehavior": "The adapter chooses bounded deterministic stop credits for the default single-input frame-local pipeline. Required corrupt packets retain exact counts; a new boundary control accepts only the causal 0/1 set inside the two two-frame queues and active stages. Bytes, exit status and counters outside that tail remain strict.",
-  "comparisons": "Existing bytes and exit status comparisons remain strict. The single-corrupt-packet tail fixture uses a causal diagnostic range. One exact GAPS fixture/command has the independently reproduced discrete Native alternatives 4 or6; counts5 are not accepted. Other seek recovery counters retain exact comparison.",
+  "comparisons": "All byte/status comparisons remain strict. Single-invalid-packet tail fixtures retain their causal ranges. Thirteen exact GAPS fixture/input-hash/options tuples have independently recorded discrete Native diagnostic alternatives; unobserved intermediate counts and altered payload/options are rejected. Other719 originally strict seek cases were not discarded: the current catalogue has seven seek exceptions (713strict of720) and six input-duration exceptions (42strict of48). Additional Native variants fail pending review.",
   "samples": [
     {
       "frames": 100,
@@ -276,6 +276,471 @@
     "reproduction": "node tools/differential-runner/pbm-whole-packet/characterize-gaps-stop.mjs; automated Native audit runs120 current-host trials and requires stable output/status and counts in the declared set. Each run retains raw stderr and provenance in a private ignored run directory. Observing both alternatives on every run is not required.",
     "negativeControls": "A changed input byte, copyts flag or output frame limit removes the exception; the unobserved intermediate count5 is rejected.",
     "historicalFailure": "The initial scoped copy-time regression run retained341passes/1failure: Edge6 versus Native4, with identical bytes/status. A later standalone strict rerun passing does not erase that record.",
-    "certification": false
+    "certification": false,
+    "historicalScope": "Initial one-case correction; the later gapsStopCounterCases catalogue extends this scope using the matrix audit and retained independent failures. The original samples remain historical evidence."
+  },
+  "gapsStopCounterCases": [
+    {
+      "name": "PBM decode GAPS framecrc xerrorfalse limitnull pbm input time -t 0.04",
+      "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "pbm",
+        "-t",
+        "0.04"
+      ],
+      "after": [
+        "-c:v",
+        "pbm",
+        "-bitexact",
+        "-f",
+        "framecrc"
+      ],
+      "allowedErrors": [
+        4,
+        6
+      ],
+      "observedErrorCounts": {
+        "4": 2,
+        "6": 118
+      },
+      "samples": 120,
+      "status": 0,
+      "outputSha256": "a5ce7a3c1d75fe380232cc867779bf3bc2207f4f05fd0b6c1b664cbc40007a94",
+      "outputAndStatusStable": true
+    },
+    {
+      "name": "PBM decode GAPS framecrc xerrorfalse limitnull pbm input time -t 0.06",
+      "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "pbm",
+        "-t",
+        "0.06"
+      ],
+      "after": [
+        "-c:v",
+        "pbm",
+        "-bitexact",
+        "-f",
+        "framecrc"
+      ],
+      "allowedErrors": [
+        4,
+        6
+      ],
+      "observedErrorCounts": {
+        "4": 1,
+        "6": 119
+      },
+      "samples": 120,
+      "status": 0,
+      "outputSha256": "a5ce7a3c1d75fe380232cc867779bf3bc2207f4f05fd0b6c1b664cbc40007a94",
+      "outputAndStatusStable": true
+    },
+    {
+      "name": "PBM decode GAPS framecrc xerrorfalse limitnull pbm seek pbm_pipe 0  -r,50,-t,0.12",
+      "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+      "before": [
+        "-f",
+        "pbm_pipe",
+        "-c:v",
+        "pbm",
+        "-ss",
+        "0"
+      ],
+      "after": [
+        "-c:v",
+        "pbm",
+        "-bitexact",
+        "-f",
+        "framecrc",
+        "-r",
+        "50",
+        "-t",
+        "0.12"
+      ],
+      "allowedErrors": [
+        4,
+        6
+      ],
+      "observedErrorCounts": {
+        "4": 3,
+        "6": 117
+      },
+      "samples": 120,
+      "status": 0,
+      "outputSha256": "8740aec89f663095fbd4a569dc42568fc3b2e1eb5a5da7cf09cb8b94277fdeb6",
+      "outputAndStatusStable": true
+    },
+    {
+      "name": "PBM decode GAPS framecrc xerrorfalse limitnull pbm seek pbm_pipe 0 -copyts -r,50,-t,0.12",
+      "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+      "before": [
+        "-copyts",
+        "-f",
+        "pbm_pipe",
+        "-c:v",
+        "pbm",
+        "-ss",
+        "0"
+      ],
+      "after": [
+        "-c:v",
+        "pbm",
+        "-bitexact",
+        "-f",
+        "framecrc",
+        "-r",
+        "50",
+        "-t",
+        "0.12"
+      ],
+      "allowedErrors": [
+        4,
+        6
+      ],
+      "observedErrorCounts": {
+        "4": 1,
+        "6": 119
+      },
+      "samples": 120,
+      "status": 0,
+      "outputSha256": "8740aec89f663095fbd4a569dc42568fc3b2e1eb5a5da7cf09cb8b94277fdeb6",
+      "outputAndStatusStable": true
+    },
+    {
+      "name": "PBM decode GAPS framecrc xerrorfalse limitnull pbm seek pbm_pipe 0 -copyts,-start_at_zero -r,50,-t,0.12",
+      "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+      "before": [
+        "-copyts",
+        "-start_at_zero",
+        "-f",
+        "pbm_pipe",
+        "-c:v",
+        "pbm",
+        "-ss",
+        "0"
+      ],
+      "after": [
+        "-c:v",
+        "pbm",
+        "-bitexact",
+        "-f",
+        "framecrc",
+        "-r",
+        "50",
+        "-t",
+        "0.12"
+      ],
+      "allowedErrors": [
+        4,
+        6
+      ],
+      "observedErrorCounts": {
+        "4": 2,
+        "6": 118
+      },
+      "samples": 120,
+      "status": 0,
+      "outputSha256": "8740aec89f663095fbd4a569dc42568fc3b2e1eb5a5da7cf09cb8b94277fdeb6",
+      "outputAndStatusStable": true
+    },
+    {
+      "name": "PBM decode GAPS framecrc xerrorfalse limitnull rawvideo input time -t 0.12",
+      "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "pbm",
+        "-t",
+        "0.12"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-bitexact",
+        "-f",
+        "framecrc"
+      ],
+      "allowedErrors": [
+        4,
+        6
+      ],
+      "observedErrorCounts": {
+        "6": 120
+      },
+      "samples": 120,
+      "status": 0,
+      "outputSha256": "06c0a9d85cce6d397a2af7a5c39826d792b60fdf9856d229daf48c706366f009",
+      "outputAndStatusStable": true,
+      "historicalNative4Edge6": {
+        "report": ".build/pbm-copy-time-characterization/combined-final.json",
+        "reportSha256": "0fc46493c0efea13ce687d56453281d7d6f8fcabf969dee8e47d97efba33f44a",
+        "byteAndStatusChecksPrecededCountFailure": true
+      }
+    },
+    {
+      "name": "PBM decode GAPS rawvideo xerrorfalse limitnull pbm input time -t 0.04",
+      "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "pbm",
+        "-t",
+        "0.04"
+      ],
+      "after": [
+        "-c:v",
+        "pbm",
+        "-bitexact",
+        "-f",
+        "rawvideo"
+      ],
+      "allowedErrors": [
+        4,
+        6
+      ],
+      "observedErrorCounts": {
+        "4": 1,
+        "6": 119
+      },
+      "samples": 120,
+      "status": 0,
+      "outputSha256": "44ec6115d5834900f0fccf7d36bd6e8138fbe8b614f423cebdef556accc9431b",
+      "outputAndStatusStable": true
+    },
+    {
+      "name": "PBM decode GAPS rawvideo xerrorfalse limitnull pbm input time -t 0.06",
+      "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "pbm",
+        "-t",
+        "0.06"
+      ],
+      "after": [
+        "-c:v",
+        "pbm",
+        "-bitexact",
+        "-f",
+        "rawvideo"
+      ],
+      "allowedErrors": [
+        4,
+        6
+      ],
+      "observedErrorCounts": {
+        "4": 5,
+        "6": 115
+      },
+      "samples": 120,
+      "status": 0,
+      "outputSha256": "44ec6115d5834900f0fccf7d36bd6e8138fbe8b614f423cebdef556accc9431b",
+      "outputAndStatusStable": true
+    },
+    {
+      "name": "PBM decode GAPS rawvideo xerrorfalse limitnull pbm seek pbm_pipe 0  -r,50,-t,0.12",
+      "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+      "before": [
+        "-f",
+        "pbm_pipe",
+        "-c:v",
+        "pbm",
+        "-ss",
+        "0"
+      ],
+      "after": [
+        "-c:v",
+        "pbm",
+        "-bitexact",
+        "-f",
+        "rawvideo",
+        "-r",
+        "50",
+        "-t",
+        "0.12"
+      ],
+      "allowedErrors": [
+        4,
+        6
+      ],
+      "observedErrorCounts": {
+        "4": 2,
+        "6": 118
+      },
+      "samples": 120,
+      "status": 0,
+      "outputSha256": "3c190f3a2f7a06bded721e8c95f77e1a31a0585f10ca849b4318089e71bb7f35",
+      "outputAndStatusStable": true
+    },
+    {
+      "name": "PBM decode GAPS rawvideo xerrorfalse limitnull pbm seek pbm_pipe 0 -copyts -r,50,-t,0.12",
+      "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+      "before": [
+        "-copyts",
+        "-f",
+        "pbm_pipe",
+        "-c:v",
+        "pbm",
+        "-ss",
+        "0"
+      ],
+      "after": [
+        "-c:v",
+        "pbm",
+        "-bitexact",
+        "-f",
+        "rawvideo",
+        "-r",
+        "50",
+        "-t",
+        "0.12"
+      ],
+      "allowedErrors": [
+        4,
+        6
+      ],
+      "observedErrorCounts": {
+        "6": 120
+      },
+      "samples": 120,
+      "status": 0,
+      "outputSha256": "3c190f3a2f7a06bded721e8c95f77e1a31a0585f10ca849b4318089e71bb7f35",
+      "outputAndStatusStable": true,
+      "historicalNative4Edge6": {
+        "report": ".build/pbm-copy-time-characterization/combined-final.json",
+        "reportSha256": "0fc46493c0efea13ce687d56453281d7d6f8fcabf969dee8e47d97efba33f44a",
+        "byteAndStatusChecksPrecededCountFailure": true
+      }
+    },
+    {
+      "name": "PBM decode GAPS rawvideo xerrorfalse limitnull pbm seek pbm_pipe 0 -copyts,-start_at_zero -r,50,-t,0.12",
+      "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+      "before": [
+        "-copyts",
+        "-start_at_zero",
+        "-f",
+        "pbm_pipe",
+        "-c:v",
+        "pbm",
+        "-ss",
+        "0"
+      ],
+      "after": [
+        "-c:v",
+        "pbm",
+        "-bitexact",
+        "-f",
+        "rawvideo",
+        "-r",
+        "50",
+        "-t",
+        "0.12"
+      ],
+      "allowedErrors": [
+        4,
+        6
+      ],
+      "observedErrorCounts": {
+        "4": 1,
+        "6": 119
+      },
+      "samples": 120,
+      "status": 0,
+      "outputSha256": "3c190f3a2f7a06bded721e8c95f77e1a31a0585f10ca849b4318089e71bb7f35",
+      "outputAndStatusStable": true
+    },
+    {
+      "name": "PBM decode GAPS rawvideo xerrorfalse limitnull rawvideo input time -t 0.06",
+      "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "pbm",
+        "-t",
+        "0.06"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-bitexact",
+        "-f",
+        "rawvideo"
+      ],
+      "allowedErrors": [
+        4,
+        6
+      ],
+      "observedErrorCounts": {
+        "4": 1,
+        "6": 119
+      },
+      "samples": 120,
+      "status": 0,
+      "outputSha256": "6ea38b5062d2e355383a8a0e04e116c9d7f06e1fa85287d941dea052310f5941",
+      "outputAndStatusStable": true
+    },
+    {
+      "name": "PBM decode GAPS rawvideo xerrorfalse limitnull rawvideo seek image2pipe 0.04 -copyts -ss,0.04,-t,0.08",
+      "inputSha256": "7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec",
+      "before": [
+        "-copyts",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "pbm",
+        "-ss",
+        "0.04"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-bitexact",
+        "-f",
+        "rawvideo",
+        "-ss",
+        "0.04",
+        "-t",
+        "0.08"
+      ],
+      "allowedErrors": [
+        2,
+        4
+      ],
+      "observedErrorCounts": {
+        "2": 1,
+        "4": 119
+      },
+      "samples": 120,
+      "status": 0,
+      "outputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputAndStatusStable": true
+    }
+  ],
+  "gapsMatrixAudit": {
+    "cases": 280,
+    "trialsPerCase": 120,
+    "trials": 33600,
+    "workers": 4,
+    "observedVariableCases": 11,
+    "historicalAdditionalCases": 2,
+    "allOutputAndStatusStable": true,
+    "platform": "darwin",
+    "arch": "arm64",
+    "referenceBinarySha256": "1b86106f46cfa087eec387b83bc37ba95bdea5043e738259cac9b7c01c2eab92",
+    "matrixSha256": "118c7510456045aebf2ba70713e0b7833568ce757489f3d57c748dd11e1e97a9",
+    "reproduction": "node tools/differential-runner/pbm-whole-packet/characterize-gaps-matrix.mjs",
+    "scope": "Only the13 exact recorded input/option/fixture tuples permit their discrete observed sets. Other cases and all bytes/status remain strict; no interpolation or interval acceptance. Two cases also retain the original independent4-vs6 failure as evidence.",
+    "limitation": "Non-exhaustive scheduler observations. Additional Native variants fail pending review. No full diagnostic or platform certification."
   }
 }

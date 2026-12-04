@@ -3,7 +3,7 @@
 The ordinary decoded `image2pipe`/`pbm_pipe` path accepts input `-ss`,
 `-copyts`/`-nocopyts` and `-start_at_zero`/`-nostart_at_zero`. Input duration,
 output time selection, synchronization, encoder clocks and frame limits compose
-with seeking. Streamcopy input seeking remains explicitly unsupported. Decoded input rate
+with seeking. Streamcopy input seeking is described in [pbm-copy-time.md](pbm-copy-time.md). Decoded input rate
 overrides are documented in [pbm-input-rate.md](pbm-input-rate.md). This is scoped compatibility, not complete image2 CLI
 or scheduler conformance.
 
@@ -37,7 +37,7 @@ counts at queue boundaries. The checked-in known-difference record documents
 diagnostic. Only the new single-corrupt-packet tail fixture accepts that causal
 range inside the default queues/active stages. Required and distant packets,
 other recovery fixtures, output bytes and exit codes retain strict comparisons,
-with the single exact GAPS exception below.
+with the exact GAPS catalogue exceptions below.
 Multiple corrupt packets at those boundaries, threshold-sensitive error-rate
 policies and general scheduler behavior remain unverified.
 
@@ -50,12 +50,17 @@ with pinned static-library and compiler provenance; no Native executable is
 imported into the media runtime. Stop characterization is reproducible with
 `tools/differential-runner/pbm-whole-packet/characterize-stop.mjs`.
 
-One exact GAPS/pbm_pipe/seek-zero/PBM-raw-output/rate 50/duration 0.12 command
-also has Native diagnostic counts 4 or 6 with identical bytes/status. A fresh
-120-run, four-process Native characterization reproduced both. Its exception
-is bound to the full input SHA256 and exact option arrays; both Native and Edge
-must belong to the discrete set {4,6}, not the interval 4..6. A separate audit
-checks 120 current-host Native draws, payload/status stability and rejects changed
-input/options or count 5. The other 719 cases of each 720-row seek GAPS matrix retain exact
-counter comparison. The initial 341-pass/1-failure report is retained. This is
-not full scheduler or diagnostic certification.
+The later GAPS stop audit covers 280 exact stopping commands with 120 Native
+draws each (33,600 total). Eleven commands exhibit variable diagnostic counts
+with unchanged output/status; two additional retained failures independently
+show 4 versus 6. Only the resulting 13 exact fixture/input-hash/options tuples
+admit their recorded discrete alternatives (4/6, or 2/4 for one command).
+Intermediate counts are rejected. Seven seek tuples qualify, so 713 of each
+720-row seek GAPS matrix retain exact counters; six input-duration tuples leave
+42 of 48 counters exact. Every byte/status check remains strict.
+
+Dedicated current-host audits run 120 Native draws for each tuple and reject
+changed inputs/options. The initial 341/1 and subsequent 411/3 failed scoped
+reports remain retained. Additional Native alternatives require review; this
+is not general scheduler or diagnostic certification. Reproduce the matrix
+with tools/differential-runner/pbm-whole-packet/characterize-gaps-matrix.mjs.

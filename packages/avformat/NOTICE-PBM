@@ -59,3 +59,12 @@ adapt fftools/ffmpeg_dec.c video_frame_process, LGPL-2.1-or-later at the same
 commit; full upstream notices remain in the pinned submodule. Successful frames
 advance the forced clock; parser errors do not. Native executables remain
 confined to test oracles.
+
+PBM streamcopy selection in pbm-copy.ts adapts the packet timestamp/duration
+stop and initial-copy gates from fftools/ffmpeg_demux.c, ffmpeg_mux.c
+(of_streamcopy) and ffmpeg_mux_init.c at the pinned commit, LGPL-2.1-or-later.
+Full upstream notices remain in the submodule. The unknown context start
+AV_NOPTS_VALUE contribution to copyts input stopping is retained under the
+scoped PBM settings. Runtime generation checks and transactional cleanup are
+adapter behavior; exact diagnostics and general timestamp origins are not
+certified by this adaptation.

@@ -1,15 +1,16 @@
 import {frameCrcChecksum} from '@edge-ffmpeg/containers';
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import type {PbmCliCase} from './pbm-cli-cases.js';
 const origins=new Map(Array.from({length:200},(_,i)=>[frameCrcChecksum(new Uint8Array(18).fill(i)),i]));
-/** Only this input and exact command have the independently recorded 4/6
- * Native alternatives. A different payload, option or fixture keeps the strict
- * comparison. Both Native and Edge must belong to the discrete set, not 4..6. */
+interface RecordedAlternatives {name:string;inputSha256:string;before:string[];after:string[];allowedErrors:number[]}
+const catalogue=(JSON.parse(readFileSync(new URL('../../compat/known-differences/pbm-native-stop-diagnostics.json',import.meta.url),'utf8')) as {gapsStopCounterCases:RecordedAlternatives[]}).gapsStopCounterCases,alternativesByName=new Map(catalogue.map(row=>[row.name,row]));
+/** Only independently recorded tuples qualify. Different payloads or options
+ * retain strict counts; a discrete set never admits intermediate values. */
 export function pbmSeekDiagnosticAlternatives(row:PbmCliCase):readonly number[]|null {
- if(row.name!=='PBM decode GAPS rawvideo xerrorfalse limitnull pbm seek pbm_pipe 0  -r,50,-t,0.12')return null;
- if(createHash('sha256').update(row.bytes).digest('hex')!=='7c40bc80b3c6259fed7bdcfae7d69c730479a388f2c86444cb7e61fc55e424ec')return null;
- if(JSON.stringify(row.before)!==JSON.stringify(['-f','pbm_pipe','-c:v','pbm','-ss','0'])||JSON.stringify(row.after)!==JSON.stringify(['-c:v','pbm','-bitexact','-f','rawvideo','-r','50','-t','0.12']))return null;
- return [4,6];
+ const recorded=alternativesByName.get(row.name);if(!recorded)return null;
+ if(createHash('sha256').update(row.bytes).digest('hex')!==recorded.inputSha256||JSON.stringify(row.before)!==JSON.stringify(recorded.before)||JSON.stringify(row.after)!==JSON.stringify(recorded.after))return null;
+ return Object.freeze([...recorded.allowedErrors]);
 }
 /** One bad packet; only the asynchronous, bounded post-stop tail may omit it.
  * Required source packets and packets outside both two-frame queues plus three

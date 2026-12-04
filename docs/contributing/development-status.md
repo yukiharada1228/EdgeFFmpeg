@@ -5526,3 +5526,35 @@ Native audit and negative controls reject modified inputs/options. Focused
 Native audit plus Node/R2 GAPS tests pass. The failed report is retained; these
 checks do not turn the running whole-project report green or certify logs.
 The protocol audit adds one scoped contract, bringing this snapshot to 3,265.
+
+## PBM streamcopy time follow-up and retained failures
+
+PBM streamcopy input/output ss/t/to now composes copyts/start_at_zero and frame
+limits with Native demux seeking, packet-DTS stopping and unknown-start behavior.
+Scoped complete-file/status matrices pass 21,600 cases per Node and workerd/R2,
+plus four sparse >2 GiB Native controls, eight pre-I/O invalid ranges and six
+publication faults. The whole check passes 3,112 unit cases in 297 files (11
+platform cases not applicable), types/declarations/lint and boundaries.
+
+The first 342-test regression retained 341 passes and one Native diagnostic count
+failure. A later 414-test run retained 411 passes and three failures: two further
+Native GAPS count variants and a 60-second Worker comparison-group timeout.
+These records remain failed. Affected GAPS suites and current-host Native audits
+pass after a 280-command/33,600-draw audit bound 13 exact tuples to discrete
+alternatives. All Native outputs/statuses in that audit remain stable. Seven
+seek exceptions leave 713/720 counters exact; six input-duration exceptions
+leave 42/48 exact. Every byte/status comparison remains strict.
+
+The 7,200 image2pipe Worker cases now run as 25 source/rate groups of 288 instead
+of five groups of 1,440. All cases pass, with unchanged Native 5-second, API
+10-second and group 60-second limits. No comparison case was removed. Two
+whole-project differential groups that exceeded 30 seconds now run independent
+Native/API cases with concurrency at most three and immutable staged inputs.
+All 4,096 comparisons pass; their 30-second deadlines, byte assertions and
+executed-case counts are unchanged. These are focused fixes, not a passing
+whole-project report or product performance certification.
+
+This candidate has 3,368 scoped contracts. The frozen canonical full run still
+targets 3,236 contracts and retains integration/differential timeout failures.
+See [pbm-copy-time.md](pbm-copy-time.md) and the explicit Native diagnostic
+catalogue for scope.

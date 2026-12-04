@@ -4,8 +4,7 @@ The ordinary PBM image2pipe/pbm_pipe decoding path now accepts input `-t` and
 `-to`. They compose with output seeking/duration, output rate/mode/clock options,
 frame limits and rawvideo/PBM encoding. Input and output selections are parsed
 separately, and `-t` takes precedence over `-to` in each scope. Invalid input
-ranges are rejected before I/O. Streamcopy input duration remains explicitly
-unsupported.
+ranges are rejected before I/O. Streamcopy time selection is described in [pbm-copy-time.md](pbm-copy-time.md).
 
 Input duration is applied before the user filter graph. As in the fixed Native
 trim filter, its duration rounds to source ticks and starts at the first valid
@@ -24,7 +23,7 @@ source generation checks and transactional abort/cleanup remain active.
 
 PBM decoded input seeking and timestamp policies are now implemented for the
 scoped random-access file path. See [pbm-input-seek.md](pbm-input-seek.md) for
-demuxer-specific behavior, bounded parsing and remaining limitations. Streamcopy input seeking remains unsupported. Decoded input rate overrides are
+demuxer-specific behavior, bounded parsing and remaining limitations. Streamcopy time/seek behavior is documented in [pbm-copy-time.md](pbm-copy-time.md). Decoded input rate overrides are
 documented in [pbm-input-rate.md](pbm-input-rate.md).
 
 See [pbm-output-time.md](pbm-output-time.md) for output selection and
