@@ -22,7 +22,7 @@ it('pins the independently captured combined-feature oracle and decoder',()=>{
  if(pinnedReference().id!=='darwin-arm64')assertCorpusReference(verifyPlatformCorpus('compat/behavior-specs/flac-max-combined'));
 });
 const needsScalar=(row:{id:string;args:string[]})=>!row.args.includes('-cpuflags')&&(row.args.includes('-ar')||row.id.endsWith('/volume-remix')||row.id.startsWith('24-')&&row.id.endsWith('/pad-remix'));
-for(const row of [...corpus.rows,...scalar.rows])it(`${row.args.slice(0,row.args.indexOf('-i')).includes('-ss')?'records explicit input-seek compatibility gap':needsScalar(row)?'records explicit CPU rounding compatibility gap':'public FLAC backend matches Native combined features'}: ${row.id}`,async()=>{
+for(const row of [...corpus.rows,...scalar.rows])it(`${needsScalar(row)?'records explicit CPU rounding compatibility gap':'public FLAC backend matches Native combined features'}: ${row.id}`,async()=>{
  const input=Buffer.from(row.input,'base64'),chunks:Uint8Array[]=[];
  expect(hash(input)).toBe(row.inputSha256);
  let opens=0,commits=0,aborts=0;
@@ -31,14 +31,6 @@ for(const row of [...corpus.rows,...scalar.rows])it(`${row.args.slice(0,row.args
   filesystem:{async openRead(){return {size:BigInt(input.length),async readAt(offset,length){return input.subarray(Number(offset),Number(offset)+Math.min(length,31));}};},
    async openWrite(){opens++;return {async write(bytes){chunks.push(bytes.slice());},async commit(){commits++;},async abort(){aborts++;chunks.length=0;}};}}});
  const result=await ffmpeg.exec(row.args);
- // These eight successful Native seeks are retained as evidence of a gap.
- // They are rejection tests, never counted as byte-compatible executions.
- if(row.args.slice(0,row.args.indexOf('-i')).includes('-ss')){
-  expect(row.exitCode).toBe(0);expect(result.exitCode).not.toBe(0);
-  expect(result.diagnostics[0]?.code).toBe('unsupported-command');
-  expect(result.diagnostics[0]?.message).toMatch(/demux seeking/);
-  expect(opens).toBe(0);expect(commits).toBe(0);expect(chunks).toEqual([]);return;
- }
  if(needsScalar(row)){
   expect(row.exitCode).toBe(0);expect(result.exitCode).not.toBe(0);expect(result.diagnostics[0]?.message).toMatch(/requires -cpuflags 0/);
   expect(opens).toBe(0);expect(commits).toBe(0);expect(chunks).toEqual([]);return;

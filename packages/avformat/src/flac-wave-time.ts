@@ -10,6 +10,7 @@ export interface FlacTimeScope {
  readonly stop:bigint|null;
 }
 export interface FlacTimePolicy {
+ readonly copyTimestamps?:true;readonly startAtZero?:true;
  readonly input:Readonly<FlacTimeScope>;
  readonly output:Readonly<FlacTimeScope>;
 }
@@ -57,7 +58,8 @@ function scope(options:readonly Option[],label:string):Readonly<FlacTimeScope>{
 /**
  * Snapshot time scopes for a single decoded FLAC command before awaiting I/O.
  * Resolve each scope at its actual sample rate; the caller owns filter/resampler
- * placement. This is not a stream-copy or timestamp-preservation policy.
+ * placement. Timestamp flags are captured here; resolving them requires the
+ * original source clock in the prepared decode path. Stream copy has its own gates.
  * Only fixed-size scalar state is retained: no media buffers, handles or reservations.
  */
 export function compileFlacTimePolicy(command:ParsedCommand):Readonly<FlacTimePolicy>{
@@ -70,9 +72,8 @@ export function compileFlacTimePolicy(command:ParsedCommand):Readonly<FlacTimePo
   else if(option.name==='-nostart_at_zero')startAtZero=false;
   else if(['-ss','-t','-to'].includes(option.name))invalid('FLAC time options require an input or output file scope');
  }
- if(copyts||startAtZero)unsupported('FLAC time policy does not implement timestamp preservation');
  const input=scope(command.inputs[0]!.options,'Input'),output=scope(command.outputs[0]!.options,'Output');
- return Object.freeze({input,output});
+ return Object.freeze({input,output,...(copyts?{copyTimestamps:true as const}:{}),...(startAtZero?{startAtZero:true as const}:{})});
 }
 
 /**
@@ -82,6 +83,7 @@ export function compileFlacTimePolicy(command:ParsedCommand):Readonly<FlacTimePo
  * preserve frame boundaries, and stamp outputPtsSamples + emittedSampleCount.
  */
 export function resolveFlacTimePolicy(policy:Readonly<FlacTimePolicy>,sampleRate:number,totalSamples:bigint|null,sourceOriginSamples=0n):Readonly<ResolvedFlacTimePolicy>{
+ if(policy.copyTimestamps||policy.startAtZero)unsupported('Resolving FLAC timestamp flags requires the prepared source clock');
  if(typeof sourceOriginSamples!=='bigint'||sourceOriginSamples<0n)throw new ExecutionError('invalid-arguments','Invalid FLAC source timestamp origin');
  if(!Number.isSafeInteger(sampleRate)||sampleRate<1||sampleRate>655350)throw new ExecutionError('invalid-arguments','Invalid FLAC sample rate');
  if(totalSamples!==null&&(typeof totalSamples!=='bigint'||totalSamples<0n))throw new ExecutionError('invalid-arguments','Invalid FLAC total sample count');

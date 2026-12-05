@@ -20,6 +20,7 @@ export interface FlacAudioFramesMetadata extends FlacDecoderMetadata {
  readonly sampleFormat:'s16'|'s32';
  readonly timeBase:Readonly<{num:bigint;den:bigint}>;
  readonly inputSeekTarget?:bigint;
+ readonly sourceStartUs?:bigint;
 }
 export interface FlacAudioFrames extends AsyncIterableIterator<AudioFrameData> {
  /** Parse metadata and initialize one decoder, without pulling any PCM frame. */
@@ -51,7 +52,7 @@ export function decodeFlacAudioFrames(module:WebAssembly.Module,input:ReadHandle
  const controller=new AbortController(),active=controller.signal,returned=Symbol('FLAC audio frames returned');
  let info:FlacAudioFramesMetadata|null=null,preparing:Promise<FlacAudioFramesMetadata>|undefined;
  let decoder:FlacDecoder|undefined,opening:Promise<FlacDecoder>|undefined,closing:Promise<void>|undefined;
- let held:FlacDecodedFrame|undefined,at=0,position=0n,positionKnown=inputSeekUs===undefined,busy=false,closed=false;
+ let held:FlacDecodedFrame|undefined,at=0,position=0n,positionKnown=false,busy=false,closed=false;
  let releasePacked:(()=>void)|undefined,releaseRead:(()=>void)|undefined;
  const releaseOutput=()=>{releasePacked?.();releasePacked=undefined;};
  const releaseFrame=()=>{held?.release();held=undefined;at=0;};
@@ -85,16 +86,16 @@ export function decodeFlacAudioFrames(module:WebAssembly.Module,input:ReadHandle
  const reader:ReadHandle=Object.freeze({size,readAt});
  async function initialize():Promise<FlacAudioFramesMetadata>{
   active.throwIfAborted();
-  // Metadata parsing uses bounded Core allocations and does not iterate packets.
+  // Metadata and original clock probing use bounded Core allocations without decoding PCM.
   // It preserves FLAC-specific layouts and WAVEFORMATEXTENSIBLE_CHANNEL_MASK.
-  const demuxOpening=openFlacDemux(reader,{resources,signal:active,maxReadBytes:readBound,maxScanBytes:size,maxPacketBytes:size,maxMetadataBytes:BigInt(resources.budget.maxResidentBytes),maxPictureBytes:Math.min(1048576,resources.budget.maxBufferBytes),maxPendingPackets:Math.min(4096,resources.budget.maxPendingPackets)});
+  const demuxOpening=openFlacDemux(reader,{probeStartTime:true,resources,signal:active,maxReadBytes:readBound,maxScanBytes:size,maxPacketBytes:size,maxMetadataBytes:BigInt(resources.budget.maxResidentBytes),maxPictureBytes:Math.min(1048576,resources.budget.maxBufferBytes),maxPendingPackets:Math.min(4096,resources.budget.maxPendingPackets)});
   void demuxOpening.then(value=>{if(active.aborted)void value.close().catch(()=>{});},()=>{});
   const demux=await wait(demuxOpening);
-  let layout:string,mask:bigint,framesOffset=0n,expected:{channels:number;sampleRate:number;bitsPerSample:number;totalSamples:bigint};
+  let layout:string,mask:bigint,framesOffset=0n,sourceStartUs=0n,expected:{channels:number;sampleRate:number;bitsPerSample:number;totalSamples:bigint};
   try{
    const metadata=demux.metadata;
    if(metadata.kind!=='flac-streaminfo'||!metadata.streamInfo||!metadata.channelLayout)throw new ExecutionError('unsupported-command','FLAC audio frames require STREAMINFO');
-   layout=metadata.channelLayout.name;mask=metadata.channelLayout.mask;expected=metadata.streamInfo;
+   sourceStartUs=demux.startTimeUs;layout=metadata.channelLayout.name;mask=metadata.channelLayout.mask;expected=metadata.streamInfo;
    if(metadata.framesOffset===null)throw Error('Incomplete FLAC metadata for seek');framesOffset=metadata.framesOffset;
   }finally{await demux.close();}
   active.throwIfAborted();
@@ -102,7 +103,7 @@ export function decodeFlacAudioFrames(module:WebAssembly.Module,input:ReadHandle
   // live span in addition to the decoder's own fixed 16 MiB reservation.
   let decodingReader=reader,inputSeekTarget:bigint|undefined;
   if(inputSeekUs!==undefined){
-   const value=inputSeekUs*BigInt(expected.sampleRate);inputSeekTarget=value<0n?-((-value+500000n)/1000000n):(value+500000n)/1000000n;
+   const value=(inputSeekUs+sourceStartUs)*BigInt(expected.sampleRate);inputSeekTarget=value<0n?-((-value+500000n)/1000000n):(value+500000n)/1000000n;
    const selected=await seekFlacTimestamp(reader,inputSeekTarget,{resources,signal:active,dataOffset:framesOffset,maxReadBytes:readBound,maxScanBytes:size,maxTotalReadBytes:size*256n,maxLookups:256,maxCandidates:4096});
    const tail=selected?.position??size;
    decodingReader=Object.freeze({size:framesOffset+size-tail,async readAt(offset:bigint,length:number,abort?:AbortSignal){active.throwIfAborted();if(offset<framesOffset)return readAt(offset,Number(framesOffset-offset<BigInt(length)?framesOffset-offset:BigInt(length)),abort);return readAt(tail+offset-framesOffset,length,abort);}});
@@ -119,7 +120,7 @@ export function decodeFlacAudioFrames(module:WebAssembly.Module,input:ReadHandle
   if(value.channels!==expected.channels||value.sampleRate!==expected.sampleRate||value.bitsPerSample!==expected.bitsPerSample||value.totalSamples!==expected.totalSamples)throw new Error('FLAC metadata changed while opening decoder');
   const width=value.bitsPerSample<=16?2:4;
   if(chunkBound<value.channels*width)throw new ExecutionError('resource-budget','FLAC packed sample exceeds buffer budget');
-  info=Object.freeze({...value,channelLayout:layout,channelMask:mask,sampleFormat:width===2?'s16':'s32',timeBase:Object.freeze({num:1n,den:BigInt(value.sampleRate)}),...(inputSeekTarget===undefined?{}:{inputSeekTarget})});
+  info=Object.freeze({...value,sourceStartUs,channelLayout:layout,channelMask:mask,sampleFormat:width===2?'s16':'s32',timeBase:Object.freeze({num:1n,den:BigInt(value.sampleRate)}),...(inputSeekTarget===undefined?{}:{inputSeekTarget})});
   return info;
  }
  function prepare():Promise<FlacAudioFramesMetadata>{

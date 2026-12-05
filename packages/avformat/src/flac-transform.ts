@@ -10,6 +10,7 @@ import {compileFlacTimePolicy,resolveFlacTimePolicy} from './flac-wave-time.js';
 import type {FlacTimePolicy} from './flac-wave-time.js';
 import {prependFlacFrame,selectFlacSeekFrames} from './flac-seek-frames.js';
 import {trimFlacAudio} from './flac-wave-trim.js';
+import type {FlacAudioTrimRange} from './flac-wave-trim.js';
 import {remixFlacAudio} from './flac-wave-remix.js';
 import {resampleFlacAudio} from './flac-wave-resample.js';
 import {processFlacFilterRate} from './flac-filter-rate.js';
@@ -35,9 +36,9 @@ export interface FlacTransformPlan {
 }
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 /** Snapshot and compile before the first provider await. */
-export function compileFlacTransform(command:ParsedCommand,output:FlacOutputConfiguration):FlacTransformPlan|null{
+export function compileFlacTransform(command:ParsedCommand,output:FlacOutputConfiguration,forceTime=false):FlacTransformPlan|null{
  const input=command.inputs[0]!,target=command.outputs[0]!;
- const timed=[...input.options,...target.options].some(option=>['-ss','-t','-to'].includes(option.name));
+ const timed=forceTime||command.global.some(option=>['-copyts','-nocopyts','-start_at_zero','-nostart_at_zero'].includes(option.name))||[...input.options,...target.options].some(option=>['-ss','-t','-to'].includes(option.name));
  let channels:1|2|null=null,rate:number|null=null,description:string|null=null;
  for(const option of target.options){
   if(['-ac','-ac:a','-ac:a:0'].includes(option.name)){
@@ -70,24 +71,37 @@ export async function executeFlacTransform(reader:ReadHandle,context:BackendCont
  const {signal,budget}=context,maxFrameBytes=configuration.maxFrameBytes??4194304,maxReadBytes=Math.min(configuration.maxReadBytes??65536,65536,budget.maxBufferBytes);
  const limits={resources,signal,maxFrameBytes:budget.maxBufferBytes};
  const open=()=>decodeFlacAudioFrames(configuration.module,reader,{resources,signal,maxFrameBytes,maxReadBytes,...(plan.inputSeek===null?{}:{inputSeekUs:plan.inputSeek})});
- const preparedTime:FlacTimePolicy={...plan.time,input:{...plan.time.input,seek:0n}};
+ const preparedTime:FlacTimePolicy={input:{...plan.time.input,seek:0n},output:plan.time.output};
  const transform=async function*(source:AsyncIterable<AudioFrameData>,info:FlacAudioFramesMetadata):AsyncIterable<AudioFrameData>{
-  let result=source,origin=0n;
-  let selectedIterator:AsyncIterator<AudioFrameData>|undefined;
-  try{
-  const timePolicy=plan.inputSeek===null?plan.time:preparedTime,totalSamples=plan.inputSeek===null&&info.totalSamples!==0n?info.totalSamples:null;
-  if(info.inputSeekTarget!==undefined){
-   const selected=selectFlacSeekFrames(result,info.inputSeekTarget,limits)[Symbol.asyncIterator]();selectedIterator=selected;
-   const first=await selected.next();
-   if(first.done)result={async *[Symbol.asyncIterator](){}};
-   else{origin=first.value.pts!.value;result=prependFlacFrame(first.value,selected);}
-  }
+  let result=source,origin=0n,postRateOrigin:bigint|undefined,deferredInputTrim:FlacAudioTrimRange|undefined;
   const filteredRate=plan.filters?.outputSampleRate(info.sampleRate)??info.sampleRate;
   const timedRate=plan.timed&&plan.rate!==null&&plan.rate!==filteredRate;
   const insertedRate=plan.rate!==null&&plan.rate!==filteredRate&&plan.filters?.has('formatConstraint');
   const rateBoundary=insertedRate?plan.filters!.rateBoundary(info.sampleFormat,info.sampleRate,plan.rate!):null;
-  const scaledOrigin=()=>{const numerator=origin*BigInt(plan.rate??info.sampleRate),den=BigInt(info.sampleRate);return (numerator+den/2n)/den;};
   const inputTrimAfterRate=plan.timed&&rateBoundary?.beforeStep===0;
+  const near=(value:bigint,num:bigint,den:bigint)=>value<0n?-((-value*num+den/2n)/den):(value*num+den/2n)/den;
+  let selectedIterator:AsyncIterator<AudioFrameData>|undefined;
+  try{
+  const timePolicy=preparedTime,totalSamples=null;
+  {
+   const sourceStartUs=info.sourceStartUs??0n,n=sourceStartUs*BigInt(info.sampleRate),formatOrigin=n<0n?-((-n+500000n)/1000000n):(n+500000n)/1000000n;
+   const target=info.inputSeekTarget??formatOrigin,offset=plan.time.copyTimestamps?(plan.time.startAtZero?formatOrigin:0n):target;
+   const selected=selectFlacSeekFrames(result,inputTrimAfterRate?0n:target,limits,offset)[Symbol.asyncIterator]();selectedIterator=selected;
+   const first=await selected.next();
+   if(first.done)result={async *[Symbol.asyncIterator](){}};
+   else{origin=first.value.pts!.value;result=prependFlacFrame(first.value,selected);
+    if(inputTrimAfterRate){
+     const rate=BigInt(plan.rate!),firstAtRate=near(origin,rate,BigInt(info.sampleRate));
+     const trimStartUs=plan.time.copyTimestamps?(plan.inputSeek??0n)+(plan.time.startAtZero?0n:sourceStartUs):0n;
+     const gate=plan.inputSeek===null?firstAtRate:near(trimStartUs,rate,1000000n);
+     postRateOrigin=firstAtRate>gate?firstAtRate:gate;
+     const skip=postRateOrigin-firstAtRate;
+     const range=resolveFlacTimePolicy({input:timePolicy.input,output:{seek:0n,duration:null,stop:null}},plan.rate!,null,postRateOrigin);
+     deferredInputTrim={...range,startSample:range.startSample+skip,endSampleExclusive:range.endSampleExclusive===null?null:range.endSampleExclusive+skip};
+    }
+   }
+  }
+  const scaledOrigin=()=>postRateOrigin??near(origin,BigInt(plan.rate??info.sampleRate),BigInt(info.sampleRate));
   const timedBuffered=plan.timed&&(plan.filters?.reframes??false);
   if(plan.timed&&!inputTrimAfterRate&&!timedBuffered){
    // Input recording time truncates the samples that feed FIR history. Output
@@ -98,7 +112,7 @@ export async function executeFlacTransform(reader:ReadHandle,context:BackendCont
   if(plan.filters){
    const filterOptions={...limits,inputFormat:{sampleRate:info.sampleRate,channels:info.channels,channelLayout:info.channelLayout,sampleFormat:info.sampleFormat,pts:{value:0n,timeBase:info.timeBase}}};
    if(timedBuffered)result=processTimedBufferedFlac(result,plan.filters,timePolicy,filterOptions.inputFormat,totalSamples,limits,origin);
-   else result=insertedRate?processFlacFilterRate(result,plan.filters,info.sampleFormat,info.sampleRate,plan.rate!,filterOptions,inputTrimAfterRate?resolveFlacTimePolicy({input:timePolicy.input,output:{seek:0n,duration:null,stop:null}},plan.rate!,null,scaledOrigin()):undefined):processFlacAudioFilters(result,plan.filters,filterOptions);
+   else result=insertedRate?processFlacFilterRate(result,plan.filters,info.sampleFormat,info.sampleRate,plan.rate!,filterOptions,inputTrimAfterRate?deferredInputTrim??resolveFlacTimePolicy({input:timePolicy.input,output:{seek:0n,duration:null,stop:null}},plan.rate!,null,scaledOrigin()):undefined):processFlacAudioFilters(result,plan.filters,filterOptions);
   }
   const target=getPcmFormat(output.codec).sampleFormat;
   const inputFormat=plan.filters?.resolvedSampleFormat(info.sampleFormat)??info.sampleFormat;
@@ -167,7 +181,7 @@ export async function executeFlacTransform(reader:ReadHandle,context:BackendCont
  let group:Awaited<ReturnType<typeof openOutputGroup>>|undefined;
  try{
   stream=open();const second=await stream.prepare();
-  if(second.sampleRate!==initial.sampleRate||second.channels!==initial.channels||second.bitsPerSample!==initial.bitsPerSample||second.totalSamples!==initial.totalSamples||second.channelLayout!==initial.channelLayout||second.channelMask!==initial.channelMask)unsupported('FLAC metadata changed between transformation passes');
+  if(second.sourceStartUs!==initial.sourceStartUs||second.sampleRate!==initial.sampleRate||second.channels!==initial.channels||second.bitsPerSample!==initial.bitsPerSample||second.totalSamples!==initial.totalSamples||second.channelLayout!==initial.channelLayout||second.channelMask!==initial.channelMask)unsupported('FLAC metadata changed between transformation passes');
   await wait(assertOutputPolicy(context,paths.output,options.overwrite,options.noOverwrite),signal);
   const opening=openOutputGroup(context.filesystem,[paths.output],options.overwrite,signal);
   void opening.then(value=>{if(signal.aborted)void value.abort(signal.reason).catch(()=>{});},()=>{});

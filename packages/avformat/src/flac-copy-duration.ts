@@ -10,6 +10,7 @@ import {compileFlacTimePolicy} from './flac-wave-time.js';
 /** Legacy duration-only helper; seeked routes use compileFlacCopyTiming. */
 export function compileFlacCopyDuration(command:ParsedCommand):bigint|null {
  const policy=compileFlacTimePolicy(command);
+ if(policy.copyTimestamps||policy.startAtZero)throw new ExecutionError('unsupported-command','FLAC duration-only helper cannot resolve timestamp preservation');
  if(policy.input.seek!==0n)throw new ExecutionError('unsupported-command','FLAC compressed copy does not implement input seeking');
  if(policy.output.seek!==0n)throw new ExecutionError('unsupported-command','FLAC compressed copy does not implement output seeking');
  const input=policy.input.duration,output=policy.output.duration;

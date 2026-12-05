@@ -31,13 +31,6 @@ it('runs combined FLAC features through the public backend on actual R2/workerd'
     const response=await mf.dispatchFetch('https://flac-combined.test/?args='+encodeURIComponent(JSON.stringify(args)));
     expect(response.status).toBe(200);
     const result=await response.json() as {exitCode:number;sha256:string|null;opens:number;stages:number;multipartLive:number;maxWrite:number;diagnostics:{code:string;message:string}[]};
-    // Retain Native-positive input seeks as explicit unsupported cases rather
-    // than misreporting an expected rejection as Native output parity.
-    if(row.args.slice(0,row.args.indexOf('-i')).includes('-ss')){
-     expect(row.exitCode).toBe(0);expect(result.exitCode).not.toBe(0);expect(result.opens).toBe(0);expect(result.sha256).toBeNull();
-     expect(result.diagnostics[0]?.code).toBe('unsupported-command');expect(result.diagnostics[0]?.message).toMatch(/demux seeking/);
-     expect(result.stages).toBe(0);expect(result.multipartLive).toBe(0);continue;
-    }
     if(!row.args.includes('-cpuflags')&&(row.args.includes('-ar')||row.id.endsWith('/volume-remix')||row.id.startsWith('24-')&&row.id.endsWith('/pad-remix'))){
      expect(row.exitCode).toBe(0);expect(result.exitCode).not.toBe(0);expect(result.opens).toBe(0);expect(result.sha256).toBeNull();expect(result.diagnostics[0]?.message).toMatch(/requires -cpuflags 0/);
      expect(result.stages).toBe(0);expect(result.multipartLive).toBe(0);continue;

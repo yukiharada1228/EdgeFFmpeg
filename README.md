@@ -44,7 +44,9 @@ connects Native byte selection, accurate trimming and time/filter processing.
 whole packets and composes input/output recording limits without a decoder.
 Scoped [copy timestamp preservation](docs/contributing/flac-copy-timestamps.md)
 now retains the original format origin through seeking and recording limits.
-General AVIO/error-policy parity, malformed-input parity, decoded timestamp flags,
+Scoped [decoded timestamp preservation](docs/contributing/flac-decode-timestamps.md)
+now uses the same original format clock for accurate sample selection and
+time/filter processing. General AVIO/error-policy parity, malformed-input parity,
 picture/chapter preservation, arbitrary filter/rate scheduling and FLAC encoding
 remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence

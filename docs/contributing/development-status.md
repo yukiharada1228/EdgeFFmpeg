@@ -1,10 +1,15 @@
 # Development status
 
+Decoded FLAC now applies original pre-seek format clocks to copyts/start_at_zero
+and disabling/order variants, independently of accurate sample selection.
+Finite Node/R2/launcher compositions include scalar rate conversion, padding,
+reframing and frame limits. See [decoded timestamps](flac-decode-timestamps.md).
+
 FLAC packet copy now supports copyts/start_at_zero and disabling/order variants.
 The original pre-seek format origin is probed with bounded parser state; input
 recording gates and output clock selection use the corresponding Native clocks.
 Nonzero-origin Native-remuxed sources supplement ordinary sources on Node/R2
-and the real launcher. Decoded timestamp flags remain open. See
+and the real launcher. Decoded timestamp flags have separate evidence above. See
 [FLAC copy timestamps](flac-copy-timestamps.md).
 
 FLAC native-file/framecrc packet copy now connects random-access input seeking

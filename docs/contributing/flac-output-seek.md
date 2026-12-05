@@ -36,7 +36,7 @@ failure and output-budget controls retain the previous published output.
 
 This is finite decoded-output evidence. [Decoded input seeking](flac-input-seek.md) has subsequent scoped evidence.
 [Compressed-copy seeking](flac-copy-seek.md) has subsequent scoped evidence.
-copyts/start_at_zero,
+General timestamp preservation beyond the [decoded flag scope](flac-decode-timestamps.md),
 arbitrary filter/rate scheduling, compressed FLAC encoding, metadata/picture/
 chapter preservation, all malformed streams, cross-platform and production
 conformance remain incomplete. The pre-existing FLAC transformed framecrc and

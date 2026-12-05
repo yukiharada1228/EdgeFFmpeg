@@ -44,12 +44,12 @@ export async function executeFlacDecode(command:ParsedCommand,context:BackendCon
  // ParsedCommand is also accepted directly by backends: do not let a missing
  // argument turn an explicit codec/format into an inferred default.
  for(const option of [...command.global,...input.options,...output.options]){
-  const flag=['-y','-n','-hide_banner','-bitexact','-vn','-an','-sn','-dn'].includes(option.name);
+  const flag=['-y','-n','-hide_banner','-copyts','-nocopyts','-start_at_zero','-nostart_at_zero','-bitexact','-vn','-an','-sn','-dn'].includes(option.name);
   if(flag?option.value!==null:typeof option.value!=='string'||option.value.length===0)throw new ExecutionError('invalid-arguments','Invalid FLAC option value: '+option.name);
  }
  let overwrite=false,noOverwrite=false,bitexact=false,format:string|null=null,codec:string|null=null,frames:bigint|null=null,audio=true,video=true,stripMetadata=false;
  const maps:string[]=[];
- for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(option.name==='-bitexact')bitexact=true;else if(option.name==='-cpuflags'&&option.value==='0')continue;else if(option.name!=='-hide_banner')unsupported('Unsupported FLAC global option: '+option.name);}
+ for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(option.name==='-bitexact')bitexact=true;else if(option.name==='-cpuflags'&&option.value==='0')continue;else if(!['-hide_banner','-copyts','-nocopyts','-start_at_zero','-nostart_at_zero'].includes(option.name))unsupported('Unsupported FLAC global option: '+option.name);}
  for(const option of input.options)if(!(option.name==='-f'&&option.value==='flac')&&option.name!=='-bitexact'&&!['-ss','-t','-to'].includes(option.name)&&!(option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported('Unsupported FLAC input option: '+option.name);
  for(const option of output.options){
   if(/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec')codec=option.value;
@@ -63,19 +63,20 @@ export async function executeFlacDecode(command:ParsedCommand,context:BackendCon
   else if(!['-sn','-dn'].includes(option.name))unsupported('Unsupported FLAC output option: '+option.name);
  }
  const outputConfiguration=resolveFlacOutput(format,codec,outputPath),outputCodec=outputConfiguration.codec;
- const transform=compileFlacTransform(command,outputConfiguration);
+ let transform=compileFlacTransform(command,outputConfiguration);
  format=outputConfiguration.format;
  const selectionPolicy=snapshotFlacSelection({maps,audio,video,defaults:{audio:true,picture:format==='framecrc'||format==='aiff'?'first':'none'}});
  const source=probed??await wait(openRead(inputPath),signal),size=source.size,readAt=source.readAt.bind(source);
  const reader:ReadHandle=Object.freeze({size,readAt});
  const resources=new ResourceContext(budget,signal),readBound=Math.min(maxReadBytes,65536,budget.maxBufferBytes);
  // Parse metadata before opening outputs. The existing muxers cannot carry arbitrary tags/chapters.
- const demuxOpening=openFlacDemux(reader,{resources,signal,maxScanBytes:size,maxPacketBytes:size,maxReadBytes:readBound,maxMetadataBytes:BigInt(budget.maxResidentBytes),maxPictureBytes:Math.min(1048576,budget.maxBufferBytes),maxPendingPackets:Math.min(4096,budget.maxPendingPackets)});
+ const demuxOpening=openFlacDemux(reader,{probeStartTime:true,resources,signal,maxScanBytes:size,maxPacketBytes:size,maxReadBytes:readBound,maxMetadataBytes:BigInt(budget.maxResidentBytes),maxPictureBytes:Math.min(1048576,budget.maxBufferBytes),maxPendingPackets:Math.min(4096,budget.maxPendingPackets)});
  void demuxOpening.then(value=>{if(signal.aborted)void value.close().catch(()=>{});},()=>{});
  const demux=await wait(demuxOpening,signal);
  let layout:string,mask:bigint|null;
  try{
   const metadata=demux.metadata;
+  if(transform===null&&demux.startTimeUs!==0n)transform=compileFlacTransform(command,outputConfiguration,true);
   if(metadata.kind!=='flac-streaminfo'||!metadata.channelLayout)unsupported('FLAC decoding requires validated STREAMINFO');
   layout=metadata.channelLayout!.name;mask=metadata.channelLayout!.mask;
   const selection=selectFlacStreams(selectionPolicy,flacStreamIdentities(demux));

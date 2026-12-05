@@ -3,7 +3,7 @@
 The native-FLAC and framecrc packet-copy routes support `-copyts`, `-nocopyts`,
 `-start_at_zero` and `-nostart_at_zero`. Each switch uses its last occurrence.
 These routes require no decoder module and retain whole compressed packets.
-Decoded FLAC timestamp-preservation flags remain unsupported.
+Decoded FLAC timestamp-preservation flags have [separate evidence](flac-decode-timestamps.md).
 
 Before seeking, the demuxer can probe the first timed packet with the same
 bounded range parser and timestamp fill used by ordinary demuxing. The probe

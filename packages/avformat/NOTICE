@@ -169,3 +169,8 @@ separately attributes Native byte seeking and timestamp fill-in.
 Timestamp-preservation flags additionally follow the same pinned
 fftools/ffmpeg_demux.c copy_ts/start_at_zero input offset and recording clock,
 with the original format start supplied by the bounded container probe.
+Decoded timestamp preservation in flac-transform.ts and flac-seek-frames.ts
+uses that original format start with fftools/ffmpeg_demux.c accurate trim-start
+and copy_ts/start_at_zero clock offsets. The independent ordinal trim resolver
+requires callers to prepare the source clock first. LGPL-2.1-or-later applies
+to this scoped adaptation as described above.

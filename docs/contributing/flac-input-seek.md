@@ -75,7 +75,7 @@ leave no staging/multipart residue. Borrowed provider/runtime overhead remains
 outside the owned-buffer accounting model.
 
 [Compressed FLAC streamcopy seeking](flac-copy-seek.md) has subsequent scoped
-evidence. copyts/start_at_zero, pipe/nonseekable input,
+evidence. General timestamp preservation beyond the [decoded flag scope](flac-decode-timestamps.md), pipe/nonseekable input,
 fast-seek tables/cached-index policy, arbitrary malformed/recovering streams,
 full metadata preservation and general filter/rate scheduling remain unfinished.
 This finite current-host scope is not cross-platform or production certification.

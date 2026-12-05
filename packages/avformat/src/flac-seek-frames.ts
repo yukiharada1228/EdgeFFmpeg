@@ -10,15 +10,16 @@ export async function* prependFlacFrame(first:AudioFrameData,iterator:AsyncItera
 }
 /** Accurate seek is applied to the frames actually reached by Native byte seek,
  * not to an assumed decode-from-zero sample sequence. Preserve any positive
- * first-PTS gap after rebasing into the requested input clock.
+ * first-PTS gap after applying the selected input clock offset. The default
+ * rebases to the seek target; copyts can retain or zero the original format clock.
  */
-export async function* selectFlacSeekFrames(source:AsyncIterable<AudioFrameData>,target:bigint,options:FlacAudioTrimOptions):AsyncIterable<AudioFrameData>{
+export async function* selectFlacSeekFrames(source:AsyncIterable<AudioFrameData>,target:bigint,options:FlacAudioTrimOptions,timestampOffset=target):AsyncIterable<AudioFrameData>{
  options.signal.throwIfAborted();
  const iterator=source[Symbol.asyncIterator]();let handedOff=false;
  try{const first=await wait(iterator.next(),options.signal);if(first.done)return;
   const frame=first.value;if(!frame.pts)throw Error('FLAC seek frame has no timestamp');const numerator=frame.pts.value*frame.pts.timeBase.num*BigInt(frame.sampleRate),den=frame.pts.timeBase.den;
   if(den<=0n||numerator%den!==0n)throw Error('FLAC seek requires sample-aligned timestamps');const position=numerator/den;
-  const startSample=target>position?target-position:0n,outputPtsSamples=position>target?position-target:0n;
+  const startSample=target>position?target-position:0n,outputPtsSamples=(position>target?position:target)-timestampOffset;
   handedOff=true;yield*trimFlacAudio(prependFlacFrame(frame,iterator),{startSample,endSampleExclusive:null,outputPtsSamples},options);
  }finally{if(!handedOff){const closing=Promise.resolve().then(()=>iterator.return?.());void closing.catch(()=>{});if(!options.signal.aborted)await wait(closing,options.signal);}}
 }
