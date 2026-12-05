@@ -1,3 +1,4 @@
+import {inflatePngNative,PngInflateDataError} from './png-inflate-native.js';
 import {pngZlibHeaderRejected} from './png-zlib-header.js';
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // PNG reconstruction/format choices follow pinned FFmpeg libavcodec/pngdec.c
@@ -16,6 +17,7 @@ import type {PngColorState} from './png-color-decode.js';
 export interface PngOptions {
  readonly maxFrameBytes:number;readonly maxPacketBytes:number;readonly maxInflatedBytes:number;readonly maxResidentBytes:number;
  /** Trusted pinned ancillary-metadata module; required for iCCP chunks. */readonly metadataModule?:WebAssembly.Module;
+ /** Native packet EOF/trailing-data semantics, still requiring a complete raster. */readonly nativeInflate?:boolean;
  readonly colorState?:PngColorState;readonly maxChunks?:number;readonly maxDecompressionChunkBytes?:number;readonly verifyCrc?:boolean;readonly signal?:AbortSignal;
 }
 const signature=[137,80,78,71,13,10,26,10];
@@ -78,7 +80,7 @@ export async function decodePng(packet:MediaPacket,options:PngOptions):Promise<V
  const {signal}=options;signal?.throwIfAborted();
  for(const value of [options.maxFrameBytes,options.maxPacketBytes,options.maxInflatedBytes,options.maxResidentBytes])if(!bound(value))invalid('Invalid PNG resource budget');
  const maxChunks=options.maxChunks??4096,maxChunkBytes=options.maxDecompressionChunkBytes??65536;
- if(!bound(maxChunks)||maxChunks>1048576||!bound(maxChunkBytes)||maxChunkBytes>options.maxResidentBytes||options.verifyCrc!==undefined&&typeof options.verifyCrc!=='boolean')invalid('Invalid PNG stream limits');
+ if(!bound(maxChunks)||maxChunks>1048576||!bound(maxChunkBytes)||maxChunkBytes>options.maxResidentBytes||options.verifyCrc!==undefined&&typeof options.verifyCrc!=='boolean'||options.nativeInflate!==undefined&&typeof options.nativeInflate!=='boolean')invalid('Invalid PNG stream limits');
  const input=packet.data,stamp=packet.pts,num=packet.timeBase?.num,den=packet.timeBase?.den;
  if(!(input instanceof Uint8Array)||input.length>options.maxPacketBytes||input.length>options.maxResidentBytes)invalid('PNG packet exceeds budget');
  if(typeof num!=='bigint'||typeof den!=='bigint'||num<=0n||den<=0n||stamp!==null&&typeof stamp!=='bigint')invalid('Invalid PNG packet timestamp');
@@ -86,13 +88,14 @@ export async function decodePng(packet:MediaPacket,options:PngOptions):Promise<V
  const color=inspectPngColor(data,{maxPacketBytes:options.maxPacketBytes,maxChunks,verifyCrc:false,hasIccProfile:iccRanges.some(range=>range.beforeIdat),...(signal?{signal}:{}),...(options.colorState===undefined?{}:{state:options.colorState})});
  const format=type===3?'pal8':type===0?depth===1?'monob':depth===16?transparent?'ya16be':'gray16be':transparent?'ya8':'gray':type===2?depth===16?transparent?'rgba64be':'rgb48be':transparent?'rgba':'rgb24':type===4?depth===16?'ya16be':'ya8':depth===16?'rgba64be':'rgba';
  const layout=(()=>{try{return pixelLayout(format,width,height);}catch(error){throw new PngError(error instanceof Error?error.message:'Invalid PNG frame layout');}})();
- const scan=passes(header,channels),inflated=scan.reduce((sum,pass)=>sum+BigInt(pass.rowBytes+1)*BigInt(pass.height),0n),rowBytes=Math.max(...scan.map(pass=>pass.rowBytes)),resident=BigInt(data.length)+BigInt(layout.bytes)+inflated+(header.filter===64&&!header.interlace?3n:2n)*BigInt(rowBytes)+BigInt(maxChunkBytes);
+ const scan=passes(header,channels),inflated=scan.reduce((sum,pass)=>sum+BigInt(pass.rowBytes+1)*BigInt(pass.height),0n),rowBytes=Math.max(...scan.map(pass=>pass.rowBytes)),resident=BigInt(data.length)+BigInt(layout.bytes)+inflated+(header.filter===64&&!header.interlace?3n:2n)*BigInt(rowBytes)+BigInt(options.nativeInflate?Math.max(maxChunkBytes,36864):maxChunkBytes);
  if(layout.bytes>options.maxFrameBytes||inflated>BigInt(options.maxInflatedBytes)||inflated>2147483647n||resident>BigInt(options.maxResidentBytes))invalid('PNG decoded payload exceeds budget');
  const iccProfile=decodePngIcc(data,iccRanges,{...(options.metadataModule?{module:options.metadataModule}:{}),maxInflatedBytes:options.maxInflatedBytes-Number(inflated),maxProfileBytes:options.maxFrameBytes-layout.bytes,maxResidentBytes:options.maxResidentBytes,residentBytes:Number(resident),attach:!cicpBeforeIdat,...(signal?{signal}:{})});
- if(pngZlibHeaderRejected(data))throw new PngDataError('Invalid PNG zlib header or initial block',{width,height,pixelFormat:layout.pixelFormat,metadata:{...color.metadata,...(sampleAspectRatio?{sampleAspectRatio}:{}),...(significantBits&&!transparent?{bitsPerRawSample:significantBits}:{})}});
+ const frameParameters={width,height,pixelFormat:layout.pixelFormat,metadata:{...color.metadata,...(sampleAspectRatio?{sampleAspectRatio}:{}),...(significantBits&&!transparent?{bitsPerRawSample:significantBits}:{})}};
+ if(pngZlibHeaderRejected(data))throw new PngDataError('Invalid PNG zlib header or initial block',frameParameters);
  const packed=new Uint8Array(layout.bytes),pixels=packed.subarray(0,layout.planes[0]!.bytes),outputRow=layout.planes[0]!.rowBytes,sampleBytes=depth===16?2:1,outputChannels=type===0?(transparent?2:1):type===2?(transparent?4:3):channels;
  if(type===3){const colors=packed.subarray(layout.planes[1]!.offset);for(let i=0;i<256;i++){colors[i*4+3]=255;if(palette&&i<palette.length/3){colors[i*4]=data[palette.offset+i*3+2]!;colors[i*4+1]=data[palette.offset+i*3+1]!;colors[i*4+2]=data[palette.offset+i*3]!;}if(transparent&&i<transparent.length)colors[i*4+3]=data[transparent.offset+i]!;}}
- let bytes:Uint8Array;try{bytes=await inflatePng(data,ranges,Number(inflated),maxChunkBytes,signal);}catch(error){signal?.throwIfAborted();throw new PngError(error instanceof Error?error.message:'PNG decompression failed');}
+ let bytes:Uint8Array;try{bytes=options.nativeInflate?inflatePngNative(data,ranges,Number(inflated),options.maxInflatedBytes,signal):await inflatePng(data,ranges,Number(inflated),maxChunkBytes,signal);}catch(error){signal?.throwIfAborted();if(error instanceof PngInflateDataError)throw new PngDataError(error.message,frameParameters);throw new PngError(error instanceof Error?error.message:'PNG decompression failed');}
  const loco=header.filter===64&&!header.interlace?new Uint8Array(rowBytes):null;
  let previous=new Uint8Array(rowBytes),current=new Uint8Array(rowBytes),at=0;const bpp=Math.max(1,Math.ceil(channels*depth/8)),view=new DataView(data.buffer),mask=(1<<Math.min(depth,8))-1;
  for(const pass of scan){previous.fill(0);

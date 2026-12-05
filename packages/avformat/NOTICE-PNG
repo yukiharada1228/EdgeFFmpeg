@@ -82,3 +82,9 @@ at the same pinned LGPL commit. EOF output parameter initialization follows the
 existing ffmpeg_filter/encoder path without creating a pixel frame. Typed codec
 errors are caught only after owned resource checks; arbitrary host inflate
 exceptions are not treated as equivalent Native failures.
+
+The command decoder now selects portable Native inflation and caches one owned
+accepted frame across recovery/output processing. Failed packets advance their
+logical slot and reached color fields. Native errors and owned resource or
+incomplete-visible-raster refusals remain distinct. Broader failed-frame
+metadata/context and seek/frame-limit composition is not certified.

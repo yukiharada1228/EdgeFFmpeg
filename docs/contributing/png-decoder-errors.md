@@ -70,3 +70,44 @@ Fault controls check both normal recovery and empty-output preparation. Owned
 unit controls check typed errors, resource/cancellation precedence, staged
 rollback and classifier exclusions. Generic zlib errors are never inferred from
 host exception message strings.
+
+## Portable Native inflation
+
+The CLI now sets the codec's explicit `nativeInflate` option. A portable bounded
+RFC 1950/1951 decoder handles stored, fixed and dynamic Huffman blocks without
+calling a host decompression API. The strict owned API keeps its existing
+behavior by default. The Native option can accept a missing checksum or an
+unfinished compressed stream only after every visible scanline byte has been
+restored. Trailing compressed bytes are ignored after stream completion;
+extra expanded bytes are included in checksum and budget accounting but never
+become visible pixels. An incomplete visible raster still fails and aborts
+staging. No unspecified pixel tail is generated.
+
+The decoder keeps a 32 KiB history and small canonical Huffman tables. At least
+36 KiB of working storage is included in resident accounting; the existing
+larger configured decompression window remains reserved when requested.
+Expanded bytes, including ignored ones, must fit `maxInflatedBytes`.
+Cancellation checks run during block and output processing. Invalid Huffman,
+length/distance or checksum data produces `PngDataError`, and the CLI uses the
+same external-error187 and EOF publication policy as for header zlib failures.
+Resource and incomplete-raster refusals stay separate.
+
+Recovery decodes each accepted packet once and caches only its owned frame for
+the normal output loop. Failed packets advance decoder slots and reached color
+state; existing header rejection, timestamp gaps, copy and output transaction
+handling remain connected. No-frame output still uses validated parameters
+without pixel planes.
+
+Native comparisons cover missing footer bytes, unfinished stored data, trailing
+compressed data, extra expanded data, bad checksums and late reserved/stored
+block failures. RGB/RGBA and byte-split IDAT are compared on Node, workerd/R2 and
+the launcher, with actual output file presence and fault rollback. Owned tests
+compare all 15 PNG wire formats, interlace and legal transparency under three
+compression profiles with the independent strict decoder. A separate vector
+asserts a real dynamic block and wraps the 32 KiB history. These tests also
+assert that the Native path never calls `DecompressionStream`.
+
+This is finite compatibility evidence. Arbitrary invalid Huffman/window cases,
+partial visible rasters, unknown chunks, APNG, failed-frame metadata/context
+composition, seek/frame-limit error ordering, CPU/runtime certification and
+production/cross-platform completion remain unverified.

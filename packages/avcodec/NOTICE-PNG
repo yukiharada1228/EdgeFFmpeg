@@ -60,3 +60,10 @@ block rejections in bounded canonical PNG packets. It is not a deflate decoder.
 The owned decoder checks resource/extent/cancellation limits first, then exposes
 a distinct error with frame parameters and no pixel storage. General malformed
 or truncated compressed data remains outside this finite classification.
+
+png-inflate-native.ts is a portable bounded RFC 1950/1951 implementation for
+explicit Native PNG packet semantics. Stored/fixed/dynamic blocks, history,
+checksum and byte limits are handled without host or Native decompression.
+The strict API remains the default. Native EOF/trailing-data decisions follow
+pngdec.c png_decode_idat at the pinned LGPL commit; all visible pixels remain
+mandatory. History/table working storage is included in resident accounting.
