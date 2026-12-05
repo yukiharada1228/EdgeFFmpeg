@@ -908,7 +908,11 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/integration/ima-wav-native.test.ts",
-        "tests/unit/ima-wav.test.ts"
+        "tests/unit/ima-wav.test.ts",
+        "tests/integration/ima-wav-backend.test.ts",
+        "tests/unit/ima-wav-frames.test.ts",
+        "tests/unit/ima-wav-dispatch.test.ts",
+        "tests/unit/ima-wav-probe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -918,7 +922,7 @@
         "name": "adpcm_ima_wav",
         "flags": "DEAIL."
       },
-      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback and fresh WAV CLI bytes compared on finite Node/workerd cases; budget/cancellation/ownership controls separate. WAV/RSO demux, public CLI compressed routing, encoding, general recovery and production/cross-platform conformance remain unfinished. See docs/contributing/ima-wav.md."
+      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback plus fresh WAV CLI bytes compared on finite Node/workerd cases. Finite RIFF/WAV tag 17 now connects by retained-source probing to bounded raw PCM/WAV/AIFF/AU/framecrc CLI output, actual decoded counts, scoped signed seeks/time flags and R2 transactional rollback. Source factory injects borrowed decoded frames into shared count/encode passes. Ancillary metadata requires -map_metadata -1; filters, rate/channel conversion, encoding/copy, general recovery and production/cross-platform conformance remain unfinished. RSO refusal remains pinned Native behavior. See docs/contributing/ima-wav.md."
     },
     {
       "id": "codec.adpcm_ima_ws",
@@ -10113,7 +10117,11 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/integration/ima-wav-native.test.ts",
-        "tests/unit/ima-wav.test.ts"
+        "tests/unit/ima-wav.test.ts",
+        "tests/integration/ima-wav-backend.test.ts",
+        "tests/unit/ima-wav-frames.test.ts",
+        "tests/unit/ima-wav-dispatch.test.ts",
+        "tests/unit/ima-wav-probe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -10123,7 +10131,7 @@
         "name": "adpcm_ima_wav",
         "flags": "A....D"
       },
-      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback and fresh WAV CLI bytes compared on finite Node/workerd cases; budget/cancellation/ownership controls separate. WAV/RSO demux, public CLI compressed routing, encoding, general recovery and production/cross-platform conformance remain unfinished. See docs/contributing/ima-wav.md."
+      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback plus fresh WAV CLI bytes compared on finite Node/workerd cases. Finite RIFF/WAV tag 17 now connects by retained-source probing to bounded raw PCM/WAV/AIFF/AU/framecrc CLI output, actual decoded counts, scoped signed seeks/time flags and R2 transactional rollback. Source factory injects borrowed decoded frames into shared count/encode passes. Ancillary metadata requires -map_metadata -1; filters, rate/channel conversion, encoding/copy, general recovery and production/cross-platform conformance remain unfinished. RSO refusal remains pinned Native behavior. See docs/contributing/ima-wav.md."
     },
     {
       "id": "decoder.adpcm_ima_ws",
@@ -23860,7 +23868,11 @@
         "tests/workers/runtime.test.ts",
         "tests/unit/time.test.ts",
         "tests/differential/time-trim.test.ts",
-        "tests/integration/ffmpeg.test.ts"
+        "tests/integration/ffmpeg.test.ts",
+        "tests/integration/ima-wav-backend.test.ts",
+        "tests/unit/ima-wav-frames.test.ts",
+        "tests/unit/ima-wav-dispatch.test.ts",
+        "tests/unit/ima-wav-probe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -23871,7 +23883,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM only. Packet boundaries are budget-dependent; RF64/BW64/RIFX, other compressed audio, streaming unknown sizes, multiple data chunks and metadata extraction are unimplemented. Strict malformed-input checks can differ from native FFmpeg. Scoped CLI timing follows pinned default PCM packet boundaries; input seeking at/beyond EOF is explicitly unsupported pending native I/O fallback compatibility."
+      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM and scoped mono/stereo IMA WAV 2/3/4/5-bit compressed metadata/packet ranges. IMA Native default packet byte grouping, nominal fact duration and bounded compressed CLI connection have finite pinned Native Node/workerd/R2 evidence. PCM packet boundaries remain budget-dependent. RF64/BW64/RIFX, streaming unknown sizes, multiple data chunks, arbitrary metadata preservation and other compressed audio remain unimplemented. IMA ancillary metadata requires stripping; filters/rate/channel conversion and encoding/copy remain refused. Strict malformed-input checks can differ from Native. PCM seeking at/beyond EOF retains its explicit unsupported fallback; IMA byte-rate block seeking has separate scoped evidence. See docs/contributing/ima-wav.md."
     },
     {
       "id": "demuxer.wavarc",

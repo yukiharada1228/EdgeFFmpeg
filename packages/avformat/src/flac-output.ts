@@ -8,7 +8,8 @@ export interface FlacOutputConfiguration {readonly format:string;readonly codec:
 export interface FlacOutputAudio {readonly channels:number;readonly sampleRate:number;readonly channelLayout:string;readonly channelMask:bigint|null}
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 /** Resolve explicit format/codec before opening any output transaction. */
-export function resolveFlacOutput(format:string|null|undefined,codec:string|null|undefined,path:string):FlacOutputConfiguration{
+export function resolveFlacOutput(format:string|null|undefined,codec:string|null|undefined,path:string,label='FLAC'):FlacOutputConfiguration{
+ const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message.replaceAll('FLAC',label));};
  const inferred=/\.wav$/i.test(path)?'wav':/\.(aiff|aif|aifc)$/i.test(path)?'aiff':/\.(au|snd)$/i.test(path)?'au':null;
  const selected=format??inferred;if(!selected)unsupported('Cannot infer FLAC decoded output format');
  const raw=rawPcmCodec(selected!);

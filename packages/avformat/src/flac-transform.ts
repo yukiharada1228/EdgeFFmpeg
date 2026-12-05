@@ -5,7 +5,8 @@ import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import type {AudioFrameData,MediaPacket} from '@edge-ffmpeg/avutil';
 import {getPcmFormat} from '@edge-ffmpeg/avcodec';
 import {decodeFlacAudioFrames} from './flac-wave-frames.js';
-import type {FlacAudioFramesMetadata} from './flac-wave-frames.js';
+import type {DecodedAudioMetadata,DecodedAudioSource,DecodedAudioSourceOptions} from './decoded-audio-source.js';
+import type {RemixArithmetic} from '@edge-ffmpeg/swresample';
 import {compileFlacTimePolicy,resolveFlacTimePolicy} from './flac-wave-time.js';
 import type {FlacTimePolicy} from './flac-wave-time.js';
 import {prependFlacFrame,selectFlacSeekFrames} from './flac-seek-frames.js';
@@ -34,9 +35,9 @@ export interface FlacTransformPlan {
  readonly scalar:boolean;
  readonly filters:CompiledFlacAudioFilters|null;
 }
-const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 /** Snapshot and compile before the first provider await. */
-export function compileFlacTransform(command:ParsedCommand,output:FlacOutputConfiguration,forceTime=false):FlacTransformPlan|null{
+export function compileFlacTransform(command:ParsedCommand,output:FlacOutputConfiguration,forceTime=false,label='FLAC'):FlacTransformPlan|null{
+ const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message.replaceAll('FLAC',label));};
  const input=command.inputs[0]!,target=command.outputs[0]!;
  const timed=forceTime||command.global.some(option=>['-copyts','-nocopyts','-start_at_zero','-nostart_at_zero'].includes(option.name))||[...input.options,...target.options].some(option=>['-ss','-t','-to'].includes(option.name));
  let channels:1|2|null=null,rate:number|null=null,description:string|null=null;
@@ -67,13 +68,21 @@ function wait<T>(pending:Promise<T>,signal:AbortSignal):Promise<T>{
 
 /** Run identical bounded transformation passes sequentially. No whole-stream
  * storage and never two live Wasm decoder reservations. */
-export async function executeFlacTransform(reader:ReadHandle,context:BackendContext,resources:ResourceContext,configuration:FlacBackendConfiguration,plan:FlacTransformPlan,output:FlacOutputConfiguration,paths:{input:string;output:string},options:{frameLimit:bigint|null;overwrite:boolean;noOverwrite:boolean;bitexact:boolean}):Promise<readonly string[]>{
+export function executeFlacTransform(reader:ReadHandle,context:BackendContext,resources:ResourceContext,configuration:FlacBackendConfiguration,plan:FlacTransformPlan,output:FlacOutputConfiguration,paths:{input:string;output:string},options:{frameLimit:bigint|null;overwrite:boolean;noOverwrite:boolean;bitexact:boolean}):Promise<readonly string[]>{
+ return executeDecodedAudioTransform(reader,context,resources,{...configuration,label:'FLAC',createSource:limits=>decodeFlacAudioFrames(configuration.module,reader,limits)},plan,output,paths,options);
+}
+export interface DecodedAudioTransformConfiguration {
+ readonly label:string;readonly createSource:(options:DecodedAudioSourceOptions)=>DecodedAudioSource;
+ readonly maxFrameBytes?:number;readonly maxReadBytes?:number;readonly remixArithmetic?:RemixArithmetic;
+}
+export async function executeDecodedAudioTransform(reader:ReadHandle,context:BackendContext,resources:ResourceContext,configuration:DecodedAudioTransformConfiguration,plan:FlacTransformPlan,output:FlacOutputConfiguration,paths:{input:string;output:string},options:{frameLimit:bigint|null;overwrite:boolean;noOverwrite:boolean;bitexact:boolean}):Promise<readonly string[]>{
+ const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message.replaceAll('FLAC',configuration.label));};
  const {signal,budget}=context,maxFrameBytes=configuration.maxFrameBytes??4194304,maxReadBytes=Math.min(configuration.maxReadBytes??65536,65536,budget.maxBufferBytes);
  const limits={resources,signal,maxFrameBytes:budget.maxBufferBytes};
  const outputWidth=Math.max(getPcmFormat(output.codec).frameBytesPerSample,getPcmFormat(output.codec).bytesPerSample,plan.filters?.maxBytesPerSample??1);
- const open=()=>decodeFlacAudioFrames(configuration.module,reader,{resources,signal,maxFrameBytes,maxReadBytes,maxBytesPerSample:options.frameLimit===0n?1:outputWidth,...(plan.inputSeek===null?{}:{inputSeekUs:plan.inputSeek})});
+ const open=()=>configuration.createSource({resources,signal,maxFrameBytes,maxReadBytes,maxBytesPerSample:options.frameLimit===0n?1:outputWidth,...(plan.inputSeek===null?{}:{inputSeekUs:plan.inputSeek})});
  const preparedTime:FlacTimePolicy={input:{...plan.time.input,seek:0n},output:plan.time.output};
- const transform=async function*(source:AsyncIterable<AudioFrameData>,info:FlacAudioFramesMetadata):AsyncIterable<AudioFrameData>{
+ const transform=async function*(source:AsyncIterable<AudioFrameData>,info:DecodedAudioMetadata):AsyncIterable<AudioFrameData>{
   let result=source,origin=0n,postRateOrigin:bigint|undefined,deferredInputTrim:FlacAudioTrimRange|undefined;
   const filteredRate=plan.filters?.outputSampleRate(info.sampleRate)??info.sampleRate;
   const timedRate=plan.timed&&plan.rate!==null&&plan.rate!==filteredRate;
@@ -129,7 +138,7 @@ export async function executeFlacTransform(reader:ReadHandle,context:BackendCont
   yield*result;
   }finally{await selectedIterator?.return?.();}
  };
- let stream=open(),initial:FlacAudioFramesMetadata;
+ let stream=open(),initial:DecodedAudioMetadata;
  let counted:Awaited<ReturnType<typeof countFlacAudio>>;
  try{
   initial=await stream.prepare();
@@ -143,7 +152,7 @@ export async function executeFlacTransform(reader:ReadHandle,context:BackendCont
   // Never substitute a memory-driven split of that frame or of FIR output.
   const recordingRate=plan.rate??filteredRate;
   if(plan.timed&&resolveFlacTimePolicy(preparedTime,recordingRate,null).maxFrames===1){
-   const inputBytes=initial.maxBlockSamples*initial.channels*(initial.sampleFormat==='s16'?2:4);
+   const inputBytes=initial.maxBlockSamples*initial.channels*(initial.sampleFormat==='s32'?4:2);
    const channels=Math.max(initial.channels,plan.channels??initial.channels,1);
    const taps=changingRate?planAudioResample(filteredRate,recordingRate,channels,{maxFrameBytes:budget.maxBufferBytes,maxStateBytes:budget.maxResidentBytes,sampleFormat:resampleInternalFormat(mixSource,getPcmFormat(output.codec).sampleFormat)}).taps:0;
    const outputSamples=Math.ceil((initial.maxBlockSamples+taps+1)*recordingRate/initial.sampleRate);
@@ -171,7 +180,7 @@ export async function executeFlacTransform(reader:ReadHandle,context:BackendCont
   if(scalarRequired&&!plan.scalar)unsupported('FLAC conversion requires -cpuflags 0 to pin scalar rounding and rematrix arithmetic');
   // The bridge can split large source frames for bounded raw output. Framecrc
   // and frame limits need original boundaries, so refuse ambiguous chunking.
-  if(options.frameLimit!==0n&&(output.format==='framecrc'||options.frameLimit!==null)&&initial.maxBlockSamples*initial.channels*Math.max(initial.sampleFormat==='s16'?2:4,outputWidth)>budget.maxBufferBytes)unsupported('FLAC frame boundary exceeds buffer budget');
+  if(options.frameLimit!==0n&&(output.format==='framecrc'||options.frameLimit!==null)&&initial.maxBlockSamples*initial.channels*Math.max(initial.sampleFormat==='s32'?4:2,outputWidth)>budget.maxBufferBytes)unsupported('FLAC frame boundary exceeds buffer budget');
   counted=await countFlacAudio(transform(stream,initial),signal,options.frameLimit);
  }finally{await stream.close();}
  const channels=counted.audio?.channels??plan.channels??initial.channels;

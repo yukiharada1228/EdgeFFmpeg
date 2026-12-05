@@ -3,7 +3,9 @@
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.
 An actual pinned decoder callback and fresh WAV CLI comparisons cover the finite
-Node/workerd scope. Container/CLI routing remains unfinished. See
+Node/workerd scope. Bounded WAV input now connects to PCM/WAV/AIFF/AU/framecrc
+CLI output with scoped seeks, clocks, actual sample counts and R2 rollback.
+Encoding, IMA filter/rate scheduling and broad certification remain unfinished. See
 [IMA WAV](ima-wav.md).
 
 Decoded FLAC now handles retained terminal packets and advisory STREAMINFO

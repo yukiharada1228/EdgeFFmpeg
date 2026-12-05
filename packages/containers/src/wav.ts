@@ -4,20 +4,27 @@ export class WavError extends Error {
   constructor(readonly code: 'invalid-data' | 'unsupported' | 'resource-limit', message: string) { super(message); }
 }
 export interface WavOptions { readonly maxReadBytes: number; readonly maxChunks?: number; readonly signal?: AbortSignal }
+export interface ImaWavStreamInfo {
+ readonly bitsPerCode:2|3|4|5;readonly blockSamples:number;readonly decodedSamples:bigint;
+ readonly byteRate:number;readonly factSamples:bigint|null;readonly hasMetadata:boolean;
+}
 export interface WavInfo {
   readonly codec: string; readonly channels: number; readonly sampleRate: number;
   readonly bitsPerSample: number; readonly blockAlign: number; readonly channelMask: number | null;
   readonly dataOffset: bigint; readonly dataBytes: bigint; readonly durationSamples: bigint;
+  readonly imaWav?:ImaWavStreamInfo;
 }
 export interface WavInput {
   readonly info: WavInfo;
-  /** Starts at an exact sample frame. Packet boundaries depend on maxReadBytes. */
+  /** PCM starts at an exact sample frame. IMA packets start at the containing
+   * compressed block and retain whole blocks within the packet-byte budget. */
   packets(startSample?: bigint, maxPacketBytes?: number): AsyncIterable<MediaPacket>;
 }
 const fourcc = (data: Uint8Array, offset = 0): string => String.fromCharCode(...data.subarray(offset, offset + 4));
 /** Independently implemented RIFF/WAVE reader. No FFmpeg source translation. */
 export async function openWav(input: ReadHandle, options: WavOptions): Promise<WavInput> {
   const { maxReadBytes, signal } = options;
+  input=Object.freeze({size:input.size,readAt:input.readAt.bind(input)});
   const maxChunks = options.maxChunks ?? 4096;
   if (!Number.isSafeInteger(maxReadBytes) || maxReadBytes <= 0 || !Number.isSafeInteger(maxChunks) || maxChunks <= 0) throw new WavError('resource-limit', 'Invalid WAV read limits');
   if (input.size < 12n) throw new WavError('invalid-data', 'Truncated RIFF header');
@@ -43,8 +50,10 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
   if (riffLength === 0xffffffff) throw new WavError('unsupported', 'Streaming WAV with unknown size is not yet supported');
   const end = BigInt(riffLength) + 8n;
   if (end < 12n || end > input.size) throw new WavError('invalid-data', 'Invalid RIFF size');
-  let format: Omit<WavInfo, 'dataOffset' | 'dataBytes' | 'durationSamples'> | undefined;
+  let format: Omit<WavInfo, 'dataOffset' | 'dataBytes' | 'durationSamples' | 'imaWav'> | undefined;
   let data: { offset: bigint; bytes: bigint } | undefined;
+  let hasMetadata=false;
+  let imaBits:2|3|4|5|undefined,imaByteRate=0,factSamples:bigint|null=null;
   let offset = 12n, chunks = 0;
   while (offset < end) {
     if (++chunks > maxChunks) throw new WavError('resource-limit', 'WAV chunk count exceeds limit');
@@ -73,28 +82,60 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
         const declaredMask = view.getUint32(20, true);
         channelMask = declaredMask.toString(2).replaceAll('0', '').length === channels ? declaredMask : null;
       }
-      const supported = tag === 1 ? [8, 16, 24, 32] : tag === 3 ? [32, 64] : tag === 6 || tag === 7 ? [8] : [];
+      const supported = tag === 1 ? [8, 16, 24, 32] : tag === 3 ? [32, 64] : tag === 6 || tag === 7 ? [8] : tag===17?[2,3,4,5]:[];
       if (!supported.includes(bitsPerSample)) throw new WavError('unsupported', `Unsupported WAV encoding: ${tag}/${bitsPerSample}`);
+      if(tag===17){
+        if(channels<1||channels>2||!sampleRate||sampleRate>2147483647||blockAlign<4*channels)throw new WavError('invalid-data','Invalid IMA WAV dimensions or block alignment');
+        imaBits=bitsPerSample as 2|3|4|5;imaByteRate=byteRate;format={codec:'adpcm_ima_wav',channels,sampleRate,bitsPerSample,blockAlign,channelMask};
+      }else{
       if (!channels || !sampleRate || blockAlign !== channels * (bitsPerSample / 8) || byteRate !== sampleRate * blockAlign) throw new WavError('invalid-data', 'Invalid PCM alignment or sample rate');
       if (blockAlign > maxReadBytes) throw new WavError('resource-limit', 'A sample frame exceeds the read budget');
       const codec = tag === 6 ? 'pcm_alaw' : tag === 7 ? 'pcm_mulaw' : tag === 3 ? `pcm_f${bitsPerSample}le` : bitsPerSample === 8 ? 'pcm_u8' : `pcm_s${bitsPerSample}le`;
       format = { codec, channels, sampleRate, bitsPerSample, blockAlign, channelMask };
+      }
+    } else if(id==='fact'&&factSamples===null&&length>=4){
+      const bytes=await readExact(payload,4);factSamples=BigInt(new DataView(bytes.buffer).getUint32(0,true));
     } else if (id === 'data') {
       if (data) throw new WavError('unsupported', 'Multiple WAV data chunks');
       if (!format) throw new WavError('unsupported', 'WAV data before format');
       data = { offset: payload, bytes: BigInt(length) };
     }
+    if(!['fmt ','fact','data','JUNK','PAD '].includes(id))hasMetadata=true;
     offset = next;
   }
   if (!format || !data) throw new WavError('invalid-data', 'Missing WAV format or data');
-  if (data.bytes % BigInt(format.blockAlign) !== 0n) throw new WavError('invalid-data', 'Incomplete PCM sample frame');
-  const info: WavInfo = Object.freeze({ ...format, dataOffset: data.offset, dataBytes: data.bytes, durationSamples: data.bytes / BigInt(format.blockAlign) });
+  if (imaBits===undefined&&data.bytes % BigInt(format.blockAlign) !== 0n) throw new WavError('invalid-data', 'Incomplete PCM sample frame');
+  let durationSamples=data.bytes/BigInt(format.blockAlign),imaWav:ImaWavStreamInfo|undefined;
+  if(imaBits!==undefined){
+    const group=[4,12,4,20][imaBits-2]!,count=[16,32,8,32][imaBits-2]!,header=format.channels*4;
+    const blockSamples=1+Math.floor((format.blockAlign-header)/(group*format.channels))*count;
+    const full=data.bytes/BigInt(format.blockAlign),tail=Number(data.bytes%BigInt(format.blockAlign));
+    const decodedSamples=full*BigInt(blockSamples)+BigInt(tail<header?0:1+Math.floor((tail-header)/(group*format.channels))*count);
+    let nominal=factSamples??0n;
+    if(nominal>0n&&format.channels>1&&nominal%BigInt(format.channels)===0n&&imaByteRate>0&&Math.abs(8*Number(data.bytes)*format.channels*format.sampleRate/Number(nominal)/(imaByteRate*8)-1)<0.3)nominal/=BigInt(format.channels);
+    if(nominal>0n&&data.bytes*8n/nominal/BigInt(format.channels)>BigInt(imaBits+1))nominal=0n;
+    durationSamples=nominal||data.bytes*8n/BigInt(format.channels*4);
+    imaWav=Object.freeze({bitsPerCode:imaBits,blockSamples,decodedSamples,byteRate:imaByteRate,factSamples,hasMetadata});
+  }
+  const info: WavInfo = Object.freeze({ ...format, dataOffset: data.offset, dataBytes: data.bytes, durationSamples,...(imaWav?{imaWav}:{}) });
   const timeBase = Object.freeze({ num: 1n, den: BigInt(info.sampleRate) });
   return Object.freeze({
     info,
     async *packets(startSample = 0n, maxPacketBytes = maxReadBytes): AsyncIterable<MediaPacket> {
       if (!Number.isSafeInteger(maxPacketBytes) || maxPacketBytes < info.blockAlign || maxPacketBytes > maxReadBytes) throw new WavError('resource-limit', 'Invalid WAV packet limit');
-      const packetBytes = Math.floor(maxPacketBytes / info.blockAlign) * info.blockAlign;
+      // WAV uses the PCM demuxer's ten-packets/second power-of-two rule.
+      // The codec's nominal bit width is four even for extended 2/3/5-bit codes.
+      const desiredBlocks=info.imaWav?Math.max(1,Math.floor(info.sampleRate*info.channels/20/info.blockAlign)):1;
+      const nativeBytes=info.imaWav?info.blockAlign*2**Math.floor(Math.log2(desiredBlocks)):maxPacketBytes;
+      const packetBytes = Math.floor(Math.min(maxPacketBytes,nativeBytes) / info.blockAlign) * info.blockAlign;
+      if(info.imaWav){
+        if(startSample<0n)throw new WavError('invalid-data','Invalid IMA WAV seek sample');
+        let block=startSample/BigInt(info.imaWav.blockSamples),position=block*BigInt(info.blockAlign);
+        while(position<info.dataBytes){const length=Number(info.dataBytes-position<BigInt(packetBytes)?info.dataBytes-position:BigInt(packetBytes)),bytes=await readExact(info.dataOffset+position,length);
+          let duration=0n;for(let at=0;at<length;at+=info.blockAlign){const n=Math.min(info.blockAlign,length-at),header=info.channels*4;if(n<header)continue;duration+=BigInt(1+Math.floor((n-header)/([4,12,4,20][info.imaWav.bitsPerCode-2]!*info.channels))*[16,32,8,32][info.imaWav.bitsPerCode-2]!);}
+          const pts=block*BigInt(info.imaWav.blockSamples);yield {streamIndex:0,data:bytes,pts,dts:pts,duration,timeBase,flags:1};position+=BigInt(length);block+=BigInt(Math.ceil(length/info.blockAlign));
+        }return;
+      }
       if (startSample < 0n || startSample > info.durationSamples) throw new WavError('invalid-data', 'Seek sample outside WAV data');
       let position = startSample * BigInt(info.blockAlign);
       while (position < info.dataBytes) {

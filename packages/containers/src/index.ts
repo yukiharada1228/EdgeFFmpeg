@@ -1,5 +1,5 @@
 export { openWav, WavError } from './wav.js';
-export type { WavInfo, WavInput, WavOptions } from './wav.js';
+export type { WavInfo,ImaWavStreamInfo, WavInput, WavOptions } from './wav.js';
 export { muxWav, validateWavOutput, supportsWavCodec } from './wav-mux.js';
 export type { WavPcmCodec, WavOutputFormat, WavMuxOptions } from './wav-mux.js';
 export { createWavMuxState, serializeWavMuxState, deserializeWavMuxState, wavMuxPatches } from './wav-mux-state.js';

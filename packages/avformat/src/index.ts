@@ -1,3 +1,5 @@
+import {probeImaWav,waitImaWavIo} from './ima-wav-probe.js';
+import {executeImaWavDecode} from './ima-wav-decode.js';
 import {probeBmpInput} from './bmp-probe.js';
 import {probePngInput} from './png-probe.js';
 import type {QoiBackendConfiguration} from './qoi-stream.js';
@@ -128,6 +130,35 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         }
         if(!flac)unsupported('FLAC codec module is not configured; provide a trusted precompiled module');
         return executeFlacDecode(command,context,flac!,flacInput.handle);
+      }
+      if(command.inputs.length===1&&command.outputs.length===1){
+        const input=command.inputs[0]!,declared=input.options.filter(option=>option.name==='-f').at(-1)?.value;
+        if((declared===undefined||declared==='wav')&&input.url.startsWith('/')&&input.url!=='/'){
+          // Declared WAV historically validates impossible syntax before any I/O.
+          // Keep those codec-independent refusals ahead of compressed dispatch.
+          if(declared==='wav'){
+            const output=command.outputs[0]!,codec=output.options.filter(option=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec').at(-1)?.value;
+            if(input.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('Input and output paths must differ');
+            for(const option of command.global)if(!['-y','-n','-hide_banner','-cpuflags','-xerror','-noxerror','-copyts','-nocopyts','-start_at_zero','-nostart_at_zero','-bitexact'].includes(option.name))unsupported(`Unsupported global option: ${option.name}`);
+            for(const option of input.options)if(option.name.startsWith('-frames')||option.name==='-aframes')unsupported(`Unsupported input option: ${option.name}`);
+            for(const option of output.options){
+              if(['-frames','-frames:a','-frames:a:0','-frames:0','-aframes'].includes(option.name)){
+                try{parseFrameLimit(option.value??'');}catch(error){throw new ExecutionError('invalid-arguments',error instanceof Error?error.message:String(error));}
+              }else if(option.name.startsWith('-frames'))unsupported(`Unsupported output option: ${option.name}`);
+              if(option.name==='-vf'||option.name.startsWith('-filter:v'))unsupported(`Unsupported output option: ${option.name}`);
+              if(option.name==='-map'&&!['0','0:0','0:a','0:a:0','0:a?','0:a:0?'].includes(option.value??''))unsupported('Only one mapping of the audio stream is supported');
+              if(['-af','-filter','-filter:a','-filter:a:0','-filter:0'].includes(option.name)){
+                try{compileAudioFilterChain(option.value??'',{outputSampleFormat:getPcmFormat(codec&&codec!=='copy'&&isPcm(codec)?codec:'pcm_s16le').sampleFormat});}catch(error){throw new ExecutionError('unsupported-filter',error instanceof Error?error.message:String(error));}
+                if(codec==='copy')unsupported('Filtering and stream copy cannot be combined');
+              }
+            }
+            if(codec==='copy'){const time=timeOptions();for(const option of input.options)setTimeOption(time,option.name,option.value);}
+          }
+          context.signal.throwIfAborted();const handle=acceptedReader??await waitImaWavIo(context.filesystem.openRead(input.url),context.signal),reader=Object.freeze({size:handle.size,readAt:handle.readAt.bind(handle)});
+          const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(reader):fs.openRead(url)}};
+          const info=await probeImaWav(reader,context.signal,Math.min(65536,context.budget.maxBufferBytes));
+          if(info)return executeImaWavDecode(command,context,reader,info);
+        }
       }
       if(wantsMp4H264Decode(command)){if(!h264)unsupported('H264 codec module is not configured');return h264!.execute(command,context);}
       if(wantsMp4Copy(command))return executeMp4Copy(command,context);
