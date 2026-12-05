@@ -52,3 +52,6 @@ export type {DefaultChannelLayout} from './channel-layout.js';
 export {channelLayoutName} from './channel-layout-name.js';
 
 export {videoPixelFormatNames,resolveVideoPixelFormatName} from './pixel-format-name.js';
+
+export {clipPacketSections as clipAudioPacketSections,packetSectionSamplesForFrames as audioPacketSectionSamplesForFrames} from './audio-packet-sections.js';
+export type {AudioPacketSection} from './audio-packet-sections.js';

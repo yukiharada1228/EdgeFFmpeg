@@ -29446,6 +29446,27 @@
         ],
         "scope": "Exact preserved Native Linux framecrc strings for the finite BMP bitfield input/argument cases from source-bound run 47546497978 job 145756177066, with reviewed binary pins and input hashes. Candidate explicit x86_64 model runs on Node or actual workerd/R2 as named. Checksum/semantic evidence only; not full image payload identity or fresh complete Linux acceptance."
       }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/resample-packet-plan.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "36 Native scenarios: three rate pairs, three input packet spans and four sample selections. Compares every cumulative output packet length, packet count and total after atrim before automatic resampling. Planning only; does not establish atrim/asetpts stream execution or compare sample bytes."
+      }
     }
   ],
   "contracts": [
@@ -212351,6 +212372,7 @@
     [1684,"packed-rgb-linux.d3441eabfc64","matches captured Linux MMX framecrc on R2 case2294"],
     [1684,"packed-rgb-linux.0efa5f72997d","matches captured Linux MMX framecrc on R2 case2298"],
     [1684,"packed-rgb-linux.69af89f05918","matches captured Linux MMX framecrc on R2 case2318"],
-    [1684,"packed-rgb-linux.84f757c30e2e","matches captured Linux MMX framecrc on R2 case2328"]
+    [1684,"packed-rgb-linux.84f757c30e2e","matches captured Linux MMX framecrc on R2 case2328"],
+    [1685,"resample.trimmed-packet-plan","preserves Native partial packet lengths when trimming before automatic resampling"]
   ]
 }

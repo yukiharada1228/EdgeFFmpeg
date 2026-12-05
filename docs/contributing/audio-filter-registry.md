@@ -308,3 +308,26 @@ The existing unit, differential, integration and workers audio tests pass unchan
 - the PCM plan inputs on 2,331,300 configurations of 3,492 chains: zero filter state, identical frame-producing stages, identical buffers, and no new check firing under the tightest buffer budget.
 
 Those harnesses are not committed. The negotiation model is active only for chains with an array `formats()`; no pre-registry filter declares one, so pre-registry chains negotiate exactly as before.
+
+### Sample selection and packet boundaries
+
+A count-changing filter that retains an interval of its input can declare
+`packets.selection: {start, samples}` using nonnegative bigint sample offsets.
+Selection is applied before reframing, leading output and trailing output. The
+count hook must report the actual selected output count, clamped to available
+input. Selection preserves the original packet boundaries, including a shortened
+first packet; it does not imply `asetnsamples` regrouping. Count plans freeze the
+selection metadata along with the rest of the stage.
+
+The shared avutil packet-section arithmetic is used by both filter chains and
+avformat. The execution-layer wrapper retains its existing `invalid-arguments`
+diagnostics. Uniform packet schedules retain their runs through selection so a
+subsequent automatic resampler can still plan native frame boundaries. Adjacent
+compatible runs are compacted; neither bigint offsets nor repeated selections
+cause a walk over media frames. Nonuniform resampled schedules continue to use
+cumulative queries and explicitly reject unsupported repeated resampling.
+
+This planning support prepares the audio trim implementation. It does not yet
+register `atrim` or `asetpts`, change their refusal contracts, or establish their
+Native compatibility. Their stream transforms, timestamp handling, CLI time
+selection and transactional tests still need implementation and pinned evidence.

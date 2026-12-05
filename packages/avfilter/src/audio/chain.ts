@@ -1,6 +1,7 @@
 import {resampledSampleCount} from '@edge-ffmpeg/swresample';
 import type {AudioConversionOptions,AudioSampleFormat} from '@edge-ffmpeg/swresample';
-import type {AudioFrameData} from '@edge-ffmpeg/avutil';
+import {clipAudioPacketSections} from '@edge-ffmpeg/avutil';
+import type {AudioPacketSection,AudioFrameData} from '@edge-ffmpeg/avutil';
 import type {AudioPadFormat} from '../pad-checkpoint.js';
 import * as registry from './registry.js';
 import type {AudioCountChange,AudioFilterCapabilities,AudioFilterDescriptor,AudioFilterProcessOptions,AudioFilterStepBase,AudioFormatSet,AudioNativeSampleFormat,AudioNegotiation,AudioPacketChange,AudioReservation} from './descriptor.js';
@@ -49,7 +50,7 @@ export interface AudioFilterChain {
   outputSamples(inputSamples: bigint,inputRate?:number,options?:AudioCountOptions): bigint;
   requiredBufferSamples(inputSamples:bigint,inputRate?:number,options?:AudioCountOptions):readonly number[];
   outputPacketSamples(inputSpan: bigint): bigint;
-  packetSections(inputSamples:bigint,inputSpan:bigint,inputRate?:number,configuredInput?:boolean,channels?:number):readonly {readonly samples:bigint;readonly span:bigint}[];
+  packetSections(inputSamples:bigint,inputSpan:bigint,inputRate?:number,configuredInput?:boolean,channels?:number):readonly AudioPacketSection[];
   validateInputFormat(format:Pick<AudioPadFormat,'sampleRate'|'channels'|'channelLayout'>,insertion?:AudioStreamInsertion):void;
   resolvedSampleFormat(input:AudioSampleFormat):AudioSampleFormat;
   /** Whether a step declares a native format list, so negotiation follows the native merge model. */
@@ -121,7 +122,7 @@ function chooseFormat(formats:readonly AudioNativeSampleFormat[],reference:Audio
   const ordered=nativeSampleFormats.filter(format=>formats.includes(format)),list=swap?swapFormats(ordered,reference):ordered;
   return list.reduce((best,format)=>formatScore(format,reference)<=formatScore(best,reference)?format:best);
 }
-const frozenPackets=(packets:AudioPacketChange):AudioPacketChange=>Object.freeze({...(packets.reframe!==undefined?{reframe:packets.reframe}:{}),...(packets.leading?{leading:Object.freeze({...packets.leading})}:{}),...(packets.trailing?{trailing:Object.freeze({...packets.trailing})}:{})});
+const frozenPackets=(packets:AudioPacketChange):AudioPacketChange=>Object.freeze({...(packets.selection?{selection:Object.freeze({...packets.selection})}:{}),...(packets.reframe!==undefined?{reframe:packets.reframe}:{}),...(packets.leading?{leading:Object.freeze({...packets.leading})}:{}),...(packets.trailing?{trailing:Object.freeze({...packets.trailing})}:{})});
 /** Compiles a bounded single-input audio chain from the registered descriptors. No expression evaluation or graph labels. */
 export function compileAudioFilterChain(description: string, negotiation: { readonly outputSampleFormat?: AudioSampleFormat; readonly outputConversion?: boolean; readonly rateOutputSampleFormat?:AudioSampleFormat } = {}): AudioFilterChain {
   // outputConversion blocks the encoder merge across a channel converter.
@@ -280,13 +281,14 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     requiredBufferSamples(inputSamples:bigint,inputRate?:number,options?:AudioCountOptions){return planCounts(inputSamples,inputRate,options).buffers;},
     packetSections(inputSamples:bigint,inputSpan:bigint,inputRate?:number,configuredInput?:boolean,channels?:number){
       if(inputSamples<0n||inputSpan<1n)throw new AudioFilterError('Invalid packet section input');
-      let count=inputSamples,rate=inputRate,sections=count?[{samples:count,span:inputSpan}]:[];
+      let count=inputSamples,rate=inputRate;let sections:AudioPacketSection[]=count?[{samples:count,span:inputSpan}]:[];
       for(const [index,step]of steps.entries()){
         const node=nodes[index]!,change=node.count?.(step,count,rate,{configuredInput,channels});
         rate=node.outputRate?.(step)??rate;
         if(!change)continue;
         count=change.samples;
-        const {reframe,leading,trailing}=change.packets??{};
+        const {selection,reframe,leading,trailing}=change.packets??{};
+        if(selection)sections=[...clipAudioPacketSections(sections,selection.start,selection.samples)];
         if(reframe!==undefined)sections=count?[{samples:count,span:reframe}]:[];
         if(leading)sections.unshift({samples:leading.samples,span:leading.span});
         if(trailing)sections.push({samples:trailing.samples,span:trailing.span});

@@ -7,6 +7,7 @@ import type {AudioFrameData} from '@edge-ffmpeg/avutil';
 import type {AudioSampleFormat} from '@edge-ffmpeg/swresample';
 import {parseArgv} from '@edge-ffmpeg/cli';
 import {compileFlacTransform} from '../../packages/avformat/src/flac-transform.js';
+import {filteredPacketSchedule} from '../../packages/avformat/src/packet-schedule.js';
 import {pcmFilterMemory} from '../../packages/avformat/src/pcm-filter-memory.js';
 import {collectingOutput} from '../helpers/output.js';
 
@@ -32,6 +33,11 @@ vi.mock('../../packages/avfilter/src/audio/registry.js',async importOriginal=>{
     }
    },
    reserve:()=>({frames:1,buffers:[],stateBytes:2n})}),
+  // A sample selection descriptor models a partial first packet without regrouping it.
+  acrop:defineAudioFilter({name:'acrop',examples:['acrop'],parse:only('acrop'),
+   capabilities:()=>({generatesOutput:false,reframes:true,allocatesFrames:false,formatConstraint:false,rateConversion:true,timeSelection:false}),
+   count:(_step,samples)=>({samples:samples>3n?(samples-3n<29n?samples-3n:29n):0n,buffers:[],packets:{selection:{start:3n,samples:29n}}}),
+   async *stream(_step,frames){for await(const frame of frames)yield frame;}}),
   // Changes the count without declaring its packet effect.
   askew:defineAudioFilter({name:'askew',examples:['askew'],parse:only('askew'),
    capabilities:()=>({generatesOutput:false,reframes:false,allocatesFrames:false,formatConstraint:false,rateConversion:true,timeSelection:false}),
@@ -228,3 +234,15 @@ function extensibleWav(channels:number,mask:number|null):Uint8Array{
  text(20+fmt,'data');out.setUint32(24+fmt,data,true);bytes.set(input,28+fmt);
  return bytes;
 }
+
+it('retains partial packet heads across chained filter sample selections and regrouping',()=>{
+ const crop=compileAudioFilterChain('acrop');
+ expect(crop.packetSections(41n,10n,8000)).toEqual([{samples:29n,span:10n,firstPacketSamples:7n}]);
+ expect(compileAudioFilterChain('acrop,acrop').packetSections(41n,10n,8000)).toEqual([{samples:26n,span:10n,firstPacketSamples:4n}]);
+ expect(compileAudioFilterChain('acrop,asetnsamples=n=8:p=0').packetSections(41n,10n,8000)).toEqual([{samples:29n,span:8n}]);
+ expect(crop.packetSections(2n,10n,8000)).toEqual([]);
+ const plan=crop.planSamples(41n,8000),schedule=filteredPacketSchedule(41n,10n,8000,8000,plan);
+ expect([0n,1n,2n,3n,4n].map(n=>schedule.samplesForPackets(n))).toEqual([0n,7n,17n,27n,29n]);
+ const selection=plan.stages[0]!.packets!.selection!;
+ expect(Object.isFrozen(selection)).toBe(true);expect(selection).toEqual({start:3n,samples:29n});
+});

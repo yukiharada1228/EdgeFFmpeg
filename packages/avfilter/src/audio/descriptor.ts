@@ -28,8 +28,8 @@ export interface AudioFilterCapabilities {
 export type AudioFilterDeclaredCapabilities = Omit<AudioFilterCapabilities,'stateless'|'changesRate'|'flacInput'>&{readonly flacInput?:boolean};
 export interface AudioCountContext {readonly configuredInput?:boolean|undefined;readonly channels?:number|undefined}
 export interface AudioPacketRun {readonly samples:bigint;readonly span:bigint}
-/** Packet-boundary effect of one step, applied in order: regroup every sample into `reframe`-sample packets, then prepend `leading`, then append `trailing`. */
-export interface AudioPacketChange {readonly reframe?:bigint;readonly leading?:AudioPacketRun;readonly trailing?:AudioPacketRun}
+/** Packet-boundary effect of one step, applied in order: select a sample interval, regroup every sample into `reframe`-sample packets, then prepend `leading`, then append `trailing`. */
+export interface AudioPacketChange {readonly selection?:{readonly start:bigint;readonly samples:bigint};readonly reframe?:bigint;readonly leading?:AudioPacketRun;readonly trailing?:AudioPacketRun}
 export interface AudioCountChange {readonly samples:bigint;readonly buffers:readonly number[];readonly packets?:AudioPacketChange}
 /** A native sample format, including the 64-bit integer formats no chain step implements (a negotiation that picks one fails explicitly). */
 export type AudioNativeSampleFormat = AudioSampleFormat|'s64'|'s64p';
