@@ -34,7 +34,7 @@ const packing={
  ya8:packed('gray',['Y','A']),
  rgb0:padded(['R','G','B',null]),bgr0:padded(['B','G','R',null]),'0rgb':padded([null,'R','G','B']),'0bgr':padded([null,'B','G','R']),
  rgb8:packed('rgb',['R','G','B','A']),bgr8:packed('rgb',['R','G','B','A']),rgb4_byte:packed('rgb',['R','G','B','A']),bgr4_byte:packed('rgb',['R','G','B','A']),
- rgb555le:packed('rgb',['R','G','B']),rgb565le:packed('rgb',['R','G','B']),rgb444le:packed('rgb',['R','G','B']),pal8:packed('rgb',['B','G','R','A']),monow:planar('gray',['Y']),monob:planar('gray',['Y']),gray:planar('gray',['Y']),rgb24:packed('rgb',['R','G','B']),bgr24:packed('rgb',['B','G','R']),
+ rgb555be:packed('rgb',['R','G','B']),rgb565be:packed('rgb',['R','G','B']),rgb444be:packed('rgb',['R','G','B']),rgb555le:packed('rgb',['R','G','B']),rgb565le:packed('rgb',['R','G','B']),rgb444le:packed('rgb',['R','G','B']),pal8:packed('rgb',['B','G','R','A']),monow:planar('gray',['Y']),monob:planar('gray',['Y']),gray:planar('gray',['Y']),rgb24:packed('rgb',['R','G','B']),bgr24:packed('rgb',['B','G','R']),
  rgba:packed('rgb',['R','G','B','A']),bgra:packed('rgb',['B','G','R','A']),argb:packed('rgb',['A','R','G','B']),abgr:packed('rgb',['A','B','G','R']),gbrp:planar('rgb',['G','B','R']),
  yuv420p:planar('yuv420',['Y','U','V']),yuva420p:planar('yuv420',['Y','U','V','A']),
  nv12:{family:'yuv420',components:[{name:'Y',plane:0,step:1,offset:0},{name:'U',plane:1,step:2,offset:0},{name:'V',plane:1,step:2,offset:1}]},
@@ -99,7 +99,7 @@ export function convertVideoFrame(frame:VideoFrameData,outputPixelFormat:string,
  const data=new Uint8Array(output.bytes);
  const sourceComponents:Partial<Record<ComponentName,Component>>={};for(const component of source.components)sourceComponents[component.name]=component;
  const monochrome=input.pixelFormat==='monob'||input.pixelFormat==='monow';
- const packedRgb=['rgb555le','rgb565le','rgb444le'].includes(input.pixelFormat),systematic=systematicFormats.includes(input.pixelFormat);
+ const packedRgb=['rgb555le','rgb565le','rgb444le','rgb555be','rgb565be','rgb444be'].includes(input.pixelFormat),systematic=systematicFormats.includes(input.pixelFormat);
  const systematicOrder=output.pixelFormat==='rgb24'||output.pixelFormat==='rgba'?['R','G','B','A']:output.pixelFormat==='argb'?['A','R','G','B']:output.pixelFormat==='abgr'?['A','B','G','R']:output.pixelFormat==='gbrp'?['G','B','R','A']:['B','G','R','A'];
  const redShift=systematicOrder.indexOf('R')*8,greenShift=systematicOrder.indexOf('G')*8,blueShift=systematicOrder.indexOf('B')*8,alphaShift=systematicOrder.indexOf('A')*8;
  const paletteOffsets={R:2,G:1,B:0,A:3};
@@ -118,9 +118,9 @@ export function convertVideoFrame(frame:VideoFrameData,outputPixelFormat:string,
  if(monochrome)return (((frame.planes[0]![row*frame.linesizes[0]!+(column>>3)]!>>(7-(column&7)))&1)^(input.pixelFormat==='monow'?1:0))*255;
  // Packed 555/565 to interleaved RGB replicates low bits; planar RGB and 444 use left shifts.
  if(packedRgb){
-  const at=row*frame.linesizes[0]!+column*2,word=frame.planes[0]![at]!+256*frame.planes[0]![at+1]!;
-  const bits=input.pixelFormat==='rgb444le'?4:input.pixelFormat==='rgb565le'&&name==='G'?6:5,offset=name==='B'?0:name==='G'?(input.pixelFormat==='rgb444le'?4:5):input.pixelFormat==='rgb444le'?8:input.pixelFormat==='rgb565le'?11:10,value=(word>>offset)&((1<<bits)-1);
-  return destination.family==='rgb'&&input.pixelFormat!=='rgb444le'&&output.pixelFormat!=='gbrp'?(bits===4?value*17:bits===5?(value<<3)|(value>>2):(value<<2)|(value>>4)):value*(1<<(8-bits));
+  const at=row*frame.linesizes[0]!+column*2,word=input.pixelFormat.endsWith('be')?256*frame.planes[0]![at]!+frame.planes[0]![at+1]!:frame.planes[0]![at]!+256*frame.planes[0]![at+1]!;
+  const bits=input.pixelFormat.startsWith('rgb444')?4:input.pixelFormat.startsWith('rgb565')&&name==='G'?6:5,offset=name==='B'?0:name==='G'?(input.pixelFormat.startsWith('rgb444')?4:5):input.pixelFormat.startsWith('rgb444')?8:input.pixelFormat.startsWith('rgb565')?11:10,value=(word>>offset)&((1<<bits)-1);
+  return destination.family==='rgb'&&!input.pixelFormat.startsWith('rgb444')&&output.pixelFormat!=='gbrp'?(bits===4?value*17:bits===5?(value<<3)|(value>>2):(value<<2)|(value>>4)):value*(1<<(8-bits));
  }
  if(input.pixelFormat==='pal8'){const index=frame.planes[0]![row*frame.linesizes[0]!+column]!;return frame.planes[1]![index*4+paletteOffsets[name as keyof typeof paletteOffsets]]!;}const component=sourceComponents[name]!;return frame.planes[component.plane]![row*frame.linesizes[component.plane]!+column*component.step+component.offset]!;};
  if(paddedFormats.includes(output.pixelFormat)){const zero=output.pixelFormat.startsWith('0')?0:3,sourceZero=paddedFormats.includes(input.pixelFormat)?input.pixelFormat.startsWith('0')?0:3:null;for(let y=0;y<output.height;y++){signal?.throwIfAborted();for(let x=0;x<output.width;x++)data[y*output.planes[0]!.rowBytes+x*4+zero]=sourceZero!==null?frame.planes[0]![y*frame.linesizes[0]!+x*4+sourceZero]!:sourceComponents.A?read('A',y,x):255;}}

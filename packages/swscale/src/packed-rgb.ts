@@ -1,24 +1,25 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Pinned libswscale input.c RGB16 Q6 ingestion, output.c ordered RGB16 tables
-// and rgb2rgb_template.c unscaled packing. See ../NOTICE.
+// and rgb2rgb_template.c unscaled packing. Same-depth endian swaps follow
+// swscale_unscaled.c bswap_16bpc and preserve unused bits. See ../NOTICE.
 import type {VideoFrameData,PixelLayout} from '@edge-ffmpeg/avutil';
 import type {ChromaAxis} from './chroma-filter.js';
 import {rgbLuma,rgbChromaQ6} from './color.js';
 import {table} from './inverse.js';
 import {frameInverseCoefficients} from './inverse-coefficients.js';
-export const isPackedRgb=(name:string)=>['rgb555le','rgb565le','rgb444le'].includes(name);
+export const isPackedRgb=(name:string)=>['rgb555le','rgb565le','rgb444le','rgb555be','rgb565be','rgb444be'].includes(name);
 const orders:Readonly<Record<string,string>>={rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',rgb0:'RGBX',bgr0:'BGRX','0rgb':'XRGB','0bgr':'XBGR',gbrp:'GBR'};
 export const packedRgbSource=(name:string)=>isPackedRgb(name)||Object.hasOwn(orders,name);
-const depth=(name:string)=>name==='rgb444le'?12:name==='rgb555le'?15:16;
-export const packedRgbNeedsDither=(source:string,target:string)=>!isPackedRgb(source)||depth(target)<depth(source)||source==='rgb444le'&&target==='rgb565le';
+const depth=(name:string)=>name.startsWith('rgb444')?12:name.startsWith('rgb555')?15:16;
+export const packedRgbNeedsDither=(source:string,target:string)=>!isPackedRgb(source)||depth(target)<depth(source)||source.startsWith('rgb444')&&target.startsWith('rgb565');
 export function packedRgbChannel(frame:VideoFrameData,name:string,y:number,x:number):number{
- const at=y*frame.linesizes[0]!+2*x,word=frame.planes[0]![at]!+256*frame.planes[0]![at+1]!,four=frame.pixelFormat==='rgb444le',bits=four?4:frame.pixelFormat==='rgb565le'&&name==='G'?6:5,shift=name==='B'?0:name==='G'?(four?4:5):four?8:frame.pixelFormat==='rgb565le'?11:10;
+ const at=y*frame.linesizes[0]!+2*x,word=frame.pixelFormat.endsWith('be')?256*frame.planes[0]![at]!+frame.planes[0]![at+1]!:frame.planes[0]![at]!+256*frame.planes[0]![at+1]!,four=frame.pixelFormat.startsWith('rgb444'),bits=four?4:frame.pixelFormat.startsWith('rgb565')&&name==='G'?6:5,shift=name==='B'?0:name==='G'?(four?4:5):four?8:frame.pixelFormat.startsWith('rgb565')?11:10;
  return ((word>>>shift)&((1<<bits)-1))*(1<<(8-bits));
 }
 function channel(frame:VideoFrameData,name:string,y:number,x:number){if(isPackedRgb(frame.pixelFormat))return packedRgbChannel(frame,name,y,x);const order=orders[frame.pixelFormat]!,component=order.indexOf(name);return frame.pixelFormat==='gbrp'?frame.planes[component]![y*frame.linesizes[component]!+x]!:frame.planes[0]![y*frame.linesizes[0]!+x*order.length+component]!;}
-function word(format:string,r:number,g:number,b:number){return format==='rgb565le'?((r>>3)<<11)|((g>>2)<<5)|(b>>3):format==='rgb555le'?((r>>3)<<10)|((g>>3)<<5)|(b>>3):((r>>4)<<8)|((g>>4)<<4)|(b>>4);}
+function word(format:string,r:number,g:number,b:number){return format.startsWith('rgb565')?((r>>3)<<11)|((g>>2)<<5)|(b>>3):format.startsWith('rgb555')?((r>>3)<<10)|((g>>3)<<5)|(b>>3):((r>>4)<<8)|((g>>4)<<4)|(b>>4);}
 export function convertPackedRgb(frame:VideoFrameData,output:PixelLayout,signal?:AbortSignal):Uint8Array{
- const data=new Uint8Array(output.bytes);if(frame.pixelFormat===output.pixelFormat){for(let y=0;y<frame.height;y++){signal?.throwIfAborted();data.set(frame.planes[0]!.subarray(y*frame.linesizes[0]!,y*frame.linesizes[0]!+output.width*2),y*output.width*2);}return data;}for(let y=0;y<frame.height;y++){signal?.throwIfAborted();for(let x=0;x<frame.width;x++){if((x&4095)===0)signal?.throwIfAborted();let r=channel(frame,'R',y,x),g=channel(frame,'G',y,x),b=channel(frame,'B',y,x);if(frame.pixelFormat==='rgb444le'&&output.pixelFormat==='rgb555le'){r+=(r>>7)*8;g+=(g>>7)*8;b+=(b>>7)*8;}const value=word(output.pixelFormat,r,g,b),at=2*(y*frame.width+x);data[at]=value&255;data[at+1]=value>>>8;}}return data;
+ const data=new Uint8Array(output.bytes);if(frame.pixelFormat.slice(0,-2)===output.pixelFormat.slice(0,-2)){for(let y=0;y<frame.height;y++){signal?.throwIfAborted();if(frame.pixelFormat===output.pixelFormat)data.set(frame.planes[0]!.subarray(y*frame.linesizes[0]!,y*frame.linesizes[0]!+output.width*2),y*output.width*2);else for(let x=0;x<output.width;x++){if((x&4095)===0)signal?.throwIfAborted();const from=y*frame.linesizes[0]!+2*x,to=2*(y*output.width+x);data[to]=frame.planes[0]![from+1]!;data[to+1]=frame.planes[0]![from]!;}}return data;}for(let y=0;y<frame.height;y++){signal?.throwIfAborted();for(let x=0;x<frame.width;x++){if((x&4095)===0)signal?.throwIfAborted();let r=channel(frame,'R',y,x),g=channel(frame,'G',y,x),b=channel(frame,'B',y,x);if(frame.pixelFormat.startsWith('rgb444')&&output.pixelFormat.startsWith('rgb555')){r+=(r>>7)*8;g+=(g>>7)*8;b+=(b>>7)*8;}const value=word(output.pixelFormat,r,g,b),at=2*(y*frame.width+x);data[at]=output.pixelFormat.endsWith('be')?value>>>8:value&255;data[at+1]=output.pixelFormat.endsWith('be')?value&255:value>>>8;}}return data;
 }
 export function packedRgbGeometry(sw:number,dw:number){const cw=Math.ceil(dw/2),paired=sw%2===0&&cw<=sw/2;return {cw,paired,sw:paired?sw/2:sw};}
 export function renderPackedRgb(frame:VideoFrameData,output:PixelLayout,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,signal?:AbortSignal):Uint8Array{
@@ -27,6 +28,6 @@ export function renderPackedRgb(frame:VideoFrameData,output:PixelLayout,axis:(on
  const horizontal=(name:'Y'|'U'|'V',y:number,x:number)=>{const filter=name==='Y'?h:hc;let sum=0;if(filter)for(let k=0;k<filter.taps;k++){if((k&4095)===0)signal?.throwIfAborted();const a=filter.coefficients[x*filter.taps+k]!;if(a)sum+=read(name,y,filter.positions[x]!+k)*a;}else sum=read(name,y,x)*16384;return Math.min(32767,Math.floor(sum/8192));};
  const valid=(y:number)=>!v||v.taps===1||v.taps===2&&v.coefficients[y*2]!+v.coefficients[y*2+1]! ===4096&&v.coefficients[y*2+1]!>=0&&v.coefficients[y*2+1]!<=4096;
  for(let y=0;y<output.height;y++){signal?.throwIfAborted();const taps=v?.taps??1,mode=taps===1?1:taps===2&&valid(y)?2:3;for(let x=0;x<output.width;x++){if((x&4095)===0)signal?.throwIfAborted();
-  const sample=(name:'Y'|'U'|'V')=>{const cx=name==='Y'?x:x>>1,first=v?.positions[y]??y;if(mode===1&&name==='Y')return (horizontal(name,first,cx)+64)>>7;let sum=mode===2?0:262144;for(let k=0;k<taps;k++){const a=v?.coefficients[y*taps+k]??4096;if(a)sum+=horizontal(name,first+k,cx)*a;}return (sum|0)>>19;},Y=sample('Y'),U=sample('U'),V=sample('V'),four=output.pixelFormat==='rgb444le',dr=four?d16[y&3]![x&1]!:d8[y&1]![x&1]!,dg=four?d16[y&3]![(x^1)&1]!:output.pixelFormat==='rgb565le'?d4[y&1]![x&1]!:d8[y&1]![(x^1)&1]!,db=four?d16[(y&3)^3]![x&1]!:d8[(y&1)^1]![x&1]!,value=word(output.pixelFormat,table(0,Y+dr,U,V,c),table(1,Y+dg,U,V,c),table(2,Y+db,U,V,c)),at=2*(y*output.width+x);data[at]=value&255;data[at+1]=value>>>8;
+  const sample=(name:'Y'|'U'|'V')=>{const cx=name==='Y'?x:x>>1,first=v?.positions[y]??y;if(mode===1&&name==='Y')return (horizontal(name,first,cx)+64)>>7;let sum=mode===2?0:262144;for(let k=0;k<taps;k++){const a=v?.coefficients[y*taps+k]??4096;if(a)sum+=horizontal(name,first+k,cx)*a;}return (sum|0)>>19;},Y=sample('Y'),U=sample('U'),V=sample('V'),four=output.pixelFormat.startsWith('rgb444'),dr=four?d16[y&3]![x&1]!:d8[y&1]![x&1]!,dg=four?d16[y&3]![(x^1)&1]!:output.pixelFormat.startsWith('rgb565')?d4[y&1]![x&1]!:d8[y&1]![(x^1)&1]!,db=four?d16[(y&3)^3]![x&1]!:d8[(y&1)^1]![x&1]!,value=word(output.pixelFormat,table(0,Y+dr,U,V,c),table(1,Y+dg,U,V,c),table(2,Y+db,U,V,c)),at=2*(y*output.width+x);data[at]=output.pixelFormat.endsWith('be')?value>>>8:value&255;data[at+1]=output.pixelFormat.endsWith('be')?value&255:value>>>8;
  }}return data;
 }

@@ -1,9 +1,9 @@
 # Packed RGB output and BMP bitfields
 
-The declared little-endian RGB555/RGB565/RGB444 layouts now participate in
+The declared little- and big-endian RGB555/RGB565/RGB444 layouts now participate in
 bounded linear negotiation, default bicubic RGB resizing and RGB-to-packed
 conversion. RGB inputs include declared 8-bit interleaved RGB/BGR, alpha/padded layouts and
-planar GBR, plus the three packed layouts. Packed input can resize to the
+planar GBR, plus the six packed layouts. Packed input can resize to the
 supported interleaved/planar RGB targets. Unimplemented fused palette/YUV or
 other interpolation paths remain explicit refusals.
 
@@ -39,3 +39,13 @@ This is finite default-path evidence, not general scaler/color-matrix, malformed
 BMP, distributed execution, production resource or cross-platform certification.
 Other pixel layouts, non-default interpolation and complete error/stderr parity
 remain unfinished.
+
+Big-endian RGB555/RGB565/RGB444 use the same fixed-point color stages with
+explicit byte-order reads and writes. Same-depth endian exchange follows pinned
+`swscale_unscaled.c` packed `bswap_16bpc`, preserving unused bits and returning
+owned tight rows even when input rows contain padding. This exchange has no
+filter state and polls cancellation. Raw input/output conversion and default
+bicubic resizing are compared across endian pairs and default/scalar profiles.
+Additional direct Node/workerd conversions cover every 16-bit input word across
+fourteen RGB/gray/YUV destinations. This does not certify arbitrary image-codec
+negotiation or unsupported fused/interpolation paths.
