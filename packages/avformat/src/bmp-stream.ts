@@ -1,3 +1,4 @@
+import {seekBmpPackets} from './bmp-input-seek.js';
 import {createVideoEncoderSync} from './video-output/sync.js';
 import {resolveVideoCodecOptions,parseVideoThreadCount,validateVideoEncoderThreads} from './video-codec-options.js';
 import {resolveVideoOutputOptions} from './video-output/option-order.js';
@@ -28,15 +29,18 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  if(input.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('BMP input and output paths must differ');
  let overwrite=false,noOverwrite=false;
  for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(['-xerror','-noxerror'].includes(option.name))continue;else if(option.name!=='-hide_banner'&&!(option.name==='-cpuflags'&&option.value==='0'))unsupported('Unsupported BMP global option: '+option.name);}
- let inputFormat:string|null=null,inputCodec:string|null=null,rate={num:25n,den:1n};
+ let inputFormat:string|null=null,inputCodec:string|null=null,rate={num:25n,den:1n},inputSeek=0n,inputSeekSet=false,inputDuration:bigint|null=null,inputStop:bigint|null=null;
  const inputCopy=resolveVideoOutputOptions(output.options).filter(option=>codecOption(option.name)).at(-1)?.value==='copy';
  for(const option of resolveVideoCodecOptions(input.options,false)){
   if(option.name==='-threads'){try{parseVideoThreadCount(option.value??'',numericProfile,'decoder');}catch(error){if(!inputCopy)throw error;context.reportDiagnostic?.({code:'decoder-thread-warning',message:'Ignoring invalid BMP decoder threads during stream copy'});}continue;}
+  if(['-ss','-t','-to'].includes(option.name)){try{const value=parseTimeDuration(option.value??'');if(option.name==='-ss'){inputSeek=value;inputSeekSet=true;}else if(option.name==='-t')inputDuration=value;else inputStop=value;}catch(error){throw new ExecutionError('invalid-time',error instanceof Error?error.message:String(error),{exitCode:234});}continue;}
   if(option.name==='-f')inputFormat=option.value;
   else if(codecOption(option.name))inputCodec=option.value;
   else if(option.name==='-framerate')rate=parseVideoFrameRate(option.value??'',numericProfile);
   else if(option.name!=='-bitexact')unsupported('Unsupported BMP input option: '+option.name);
  }
+ if(inputDuration===null&&inputStop!==null){if(inputStop<=inputSeek)throw new ExecutionError('invalid-time','Input -to must be greater than -ss',{exitCode:234});inputDuration=inputStop-inputSeek;}
+ if(inputDuration!==null&&inputDuration<0n)throw new ExecutionError('invalid-time','Input -t must be non-negative',{exitCode:234});
  if(inputFormat!=='image2pipe'||inputCodec!=='bmp')unsupported('BMP stream requires declared image2pipe input and BMP decoder');
  let encoderThreads:string|undefined,outputSeek=0n,outputSeekSet=false,outputDuration:bigint|null=null,outputStop:bigint|null=null;
  let outputFormat:string|null=null,codec:string|null=null,pixel:string|null=null,maxFrames:bigint|null=null,maps=0,bitexact=false;
@@ -61,10 +65,11 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  if(codec==='copy'&&pixel!==null)unsupported('Pixel conversion is incompatible with BMP stream copy');
  const conversionArithmetic=command.global.some(option=>option.name==='-cpuflags'&&option.value==='0')?'scalar':arithmetic;
  // Seeking retains a sync payload in addition to conversion/output buffers.
- const reservedBytes=(outputFormat==='framecrc'?512:0)+(outputSeekSet&&codec!=='copy'?65536:0);
- if(context.budget.maxResidentBytes<=reservedBytes)throw new ExecutionError('resource-budget','BMP output timing/header state exceeds the configured payload budget');
- const maxFrameBytes=Math.min(2147483647,context.budget.maxBufferBytes,Math.floor((context.budget.maxResidentBytes-reservedBytes)/(outputSeekSet&&codec!=='copy'?10:8))),maxPacketBytes=maxFrameBytes;
- const handle=await context.filesystem.openRead(input.url),packets=openBmpStream(handle,{frameRate:rate,maxReadBytes:context.budget.maxBufferBytes,maxPacketBytes,maxFrames:1048576,signal:context.signal}),iterator=packets[Symbol.asyncIterator](),options={maxFrameBytes,maxPacketBytes,rleLineAlignment,signal:context.signal};
+ const reservedBytes=(outputFormat==='framecrc'?512:0)+((outputSeekSet||inputSeekSet)&&codec!=='copy'?65536:0);
+ if(context.budget.maxResidentBytes<=reservedBytes)throw new ExecutionError('resource-budget',outputFormat==='framecrc'&&!outputSeekSet&&!inputSeekSet?'BMP framecrc header exceeds the configured payload budget':'BMP output timing/header state exceeds the configured payload budget');
+ const maxFrameBytes=Math.min(2147483647,context.budget.maxBufferBytes,Math.floor((context.budget.maxResidentBytes-reservedBytes)/((outputSeekSet||inputSeekSet)&&codec!=='copy'?10:8))),maxPacketBytes=maxFrameBytes;
+ const handle=await context.filesystem.openRead(input.url),streamOptions={frameRate:rate,maxReadBytes:context.budget.maxBufferBytes,maxPacketBytes,maxFrames:1048576,signal:context.signal},packets=openBmpStream(handle,streamOptions),options={maxFrameBytes,maxPacketBytes,rleLineAlignment,signal:context.signal};
+ let iterator=packets[Symbol.asyncIterator]();
  let first:Awaited<ReturnType<typeof iterator.next>>;
  try{await handle.probeRead?.(context.signal);context.signal.throwIfAborted();first=await iterator.next();}
  catch(error){context.signal.throwIfAborted();if(!(error instanceof InputReadError))throw error;throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});}
@@ -72,6 +77,7 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  if(command.global.some(option=>['-xerror','-noxerror'].includes(option.name)))unsupported('BMP midstream read error policy is not connected yet');
  // Native decoding probes the first frame even for zero outputs; copy can proceed
  // when decoder probing failed, so it must not require decoded frame metadata.
+ const probed=first;
  const initial=codec==='copy'?null:decodeBmp(first.value,options);
  const target=initial?(codec==='bmp'?bmpEncoderPixelFormat(pixel??initial.pixelFormat):pixel??initial.pixelFormat):null;
  const conversion=initial!==null&&target!==initial.pixelFormat;
@@ -81,14 +87,16 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  if(initial&&target&&pixelLayout(target,initial.width,initial.height).bytes>maxFrameBytes)unsupported('BMP converted frame exceeds allocation limit');
  if(stateBytes>maxFrameBytes)unsupported('BMP pixel conversion state exceeds allocation limit');
  const crcInfo=outputFormat==='framecrc'?(initial??await probeBmpCopyStream(first.value,handle,{frameRate:rate,maxReadBytes:context.budget.maxBufferBytes,maxPacketBytes,signal:context.signal})):null;
+ if(inputSeekSet){await iterator.return?.();const seek=await seekBmpPackets(handle,streamOptions,inputSeek);iterator=seek.iterator;first=await iterator.next();if(seek.invalidDemuxPacket)context.reportDiagnostic?.({code:'demux-error',message:'Error during BMP demuxing: Invalid data found when processing input'});context.reportDiagnostic?.({code:'input-seek-warning',message:'could not seek to requested BMP input position; continuing with Native parser state'});}
  await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
- const encoderPixel=target,timeBase={num:rate.den,den:rate.num},microBase={num:1n,den:1000000n},seekTick=rescale(outputSeek,microBase,timeBase),sync=outputSeekSet&&codec!=='copy'?createVideoEncoderSync<Uint8Array>({mode:outputFormat==='framecrc'?'vfr':'vscfr',timeBase,startTimeUs:outputSeek}):undefined;
+ const encoderPixel=target,timeBase={num:rate.den,den:rate.num},microBase={num:1n,den:1000000n},seekTick=rescale(outputSeek,microBase,timeBase),sync=(outputSeekSet||inputSeekSet)&&codec!=='copy'?createVideoEncoderSync<Uint8Array>({mode:outputFormat==='framecrc'?'vfr':'vscfr',timeBase,startTimeUs:outputSeek}):undefined;
  const group=await openOutputGroup(context.filesystem,[output.url],overwrite,context.signal),writer=group.writers[0]!;
  const writeBytes=async(data:Uint8Array)=>{for(let at=0;at<data.length;at+=context.budget.maxBufferBytes){context.signal.throwIfAborted();await writer.write(data.subarray(at,at+context.budget.maxBufferBytes));context.signal.throwIfAborted();}};
  try{
   const text=new TextEncoder();
   if(crcInfo){if(!bitexact)await writeBytes(text.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await writeBytes(text.encode(`#tb 0: ${rate.den}/${rate.num}\n#media_type 0: video\n#codec_id 0: ${codec==='copy'?'bmp':codec}\n#dimensions 0: ${crcInfo.width}x${crcInfo.height}\n#sar 0: 0/1\n`));}
-  let next:IteratorResult<MediaPacket>=first,count=0n,inputIndex=0n,firstSelected:bigint|null=null,encoderEnded=false;
+  let next:IteratorResult<MediaPacket>=first,count=0n,inputIndex=0n,firstSelected:bigint|null=null,firstInputTick:bigint|null=null,encoderEnded=false;
+  const inputOffset=rescale(inputSeek,microBase,timeBase),inputDurationTick=inputDuration===null?0n:rescale(inputDuration,microBase,timeBase);
   const durationTick=outputDuration===null?0n:rescale(outputDuration,microBase,timeBase),deadline=outputDuration===null?null:(outputDuration*timeBase.den+timeBase.num*1000000n-1n)/(timeBase.num*1000000n),copyEnd=outputDuration===null?null:outputSeek+outputDuration;
   const emit=async(data:Uint8Array,pts:bigint,dts:bigint,duration:bigint)=>{
    if(maxFrames!==null&&count>=maxFrames)return;
@@ -99,16 +107,18 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
   const emitRuns=async(runs:ReturnType<NonNullable<typeof sync>['push']>)=>{for(const run of runs)for(let i=0n;i<run.count;i++){if(encoderEnded||maxFrames!==null&&count>=maxFrames)return;context.signal.throwIfAborted();await emit(run.payload,run.firstPts+i,run.firstPts+i,run.duration);}};
   while(!next.done&&!encoderEnded&&(maxFrames===null||count<maxFrames)){
    context.signal.throwIfAborted();
-   const frame=initial===null?null:inputIndex===0n?initial:decodeBmp(next.value,options);
+   const frame=initial===null?null:inputIndex===0n&&first===probed?initial:decodeBmp(next.value,options);
    if(frame&&initial&&(frame.width!==initial.width||frame.height!==initial.height||frame.pixelFormat!==initial.pixelFormat))unsupported('Changing BMP stream format is not connected yet');
-   const sourcePts=next.value.pts??inputIndex,selected=!outputSeekSet||(codec==='copy'?rescale(next.value.dts??sourcePts,next.value.timeBase,microBase)>=outputSeek:sourcePts>=seekTick);
-   if(codec==='copy'&&copyEnd!==null&&rescale(next.value.dts??sourcePts,next.value.timeBase,microBase)>=copyEnd)break;
+   const sourcePts=(next.value.pts??inputIndex)-inputOffset,selected=!outputSeekSet||(codec==='copy'?rescale((next.value.dts??(next.value.pts??inputIndex))-inputOffset,next.value.timeBase,microBase)>=outputSeek:sourcePts>=seekTick);
+   if(codec==='copy'&&inputDuration!==null&&rescale((next.value.dts??(next.value.pts??inputIndex))-inputOffset,next.value.timeBase,microBase)>=inputDuration)break;
+   firstInputTick??=sourcePts;if(codec!=='copy'&&inputDurationTick>0n&&sourcePts-firstInputTick>=inputDurationTick)break;
+   if(codec==='copy'&&copyEnd!==null&&rescale((next.value.dts??(next.value.pts??inputIndex))-inputOffset,next.value.timeBase,microBase)>=copyEnd)break;
    if(selected){
     firstSelected??=sourcePts;if(codec!=='copy'&&durationTick>0n&&sourcePts-firstSelected>=durationTick)break;
     const converted=frame&&target!==frame.pixelFormat?prepareBmpEncodingFrame(frame,target!,{maxFrameBytes,maxPacketBytes,maxStateBytes:maxFrameBytes,arithmetic:conversionArithmetic,signal:context.signal}):frame;
     const data=codec==='copy'?next.value.data:codec==='bmp'?encodeBmp(prepareBmpEncodingFrame(converted!,encoderPixel!,options),options).data:encodeRawVideo(converted!,rate,options).data;
     if(sync)await emitRuns(sync.push({payload:data,pts:{value:sourcePts,timeBase},duration:next.value.duration??1n}));
-    else await emit(data,sourcePts-(outputSeekSet?seekTick:0n),(next.value.dts??sourcePts)-(outputSeekSet?seekTick:0n),next.value.duration??1n);
+    else await emit(data,sourcePts-(outputSeekSet?seekTick:0n),((next.value.dts??(next.value.pts??inputIndex))-inputOffset)-(outputSeekSet?seekTick:0n),next.value.duration??1n);
    }
    inputIndex++;if(maxFrames!==null&&count>=maxFrames)break;next=await iterator.next();
   }

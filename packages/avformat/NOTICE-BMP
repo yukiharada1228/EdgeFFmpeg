@@ -1,0 +1,12 @@
+BMP command time selection follows FFmpeg fftools/ffmpeg_filter.c,
+libavfilter/trim.c and fftools/ffmpeg_mux.c at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8, LGPL-2.1-or-later.
+Input seeking composes libavformat/seek.c generic-index flushing with
+img2dec.c post-flush whole-file packet behavior at the same pinned commit.
+See COPYING.LGPLv2.1 and the original upstream notices. Shared timestamp
+scheduling provenance is recorded in NOTICE-VIDEO-SYNC. Codec/framing
+provenance is recorded in packages/avcodec/NOTICE-BMP and
+packages/containers/NOTICE-BMP-STREAM.
+
+The backend executes bounded TypeScript with virtual I/O and transactional
+publication. Native FFmpeg is a development/test reference only.

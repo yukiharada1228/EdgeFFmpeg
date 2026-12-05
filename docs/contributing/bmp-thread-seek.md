@@ -19,8 +19,8 @@ malformed times and insufficient synchronization budgets fail before media I/O.
 Output `-t` and `-to` also constrain decoded and copied output. Decoded
 selection follows the source-frame rounding and output-clock deadline rules; copy
 uses packet timestamps. `-t` takes precedence over `-to`, zero duration emits no
-frames, and invalid or negative duration values fail before I/O. Input seek,
-filters and other BMP features remain unsupported.
+frames, and invalid or negative duration values fail before I/O. Input timing is described below; filters and other BMP features remain
+unsupported.
 
 Live Native checks cover thread expressions, selectors, replacements, AVOption
 bounds, image/rawvideo/copy encoding, framecrc and binary output, negative and
@@ -35,3 +35,18 @@ Duration checks compare both rates, signed and subframe starts, tiny/zero/long
 limits, stop-before-start errors, repeated options and duration/stop precedence.
 They run against the pinned Native reference in Node and workerd/R2, with
 additional actual Node launcher comparisons.
+
+Input `-ss`, `-t` and `-to` now compose with output selection. Native image2pipe
+has no usable seek index: seeking flushes and consumes through the first packet
+after the target before continuing. The backend reproduces this failed-seek
+position with bounded replay and reports a warning; it retains probed metadata
+even when the resulting iterator is empty. Input offsets are applied before
+output selection. Decode and packet-copy input duration boundaries follow their
+respective Native rules. Zero decoded input duration remains an inactive limit,
+whereas zero copy duration stops at the packet deadline.
+
+Comparisons use regular-file Native inputs to match random-access virtual I/O,
+including negative, zero, subframe and beyond-EOF seeks, input/output timing
+composition, stop/duration precedence and invalid requests. Node, actual
+workerd/R2, actual Node launcher and transactional fault controls are covered.
+Timestamp-preservation flags and indexed bmp_pipe input are not added here.
