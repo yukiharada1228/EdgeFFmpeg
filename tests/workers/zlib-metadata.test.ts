@@ -1,0 +1,11 @@
+import {it,expect,beforeAll,afterAll} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import {deflateSync,inflateSync} from 'node:zlib';
+import {build} from 'esbuild';
+import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
+const bytes=Buffer.from(readFileSync('tests/fixtures/png/zlib-metadata-1.2.12.wasm.base64','utf8'),'base64'),pin=JSON.parse(readFileSync('tools/codecs/zlib-metadata/inputs.json','utf8'));let mf:Miniflare;
+beforeAll(async()=>{expect(bytes.length).toBe(pin.wasmBytes);expect(createHash('sha256').update(bytes).digest('hex')).toBe(pin.wasmSha256);expect(WebAssembly.Module.imports(new WebAssembly.Module(bytes))).toEqual([]);const root=resolve('tests/workers'),bundle=await build({entryPoints:[root+'/zlib-metadata-fixture.ts'],bundle:true,write:false,format:'esm',platform:'browser',external:['./edge-zlib-metadata.wasm'],metafile:true});for(const name of Object.keys(bundle.metafile!.inputs))expect(name.startsWith('node:')||name.startsWith('.build/')).toBe(false);mf=new Miniflare(convertV4MiniflareOptions({modules:[{type:'ESModule',path:root+'/zlib-metadata-bundle.mjs',contents:bundle.outputFiles[0]!.text},{type:'CompiledWasm',path:root+'/edge-zlib-metadata.wasm',contents:bytes}],modulesRoot:root,compatibilityDate:'2026-11-18'}));await mf.ready;},30000);
+afterAll(async()=>{await mf?.dispose();});
+it.each([-1,0,1,6,9])('runs bounded metadata compression and inflation in workerd at level %s',async level=>{for(const size of [0,1003,4097,65536]){const input=Buffer.from(Uint8Array.from({length:size},(_,i)=>(i*37+(i>>>3)*53)&255)),response=await mf.dispatchFetch('https://metadata.test/',{method:'POST',body:JSON.stringify({encode:1,level,bytes:Array.from(input)})}),encoded=await response.json() as {bytes:number[];status:number;memory:number};expect(encoded.status).toBe(1);expect(encoded.memory).toBe(8388608);expect(inflateSync(Buffer.from(encoded.bytes))).toEqual(input);const next=await mf.dispatchFetch('https://metadata.test/',{method:'POST',body:JSON.stringify({encode:0,level:-1,bytes:Array.from(deflateSync(input))})}),decoded=await next.json() as {bytes:number[];status:number;memory:number};expect(decoded.status).toBe(1);expect(decoded.memory).toBe(8388608);expect(Buffer.from(decoded.bytes)).toEqual(input);}});

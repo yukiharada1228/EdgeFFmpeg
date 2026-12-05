@@ -1,0 +1,18 @@
+{
+  "version": "1.2.12",
+  "source": "https://www.zlib.net/fossils/zlib-1.2.12.tar.gz",
+  "archiveSha256": "91844808532e5ce316b3c010929493c0244f3d37593afd6de04f71821d5136d9",
+  "emsdkVersion": "7.0.0",
+  "emsdkCommit": "708dcbcc9ee23bc7d2dad44fc90db377e38b771c",
+  "wasmBytes": 54618,
+  "wasmSha256": "c8223a46321012199723ae6f3ea921479213826c6e390e39a2ef6ca7cd6f90cf",
+  "files": {
+    "COPYING.emscripten": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86",
+    "native-oracle.c": "9eab11a376b7dca807316403ab059faab8537e3cfd5319d5e977c8facfdaa847",
+    "recipe.sh": "50c6e461ab15557a2384d9e064fec5808c0fe6e9c90bc9d6f75a20eee04a91a4",
+    "verify.mjs": "83100c6e6541f81ea713bd75e17c4d171bb570a21be680c5fb4ec6882f7c2377",
+    "wrapper.c": "a7ebb1aa9b8f1393a08f6cb04d3d91b92ee0c457b1ded5307368511023afd003",
+    "LICENSE.zlib": "429db1024771cad60ed873119147d1e85412c260e0e5d598f435cabd93619de9",
+    "build.py": "97eb17b669c9eafbc783bc3f32b25842886e2b0c629d7ddb3935a8435880dd23"
+  }
+}
