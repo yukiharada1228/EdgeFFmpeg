@@ -63,6 +63,10 @@ with decoder worker state and explicit overrides.
 APNG, arbitrary ancillary
 metadata and complete error/resource conformance remain unfinished.
 
+[Output display aspect](docs/contributing/image-aspect.md) now uses shared Native
+ratio parsing and sample-aspect composition across PNG, QOI, PBM, BMP and the
+finite rawvideo command path, including framecrc and packet copy.
+
 ## Latest development validation
 
 The 2026-12-04 darwin-arm64 development report passed 8,086 tests: 3,104 unit,

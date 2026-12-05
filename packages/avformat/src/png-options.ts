@@ -1,3 +1,4 @@
+import {parseVideoDisplayAspect,videoSampleAspect} from './video-output/aspect.js';
 import {parseVideoDecoderThreads} from './video-codec-options.js';
 import {resolvePngCodecOptions} from './png-color-options.js';
 import {videoOptionMatches} from './video-output/stream-option.js';
@@ -9,7 +10,7 @@ export interface PngBackendConfiguration {/** Trusted build-pinned module, suppl
 export type PngCommandEncoderOptions=Pick<PngEncodeOptions,'prediction'|'compressionLevel'|'interlace'|'dpi'|'dpm'|'sampleAspectRatio'|'bitsPerRawSample'>;
 const invalid=(message:string):never=>{throw new ExecutionError('invalid-arguments',message,{exitCode:234});};
 /** One declared video stream; reject unsupported numeric expressions explicitly. */
-export function pngEncoderOption(option:Option,state:PngCommandEncoderOptions):boolean{
+export function pngEncoderOption(option:Option,state:PngCommandEncoderOptions,numericProfile:ExpressionNumericProfile='darwin-arm64'):boolean{
  const base=option.name.split(':')[0]!;
  if(!['-pred','-compression_level','-dpi','-dpm','-bits_per_raw_sample','-aspect','-flags'].includes(base))return false;
  if(!['',':v',':v:0',':0'].includes(option.name.slice(base.length)))invalid('Unsupported PNG encoder stream specifier');
@@ -23,9 +24,7 @@ export function pngEncoderOption(option:Option,state:PngCommandEncoderOptions):b
  else if(base==='-dpi'||base==='-dpm'){const density=integer();if(density<0||density>65536)invalid('Invalid PNG physical resolution');mutable[base==='-dpi'?'dpi':'dpm']=density;}
  else if(base==='-bits_per_raw_sample'){const bits=integer();if(bits<0)invalid('Invalid PNG significant sample depth');mutable.bitsPerRawSample=bits;}
  else if(base==='-aspect'){
-  const match=/^(\d+)(?:[:/](\d+))?$/.exec(value);if(!match)invalid('Unsupported PNG aspect syntax');const num=BigInt(match![1]!),den=BigInt(match![2]??'1');if(num<1n||num>2147483647n||den<1n||den>2147483647n)invalid('Invalid PNG aspect ratio');
-  // Store display aspect until dimensions are known; normalized below.
-  mutable.sampleAspectRatio={num,den};
+  mutable.sampleAspectRatio=parseVideoDisplayAspect(value,numericProfile);
  }else{
   const tokens=value.match(/[+-]?[^+-]+/g);if(!tokens||tokens.join('')!==value)invalid('Unsupported PNG flags');
   let interlace=value.startsWith('+')||value.startsWith('-')?state.interlace??false:false;
@@ -34,10 +33,7 @@ export function pngEncoderOption(option:Option,state:PngCommandEncoderOptions):b
  return true;
 }
 export function pngSampleAspect(options:PngCommandEncoderOptions,width:number,height:number,input:Rational={num:0n,den:1n}){
- const dar=options.sampleAspectRatio;if(!dar)return {...input};
- // av_mul_q preserves 0/0 when stream-info decoding left both dimensions unknown.
- let num=dar.num*BigInt(height),den=dar.den*BigInt(width),a=num,b=den;while(b){const rest=a%b;a=b;b=rest;}if(a){num/=a;den/=a;}
- if(num>2147483647n||den>2147483647n)invalid('PNG sample aspect exceeds supported rational bounds');return {num,den};
+ return videoSampleAspect(options.sampleAspectRatio,width,height,true,input);
 }
 export function pngEncoderPixelFormat(pixel:string):string{
  if(['gray','gray8','gray16be','ya8','ya16be','rgb24','rgb48be','rgba','rgba64be','pal8','monob'].includes(pixel))return pixel==='gray8'?'gray':pixel;

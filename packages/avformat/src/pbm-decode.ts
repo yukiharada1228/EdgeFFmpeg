@@ -1,3 +1,4 @@
+import {videoSampleAspect} from './video-output/aspect.js';
 import {createPbmDecodeTail} from './pbm-decode-tail.js';
 import {seekPbmPackets} from './pbm-input-seek.js';
 import type {rawVideoOutputClock} from './video-output/output-clock.js';
@@ -19,7 +20,7 @@ import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import {probePbmStreamInfo} from './pbm-stream-info.js';
 import {assertOutputPolicy} from './output-policy.js';
 import {openOutputGroup,OutputGroupError} from './output-group.js';
-interface Options {forcedRate?:Rational;inputFormat?:string;inputSeekUs?:bigint;inputSeekSet?:boolean;copyTs?:boolean;inputDurationUs?:bigint|null;startUs?:bigint;durationUs?:bigint|null;clock?:ReturnType<typeof rawVideoOutputClock>;input:string;output:string;format:string;rate:Rational;maxFrames:bigint|null;maxFrameBytes:number;maxPacketBytes:number;bitexact:boolean;overwrite:boolean;noOverwrite:boolean;encoding:boolean;pixel:string|null;arithmetic:PixelArithmetic;exitOnError:boolean;maxErrorRate:number;filters:ReturnType<typeof compileVideoFilterChain>|null}
+interface Options {displayAspect?:Rational;forcedRate?:Rational;inputFormat?:string;inputSeekUs?:bigint;inputSeekSet?:boolean;copyTs?:boolean;inputDurationUs?:bigint|null;startUs?:bigint;durationUs?:bigint|null;clock?:ReturnType<typeof rawVideoOutputClock>;input:string;output:string;format:string;rate:Rational;maxFrames:bigint|null;maxFrameBytes:number;maxPacketBytes:number;bitexact:boolean;overwrite:boolean;noOverwrite:boolean;encoding:boolean;pixel:string|null;arithmetic:PixelArithmetic;exitOnError:boolean;maxErrorRate:number;filters:ReturnType<typeof compileVideoFilterChain>|null}
 export class PbmDecodeFailure extends ExecutionError {constructor(code:string,message:string,exitCode:number,readonly publishedOutputs:readonly string[]=[]){super(code,message,{exitCode});}}
 export async function executePbmDecode(context:BackendContext,options:Options):Promise<readonly string[]>{
  const {signal}=context,opened=await context.filesystem.openRead(options.input),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened)}),streamOptions={parserMode:'native' as const,frameRate:options.rate,maxPacketBytes:options.maxPacketBytes,maxReadBytes:context.budget.maxBufferBytes,signal};
@@ -59,7 +60,8 @@ export async function executePbmDecode(context:BackendContext,options:Options):P
   const write=async(data:Uint8Array)=>{for(let at=0;at<data.length;at+=context.budget.maxBufferBytes){signal.throwIfAborted();await writer.write(data.subarray(at,at+context.budget.maxBufferBytes));signal.throwIfAborted();}};
   try{
    const text=new TextEncoder();let headerWritten=false,encoderInitialized=false;
-   const header=async(timeBase:Rational)=>{if(headerWritten)return;headerWritten=true;if(options.format==='framecrc'){if(!options.bitexact)await write(text.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await write(text.encode(`#tb 0: ${timeBase.num}/${timeBase.den}\n#media_type 0: video\n#codec_id 0: ${options.encoding?'pbm':'rawvideo'}\n#dimensions 0: ${width}x${height}\n#sar 0: 0/1\n`));}};
+   const aspect=videoSampleAspect(options.displayAspect,width,height);
+   const header=async(timeBase:Rational)=>{if(headerWritten)return;headerWritten=true;if(options.format==='framecrc'){if(!options.bitexact)await write(text.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await write(text.encode(`#tb 0: ${timeBase.num}/${timeBase.den}\n#media_type 0: video\n#codec_id 0: ${options.encoding?'pbm':'rawvideo'}\n#dimensions 0: ${width}x${height}\n#sar 0: ${aspect.num}/${aspect.den}\n`));}};
    let frame=first,count=0n,firstInput:bigint|null=null,inputEnded=false,firstSelected:bigint|null=null,filterEnded=false,encoderEnded=false,frameEnded=false;const tail=createPbmDecodeTail(options.inputSeekSet===true);
    const emit=async(runs:ReturnType<typeof sync.push>)=>{if(encoderEnded||frameEnded)return;for(const run of runs)for(let i=0n;i<run.count;i++){const stampValue=run.firstPts+i;if(deadline!==null&&stampValue>=deadline){encoderEnded=true;tail.encoderEof(decoded);return;}await header(clock.timeBase);const data=run.payload;if(options.format==='framecrc'){const stamp=String(run.firstPts+i).padStart(10);await write(text.encode(`0, ${stamp}, ${stamp}, ${String(videoPacketDuration(run.duration,clock.frameRate,clock.timeBase)).padStart(8)}, ${String(data.length).padStart(8)}, 0x${frameCrcChecksum(data,signal).toString(16).padStart(8,'0')}\n`));}else await write(data);count++;if(options.maxFrames!==null&&count>=options.maxFrames){frameEnded=true;tail.frameLimit(decoded);return;}}};
    while(frame){

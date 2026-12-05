@@ -1,3 +1,4 @@
+import {videoSampleAspect} from './video-output/aspect.js';
 import {seekPbmPackets} from './pbm-input-seek.js';
 import {rescale} from '@edge-ffmpeg/avutil';
 import {fencePbmSource} from './pbm-source-fence.js';
@@ -11,7 +12,7 @@ import type {Rational} from '@edge-ffmpeg/avutil';
 import {openPbmStream,frameCrcChecksum,ffmpegReferenceMuxerSoftware} from '@edge-ffmpeg/containers';
 import {assertOutputPolicy} from './output-policy.js';
 import {openOutputGroup,OutputGroupError} from './output-group.js';
-interface CopyOptions {outputRate?:Rational;exitOnError?:boolean;startAtZero?:boolean;inputFormat?:string;inputSeekSet?:boolean;inputSeekUs?:bigint;inputDurationUs?:bigint|null;copyTs?:boolean;outputSeekSet?:boolean;startUs?:bigint;durationUs?:bigint|null;input:string;output:string;format:string;rate:Rational;maxFrames:bigint|null;maxPacketBytes:number;bitexact:boolean;overwrite:boolean;noOverwrite:boolean}
+interface CopyOptions {displayAspect?:Rational;outputRate?:Rational;exitOnError?:boolean;startAtZero?:boolean;inputFormat?:string;inputSeekSet?:boolean;inputSeekUs?:bigint;inputDurationUs?:bigint|null;copyTs?:boolean;outputSeekSet?:boolean;startUs?:bigint;durationUs?:bigint|null;input:string;output:string;format:string;rate:Rational;maxFrames:bigint|null;maxPacketBytes:number;bitexact:boolean;overwrite:boolean;noOverwrite:boolean}
 class PbmCopyFailure extends ExecutionError {constructor(readonly publishedOutputs:readonly string[]){super('invalid-data','Error processing PBM input in demuxer',{exitCode:183});}}
 /** Native parser stream-info analysis: bounded replay, no retained packet queue.
  * Respect default 5 MB / 5 s limits and finish the already-read semantic block. */
@@ -26,7 +27,8 @@ export async function executePbmCopy(context:BackendContext,options:CopyOptions)
  const write=async(data:Uint8Array)=>{for(let at=0;at<data.length;at+=context.budget.maxBufferBytes){signal.throwIfAborted();await writer.write(data.subarray(at,at+context.budget.maxBufferBytes));signal.throwIfAborted();}};
  try{
   const outputRate=options.outputRate??options.rate,outputBase={num:outputRate.den,den:outputRate.num};
-  const encoder=new TextEncoder();if(options.format==='framecrc'){if(!options.bitexact)await write(encoder.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await write(encoder.encode(`#tb 0: ${outputRate.den}/${outputRate.num}\n#media_type 0: video\n#codec_id 0: pbm\n#dimensions 0: ${dimensions.width}x${dimensions.height}\n#sar 0: 0/1\n`));}
+  const aspect=videoSampleAspect(options.displayAspect,dimensions.width,dimensions.height,true);
+  const encoder=new TextEncoder();if(options.format==='framecrc'){if(!options.bitexact)await write(encoder.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await write(encoder.encode(`#tb 0: ${outputRate.den}/${outputRate.num}\n#media_type 0: video\n#codec_id 0: pbm\n#dimensions 0: ${dimensions.width}x${dimensions.height}\n#sar 0: ${aspect.num}/${aspect.den}\n`));}
   const timeBase={num:options.rate.den,den:options.rate.num},microBase={num:1n,den:1000000n},inputOffset=options.copyTs?0n:rescale(options.inputSeekUs??0n,microBase,timeBase),start=options.startUs??0n,offset=rescale(start,microBase,timeBase),inputEnd=options.inputDurationUs==null?null:BigInt.asIntN(64,options.inputDurationUs+(options.copyTs?(options.inputSeekUs??0n)+(options.startAtZero?0n:-(1n<<63n)):0n)),outputEnd=options.durationUs==null?null:start+options.durationUs;
   let frames=0n;
   while(options.maxFrames===null||frames<options.maxFrames){const next=await iterator.next();if(next.done)break;const packet=next.value,pts=(packet.pts??frames)-inputOffset,dts=packet.dts==null?pts:packet.dts-inputOffset,dtsUs=rescale(dts,timeBase,microBase);if(inputEnd!==null&&dtsUs>=inputEnd||outputEnd!==null&&dtsUs>=outputEnd)break;if(options.outputSeekSet&&dtsUs<start)continue;if(options.format==='framecrc'){const stamp=String(rescale(pts-offset,timeBase,outputBase)).padStart(10),scaledDuration=rescale(packet.duration??1n,timeBase,outputBase),duration=scaledDuration>0n?scaledDuration:1n;await write(encoder.encode(`0, ${stamp}, ${stamp}, ${String(duration).padStart(8)}, ${String(packet.data.length).padStart(8)}, 0x${frameCrcChecksum(packet.data,signal).toString(16).padStart(8,'0')}\n`));}else await write(packet.data);frames++;}

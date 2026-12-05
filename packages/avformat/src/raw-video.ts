@@ -1,3 +1,4 @@
+import {parseVideoDisplayAspect,videoSampleAspect} from './video-output/aspect.js';
 import {videoOptionMatches} from './video-output/stream-option.js';
 import {fencePbmSource} from './pbm-source-fence.js';
 import {parseVideoOutputOptions} from './video-output/output-options.js';
@@ -52,8 +53,10 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   const inputRates=inputVideoRates(input,frameRate,numericProfile),demuxFrameRate=inputRates.demuxFrameRate;frameRate=inputRates.frameRate;
   if(decoder!==null&&decoder!=='rawvideo')unsupported('Declared rawvideo requires the rawvideo decoder');
   if(inputFormat!=='rawvideo')unsupported('Only declared rawvideo input is supported');
+  let displayAspect:Rational|undefined;
   let codec='rawvideo',format:string|null=null,maxFrames:bigint|null=null,outputPixel:string|null=null,outputSize:string|null=null,copyOutputRate:Rational|undefined,copyMaxRate:Rational|undefined,bitexact=false,maps=0,filterSpec:string|null=null;
   for(const option of output.options){
+    if(option.name==='-aspect'){displayAspect=parseVideoDisplayAspect(option.value??'',numericProfile);continue;}
     if(setTimeOption(outputTime,option.name,option.value))continue;
     if(['-c','-codec','-c:v','-codec:v','-c:v:0','-codec:v:0','-c:0','-codec:0','-vcodec'].includes(option.name))codec=option.value!;
     else if(option.name==='-f')format=option.value;
@@ -70,7 +73,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   }
   resolveDuration(inputTime);resolveDuration(outputTime);
   if(!['rawvideo','copy','pbm'].includes(codec))unsupported(`Unsupported raw video codec: ${codec}`);
-  if(format!=='rawvideo'&&format!=='framecrc'&&!(codec==='pbm'&&format==='image2pipe'))unsupported('Raw video output requires explicit rawvideo or framecrc format');
+  if(!['rawvideo','framecrc','image2pipe'].includes(format??''))unsupported('Raw video output requires explicit rawvideo, image2pipe or framecrc format');
   // Native new_stream_video validates rates before the encoder/copy branch.
   if(copyOutputRate&&copyMaxRate)unsupported('Cannot combine output rate and maximum rate');
   if(codec==='pbm'){if(outputPixel!==null&&outputPixel!=='monow')unsupported('PBM encoding requires monow output');outputPixel='monow';}
@@ -87,6 +90,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   try{filterPlan=filterSpec===null?null:compileVideoFilterChain(filterSpec).plan(pixelFormat,width,height,{inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),...(outputPixel!==null?{outputPixelFormat:outputPixel}:{}),...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:pixelArithmetic});}catch(error){unsupported(error instanceof Error?error.message:String(error));}
   try{
   const outputWidth=filterPlan?.width??requestedSize?.width??width,outputHeight=filterPlan?.height??requestedSize?.height??height,layout=pixelLayout(pixelFormat,width,height),outputLayout=pixelLayout(filterPlan?.pixelFormat??outputPixel??layout.pixelFormat,outputWidth,outputHeight),conversion=!filterPlan&&outputLayout.pixelFormat!==layout.pixelFormat,resizing=!filterPlan&&(outputWidth!==width||outputHeight!==height);
+  const sampleAspectRatio=videoSampleAspect(displayAspect,outputWidth,outputHeight,codec==='copy');
   if(resizing&&!canResizePixelFormat(layout.pixelFormat,outputLayout.pixelFormat))unsupported('Requested raw video resizing or combined format conversion is not implemented');
   if(conversion&&(codec==='copy'||!canConvertPixelFormat(layout.pixelFormat,outputLayout.pixelFormat)))unsupported('Requested raw video pixel-format conversion is not implemented');
   let stateBytes=0;try{stateBytes=resizing?pixelResizeStateBytes(layout.pixelFormat,filterPlan?.width??width,filterPlan?.height??height,outputWidth,outputHeight,outputLayout.pixelFormat,pixelArithmetic):conversion?pixelConversionStateBytes(layout.pixelFormat,outputLayout.pixelFormat,width,height,pixelArithmetic):0;}catch(error){if(error instanceof UnstablePixelReferenceError)unsupported(error.message);throw error;}
@@ -127,9 +131,10 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   context.signal.throwIfAborted();const destination=await context.filesystem.openWrite(output.url,{overwrite}),options={metadataProfile:'ffmpeg-9.0.2' as const,frameCount,duration:range.durationForFrame,timestamp:range.ptsForFrame,maxWriteBytes:context.budget.maxBufferBytes,bitexact,signal:context.signal};
   const noDecodedInput=codec!=='copy'&&inputRates.forced&&inputOnlyRange.frames===0n&&inputOnlyRange.initializationStart===undefined;
   const outputParameters={...parameters,...(noDecodedInput?{frameRate:demuxFrameRate}:{}),width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat};
-  if(clock&&syncTimeBase)await muxTimedRawVideo(destination,synchronizedPackets(),{codecId:codec==='pbm'?'pbm':'rawvideo',maxPacketBytes:codec==='pbm'?context.budget.maxBufferBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:syncTimeBase,framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
-  else if(encoderClockChanged)await muxTimedRawVideo(destination,packets(),{maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:{num:encoderRate.den,den:encoderRate.num},framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
-  else if(rescaleCopy)await muxTimedRawVideo(destination,packets(),{maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:copyTimeBase,framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
+  if(clock&&syncTimeBase)await muxTimedRawVideo(destination,synchronizedPackets(),{sampleAspectRatio,codecId:codec==='pbm'?'pbm':'rawvideo',maxPacketBytes:codec==='pbm'?context.budget.maxBufferBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:syncTimeBase,framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
+  else if(encoderClockChanged)await muxTimedRawVideo(destination,packets(),{sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:{num:encoderRate.den,den:encoderRate.num},framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
+  else if(rescaleCopy)await muxTimedRawVideo(destination,packets(),{sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:copyTimeBase,framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
+  else if(displayAspect)await muxTimedRawVideo(destination,packets(),{sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:{num:outputParameters.frameRate.den,den:outputParameters.frameRate.num},framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
   else if(format==='framecrc')await muxRawVideoFrameCrc(destination,outputParameters,packets(),options);else await muxRawVideo(destination,outputParameters,packets(),options);
   return [output.url];
   }finally{filterPlan?.dispose();}

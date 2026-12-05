@@ -1,3 +1,4 @@
+import {parseVideoDisplayAspect,videoSampleAspect} from './video-output/aspect.js';
 import {videoOptionMatches} from './video-output/stream-option.js';
 import {parseVideoOutputOptions} from './video-output/output-options.js';
 import {rawVideoOutputClock} from './video-output/output-clock.js';
@@ -54,10 +55,11 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  if(inputFormat==='bmp_pipe')inputCodec??='bmp';
  if(!['image2pipe','bmp_pipe'].includes(inputFormat??'')||inputCodec!=='bmp')unsupported('BMP stream requires image2pipe or bmp_pipe input and BMP decoder');
  let filterSpec:string|null=null,outputSize:string|null=null;
+ let displayAspect:ReturnType<typeof parseVideoDisplayAspect>|undefined;
  let encoderThreadType=3;let encoderThreads:string|undefined,outputSeek=0n,outputSeekSet=false,outputDuration:bigint|null=null,outputStop:bigint|null=null;
  let outputFormat:string|null=null,codec:string|null=null,pixel:string|null=null,maxFrames:bigint|null=null,maps=0,bitexact=false;
  for(const option of resolveVideoCodecOptions(resolveVideoOutputOptions(output.options),true)){
-  if(option.name==='-thread_type'){encoderThreadType=parseVideoThreadType(option.value??'',numericProfile);continue;}if(option.name==='-threads'){encoderThreads=option.value??'';continue;}
+  if(option.name==='-aspect'){displayAspect=parseVideoDisplayAspect(option.value??'',numericProfile);continue;}if(option.name==='-thread_type'){encoderThreadType=parseVideoThreadType(option.value??'',numericProfile);continue;}if(option.name==='-threads'){encoderThreads=option.value??'';continue;}
   if(['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name))continue;
   if(['-ss','-t','-to'].includes(option.name)){try{const value=parseTimeDuration(option.value??'');if(option.name==='-ss'){outputSeek=value;outputSeekSet=true;}else if(option.name==='-t')outputDuration=value;else outputStop=value;}catch(error){throw new ExecutionError('invalid-time',error instanceof Error?error.message:String(error),{exitCode:234});}continue;}
   if(option.name==='-f')outputFormat=option.value;
@@ -76,7 +78,6 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  codec??=outputFormat==='rawvideo'||outputFormat==='framecrc'?'rawvideo':null;
  if(encoderThreads!==undefined)validateVideoEncoderThreads(encoderThreads,numericProfile,codec,encoderThreadType);
  if(codec!=='copy'&&codec!=='rawvideo'&&codec!=='bmp')unsupported('Unsupported BMP output codec');
- if(outputFormat==='image2pipe'&&codec==='rawvideo')unsupported('Raw video requires rawvideo muxer');
  if(codec==='copy'&&pixel!==null)unsupported('Pixel conversion is incompatible with BMP stream copy');
  assertVideoCopyFilterCompatibility(codec,filterSpec);
  let requestedSize:{width:number;height:number}|undefined;
@@ -124,7 +125,8 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  const writeBytes=async(data:Uint8Array)=>{for(let at=0;at<data.length;at+=context.budget.maxBufferBytes){context.signal.throwIfAborted();await writer.write(data.subarray(at,at+context.budget.maxBufferBytes));context.signal.throwIfAborted();}};
  try{
   const text=new TextEncoder();let headerWritten=false;
-  const header=async(headerBase:typeof timeBase)=>{if(headerWritten)return;headerWritten=true;if(crcInfo){if(!bitexact)await writeBytes(text.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await writeBytes(text.encode(`#tb 0: ${headerBase.num}/${headerBase.den}\n#media_type 0: video\n#codec_id 0: ${codec==='copy'?'bmp':codec}\n#dimensions 0: ${filterPlan?.width??crcInfo.width}x${filterPlan?.height??crcInfo.height}\n#sar 0: 0/1\n`));}};
+  const aspect=videoSampleAspect(displayAspect,filterPlan?.width??crcInfo?.width??0,filterPlan?.height??crcInfo?.height??0,codec==='copy');
+  const header=async(headerBase:typeof timeBase)=>{if(headerWritten)return;headerWritten=true;if(crcInfo){if(!bitexact)await writeBytes(text.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await writeBytes(text.encode(`#tb 0: ${headerBase.num}/${headerBase.den}\n#media_type 0: video\n#codec_id 0: ${codec==='copy'?'bmp':codec}\n#dimensions 0: ${filterPlan?.width??crcInfo.width}x${filterPlan?.height??crcInfo.height}\n#sar 0: ${aspect.num}/${aspect.den}\n`));}};
   let next:IteratorResult<MediaPacket>=first,count=0n,inputIndex=0n,firstSelected:bigint|null=null,firstInputTick:bigint|null=null,encoderEnded=false,encoderInitialized=false;
   const inputOffset=timestamps.copyTs?0n:rescale(inputSeek,microBase,timeBase),inputStartTick=timestamps.copyTs&&inputSeekSet?rescale(inputSeek,microBase,timeBase):0n,inputEnd=inputDuration===null?null:BigInt.asIntN(64,inputDuration+(timestamps.copyTs?inputSeek+(timestamps.startAtZero?0n:-(1n<<63n)):0n)),inputDurationTick=inputDuration===null?0n:rescale(inputDuration,microBase,timeBase);
   const durationTick=outputDuration===null?0n:rescale(outputDuration,microBase,timeBase),deadline=outputDuration===null?null:(outputDuration*outputBase.den+outputBase.num*1000000n-1n)/(outputBase.num*1000000n),copyEnd=outputDuration===null?null:outputSeek+outputDuration;

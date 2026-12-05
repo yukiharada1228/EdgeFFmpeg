@@ -7,14 +7,14 @@ import type {R2Bucket} from '@cloudflare/workers-types';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 export default {async fetch(request:Request,env:{MEDIA_BUCKET:R2Bucket}){
- const row=await request.json() as {bytes:number[];before:string[];after:string[];arithmetic:PixelArithmetic;numericProfile?:ExpressionNumericProfile;mode?:string;faultWrite?:number};
+ const row=await request.json() as {bytes:number[];before:string[];after:string[];arithmetic:PixelArithmetic;numericProfile?:ExpressionNumericProfile;decoderThreads?:number;mode?:string;faultWrite?:number};
  const faultWrite=row.faultWrite??3;
  const prefix='png-icc-'+crypto.randomUUID()+'/',inputKey=prefix+'input/source',outputKey=prefix+'output/result';
  await env.MEDIA_BUCKET.put(inputKey,Uint8Array.from(row.bytes));
  const fs=createR2FileSystem({bucket:env.MEDIA_BUCKET,mounts:{'/input':prefix+'input','/output':prefix+'output'},maxReadBytes:4096,output:{writableMounts:['/output'],stagingPrefix:prefix+'stage',partBytes:5*1024*1024,maxWriteBytes:4096,maxOutputBytes:4194304}});
  const controller=new AbortController();let writes=0,maxWrite=0,commits=0,aborts=0,readers=0,writers=0,replaced=false;
  try{
-  const api=new FFmpeg({budget:{maxResidentBytes:row.mode==='resident-budget'?4194304:134217728,maxBufferBytes:4194304,maxCpuTimeMs:10000,maxPendingPackets:8},backend:createMediaBackend({...(row.mode==='missing-module'?{}:{png:{module,...(row.mode==='missing-metadata'?{}:{metadataModule})}}),pixelArithmetic:row.arithmetic,...(row.numericProfile?{numericProfile:row.numericProfile}:{})}),filesystem:{async openRead(path){readers++;const source=await fs.openRead(path);return {...source,async readAt(at,length,signal){
+  const api=new FFmpeg({budget:{maxResidentBytes:row.mode==='resident-budget'?4194304:134217728,maxBufferBytes:4194304,maxCpuTimeMs:10000,maxPendingPackets:8},backend:createMediaBackend({...(row.mode==='missing-module'?{}:{png:{module,...(row.decoderThreads?{defaultDecoderThreads:row.decoderThreads}:{}),...(row.mode==='missing-metadata'?{}:{metadataModule})}}),pixelArithmetic:row.arithmetic,...(row.numericProfile?{numericProfile:row.numericProfile}:{})}),filesystem:{async openRead(path){readers++;const source=await fs.openRead(path);return {...source,async readAt(at,length,signal){
     const firstSize=(row.bytes[2]??0)+256*(row.bytes[3]??0)+65536*(row.bytes[4]??0)+16777216*(row.bytes[5]??0);
     if(!replaced&&(row.mode==='probe-change'||row.mode==='probe-replace')&&at>=BigInt(firstSize)){replaced=true;const bytes=Uint8Array.from(row.bytes);if(row.mode==='probe-change')bytes[bytes.length-1]=bytes[bytes.length-1]!^1;await env.MEDIA_BUCKET.put(inputKey,bytes);}
     return source.readAt(at,Math.min(length,4096),signal);
