@@ -1,3 +1,4 @@
+import {pngReservedColorCases,pngReservedColorInput} from '../helpers/png-reserved-color.js';
 import {pngColorPrimaries,pngColorTransfers,pngColorFormatCases,pngColorArgs} from '../helpers/png-color-cases.js';
 import {pngEncoderHeaderCases} from '../helpers/png-encode-options.js';
 import {readFileSync} from 'node:fs';
@@ -60,3 +61,8 @@ it.skipIf(!hasPngEncoderReferencePin).each(pngEncoderFormats)('matches Native PN
   expect(native.status,String(native.stderr)).toBe(0);expect(result.error).toBeUndefined();expect(Buffer.from(result.data!),JSON.stringify(metadata)).toEqual(native.stdout);expect(result.live).toBe(0);expect(result.commits).toBe(1);expect(result.temporary).toBe(0);
  }
 },60000);
+
+it.skipIf(!hasPngEncoderReferencePin).each(pngEncoderFormats)('matches Native PNG %s reserved color frame enums through R2',async format=>{
+ const module=new WebAssembly.Module(Buffer.from(readFileSync('tests/fixtures/png/zlib-1.2.12.wasm.base64','utf8'),'base64'));
+ for(const metadata of pngReservedColorCases){const {frame,result}=await call(format,9,9,true,false,4,-1,undefined,metadata),input=await pngReservedColorInput(frame,module,metadata),native=spawnSync(binary,['-v','error','-threads:v','1','-f','image2pipe','-c:v','png','-i','pipe:0','-frames:v','1','-pix_fmt',format,'-c:v','png','-f','image2pipe','pipe:1'],{input,timeout:5000,maxBuffer:2097152});expect(native.status,String(native.stderr)).toBe(0);expect(result.error).toBeUndefined();expect(Buffer.from(result.data!),format+' '+JSON.stringify(metadata)).toEqual(native.stdout);expect(result.live).toBe(0);expect(result.commits).toBe(1);expect(result.temporary).toBe(0);}
+});

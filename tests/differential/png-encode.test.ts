@@ -1,3 +1,4 @@
+import {pngReservedColorCases,pngReservedColorInput} from '../helpers/png-reserved-color.js';
 import {pngColorPrimaries,pngColorTransfers,pngColorFormatCases,pngColorArgs} from '../helpers/png-color-cases.js';
 import {pngEncoderHeaderCases} from '../helpers/png-encode-options.js';
 import {readFileSync} from 'node:fs';
@@ -43,3 +44,7 @@ it.skipIf(!hasPngEncoderReferencePin).each(pngEncoderFormats)('matches Native PN
   expect(native.status,String(native.stderr)).toBe(0);expect(Buffer.from(actual.data),JSON.stringify(metadata)).toEqual(native.stdout);
  }
 },60000);
+
+it.skipIf(!hasPngEncoderReferencePin).each(pngEncoderFormats)('matches Native PNG %s reserved color frame enums from cICP decoding',async format=>{
+ for(const metadata of pngReservedColorCases){const frame=pngEncoderFrame(format,9,9,true),input=await pngReservedColorInput(frame,module,metadata),actual=await encodePng({...frame,metadata},{module,maxFrameBytes:1048576,maxPacketBytes:1048576,reserveExternalMemory:()=>()=>{}}),native=spawnSync(binary,['-v','error','-threads:v','1','-f','image2pipe','-c:v','png','-i','pipe:0','-frames:v','1','-pix_fmt',format,'-c:v','png','-f','image2pipe','pipe:1'],{input,timeout:5000,maxBuffer:2097152});expect(native.status,String(native.stderr)).toBe(0);expect(Buffer.from(actual.data),format+' '+JSON.stringify(metadata)).toEqual(native.stdout);}
+});

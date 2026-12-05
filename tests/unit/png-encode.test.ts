@@ -30,11 +30,11 @@ it('encodes linear QOI decoder metadata as PNG without changing pixels',async()=
  expect(pngEncoderWire(roundtrip)).toEqual(pngEncoderWire(frame));expect(b.live).toBe(0);
 });
 it('rejects unsupported PNG transfer metadata before taking memory leases',async()=>{
- const b=account();for(const colorTransfer of ['srgb',0,19,255,257,null,{},false])await expect(encodePng({...pngEncoderFrame('rgba',9,9),metadata:{colorTransfer}},{...options,reserveExternalMemory:b.reserve})).rejects.toThrow('color transfer');expect(b.peak).toBe(0);
+ const b=account();for(const colorTransfer of ['srgb',-1,19,255,257,null,{},false])await expect(encodePng({...pngEncoderFrame('rgba',9,9),metadata:{colorTransfer}},{...options,reserveExternalMemory:b.reserve})).rejects.toThrow('color transfer');expect(b.peak).toBe(0);
 });
 
 it('validates PNG color primaries and range before taking memory leases',async()=>{
- const b=account();for(const metadata of [{colorPrimaries:0},{colorPrimaries:23},{colorPrimaries:255},{colorPrimaries:257},{colorPrimaries:null},{colorRange:-1},{colorRange:3},{colorRange:null},{colorRange:'1'}])await expect(encodePng({...pngEncoderFrame('rgba',9,9),metadata},{...options,reserveExternalMemory:b.reserve})).rejects.toThrow(/color (primaries|range)/);expect(b.peak).toBe(0);
+ const b=account();for(const metadata of [{colorPrimaries:-1},{colorPrimaries:23},{colorPrimaries:255},{colorPrimaries:257},{colorPrimaries:null},{colorRange:-1},{colorRange:3},{colorRange:null},{colorRange:'1'}])await expect(encodePng({...pngEncoderFrame('rgba',9,9),metadata},{...options,reserveExternalMemory:b.reserve})).rejects.toThrow(/color (primaries|range)/);expect(b.peak).toBe(0);
 });
 it('snapshots PNG color tags before asynchronous compression',async()=>{
  const metadata={colorPrimaries:9,colorTransfer:16,colorRange:1},frame={...pngEncoderFrame('rgba',9,9),metadata},b=account(),expected=await encodePng(frame,{...options,reserveExternalMemory:b.reserve}),pending=encodePng(frame,{...options,reserveExternalMemory:b.reserve});metadata.colorPrimaries=1;metadata.colorTransfer=13;metadata.colorRange=2;expect((await pending).data).toEqual(expected.data);expect(b.live).toBe(0);

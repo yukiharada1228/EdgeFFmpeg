@@ -182,8 +182,8 @@ CPU limits or production Workers capacity. Abort checks occur in row/pixel/CRC
 loops and between bounded compression steps; all temporary leases release on
 success, input failure, cancellation or output overflow. Unknown frame metadata
 is rejected. Encoder frame color tags now accept `metadata.colorPrimaries`
-(pinned AVColorPrimaries values 1–22 or 256), `metadata.colorTransfer`
-(AVColorTransferCharacteristic values 1–18 or 256), and `metadata.colorRange`
+(pinned AVColorPrimaries values 0–22 or 256), `metadata.colorTransfer`
+(AVColorTransferCharacteristic values 0–18 or 256), and `metadata.colorRange`
 (0 unspecified, 1 MPEG, 2 JPEG). Defaults are unspecified primaries/transfer and
 range 0. QOI's `colorTransfer: 'linear'` remains an alias for numeric 8.
 
@@ -206,7 +206,9 @@ including palette alpha, PQ, sRGB, DCI and extended V-Gamut/V-Log. The previous
 cover QOI-to-PNG pixels, metadata ownership and invalid pre-lease rejection.
 These tests use the existing reviewed encoder reference without changing its
 configuration or pins. PNG color metadata decoding, CLI color options,
-ICC/EXIF/text side data and APNG encoding remain unimplemented.
+ICC/EXIF/text side data and APNG encoding remain unimplemented. Reserved enum 0
+from decoded cICP frames has a separate 30-output comparison per Node/R2
+runtime; see [decoder color observations](png-color-decoder.md).
 
 A third independent reference profile is built with
 `npm run reference:png:encoder`, using the same pinned upstream and zlib 1.2.12

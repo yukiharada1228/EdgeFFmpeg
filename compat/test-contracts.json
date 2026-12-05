@@ -317953,5 +317953,265 @@
       "semantic"
     ],
     "scope": "PNG encoder color headers exceeding the packet budget release owned memory reservations and publish no packet. Generic unit control with the pinned trusted zlib fixture, no Native reference required."
+  },
+  {
+    "id": "png.reserved-color.e64f8bfecd15e750",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG gray reserved color frame enums from cICP decoding",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.e4c63b9a7b64dd1b",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG gray16be reserved color frame enums from cICP decoding",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.fb84a9291933cd1b",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG ya8 reserved color frame enums from cICP decoding",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.eaea7dd6e2e0f9c4",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG ya16be reserved color frame enums from cICP decoding",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.cf11a03e48ca8d46",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG rgb24 reserved color frame enums from cICP decoding",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.5edc234766f9df2b",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG rgb48be reserved color frame enums from cICP decoding",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.497c81aa6450309e",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG rgba reserved color frame enums from cICP decoding",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.4ad0d55292601d29",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG rgba64be reserved color frame enums from cICP decoding",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.f8d7f6ecceacc0a3",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG pal8 reserved color frame enums from cICP decoding",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.3bd7ed0f71f854a4",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG monob reserved color frame enums from cICP decoding",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.45fd25c7365e0ca2",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG gray reserved color frame enums through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.0a5ca98370489c5c",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG gray16be reserved color frame enums through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.57ae20c7fc0138c0",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG ya8 reserved color frame enums through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.c7315eb8cdd1568f",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG ya16be reserved color frame enums through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.41077d004c080754",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG rgb24 reserved color frame enums through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.01e4e56441368252",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG rgb48be reserved color frame enums through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.c91987721c812ca7",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG rgba reserved color frame enums through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.abc2bd50305c98a5",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG rgba64be reserved color frame enums through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.57a1644f15fce02a",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG pal8 reserved color frame enums through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
+  },
+  {
+    "id": "png.reserved-color.da282b242777113d",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG monob reserved color frame enums through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ],
+    "scope": "PNG encoder frame reserved enum0 for primaries and/or transfer: ten wire formats and3literal-cICP profiles compare30complete Native decoded/reencoded PNG outputs per Node/R2 runtime. Native rawvideo AVOptions cannot carry zero; Native PNG decoder supplies those frame fields. No PNG color decoding or CLI color option implementation is claimed. On other platforms these tests are skipped and reported there as not applicable."
   }
 ]
