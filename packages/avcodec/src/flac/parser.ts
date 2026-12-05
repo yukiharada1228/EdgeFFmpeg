@@ -11,7 +11,8 @@ import type {FlacDescriptorParser,FlacParserOptions,FlacParserResult,FlacPacketR
 /** Low-level FLAC parser state. Discovery supplies bounded header/CRC descriptors;
  * no payload is retained here. AVIO scheduling and demux timestamps belong to
  * the caller. Consumed bytes clamp negative raw indices like av_parser_parse2. */
-export function createFlacDescriptorParser({discover,flags=0,inspectCompleteHeader,maxHeaders=128,maxCrcQueries=4096,maxLogicalFifoBytes=0x7fffffff}:FlacParserOptions):FlacDescriptorParser{
+export function createFlacDescriptorParser({discover,flags=0,allowInputGaps=false,inspectCompleteHeader,maxHeaders=128,maxCrcQueries=4096,maxLogicalFifoBytes=0x7fffffff}:FlacParserOptions):FlacDescriptorParser{
+ if(typeof allowInputGaps!=='boolean')throw TypeError('Invalid FLAC parser gap mode');
  if(!Number.isSafeInteger(maxLogicalFifoBytes)||maxLogicalFifoBytes<1||maxLogicalFifoBytes>0x7fffffff)throw RangeError('Invalid logical FIFO budget');
  if(![0,1,4096,4097].includes(flags))throw RangeError('Unsupported FLAC parser flags');
  if((flags&1)&&typeof inspectCompleteHeader!=='function')throw TypeError('Complete frames requires trusted header inspection');
@@ -28,7 +29,7 @@ export function createFlacDescriptorParser({discover,flags=0,inspectCompleteHead
   validateFlacTimestamp(input.pts);validateFlacTimestamp(input.dts);
   if(input.pos!==undefined&&(typeof input.pos!=='bigint'||input.pos< -0x8000000000000000n||input.pos>0x7fffffffffffffffn))throw RangeError('Invalid parser position');
   if((initialized?current:input.pos??offset)+BigInt(bytes)>0x7fffffffffffffffn)throw RangeError('Invalid parser position range');
-  if(initialized&&offset!==expected)throw RangeError('Noncontiguous parser input');
+  if(initialized&&!allowInputGaps&&offset!==expected)throw RangeError('Noncontiguous parser input');
   if(eofPadded&&bytes)throw Error('FLAC input after EOF');
   if(!initialized){initialized=true;start=end=expected=offset;current=nextFrame=input.pos??offset;}
   busy=true;calls++;let read=0;

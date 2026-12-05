@@ -3,6 +3,7 @@ FLAC header, descriptor parser and metadata foundation
 packages/containers/src/flac uses bounded VFS scheduling around logic adapted from the pinned FFmpeg 9.0.2 source,
 commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
 - libavformat/flacdec.c: Copyright (c) 2001 Fabrice Bellard
+- libavformat/seek.c: Copyright (c) 2000, 2001, 2002 Fabrice Bellard
 - libavcodec/flac.c: Copyright (c) 2009 Justin Ruggles
 - libavcodec/flacdata.c: Copyright (c) 2003 Alex Beregszaszi
 - libavcodec/flac_parser.c: Copyright (c) 2010 Michael Chinen

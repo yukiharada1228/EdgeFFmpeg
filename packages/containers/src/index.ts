@@ -75,3 +75,8 @@ export type {PbmPacketStream} from './pbm-stream.js';
 
 export {openQoiStream,QoiStreamError} from './qoi-stream.js';
 export type {QoiStreamOptions} from './qoi-stream.js';
+
+export {readFlacSeekTimestamp} from './flac/seek-timestamp.js';
+export type {FlacSeekTimestamp} from './flac/seek-timestamp.js';
+export {seekFlacTimestamp} from './flac/seek.js';
+export type {FlacSeekOptions} from './flac/seek.js';

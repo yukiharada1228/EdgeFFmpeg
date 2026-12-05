@@ -1,5 +1,10 @@
 # Development status
 
+FLAC container seek primitives now match the pinned Native timestamp callback
+and default backward binary search on bounded Node/R2 sources. Command input
+seeking remains refused until decoder positioning and timing are connected.
+See [FLAC seek lookup evidence](flac-input-seek.md).
+
 Decoded FLAC now retains negative output-seek PTS offsets and intersects output
 recording time, including actual first-frame limits for sub-sample durations.
 Known/unknown sample counts, finite filters, rate conversion and remix are

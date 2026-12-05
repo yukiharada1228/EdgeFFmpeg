@@ -30,6 +30,8 @@ export interface FlacParserInput {readonly offset:bigint;readonly bytes:number;r
 export interface FlacCompleteHeaderRequest {readonly physicalOffset:bigint;readonly bytes:number;readonly maxInspectedBytes:17}
 export interface FlacCompleteHeader {readonly variable:boolean;readonly number:bigint;readonly blockSamples:number}
 export interface FlacParserOptions {
+ /** Explicit Native read_timestamp scheduling: caller can discard unconsumed physical input. */
+ readonly allowInputGaps?:boolean;
  readonly flags?:FlacParserFlags;
  readonly inspectCompleteHeader?:(request:FlacCompleteHeaderRequest)=>FlacCompleteHeader|null|Promise<FlacCompleteHeader|null>;
  readonly discover:(request:FlacDiscoveryRequest)=>readonly FlacHeaderCandidate[]|Promise<readonly FlacHeaderCandidate[]>;

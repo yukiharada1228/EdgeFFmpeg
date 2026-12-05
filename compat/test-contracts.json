@@ -28729,6 +28729,54 @@
         ],
         "scope": "Owned negative FLAC output timestamp/recording interval and actual-first-frame limits; FIR partial flush preserves bytes/PTS/history across schema1/2 serialized checkpoint handoff. No Native or production certification from unit controls."
       }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/integration/flac-seek-timestamp.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "scope": "Pinned current-host Native flac_read_timestamp and ff_seek_frame_binary semantic lookup positions, success/failure and available selected timestamp comparisons for thirteen raw/minimal/padded inputs; 403 Node and152 actual R2/workerd results, including unresolved fixed final frames, negative/between/past-end targets. Two R2 cancellation/read-budget controls retain zero descriptor reservation. This public container primitive does not decode or publish audio; CLI input seeking, decoder positioning/PTS/accurate trimming, fastseek/index policy, arbitrary malformed streams and cross-platform/production conformance remain unfinished."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/unit/flac-seek.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "scope": "Owned bounded FLAC seek API domain/source-snapshot/partial-provider/read-scan-call-memory-budget/cancellation/late-provider controls. Descriptor storage closes on every exit; no Native media or production certification from owned controls."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/workers/flac-seek.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "scope": "Pinned current-host Native flac_read_timestamp and ff_seek_frame_binary semantic lookup positions, success/failure and available selected timestamp comparisons for thirteen raw/minimal/padded inputs; 403 Node and152 actual R2/workerd results, including unresolved fixed final frames, negative/between/past-end targets. Two R2 cancellation/read-budget controls retain zero descriptor reservation. This public container primitive does not decode or publish audio; CLI input seeking, decoder positioning/PTS/accurate trimming, fastseek/index policy, arbitrary malformed streams and cross-platform/production conformance remain unfinished."
+      }
     }
   ],
   "contracts": [
@@ -182134,6 +182182,46 @@
     [1638,"flac-output-seek.583df48c836f","rejects a sub-sample recording limit when budget would split the Native first frame"],
     [1639,"flac-output-seek.63c436fe5925","retains positive PTS offsets for negative seeks and intersects shifted recording time"],
     [1639,"flac-output-seek.f28ecadc3279","limits a sub-sample recording time by the first actual selected frame and closes before pulling another"],
-    [1640,"flac-output-seek.b4fec0f0aa5f","flushes available FIR payload at input boundaries without EOF, survives checkpoint handoff and preserves all samples"]
+    [1640,"flac-output-seek.b4fec0f0aa5f","flushes available FIR payload at input boundaries without EOF, survives checkpoint handoff and preserves all samples"],
+    [1641,"flac-input-seek.12be461bba4e","Native FLAC seek timestamp callback short-file"],
+    [1641,"flac-input-seek.169a72df8721","Native FLAC seek timestamp callback samples-1728-prefix0"],
+    [1641,"flac-input-seek.95f99611f53c","Native FLAC seek timestamp callback samples-1728-prefix0-minimal-file"],
+    [1641,"flac-input-seek.3eff78393aad","Native FLAC seek timestamp callback samples-1728-prefix0-padded-file"],
+    [1641,"flac-input-seek.d435fc1b72fb","Native FLAC seek timestamp callback samples-1920-prefix0"],
+    [1641,"flac-input-seek.f4ce96bbabc0","Native FLAC seek timestamp callback samples-1920-prefix0-minimal-file"],
+    [1641,"flac-input-seek.139888d15111","Native FLAC seek timestamp callback samples-1920-prefix0-padded-file"],
+    [1641,"flac-input-seek.863a34720df3","Native FLAC seek timestamp callback samples-2112-prefix0"],
+    [1641,"flac-input-seek.283432be41c0","Native FLAC seek timestamp callback samples-2112-prefix0-minimal-file"],
+    [1641,"flac-input-seek.bf07984323dd","Native FLAC seek timestamp callback samples-2112-prefix0-padded-file"],
+    [1641,"flac-input-seek.c7f1b983219e","Native FLAC seek timestamp callback samples-4097-prefix0"],
+    [1641,"flac-input-seek.36f2d931c489","Native FLAC seek timestamp callback samples-4097-prefix0-minimal-file"],
+    [1641,"flac-input-seek.f29d3432a88b","Native FLAC seek timestamp callback samples-4097-prefix0-padded-file"],
+    [1642,"flac-input-seek.84359c12a151","rejects timestamp lookup offset -1n before allocation or reads"],
+    [1642,"flac-input-seek.1e7be02c6f38","rejects timestamp lookup offset 65n before allocation or reads"],
+    [1642,"flac-input-seek.4d41045fb546","rejects out-of-domain seek timestamp -9223372036854775809n before I/O"],
+    [1642,"flac-input-seek.ce8ed5324d83","rejects out-of-domain seek timestamp 9223372036854775808n before I/O"],
+    [1642,"flac-input-seek.a4d64263edf3","releases lookup storage on read budget refusal"],
+    [1642,"flac-input-seek.bfdf81268b4e","releases lookup storage on scan budget refusal"],
+    [1642,"flac-input-seek.45c7be47763c","releases lookup storage on calls budget refusal"],
+    [1642,"flac-input-seek.381a5a9ad138","releases lookup storage on memory budget refusal"],
+    [1642,"flac-input-seek.7b13300d40a1","cancels a stalled lookup, observes late resolve and releases descriptor storage"],
+    [1642,"flac-input-seek.3c583746c17e","cancels a stalled lookup, observes late reject and releases descriptor storage"],
+    [1642,"flac-input-seek.1571815ec2f1","snapshots source size and read callback through partial provider reads"],
+    [1642,"flac-input-seek.62ac9d349dfa","rejects a source provider returning an oversized borrowed span and closes its reservation"],
+    [1643,"flac-input-seek.6c0b3b1057b2","R2 FLAC seek timestamp and binary search short-file"],
+    [1643,"flac-input-seek.a20ee5424822","R2 FLAC seek timestamp and binary search samples-1728-prefix0"],
+    [1643,"flac-input-seek.7eed3025e3f3","R2 FLAC seek timestamp and binary search samples-1728-prefix0-minimal-file"],
+    [1643,"flac-input-seek.feff6bcc94ef","R2 FLAC seek timestamp and binary search samples-1728-prefix0-padded-file"],
+    [1643,"flac-input-seek.d5545a39cf55","R2 FLAC seek timestamp and binary search samples-1920-prefix0"],
+    [1643,"flac-input-seek.bdf6101d2737","R2 FLAC seek timestamp and binary search samples-1920-prefix0-minimal-file"],
+    [1643,"flac-input-seek.2e158c498e09","R2 FLAC seek timestamp and binary search samples-1920-prefix0-padded-file"],
+    [1643,"flac-input-seek.b0853e6e0e0a","R2 FLAC seek timestamp and binary search samples-2112-prefix0"],
+    [1643,"flac-input-seek.c9e7614af693","R2 FLAC seek timestamp and binary search samples-2112-prefix0-minimal-file"],
+    [1643,"flac-input-seek.29db9c4b1fea","R2 FLAC seek timestamp and binary search samples-2112-prefix0-padded-file"],
+    [1643,"flac-input-seek.2d0d200e301a","R2 FLAC seek timestamp and binary search samples-4097-prefix0"],
+    [1643,"flac-input-seek.a006a935a1ff","R2 FLAC seek timestamp and binary search samples-4097-prefix0-minimal-file"],
+    [1643,"flac-input-seek.bf7d7f0ae9b0","R2 FLAC seek timestamp and binary search samples-4097-prefix0-padded-file"],
+    [1643,"flac-input-seek.5a5a10f1eec8","R2 FLAC binary seek releases reservations on cancel-read"],
+    [1643,"flac-input-seek.f6868a3d8144","R2 FLAC binary seek releases reservations on read-budget"]
   ]
 }
