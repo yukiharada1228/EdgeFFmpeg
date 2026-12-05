@@ -114,3 +114,9 @@ compare 30 complete Native outputs in each Node/R2 runtime. Native receives a
 literal cICP fixture and decodes it before encoding; the zero tags do not pass
 through rawvideo AVOptions. This closes an encoder prerequisite for color
 decoding. It does not implement PNG color decoding or CLI color options.
+
+The normal Linux integration manifest includes these decoder, monochrome CMS,
+filter-checkpoint and linear-state controls (141 files in the combined PNG/QOI
+manifest). The reviewed filter pin makes these Native comparisons executable
+on Linux. Their current Linux results still require a complete source-bound
+normal integration receipt; a reviewed oracle alone does not establish them.

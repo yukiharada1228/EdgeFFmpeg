@@ -42,8 +42,9 @@ This supplements the historical source-bound identity comparisons in the
 original [significant-precision matrix](png-sbit.md). The Darwin gap is now
 covered by direct execution. The expanded Native profile now also has a reviewed Linux x86_64 pin. Its
 360 direct-copy contracts run on both reviewed platforms, and the normal Linux
-manifest includes the three filter-profile files (133 files total). A separate
-normal-path execution verifies the current source after adoption.
+manifest includes the three filter-profile files. That adoption expanded it
+from 130 to 133 files; color/CMS/checkpoint coverage now expands it to 141. A
+separate normal-path execution verifies the current source after adoption.
 
 ## Linux candidate
 
