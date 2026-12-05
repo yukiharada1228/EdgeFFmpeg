@@ -207,6 +207,7 @@
   "tests/unit/png-metadata.test.ts",
   "tests/unit/png-native-inflate.test.ts",
   "tests/unit/png-negotiation.test.ts",
+  "tests/unit/png-normal-shards.test.js",
   "tests/unit/png-phys.test.ts",
   "tests/unit/png-probe.test.ts",
   "tests/unit/png-recovery.test.ts",

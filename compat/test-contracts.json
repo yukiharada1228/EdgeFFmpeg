@@ -28632,6 +28632,22 @@
         ],
         "scope": "Actual workerd/R2 PNG failed-aspect recovery write/cancel/commit/source-generation rollback, including parameter-only output preparation with known/invalid SAR; no published output or staged residue."
       }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/unit/png-normal-shards.test.js",
+        "modes": [
+          "semantic"
+        ],
+        "scope": "Owned Linux integration evidence verifier controls: deterministic complete manifest partitions, exact scope and no-skip report validation, immutable source/run/reference/pin/binary/static-zlib evidence, real downloaded artifact layout and byte digests, matrix status and newest-attempt reuse. Unit synthetic/filesystem evidence only; not Native parity, actual Linux test execution, compatibility or production certification."
+      }
     }
   ],
   "contracts": [
@@ -180565,6 +180581,57 @@
     [1634,"png-error-aspect.95228cbcbe13","rolls back empty PNG error output O png default framecrc commit-failure"],
     [1634,"png-error-aspect.396e01943ed4","rolls back empty PNG error output O png default image2pipe commit-failure"],
     [1634,"png-error-aspect.d2b5ecde64ee","rolls back empty PNG error output O png rate1 framecrc commit-failure"],
-    [1634,"png-error-aspect.5baf7eb715d3","rolls back empty PNG error output O png rate1 image2pipe commit-failure"]
+    [1634,"png-error-aspect.5baf7eb715d3","rolls back empty PNG error output O png rate1 image2pipe commit-failure"],
+    [1635,"png-linux-shards.765a9c37b74c","partitions the actual committed scope once without reducing files"],
+    [1635,"png-linux-shards.24e296076e81","rejects incomplete or noncanonical shard settings 0"],
+    [1635,"png-linux-shards.4e70d3448753","rejects incomplete or noncanonical shard settings 1"],
+    [1635,"png-linux-shards.0cbb1d7e9b11","rejects incomplete or noncanonical shard settings 2"],
+    [1635,"png-linux-shards.7d3915569111","rejects incomplete or noncanonical shard settings 3"],
+    [1635,"png-linux-shards.abe9b722b475","rejects incomplete or noncanonical shard settings 4"],
+    [1635,"png-linux-shards.720d890590b8","rejects incomplete or noncanonical shard settings 5"],
+    [1635,"png-linux-shards.03b6404cfc8e","rejects incomplete or noncanonical shard settings 6"],
+    [1635,"png-linux-shards.dfe8c536bbb1","rejects invalid full scope 0"],
+    [1635,"png-linux-shards.c455db9ce77f","rejects invalid full scope 1"],
+    [1635,"png-linux-shards.72ad1dad38d7","rejects invalid full scope 2"],
+    [1635,"png-linux-shards.a7c0e221a54e","rejects invalid full scope 3"],
+    [1635,"png-linux-shards.bcc1967a992a","aggregates all no-skip records and tolerates only kernel metadata variance"],
+    [1635,"png-linux-shards.cc6dbca4f879","refuses incomplete or forged aggregate evidence: matrix"],
+    [1635,"png-linux-shards.d50aea53b950","refuses incomplete or forged aggregate evidence: attempt"],
+    [1635,"png-linux-shards.500860c226ac","refuses incomplete or forged aggregate evidence: artifactAttempt"],
+    [1635,"png-linux-shards.dabbdf6a5a0d","refuses incomplete or forged aggregate evidence: artifactName"],
+    [1635,"png-linux-shards.e80ccc2e32c6","refuses incomplete or forged aggregate evidence: missing"],
+    [1635,"png-linux-shards.5d7c202eedff","refuses incomplete or forged aggregate evidence: duplicate"],
+    [1635,"png-linux-shards.30bec832eec5","refuses incomplete or forged aggregate evidence: namespace"],
+    [1635,"png-linux-shards.3185981d73d3","refuses incomplete or forged aggregate evidence: source"],
+    [1635,"png-linux-shards.411da2e6aca4","refuses incomplete or forged aggregate evidence: snapshot"],
+    [1635,"png-linux-shards.4d34f1685ae5","refuses incomplete or forged aggregate evidence: run"],
+    [1635,"png-linux-shards.6d3768c80339","refuses incomplete or forged aggregate evidence: container"],
+    [1635,"png-linux-shards.2f318b04958f","refuses incomplete or forged aggregate evidence: pin"],
+    [1635,"png-linux-shards.b3f1a4d54338","refuses incomplete or forged aggregate evidence: reference"],
+    [1635,"png-linux-shards.996c1d7ad9cc","refuses incomplete or forged aggregate evidence: canonical"],
+    [1635,"png-linux-shards.f60fa943426a","refuses incomplete or forged aggregate evidence: testSource"],
+    [1635,"png-linux-shards.6f2c6e85ee03","refuses incomplete or forged aggregate evidence: reportDigest"],
+    [1635,"png-linux-shards.3918d3629e6f","refuses incomplete or forged aggregate evidence: scope"],
+    [1635,"png-linux-shards.3cce549e0775","refuses incomplete or forged aggregate evidence: fullClaim"],
+    [1635,"png-linux-shards.2a82534eb64a","refuses incomplete or forged aggregate evidence: candidate"],
+    [1635,"png-linux-shards.3956b1e344b8","refuses incomplete or forged aggregate evidence: certification"],
+    [1635,"png-linux-shards.201e6d467e1a","refuses incomplete or forged aggregate evidence: exit"],
+    [1635,"png-linux-shards.a7172e2b1a38","refuses incomplete or forged aggregate evidence: unstable"],
+    [1635,"png-linux-shards.49d79994559e","refuses incomplete or forged aggregate evidence: binary"],
+    [1635,"png-linux-shards.8b9dba8b9ee3","refuses incomplete or forged aggregate evidence: binaryClaim"],
+    [1635,"png-linux-shards.55da5c0862ed","refuses incomplete or forged aggregate evidence: metadata"],
+    [1635,"png-linux-shards.c812e415892d","refuses incomplete or forged aggregate evidence: kernel"],
+    [1635,"png-linux-shards.70eae838d632","refuses incomplete or forged aggregate evidence: staticZlib"],
+    [1635,"png-linux-shards.d341b138b973","refuses incomplete or forged aggregate evidence: skipped"],
+    [1635,"png-linux-shards.526bd959c171","refuses incomplete or forged aggregate evidence: failed"],
+    [1635,"png-linux-shards.97cd935df296","refuses incomplete or forged aggregate evidence: missingFile"],
+    [1635,"png-linux-shards.f5280f0607a8","refuses incomplete or forged aggregate evidence: outside"],
+    [1635,"png-linux-shards.cc6ce124592f","refuses incomplete or forged aggregate evidence: counts"],
+    [1635,"png-linux-shards.4bbcdd29760e","refuses incomplete or forged aggregate evidence: rawCounts"],
+    [1635,"png-linux-shards.3aee7307f37a","refuses incomplete or forged aggregate evidence: emptyFile"],
+    [1635,"png-linux-shards.4cdbde535e13","checks report scope and assertion counts independently of summary success"],
+    [1635,"png-linux-shards.eedcc0308b07","reads the uploaded artifact layout and binds real report, snapshot, binary and archive bytes"],
+    [1635,"png-linux-shards.8597b71086d9","rejects tampered source snapshot contents and missing artifacts before aggregation"],
+    [1635,"png-linux-shards.a0ad6b0382ce","reuses successful earlier attempts but never hides a failed newer shard"]
   ]
 }

@@ -11,6 +11,16 @@ env:
   EDGEFFMPEG_CONTAINER_IMAGE: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496
 jobs:
   verify:
+    name: verify shard ${{ matrix.shard }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    env:
+      EDGEFFMPEG_PNG_SHARD_INDEX: ${{ matrix.shard }}
+      EDGEFFMPEG_PNG_SHARD_COUNT: '8'
     runs-on: ubuntu-latest
     container:
       image: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496
@@ -62,11 +72,11 @@ jobs:
           runuser -u node -- node tools/png-reference/verify.mjs
           runuser -u node -- node tools/png-reference/seek.mjs
       - name: Compare PNG and QOI through normal committed-pin paths
-        run: runuser -u node -- env EDGEFFMPEG_PNG_NORMAL=1 EDGEFFMPEG_CONTAINER_IMAGE="$EDGEFFMPEG_CONTAINER_IMAGE" node tools/png-reference/normal.mjs
+        run: runuser -u node -- env EDGEFFMPEG_PNG_NORMAL=1 EDGEFFMPEG_CONTAINER_IMAGE="$EDGEFFMPEG_CONTAINER_IMAGE" EDGEFFMPEG_PNG_SHARD_INDEX="$EDGEFFMPEG_PNG_SHARD_INDEX" EDGEFFMPEG_PNG_SHARD_COUNT="$EDGEFFMPEG_PNG_SHARD_COUNT" node tools/png-reference/normal.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: linux-png-reviewed-integration
+          name: linux-png-reviewed-integration-shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
@@ -101,3 +111,63 @@ jobs:
             .build/png-filter-reference/build-metadata.json
             .build/png-filter-native-zlib/lib/libz.a
             .build/bootstrap/logs/png-filter-reference.log
+
+  aggregate:
+    name: verify
+    needs: verify
+    if: always()
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    env:
+      EDGEFFMPEG_PNG_SHARD_COUNT: '8'
+      EDGEFFMPEG_PNG_VERIFY_RESULT: ${{ needs.verify.result }}
+    container:
+      image: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Verify aggregate runner and pinned source
+        run: |
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "$(uname -m)" = x86_64
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/upstream/ffmpeg"
+          tag=$(node -p "require('./compat/upstream.lock.json').tag")
+          git -C upstream/ffmpeg fetch --no-tags --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
+          test "$(git -C upstream/ffmpeg describe --tags --always)" = "$tag"
+      - name: Independently verify canonical artifact identity against GitHub
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/png-reference/canonical-artifact.mjs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: worker-reference-and-codec
+          run-id: 47362885640
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: .build
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: linux-png-reviewed-integration-shard-*
+          merge-multiple: false
+          path: .build/png-linux-shards
+      - name: Verify complete immutable no-skip scope across all shards
+        if: always()
+        run: |
+          for binary in .build/reference/ffmpeg .build/reference/ffprobe; do
+            if test -f "$binary"; then chmod +x "$binary"; fi
+          done
+          node tools/png-reference/aggregate.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: linux-png-reviewed-integration-attempt-${{ github.run_attempt }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            .build/png-linux-normal/
+            .build/png-linux-stable/canonical-artifact.json
