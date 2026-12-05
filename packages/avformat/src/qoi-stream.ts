@@ -36,6 +36,7 @@ function copyDimensions(data:Uint8Array){
  const view=new DataView(data.buffer,data.byteOffset,data.byteLength),width=view.getUint32(4),height=view.getUint32(8);if(!width||!height||(8*width+1024)*(height+128)>=2147483647)return {width:0,height:0};return {width,height};
 }
 function qoiEncoderPixelFormat(pixel:string):string{
+ if(/^(rgb|bgr)(444|555|565)(le|be)$/.test(pixel))return 'rgb24';
  if(['rgba','bgra','argb','abgr','yuva420p','ya8'].includes(pixel))return 'rgba';
  if(['rgb24','bgr24','rgb0','bgr0','0rgb','0bgr','gray','gray8','gbrp','yuv420p','yuv422p','yuv444p','nv12','nv21','rgb555le','rgb565le','rgb444le','rgb8','bgr8','rgb4_byte','bgr4_byte','pal8','monob','monow'].includes(pixel))return 'rgb24';
  return unsupported('QOI encoder pixel negotiation is not connected: '+pixel);

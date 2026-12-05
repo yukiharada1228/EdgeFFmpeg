@@ -62,3 +62,19 @@ preserve the complete word. Exhaustive cross-layout tests include all 65,536
 words through every one of the twelve packed destinations, in Node and
 workerd with scalar/default arithmetic. These remain finite raw conversion
 and RGB resize claims. Other codec negotiation and color paths remain open.
+
+Packed RGB/BGR image encoder negotiation now includes all twelve declared
+layouts. PNG and QOI choose RGB24; BMP chooses the matching bit depth in RGB
+little-endian, as selected by the pinned encoder format list. PNG/QOI raw input
+can use default selection, an explicit packed output request, sizing or a
+packed format filter. BMP decoded input can request these packed formats or
+produce them through filters before BMP encoding. Strict `-pix_fmt +` and
+`+FORMAT` retain the existing no-auto-conversion rules and Native failures.
+
+These paths compare exact encoded bytes and framecrc, exit status and output
+publication across Node, actual workerd/R2 and the real launcher. PNG uses its
+reviewed auxiliary encoder pin over pipe input; QOI/BMP use the canonical
+reference. Source/pin checks run before and after comparison. R2 write,
+cancellation and source mutation/replacement controls exercise rollback. Raw
+input to BMP encoding remains unconnected, and this does not certify general
+codec negotiation, arbitrary graphs or full error/production behavior.

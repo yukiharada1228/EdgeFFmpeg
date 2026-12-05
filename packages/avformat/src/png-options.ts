@@ -36,6 +36,7 @@ export function pngSampleAspect(options:PngCommandEncoderOptions,width:number,he
  return videoSampleAspect(options.sampleAspectRatio,width,height,true,input);
 }
 export function pngEncoderPixelFormat(pixel:string):string{
+ if(/^(rgb|bgr)(444|555|565)(le|be)$/.test(pixel))return 'rgb24';
  if(['gray','gray8','gray16be','ya8','ya16be','rgb24','rgb48be','rgba','rgba64be','pal8','monob'].includes(pixel))return pixel==='gray8'?'gray':pixel;
  const alternatives:Record<string,string>={bgr24:'rgb24',bgra:'rgba',argb:'rgba',abgr:'rgba',rgb0:'rgb24',bgr0:'rgb24','0rgb':'rgb24','0bgr':'rgb24',rgb555le:'rgb24',rgb565le:'rgb24',rgb444le:'rgb24',gbrp:'rgb24',yuv420p:'rgb24',yuv422p:'rgb24',yuv444p:'rgb24',yuva420p:'rgba',nv12:'rgb24',nv21:'rgb24',rgb8:'rgb24',bgr8:'rgb24',rgb4_byte:'rgb24',bgr4_byte:'rgb24'};
  if(Object.hasOwn(alternatives,pixel))return alternatives[pixel]!;
