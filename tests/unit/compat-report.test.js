@@ -1,3 +1,4 @@
+import {decodeContractDocument} from '../../tools/compatibility-report/contracts.mjs';
 import { expect, it } from 'vitest';
 import { summarizeSuite, summarizeCapabilities, summarizeContracts, validationStatus } from '../../tools/compatibility-report/summarize.mjs';
 function raw(status = 'passed') { return { success: true, numTotalTests: 1, numPassedTests: status === 'passed' ? 1 : 0, numFailedTests: status === 'failed' ? 1 : 0, testResults: [{ name: '/repo/tests/unit/a.test.ts', status: 'passed', assertionResults: [{ fullName: 'case a', status }] }] }; }
@@ -135,7 +136,7 @@ it('validates the platforms declaration and derives the run platform from host a
 });
 it('accepts the platform declarations in compat/test-contracts.json', async () => {
   const { readFileSync } = await import('node:fs');
-  const contracts = JSON.parse(readFileSync(new URL('../../compat/test-contracts.json', import.meta.url), 'utf8'));
+  const contracts = decodeContractDocument(JSON.parse(readFileSync(new URL('../../compat/test-contracts.json', import.meta.url), 'utf8')));
   expect(() => platformPolicy(contracts, 'darwin-arm64')).not.toThrow();
   for (const contract of contracts.filter(contract => contract.platforms)) expect(contract.scope).toContain('reported there as not applicable');
 });

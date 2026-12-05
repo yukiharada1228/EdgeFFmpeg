@@ -135,6 +135,7 @@
   "tests/unit/bmp-native-parser.test.ts",
   "tests/unit/bmp-pipe.test.ts",
   "tests/unit/bootstrap-stale.test.js",
+  "tests/unit/contract-storage.test.js",
   "tests/unit/gray-wide-output.test.ts",
   "tests/unit/gray16-pixel.test.ts",
   "tests/unit/image-filter-errors.test.ts",

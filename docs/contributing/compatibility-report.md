@@ -66,3 +66,34 @@ The 24 contracts for linux/x64-gated audio tests declare `"platforms": ["linux-x
 Failure reports also retain partial evidence. Every run uses a fresh directory, so old passing JSON cannot fill in missing results. If native reference validation fails, differential tests are recorded as not run; other suites can still provide debugging evidence.
 
 Native differential tests run serially with a 30-second default wall-clock test allowance because each comparison may launch many reference processes and await bounded filesystem operations. Explicit per-matrix timeouts still apply. These harness deadlines do not change numeric assertions, native options, I/O budgets or runtime CPU/resource limits, and are not performance-conformance evidence.
+
+## Compact contract storage
+
+The checked-in catalog uses a lossless version-1 storage envelope rather than
+repeating shared metadata in every record:
+
+- Each metadata group records the original field order and all fields except
+  the case ID and exact test name, including scope, modes, platform restrictions,
+  reference options and numerical tolerances.
+- Each contract tuple is `[groupIndex, id, name]`. Tuple order preserves the
+  original contract order. One tuple per line keeps exact case registration
+  visible in diffs.
+- `decodeContractDocument` restores ordinary independent records. Both
+  `platformPolicy` and `summarizeContracts` accept compact documents and legacy
+  flat arrays. Report output remains the fully resolved flat format.
+- Unknown versions, missing group fields and malformed/out-of-range references
+  are errors. Storage compaction does not accept additional skips, change a
+  test's applicability or supply passing evidence.
+
+When adding contracts, decode the catalog, append complete ordinary records,
+then write `stringifyContractDocument(records)` from
+`tools/compatibility-report/contracts.mjs`. Do not replace the source with a
+pretty-printed expanded array. The catalog unit test checks canonical compact
+storage, unique IDs and exact append ordering. First-seen group ordering keeps
+append-only case registration stable.
+
+The initial migration retained all 63,231 records byte-for-byte after normalized
+JSON serialization, including key order and nested metadata, while reducing
+source storage from 53,001,263 to 9,495,842 bytes. Four complete platform policies
+and 8,498 recent contract resolutions were also compared before/after.
+This is storage/protocol evidence; it does not certify any new media capability.

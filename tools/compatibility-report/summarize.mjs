@@ -1,3 +1,4 @@
+import {decodeContractDocument} from './contracts.mjs';
 import { relative, isAbsolute } from 'node:path';
 /** Node `process.platform`-`process.arch` identifiers that a contract may list in `platforms`. */
 const PLATFORM_ID = /^(aix|android|cygwin|darwin|freebsd|haiku|linux|netbsd|openbsd|sunos|win32)-(arm|arm64|ia32|loong64|mips|mipsel|ppc|ppc64|riscv64|s390|s390x|x64)$/;
@@ -34,6 +35,7 @@ function normalizePlatform(platform) {
  * contract names it, every contract naming it declares `platforms`, and none lists the run's platform.
  */
 export function platformPolicy(contracts, platform) {
+  contracts = decodeContractDocument(contracts);
   validateContracts(contracts);
   const { host, policy } = normalizePlatform(platform);
   const tests = new Map();
@@ -106,6 +108,7 @@ export function summarizeCapabilities(capabilities, suites) {
  * Without a known platform every contract applies, so a gated contract cannot become not applicable.
  */
 export function summarizeContracts(contracts, suites, platform = null) {
+  contracts = decodeContractDocument(contracts);
   validateContracts(contracts);
   const tests = Object.values(suites).flatMap(suite => (suite.assertions ?? []).map(test => ({ ...test, suiteStatus: suite.status })));
   const policy = platformPolicy(contracts, platform);

@@ -1,3 +1,4 @@
+import {decodeContractDocument} from './contracts.mjs';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
@@ -39,7 +40,7 @@ try {
   platform = runPlatform(process, extraction.status === 'passed' ? json('.build/reference/build-metadata.json') : null);
   let contractList, policy;
   // An unreadable or invalid contract list leaves every skip unexpected; summarizeContracts rejects it after the gates have run, as before.
-  try { contractList = json('compat/test-contracts.json'); policy = platformPolicy(contractList, platform); } catch { policy = undefined; }
+  try { contractList = decodeContractDocument(json('compat/test-contracts.json')); policy = platformPolicy(contractList, platform); } catch { policy = undefined; }
   command('typecheck', ['run', 'typecheck']); command('declarations', ['run', 'types:declarations']); command('lint', ['run', 'lint']); command('boundaries', ['run', 'boundaries']);
   command('worker-types', ['run', 'workers:types', '--', '--check']); command('worker-bundle', ['run', 'workers:bundle']);
   const scripts = { unit: 'test', integration: 'test:integration', differential: 'test:differential', workers: 'test:workers' };
