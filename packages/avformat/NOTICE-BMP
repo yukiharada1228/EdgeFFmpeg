@@ -22,3 +22,8 @@ credits follow ffmpeg_sched.c / ffmpeg_sched.h / sync_queue.c / ffmpeg_enc.c,
 as in the existing PBM bounded decoder-tail model. This is finite frame-local
 queue behavior, not native thread emulation. Timing provenance is in
 NOTICE-VIDEO-SYNC. General initial-probe/demux/error parity remains unfinished.
+
+Initial malformed decoder packets are skipped to the first usable decoded frame
+before output negotiation, following pinned ffmpeg_dec.c / ffmpeg_filter.c.
+All-invalid and fatal initial streams preserve empty output publication and
+Native decoder-error-rate versus encoder-initialization status ordering.

@@ -177,5 +177,6 @@ remain open. These checks do not establish production Workers memory/CPU bounds 
 Linux Native provenance. The relevant capability entries remain partial.
 
 [Scoped midstream decoder error recovery](bmp-decode-errors.md) now connects
-`-xerror`, `-noxerror` and `-max_error_rate` after a valid initial probe, with
+`-xerror`, `-noxerror` and `-max_error_rate` for initially and midstream malformed
+decoder packets, with
 Native status, output publication and timing comparisons.
