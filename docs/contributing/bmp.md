@@ -171,9 +171,9 @@ Validation on the pinned darwin-arm64 reference and local workerd:
 
 Output palette quantization through linear command filters now has scoped
 evidence in [BMP filters](bmp-filters.md). Input probing and time selection are
-covered in [BMP timing](bmp-thread-seek.md). Conversion into packed RGB16 from
-other formats, general filter/clock/map semantics and complete diagnostic parity
-remain open. These checks do not establish production Workers memory/CPU bounds or new
+covered in [BMP timing](bmp-thread-seek.md). Default bicubic packed RGB16 output from declared RGB inputs now has scoped
+[evidence](packed-rgb.md). General filter/clock/map semantics and complete
+diagnostic parity remain open. These checks do not establish production Workers memory/CPU bounds or new
 Linux Native provenance. The relevant capability entries remain partial.
 
 [Scoped midstream decoder error recovery](bmp-decode-errors.md) now connects

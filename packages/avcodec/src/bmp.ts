@@ -71,10 +71,12 @@ export function decodeBmp(packet:MediaPacket,options:BmpOptions):VideoFrameData 
   const estimated=width*height*(depth<=8?1:depth/8)+(depth<=8&&offset>14+header?1024:0);
   if(!Number.isSafeInteger(estimated)||estimated>options.maxFrameBytes)throw new BmpError('BMP frame exceeds allocation budget');
   let palette:Uint8Array|undefined;
-  if(compression===3){
-    if(![16,32].includes(depth)||offset<66||data.length<66)throw new BmpError('Invalid BMP bitfields');
-    const masks=[view.getUint32(54,true),view.getUint32(58,true),view.getUint32(62,true)];
-    const alpha=header>40?(data.length>=70?view.getUint32(66,true):0):0;
+  if(compression===3&&(depth===16||depth===32)){
+    // Native reads masks through AVPacket's zero padding; pixel offset need not
+    // follow the masks. Other supported depths ignore these mask values.
+    const padded32=(at:number)=>((data[at]??0)+256*(data[at+1]??0)+65536*(data[at+2]??0)+16777216*(data[at+3]??0))>>>0;
+    const masks=[padded32(54),padded32(58),padded32(62)];
+    const alpha=header>40?padded32(66):0;
     const key=masks.join(',');
     if(depth===16){
       const formats:Record<string,string>={'63488,2016,31':'rgb565le','31744,992,31':'rgb555le','3840,240,15':'rgb444le'};

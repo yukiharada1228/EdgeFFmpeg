@@ -33,3 +33,6 @@ parser mode; its framing/overread provenance is in containers/NOTICE-BMP-STREAM.
 Pre-seek decoder metadata analysis retains the existing five-megabyte/five-second
 probe limits. Complete unknown information-header families preserve Native's
 AVERROR_PATCHWELCOME exit byte 176, after its earlier size-validation checks.
+
+Unknown 16/32-bit BMP masks use bmp.c's AVERROR(EINVAL) exit byte 234 under
+xerror and participate in the same finite decoder recovery/error-rate path.

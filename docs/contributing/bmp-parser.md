@@ -33,4 +33,5 @@ ownership, cancellation/frame gates, parser budgets and paged whole-file input.
 
 These checks do not establish arbitrary malformed BMP decoding, full range-read
 error policy, all seek/index cases, stderr parity or production certification.
-Unsupported bitfield layouts and other decoder features remain incomplete.
+Arbitrary malformed bitfield/header ordering and other decoder features remain
+incomplete; the supported bitfield cases have separate [evidence](packed-rgb.md).

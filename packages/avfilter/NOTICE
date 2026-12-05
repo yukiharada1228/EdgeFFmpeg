@@ -165,3 +165,7 @@ automatic-converter guard and fftools/ffmpeg_filter.c output conversion flags.
 The optional policy is bound into the existing checkpoint identity; default
 policy bindings retain their prior representation. LGPL-2.1-or-later applies to
 these adaptations; upstream notices are in the pinned submodule.
+
+Owned little-endian RGB555/RGB565/RGB444 storage now participates in bounded
+linear format negotiation. Each conversion/resize stage validates its supported
+RGB path and budget; broader scaler and graph conformance remains unfinished.

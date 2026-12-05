@@ -17,3 +17,8 @@ Header metadata now also records pixel-format establishment and whether a
 failed packet preserves or resets prior dimensions, following bmp.c. The copy
 stream-info scanner follows libavformat/demux.c avformat_find_stream_info default
 byte/time bounds and parameter-completeness checks at the same pinned commit.
+
+Bitfield compression at non-16/32 depths keeps Native's unused-mask behavior.
+Mask reads at 16/32 depth use zero extension corresponding to AVPacket padding;
+they may overlap pixel storage. Command-level unknown-mask status/recovery is
+recorded in avformat/NOTICE-BMP.

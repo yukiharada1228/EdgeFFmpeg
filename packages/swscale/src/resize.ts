@@ -1,3 +1,4 @@
+import {isPackedRgb,packedRgbSource,packedRgbGeometry,renderPackedRgb} from './packed-rgb.js';
 import {isPaletteInput} from './palette.js';
 import {monoColorTarget,needsMonoColorMapping} from './mono-color.js';
 import {monoMappedStateBytes,resizeMappedMonochrome} from './mapped-mono.js';
@@ -29,7 +30,7 @@ import {bicubicAxis,bicubicAxisBound} from './chroma-filter.js';
 import type {ChromaAxis} from './chroma-filter.js';
 export class PixelResizeError extends Error {}
 export interface PixelResizeOptions {readonly maxFrameBytes:number;readonly ditherState?:PixelDitherState;readonly maxStateBytes?:number;readonly signal?:AbortSignal;readonly outputPixelFormat?:string;readonly arithmetic?:PixelArithmetic}
-export function canResizePixelFormat(format:string,destination:string=videoStoragePixelFormat(format)):boolean{if(canResizeWideRgb(format,destination))return true;if(canResizeGray16(format,destination))return true;if(isWideRgb(format)&&!lowColorFormats.includes(destination as 'rgb8')&&!monochromeOutputFormats.includes(destination as 'monow'))return canResizeWideRgb(format,destination);if((format==='gray16be'||format==='ya16be')&&!lowColorFormats.includes(destination as 'rgb8')&&!monochromeOutputFormats.includes(destination as 'monow'))return canResizeGray16(format,destination);
+export function canResizePixelFormat(format:string,destination:string=videoStoragePixelFormat(format)):boolean{if(isPackedRgb(destination))return packedRgbSource(format);if(isPackedRgb(format))return destination!=='pal8'&&isRgbResizeFormat(destination);if(canResizeWideRgb(format,destination))return true;if(canResizeGray16(format,destination))return true;if(isWideRgb(format)&&!lowColorFormats.includes(destination as 'rgb8')&&!monochromeOutputFormats.includes(destination as 'monow'))return canResizeWideRgb(format,destination);if((format==='gray16be'||format==='ya16be')&&!lowColorFormats.includes(destination as 'rgb8')&&!monochromeOutputFormats.includes(destination as 'monow'))return canResizeGray16(format,destination);
  if(monochromeOutputFormats.includes(destination as 'monow'))return monochromeInputFormats.includes(videoStoragePixelFormat(format) as 'gray');
  if(lowColorFormats.includes(destination as 'rgb8'))return lowColorSources.includes((format==='gray8'?'gray':videoStoragePixelFormat(format)) as 'gray');
  const supported=(name:string,input=false)=>isRgbResizeFormat(videoStoragePixelFormat(name),input)||['gray','gray8','ya8','yuv420p','yuv422p','yuv444p','yuva420p','nv12','nv21'].includes(videoStoragePixelFormat(name));
@@ -40,9 +41,10 @@ function resizePlan(pixelFormat:string,sw:number,sh:number,dw:number,dh:number,o
  const input=pixelLayout(videoStoragePixelFormat(pixelFormat),sw,sh),output=pixelLayout(outputPixelFormat,dw,dh);
  if(!canResizePixelFormat(input.pixelFormat,output.pixelFormat))throw new PixelResizeError('Unsupported resize pixel format');
  const axes=new Map<string,{src:number;dst:number;one:number;bytes:number}>();let rowWidth=0;
- const low=lowColorFormats.includes(output.pixelFormat as 'rgb8'),mono=monochromeOutputFormats.includes(output.pixelFormat as 'monow'),inverse=!low&&!mono&&isRgbResizeFormat(output.pixelFormat)&&!isRgbResizeFormat(input.pixelFormat,true)&&!['gray','ya8','monow','monob'].includes(input.pixelFormat)?inverseResizePlan(input,output):null,rgb=isRgbResizeFormat(input.pixelFormat,true)&&isRgbResizeFormat(output.pixelFormat),samples=low||mono||rgb||inverse?[]:componentResizeSamples(input,output);
+ const packed=isPackedRgb(output.pixelFormat),low=lowColorFormats.includes(output.pixelFormat as 'rgb8'),mono=monochromeOutputFormats.includes(output.pixelFormat as 'monow'),inverse=!packed&&!low&&!mono&&isRgbResizeFormat(output.pixelFormat)&&!isRgbResizeFormat(input.pixelFormat,true)&&!['gray','ya8','monow','monob'].includes(input.pixelFormat)?inverseResizePlan(input,output):null,rgb=!packed&&isRgbResizeFormat(input.pixelFormat,true)&&isRgbResizeFormat(output.pixelFormat),samples=packed||low||mono||rgb||inverse?[]:componentResizeSamples(input,output);
  const addAxis=(src:number,dst:number,one:number)=>{const key=axisKey(one,src,dst);if(!axes.has(key))axes.set(key,{src,dst,one,bytes:bicubicAxisBound(src,dst,one,arithmetic==='scalar'?1:undefined).bytes});};
- if(low){const chroma=lowColorGeometry(input.pixelFormat,sw,sh,dw);addAxis(sw,dw,16384);addAxis(sh,dh,4096);addAxis(chroma.sw,chroma.cw,16384);addAxis(chroma.sh,dh,4096);}
+ if(packed){const chroma=packedRgbGeometry(sw,dw);addAxis(sw,dw,16384);addAxis(sh,dh,4096);addAxis(chroma.sw,chroma.cw,16384);}
+ else if(low){const chroma=lowColorGeometry(input.pixelFormat,sw,sh,dw);addAxis(sw,dw,16384);addAxis(sh,dh,4096);addAxis(chroma.sw,chroma.cw,16384);addAxis(chroma.sh,dh,4096);}
  else if(mono){addAxis(sw,dw,16384);addAxis(sh,dh,4096);addAxis(monochromeChromaHeight(input.pixelFormat,sh),dh,4096);}
  else if(inverse){for(const [src,dst,one]of inverse.axes)addAxis(src,dst,one);}
  else if(rgb){
@@ -53,14 +55,14 @@ function resizePlan(pixelFormat:string,sw:number,sh:number,dw:number,dh:number,o
   addAxis(sample.width,target.width,16384);addAxis(sample.height,target.height,4096);
   if(sample.height!==target.height)rowWidth=Math.max(rowWidth,target.width);
  }
- const bytes=[...axes.values()].reduce((sum,axis)=>sum+BigInt(axis.bytes),BigInt(low?pixelDitherStateBytes(dw):inverse?inverse.rowBytes:rgb&&(sw!==dw||sh!==dh)?rgbResizeRowBytes(input.pixelFormat,dw,output.pixelFormat):4*rowWidth));
+ const bytes=[...axes.values()].reduce((sum,axis)=>sum+BigInt(axis.bytes),BigInt(packed?0:low?pixelDitherStateBytes(dw):inverse?inverse.rowBytes:rgb&&(sw!==dw||sh!==dh)?rgbResizeRowBytes(input.pixelFormat,dw,output.pixelFormat):4*rowWidth));
  if(bytes>BigInt(Number.MAX_SAFE_INTEGER))throw new PixelResizeError('Resize state exceeds safe size');
- return {input,output,axes,rowWidth,inverse,rgb,mono,low,samples,bytes:Number(bytes)};
+ return {input,output,axes,rowWidth,inverse,rgb,mono,low,packed,samples,bytes:Number(bytes)};
 }
 /** Shared axes and bounded accumulation rows, before pixel access or typed allocations. */
 export function pixelResizeStateBytes(pixelFormat:string,sw:number,sh:number,dw:number,dh:number,outputPixelFormat:string=videoStoragePixelFormat(pixelFormat),arithmetic:PixelArithmetic='aarch64',metadata?:VideoFrameData['metadata']):number{if(monoColorTarget(pixelFormat,outputPixelFormat)&&(!metadata||![1,2,4,5,6,7].includes(Number(metadata.colorPrimaries??2))))return monoMappedStateBytes(sw,sh,dw,dh,outputPixelFormat,arithmetic);if(canResizeWideRgb(pixelFormat,outputPixelFormat))return wideRgbStateBytes(pixelFormat,sw,sh,dw,dh,outputPixelFormat,arithmetic);if(canResizeGray16(pixelFormat,outputPixelFormat)){pixelLayout(pixelFormat==='gray8'?'gray':pixelFormat,sw,sh);pixelLayout(outputPixelFormat,dw,dh);return gray16StateBytes(sw,sh,dw,dh,arithmetic);}if(isWideRgb(pixelFormat)&&!lowColorFormats.includes(outputPixelFormat as 'rgb8')&&!monochromeOutputFormats.includes(outputPixelFormat as 'monow'))return wideRgbStateBytes(pixelFormat,sw,sh,dw,dh,outputPixelFormat,arithmetic);if((pixelFormat==='gray16be'||pixelFormat==='ya16be')&&!lowColorFormats.includes(outputPixelFormat as 'rgb8')&&!monochromeOutputFormats.includes(outputPixelFormat as 'monow')){if(!canResizeGray16(pixelFormat,outputPixelFormat))throw new PixelResizeError('Unsupported gray16 target');pixelLayout(pixelFormat,sw,sh);pixelLayout(outputPixelFormat,dw,dh);return gray16StateBytes(sw,sh,dw,dh,arithmetic);}
  if(!['aarch64','scalar','x86_64'].includes(arithmetic))throw new PixelResizeError('Invalid pixel arithmetic profile');
- if(sw===dw&&sh===dh&&pixelFormat===outputPixelFormat&&lowColorFormats.includes(outputPixelFormat as 'rgb8'))return 0;
+ if(sw===dw&&sh===dh&&pixelFormat===outputPixelFormat&&(lowColorFormats.includes(outputPixelFormat as 'rgb8')||isPackedRgb(outputPixelFormat))){pixelLayout(videoStoragePixelFormat(pixelFormat),sw,sh);return 0;}
  if(!monochromeOutputFormats.includes(outputPixelFormat as 'monow')&&sw===dw&&sh===dh&&pixelLayout(videoStoragePixelFormat(pixelFormat),sw,sh).pixelFormat!==pixelLayout(outputPixelFormat,dw,dh).pixelFormat)return pixelConversionStateBytes(pixelFormat,outputPixelFormat,sw,sh,arithmetic);
  return resizePlan(pixelFormat,sw,sh,dw,dh,outputPixelFormat,arithmetic).bytes;
 }
@@ -75,7 +77,7 @@ export function resizeVideoFrame(frame:VideoFrameData,width:number,height:number
  const {maxFrameBytes,signal}=options;signal?.throwIfAborted();
  if(options.arithmetic!==undefined&&!['aarch64','scalar','x86_64'].includes(options.arithmetic))throw new PixelResizeError('Invalid pixel arithmetic profile');
  const outputFormat=options.outputPixelFormat??videoStoragePixelFormat(frame.pixelFormat),sourceMetadata=sourceRangeMetadata(frame.metadata,frame.pixelFormat),numericFrame=sourceMetadata===frame.metadata?frame:{...frame,metadata:sourceMetadata};
- if(frame.width===width&&frame.height===height&&frame.pixelFormat===outputFormat&&lowColorFormats.includes(outputFormat as 'rgb8'))return convertVideoFrame(frame,outputFormat,options);
+ if(frame.width===width&&frame.height===height&&frame.pixelFormat===outputFormat&&(lowColorFormats.includes(outputFormat as 'rgb8')||isPackedRgb(outputFormat)))return convertVideoFrame(frame,outputFormat,options);
  if(!monochromeOutputFormats.includes(outputFormat as 'monow')&&frame.width===width&&frame.height===height&&pixelLayout(videoStoragePixelFormat(frame.pixelFormat),width,height).pixelFormat!==pixelLayout(outputFormat,width,height).pixelFormat)return convertVideoFrame(frame,outputFormat,options);
  const plan=resizePlan(frame.pixelFormat,frame.width,frame.height,width,height,outputFormat,options.arithmetic),{input,output}=plan;
  if(!Number.isSafeInteger(maxFrameBytes)||maxFrameBytes<1||input.bytes>maxFrameBytes||output.bytes>maxFrameBytes)throw new PixelResizeError('Resize frame exceeds allocation limit');
@@ -94,8 +96,8 @@ export function resizeVideoFrame(frame:VideoFrameData,width:number,height:number
  for(const [key,axis]of plan.axes)axes.set(key,bicubicAxis(axis.src,axis.dst,axis.one,maxStateBytes,signal,options.arithmetic==='scalar'?1:undefined));
  const getAxis=(one:number,src:number,dst:number)=>{const axis=axes.get(axisKey(one,src,dst));if(axis===undefined)throw new PixelResizeError('Missing resize axis');return axis;};
  validatePixelDitherState(options.ditherState,output.width);
- const data=plan.low?renderLowColor({...numericFrame,pixelFormat:input.pixelFormat},output,getAxis,options.ditherState,signal,options.arithmetic??'aarch64'):plan.mono?renderMonochromeOutput(numericFrame,output,getAxis,signal,options.arithmetic??'aarch64'):plan.inverse?renderInverseResize(numericFrame,input,output,plan.inverse,getAxis,options.arithmetic??'aarch64',signal):plan.rgb?renderRgbResize(numericFrame,output,getAxis,signal):renderComponentResize(numericFrame,output,plan.samples,plan.rowWidth,getAxis,signal);
- const metadata=convertedColorMetadata(sourceMetadata,isRgbResizeFormat(input.pixelFormat,true)||isWideRgb(input.pixelFormat),isRgbResizeFormat(output.pixelFormat)||plan.low,['gray','ya8','gray16be','ya16be','monow','monob'].includes(output.pixelFormat),width!==frame.width||height!==frame.height||input.pixelFormat!==output.pixelFormat);if(metadata.sampleAspectRatio!==undefined&&(width!==frame.width||height!==frame.height))metadata.sampleAspectRatio=scaleSampleAspectRatio(metadata.sampleAspectRatio as Rational,frame.width,frame.height,width,height);
+ const data=plan.packed?renderPackedRgb(numericFrame,output,getAxis,signal):plan.low?renderLowColor({...numericFrame,pixelFormat:input.pixelFormat},output,getAxis,options.ditherState,signal,options.arithmetic??'aarch64'):plan.mono?renderMonochromeOutput(numericFrame,output,getAxis,signal,options.arithmetic??'aarch64'):plan.inverse?renderInverseResize(numericFrame,input,output,plan.inverse,getAxis,options.arithmetic??'aarch64',signal):plan.rgb?renderRgbResize(numericFrame,output,getAxis,signal):renderComponentResize(numericFrame,output,plan.samples,plan.rowWidth,getAxis,signal);
+ const metadata=convertedColorMetadata(sourceMetadata,isRgbResizeFormat(input.pixelFormat,true)||isWideRgb(input.pixelFormat),isRgbResizeFormat(output.pixelFormat)||plan.low||plan.packed,['gray','ya8','gray16be','ya16be','monow','monob'].includes(output.pixelFormat),width!==frame.width||height!==frame.height||input.pixelFormat!==output.pixelFormat);if(metadata.sampleAspectRatio!==undefined&&(width!==frame.width||height!==frame.height))metadata.sampleAspectRatio=scaleSampleAspectRatio(metadata.sampleAspectRatio as Rational,frame.width,frame.height,width,height);
  return {width,height,pixelFormat:output.pixelFormat,planes:output.planes.map(p=>data.subarray(p.offset,p.offset+p.bytes)),linesizes:output.planes.map(p=>p.rowBytes),pts:frame.pts===null?null:{value:frame.pts.value,timeBase:{...frame.pts.timeBase}},metadata};
 }
 

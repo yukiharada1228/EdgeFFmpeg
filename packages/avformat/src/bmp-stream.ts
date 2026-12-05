@@ -30,9 +30,10 @@ import {frameCrcChecksum,ffmpegReferenceMuxerSoftware} from '@edge-ffmpeg/contai
 import {openBmpStream} from '@edge-ffmpeg/containers';
 class BmpDecodeFailure extends ExecutionError {constructor(code:string,message:string,exitCode:number,readonly publishedOutputs:readonly string[]=[]){super(code,message,{exitCode});}}
 function recoverableBmpDecodeError(error:unknown):boolean{
- return error instanceof BmpError&&!error.message.includes('budget')&&error.message!=='Unsupported BMP bitfield masks';
+ return error instanceof BmpError&&!error.message.includes('budget');
 }
 function bmpDecodeErrorExit(error:unknown,data:Uint8Array):number{
+ if(error instanceof BmpError&&error.message==='Unsupported BMP bitfield masks')return 234;
  if(error instanceof BmpError&&error.message==='Unsupported or truncated BMP header'&&data.length>=18){const view=new DataView(data.buffer,data.byteOffset,data.byteLength),header=view.getUint32(14,true),offset=view.getUint32(10,true);let size=Math.min(view.getUint32(2,true),data.length);if(size===14||size===header+14)size=data.length-2;if(header+14<=offset&&size>offset&&![12,40,56,64,108,124].includes(header))return 176;}
  return 183;
 }

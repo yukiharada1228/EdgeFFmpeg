@@ -260,3 +260,11 @@ constant opaque alpha, and full-width palette chroma follow pinned
 libswscale/swscale.c and input.c. RGB and component resize retain bounded row
 workspaces and do not allocate an expanded RGB image. Existing upstream author
 notices and LGPL-2.1-or-later licensing apply.
+
+Packed RGB555LE/RGB565LE/RGB444LE default output follows pinned input.c
+rgb16_32ToY/UV, output.c ordered RGB12/15/16 dither tables, swscale.c/vscale.c
+filter stages and yuv2rgb.c output tables. Unscaled selection follows
+swscale_unscaled.c needsDither/findRgbConvFn, with rgb2rgb.c RGB12-to-RGB15
+bit replication (software RGB converter by Nick Kurshev; palette/YUV/runtime
+work by Michael Niedermayer). The TypeScript path uses bounded axes and direct
+sample reads with owned output; broader color/interpolation parity is unfinished.

@@ -45,5 +45,5 @@ This is a scoped decoder-packet policy. Arbitrary malformed initial headers,
 demux framing/range-read failures, broader seeking/error scheduling
 combinations, other threaded decoder schedules and full stderr parity remain
 unfinished. Unknown information-header families follow Native unsupported-feature or
-invalid-data status ordering. Unsupported bitfield layouts retain explicit
-implementation refusals; resource-budget failures are not skipped.
+invalid-data status ordering. Unknown 16/32-bit masks follow Native invalid-argument
+status 234; resource-budget failures are not skipped.

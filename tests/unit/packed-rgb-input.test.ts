@@ -10,7 +10,7 @@ for(const format of packedRgbFormats)it(`preserves ${format} channel expansion, 
  const planar=convertVideoFrame(frame,'gbrp',{maxFrameBytes:4096}),rb=format==='rgb444le'?240:248,g=format==='rgb565le'?252:rb;
  expect(planar.planes.map(plane=>Array.from(plane))).toEqual([[g,0,0,0],[rb,0,0,rb],[rb,0,rb,0]]);
  expect(packed.pts).toEqual(frame.pts);expect(packed.pts).not.toBe(frame.pts);expect(data).toEqual(before);packed.planes[0]!.fill(0);expect(data).toEqual(before);
- expect(canConvertPixelFormat(format,'rgba')).toBe(true);expect(canConvertPixelFormat('rgba',format)).toBe(false);
+ expect(canConvertPixelFormat(format,'rgba')).toBe(true);expect(canConvertPixelFormat('rgba',format)).toBe(true);
  expect(()=>convertVideoFrame({...frame,planes:[data.subarray(1)]},'rgba',{maxFrameBytes:4096})).toThrow('storage');
  const state=pixelConversionStateBytes(format,'yuv420p',2,2);expect(state).toBeGreaterThan(0);expect(()=>convertVideoFrame(frame,'yuv420p',{maxFrameBytes:4096,maxStateBytes:state-1})).toThrow('state');
 });

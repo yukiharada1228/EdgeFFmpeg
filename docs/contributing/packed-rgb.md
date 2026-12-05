@@ -1,0 +1,41 @@
+# Packed RGB output and BMP bitfields
+
+The declared little-endian RGB555/RGB565/RGB444 layouts now participate in
+bounded linear negotiation, default bicubic RGB resizing and RGB-to-packed
+conversion. RGB inputs include declared 8-bit interleaved RGB/BGR, alpha/padded layouts and
+planar GBR, plus the three packed layouts. Packed input can resize to the
+supported interleaved/planar RGB targets. Unimplemented fused palette/YUV or
+other interpolation paths remain explicit refusals.
+
+Packed input expands components by left shifts before Native Q6 YUV ingestion.
+Resizing retains coefficient precision through chroma/luma filtering and uses
+Native's ordered output dither tables; it does not materialize a byte-rounded
+RGB intermediate. Default depth-reducing conversion also uses this path even
+when dimensions do not change. RGB444-to-RGB555 uses Native's bit replication;
+RGB444-to-RGB565 instead uses its generic filtered path. Same-format identity
+operations preserve unused bits and return owned storage. Filter axes and
+workspace remain covered by frame/state preflight limits. Packed ordered dither
+has no persistent error-diffusion state.
+
+BMP bitfield compression at 24-bit and 8/4/1-bit palette depth ignores mask
+values as Native does. At 16/32-bit depth, masks use zero-padded packet reads and
+need not precede the pixel offset. The existing Native-supported masks select
+the corresponding layouts. Unknown masks are decoder failures with Native
+status 234 under xerror, rather than SDK implementation refusals. Normal decoder
+recovery, error-rate status ordering and partial/empty publication still apply.
+
+Comparisons cover all three packed output formats, fourteen declared RGB input
+layouts, unchanged odd/even geometry, up/down scaling including 16x16 input,
+scalar/default arithmetic, raw output and framecrc. Frame-operator compositions
+include flip, transpose and negate. Separate BMP cases cover ignored masks,
+known/unknown/overlapping masks, alpha headers, masks overlapping pixels,
+truncation and changing decoded formats, with ordinary/xerror/error-rate/empty
+and scaling controls. Node, actual workerd/R2 and the real launcher compare
+complete status and bytes. R2 write/cancel/commit/source-replacement controls
+verify atomic publication. Existing exhaustive 65536-word input-conversion
+checks remain in place.
+
+This is finite default-path evidence, not general scaler/color-matrix, malformed
+BMP, distributed execution, production resource or cross-platform certification.
+Other pixel layouts, non-default interpolation and complete error/stderr parity
+remain unfinished.
