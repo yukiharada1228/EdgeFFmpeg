@@ -30,7 +30,7 @@ const unsupported=(message:string):never=>{throw new ExecutionError('unsupported
 export const pbmCodecOption=(name:string)=>/^-((c|codec)(:v(:0)?|:0)?|vcodec)$/.test(name);
 /** Declared finite PBM image2pipe decoding/copy with bounded transactional output. */
 export function createPbmBackend(arithmetic:PixelArithmetic='aarch64',numericProfile:ExpressionNumericProfile=arithmetic==='x86_64'?'linux-x64':'darwin-arm64',autoProbed=false):ExecutionBackend{return {async execute(command,context){
- if(command.inputs.length===1&&command.outputs.length===1&&command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo'&&(!command.global.some(option=>['-xerror','-noxerror','-max_error_rate'].includes(option.name))||[...command.global,...command.inputs[0]!.options,...command.outputs[0]!.options].some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base','-ss','-t','-to','-copyts','-start_at_zero'].includes(option.name.split(':')[0]!))))return executeRawVideo(command,context,arithmetic,numericProfile);
+ if(command.inputs.length===1&&command.outputs.length===1&&command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')return executeRawVideo(command,context,arithmetic,numericProfile);
  if(command.inputs.length!==1||command.outputs.length!==1)unsupported('PBM stream requires one input and one output');const input=command.inputs[0]!,output=command.outputs[0]!;
  for(const file of [input,output])if(!file.url.startsWith('/')||file.url==='/'||/[\\\0]/.test(file.url)||file.url.split('/').some(part=>part==='.'||part==='..'))unsupported('PBM requires absolute virtual paths');
  if(input.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('PBM input and output paths must differ');
