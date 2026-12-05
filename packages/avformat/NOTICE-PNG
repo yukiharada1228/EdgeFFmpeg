@@ -88,3 +88,9 @@ accepted frame across recovery/output processing. Failed packets advance their
 logical slot and reached color fields. Native errors and owned resource or
 incomplete-visible-raster refusals remain distinct. Broader failed-frame
 metadata/context and seek/frame-limit composition is not certified.
+
+Failed-frame aspect retention follows pngdec.c decode_phys_chunk's avctx update
+before IDAT inflation. The stream-info aspect snapshot follows demux.c
+has_codec_parameters/avformat_find_stream_info at the same pinned LGPL commit:
+format parameters can be established without a successful pixel frame. Decoder
+aspect state and the probed stream aspect are retained separately.

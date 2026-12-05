@@ -140,3 +140,26 @@ The adaptation and the retained zlib license are recorded in
 `packages/avcodec/NOTICE-PNG` and `COPYING.zlib`. General small-window history,
 arbitrary damaged streams, failed-frame metadata, seek and production/runtime
 certification remain incomplete.
+
+## Aspect state reached before a decode error
+
+A `pHYs` chunk before damaged compressed data still updates Native's sample
+aspect ratio. The command path now keeps that reached decoder state after the
+packet fails. It also records stream-info SAR at the first packet that
+establishes a decoder format, even if no pixel frame is returned. A later good
+frame cannot replace that stream-level probe value merely because it was the
+first successful decode. An unset stream SAR continues to use reached frame state; zero and invalid
+`pHYs` values retain their separately tested reset/normalization behavior.
+
+Native comparisons cover bad initial packets, later aspect changes, known and
+unknown probe values, zero/invalid denominators and signed overflow, scaling,
+output trimming, RGB/RGBA, raw/PNG/copy and error policies. Logical decoder
+profiles 1/2/16 include enough frames to reuse their slots. Node, actual
+workerd/R2 and the real launcher compare complete bytes, status and output
+publication; the launcher checks actual Native file presence. R2 fault controls
+also cover preparing an output with only failed-frame parameters.
+
+Only state that the owned decoder has demonstrably reached is retained. Resource
+and unsupported owned-format failures remain fatal and abort staging. Arbitrary
+chunk ordering, failed metadata/ICC composition, seek/frame-limit error ordering
+and full production/cross-platform conformance remain incomplete.
