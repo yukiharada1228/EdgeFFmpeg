@@ -1,0 +1,6 @@
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';import {join,resolve} from 'node:path';import {tmpdir} from 'node:os';import {spawnSync} from 'node:child_process';import {createHash} from 'node:crypto';import {pinnedReference} from './reference-identity.js';
+/** Development-only Native output oracle; never imported into Worker entries. */
+export function nativeImaWavOutput(bytes:Uint8Array,args:readonly string[]):Buffer{
+ const expected=pinnedReference().ffmpeg,binary=resolve('.build/reference/ffmpeg'),hash=()=>createHash('sha256').update(readFileSync(binary)).digest('hex');if(hash()!==expected)throw Error('Changed Native IMA reference');const root=mkdtempSync(join(tmpdir(),'edge-ima-oracle-'));
+ try{writeFileSync(join(root,'in.wav'),bytes);const run=spawnSync(binary,['-v','error','-y',...args.map(arg=>arg==='/in.wav'?join(root,'in.wav'):arg==='/out'?join(root,'out'):arg)],{encoding:'utf8',timeout:10000,maxBuffer:1048576});if(run.error||run.signal||run.status!==0)throw Error('Native IMA output failed: '+run.stderr);if(hash()!==expected)throw Error('Changed Native IMA reference');return readFileSync(join(root,'out'));}finally{rmSync(root,{recursive:true,force:true});}
+}

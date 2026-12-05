@@ -7,7 +7,7 @@ import {openFlacDemux} from '@edge-ffmpeg/containers';
 import {resolveFlacOutput} from './flac-output.js';
 import {snapshotFlacSelection,selectFlacStreams} from './flac-selection.js';
 import {flacStreamIdentities} from './flac-stream-identities.js';
-import {compileFlacTransform,executeFlacTransform} from './flac-transform.js';
+import {compileFlacTransform,executeFlacTransform,bindDecodedAudioTransform} from './flac-transform.js';
 export interface FlacBackendConfiguration {
  readonly module:WebAssembly.Module;
  readonly maxReadBytes?:number;
@@ -56,7 +56,7 @@ export async function executeFlacDecode(command:ParsedCommand,context:BackendCon
   else if(!['-sn','-dn'].includes(option.name))unsupported('Unsupported FLAC output option: '+option.name);
  }
  const outputConfiguration=resolveFlacOutput(format,codec,outputPath);
- const transform=compileFlacTransform(command,outputConfiguration)??compileFlacTransform(command,outputConfiguration,true)!;
+ let transform=compileFlacTransform(command,outputConfiguration)??compileFlacTransform(command,outputConfiguration,true)!;
  format=outputConfiguration.format;
  const selectionPolicy=snapshotFlacSelection({maps,audio,video,defaults:{audio:true,picture:format==='framecrc'||format==='aiff'?'first':'none'}});
  const source=probed??await wait(openRead(inputPath),signal),size=source.size,readAt=source.readAt.bind(source);
@@ -69,6 +69,7 @@ export async function executeFlacDecode(command:ParsedCommand,context:BackendCon
  try{
   const metadata=demux.metadata;
   if(metadata.kind!=='flac-streaminfo'||!metadata.channelLayout)unsupported('FLAC decoding requires validated STREAMINFO');
+  transform=bindDecodedAudioTransform(transform,outputConfiguration,metadata.channelLayout!.channels);
   const selection=selectFlacStreams(selectionPolicy,flacStreamIdentities(demux));
   if(selection.pictureStreamIds.length)unsupported('Selected FLAC attached pictures cannot be preserved; select audio or use -vn');
   if(selection.audioStreamIds.length!==1)unsupported('FLAC decode requires exactly one selected audio stream');

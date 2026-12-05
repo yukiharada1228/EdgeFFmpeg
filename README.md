@@ -59,7 +59,9 @@ An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounde
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte
 consumption. Finite WAV input now connects to bounded PCM/WAV/AIFF/AU/framecrc
 CLI output, including scoped seek/time selection and transactional publication.
-Encoding, filters/rate conversion and broader certification remain unfinished.
+A finite [filter/rate/channel subset](docs/contributing/audio-remix-rate-order.md)
+is connected with Native-tested operation ordering. Encoding and broader
+certification remain unfinished.
 
 The public [QOI library APIs](docs/contributing/qoi.md) now encode/decode
 bounded RGB24/RGBA packets and parse finite concatenated streams through paged

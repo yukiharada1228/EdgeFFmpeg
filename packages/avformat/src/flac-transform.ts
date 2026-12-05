@@ -34,8 +34,11 @@ export interface FlacTransformPlan {
  readonly rate:number|null;
  readonly scalar:boolean;
  readonly filters:CompiledFlacAudioFilters|null;
+ readonly filterDescription:string|null;
+ readonly sourceChannels?:number;
 }
-/** Snapshot and compile before the first provider await. */
+/** Snapshot and validate the request before provider I/O; accepted metadata
+ * completes source-dependent format negotiation. */
 export function compileFlacTransform(command:ParsedCommand,output:FlacOutputConfiguration,forceTime=false,label='FLAC'):FlacTransformPlan|null{
  const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message.replaceAll('FLAC',label));};
  const input=command.inputs[0]!,target=command.outputs[0]!;
@@ -52,7 +55,7 @@ export function compileFlacTransform(command:ParsedCommand,output:FlacOutputConf
  }
  if(!timed&&channels===null&&rate===null&&description===null)return null;
  const time=compileFlacTimePolicy(command);
- const filters=description===null?null:compileFlacAudioFilters(description,channels===null?getPcmFormat(output.codec).sampleFormat:'flt',channels!==null);
+ const filters=description===null?null:compileFlacAudioFilters(description,getPcmFormat(output.codec).sampleFormat,channels!==null);
  // Input duration precedes user filters; negotiated automatic rate conversion
  // can precede the trim. Finite buffering uses separate input/output trims;
  // timestamp and filter-rate stages still need their own Native scheduling.
@@ -60,7 +63,14 @@ export function compileFlacTransform(command:ParsedCommand,output:FlacOutputConf
  // Untimed FLAC input runs every step too: a step without pinned FLAC evidence is refused before decoding.
  const unproven=filters?.steps.find((_,index)=>!filters.capabilities[index]!.flacInput);
  if(unproven)unsupported(`FLAC input to ${unproven.name} requires additional Native evidence`);
- return Object.freeze({time,inputSeek:input.options.some(option=>option.name==='-ss')?time.input.seek:null,timed,channels,rate,filters,scalar:command.global.filter(option=>option.name==='-cpuflags').at(-1)?.value==='0'});
+ return Object.freeze({time,inputSeek:input.options.some(option=>option.name==='-ss')?time.input.seek:null,timed,channels,rate,filters,filterDescription:description,scalar:command.global.filter(option=>option.name==='-cpuflags').at(-1)?.value==='0'});
+}
+/** Complete format negotiation from accepted metadata without rereading the
+ * mutable command. A redundant -ac must allow the encoder format to merge. */
+export function bindDecodedAudioTransform(plan:FlacTransformPlan,output:FlacOutputConfiguration,sourceChannels:number):FlacTransformPlan{
+ if(!Number.isSafeInteger(sourceChannels)||sourceChannels<1||sourceChannels>64)throw new ExecutionError('invalid-data','Invalid source channel count for filter negotiation');
+ const filters=plan.filterDescription===null?null:compileFlacAudioFilters(plan.filterDescription,getPcmFormat(output.codec).sampleFormat,plan.channels!==null&&plan.channels!==sourceChannels);
+ return Object.freeze({...plan,filters,sourceChannels});
 }
 function wait<T>(pending:Promise<T>,signal:AbortSignal):Promise<T>{
  return new Promise((resolve,reject)=>{const abort=()=>reject(signal.reason);signal.addEventListener('abort',abort,{once:true});void pending.then(value=>{signal.removeEventListener('abort',abort);if(signal.aborted)reject(signal.reason);else resolve(value);},error=>{signal.removeEventListener('abort',abort);reject(signal.aborted?signal.reason:error);});if(signal.aborted){signal.removeEventListener('abort',abort);abort();}});
@@ -79,6 +89,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
  const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message.replaceAll('FLAC',configuration.label));};
  const {signal,budget}=context,maxFrameBytes=configuration.maxFrameBytes??4194304,maxReadBytes=Math.min(configuration.maxReadBytes??65536,65536,budget.maxBufferBytes);
  const limits={resources,signal,maxFrameBytes:budget.maxBufferBytes};
+ const inputTrimNegotiation=plan.inputSeek!==null||plan.time.input.duration!==null||plan.time.input.stop!==null;
  const outputWidth=Math.max(getPcmFormat(output.codec).frameBytesPerSample,getPcmFormat(output.codec).bytesPerSample,plan.filters?.maxBytesPerSample??1);
  const open=()=>configuration.createSource({resources,signal,maxFrameBytes,maxReadBytes,maxBytesPerSample:options.frameLimit===0n?1:outputWidth,...(plan.inputSeek===null?{}:{inputSeekUs:plan.inputSeek})});
  const preparedTime:FlacTimePolicy={input:{...plan.time.input,seek:0n},output:plan.time.output};
@@ -87,7 +98,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   const filteredRate=plan.filters?.outputSampleRate(info.sampleRate)??info.sampleRate;
   const timedRate=plan.timed&&plan.rate!==null&&plan.rate!==filteredRate;
   const insertedRate=plan.rate!==null&&plan.rate!==filteredRate&&plan.filters?.has('formatConstraint');
-  const rateBoundary=insertedRate?plan.filters!.rateBoundary(info.sampleFormat,info.sampleRate,plan.rate!):null;
+  const rateBoundary=insertedRate?plan.filters!.rateBoundary(info.sampleFormat,info.sampleRate,plan.rate!,inputTrimNegotiation):null;
   const inputTrimAfterRate=plan.timed&&rateBoundary?.beforeStep===0;
   const near=(value:bigint,num:bigint,den:bigint)=>value<0n?-((-value*num+den/2n)/den):(value*num+den/2n)/den;
   let selectedIterator:AsyncIterator<AudioFrameData>|undefined;
@@ -120,15 +131,20 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
    result=trimFlacAudio(result,resolveFlacTimePolicy(time,info.sampleRate,totalSamples,origin),limits);
   }
   if(plan.filters){
-   const filterOptions={...limits,inputFormat:{sampleRate:info.sampleRate,channels:info.channels,channelLayout:info.channelLayout,sampleFormat:info.sampleFormat,pts:{value:0n,timeBase:info.timeBase}}};
+   const filterOptions={...limits,inputTrimNegotiation,inputFormat:{sampleRate:info.sampleRate,channels:info.channels,channelLayout:info.channelLayout,sampleFormat:info.sampleFormat,pts:{value:0n,timeBase:info.timeBase}}};
    if(timedBuffered)result=processTimedBufferedFlac(result,plan.filters,timePolicy,filterOptions.inputFormat,totalSamples,limits,origin);
    else result=insertedRate?processFlacFilterRate(result,plan.filters,info.sampleFormat,info.sampleRate,plan.rate!,filterOptions,inputTrimAfterRate?deferredInputTrim??resolveFlacTimePolicy({input:timePolicy.input,output:{seek:0n,duration:null,stop:null}},plan.rate!,null,scaledOrigin()):undefined):processFlacAudioFilters(result,plan.filters,filterOptions);
   }
   const target=getPcmFormat(output.codec).sampleFormat;
   const inputFormat=plan.filters?.resolvedSampleFormat(info.sampleFormat)??info.sampleFormat;
   const internal=plan.rate!==null&&plan.rate!==filteredRate?resampleInternalFormat(inputFormat,target):target;
+  // SWR chooses the cheaper order from channel and rate ratios. Retain FIR
+  // precision through a following rematrix; quantize only at the encoder.
+  const remixing=plan.channels!==null&&plan.channels!==info.channels;
+  const resampleFirst=remixing&&plan.rate!==null&&plan.rate!==filteredRate&&!insertedRate&&Math.trunc(plan.channels!/info.channels)*filteredRate<plan.rate;
+  if(resampleFirst)result=resampleFlacAudio(result,plan.rate!,internal,{...limits,maxDownstreamChannels:plan.channels!});
   if(plan.channels!==null&&plan.channels!==info.channels)result=remixFlacAudio(result,plan.channels,internal,{...limits,matrixSampleFormat:target,arithmetic:configuration.remixArithmetic??'separate'});
-  if(plan.rate!==null&&!insertedRate)result=resampleFlacAudio(result,plan.rate,target,limits);
+  if(plan.rate!==null&&!insertedRate&&!resampleFirst)result=resampleFlacAudio(result,plan.rate,target,limits);
   if(timedRate){
    const time={input:{seek:0n,duration:null,stop:null},output:timePolicy.output};
    // FIR draining can change the finite count, especially for short inputs.
@@ -142,6 +158,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
  let counted:Awaited<ReturnType<typeof countFlacAudio>>;
  try{
   initial=await stream.prepare();
+  if(plan.sourceChannels!==undefined&&initial.channels!==plan.sourceChannels)throw new ExecutionError('invalid-data',configuration.label+' source channels changed after format negotiation');
   if(plan.channels!==null&&(![1,2].includes(initial.channels)||initial.channelLayout!==(initial.channels===1?'mono':'stereo')))unsupported('FLAC channel conversion requires a canonical mono/stereo input layout');
   // Native format lists were negotiated for a channel conversion; without one, native merges the encoder format instead.
   if(plan.channels===initial.channels&&plan.filters?.nativeFormatLists)unsupported('FLAC -ac without channel conversion and native filter format lists require additional Native negotiation');
@@ -163,7 +180,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   // Raw/container output can concatenate it; framecrc and frame limits cannot.
   if(changingRate&&options.frameLimit!==0n&&(output.format==='framecrc'||options.frameLimit!==null))unsupported('FLAC resampled framecrc/frame limits require Native packet scheduling');
   if(changingRate&&plan.filters){
-   const boundary=plan.filters.rateBoundary(initial.sampleFormat,initial.sampleRate,plan.rate!);
+   const boundary=plan.filters.rateBoundary(initial.sampleFormat,initial.sampleRate,plan.rate!,inputTrimNegotiation);
    const hasFormat=plan.filters.has('formatConstraint');
    if(hasFormat){
     if(boundary&&resampleInternalFormat(boundary.inputFormat,boundary.outputFormat)==='dbl'&&['dbl','dblp'].includes(getPcmFormat(output.codec).sampleFormat))unsupported('FLAC aformat rate conversion requires reproducible double-precision FIR coefficients');
@@ -173,7 +190,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   if(plan.filters){
    // Frame limit zero bypasses the transformation iterator entirely. Validate
    // metadata constraints here too, before counting or opening any output.
-   const boundary=changingRate&&plan.filters.has('formatConstraint')?plan.filters.rateBoundary(initial.sampleFormat,initial.sampleRate,plan.rate!):null;
+   const boundary=changingRate&&plan.filters.has('formatConstraint')?plan.filters.rateBoundary(initial.sampleFormat,initial.sampleRate,plan.rate!,inputTrimNegotiation):null;
    plan.filters.validateInputFormat(initial,...(boundary?[{beforeStep:boundary.beforeStep,transform:(frames:AsyncIterable<AudioFrameData>)=>frames,outputFormat:{sampleRate:plan.rate!,channels:initial.channels,channelLayout:initial.channelLayout,sampleFormat:boundary.outputFormat,pts:null}}]:[]));
   }
   const scalarRequired=changingRate||plan.channels!==null&&plan.channels!==initial.channels&&remixInternalFormat(mixSource,getPcmFormat(output.codec).sampleFormat)!=='s16'||(plan.filters?.requiresScalarRounding(initial.sampleFormat)??false);

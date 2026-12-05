@@ -11,7 +11,7 @@ import {resampleFlacAudio} from './flac-wave-resample.js';
  * the inserted resampler independently owns its FIR/history/output reservations.
  */
 export function processFlacFilterRate(frames:AsyncIterable<AudioFrameData>,compiled:CompiledFlacAudioFilters,inputFormat:AudioSampleFormat,inputRate:number,outputRate:number,options:FlacAudioFilterOptions,inputTrim?:FlacAudioTrimRange):AsyncIterable<AudioFrameData>{
- const boundary=compiled.rateBoundary(inputFormat,inputRate,outputRate);
+ const boundary=compiled.rateBoundary(inputFormat,inputRate,outputRate,options.inputTrimNegotiation);
  if(!boundary)return processFlacAudioFilters(frames,compiled,options);
  const configured=options.inputFormat;
  const adapted:CompiledFlacAudioFilters={...compiled,process(source,limits){

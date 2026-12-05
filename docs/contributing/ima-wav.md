@@ -74,8 +74,9 @@ and publication behavior.
 
 Supported output families are raw PCM, WAV, AIFF, AU and framecrc, with the
 existing muxers' codec restrictions. Scoped output/input seek, duration/stop,
-frame limits and timestamp flags are connected. Filters, rate/channel conversion,
-compressed copy/encoding, multistream input, arbitrary ancillary metadata
+frame limits and timestamp flags are connected. The finite filter/rate/channel connection is described in
+[audio transform ordering](audio-remix-rate-order.md). Compressed copy/encoding,
+multistream input, arbitrary ancillary metadata
 preservation, RF64/BW64/RIFX and general damaged-stream recovery remain refused
 or unfinished. Files with ancillary chunks require `-map_metadata -1`; this
 conservatively includes Native encoder LIST tags. A trailing incomplete four-bit
@@ -102,5 +103,6 @@ bridge/dispatch/probe controls. A combined current-source regression run passes
 7,293 cases, including the existing 5,992 terminal-FLAC cases and decoded FLAC
 backend/launcher tests. The canonical check passes 363 unit files, 3,818 tests
 and the existing 11 skips, plus all four type configurations, declaration output,
-lint and package boundaries. The compact compatibility catalog has 180,455 exact
-contracts; capability status stays 258 partial of 2,499, with zero certified.
+lint and package boundaries. That integration milestone brought the compact compatibility catalog to 180,455
+exact contracts. The later filter/rate scope and current counts are described in
+[audio transform ordering](audio-remix-rate-order.md).

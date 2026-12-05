@@ -5,7 +5,8 @@ import {parseFrameLimit} from '@edge-ffmpeg/cli';
 import type {WavInfo} from '@edge-ffmpeg/containers';
 import {resolveFlacOutput} from './flac-output.js';
 import {decodeImaWavAudioFrames} from './ima-wav-frames.js';
-import {compileFlacTransform,executeDecodedAudioTransform} from './flac-transform.js';
+import {compileFlacTransform,executeDecodedAudioTransform,bindDecodedAudioTransform} from './flac-transform.js';
+import type {FlacTransformPlan} from './flac-transform.js';
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 /** Finite, bounded IMA WAV decoding. No runtime filesystem or Native codec dependency. */
 export async function executeImaWavDecode(command:ParsedCommand,context:BackendContext,probed:ReadHandle,accepted:WavInfo):Promise<readonly string[]>{
@@ -41,9 +42,8 @@ export async function executeImaWavDecode(command:ParsedCommand,context:BackendC
   else if(!['-sn','-dn'].includes(option.name))unsupported('Unsupported IMA WAV output option: '+option.name);
  }
  const outputConfiguration=resolveFlacOutput(format,codec,outputPath,'IMA WAV');
- const transform=compileFlacTransform(command,outputConfiguration,true,'IMA WAV')!;
- // Expand filters/rate negotiation only with dedicated IMA packet scheduling evidence.
- if(transform.filters||transform.rate!==null||transform.channels!==null)unsupported('IMA WAV filters, rate and channel conversion require additional Native evidence');
+ let transform:FlacTransformPlan;
+ try{transform=bindDecodedAudioTransform(compileFlacTransform(command,outputConfiguration,true,'IMA WAV')!,outputConfiguration,accepted.channels);}catch(error){if(error instanceof ExecutionError)throw error;throw new ExecutionError('unsupported-filter',error instanceof Error?error.message:String(error));}
  if(!audio||maps.length>1||maps.some(map=>!['0','0:0','0:a','0:a:0','0:a?','0:a:0?'].includes(map)))unsupported('IMA WAV decoding requires exactly one selected audio stream');
  if(accepted.imaWav?.hasMetadata&&!stripMetadata)unsupported('IMA WAV ancillary metadata cannot yet be preserved; use -map_metadata -1');
  void video;

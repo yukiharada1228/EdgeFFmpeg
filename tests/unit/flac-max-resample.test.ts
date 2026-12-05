@@ -152,3 +152,15 @@ it('does not flush a finite FIR tail on early consumer return',async()=>{
  const output=resampleFlacAudio(source,16000,'flt',{resources,signal:resources.signal,maxFrameBytes:512})[Symbol.asyncIterator]();
  expect((await output.next()).done).toBe(false);await output.return!();expect((await output.next()).done).toBe(true);await tick();expect(closed).toBe(1);expect(resources.allocatedBytes).toBe(0);
 });
+
+it('accepts a full input frame while bounding chunks for a wider downstream rematrix',async()=>{
+ const resources=context(),outputs:AudioFrameData[]=[],source={async *[Symbol.asyncIterator](){yield frame(128);}};
+ const sampled=resampleFlacAudio(source,24000,'dbl',{resources,signal:resources.signal,maxFrameBytes:512,maxDownstreamChannels:2});
+ const {remixFlacAudio}=await import('../../packages/avformat/src/flac-wave-remix.js');
+ for await(const output of remixFlacAudio(sampled,2,'dbl',{resources,signal:resources.signal,maxFrameBytes:512})){expect(output.planes[0]!.length).toBeLessThanOrEqual(512);expect(output.samples).toBeLessThanOrEqual(32);outputs.push({...output,planes:output.planes.map(plane=>plane.slice())});}
+ expect(outputs.reduce((sum,output)=>sum+output.samples,0)).toBe(384);expect(resources.allocatedBytes).toBe(0);
+});
+it.each([0,65,1.5])('refuses invalid downstream channel envelope %s before source access',channels=>{
+ const resources=context();let reads=0;const source={async *[Symbol.asyncIterator](){reads++;yield frame(32);}};
+ expect(()=>resampleFlacAudio(source,24000,'flt',{resources,signal:resources.signal,maxFrameBytes:512,maxDownstreamChannels:channels})).toThrow('channel bound');expect(reads).toBe(0);expect(resources.allocatedBytes).toBe(0);
+});

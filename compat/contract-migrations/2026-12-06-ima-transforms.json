@@ -1,0 +1,75 @@
+{
+  "reason": "Replace three blanket unsupported-operation controls with actual pinned Native PCM output comparisons after connecting IMA transforms. IDs are retained; no existing comparison case is dropped.",
+  "sourceParent": "9ff3568ed6570413d54abbf7fd7596b749d6ef1c",
+  "changed": [
+    {
+      "id": "ima-wav-cli.879a7f81ae1b",
+      "file": "tests/unit/ima-wav-dispatch.test.ts",
+      "previous": {
+        "id": "ima-wav-cli.879a7f81ae1b",
+        "file": "tests/unit/ima-wav-dispatch.test.ts",
+        "name": "refuses unproven IMA operation before opening output -af volume=0.5",
+        "modes": [
+          "semantic"
+        ],
+        "scope": "Owned bounded WAV frame bridge, dispatch and probe controls: block ownership, actual count and clocks, downstream widths, memory limits, metadata changes, early return, invalid headers/options, abort and late provider settlement. No Native parity from these controls."
+      },
+      "current": {
+        "id": "ima-wav-cli.879a7f81ae1b",
+        "file": "tests/unit/ima-wav-dispatch.test.ts",
+        "name": "decodes validated IMA transform with Native bytes -af volume=0.5",
+        "modes": [
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "scope": "Fresh pinned Native complete signed-16 PCM bytes for formerly refused IMA volume/rate/channel commands with -cpuflags 0; one output opens and commits transactionally. Finite mono fixture and operation-specific command as named, not general transform certification."
+      }
+    },
+    {
+      "id": "ima-wav-cli.9d72dfbbc117",
+      "file": "tests/unit/ima-wav-dispatch.test.ts",
+      "previous": {
+        "id": "ima-wav-cli.9d72dfbbc117",
+        "file": "tests/unit/ima-wav-dispatch.test.ts",
+        "name": "refuses unproven IMA operation before opening output -ar 16000",
+        "modes": [
+          "semantic"
+        ],
+        "scope": "Owned bounded WAV frame bridge, dispatch and probe controls: block ownership, actual count and clocks, downstream widths, memory limits, metadata changes, early return, invalid headers/options, abort and late provider settlement. No Native parity from these controls."
+      },
+      "current": {
+        "id": "ima-wav-cli.9d72dfbbc117",
+        "file": "tests/unit/ima-wav-dispatch.test.ts",
+        "name": "decodes validated IMA transform with Native bytes -ar 16000",
+        "modes": [
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "scope": "Fresh pinned Native complete signed-16 PCM bytes for formerly refused IMA volume/rate/channel commands with -cpuflags 0; one output opens and commits transactionally. Finite mono fixture and operation-specific command as named, not general transform certification."
+      }
+    },
+    {
+      "id": "ima-wav-cli.5b1b438f132c",
+      "file": "tests/unit/ima-wav-dispatch.test.ts",
+      "previous": {
+        "id": "ima-wav-cli.5b1b438f132c",
+        "file": "tests/unit/ima-wav-dispatch.test.ts",
+        "name": "refuses unproven IMA operation before opening output -ac 2",
+        "modes": [
+          "semantic"
+        ],
+        "scope": "Owned bounded WAV frame bridge, dispatch and probe controls: block ownership, actual count and clocks, downstream widths, memory limits, metadata changes, early return, invalid headers/options, abort and late provider settlement. No Native parity from these controls."
+      },
+      "current": {
+        "id": "ima-wav-cli.5b1b438f132c",
+        "file": "tests/unit/ima-wav-dispatch.test.ts",
+        "name": "decodes validated IMA transform with Native bytes -ac 2",
+        "modes": [
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "scope": "Fresh pinned Native complete signed-16 PCM bytes for formerly refused IMA volume/rate/channel commands with -cpuflags 0; one output opens and commits transactionally. Finite mono fixture and operation-specific command as named, not general transform certification."
+      }
+    }
+  ]
+}

@@ -19,6 +19,8 @@ export interface FlacAudioFilterOptions {
  readonly resources:ResourceContext;
  readonly signal:AbortSignal;
  readonly maxFrameBytes:number;
+ /** Native input atrim changes which format links merge first. */
+ readonly inputTrimNegotiation?:boolean;
  /** Decoded source format, including the origin used for empty-stream padding. */
  readonly inputFormat?:AudioPadFormat;
 }
@@ -33,7 +35,7 @@ function rate(value:number):void {
 /** Only the existing finite, constant, single-input audio filter subset is accepted. */
 export function compileFlacAudioFilters(description:string,outputFormat:AudioSampleFormat,outputConversion=false):CompiledFlacAudioFilters {
  sampleFormat(outputFormat);
- const chain=compileAudioFilterChain(description,{outputSampleFormat:outputFormat,outputConversion});
+ const chain=compileAudioFilterChain(description,{outputSampleFormat:outputConversion?'flt':outputFormat,outputConversion,rateOutputSampleFormat:outputFormat});
  return Object.freeze({...chain,encoderSampleFormat:outputFormat,
   plan(inputSamples:bigint,inputRate:number,inputFormat:AudioSampleFormat):FlacAudioFilterPlan {
    rate(inputRate);sampleFormat(inputFormat);

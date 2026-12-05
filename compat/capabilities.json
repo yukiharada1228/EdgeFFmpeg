@@ -912,7 +912,11 @@
         "tests/integration/ima-wav-backend.test.ts",
         "tests/unit/ima-wav-frames.test.ts",
         "tests/unit/ima-wav-dispatch.test.ts",
-        "tests/unit/ima-wav-probe.test.ts"
+        "tests/unit/ima-wav-probe.test.ts",
+        "tests/integration/ima-wav-transform.test.ts",
+        "tests/integration/flac-remix-rate-order.test.ts",
+        "tests/unit/flac-max-resample.test.ts",
+        "tests/unit/decoded-audio-negotiation.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -922,7 +926,7 @@
         "name": "adpcm_ima_wav",
         "flags": "DEAIL."
       },
-      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback plus fresh WAV CLI bytes compared on finite Node/workerd cases. Finite RIFF/WAV tag 17 now connects by retained-source probing to bounded raw PCM/WAV/AIFF/AU/framecrc CLI output, actual decoded counts, scoped signed seeks/time flags and R2 transactional rollback. Source factory injects borrowed decoded frames into shared count/encode passes. Ancillary metadata requires -map_metadata -1; filters, rate/channel conversion, encoding/copy, general recovery and production/cross-platform conformance remain unfinished. RSO refusal remains pinned Native behavior. See docs/contributing/ima-wav.md."
+      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback plus fresh WAV CLI bytes compared on finite Node/workerd cases. Finite RIFF/WAV tag 17 now connects by retained-source probing to bounded raw PCM/WAV/AIFF/AU/framecrc CLI output, actual decoded counts, scoped signed seeks/time flags and R2 transactional rollback. Source factory injects borrowed decoded frames into shared count/encode passes. Ancillary metadata requires -map_metadata -1; encoding/copy, general recovery and production/cross-platform conformance remain unfinished. RSO refusal remains pinned Native behavior. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; atrim/asetpts and general filter/ratio/production/platform behavior remain unfinished. See docs/contributing/audio-remix-rate-order.md."
     },
     {
       "id": "codec.adpcm_ima_ws",
@@ -10121,7 +10125,11 @@
         "tests/integration/ima-wav-backend.test.ts",
         "tests/unit/ima-wav-frames.test.ts",
         "tests/unit/ima-wav-dispatch.test.ts",
-        "tests/unit/ima-wav-probe.test.ts"
+        "tests/unit/ima-wav-probe.test.ts",
+        "tests/integration/ima-wav-transform.test.ts",
+        "tests/integration/flac-remix-rate-order.test.ts",
+        "tests/unit/flac-max-resample.test.ts",
+        "tests/unit/decoded-audio-negotiation.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -10131,7 +10139,7 @@
         "name": "adpcm_ima_wav",
         "flags": "A....D"
       },
-      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback plus fresh WAV CLI bytes compared on finite Node/workerd cases. Finite RIFF/WAV tag 17 now connects by retained-source probing to bounded raw PCM/WAV/AIFF/AU/framecrc CLI output, actual decoded counts, scoped signed seeks/time flags and R2 transactional rollback. Source factory injects borrowed decoded frames into shared count/encode passes. Ancillary metadata requires -map_metadata -1; filters, rate/channel conversion, encoding/copy, general recovery and production/cross-platform conformance remain unfinished. RSO refusal remains pinned Native behavior. See docs/contributing/ima-wav.md."
+      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback plus fresh WAV CLI bytes compared on finite Node/workerd cases. Finite RIFF/WAV tag 17 now connects by retained-source probing to bounded raw PCM/WAV/AIFF/AU/framecrc CLI output, actual decoded counts, scoped signed seeks/time flags and R2 transactional rollback. Source factory injects borrowed decoded frames into shared count/encode passes. Ancillary metadata requires -map_metadata -1; encoding/copy, general recovery and production/cross-platform conformance remain unfinished. RSO refusal remains pinned Native behavior. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; atrim/asetpts and general filter/ratio/production/platform behavior remain unfinished. See docs/contributing/audio-remix-rate-order.md."
     },
     {
       "id": "decoder.adpcm_ima_ws",
@@ -23872,7 +23880,11 @@
         "tests/integration/ima-wav-backend.test.ts",
         "tests/unit/ima-wav-frames.test.ts",
         "tests/unit/ima-wav-dispatch.test.ts",
-        "tests/unit/ima-wav-probe.test.ts"
+        "tests/unit/ima-wav-probe.test.ts",
+        "tests/integration/ima-wav-transform.test.ts",
+        "tests/integration/flac-remix-rate-order.test.ts",
+        "tests/unit/flac-max-resample.test.ts",
+        "tests/unit/decoded-audio-negotiation.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -23883,7 +23895,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM and scoped mono/stereo IMA WAV 2/3/4/5-bit compressed metadata/packet ranges. IMA Native default packet byte grouping, nominal fact duration and bounded compressed CLI connection have finite pinned Native Node/workerd/R2 evidence. PCM packet boundaries remain budget-dependent. RF64/BW64/RIFX, streaming unknown sizes, multiple data chunks, arbitrary metadata preservation and other compressed audio remain unimplemented. IMA ancillary metadata requires stripping; filters/rate/channel conversion and encoding/copy remain refused. Strict malformed-input checks can differ from Native. PCM seeking at/beyond EOF retains its explicit unsupported fallback; IMA byte-rate block seeking has separate scoped evidence. See docs/contributing/ima-wav.md."
+      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM and scoped mono/stereo IMA WAV 2/3/4/5-bit compressed metadata/packet ranges. IMA Native default packet byte grouping, nominal fact duration and bounded compressed CLI connection have finite pinned Native Node/workerd/R2 evidence. PCM packet boundaries remain budget-dependent. RF64/BW64/RIFX, streaming unknown sizes, multiple data chunks, arbitrary metadata preservation and other compressed audio remain unimplemented. IMA ancillary metadata requires stripping; encoding/copy remains refused. Strict malformed-input checks can differ from Native. PCM seeking at/beyond EOF retains its explicit unsupported fallback; IMA byte-rate block seeking has separate scoped evidence. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; atrim/asetpts and general filter/ratio/production/platform behavior remain unfinished. See docs/contributing/audio-remix-rate-order.md."
     },
     {
       "id": "demuxer.wavarc",
@@ -28157,7 +28169,11 @@
         "tests/workers/runtime.test.ts",
         "tests/unit/planar-filters.test.ts",
         "tests/differential/planar-filters.test.ts",
-        "tests/differential/planar-cli.test.ts"
+        "tests/differential/planar-cli.test.ts",
+        "tests/integration/ima-wav-transform.test.ts",
+        "tests/integration/flac-remix-rate-order.test.ts",
+        "tests/unit/flac-max-resample.test.ts",
+        "tests/unit/decoded-audio-negotiation.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -28167,7 +28183,7 @@
         "name": "aformat",
         "flags": ".."
       },
-      "notes": "Bounded linear aformat with no constraints or a singleton packed u8/s16/s32/flt/dbl format, sample_fmts/f/positional syntax. Integrates with fixed volume precision negotiation, automatic resampling placement, FIFO/timing and static buffer reservations. Native numerical and whole-framecrc comparisons plus local workerd exercise the scoped path. Preference lists, planar data, rate/layout constraints, complex graphs and full error/numeric/production conformance remain incomplete. Linear filter library input now accepts planar frames; metadata/FIFO retain layout and volume/packed aformat convert to packed processing, with 90 strict native chain comparisons and local workerd. Global planar negotiation and CLI planar constraints remain incomplete. CLI singleton planar aformat negotiation now integrates with linear filters, FIFO, PCM/G.711 output and scoped automatic rate conversion; timed selection slices all planes. Native 168 numerical/50 exact framecrc cases and a packing-dependent workerd count fixture verify this scope. Lists, complex graphs and unrestricted negotiation remain incomplete."
+      "notes": "Bounded linear aformat with no constraints or a singleton packed u8/s16/s32/flt/dbl format, sample_fmts/f/positional syntax. Integrates with fixed volume precision negotiation, automatic resampling placement, FIFO/timing and static buffer reservations. Native numerical and whole-framecrc comparisons plus local workerd exercise the scoped path. Preference lists, planar data, rate/layout constraints, complex graphs and full error/numeric/production conformance remain incomplete. Linear filter library input now accepts planar frames; metadata/FIFO retain layout and volume/packed aformat convert to packed processing, with 90 strict native chain comparisons and local workerd. Global planar negotiation and CLI planar constraints remain incomplete. CLI singleton planar aformat negotiation now integrates with linear filters, FIFO, PCM/G.711 output and scoped automatic rate conversion; timed selection slices all planes. Native 168 numerical/50 exact framecrc cases and a packing-dependent workerd count fixture verify this scope. Lists, complex graphs and unrestricted negotiation remain incomplete. Finite IMA WAV decoded input now connects through the existing bounded audio pipeline, including scoped sample-rate/channel composition, input/output trimming and unchanged-rate frame scheduling. Fresh Native Node/workerd/R2/launcher byte comparisons are finite current-host evidence; general combinations, rate-changing packet scheduling and cross-platform certification remain unfinished. See docs/contributing/audio-remix-rate-order.md."
     },
     {
       "id": "filter.afreqshift",
@@ -28617,7 +28633,11 @@
         "tests/integration/ffmpeg.test.ts",
         "tests/workers/runtime.test.ts",
         "tests/unit/planar-filters.test.ts",
-        "tests/differential/planar-filters.test.ts"
+        "tests/differential/planar-filters.test.ts",
+        "tests/integration/ima-wav-transform.test.ts",
+        "tests/integration/flac-remix-rate-order.test.ts",
+        "tests/unit/flac-max-resample.test.ts",
+        "tests/unit/decoded-audio-negotiation.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -28627,7 +28647,7 @@
         "name": "anull",
         "flags": ".."
       },
-      "notes": "Packed single-input audio chains only. anull and constant numeric/dB volume support fixed/float/double precision. Fixed gain is Q8 with negative gains muted and supported nonnegative gain <=65535; larger-gain overflow profiles remain unsupported. Scalar flags are required for float-to-integer conversions including those inside mixed chains. Expressions, timeline control, ReplayGain, commands, branching and non-finite inputs remain unsupported. dB comparison is numerical, not libm bit-exact certification. Linear filter library input now accepts planar frames; metadata/FIFO retain layout and volume/packed aformat convert to packed processing, with 90 strict native chain comparisons and local workerd. Global planar negotiation and CLI planar constraints remain incomplete."
+      "notes": "Packed single-input audio chains only. anull and constant numeric/dB volume support fixed/float/double precision. Fixed gain is Q8 with negative gains muted and supported nonnegative gain <=65535; larger-gain overflow profiles remain unsupported. Scalar flags are required for float-to-integer conversions including those inside mixed chains. Expressions, timeline control, ReplayGain, commands, branching and non-finite inputs remain unsupported. dB comparison is numerical, not libm bit-exact certification. Linear filter library input now accepts planar frames; metadata/FIFO retain layout and volume/packed aformat convert to packed processing, with 90 strict native chain comparisons and local workerd. Global planar negotiation and CLI planar constraints remain incomplete. Finite IMA WAV decoded input now connects through the existing bounded audio pipeline, including scoped sample-rate/channel composition, input/output trimming and unchanged-rate frame scheduling. Fresh Native Node/workerd/R2/launcher byte comparisons are finite current-host evidence; general combinations, rate-changing packet scheduling and cross-platform certification remain unfinished. See docs/contributing/audio-remix-rate-order.md."
     },
     {
       "id": "filter.anullsink",
@@ -28682,7 +28702,11 @@
         "tests/differential/resample-packet-plan.test.ts",
         "tests/differential/resample-frame-limit.test.ts",
         "tests/differential/apad-frame-limit.test.ts",
-        "tests/differential/apad-resample.test.ts"
+        "tests/differential/apad-resample.test.ts",
+        "tests/integration/ima-wav-transform.test.ts",
+        "tests/integration/flac-remix-rate-order.test.ts",
+        "tests/unit/flac-max-resample.test.ts",
+        "tests/unit/decoded-audio-negotiation.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -28692,7 +28716,7 @@
         "name": "apad",
         "flags": "T."
       },
-      "notes": "Finite pad_len/whole_len/pad_dur/whole_dur and positive packet_size with bounded packed/planar silence, contiguous bigint timing, CLI filter integration and constant-memory framecrc packet sections. Sixty native full-framecrc CLI cases, standalone packet/checksum comparisons, workerd and the original reviewed fate-filter-apad target are tested. Infinite padding/timeline, full malformed-input/production conformance remain incomplete. Minimum-total whole_len has 96 exact native CLI cases, actual-deficit reservations, eight-byte budget tests and workerd evidence. Duration modes have 240 exact native framecrc cases and workerd evidence; bigint duration rounding and per-operator rate propagation drive counts and resource preflight. Output -ss/-t/-to selection now preserves clipped packet sections with native 128 whole-framecrc/36 container-decode cases and workerd evidence. Output frame limits and positive sub-sample durations have 208 short-fixture and 80 multi-packet raw/AIFF native whole-framecrc cases plus bigint packet-count and local workerd evidence. Finite automatic FIR composition now has 1800 native numerical/count cases and 288 container/timing cases. Shared count/buffer planning propagates stage rates and actual converted deficits; configured empty-stream descriptors support downstream padding after a zero-sample drain. Another 72 empty-input framecrc cases plus local workerd verify EOF padding. Simultaneous remix and complex graphs remain unsupported. Finite FIR semantic packet schedules now cover output frame limits, seek-clipped first frames, positive sub-sample output duration and framecrc independently of physical I/O chunks. Bounded bigint cumulative queries represent startup allocation overflow, zero-output packets and 4096-sample drains. Native evidence: 248 count-plan scenarios, 1152 numerical limit/timing cases, 384 silent framecrc scenarios under two budgets, 144 nonzero fixed-point framecrc cases and 144 container-input cases, plus local workerd. General floating checksum identity and extreme bounded-rational approximation remain unverified."
+      "notes": "Finite pad_len/whole_len/pad_dur/whole_dur and positive packet_size with bounded packed/planar silence, contiguous bigint timing, CLI filter integration and constant-memory framecrc packet sections. Sixty native full-framecrc CLI cases, standalone packet/checksum comparisons, workerd and the original reviewed fate-filter-apad target are tested. Infinite padding/timeline, full malformed-input/production conformance remain incomplete. Minimum-total whole_len has 96 exact native CLI cases, actual-deficit reservations, eight-byte budget tests and workerd evidence. Duration modes have 240 exact native framecrc cases and workerd evidence; bigint duration rounding and per-operator rate propagation drive counts and resource preflight. Output -ss/-t/-to selection now preserves clipped packet sections with native 128 whole-framecrc/36 container-decode cases and workerd evidence. Output frame limits and positive sub-sample durations have 208 short-fixture and 80 multi-packet raw/AIFF native whole-framecrc cases plus bigint packet-count and local workerd evidence. Finite automatic FIR composition now has 1800 native numerical/count cases and 288 container/timing cases. Shared count/buffer planning propagates stage rates and actual converted deficits; configured empty-stream descriptors support downstream padding after a zero-sample drain. Another 72 empty-input framecrc cases plus local workerd verify EOF padding. Simultaneous remix and complex graphs remain unsupported. Finite FIR semantic packet schedules now cover output frame limits, seek-clipped first frames, positive sub-sample output duration and framecrc independently of physical I/O chunks. Bounded bigint cumulative queries represent startup allocation overflow, zero-output packets and 4096-sample drains. Native evidence: 248 count-plan scenarios, 1152 numerical limit/timing cases, 384 silent framecrc scenarios under two budgets, 144 nonzero fixed-point framecrc cases and 144 container-input cases, plus local workerd. General floating checksum identity and extreme bounded-rational approximation remain unverified. Finite IMA WAV decoded input now connects through the existing bounded audio pipeline, including scoped sample-rate/channel composition, input/output trimming and unchanged-rate frame scheduling. Fresh Native Node/workerd/R2/launcher byte comparisons are finite current-host evidence; general combinations, rate-changing packet scheduling and cross-platform certification remain unfinished. See docs/contributing/audio-remix-rate-order.md."
     },
     {
       "id": "filter.aperms",
@@ -28967,7 +28991,11 @@
         "tests/workers/runtime.test.ts",
         "tests/differential/resample-mixed.test.ts",
         "tests/unit/planar-reframe.test.ts",
-        "tests/differential/planar-reframe.test.ts"
+        "tests/differential/planar-reframe.test.ts",
+        "tests/integration/ima-wav-transform.test.ts",
+        "tests/integration/flac-remix-rate-order.test.ts",
+        "tests/unit/flac-max-resample.test.ts",
+        "tests/unit/decoded-audio-negotiation.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -28977,7 +29005,7 @@
         "name": "asetnsamples",
         "flags": "T."
       },
-      "notes": "Bounded packed single-stream asetnsamples with positive integer counts, pad/nopad silence, contiguous bigint PTS, owned output buffers and per-execution FIFO state. CLI output timing/frame limits apply after reframing; original pad/nopad FATE text compares exactly. Required frames must fit the buffer budget. Arbitrary timestamp gaps, changing formats, aggregate resident-memory measurement, checkpointing and general stateful graphs remain incomplete. Supported linear mixed-precision volume/FIFO/asetrate rate conversion now executes at the negotiated format boundary with numerical differential evidence; complex graphs and combined rematrix remain incomplete. Standalone planar FIFO reframing supports aggregate budgets, exact channel padding and sample-aligned bigint timing, with 90 native partition variants and local workerd evidence. General planar graph/CLI negotiation remains incomplete."
+      "notes": "Bounded packed single-stream asetnsamples with positive integer counts, pad/nopad silence, contiguous bigint PTS, owned output buffers and per-execution FIFO state. CLI output timing/frame limits apply after reframing; original pad/nopad FATE text compares exactly. Required frames must fit the buffer budget. Arbitrary timestamp gaps, changing formats, aggregate resident-memory measurement, checkpointing and general stateful graphs remain incomplete. Supported linear mixed-precision volume/FIFO/asetrate rate conversion now executes at the negotiated format boundary with numerical differential evidence; complex graphs and combined rematrix remain incomplete. Standalone planar FIFO reframing supports aggregate budgets, exact channel padding and sample-aligned bigint timing, with 90 native partition variants and local workerd evidence. General planar graph/CLI negotiation remains incomplete. Finite IMA WAV decoded input now connects through the existing bounded audio pipeline, including scoped sample-rate/channel composition, input/output trimming and unchanged-rate frame scheduling. Fresh Native Node/workerd/R2/launcher byte comparisons are finite current-host evidence; general combinations, rate-changing packet scheduling and cross-platform certification remain unfinished. See docs/contributing/audio-remix-rate-order.md."
     },
     {
       "id": "filter.asetpts",
@@ -35077,7 +35105,11 @@
         "tests/workers/runtime.test.ts",
         "tests/differential/resample-mixed.test.ts",
         "tests/unit/planar-filters.test.ts",
-        "tests/differential/planar-filters.test.ts"
+        "tests/differential/planar-filters.test.ts",
+        "tests/integration/ima-wav-transform.test.ts",
+        "tests/integration/flac-remix-rate-order.test.ts",
+        "tests/unit/flac-max-resample.test.ts",
+        "tests/unit/decoded-audio-negotiation.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -35087,7 +35119,7 @@
         "name": "volume",
         "flags": "T."
       },
-      "notes": "Packed single-input audio chains only. anull and constant numeric/dB volume support fixed/float/double precision. Fixed gain is Q8 with negative gains muted and supported nonnegative gain <=65535; larger-gain overflow profiles remain unsupported. Scalar flags are required for float-to-integer conversions including those inside mixed chains. Expressions, timeline control, ReplayGain, commands, branching and non-finite inputs remain unsupported. dB comparison is numerical, not libm bit-exact certification. Supported linear mixed-precision volume/FIFO/asetrate rate conversion now executes at the negotiated format boundary with numerical differential evidence; complex graphs and combined rematrix remain incomplete. Linear filter library input now accepts planar frames; metadata/FIFO retain layout and volume/packed aformat convert to packed processing, with 90 strict native chain comparisons and local workerd. Global planar negotiation and CLI planar constraints remain incomplete."
+      "notes": "Packed single-input audio chains only. anull and constant numeric/dB volume support fixed/float/double precision. Fixed gain is Q8 with negative gains muted and supported nonnegative gain <=65535; larger-gain overflow profiles remain unsupported. Scalar flags are required for float-to-integer conversions including those inside mixed chains. Expressions, timeline control, ReplayGain, commands, branching and non-finite inputs remain unsupported. dB comparison is numerical, not libm bit-exact certification. Supported linear mixed-precision volume/FIFO/asetrate rate conversion now executes at the negotiated format boundary with numerical differential evidence; complex graphs and combined rematrix remain incomplete. Linear filter library input now accepts planar frames; metadata/FIFO retain layout and volume/packed aformat convert to packed processing, with 90 strict native chain comparisons and local workerd. Global planar negotiation and CLI planar constraints remain incomplete. Finite IMA WAV decoded input now connects through the existing bounded audio pipeline, including scoped sample-rate/channel composition, input/output trimming and unchanged-rate frame scheduling. Fresh Native Node/workerd/R2/launcher byte comparisons are finite current-host evidence; general combinations, rate-changing packet scheduling and cross-platform certification remain unfinished. See docs/contributing/audio-remix-rate-order.md."
     },
     {
       "id": "filter.volumedetect",

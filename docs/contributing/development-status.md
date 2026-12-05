@@ -5,8 +5,15 @@ owned planar PCM, predictor/index clipping and Native byte-consumption rules.
 An actual pinned decoder callback and fresh WAV CLI comparisons cover the finite
 Node/workerd scope. Bounded WAV input now connects to PCM/WAV/AIFF/AU/framecrc
 CLI output with scoped seeks, clocks, actual sample counts and R2 rollback.
-Encoding, IMA filter/rate scheduling and broad certification remain unfinished. See
+Finite filters/rate/channel conversion now follows Native operation ordering;
+encoding, general scheduling and broad certification remain unfinished. See
 [IMA WAV](ima-wav.md).
+
+The Linux normal image validation run
+[47546497978](https://github.com/yukiharada1228/EdgeFFmpeg/actions/runs/47546497978)
+is incomplete. Shard 1 finished with 29,604 passes and 316 byte/checksum
+mismatches in BMP bitfields, raw BMP output and packed RGB endian conversion.
+Its verified artifact is preserved for diagnosis; Linux acceptance remains open.
 
 Decoded FLAC now handles retained terminal packets and advisory STREAMINFO
 totals through one bounded count/encode pipeline. Parser/decoder clocks are

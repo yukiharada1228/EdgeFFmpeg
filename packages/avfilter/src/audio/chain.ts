@@ -56,7 +56,7 @@ export interface AudioFilterChain {
   readonly nativeFormatLists:boolean;
   /** The format each step works in and emits, in step order, for a chain input format. */
   negotiatedSampleFormats(input:AudioSampleFormat):readonly AudioSampleFormat[];
-  rateBoundary(input:AudioSampleFormat,inputRate:number,outputRate:number):AudioRateBoundary|null;
+  rateBoundary(input:AudioSampleFormat,inputRate:number,outputRate:number,inputTrim?:boolean):AudioRateBoundary|null;
   process(frames: AsyncIterable<AudioFrameData>, options: AudioFilterProcessOptions, insertion?:AudioStreamInsertion): AsyncIterable<AudioFrameData>;
   readonly maxBytesPerSample: number;
   readonly outputSampleFormat: 'flt' | 'dbl' | 'integer' | null;
@@ -123,10 +123,11 @@ function chooseFormat(formats:readonly AudioNativeSampleFormat[],reference:Audio
 }
 const frozenPackets=(packets:AudioPacketChange):AudioPacketChange=>Object.freeze({...(packets.reframe!==undefined?{reframe:packets.reframe}:{}),...(packets.leading?{leading:Object.freeze({...packets.leading})}:{}),...(packets.trailing?{trailing:Object.freeze({...packets.trailing})}:{})});
 /** Compiles a bounded single-input audio chain from the registered descriptors. No expression evaluation or graph labels. */
-export function compileAudioFilterChain(description: string, negotiation: { readonly outputSampleFormat?: AudioSampleFormat; readonly outputConversion?: boolean } = {}): AudioFilterChain {
-  // outputConversion: a channel conversion follows the chain, so native cannot merge its last format list with the encoder's.
-  const outputHint = negotiation.outputSampleFormat ?? 's32',outputConversion=negotiation.outputConversion===true;
-  if (!sampleFormats.includes(outputHint)) throw new AudioFilterError('Unsupported output sample format hint');
+export function compileAudioFilterChain(description: string, negotiation: { readonly outputSampleFormat?: AudioSampleFormat; readonly outputConversion?: boolean; readonly rateOutputSampleFormat?:AudioSampleFormat } = {}): AudioFilterChain {
+  // outputConversion blocks the encoder merge across a channel converter.
+  // rateOutputSampleFormat retains the encoder constraint when outputHint names its floating matrix intermediate.
+  const outputHint = negotiation.outputSampleFormat ?? 's32',outputConversion=negotiation.outputConversion===true,rateOutputHint=negotiation.rateOutputSampleFormat??outputHint;
+  if (!sampleFormats.includes(outputHint)||!sampleFormats.includes(rateOutputHint)) throw new AudioFilterError('Unsupported output sample format hint');
   if (!description || description.length > 4096) throw new AudioFilterError('Invalid audio filter description length');
   const tokens = description.split(',');
   if (tokens.length > 32) throw new AudioFilterError('Audio filter chain exceeds node limit');
@@ -310,8 +311,8 @@ export function compileAudioFilterChain(description: string, negotiation: { read
       if(!sampleFormats.includes(input))throw new AudioFilterError('Invalid format negotiation input');
       return Object.freeze(targets(input));
     },
-    rateBoundary(input:AudioSampleFormat,inputRate:number,outputRate:number):AudioRateBoundary|null {
-      if(!sampleFormats.includes(input)||![inputRate,outputRate].every(rate=>Number.isInteger(rate)&&rate>0&&rate<=2147483647))throw new AudioFilterError('Invalid rate negotiation input');
+    rateBoundary(input:AudioSampleFormat,inputRate:number,outputRate:number,inputTrim=false):AudioRateBoundary|null {
+      if(typeof inputTrim!=='boolean'||!sampleFormats.includes(input)||![inputRate,outputRate].every(rate=>Number.isInteger(rate)&&rate>0&&rate<=2147483647))throw new AudioFilterError('Invalid rate negotiation input');
       const formats=targets(input);
       let rate=inputRate,lastRateStep=-1;
       for(const [index,step]of steps.entries()){const fixed=nodes[index]!.outputRate?.(step);if(fixed!==undefined){rate=fixed;lastRateStep=index;}}
@@ -320,11 +321,16 @@ export function compileAudioFilterChain(description: string, negotiation: { read
       if(blocking>=0)throw new AudioFilterError(`${steps[blocking]!.name} with sample rate conversion is not implemented`);
       // Rate constraints propagate backwards through format-preserving filters.
       // Each fixed output rate (asetrate) stops that propagation.
-      let beforeStep=steps.length,source=formats.at(-1)??input,target=outputHint;
-      if(source===target){
+      let beforeStep=steps.length,source=formats.at(-1)??input,target=rateOutputHint;
+      // Use the merged Native formats, not our packed per-step storage. Input
+      // atrim merges source formats after the user filters; this can move a
+      // converter in front of the trim and the first user filter.
+      const nativeFormats:AudioNativeSampleFormat[]=Array(steps.length);
+      for(const segment of simulate(input,!inputTrim,!outputConversion))for(const index of segment.members)nativeFormats[index]=segment.format;
+      if(nativeFormats.at(-1)===rateOutputHint){
         for(let index=steps.length-1;index>lastRateStep;index--){
-          const previous=index===0?input:formats[index-1]!,next=formats[index]!;
-          if(previous!==next){beforeStep=index;source=previous;target=next;break;}
+          const previous=index===0?input:nativeFormats[index-1]!,next=nativeFormats[index]!;
+          if(previous!==next){beforeStep=index;source=index===0?input:formats[index-1]!;target=formats[index]!;break;}
         }
       }
       return Object.freeze({beforeStep,inputRate:rate,outputRate,inputFormat:source,outputFormat:target});

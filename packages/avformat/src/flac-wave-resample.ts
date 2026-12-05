@@ -9,6 +9,8 @@ export interface FlacAudioResampleOptions {
  readonly maxFrameBytes:number;
  /** Downstream format width used to keep each emitted sample chunk bounded. */
  readonly maxBytesPerSample?:number;
+ /** Bound a subsequent rematrix without narrowing accepted input frames. */
+ readonly maxDownstreamChannels?:number;
 }
 const widths:Readonly<Record<AudioSampleFormat,number>>={u8:1,s16:2,s32:4,flt:4,dbl:8,u8p:1,s16p:2,s32p:4,fltp:4,dblp:8};
 function format(value:string):AudioSampleFormat {
@@ -46,7 +48,8 @@ function wait<T>(pending:PromiseLike<T>,signal:AbortSignal):Promise<T> {
  */
 export function resampleFlacAudio(frames:AsyncIterable<AudioFrameData>,outputRate:number,targetFormat:AudioSampleFormat,options:FlacAudioResampleOptions):AsyncIterable<AudioFrameData> {
  rate(outputRate);format(targetFormat);
- const downstreamWidth=options.maxBytesPerSample??1;
+ const downstreamWidth=options.maxBytesPerSample??1,downstreamChannels=options.maxDownstreamChannels??1;
+ if(!Number.isSafeInteger(downstreamChannels)||downstreamChannels<1||downstreamChannels>64)throw new AudioConversionError('Invalid downstream resampling channel bound');
  if(!Number.isInteger(downstreamWidth)||downstreamWidth<1||downstreamWidth>8)throw new AudioConversionError('Invalid downstream resampling sample width');
  if(!Number.isSafeInteger(options.maxFrameBytes)||options.maxFrameBytes<1)throw new AudioConversionError('Invalid FLAC resampling frame limit');
  const {resources}=options,maxFrameBytes=Math.min(options.maxFrameBytes,resources.budget.maxBufferBytes);
@@ -91,7 +94,7 @@ export function resampleFlacAudio(frames:AsyncIterable<AudioFrameData>,outputRat
     const changingRate=initial.sampleRate!==outputRate;
     const internal=changingRate?resampleInternalFormat(sourceFormat,targetFormat):targetFormat;
     const widest=Math.max(widths[sourceFormat],widths[internal],widths[targetFormat],downstreamWidth);
-    const capacity=Math.floor(maxFrameBytes/(initial.channels*widest));
+    const capacity=Math.floor(maxFrameBytes/(Math.max(initial.channels,downstreamChannels)*widest));
     if(capacity<1)throw new AudioConversionError('FLAC resampling sample exceeds frame limit');
     const internalLimit=capacity*initial.channels*widths[internal];
     const plan=changingRate?planAudioResample(initial.sampleRate,outputRate,initial.channels,{maxFrameBytes:internalLimit,maxStateBytes:resources.budget.maxResidentBytes,sampleFormat:internal as 's16'|'flt'|'dbl'}):undefined;
