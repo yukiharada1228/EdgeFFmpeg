@@ -38,8 +38,8 @@ A separate pinned [metadata reactor](../../tools/codecs/zlib-metadata/README.md)
 provides bounded zlib primitives without changing the existing PNG row module.
 The decoder and encoder integrate owned profiles, bounded expansion and the
 backend paths described below. Broader color-dependent side-data propagation
-and checkpoint persistence still need Native comparisons. The two old ICC
-exclusions remain explicit until those gates are satisfied.
+still needs broader Native comparisons. Checkpoint evidence and the removal
+of the two older ICC exclusions are described below.
 
 ## Runtime inflation adapter
 
@@ -110,7 +110,8 @@ and 1 MiB input-feed boundaries through 2 MiB profiles, and ten cases with
 explicit inherited color seeds and empty/nonempty profiles. Workerd separately
 compares 25 profile size/level round trips with the API implementation and checks
 its memory ledger. Pipeline loading, multiframe/probe state and R2 comparisons are described below;
-checkpoint propagation and broader color-transform behavior remain to verify.
+checkpoint evidence is described below, and broader color-transform behavior
+remains to verify.
 
 ## Backend and launcher wiring
 
@@ -139,6 +140,28 @@ missing modules, resident-budget failure, cancellation and write faults must
 leave no output or temporary objects. Real launcher tests cover ICC round trips,
 metadata-only decoding, altered/oversized modules and same-path cache tampering.
 
-Checkpoint persistence, broader color-dependent side-data transforms and Linux
-platform receipts remain pending. These tests do not promote the Native pin or
-remove the older explicit ICC corpus exclusions.
+Broader color-dependent side-data transforms and Linux platform receipts
+remain pending. These tests do not promote the Native pin.
+
+## Filter checkpoint handoff
+
+The linear filter checkpoint stores scaler/dither state, not source frames or
+decoder state. ICC remains owned frame metadata. Handoff tests rebuild decoder
+state by replaying immutable PNG input; they do not serialize a live PNG decoder.
+No filter wire-format change is needed to pass ICC to the resumed graph.
+
+Ten sequence/filter combinations cover first-only, rotating and late ICC with
+35 frames, decoder thread counts 1/3/16, palette conversion and chained scaling.
+Each uses splits 1/2/3/7/14/17/34. Node restores a fresh plan, checks canonical
+reserialization and mutates the borrowed checkpoint bytes before continuing.
+Workerd persists immutable source, filter states, output prefixes and bounded
+handoffs in R2, then destroys and recreates the isolate before resuming. Input,
+state and prefix digests are rechecked. Every resumed complete PNG stream must
+match an actual Native run, including ICC chunks; corrupted state is rejected
+without returning resumed output.
+
+The two ICC fixtures previously excluded from the older PNG color suite now
+participate. That API harness explicitly applies Native stream-probe color hints
+before fresh decoding, supplies the pinned metadata module and checks complete
+Native reencoding in Node and R2. This is a harness initialization change; fresh
+`decodePng` still honors its caller-provided initial color state.

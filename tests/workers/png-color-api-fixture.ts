@@ -1,3 +1,4 @@
+import metadataModule from './edge-zlib-metadata.wasm';
 import module from './edge-zlib.wasm';
 import {decodePng,encodePng,inspectPngColor} from '@edge-ffmpeg/avcodec';
 import {createR2FileSystem} from '@edge-ffmpeg/storage-r2';
@@ -9,9 +10,10 @@ export default {async fetch(request:Request,env:{MEDIA_BUCKET:R2Bucket}){
   try{
    const source=await fs.openRead('/input/source');if(source.size>1048576n)throw Error('Fixture PNG packet limit');const input=new Uint8Array(Number(source.size));
    for(let at=0;at<input.length;){const bytes=await source.readAt(BigInt(at),Math.min(17,input.length-at));if(!bytes.length)throw Error('Unexpected fixture EOF');input.set(bytes,at);at+=bytes.length;reads++;maxRead=Math.max(maxRead,bytes.length);if(reads===1&&(row.mode==='change'||row.mode==='replace')){const next=Uint8Array.from(row.bytes);if(row.mode==='change')next[next.length-1]=next[next.length-1]!^1;await env.MEDIA_BUCKET.put(key,next);}}
-   const pending=decodePng({streamIndex:0,data:input,pts:11n,dts:11n,duration:1n,timeBase:{num:1n,den:25n},flags:1},{maxFrameBytes:1048576,maxPacketBytes:1048576,maxInflatedBytes:1048576,maxResidentBytes:row.mode==='budget'?65536:4194304,signal:controller.signal,...(row.colorState===undefined?{}:{colorState:row.colorState})});if(row.mode==='cancel')queueMicrotask(()=>controller.abort(new Error('cancel PNG')));const frame=await pending;
-   frameInfo={width:frame.width,height:frame.height,pixelFormat:frame.pixelFormat,metadata:JSON.parse(JSON.stringify(frame.metadata,(_key,value)=>typeof value==='bigint'?String(value):value)),state:inspectPngColor(input,{maxPacketBytes:1048576,...(row.colorState===undefined?{}:{state:row.colorState})}).state};
-   const encoded=await encodePng(frame,{module,maxFrameBytes:1048576,maxPacketBytes:row.mode==='packet-budget'?100:1048576,signal:controller.signal,reserveExternalMemory(bytes){if(live+bytes>16777216)throw Error('PNG color fixture resident budget');live+=bytes;peak=Math.max(peak,live);return()=>{live-=bytes;};}});
+   const hint=inspectPngColor(input,{maxPacketBytes:1048576}).metadata,decoderState=row.colorState??{colorPrimaries:hint.colorPrimaries,colorTransfer:hint.colorTransfer,gamma:0};
+   const pending=decodePng({streamIndex:0,data:input,pts:11n,dts:11n,duration:1n,timeBase:{num:1n,den:25n},flags:1},{metadataModule,maxFrameBytes:1048576,maxPacketBytes:1048576,maxInflatedBytes:1048576,maxResidentBytes:row.mode==='budget'?65536:16777216,signal:controller.signal,colorState:decoderState});if(row.mode==='cancel')queueMicrotask(()=>controller.abort(new Error('cancel PNG')));const frame=await pending;
+   frameInfo={width:frame.width,height:frame.height,pixelFormat:frame.pixelFormat,metadata:JSON.parse(JSON.stringify(frame.metadata,(_key,value)=>typeof value==='bigint'?String(value):value)),state:{...inspectPngColor(input,{maxPacketBytes:1048576,state:decoderState}).state,colorPrimaries:frame.metadata.colorPrimaries,colorTransfer:frame.metadata.colorTransfer}};
+   const encoded=await encodePng(frame,{module,metadataModule,maxFrameBytes:1048576,maxPacketBytes:row.mode==='packet-budget'?100:1048576,signal:controller.signal,reserveExternalMemory(bytes){if(live+bytes>16777216)throw Error('PNG color fixture resident budget');live+=bytes;peak=Math.max(peak,live);return()=>{live-=bytes;};}});
    const writer=await fs.openWrite('/output/result');writers++;
    try{for(const plane of [encoded.data])for(let at=0;at<plane.length;at+=7){if(row.mode==='write-failure')throw Error('PNG injected write failure');await writer.write(plane.subarray(at,at+7));}await writer.commit();commits++;}catch(reason){await writer.abort(reason);aborts++;throw reason;}
   }catch(reason){error=reason instanceof Error?reason.message:String(reason);}
