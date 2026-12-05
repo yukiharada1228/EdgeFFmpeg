@@ -16,8 +16,11 @@ emitted-frame count are separate so skipped frames do not reuse the first
 frame, and frame limits count actual output. The decoder still validates skipped
 frames. Sync retention/conversion buffers are included in resident preflight;
 malformed times and insufficient synchronization budgets fail before media I/O.
-This does not add input seek, output duration/stop options, filters or other BMP
-features that remain unsupported.
+Output `-t` and `-to` also constrain decoded and copied output. Decoded
+selection follows the source-frame rounding and output-clock deadline rules; copy
+uses packet timestamps. `-t` takes precedence over `-to`, zero duration emits no
+frames, and invalid or negative duration values fail before I/O. Input seek,
+filters and other BMP features remain unsupported.
 
 Live Native checks cover thread expressions, selectors, replacements, AVOption
 bounds, image/rawvideo/copy encoding, framecrc and binary output, negative and
@@ -27,3 +30,8 @@ input-object replacement during seeked output; failure must publish no result,
 leave no staging data and abort the writer. Real Node launcher tests cover both
 thread controls and output seeks. All references are verified against their
 reviewed binary identities before and after comparisons.
+
+Duration checks compare both rates, signed and subframe starts, tiny/zero/long
+limits, stop-before-start errors, repeated options and duration/stop precedence.
+They run against the pinned Native reference in Node and workerd/R2, with
+additional actual Node launcher comparisons.
