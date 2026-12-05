@@ -40,7 +40,9 @@ whole compressed packets, following Native microsecond timestamp rounding; see
 [copy-duration evidence](compat/behavior-specs/flac-copy-duration/README.md). See the [combined evidence and explicit gaps](compat/behavior-specs/flac-max-combined/README.md).
 Scoped [decoded FLAC input seeking](docs/contributing/flac-input-seek.md) now
 connects Native byte selection, accurate trimming and time/filter processing.
-General AVIO/error-policy parity, malformed-input parity, compressed-copy seeking,
+[FLAC compressed-copy seeking](docs/contributing/flac-copy-seek.md) now preserves
+whole packets and composes input/output recording limits without a decoder.
+General AVIO/error-policy parity, malformed-input parity, timestamp flags,
 picture/chapter preservation, arbitrary filter/rate scheduling and FLAC encoding
 remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence

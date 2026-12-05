@@ -6381,9 +6381,11 @@
       "tests/integration/flac-max-time.test.ts",
       "tests/workers/flac-max-time.test.ts",
       "tests/integration/flac-input-seek.test.ts",
-      "tests/unit/flac-input-seek.test.ts"
+      "tests/unit/flac-input-seek.test.ts",
+      "tests/integration/flac-copy-seek.test.ts",
+      "tests/unit/flac-copy-seek.test.ts"
     ],
-    "notes": "Finite trusted-libFLAC-Wasm decoded FLAC and bounded demux support. Current-host complete Native file comparisons cover signed/fractional random-access input/output seeks, actual Native seek-failure EOF, accurate sample/PTS selection, known/unknown totals, recording-time precedence/frame gates, finite filters, scalar resampling, mono remix and frame limits on Node/R2/launcher. Accepted source generation is fenced before decoded publication. Compressed-copy seeking, timestamp flags, nonseekable input, general malformed recovery and metadata/chapter/picture preservation, arbitrary scheduling and FLAC encoding remain unfinished. No cross-platform or production certification. See docs/contributing/flac-input-seek.md and flac-output-seek.md."
+    "notes": "Finite trusted-libFLAC-Wasm decoded FLAC and bounded demux support. Current-host complete Native file comparisons cover signed/fractional random-access input/output seeks, actual Native seek-failure EOF, accurate sample/PTS selection, known/unknown totals, recording-time precedence/frame gates, finite filters, scalar resampling, mono remix and frame limits on Node/R2/launcher. Accepted source generation is fenced before decoded publication. Timestamp flags, nonseekable input, general malformed recovery and metadata/chapter/picture preservation, arbitrary scheduling and FLAC encoding remain unfinished. No cross-platform or production certification. See docs/contributing/flac-input-seek.md and flac-output-seek.md. Scoped native-FLAC/framecrc packet-copy input/output seeking and recording limits now match complete Native files on Node/R2/launcher without decoder configuration; accepted source generation is fenced before copy publication. Fastseek/copy-preroll overrides and arbitrary damaged scheduling remain unfinished. See docs/contributing/flac-copy-seek.md."
   },
   "decoder.flac": {
     "implementation": "partial",
@@ -6395,7 +6397,7 @@
       "tests/integration/flac-input-seek.test.ts",
       "tests/unit/flac-input-seek.test.ts"
     ],
-    "notes": "Finite trusted-libFLAC-Wasm decoded FLAC and bounded demux support. Current-host complete Native file comparisons cover signed/fractional random-access input/output seeks, actual Native seek-failure EOF, accurate sample/PTS selection, known/unknown totals, recording-time precedence/frame gates, finite filters, scalar resampling, mono remix and frame limits on Node/R2/launcher. Accepted source generation is fenced before decoded publication. Compressed-copy seeking, timestamp flags, nonseekable input, general malformed recovery and metadata/chapter/picture preservation, arbitrary scheduling and FLAC encoding remain unfinished. No cross-platform or production certification. See docs/contributing/flac-input-seek.md and flac-output-seek.md."
+    "notes": "Finite trusted-libFLAC-Wasm decoded FLAC and bounded demux support. Current-host complete Native file comparisons cover signed/fractional random-access input/output seeks, actual Native seek-failure EOF, accurate sample/PTS selection, known/unknown totals, recording-time precedence/frame gates, finite filters, scalar resampling, mono remix and frame limits on Node/R2/launcher. Accepted source generation is fenced before decoded publication. Timestamp flags, nonseekable input, general malformed recovery and metadata/chapter/picture preservation, arbitrary scheduling and FLAC encoding remain unfinished. No cross-platform or production certification. See docs/contributing/flac-input-seek.md and flac-output-seek.md."
   },
   "demuxer.flac": {
     "implementation": "partial",
@@ -6408,8 +6410,20 @@
       "tests/workers/flac-seek.test.ts",
       "tests/unit/flac-seek.test.ts",
       "tests/integration/flac-input-seek.test.ts",
-      "tests/unit/flac-input-seek.test.ts"
+      "tests/unit/flac-input-seek.test.ts",
+      "tests/integration/flac-copy-seek.test.ts",
+      "tests/unit/flac-copy-seek.test.ts"
     ],
-    "notes": "Finite trusted-libFLAC-Wasm decoded FLAC and bounded demux support. Current-host complete Native file comparisons cover signed/fractional random-access input/output seeks, actual Native seek-failure EOF, accurate sample/PTS selection, known/unknown totals, recording-time precedence/frame gates, finite filters, scalar resampling, mono remix and frame limits on Node/R2/launcher. Accepted source generation is fenced before decoded publication. Compressed-copy seeking, timestamp flags, nonseekable input, general malformed recovery and metadata/chapter/picture preservation, arbitrary scheduling and FLAC encoding remain unfinished. No cross-platform or production certification. See docs/contributing/flac-input-seek.md and flac-output-seek.md."
+    "notes": "Finite trusted-libFLAC-Wasm decoded FLAC and bounded demux support. Current-host complete Native file comparisons cover signed/fractional random-access input/output seeks, actual Native seek-failure EOF, accurate sample/PTS selection, known/unknown totals, recording-time precedence/frame gates, finite filters, scalar resampling, mono remix and frame limits on Node/R2/launcher. Accepted source generation is fenced before decoded publication. Timestamp flags, nonseekable input, general malformed recovery and metadata/chapter/picture preservation, arbitrary scheduling and FLAC encoding remain unfinished. No cross-platform or production certification. See docs/contributing/flac-input-seek.md and flac-output-seek.md. Scoped native-FLAC/framecrc packet-copy input/output seeking and recording limits now match complete Native files on Node/R2/launcher without decoder configuration; accepted source generation is fenced before copy publication. Fastseek/copy-preroll overrides and arbitrary damaged scheduling remain unfinished. See docs/contributing/flac-copy-seek.md."
+  },
+  "muxer.flac": {
+    "implementation": "partial",
+    "runtime": "cloudflare",
+    "testCases": [
+      "tests/integration/flac-copy-seek.test.ts",
+      "tests/integration/flac-copy-duration.test.ts",
+      "tests/workers/flac-copy-duration.test.ts"
+    ],
+    "notes": "Finite native FLAC streamcopy muxing with bounded comments/padding/original STREAMINFO, whole-packet seek/recording selection and accepted-generation publication fence. Complete pinned Native files compared on Node/R2/launcher; no decoder required. Pictures/chapters/general damaged-stream preservation, codec encoding and full mux/production conformance remain unfinished. See docs/contributing/flac-copy-seek.md."
   }
 }

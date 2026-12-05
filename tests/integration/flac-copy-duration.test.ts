@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,writeFileSync,readdirSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
+import {nativeFlacCopy} from '../helpers/flac-copy-seek-native.js';
 import {FFmpeg} from '@edge-ffmpeg/core';
 import {createMediaBackend} from '@edge-ffmpeg/avformat';
 import corpus from '../../compat/behavior-specs/flac-copy-duration/cases.json' with {type:'json'};
@@ -33,8 +34,6 @@ for(const row of corpus.rows.filter(row=>row.exitCode!==0))it(`compressed FLAC r
 });
 
 for(const [label,options,code] of [
- ['input seek',['-ss','0.000001','-i','/in.flac'],'unsupported-command'],
- ['output seek',['-i','/in.flac','-ss','0.000001'],'unsupported-command'],
  ['malformed duration',['-i','/in.flac','-t','garbage'],'invalid-time'],
  ['negative duration',['-i','/in.flac','-t','-1'],'invalid-time'],
  ['invalid stop',['-i','/in.flac','-to','0'],'invalid-time']
@@ -57,3 +56,9 @@ it('actual Node launcher copies duration-limited FLAC without a Wasm option',()=
   expect(readdirSync(root).sort()).toEqual(['in.flac','out']);
  }finally{rmSync(root,{recursive:true,force:true});}
 },30000);
+
+for(const [label,options]of [['input',['-ss','0.000001','-i','/in.flac']],['output',['-i','/in.flac','-ss','0.000001']]] as const)it(`compressed FLAC ${label} seek matches Native instead of the old unsupported refusal`,async()=>{
+ const input=Buffer.from(corpus.rows[0]!.input,'base64'),args=[...options,'-vn','-c:a','copy','-f','flac','/out'],expected=nativeFlacCopy(input,args),chunks:Uint8Array[]=[];let commits=0;
+ const ffmpeg=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){return {size:BigInt(input.length),async readAt(at,n){return input.subarray(Number(at),Number(at)+Math.min(n,7));}};},async openWrite(){return {async write(bytes){chunks.push(bytes.slice());},async commit(){commits++;},async abort(){chunks.length=0;}};}}});
+ expect(await ffmpeg.exec(args)).toMatchObject({exitCode:0,outputs:['/out'],diagnostics:[]});expect(Buffer.concat(chunks)).toEqual(expected);expect(commits).toBe(1);
+});

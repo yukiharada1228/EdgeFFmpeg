@@ -1,3 +1,4 @@
+import {nativeFlacCopy} from '../helpers/flac-copy-seek-native.js';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -36,6 +37,7 @@ it('copies FLAC duration through actual R2/workerd without a configured decoder 
   for(const options of [['-ss','0.000001','-i','/in.flac'],['-i','/in.flac','-ss','0.000001'],['-i','/in.flac','-t','garbage'],['-i','/in.flac','-t','-1'],['-i','/in.flac','-to','0']]){
    await bucket.put('output/result.raw',sentinel);
    const result=await request(['-y',...options,'-vn','-c:a','copy','-f','flac','/out']);
+   if(options.includes('-ss')){const expected=nativeFlacCopy(Buffer.from(row.input,'base64'),['-y',...options,'-vn','-c:a','copy','-f','flac','/out']);expect(result).toMatchObject({exitCode:0,opens:1,outputs:['/output/result.raw'],sha256:hash(expected),stages:0,multipartLive:0});continue;}
    expect(result.exitCode).not.toBe(0);expect(result.opens).toBe(0);expect(result.outputs).toEqual([]);expect(result.sha256).toBe(hash(sentinel));expect(result.stages).toBe(0);expect(result.multipartLive).toBe(0);
   }
   // Fault modes use the same copy command with an available module; the public

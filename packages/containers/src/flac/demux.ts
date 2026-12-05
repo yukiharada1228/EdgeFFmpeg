@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later
  * Scoped FFmpeg 9.0.2 946fcce07b6dcd0331c8cc609192aeff5e1924f8
  * flacdec.c/demux.c composition (Fabrice Bellard). Default sample timebase;
- * no seek, wrap, nofillin, igndts, or full AVIO scheduling equivalence.
+ * bounded default input seek; no fastseek, wrap, nofillin, igndts, or full AVIO scheduling equivalence.
  */
+import {seekFlacTimestamp} from './seek.js';
 import {readFlacDemuxMetadata} from './metadata-context.js';
 import type {FlacDemuxMetadataOptions} from './metadata-context.js';
 import {openFlacPacketRanges} from './ranges.js';
@@ -12,11 +13,13 @@ import type {TimedFlacRange} from './timing.js';
 import {waitForFlacAbort} from './abort-wait.js';
 import type {FlacRangeSource,FlacRangeStreamOptions,FlacPacketChunk} from './types.js';
 export interface FlacDemuxOptions extends FlacDemuxMetadataOptions,Omit<FlacRangeStreamOptions,'checkpoint'> {
+ readonly inputSeekUs?:bigint;
  readonly maxPacketBytes:bigint;readonly maxPendingPackets?:number;
 }
 export async function openFlacDemux(input:FlacRangeSource,options:FlacDemuxOptions){
  // Capture caller-owned policy and capabilities before metadata can suspend.
  const policy=Object.freeze({...options}),{signal}=policy;signal.throwIfAborted();
+ if(policy.inputSeekUs!==undefined&&(typeof policy.inputSeekUs!=='bigint'||policy.inputSeekUs<=-(1n<<63n)||policy.inputSeekUs>=(1n<<63n)-1n))throw RangeError('Invalid FLAC input seek');
  const {maxPacketBytes}=policy,maxPictureBytes=policy.maxPictureBytes??1048576;
  if(typeof maxPacketBytes!=='bigint'||maxPacketBytes<0n)throw new RangeError('Invalid FLAC packet byte limit');
  const allocator=policy.resources,allocate=allocator.allocate.bind(allocator),checkpoint=policy.checkpoint?.bind(options);
@@ -31,7 +34,7 @@ export async function openFlacDemux(input:FlacRangeSource,options:FlacDemuxOptio
  const readLimit=Math.min(policy.maxReadBytes??65536,budgetLimit('maxBufferBytes',65536));
  const pendingLimit=Math.min(policy.maxPendingPackets??128,budgetLimit('maxPendingPackets',128));
  if(!Number.isSafeInteger(readLimit)||readLimit<1||readLimit>65536)throw new RangeError('Invalid FLAC read limit');
- const timing=createFlacPacketTiming({maxPendingPackets:pendingLimit});
+ let timing=createFlacPacketTiming({maxPendingPackets:pendingLimit});
  const size=input.size,readAt=input.readAt.bind(input);
  // readInto is an optional synchronous provider capability, never emulated by a copy.
  const readInto=input.readInto?.bind(input);
@@ -46,7 +49,14 @@ export async function openFlacDemux(input:FlacRangeSource,options:FlacDemuxOptio
  try{
   const context=await readFlacDemuxMetadata(source,scoped),metadata=context.metadata;
   if(metadata.framesOffset===null)throw new Error('Unhandled FLAC metadata continuation');
-  ranges=openFlacPacketRanges(source,{...scoped,startOffset:metadata.framesOffset});
+  let startOffset=metadata.framesOffset;
+  if(policy.inputSeekUs!==undefined){
+   if(metadata.kind!=='flac-streaminfo'||!metadata.streamInfo?.sampleRate)throw Error('FLAC seek requires a declared sample clock');
+   const numerator=policy.inputSeekUs*BigInt(metadata.streamInfo.sampleRate),target=numerator<0n?-((-numerator+500000n)/1000000n):(numerator+500000n)/1000000n;
+   const selected=await seekFlacTimestamp(source,target,{resources:scoped.resources,signal:local,dataOffset:metadata.framesOffset,maxReadBytes:readLimit,maxScanBytes:policy.maxScanBytes,maxTotalReadBytes:size*256n,maxLookups:256,maxCandidates:policy.maxCandidates??1024,maxParserCalls:policy.maxParserCalls??1000000});
+   startOffset=selected?.position??size;timing.close();timing=createFlacPacketTiming({maxPendingPackets:pendingLimit,initialDts:selected?.timestamp??0n});
+  }
+  ranges=openFlacPacketRanges(source,{...scoped,startOffset});
   function chunks(inputSource:FlacRangeSource,range:{sourceOffset:bigint;bytes:bigint},limit:bigint){let used=false;const reader=readFlacPacketChunks(inputSource,range,{...scoped,maxPacketBytes:limit});
    return {reader,iterable:Object.freeze({[Symbol.asyncIterator](){local.throwIfAborted();if(used||closed)throw new Error('FLAC chunks are one-shot or closed');used=true;if(active.size>=pendingLimit)throw new RangeError('Pending FLAC payload reader limit exceeded');const payload=reader[Symbol.asyncIterator]();active.add(payload);
     return {async next(){try{const item=await payload.next();if(item.done)active.delete(payload);return item;}catch(error){active.delete(payload);throw error;}},async return(){try{return await payload.return?.()??{done:true as const,value:undefined};}finally{active.delete(payload);}},[Symbol.asyncIterator](){return this;}};

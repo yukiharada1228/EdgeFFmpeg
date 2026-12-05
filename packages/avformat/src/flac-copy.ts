@@ -1,3 +1,5 @@
+import {compileFlacCopyTiming,timeFlacCopyPackets} from './flac-copy-duration.js';
+import {fenceFlacSource} from './flac-source-fence.js';
 /* SPDX-License-Identifier: LGPL-2.1-or-later
  * Scoped FFmpeg 9.0.2 946fcce07b6dcd0331c8cc609192aeff5e1924f8
  * fftools/ffmpeg_mux_init.c selection and libavformat/framecrcenc.c;
@@ -47,12 +49,13 @@ export async function executeFlacCopy(command:ParsedCommand,context:BackendConte
  context={...context,budget:Object.freeze({...context.budget})};
  if(command.inputs.length!==1||command.outputs.length!==1)unsupported('FLAC copy requires one input and one output');
  const input=command.inputs[0]!,output=command.outputs[0]!,outputUrl=output.url;
+ const timingPolicy=compileFlacCopyTiming(command);
  for(const file of [input,output])if(!file.url.startsWith('/')||file.url==='/')unsupported('FLAC copy requires absolute virtual paths');
  if(input.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('FLAC input/output paths must differ');
  let overwrite=false,noOverwrite=false,bitexact=false,video=true,audio=true,format:string|null=null,maxPackets:bigint|undefined;
  const maps:string[]=[],codecs:{name:string;value:string|null}[]=[];
  for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(option.name!=='-hide_banner')unsupported('Unsupported FLAC global option: '+option.name);}
- for(const option of input.options)if(!(option.name==='-f'&&option.value==='flac')&&option.name!=='-bitexact'&&!(option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported('Unsupported FLAC input option: '+option.name);
+ for(const option of input.options)if(!['-ss','-t','-to'].includes(option.name)&&!(option.name==='-f'&&option.value==='flac')&&option.name!=='-bitexact'&&!(option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported('Unsupported FLAC input option: '+option.name);
  for(const option of output.options){
  if(/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec')codecs.push({name:option.name,value:option.value});
  else if(option.name==='-map'){if(maps.length>=64)unsupported('FLAC map limit exceeded');maps.push(option.value??'');}
@@ -62,14 +65,14 @@ export async function executeFlacCopy(command:ParsedCommand,context:BackendConte
  else if(['-frames','-frames:a','-frames:a:0','-frames:0','-aframes'].includes(option.name)){try{maxPackets=parseFrameLimit(option.value??'')??undefined;}catch{throw new ExecutionError('invalid-arguments','Invalid FLAC frame limit');}}
  else if(option.name==='-metadata'){if(!option.value?.includes('='))throw new ExecutionError('invalid-arguments','Invalid metadata');}
  else if(option.name==='-map_metadata'){if(!['0','-1'].includes(option.value??''))unsupported('Unsupported FLAC metadata mapping');}
- else if(!['-sn','-dn'].includes(option.name))unsupported('Unsupported FLAC output option: '+option.name);
+ else if(!['-sn','-dn','-ss','-t','-to'].includes(option.name))unsupported('Unsupported FLAC output option: '+option.name);
  }
  if(format!=='framecrc')unsupported('FLAC copy currently requires explicit framecrc output');
  if(!codecs.length)unsupported('FLAC framecrc currently requires explicit stream copy');
  const selectionPolicy=snapshotFlacSelection({maps,audio,video,defaults:{audio:true,picture:'first'}});
  context.signal.throwIfAborted();
  const source=retainSource(probed??await waitForRead(context.filesystem.openRead(input.url),context.signal)),resources=new ResourceContext(context.budget,context.signal);
- const demux=await openFlacDemux(source,{resources,signal:context.signal,maxScanBytes:source.size,maxPacketBytes:source.size,maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),maxMetadataBytes:BigInt(context.budget.maxResidentBytes),maxPictureBytes:Math.min(1048576,context.budget.maxResidentBytes),maxPendingPackets:Math.min(4096,context.budget.maxPendingPackets)});
+ const demux=await openFlacDemux(source,{resources,signal:context.signal,maxScanBytes:source.size,maxPacketBytes:source.size,...(timingPolicy.inputSeekUs===null?{}:{inputSeekUs:timingPolicy.inputSeekUs}),maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),maxMetadataBytes:BigInt(context.budget.maxResidentBytes),maxPictureBytes:Math.min(1048576,context.budget.maxResidentBytes),maxPendingPackets:Math.min(4096,context.budget.maxPendingPackets)});
  try{
  const metadata=demux.metadata,info=metadata.kind==='flac-streaminfo'?metadata.streamInfo:null;
  if(!info||!info.sampleRate)unsupported('FLAC copy requires STREAMINFO and a sample rate');
@@ -88,7 +91,7 @@ export async function executeFlacCopy(command:ParsedCommand,context:BackendConte
  await waitForRead(assertOutputPolicy(context,outputUrl,overwrite,noOverwrite),context.signal);
  // Keep the group opening in flight so it owns and cleans up late handles.
  const group=await waitForRead(openOutputGroup(context.filesystem,[outputUrl],overwrite,context.signal),context.signal);
- try{await muxFlacFrameCrc(group.writers[0]!,{sampleRate:info!.sampleRate,channelLayout:metadata.channelLayout!.name,extradata,streams:selected},demux.packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,bitexact,...(maxPackets===undefined?{}:{maxPackets})});await waitForRead(group.commit(),context.signal);return [outputUrl];}
+ try{await muxFlacFrameCrc(group.writers[0]!,{sampleRate:info!.sampleRate,channelLayout:metadata.channelLayout!.name,extradata,streams:selected},timeFlacCopyPackets(demux.packets,timingPolicy,context.signal),{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,bitexact,...(maxPackets===undefined?{}:{maxPackets})});await waitForRead(fenceFlacSource(source,context.signal),context.signal);await waitForRead(group.commit(),context.signal);return [outputUrl];}
  catch(error){if(error instanceof OutputGroupError)throw error;try{await waitForRead(group.abort(error),context.signal);}catch(cleanup){if(context.signal.aborted&&cleanup===context.signal.reason)throw error;throw new OutputGroupError('FLAC output cleanup failed',group.effects(),error,[cleanup]);}throw error;}
  }finally{scratch.release();}
  }finally{await demux.close();}

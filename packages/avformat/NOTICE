@@ -160,3 +160,9 @@ TypeScript adaptation in flac-wave-time.ts, flac-wave-trim.ts and
 flac-seek-frames.ts retains LGPL-2.1-or-later with the license text above.
 The byte-position algorithm is attributed separately in the containers package.
 This is a bounded random-access decoded path, not complete FLAC/FFmpeg semantics.
+
+FLAC packet-copy timing in flac-copy-duration.ts adapts the pinned
+fftools/ffmpeg_demux.c input timestamp offset/recording checks and
+fftools/ffmpeg_mux.c of_streamcopy start/deadline/output-offset rules.
+It retains LGPL-2.1-or-later and whole-packet semantics. The container demuxer
+separately attributes Native byte seeking and timestamp fill-in.

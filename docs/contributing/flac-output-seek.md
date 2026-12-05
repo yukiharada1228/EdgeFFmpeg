@@ -35,7 +35,8 @@ claimed equal to the backend's generic failure status. R2 cancellation, write
 failure and output-budget controls retain the previous published output.
 
 This is finite decoded-output evidence. [Decoded input seeking](flac-input-seek.md) has subsequent scoped evidence.
-Compressed-copy seeking, copyts/start_at_zero,
+[Compressed-copy seeking](flac-copy-seek.md) has subsequent scoped evidence.
+copyts/start_at_zero,
 arbitrary filter/rate scheduling, compressed FLAC encoding, metadata/picture/
 chapter preservation, all malformed streams, cross-platform and production
 conformance remain incomplete. The pre-existing FLAC transformed framecrc and

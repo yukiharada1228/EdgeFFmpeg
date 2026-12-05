@@ -1,14 +1,15 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later
  * Scoped adaptation of nondelayed audio fill-in and initial-duration backfill
  * from pinned libavformat/demux.c (Fabrice Bellard); see NOTICE.
- * Default FLAC sample timebase only. No nofillin/igndts/wrap/seek implementation.
+ * Default FLAC sample timebase and supplied post-seek DTS seed only. No nofillin/igndts/wrap policy.
  */
 import type {FlacIntakeRange} from './types.js';
 export interface TimedFlacRange {readonly range:FlacIntakeRange;readonly pts:bigint|null;readonly dts:bigint|null;readonly duration:bigint|null}
 export class FlacTimingLimitError extends Error{}
-export function createFlacPacketTiming({maxPendingPackets=128}={}){
+export function createFlacPacketTiming({maxPendingPackets=128,initialDts=0n}:{maxPendingPackets?:number;initialDts?:bigint}={}){
  if(!Number.isSafeInteger(maxPendingPackets)||maxPendingPackets<1||maxPendingPackets>4096)throw new RangeError('Invalid FLAC timing pending limit');
- let pending:FlacIntakeRange[]=[],nextDts=0n,sawDuration=false,closed=false,peakPendingPackets=0;
+ if(typeof initialDts!=='bigint'||initialDts<-(1n<<63n)||initialDts>(1n<<63n)-1n)throw RangeError('Invalid FLAC initial DTS');
+ let pending:FlacIntakeRange[]=[],nextDts=initialDts,sawDuration=false,closed=false,peakPendingPackets=0;
  function packet(range:FlacIntakeRange,pts:bigint|null,duration:bigint|null):TimedFlacRange{return Object.freeze({range,pts,dts:pts,duration});}
  return {
   push(range:FlacIntakeRange){if(closed)throw new Error('FLAC timing is closed');if(!Number.isSafeInteger(range?.parserDuration)||range.parserDuration<0||(range.codecPts!==null&&typeof range.codecPts!=='bigint'))throw new TypeError('Invalid FLAC parser timing');range=Object.freeze({...range});

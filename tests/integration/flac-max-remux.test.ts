@@ -1,3 +1,4 @@
+import {nativeFlacCopy} from '../helpers/flac-copy-seek-native.js';
 import {createHash} from 'node:crypto';
 import {mkdtemp,readFile,readdir,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -77,8 +78,9 @@ it('refuses duplicate audio and existing no-overwrite destinations without publi
  await expect(executeFlacRemux(parseArgv(existing.args),refused.context)).rejects.toMatchObject({code:'output-exists'});expect(refused.opens).toBe(0);expect(refused.published).toEqual(refused.original);
 });
 
-for(const options of [['-ss','1'],['-af','anull'],['-map_metadata','1'],['-frames:a','1.5']])it(`rejects unsupported or malformed policy before opening destination: ${options.join(' ')}`,async()=>{
- const run=setup(),command=parseArgv(['-i','/in.flac','-c:a','copy','-f','flac',...options,'/out']);
+for(const options of [['-ss','1'],['-af','anull'],['-map_metadata','1'],['-frames:a','1.5']])it(`${options[0]==='-ss'?'copies supported seek against Native':'rejects unsupported or malformed policy before opening destination'}: ${options.join(' ')}`,async()=>{
+ const run=setup(),args=['-i','/in.flac','-c:a','copy','-f','flac',...options,'/out'],command=parseArgv(args);
+ if(options[0]==='-ss'){const expected=nativeFlacCopy(Buffer.from(baseline.input,'base64'),args);await expect(executeFlacRemux(command,run.context)).resolves.toEqual(['/out']);expect(run.published).toEqual(expected);expect(run.commits).toBe(1);return;}
  await expect(executeFlacRemux(command,run.context)).rejects.toBeDefined();expect(run.opens).toBe(0);expect(run.commits).toBe(0);
 });
 

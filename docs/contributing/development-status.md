@@ -1,10 +1,15 @@
 # Development status
 
+FLAC native-file/framecrc packet copy now connects random-access input seeking
+to whole-packet start/deadline selection and timestamp offsets without a decoder.
+Node/R2/launcher compare the finite scope; source-generation fencing protects
+publication. See [FLAC copy seeking](flac-copy-seek.md).
+
 Decoded FLAC input seeking now connects Native byte-position lookup to a fresh
 trusted decoder, accurate sample selection and input clock rebasing on random
 access sources. Finite filter/rate/time/frame-limit compositions and source
-publication fencing are exercised on Node/R2/launcher. Compressed-copy seeking,
-timestamp flags and broader conformance remain open. See
+publication fencing are exercised on Node/R2/launcher. Compressed-copy seeking has subsequent scoped evidence; timestamp flags and
+broader conformance remain open. See
 [FLAC input seek evidence](flac-input-seek.md).
 
 Decoded FLAC now retains negative output-seek PTS offsets and intersects output
