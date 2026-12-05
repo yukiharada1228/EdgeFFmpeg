@@ -1,3 +1,4 @@
+import {filterThreadProfile} from './video-filter-threads.js';
 import {VideoFilterParseError} from './video-ops/descriptor.js';
 import {createVideoCheckpointControl} from './video-checkpoint.js';
 import type {VideoFilterCheckpointLimits} from './video-checkpoint.js';
@@ -14,11 +15,11 @@ import {canConvertPixelFormat,canResizePixelFormat,pixelResizeStateBytes} from '
 import type {PixelResizeOptions,PixelArithmetic} from '@edge-ffmpeg/swscale';
 export class VideoFilterError extends Error {constructor(message:string,readonly exitCode=234){super(message);}}
 export type VideoFilterStep=GraphVideoStep;
-export interface VideoFilterNegotiation {readonly disableAutoConvert?:boolean;readonly inputTrim?:boolean;readonly outputPixelFormat?:string;readonly outputSize?:{readonly width:number;readonly height:number};readonly arithmetic?:PixelArithmetic}
+export interface VideoFilterNegotiation {readonly filterThreads?:number;readonly disableAutoConvert?:boolean;readonly inputTrim?:boolean;readonly outputPixelFormat?:string;readonly outputSize?:{readonly width:number;readonly height:number};readonly arithmetic?:PixelArithmetic}
 /** operation names a frame operator stage; resize stages omit it. */
 export interface VideoFilterStage {readonly operation?:VideoOperatorName;readonly direction?:0|1|2|3;readonly negate?:VideoNegateSettings;readonly inputPixelFormat:string;readonly inputWidth:number;readonly inputHeight:number;readonly pixelFormat:string;readonly width:number;readonly height:number;readonly stateBytes:number}
 export interface VideoFilterPlan {
- readonly pixelFormat:string;readonly arithmetic:PixelArithmetic;readonly stages:readonly VideoFilterStage[];
+ readonly pixelFormat:string;readonly arithmetic:PixelArithmetic;readonly filterThreads:number;readonly stages:readonly VideoFilterStage[];
  readonly width:number;readonly height:number;readonly stateBytes:number;readonly intermediateBytes:number;readonly maxFrameBytes:number;
  readonly maxCheckpointBytes:number;readonly checkpointable:boolean;readonly statefulStages:readonly number[];readonly frames:bigint;
  checkpoint(options:VideoFilterCheckpointLimits):Uint8Array;restore(bytes:Uint8Array,options:VideoFilterCheckpointLimits):void;dispose():void;
@@ -30,7 +31,7 @@ export function compileVideoFilterChain(description:string):{readonly steps:read
  try{({steps,registrationOrder}=parseVideoGraph(description));}catch(error){throw new VideoFilterError(error instanceof Error?error.message:'Invalid video filter syntax',error instanceof VideoFilterParseError?error.exitCode:234);}
  for(const step of steps)requireVideoPath(step.name,'linear',name=>new VideoFilterError(`Video filter ${name} is not implemented for linear chains`));
  return Object.freeze({steps:Object.freeze(steps),plan(pixelFormat:string,width:number,height:number,negotiation:VideoFilterNegotiation={}):VideoFilterPlan{
-  const sourceWidth=width,sourceHeight=height,legacyRange=videoStoragePixelFormat(pixelFormat)!==pixelFormat,requestedFormat=pixelFormat,source=pixelLayout(videoStoragePixelFormat(pixelFormat),width,height),arithmetic=negotiation.arithmetic??'aarch64';
+  const sourceWidth=width,sourceHeight=height,legacyRange=videoStoragePixelFormat(pixelFormat)!==pixelFormat,requestedFormat=pixelFormat,source=pixelLayout(videoStoragePixelFormat(pixelFormat),width,height),arithmetic=negotiation.arithmetic??'aarch64',filterThreads=filterThreadProfile(negotiation.filterThreads);
   if(!['aarch64','scalar','x86_64'].includes(arithmetic))throw new VideoFilterError('Invalid graph arithmetic profile');
   pixelFormat=source.pixelFormat;const stages:VideoFilterStage[]=[],runners:((frame:VideoFrameData,options:PixelResizeOptions)=>VideoFrameData)[]=[];let state=0n,intermediate=0n,maxFrameBytes=source.bytes;
   // A frame operator stage keeps its step; a stage without one is a resize.
@@ -42,7 +43,7 @@ export function compileVideoFilterChain(description:string):{readonly steps:read
    if(op?.validate)try{op.validate(layout.pixelFormat,step!);}catch(error){throw new VideoFilterError(error instanceof Error?error.message:`Invalid ${operation} configuration`);}
    const bytes=operation?0:pixelResizeStateBytes(pixelFormat,width,height,nextWidth,nextHeight,layout.pixelFormat,arithmetic);
    const configured:VideoFilterStage=Object.freeze({...(operation?{operation}:{}),...op?.stageFields?.(step!),inputPixelFormat:pixelFormat,inputWidth:width,inputHeight:height,pixelFormat:layout.pixelFormat,width:nextWidth,height:nextHeight,stateBytes:bytes});
-   const index=stages.length;stages.push(configured);runners.push(op?(frame,options)=>op.frame!(frame,step!,options):(frame,options)=>control.resize(index,frame,{...options,arithmetic}));state+=BigInt(bytes);intermediate+=BigInt(layout.bytes);maxFrameBytes=Math.max(maxFrameBytes,layout.bytes);width=nextWidth;height=nextHeight;pixelFormat=layout.pixelFormat;
+   const index=stages.length;stages.push(configured);runners.push(op?(frame,options)=>op.frame!(frame,step!,options):(frame,options)=>control.resize(index,frame,{...options,arithmetic,filterThreads}));state+=BigInt(bytes);intermediate+=BigInt(layout.bytes);maxFrameBytes=Math.max(maxFrameBytes,layout.bytes);width=nextWidth;height=nextHeight;pixelFormat=layout.pixelFormat;
   };
   const negotiatedSteps:import('./video-format-negotiation.js').NegotiationStep[]=[...(negotiation.inputTrim?[{name:'null'} as const]:[]),...steps];const offset=negotiation.inputTrim?1:0;
   if(negotiation.outputSize)negotiatedSteps.push({name:'scale',width:negotiation.outputSize.width,height:negotiation.outputSize.height});
@@ -55,15 +56,16 @@ export function compileVideoFilterChain(description:string):{readonly steps:read
    stage(size.width,size.height,next.pixelFormat,next.operation===undefined?undefined:next.step);
   }
   if(state>BigInt(Number.MAX_SAFE_INTEGER)||intermediate>BigInt(Number.MAX_SAFE_INTEGER))throw new VideoFilterError('Video graph payload exceeds safe size');
-  const checkpointable=steps.every(step=>videoOperator(step.name)!.stateful?.(step)!==true),binding=JSON.stringify({implementation:'linear-video-filter-v2',description,sourcePixelFormat:requestedFormat,sourceWidth,sourceHeight,arithmetic,stages,negotiation:{inputTrim:negotiation.inputTrim??false,outputPixelFormat:target??null,outputSize:negotiation.outputSize??null,...(negotiation.disableAutoConvert?{disableAutoConvert:true}:{})}}),control=createVideoCheckpointControl(binding,stages,Number(state),checkpointable,arithmetic);
+  const checkpointable=steps.every(step=>videoOperator(step.name)!.stateful?.(step)!==true),binding=JSON.stringify({implementation:'linear-video-filter-v2',description,sourcePixelFormat:requestedFormat,sourceWidth,sourceHeight,arithmetic,...(filterThreads===16?{}:{filterThreads}),stages,negotiation:{inputTrim:negotiation.inputTrim??false,outputPixelFormat:target??null,outputSize:negotiation.outputSize??null,...(negotiation.disableAutoConvert?{disableAutoConvert:true}:{})}}),control=createVideoCheckpointControl(binding,stages,Number(state),checkpointable,arithmetic);
   const configuredStages=Object.freeze(stages),outputWidth=width,outputHeight=height,outputPixelFormat=pixelFormat;
-  return Object.freeze({width,height,pixelFormat,arithmetic,stages:configuredStages,stateBytes:Number(state),intermediateBytes:Number(intermediate),maxFrameBytes,maxCheckpointBytes:control.maxCheckpointBytes,checkpointable:control.checkpointable,statefulStages:control.stateful,get frames(){return control.frames;},checkpoint:control.checkpoint,restore:control.restore,dispose:control.dispose,apply(frame:VideoFrameData,options:PixelResizeOptions){
+  return Object.freeze({width,height,pixelFormat,arithmetic,filterThreads,stages:configuredStages,stateBytes:Number(state),intermediateBytes:Number(intermediate),maxFrameBytes,maxCheckpointBytes:control.maxCheckpointBytes,checkpointable:control.checkpointable,statefulStages:control.stateful,get frames(){return control.frames;},checkpoint:control.checkpoint,restore:control.restore,dispose:control.dispose,apply(frame:VideoFrameData,options:PixelResizeOptions){
    options.signal?.throwIfAborted();if(options.ditherState!==undefined)throw new VideoFilterError('Graph owns its stage dither state');if(options.outputPixelFormat&&pixelLayout(options.outputPixelFormat,outputWidth,outputHeight).pixelFormat!==outputPixelFormat)throw new VideoFilterError('Graph output format must match its negotiated format');
+   if(options.filterThreads!==undefined&&options.filterThreads!==filterThreads)throw new VideoFilterError('Graph filter thread profile must match its negotiated profile');
    if(options.arithmetic!==undefined&&options.arithmetic!==arithmetic)throw new VideoFilterError('Graph arithmetic profile must match its negotiated profile');
    if(frame.width!==sourceWidth||frame.height!==sourceHeight||pixelLayout(videoStoragePixelFormat(frame.pixelFormat),frame.width,frame.height).pixelFormat!==source.pixelFormat)throw new VideoFilterError('Video frame does not match configured graph input');
    const maxStateBytes=options.maxStateBytes??options.maxFrameBytes;
    if(!Number.isSafeInteger(options.maxFrameBytes)||options.maxFrameBytes<1||!Number.isSafeInteger(maxStateBytes)||maxStateBytes<0||options.maxFrameBytes<maxFrameBytes||maxStateBytes<Number(state))throw new VideoFilterError('Video graph exceeds frame or state budget');
-   return control.run(frame,()=>{let current=frame;if(frame.pixelFormat!==source.pixelFormat||legacyRange)current={...frame,pixelFormat:source.pixelFormat,metadata:{...frame.metadata,...((legacyRange||videoStoragePixelFormat(frame.pixelFormat)!==frame.pixelFormat)?{colorRange:2}:{})}};for(const run of runners)current=run(current,options);return current;},legacyRange||videoStoragePixelFormat(frame.pixelFormat)!==frame.pixelFormat?2:undefined);
+   return control.run(frame,()=>{let current=frame;if(frame.pixelFormat!==source.pixelFormat||legacyRange)current={...frame,pixelFormat:source.pixelFormat,metadata:{...frame.metadata,...((legacyRange||videoStoragePixelFormat(frame.pixelFormat)!==frame.pixelFormat)?{colorRange:2}:{})}};for(const run of runners)current=run(current,{...options,filterThreads});return current;},legacyRange||videoStoragePixelFormat(frame.pixelFormat)!==frame.pixelFormat?2:undefined);
   }});
  }});
 }

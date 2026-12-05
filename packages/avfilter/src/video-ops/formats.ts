@@ -74,6 +74,7 @@ const executable:ReadonlySet<string>=new Set([...negotiationOrder,'monow','monob
 export const negotiableFormat=(format:string)=>table.has(format);
 export const executableFormat=(format:string)=>executable.has(format);
 /** Owned PNG layouts permit linear links; each conversion stage validates its own support. */
+export const packedFrameStorageFormat=(format:string)=>/^(rgb|bgr)(444|555|565)(le|be)$/.test(format);
 export const frameStorageFormat=(format:string)=>executable.has(format)||['bgr555le','bgr555be','bgr565le','bgr565be','bgr444le','bgr444be','rgb555le','rgb565le','rgb444le','rgb555be','rgb565be','rgb444be','gray16be','rgb48be','rgba64be','ya8','ya16be','pal8','rgb0','bgr0','0rgb','0bgr'].includes(format);
 const descriptor=(format:string)=>{const value=table.get(format);if(!value)throw new Error('Unsupported video negotiation format');return value;};
 /** get_pix_fmt_score; alpha is pick_format's has_alpha, which masks FF_LOSS_ALPHA. */

@@ -1,3 +1,4 @@
+import {filterThreadProfile} from './video-filter-threads.js';
 import {pixelLayout,rescale} from '@edge-ffmpeg/avutil';
 import {synchronizationTimeBase} from './frame-sync.js';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
@@ -23,8 +24,8 @@ const same=(a:Geometry,b:Geometry)=>a.format===b.format&&a.width===b.width&&a.he
 export function compileMultiFrameGraph(description:string){
  const graph=parseFilterTopology(description,resolveVideoFilter),order=filterTopologyOrder(graph);if(!graph.inputs.length||graph.inputs.length>32)throw new Error('Only one to thirty-two external frame sources are implemented');
  const operators=Object.freeze(graph.nodes.map(node=>requireVideoPath(node.configuration.name,'graph')));
- return Object.freeze({graph,plan(sources:readonly Geometry[],targets:readonly (string|null)[],options:{readonly arithmetic?:PixelArithmetic;readonly inputTrim?:boolean|readonly boolean[];readonly inputRegistrationOrder?:readonly number[];readonly outputRegistrationOrder?:readonly number[];readonly outputSizes?:readonly ({readonly width:number;readonly height:number}|null)[]}={}){
-  const arithmetic=options.arithmetic??'aarch64';if(!['aarch64','scalar','x86_64'].includes(arithmetic))throw new Error('Invalid graph arithmetic');
+ return Object.freeze({graph,plan(sources:readonly Geometry[],targets:readonly (string|null)[],options:{readonly filterThreads?:number;readonly arithmetic?:PixelArithmetic;readonly inputTrim?:boolean|readonly boolean[];readonly inputRegistrationOrder?:readonly number[];readonly outputRegistrationOrder?:readonly number[];readonly outputSizes?:readonly ({readonly width:number;readonly height:number}|null)[]}={}){
+  const filterThreads=filterThreadProfile(options.filterThreads),arithmetic=options.arithmetic??'aarch64';if(!['aarch64','scalar','x86_64'].includes(arithmetic))throw new Error('Invalid graph arithmetic');
   if(sources.length!==graph.inputs.length)throw new Error('Source geometry binding count mismatch');
   const layouts=sources.map(source=>pixelLayout(source.format,source.width,source.height));sources=Object.freeze(layouts.map(layout=>Object.freeze({format:layout.pixelFormat,width:layout.width,height:layout.height})));
   const sourceBytes=layouts.reduce((total,layout)=>total+BigInt(layout.bytes),0n),bindings=new Map(graph.inputs.map((pad,index)=>[`${pad.node}:${pad.pad}`,index]));
@@ -50,7 +51,7 @@ export function compileMultiFrameGraph(description:string){
    for(const [index,frame]of frames.entries()){storage+=BigInt(validate(frame,budget.maxFrameBytes));if(!same({format:pixelLayout(frame.pixelFormat,frame.width,frame.height).pixelFormat,width:frame.width,height:frame.height},sources[index]!))throw new Error('Frame does not match configured graph source');}
    const first=frames[0]!.pts;for(const frame of frames){const pts=frame.pts;if(pts===null?first!==null:first===null||pts.value*pts.timeBase.num*first.timeBase.den!==first.value*first.timeBase.num*pts.timeBase.den)throw new Error('Batch frames must be synchronized before graph processing');}
    if(storage>BigInt(Number.MAX_SAFE_INTEGER))throw new Error('Source storage exceeds safe size');checkBudget(budget,Number(storage));
-   let conversionIndex=0;const pixels={maxFrameBytes:budget.maxFrameBytes,maxStateBytes:budget.maxStateBytes,arithmetic,...(budget.signal?{signal:budget.signal}:{})},convert=(value:VideoFrameData,target:Geometry)=>{const index=conversionIndex++;if(same({format:pixelLayout(value.pixelFormat,value.width,value.height).pixelFormat,width:value.width,height:value.height},target))return value;const resize=resizeContexts[index]??=createPixelResizeContext();return resize(value,target.width,target.height,{...pixels,outputPixelFormat:target.format});},values=new Map<number,VideoFrameData>();
+   let conversionIndex=0;const pixels={maxFrameBytes:budget.maxFrameBytes,maxStateBytes:budget.maxStateBytes,arithmetic,filterThreads,...(budget.signal?{signal:budget.signal}:{})},convert=(value:VideoFrameData,target:Geometry)=>{const index=conversionIndex++;if(same({format:pixelLayout(value.pixelFormat,value.width,value.height).pixelFormat,width:value.width,height:value.height},target))return value;const resize=resizeContexts[index]??=createPixelResizeContext();return resize(value,target.width,target.height,{...pixels,outputPixelFormat:target.format});},values=new Map<number,VideoFrameData>();
    for(const index of order){budget.signal?.throwIfAborted();const node=graph.nodes[index]!,op=operators[index]!,plan=negotiated.nodes[index]!,inputs=plan.inputs.map((geometry,pad)=>{const edge=incoming[index]![pad];return convert(edge?values.get(edge.node)!:frames[sourceFor(index,pad)]!,geometry);});let current=inputs[0]!;const step=node.configuration;
     if(op.role==='join'){
      const stamp=inputs[0]!.pts,clock=stamp?synchronizationTimeBase(inputs.map(input=>input.pts!.timeBase)):null;
@@ -63,7 +64,7 @@ export function compileMultiFrameGraph(description:string){
    }
    return Object.freeze(graph.outputs.map((pad,index)=>clone(convert(values.get(pad.node)!,negotiated.sinks[index]!),budget)));
   };
-  return Object.freeze({sources,negotiated,arithmetic,maxFrameBytes,stateBytes:Number(state),allocatedFrameBytes:Number(allocated),requiredPayloadBytes:Number(required),applyBatch,
+  return Object.freeze({sources,negotiated,arithmetic,filterThreads,maxFrameBytes,stateBytes:Number(state),allocatedFrameBytes:Number(allocated),requiredPayloadBytes:Number(required),applyBatch,
    async *processBatches(frames:AsyncIterable<readonly VideoFrameData[]>,budget:GraphFrameBudget):AsyncIterable<readonly VideoFrameData[]> {
     const snapshot={...budget};snapshot.signal?.throwIfAborted();checkBudget(snapshot);const iterator=frames[Symbol.asyncIterator]();let finished=false,failed=false;
     try{for(;;){snapshot.signal?.throwIfAborted();const next=await iterator.next();snapshot.signal?.throwIfAborted();if(next.done){finished=true;return;}yield applyBatch(next.value,snapshot);}}

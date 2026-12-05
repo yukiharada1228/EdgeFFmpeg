@@ -18,7 +18,7 @@ export interface VideoJoinStep extends VideoStep {readonly shortest:boolean}
 export interface VideoRetimeStep extends VideoStep {readonly expression:string;readonly stripFps:boolean}
 export interface VideoShape {readonly format:string;readonly width:number;readonly height:number;readonly sampleAspectRatio?:Rational}
 export interface VideoSize {readonly width:number;readonly height:number}
-export interface VideoFrameOptions {readonly maxFrameBytes:number;readonly maxStateBytes?:number;readonly arithmetic?:PixelArithmetic;readonly signal?:AbortSignal}
+export interface VideoFrameOptions {readonly filterThreads?:number;readonly maxFrameBytes:number;readonly maxStateBytes?:number;readonly arithmetic?:PixelArithmetic;readonly signal?:AbortSignal}
 export interface TimedGeometryContext {readonly input:VideoShape;readonly inputs:readonly VideoShape[];readonly outputFormat:string|null;readonly numericProfile:ExpressionNumericProfile}
 export interface TimedGeometry {readonly width:number;readonly height:number;readonly sampleAspectRatio:Rational|undefined;readonly step?:VideoStep}
 /** Activation node services for one consumed frame. */

@@ -5,7 +5,7 @@ import {parseFilterTopology,filterTopologyOrder} from './filter-topology.js';
 import {resolveVideoFilter} from './video-graph-resolver.js';
 import type {GraphVideoStep} from './video-graph-resolver.js';
 import {requireVideoPath,videoOperator} from './video-ops/registry.js';
-import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,requireExecutableFormat,declaredFormats,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from './video-ops/formats.js';
+import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,packedFrameStorageFormat,requireExecutableFormat,declaredFormats,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from './video-ops/formats.js';
 import type {FormatGroup as Group} from './video-ops/formats.js';
 export interface Geometry{readonly format:string;readonly width:number;readonly height:number}
 type Step=GraphVideoStep|{readonly name:'source';readonly geometry:Geometry}|{readonly name:'sink'|'trim'};
@@ -53,7 +53,7 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
  }}
  for(const node of registration)for(const link of [...node.inputs,...node.outputs])if(link.selected===null)select(link);
  // Refuse before geometry or output: a negotiated format without storage here is never substituted.
- for(const node of registration)for(const link of node.inputs)requireExecutableFormat(link.selected!,node.step.name==='sink'?'Video output':`Video filter ${node.step.name} input`);
+ for(const node of registration)for(const link of node.inputs)if(!packedFrameStorageFormat(link.selected!))requireExecutableFormat(link.selected!,node.step.name==='sink'?'Video output':`Video filter ${node.step.name} input`);
  // Geometry follows dependencies independently of declaration/query registration.
  const remaining=new Set(registration);for(let round=0;remaining.size&&round<=registration.length;round++){
   let progressed=false;for(const node of remaining){if(node.inputs.some(link=>link.geometry===null))continue;const input=node.inputs[0]?.geometry??(node.step.name==='source'?node.step.geometry:sources[0]!);let width=input.width,height=input.height;

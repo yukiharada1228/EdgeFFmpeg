@@ -31,8 +31,8 @@ packed output with a bounded color-map workspace.
 
 `filterThreads` in pixel conversion/resize options specifies the packed C
 slice profile; its default is 16. Direct raw CLI conversion accepts
-`-filter_threads` (zero selects the 16-thread reviewed profile). Explicit
-thread counts for command filter graphs remain unconnected. The new packed
+`-filter_threads` (zero selects the 16-thread reviewed profile). Explicit counts now reach raw command filter graphs through the
+[filter profile plumbing](filter-threads.md). The new packed
 color matrix explicitly compares profiles 1, 2, 4 and 16 where phase differs;
 this is not execution-host CPU detection or certification of automatic Native
 thread selection on every machine.

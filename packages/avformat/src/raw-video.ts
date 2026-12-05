@@ -40,9 +40,9 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   const {copyTs}=videoTimestampOptions(command.global);
   const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
   const input={...command.inputs[0]!,options:resolveVideoCodecOptions(command.inputs[0]!.options,false)},output={...command.outputs[0]!,options:resolveVideoCodecOptions(command.outputs[0]!.options,true)},copyInput=output.options.filter(option=>option.name==='-c:v').at(-1)?.value==='copy';
-  let overwrite=false,noOverwrite=false,exitOnError=false,filterThreads=16,filterThreadSet=false;
+  let overwrite=false,noOverwrite=false,exitOnError=false,filterThreads=16;
   if(command.global.some(option=>option.name==='-cpuflags'&&option.value==='0'))pixelArithmetic='scalar';
-  for(const option of command.global){if(option.name==='-filter_threads'){const count=parseVideoThreadCount(option.value??'',numericProfile);filterThreads=count||16;filterThreadSet=true;}else if(option.name==='-xerror'||option.name==='-noxerror')exitOnError=option.name==='-xerror';else if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(!videoTimestampFlag(option.name)&&option.name!=='-hide_banner'&&!(option.name==='-cpuflags'&&option.value==='0'))unsupported(`Unsupported raw video global option: ${option.name}`);}
+  for(const option of command.global){if(option.name==='-filter_threads'){const count=parseVideoThreadCount(option.value??'',numericProfile);filterThreads=count||16;}else if(option.name==='-xerror'||option.name==='-noxerror')exitOnError=option.name==='-xerror';else if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(!videoTimestampFlag(option.name)&&option.name!=='-hide_banner'&&!(option.name==='-cpuflags'&&option.value==='0'))unsupported(`Unsupported raw video global option: ${option.name}`);}
   const inputTime=timeOptions(),outputTime=timeOptions();
   let decoder:string|null=null,inputFormat:string|null=null,width=0,height=0,pixelFormat='yuv420p',frameRate:Rational={num:25n,den:1n};
   for(const option of input.options){
@@ -79,7 +79,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     else if(option.name==='-map'){if(++maps>1||!['0','0:0','0:v','0:v:0'].includes(option.value??''))unsupported('Only one raw video stream mapping is supported');}
     else if(!['-an','-sn','-dn'].includes(option.name))unsupported(`Unsupported raw video output option: ${option.name}`);
   }
-  resolveDuration(inputTime);resolveDuration(outputTime);if(filterThreadSet&&filterSpec!==null)unsupported('Explicit filter thread profiles for raw command filter graphs are not connected');
+  resolveDuration(inputTime);resolveDuration(outputTime);
   if(encoderThreads!==undefined)validateVideoEncoderThreads(encoderThreads,numericProfile,codec,encoderThreadType);
   if(!['rawvideo','copy','pbm','bmp'].includes(codec))unsupported(`Unsupported raw video codec: ${codec}`);
   if(!['rawvideo','framecrc','image2pipe'].includes(format??''))unsupported('Raw video output requires explicit rawvideo, image2pipe or framecrc format');
@@ -98,13 +98,13 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   if(outputSize!==null&&codec!=='copy')try{requestedSize=parseVideoSize(outputSize);}catch{throw new ExecutionError('invalid-arguments','Invalid output video size',{exitCode:234});}
   if(codec==='bmp'){
     let selected=outputPixel??pixelFormat;
-    if(outputPixel===null&&filterSpec!==null){const natural=compileVideoFilterChain(filterSpec).plan(pixelFormat,width,height,{disableAutoConvert,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:pixelArithmetic});try{selected=natural.pixelFormat;}finally{natural.dispose();}}
+    if(outputPixel===null&&filterSpec!==null){const natural=compileVideoFilterChain(filterSpec).plan(pixelFormat,width,height,{disableAutoConvert,filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:pixelArithmetic});try{selected=natural.pixelFormat;}finally{natural.dispose();}}
     const target=bmpEncoderPixelFormat(selected);
     if(disableAutoConvert&&target!==selected)throw new ExecutionError('invalid-arguments','BMP encoder does not support the preserved pixel format',{exitCode:234});
     outputPixel=target;
   }
   let filterPlan:VideoFilterPlan|null=null;
-  try{filterPlan=filterSpec===null&&!disableAutoConvert?null:compileVideoFilterChain(filterSpec??'null').plan(pixelFormat,width,height,{disableAutoConvert,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),...(outputPixel!==null?{outputPixelFormat:outputPixel}:{}),...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:pixelArithmetic});}catch(error){if(disableAutoConvert&&error instanceof VideoFilterError)throw new ExecutionError('invalid-arguments',error.message,{exitCode:error.exitCode});unsupported(error instanceof Error?error.message:String(error));}
+  try{filterPlan=filterSpec===null&&!disableAutoConvert?null:compileVideoFilterChain(filterSpec??'null').plan(pixelFormat,width,height,{disableAutoConvert,filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),...(outputPixel!==null?{outputPixelFormat:outputPixel}:{}),...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:pixelArithmetic});}catch(error){if(disableAutoConvert&&error instanceof VideoFilterError)throw new ExecutionError('invalid-arguments',error.message,{exitCode:error.exitCode});unsupported(error instanceof Error?error.message:String(error));}
   try{
   const outputWidth=filterPlan?.width??requestedSize?.width??width,outputHeight=filterPlan?.height??requestedSize?.height??height,layout=pixelLayout(pixelFormat,width,height),outputLayout=pixelLayout(filterPlan?.pixelFormat??outputPixel??layout.pixelFormat,outputWidth,outputHeight),conversion=!filterPlan&&outputLayout.pixelFormat!==layout.pixelFormat,resizing=!filterPlan&&(outputWidth!==width||outputHeight!==height);
   if(codec==='pbm'&&outputLayout.pixelFormat!=='monow')throw new ExecutionError('invalid-arguments','PBM encoder requires monow after strict format negotiation',{exitCode:234});
