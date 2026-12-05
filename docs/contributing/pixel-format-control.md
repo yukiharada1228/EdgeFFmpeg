@@ -1,6 +1,6 @@
 # Pixel format conversion control
 
-The finite rawvideo and PBM command paths accept output `-pix_fmt +name` and
+The finite rawvideo, PBM, PNG, QOI and BMP command paths accept output `-pix_fmt +name` and
 bare `-pix_fmt +`. The last matching pixel option selects both its format and
 conversion policy. Packet copying ignores the pixel string, including malformed
 names. Ordinary pixel requests retain automatic conversion.
@@ -41,7 +41,9 @@ failure/cancellation controls verify transactional publication. Unit checks cove
 constraint rejection, explicit scaler admission, checkpoint policy binding,
 pre-I/O checks and resize state bounds.
 
-Strict output control for PNG/QOI/BMP and non-linear video execution is not yet
-connected. Unsupported pixel storage/conversions, broader interpolation/scaler
+PNG, QOI and BMP use the same linear conversion policy, including encoder
+format fallback for named requests and preservation for bare plus. Copy ignores
+the pixel string. PNG reconfiguration retains the policy. Non-linear video
+execution does not yet expose strict output control. Unsupported pixel storage/conversions, broader interpolation/scaler
 options and full production/error conformance remain unfinished. Linux acceptance still
 requires a terminal receipt for the exact source, manifest and reference pins.

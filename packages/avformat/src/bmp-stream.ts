@@ -1,3 +1,4 @@
+import {parseVideoOutputPixelFormat} from './video-output/pixel-format.js';
 import {parseVideoDisplayAspect,videoSampleAspect} from './video-output/aspect.js';
 import {videoOptionMatches} from './video-output/stream-option.js';
 import {parseVideoOutputOptions} from './video-output/output-options.js';
@@ -79,11 +80,11 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  codec??=outputFormat==='rawvideo'||outputFormat==='framecrc'?'rawvideo':null;
  if(encoderThreads!==undefined)validateVideoEncoderThreads(encoderThreads,numericProfile,codec,encoderThreadType);
  if(codec!=='copy'&&codec!=='rawvideo'&&codec!=='bmp')unsupported('Unsupported BMP output codec');
- if(codec==='copy'&&pixel!==null)unsupported('Pixel conversion is incompatible with BMP stream copy');
  assertVideoCopyFilterCompatibility(codec,filterSpec);
  let requestedSize:{width:number;height:number}|undefined;
  if(outputSize!==null&&codec!=='copy')try{requestedSize=parseVideoSize(outputSize);}catch{throw new ExecutionError('invalid-arguments','Invalid BMP output video size',{exitCode:234});}
- const filters=filterSpec!==null||requestedSize?compileVideoFilterChain(filterSpec??'null'):null;
+ const pixelSelection=parseVideoOutputPixelFormat(codec==='copy'?null:pixel),disableAutoConvert=pixelSelection.disableAutoConvert;pixel=pixelSelection.pixelFormat;
+ const filters=filterSpec!==null||requestedSize||disableAutoConvert?compileVideoFilterChain(filterSpec??'null'):null;
  const decodedRate=forcedRate??rate,decodedBase={num:decodedRate.den,den:decodedRate.num};
  const clockSet=resolveVideoOutputOptions(output.options).some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name)),synchronize=clockSet||outputSeekSet||inputSeekSet||timestampSet;
  let timing:ReturnType<typeof parseVideoOutputOptions>|undefined,clock:ReturnType<typeof rawVideoOutputClock>|undefined;
@@ -108,9 +109,10 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  const probed=first;
  const initial=codec==='copy'?null:decodeBmp(first.value,options);
  let selected=pixel??initial?.pixelFormat;
- if(initial&&filters&&pixel===null){const natural=filters.plan(initial.pixelFormat,initial.width,initial.height,{inputTrim:inputSeekSet||inputDuration!==null,...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:conversionArithmetic});selected=natural.pixelFormat;natural.dispose();}
+ if(initial&&filters&&pixel===null){const natural=filters.plan(initial.pixelFormat,initial.width,initial.height,{disableAutoConvert,inputTrim:inputSeekSet||inputDuration!==null,...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:conversionArithmetic});selected=natural.pixelFormat;natural.dispose();}
  const target=initial?(codec==='bmp'?bmpEncoderPixelFormat(selected!):selected!):null;
- filterPlan=initial&&filters?filters.plan(initial.pixelFormat,initial.width,initial.height,{inputTrim:inputSeekSet||inputDuration!==null,outputPixelFormat:target!,...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:conversionArithmetic}):null;
+ if(initial&&codec==='bmp'&&disableAutoConvert&&pixel===null&&target!==selected)throw new ExecutionError('invalid-arguments','BMP encoder does not support the preserved pixel format',{exitCode:234});
+ filterPlan=initial&&filters?filters.plan(initial.pixelFormat,initial.width,initial.height,{disableAutoConvert,inputTrim:inputSeekSet||inputDuration!==null,outputPixelFormat:target!,...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:conversionArithmetic}):null;
  if(filterPlan&&(filterPlan.maxFrameBytes>maxFrameBytes||filterPlan.stateBytes>maxFrameBytes||filterPlan.intermediateBytes>maxFrameBytes))throw new ExecutionError('resource-budget','BMP filter exceeds frame or state budget');
  const conversion=!filterPlan&&initial!==null&&target!==initial.pixelFormat;
  const sourceFormat=initial?(['bgr0','rgb0','0bgr','0rgb'].includes(initial.pixelFormat)?'bgra':initial.pixelFormat):null;

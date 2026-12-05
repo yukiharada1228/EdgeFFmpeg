@@ -1,3 +1,4 @@
+import {parseVideoOutputPixelFormat} from './video-output/pixel-format.js';
 import {parseVideoDisplayAspect,videoSampleAspect} from './video-output/aspect.js';
 import {resolveVideoCodecOptions,parseVideoDecoderThreads,validateVideoEncoderThreads,parseVideoThreadCount,parseVideoThreadType} from './video-codec-options.js';
 import {videoTimestampFlag,videoTimestampOptions} from './video-output/timestamp-options.js';
@@ -79,7 +80,8 @@ export function createQoiBackend(arithmetic:PixelArithmetic='aarch64',numericPro
  assertVideoCopyFilterCompatibility(codec,filterSpec);
  let requestedSize:{width:number;height:number}|undefined;
  if(outputSize!==null&&codec!=='copy')try{requestedSize=parseVideoSize(outputSize);}catch{throw new ExecutionError('invalid-arguments','Invalid QOI output video size');}
- const filters=filterSpec!==null||requestedSize?compileVideoFilterChain(filterSpec??'null'):null;
+ const pixelSelection=parseVideoOutputPixelFormat(codec==='copy'?null:target),disableAutoConvert=pixelSelection.disableAutoConvert;target=pixelSelection.pixelFormat;
+ const filters=filterSpec!==null||requestedSize||disableAutoConvert?compileVideoFilterChain(filterSpec??'null'):null;
  if(codec==='copy')target=null;
  const decoderContextBytes=codec==='copy'||rawInput?0:Math.ceil(decoderThreads/8);
  const reserve=decoderContextBytes+(format==='framecrc'?512:0)+(codec==='copy'?0:65536),available=context.budget.maxResidentBytes-reserve,slots=codec==='copy'?(inputSeekSet?5:3):(inputSeekSet?16:12),maxFrameBytes=Math.min(context.budget.maxBufferBytes,Math.floor(available/slots)),maxPacketBytes=maxFrameBytes;
@@ -101,10 +103,12 @@ export function createQoiBackend(arithmetic:PixelArithmetic='aarch64',numericPro
   if(inputSeekSet){linearContexts.fill(decoderSeedLinear?255:0);decoderSlot=0;await iterator.return?.();if(rawVideo){rawRange=decodedRawVideoTimeRange(rawVideo.info.frameCount,rate,decodedRate,forcedRate!==undefined,{seek:inputTime.seek,duration:null,stop:null},timeOptions(),{copyTs:timestamps.copyTs,frameBytes:rawVideo.info.frameBytes,inputSeekSet:true,copy:false,outputSeekSet:false,maxFrames:null});iterator=rawVideo.packets(rawRange.start,rawRange.frames)[Symbol.asyncIterator]();}else{const seek=await seekQoiPackets(handle,streamOptions,inputFormat!=='image2pipe',inputTime.seek);iterator=seek.iterator;if(seek.invalidDemuxPacket)context.reportDiagnostic?.({code:'demux-error',message:'Error during QOI demuxing: Invalid data found when processing input'});if(seek.seekFailed)context.reportDiagnostic?.({code:'input-seek-warning',message:'could not seek to requested QOI input position; continuing with Native parser state'});}first=await iterator.next();}
   const initial=codec==='copy'?null:first===probed||first.done?probeFrame:rawInput?decodeRawVideo(first.value,{width,height,pixelFormat:sourcePixel},options):readQoi(first.value),info=initial??(decoderProbeFailed?{...copyDimensions(probed.value.data),width:0,height:0}:copyDimensions(probed.value.data));
   let selected=target??initial?.pixelFormat;
-  if(initial&&filters&&target===null){const natural=filters.plan(initial.pixelFormat,initial.width,initial.height,{inputTrim:inputSeekSet||inputDuration!==null,...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:conversionArithmetic});selected=natural.pixelFormat;natural.dispose();}
-  const pixel=initial?(qoiEncoding?qoiEncoderPixelFormat(selected!):selected!):null,filterPlan=initial&&filters?filters.plan(initial.pixelFormat,initial.width,initial.height,{inputTrim:inputSeekSet||inputDuration!==null,outputPixelFormat:pixel!,...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:conversionArithmetic}):null;
+  if(initial&&filters&&target===null){const natural=filters.plan(initial.pixelFormat,initial.width,initial.height,{disableAutoConvert,inputTrim:inputSeekSet||inputDuration!==null,...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:conversionArithmetic});selected=natural.pixelFormat;natural.dispose();}
+  const pixel=initial?(qoiEncoding?qoiEncoderPixelFormat(selected!):selected!):null,filterPlan=initial&&filters?filters.plan(initial.pixelFormat,initial.width,initial.height,{disableAutoConvert,inputTrim:inputSeekSet||inputDuration!==null,outputPixelFormat:pixel!,...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:conversionArithmetic}):null;
   const aspect=videoSampleAspect(displayAspect,filterPlan?.width??info.width,filterPlan?.height??info.height,codec==='copy');
   if(filterPlan)disposeFilters=()=>filterPlan.dispose();
+  if(initial&&qoiEncoding&&disableAutoConvert&&target===null&&qoiEncoderPixelFormat(selected!)!==selected)throw new ExecutionError('invalid-arguments','QOI encoder does not support the preserved pixel format',{exitCode:234});
+
   if(filterPlan&&(filterPlan.maxFrameBytes>maxFrameBytes||filterPlan.stateBytes>maxFrameBytes||filterPlan.intermediateBytes>maxFrameBytes))throw new ExecutionError('resource-budget','QOI filter exceeds frame or state budget');
   if(codec==='copy'&&format==='rawvideo'&&(!info.width||!info.height))throw new ExecutionError('invalid-arguments','QOI streamcopy dimensions could not be established',{exitCode:234});
   if(initial&&rawInput&&inputLinear)initial.metadata={colorTransfer:'linear'};
