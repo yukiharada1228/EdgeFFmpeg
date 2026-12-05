@@ -27,3 +27,10 @@ The decoder executes serially; this does not create host threads.
 Finite command reconfiguration follows pinned fftools/ffmpeg_filter.c input
 format-change handling: rebuild the linear filter plan while retaining the first
 output dimensions and format. Explicit scaler/pixel policy remains in the plan.
+
+Defined decoder header rejection order, per-packet failed context advancement,
+and error-rate/xerror exits follow libavcodec/qoidec.c (Paul B Mahol, 2022),
+libavutil/imgutils.c, and fftools/ffmpeg_dec.c at the same pinned LGPL commit.
+Copy metadata probing uses the libavformat/options_table.h default probesize
+byte cap; broader probe-duration/seek composition is not certified. No Native
+code or executable is linked into the Worker backend.
