@@ -41,7 +41,31 @@ truncated-raster controls retain transactional owned-API refusals and do not
 claim Native parity for undefined pixel tails. Bundles have no Node/native
 runtime fallback; the reference identity is checked before and after.
 
-Bad signatures, undefined/truncated raster semantics, general decode/probe/seek
+Undefined/truncated raster semantics, general decode/probe/seek
 and frame-limit error ordering, arbitrary filter/color/metadata composition,
 PNG image decode errors and production/cross-platform certification remain
 incomplete. Existing valid QOI CLI/color/clock/seek regressions stay enabled.
+
+## Deterministic Native packet framing
+
+The CLI now selects the codec's explicit `nativeFraming` decode option. Native
+skips the four-byte signature, does not validate an end marker, and ignores
+remaining payload/run count once the requested raster is complete. The strict
+owned-packet API still requires canonical framing by default.
+
+The compatibility path preserves the Native minimum packet size of 20 bytes
+and only reads a new opcode when more than four bytes remain. A literal can
+consume those last four bytes; a pending run can finish without another opcode.
+Every visible pixel must still be written. If Native would return undefined tail
+pixels after its read gate closes, Edge refuses the packet and aborts staging.
+No uninitialized or manufactured tail is exposed. Frame, packet, resident and
+cancellation limits apply in both modes.
+
+Finite RGB/RGBA comparisons cover ignored signatures, wrong/short/absent marker
+bytes, literals consuming the packet tail, extra payload, complete and overlong
+runs, raw/QOI/copy output and both framecrc/image2pipe sinks. Node, actual
+workerd/R2 and the real launcher compare full bytes/status/publication; launcher
+checks actual Native file existence. R2 write/cancel/commit/source-change/replace
+controls abort staging. Strict API and the exact four-byte refusal boundary have
+separate owned unit controls. These cases do not certify arbitrary concatenated
+malformed frames, parser/probe/seek composition or undefined Native pixels.

@@ -175,3 +175,8 @@ limits, codecs, muxers, frame limits and longer input. Six additional real Node
 launcher cases and 42 R2 publication fault controls supplement the comparisons.
 These scoped checks do not establish arbitrary timestamp/error-policy or
 production conformance.
+
+Declared QOI decoding now accepts deterministic Native packet framing, including
+ignored signatures and nonstandard end markers, while the owned codec API
+remains strict by default. See [decoder errors and framing](qoi-decoder-errors.md).
+Undefined Native raster tails remain an explicit refusal.

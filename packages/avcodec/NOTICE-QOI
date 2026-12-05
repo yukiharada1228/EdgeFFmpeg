@@ -7,8 +7,11 @@ See COPYING.LGPLv2.1 and the original upstream/ffmpeg source notices.
 
 This TypeScript adaptation owns decoded output and encoded packet storage,
 checks cancellation, dimensions, strides and explicit frame/packet/resident
-budgets, and rejects incomplete rasters, nonstandard signatures/end markers,
-trailing payload and overlong runs. Native malformed/truncated decode may
+budgets. The strict owned API rejects incomplete rasters, nonstandard signatures/
+end markers, trailing payload and overlong runs. The explicit nativeFraming
+decode option follows qoidec.c packet-size and opcode-read gates, ignoring
+signatures/end markers and remaining payload/run count after every visible pixel
+is written. It still refuses incomplete rasters. Native malformed/truncated decode may
 return unspecified tail pixels; those cases are outside the accepted scope.
 Color-space byte 1 maps to frame metadata colorTransfer='linear'; byte 0 leaves
 transfer unspecified, as the pinned decoder does. Unknown encoder metadata is

@@ -3,6 +3,7 @@
 // and qoi.h. See NOTICE-QOI for upstream provenance and bounded-input scope.
 import type {MediaPacket,VideoFrameData} from '@edge-ffmpeg/avutil';
 export class QoiError extends Error {}
+export interface QoiDecodeOptions extends QoiOptions {/** Mirror Native packet framing, but still require every visible pixel. */readonly nativeFraming?:boolean}
 export interface QoiOptions {readonly maxFrameBytes:number;readonly maxPacketBytes:number;readonly maxResidentBytes:number;readonly signal?:AbortSignal}
 export interface QoiHeader {readonly width:number;readonly height:number;readonly channels:3|4;readonly colorSpace:0|1;readonly frameBytes:number}
 const invalid=(message:string):never=>{throw new QoiError(message);};
@@ -12,12 +13,12 @@ function dimensions(width:number,height:number,channels:number){
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>2147483647||height>2147483647||(BigInt(width)*8n+1024n)*(BigInt(height)+128n)>=2147483647n)invalid('Invalid QOI dimensions');
  const bytes=width*height*channels;if(!Number.isSafeInteger(bytes))invalid('QOI dimensions overflow');return bytes;
 }
-/** The owned-packet API requires the standard signature and a complete raster.
+/** By default the owned-packet API requires the standard signature and a complete raster.
  * Native accepts some malformed/truncated data with undefined tail pixels;
  * those packets are deliberately rejected rather than manufacturing pixels. */
-export function inspectQoiHeader(data:Uint8Array,options:QoiOptions):QoiHeader{
- limits(options);if(!(data instanceof Uint8Array)||data.length<22||data.length>options.maxPacketBytes)invalid('Invalid QOI packet size or budget');
- if(data[0]!==113||data[1]!==111||data[2]!==105||data[3]!==102)invalid('Invalid QOI signature');
+export function inspectQoiHeader(data:Uint8Array,options:QoiDecodeOptions):QoiHeader{
+ limits(options);if(!(data instanceof Uint8Array)||data.length<(options.nativeFraming?20:22)||data.length>options.maxPacketBytes)invalid('Invalid QOI packet size or budget');
+ if(!options.nativeFraming&&(data[0]!==113||data[1]!==111||data[2]!==105||data[3]!==102))invalid('Invalid QOI signature');
  const view=new DataView(data.buffer,data.byteOffset,data.byteLength),width=view.getUint32(4),height=view.getUint32(8),channels=data[12],colorSpace=data[13];
  if(channels!==3&&channels!==4||colorSpace!==0&&colorSpace!==1)invalid('Invalid QOI channels or color space');
  const frameBytes=dimensions(width,height,channels!);if(frameBytes>options.maxFrameBytes||data.length+frameBytes+260>options.maxResidentBytes)invalid('QOI decoded payload exceeds budget');
@@ -25,25 +26,26 @@ export function inspectQoiHeader(data:Uint8Array,options:QoiOptions):QoiHeader{
 }
 const color=(r:number,g:number,b:number,a:number)=>(r|(g<<8)|(b<<16)|(a<<24))>>>0;
 const hash=(r:number,g:number,b:number,a:number)=>(r*3+g*5+b*7+a*11)&63;
-export function decodeQoi(packet:MediaPacket,options:QoiOptions):VideoFrameData{
- const header=inspectQoiHeader(packet.data,options),data=packet.data,end=data.length-8;
+export function decodeQoi(packet:MediaPacket,options:QoiDecodeOptions):VideoFrameData{
+ const header=inspectQoiHeader(packet.data,options),data=packet.data,end=data.length-8,opcodeEnd=options.nativeFraming?data.length-4:end,payloadEnd=options.nativeFraming?data.length:end;
  if(packet.timeBase.num<=0n||packet.timeBase.den<=0n)invalid('Invalid QOI packet time base');
- for(let i=end;i<data.length;i++)if(data[i]!==Number(i===data.length-1))invalid('Invalid QOI end marker');
+ for(let i=end;!options.nativeFraming&&i<data.length;i++)if(data[i]!==Number(i===data.length-1))invalid('Invalid QOI end marker');
  const pixels=new Uint8Array(header.frameBytes),index=new Uint32Array(64);let r=0,g=0,b=0,a=255,at=14,run=0;
  for(let offset=0;offset<pixels.length;offset+=header.channels){
   if((offset&4095)===0)options.signal?.throwIfAborted();
   if(run)run--;else{
-   if(at>=end)invalid('Truncated QOI raster');const chunk=data[at++]!;
-   if(chunk===254||chunk===255){const size=chunk===254?3:4;if(end-at<size)invalid('Truncated QOI literal');r=data[at++]!;g=data[at++]!;b=data[at++]!;if(size===4)a=data[at++]!;}
+   // Native reserves four bytes before each opcode, but literals may consume them.
+   if(at>=opcodeEnd)invalid('Truncated QOI raster');const chunk=data[at++]!;
+   if(chunk===254||chunk===255){const size=chunk===254?3:4;if(payloadEnd-at<size)invalid('Truncated QOI literal');r=data[at++]!;g=data[at++]!;b=data[at++]!;if(size===4)a=data[at++]!;}
    else if((chunk&192)===0){const px=index[chunk]!;r=px&255;g=(px>>>8)&255;b=(px>>>16)&255;a=px>>>24;}
    else if((chunk&192)===64){r=(r+((chunk>>>4)&3)-2)&255;g=(g+((chunk>>>2)&3)-2)&255;b=(b+(chunk&3)-2)&255;}
-   else if((chunk&192)===128){if(at>=end)invalid('Truncated QOI luma');const next=data[at++]!,vg=(chunk&63)-32;r=(r+vg-8+(next>>>4))&255;g=(g+vg)&255;b=(b+vg-8+(next&15))&255;}
+   else if((chunk&192)===128){if(at>=payloadEnd)invalid('Truncated QOI luma');const next=data[at++]!,vg=(chunk&63)-32;r=(r+vg-8+(next>>>4))&255;g=(g+vg)&255;b=(b+vg-8+(next&15))&255;}
    else run=chunk&63;
    index[hash(r,g,b,a)]=color(r,g,b,a);
   }
   pixels[offset]=r;pixels[offset+1]=g;pixels[offset+2]=b;if(header.channels===4)pixels[offset+3]=a;
  }
- if(run||at!==end)invalid('QOI raster does not match dimensions');options.signal?.throwIfAborted();
+ if(!options.nativeFraming&&(run||at!==end))invalid('QOI raster does not match dimensions');options.signal?.throwIfAborted();
  return {width:header.width,height:header.height,pixelFormat:header.channels===3?'rgb24':'rgba',planes:[pixels],linesizes:[header.width*header.channels],pts:packet.pts===null?null:{value:packet.pts,timeBase:{...packet.timeBase}},metadata:header.colorSpace===1?{colorTransfer:'linear'}:{}};
 }
 const int8=(value:number)=>(value<<24)>>24;

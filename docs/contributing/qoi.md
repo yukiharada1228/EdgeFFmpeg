@@ -24,10 +24,14 @@ owned tight plane and fixed state. Unknown metadata, unsupported formats,
 invalid strides/clocks and exhausted limits are rejected. Cancellation is
 checked before allocation and within pixel loops.
 
-The decoder deliberately requires the standard signature, channels, color-space
+By default the decoder requires the standard signature, channels, color-space
 byte, eight-byte end marker and exactly completed raster. It rejects trailing
 payload and overlong runs. Native can accept malformed/truncated packets with
 unspecified tail pixels; producing those pixels is not supported or certified.
+The explicit `nativeFraming` decode option, selected by the CLI, mirrors Native
+framing only when every visible pixel is recovered. See
+[qoi-decoder-errors.md](qoi-decoder-errors.md) for the packet read gates and
+finite Native comparisons.
 
 `openQoiStream` scans finite range-readable inputs in pages of at most 64 KiB
 and the requested read bound, then copies one independently owned packet. It
