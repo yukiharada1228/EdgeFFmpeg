@@ -181,20 +181,32 @@ measurement or guarantee of total isolate heap, native allocator retention,
 CPU limits or production Workers capacity. Abort checks occur in row/pixel/CRC
 loops and between bounded compression steps; all temporary leases release on
 success, input failure, cancellation or output overflow. Unknown frame metadata
-is rejected. The encoder also accepts `metadata.colorTransfer: 'linear'`, including
-frames returned by `decodeQoi`. With otherwise unspecified color metadata this
-writes Native's `cICP` bytes `[2,8,0,1]` and `gAMA` value `100000`, between
-`pHYs` and `sBIT`/palette chunks. It preserves pixel samples and snapshots the
-transfer before asynchronous compression. Other transfer values are rejected
-before taking memory leases. This is an encoder API feature; PNG color metadata
-decoding, CLI transfer options, primaries, ICC/EXIF/text and APNG encoding remain
-unimplemented.
+is rejected. Encoder frame color tags now accept `metadata.colorPrimaries`
+(pinned AVColorPrimaries values 1–22 or 256), `metadata.colorTransfer`
+(AVColorTransferCharacteristic values 1–18 or 256), and `metadata.colorRange`
+(0 unspecified, 1 MPEG, 2 JPEG). Defaults are unspecified primaries/transfer and
+range 0. QOI's `colorTransfer: 'linear'` remains an alias for numeric 8.
 
-Ten formats, two interlace modes and three compression levels add 60 complete
-Native byte comparisons in each Node and R2/workerd runtime for linear transfer.
-Unit controls cover QOI-to-PNG pixel preservation and invalid transfer rejection.
+The encoder writes Native's `sRGB` intent 1 for BT.709 primaries with sRGB
+transfer; otherwise a specified transfer writes `cICP` with RGB matrix 0 and
+range 0 only for MPEG. Known primaries also write `cHRM`, and transfers with a
+Native approximate EOTF gamma write `gAMA`. Chunks follow `pHYs` and precede
+`sBIT`/palette data. Unspecified transfer omits `cICP` even when primaries or
+range are specified. The sRGB shortcut ignores the range tag, matching Native.
+Extended V-Gamut/V-Log value 256 retains Native's low-byte cICP serialization
+and its negative-blue-coordinate rounding in `cHRM`. No pixel conversion occurs.
+All color tags are snapshotted before asynchronous compression; invalid values
+are rejected before taking memory leases.
+
+Twenty-three primary values, nineteen transfers and three ranges compare 1,311
+complete Native PNG outputs per Node and R2/workerd runtime. Ten wire formats
+with four color profiles and Adam7 on/off add 80 comparisons per runtime,
+including palette alpha, PQ, sRGB, DCI and extended V-Gamut/V-Log. The previous
+60 linear-transfer compression comparisons per runtime remain. Unit controls
+cover QOI-to-PNG pixels, metadata ownership and invalid pre-lease rejection.
 These tests use the existing reviewed encoder reference without changing its
-configuration or pins.
+configuration or pins. PNG color metadata decoding, CLI color options,
+ICC/EXIF/text side data and APNG encoding remain unimplemented.
 
 A third independent reference profile is built with
 `npm run reference:png:encoder`, using the same pinned upstream and zlib 1.2.12

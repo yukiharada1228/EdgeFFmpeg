@@ -23,8 +23,9 @@ Pre-IDAT physical-resolution parsing adapts decode_phys_chunk in pngdec.c at
 that same pinned commit. Encoder sample-aspect validation models avcodec_open2
 in libavcodec/avcodec.c and av_image_check_sar in libavutil/imgutils.c.
 These files carry LGPL-2.1-or-later notices without an individual copyright
-line; the complete original notices remain in upstream/ffmpeg. Only scoped
-pHYs and sBIT metadata are supported; general color/ancillary metadata remains incomplete.
+line; the complete original notices remain in upstream/ffmpeg. Decoder metadata support is scoped to
+pHYs and sBIT; general color/ancillary metadata remains incomplete. Encoder
+color tags are documented below.
 
 LOCO filter method 64 follows png_handle_row and deloco_rgb8/deloco_rgb16
 in the same pinned pngdec.c, retaining the original copyright and
@@ -37,3 +38,12 @@ populate_avctx_color_fields in the same pinned pngdec.c. The existing
 Fabrice Bellard copyright and LGPL-2.1-or-later notice apply. The TypeScript
 frame annotation is owned; invalid/excess/late chunk behavior is scoped in
 docs/contributing/png-sbit.md.
+
+PNG encoder color chunk ordering and sRGB/cICP selection follow pngenc.c at
+that same pinned commit. png-color.ts adapts the primary chromaticity and
+approximate EOTF gamma tables in libavutil/csp.c: Copyright (c) 2015 Kevin
+Wheatley <kevin.j.wheatley@gmail.com>, (c) 2016 Ronald S. Bultje
+<rsbultje@gmail.com>, (c) 2023 Leo Izen <leo.izen@gmail.com>.
+LGPL-2.1-or-later; the complete original notices remain in upstream/ffmpeg.
+Only encoder frame tags are covered here; general color side data and PNG
+color metadata decoding remain incomplete.

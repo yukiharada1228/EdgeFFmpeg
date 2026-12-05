@@ -1,3 +1,4 @@
+import {pngColorPrimaries,pngColorTransfers,pngColorFormatCases,pngColorArgs} from '../helpers/png-color-cases.js';
 import {pngEncoderHeaderCases} from '../helpers/png-encode-options.js';
 import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
@@ -28,3 +29,17 @@ it.skipIf(!hasPngEncoderReferencePin).each(pngEncoderFormats)('matches Native PN
   expect(native.status,String(native.stderr)).toBe(0);expect(Buffer.from(actual.data),format+' '+interlace+' '+level).toEqual(native.stdout);
  }
 });
+
+it.skipIf(!hasPngEncoderReferencePin).each(pngColorPrimaries)('matches Native PNG color tags for primaries %s',async colorPrimaries=>{
+ for(const colorTransfer of pngColorTransfers)for(const colorRange of [0,1,2]){
+  const metadata={colorPrimaries,colorTransfer,colorRange};const frame=pngEncoderFrame('rgb24',3,5),actual=await encodePng({...frame,metadata},{module,maxFrameBytes:1048576,maxPacketBytes:1048576,reserveExternalMemory:()=>()=>{}}),native=spawnSync(binary,['-v','error','-f','rawvideo','-pixel_format','rgb24','-video_size','3x5',...pngColorArgs(metadata),'-i','pipe:0','-frames:v','1','-c:v','png','-f','image2pipe','pipe:1'],{input:pngEncoderWire(frame),timeout:5000,maxBuffer:2097152});
+  expect(native.status,String(native.stderr)).toBe(0);expect(Buffer.from(actual.data),JSON.stringify(metadata)).toEqual(native.stdout);
+ }
+},60000);
+
+it.skipIf(!hasPngEncoderReferencePin).each(pngEncoderFormats)('matches Native PNG %s color tags with Adam7 and palette alpha',async format=>{
+ for(const metadata of pngColorFormatCases)for(const interlace of [false,true]){
+  const frame=pngEncoderFrame(format,9,9,true),actual=await encodePng({...frame,metadata},{module,maxFrameBytes:1048576,maxPacketBytes:1048576,interlace,prediction:5,compressionLevel:9,dpi:72,bitsPerRawSample:4,reserveExternalMemory:()=>()=>{}}),native=spawnSync(binary,['-v','error','-f','rawvideo','-pixel_format',format,'-video_size','9x9',...pngColorArgs(metadata),'-i','pipe:0','-frames:v','1','-c:v','png','-pred','5','-compression_level','9','-dpi','72','-bits_per_raw_sample','4',...(interlace?['-flags','+ildct']:[]),'-f','image2pipe','pipe:1'],{input:pngEncoderWire(frame),timeout:5000,maxBuffer:2097152});
+  expect(native.status,String(native.stderr)).toBe(0);expect(Buffer.from(actual.data),JSON.stringify(metadata)).toEqual(native.stdout);
+ }
+},60000);

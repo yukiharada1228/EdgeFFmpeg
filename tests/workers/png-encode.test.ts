@@ -1,3 +1,4 @@
+import {pngColorPrimaries,pngColorTransfers,pngColorFormatCases,pngColorArgs} from '../helpers/png-color-cases.js';
 import {pngEncoderHeaderCases} from '../helpers/png-encode-options.js';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -45,3 +46,17 @@ it.skipIf(!hasPngEncoderReferencePin).each(pngEncoderFormats)('matches Native PN
   expect(native.status,String(native.stderr)).toBe(0);expect(result.error).toBeUndefined();expect(Buffer.from(result.data!),format+' '+interlace+' '+level).toEqual(native.stdout);expect(result.live).toBe(0);expect(result.commits).toBe(1);expect(result.temporary).toBe(0);
  }
 });
+
+it.skipIf(!hasPngEncoderReferencePin).each(pngColorPrimaries)('matches Native PNG color tags for primaries %s through R2',async colorPrimaries=>{
+ for(const colorTransfer of pngColorTransfers)for(const colorRange of [0,1,2]){
+  const metadata={colorPrimaries,colorTransfer,colorRange};const {frame,result}=await call('rgb24',3,5,false,false,4,-1,undefined,metadata),native=spawnSync(binary,['-v','error','-f','rawvideo','-pixel_format','rgb24','-video_size','3x5',...pngColorArgs(metadata),'-i','pipe:0','-frames:v','1','-c:v','png','-f','image2pipe','pipe:1'],{input:pngEncoderWire(frame),timeout:5000,maxBuffer:2097152});
+  expect(native.status,String(native.stderr)).toBe(0);expect(result.error).toBeUndefined();expect(Buffer.from(result.data!),JSON.stringify(metadata)).toEqual(native.stdout);expect(result.live).toBe(0);expect(result.commits).toBe(1);expect(result.temporary).toBe(0);
+ }
+},60000);
+
+it.skipIf(!hasPngEncoderReferencePin).each(pngEncoderFormats)('matches Native PNG %s color tags with Adam7 and palette alpha through R2',async format=>{
+ for(const metadata of pngColorFormatCases)for(const interlace of [false,true]){
+  const {frame,result}=await call(format,9,9,true,interlace,5,9,undefined,{...metadata,dpi:72,bitsPerRawSample:4}),native=spawnSync(binary,['-v','error','-f','rawvideo','-pixel_format',format,'-video_size','9x9',...pngColorArgs(metadata),'-i','pipe:0','-frames:v','1','-c:v','png','-pred','5','-compression_level','9','-dpi','72','-bits_per_raw_sample','4',...(interlace?['-flags','+ildct']:[]),'-f','image2pipe','pipe:1'],{input:pngEncoderWire(frame),timeout:5000,maxBuffer:2097152});
+  expect(native.status,String(native.stderr)).toBe(0);expect(result.error).toBeUndefined();expect(Buffer.from(result.data!),JSON.stringify(metadata)).toEqual(native.stdout);expect(result.live).toBe(0);expect(result.commits).toBe(1);expect(result.temporary).toBe(0);
+ }
+},60000);

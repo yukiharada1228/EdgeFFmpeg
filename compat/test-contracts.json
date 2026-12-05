@@ -317068,5 +317068,890 @@
       "semantic"
     ],
     "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. Generic controls need no Native reference."
+  },
+  {
+    "id": "png.color-encode.a99cadfce6732370",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 1",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.8ffe9bd0113fcbc4",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.7dfc16af203d9fdf",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 3",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.2e8cb33136fc9535",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 4",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.3a89beeebada3a42",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 5",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.2fa40ff52640b43f",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 6",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.1f1f223614d45903",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.06f1f8603c5f4843",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 8",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.6b6580f107676715",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 9",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.333bea9721ab66fe",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 10",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.842bf2a1593693ea",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 11",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.381fa9e7a0e243c2",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 12",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.e9b483b32e8e97db",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 13",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.0a5969a38ee3a6bc",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 14",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.fa3786a1b32b2306",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 15",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.e5a3a0d4d892291e",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 16",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.951f97c76270bb95",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 17",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.e29bbca021b0bed7",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 18",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.42c2fe9cec54efee",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 19",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.98de289b3e391e1c",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 20",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.117d3e9ebae7dcaf",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 21",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.ad550e3be6f74341",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 22",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.befe51f7e6021e66",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 256",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.8c08c26ad08de90d",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG gray color tags with Adam7 and palette alpha",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.22714799e37b9c3f",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG gray16be color tags with Adam7 and palette alpha",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.1face5b805b2ddf1",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG ya8 color tags with Adam7 and palette alpha",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.da81732b394e1c60",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG ya16be color tags with Adam7 and palette alpha",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.c34927515fff2e6b",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG rgb24 color tags with Adam7 and palette alpha",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.e48602f7c5880c31",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG rgb48be color tags with Adam7 and palette alpha",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.bea928d70e1db6ff",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG rgba color tags with Adam7 and palette alpha",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.df9dd3d8c67b9d19",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG rgba64be color tags with Adam7 and palette alpha",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.6181a668c673689c",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG pal8 color tags with Adam7 and palette alpha",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.d2d8e4f158f43e0a",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG monob color tags with Adam7 and palette alpha",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.6ba45eae24f99eee",
+    "file": "tests/unit/png-encode.test.ts",
+    "name": "validates PNG color primaries and range before taking memory leases",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. Generic unit controls require no Native reference."
+  },
+  {
+    "id": "png.color-encode.cbbc6c9b35e65f01",
+    "file": "tests/unit/png-encode.test.ts",
+    "name": "snapshots PNG color tags before asynchronous compression",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. Generic unit controls require no Native reference."
+  },
+  {
+    "id": "png.color-encode.b64947d18b689f03",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 1 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.59d59dc1fd22b3d3",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 2 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.c981141853401ee3",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 3 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.675b5204b3e3d577",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 4 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.0ad3c140704cbe50",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 5 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.cc0b8e8a932969a8",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 6 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.d963d11ce24eb4ef",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 7 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.52bc7220c0430eeb",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 8 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.d1babf8ad2f38e2c",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 9 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.cd79bf968f54aef0",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 10 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.02965f2625793842",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 11 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.7d276359169a81c5",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 12 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.408168481548f03c",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 13 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.0c336b7b8a316a2d",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 14 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.806590fe0f79f5e3",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 15 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.46f1d434b90e07ca",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 16 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.f21d35962b1d3aa9",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 17 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.5c19dea0b62b774c",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 18 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.d4c2d603bd8adf10",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 19 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.401e698885246930",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 20 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.92c8a486f20237a6",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 21 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.81aa383e9e1a2028",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 22 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.05f0fc51f06e422d",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG color tags for primaries 256 through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.77ab6398ab1adb8c",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG gray color tags with Adam7 and palette alpha through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.a9f69221f4d7106e",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG gray16be color tags with Adam7 and palette alpha through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.6993863c82c3c138",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG ya8 color tags with Adam7 and palette alpha through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.91b04d201094a5cc",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG ya16be color tags with Adam7 and palette alpha through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.e73b059fb6c5618e",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG rgb24 color tags with Adam7 and palette alpha through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.d4d622a5ecb87ed2",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG rgb48be color tags with Adam7 and palette alpha through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.4f9e0a21eaeed0df",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG rgba color tags with Adam7 and palette alpha through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.af0b81ebeb8e5712",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG rgba64be color tags with Adam7 and palette alpha through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.a70252686a29b362",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG pal8 color tags with Adam7 and palette alpha through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.0d6c654dd3e4b14e",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG monob color tags with Adam7 and palette alpha through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder frame numeric AVColor primaries/transfer/range metadata, sRGB/cICP selection and cHRM/gAMA serialization with Native ordering. 23 primary values times19transfers times3ranges compare1311complete outputs per Node/R2 runtime; ten wire formats times4color profiles times2interlace modes compare80additional outputs per runtime, including composition with DPI and significant bits. Extended V-Gamut/V-Log reproduces Native low-byte cICP and negative chromaticity rounding. Owned metadata and invalid pre-lease controls supplement this encoder API scope; PNG color decoding, CLI color options, side data and full conformance remain incomplete. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.color-encode.92f6a2eeec0e6505",
+    "file": "tests/unit/png-encode.test.ts",
+    "name": "releases PNG color header reservations when the packet budget cannot fit the tags",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG encoder color headers exceeding the packet budget release owned memory reservations and publish no packet. Generic unit control with the pinned trusted zlib fixture, no Native reference required."
   }
 ]
