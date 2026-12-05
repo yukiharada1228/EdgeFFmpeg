@@ -59,3 +59,24 @@ source snapshot. It loads those dependencies from the recorded Git commit and
 checks that current tests still produce the same input hashes and arguments.
 The compact catalog adds 96 semantic contracts, for 182,903 total; all preceding
 contracts remain unchanged.
+
+The older run's shard 0 also completed with 21,545 passes, 288 failures and no
+skips. Its failures were confined to packed-rgb-endian (44), raw-bmp (216),
+packed-image (20) and packed-rgb-cross (8). Source and reference identities were
+stable. Artifact 15955145389 has archive SHA-256
+`2be201be10e922b97cc36a2d114452f64115e0029800fec0d1e60bc7ce4612c2`,
+verified against the original job upload log; its report SHA-256 is
+`181c3ccbcdf6b134cf831143a28dc99bebd05195d4384183d44b61c40ecd4642`.
+
+A follow-up diagnostic on corrected commit `3689abe` compared 4,872 statuses and
+complete output files against the temporary Darwin x86_64 build: 1,320 endian
+cases, 3,216 raw-BMP cases, 48 BMP image cases selected by the launcher suite,
+and 288 exhaustive packed-format conversions. All matched. The exhaustive
+matrix covers all 65,536 input words for each of twelve input and output formats,
+with default and scalar arithmetic. This follow-up exercises the Node backend;
+it does not substitute for the actual launcher, workerd or canonical Linux gate.
+No new Linux expected strings were captured from shard 0 in this follow-up.
+
+The corrected source is submitted unchanged to the complete eight-shard Linux
+gate as run 47580027022. Until every shard and aggregation succeeds, Linux
+acceptance remains pending.
