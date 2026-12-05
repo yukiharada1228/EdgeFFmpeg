@@ -1,4 +1,4 @@
-# PNG, QOI and PBM output thread options
+# Image output thread options
 
 The image backends accept output `-threads` codec options for image encoding,
 rawvideo encoding and stream copy. They share the integer AVOption evaluator
@@ -16,7 +16,7 @@ and therefore do not incorrectly prevent rawvideo or copy output.
 The engines remain serial and do not create host threads from this option.
 Validation introduces no thread-count-sized allocation or extra retained state.
 For PNG, QOI and rawvideo, the pinned frame-thread encoder initialization limit
-is 64; larger counts fail with code 234 after valid AVOption evaluation. BMP,
+is 64 when `-thread_type` enables frame threading; larger counts fail with code 234 after valid AVOption evaluation. BMP,
 PBM and copy do not have that frame-thread initialization restriction.
 Complete Native comparisons cover all three image codecs, output codec choices,
 expressions, rounding, selectors, replacements, malformed values, zero-frame
@@ -30,3 +30,21 @@ must publish no result and leave no staging residue. Separate tests invoke the
 real Node launcher with verified PNG module bytes when required. The normal
 Linux manifest includes these suites; platform acceptance still depends on its
 source-bound terminal receipt.
+
+The PNG, QOI, BMP and PBM paths also accept input and output `-thread_type`.
+Flags use Native AVOption tokenization, unsigned 32-bit storage and the
+`frame`, `slice`, `default`, `none`, `all`, `min` and `max` constants.
+Repeated exact keys append values beginning with `+` or `-` before stream
+selection; independently selected keys replace the canonical option.
+Malformed expressions fail with 234 and invalid flag values with 222.
+Disabling frame threading reduces PNG/QOI decoder private state to one slot
+before memory budgeting, including for very large valid thread counts.
+
+Invalid input thread-type options can prevent PNG/QOI stream-info decoding
+while still allowing packet copying. Framecrc then reports unknown dimensions;
+rawvideo copy fails with 234. Invalid input thread-count options differ because
+Native overrides the count while probing and can retain the dimensions.
+The comparison suites cover these distinctions, output caps, selectors,
+dictionary order, private decoder state, and exact output bytes in Node,
+workerd/R2 and the Node launcher. Linux verification requires a receipt for
+this source and the expanded 214-file manifest.

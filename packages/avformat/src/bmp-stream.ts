@@ -6,7 +6,7 @@ import {compileVideoCommandFilters as compileVideoFilterChain,assertVideoCopyFil
 import {videoTimestampFlag,videoTimestampOptions} from './video-output/timestamp-options.js';
 import {seekBmpPackets} from './bmp-input-seek.js';
 import {createVideoEncoderSync} from './video-output/sync.js';
-import {resolveVideoCodecOptions,parseVideoThreadCount,validateVideoEncoderThreads} from './video-codec-options.js';
+import {resolveVideoCodecOptions,parseVideoThreadCount,validateVideoEncoderThreads,parseVideoThreadType} from './video-codec-options.js';
 import {resolveVideoOutputOptions,resolveRawVideoInputOptions} from './video-output/option-order.js';
 import {fenceImageSource} from './image-source-fence.js';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
@@ -41,7 +41,7 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  let forcedValue:string|undefined;for(const option of input.options)if(option.name.split(':')[0]==='-r'&&videoOptionMatches(option.name))forcedValue=option.value??'';
  const forcedRate=forcedValue===undefined?undefined:parseRate(forcedValue);
  const inputCopy=resolveVideoOutputOptions(output.options).filter(option=>codecOption(option.name)).at(-1)?.value==='copy';
- for(const option of resolveVideoCodecOptions(autoProbed?input.options.filter(option=>option.name.split(':')[0]!=='-r'):resolveRawVideoInputOptions(input.options),false)){
+ for(const option of resolveVideoCodecOptions(autoProbed?input.options.filter(option=>option.name.split(':')[0]!=='-r'):resolveRawVideoInputOptions(input.options),false)){if(option.name==='-thread_type'){try{parseVideoThreadType(option.value??'',numericProfile);}catch(error){if(!inputCopy)throw error;context.reportDiagnostic?.({code:'decoder-thread-warning',message:'Ignoring invalid decoder thread type during stream copy'});}continue;}
   if(option.name==='-threads'){try{parseVideoThreadCount(option.value??'',numericProfile,'decoder');}catch(error){if(!inputCopy)throw error;context.reportDiagnostic?.({code:'decoder-thread-warning',message:'Ignoring invalid BMP decoder threads during stream copy'});}continue;}
   if(['-ss','-t','-to'].includes(option.name)){try{const value=parseTimeDuration(option.value??'');if(option.name==='-ss'){inputSeek=value;inputSeekSet=true;}else if(option.name==='-t')inputDuration=value;else inputStop=value;}catch(error){throw new ExecutionError('invalid-time',error instanceof Error?error.message:String(error),{exitCode:234});}continue;}
   if(option.name==='-f')inputFormat=option.value;
@@ -54,10 +54,10 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  if(inputFormat==='bmp_pipe')inputCodec??='bmp';
  if(!['image2pipe','bmp_pipe'].includes(inputFormat??'')||inputCodec!=='bmp')unsupported('BMP stream requires image2pipe or bmp_pipe input and BMP decoder');
  let filterSpec:string|null=null,outputSize:string|null=null;
- let encoderThreads:string|undefined,outputSeek=0n,outputSeekSet=false,outputDuration:bigint|null=null,outputStop:bigint|null=null;
+ let encoderThreadType=3;let encoderThreads:string|undefined,outputSeek=0n,outputSeekSet=false,outputDuration:bigint|null=null,outputStop:bigint|null=null;
  let outputFormat:string|null=null,codec:string|null=null,pixel:string|null=null,maxFrames:bigint|null=null,maps=0,bitexact=false;
  for(const option of resolveVideoCodecOptions(resolveVideoOutputOptions(output.options),true)){
-  if(option.name==='-threads'){encoderThreads=option.value??'';continue;}
+  if(option.name==='-thread_type'){encoderThreadType=parseVideoThreadType(option.value??'',numericProfile);continue;}if(option.name==='-threads'){encoderThreads=option.value??'';continue;}
   if(['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name))continue;
   if(['-ss','-t','-to'].includes(option.name)){try{const value=parseTimeDuration(option.value??'');if(option.name==='-ss'){outputSeek=value;outputSeekSet=true;}else if(option.name==='-t')outputDuration=value;else outputStop=value;}catch(error){throw new ExecutionError('invalid-time',error instanceof Error?error.message:String(error),{exitCode:234});}continue;}
   if(option.name==='-f')outputFormat=option.value;
@@ -74,7 +74,7 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  if(outputDuration!==null&&outputDuration<0n)throw new ExecutionError('invalid-time','-t must be non-negative',{exitCode:234});
  if(!['rawvideo','image2pipe','framecrc'].includes(outputFormat??''))unsupported('BMP output requires rawvideo, image2pipe or framecrc');
  codec??=outputFormat==='rawvideo'||outputFormat==='framecrc'?'rawvideo':null;
- if(encoderThreads!==undefined)validateVideoEncoderThreads(encoderThreads,numericProfile,codec);
+ if(encoderThreads!==undefined)validateVideoEncoderThreads(encoderThreads,numericProfile,codec,encoderThreadType);
  if(codec!=='copy'&&codec!=='rawvideo'&&codec!=='bmp')unsupported('Unsupported BMP output codec');
  if(outputFormat==='image2pipe'&&codec==='rawvideo')unsupported('Raw video requires rawvideo muxer');
  if(codec==='copy'&&pixel!==null)unsupported('Pixel conversion is incompatible with BMP stream copy');

@@ -15,9 +15,9 @@ function matches(option:Option):boolean{
  * their values. Related codec options share the same dictionary order. */
 export function resolveVideoCodecOptions(options:readonly Option[],encoder:boolean):Option[]{
  const dictionary:Option[]=[],retained:Option[]=[];
- for(const option of options){const base=option.name.split(':')[0]!,color=['-color_primaries','-color_trc','-colorspace','-color_range'].includes(base);if(!color&&base!=='-threads'&&!(encoder&&['-pred','-compression_level','-dpi','-dpm','-flags'].includes(base))){retained.push(option);continue;}
-  if(!color&&base!=='-threads'&&encoder&&!['',':v',':v:0',':0'].includes(option.name.slice(base.length)))invalid('Unsupported video encoder stream specifier');
-  const previous=dictionary.findIndex(entry=>entry.name===option.name),old=previous<0?null:dictionary[previous]!,value=base==='-flags'&&/^[+-]/.test(option.value??'')?(old?.value??'')+(option.value??''):option.value;
+ for(const option of options){const base=option.name.split(':')[0]!,color=['-color_primaries','-color_trc','-colorspace','-color_range'].includes(base);if(!color&&!['-threads','-thread_type'].includes(base)&&!(encoder&&['-pred','-compression_level','-dpi','-dpm','-flags'].includes(base))){retained.push(option);continue;}
+  if(!color&&!['-threads','-thread_type'].includes(base)&&encoder&&!['',':v',':v:0',':0'].includes(option.name.slice(base.length)))invalid('Unsupported video encoder stream specifier');
+  const previous=dictionary.findIndex(entry=>entry.name===option.name),old=previous<0?null:dictionary[previous]!,value=['-flags','-thread_type'].includes(base)&&/^[+-]/.test(option.value??'')?(old?.value??'')+(option.value??''):option.value;
   if(previous>=0){dictionary[previous]=dictionary[dictionary.length-1]!;dictionary.pop();}dictionary.push({name:option.name,value});
  }
  const filtered:Option[]=[];for(const option of dictionary){if(!matches(option))continue;const name=option.name.split(':')[0]!,previous=filtered.findIndex(entry=>entry.name===name);if(previous>=0){filtered[previous]=filtered[filtered.length-1]!;filtered.pop();}filtered.push({name,value:option.value});}return [...retained,...filtered];
@@ -38,8 +38,23 @@ export const parseVideoDecoderThreads=(text:string,profile:ExpressionNumericProf
 /** frame_thread_encoder.c rejects more than 64 workers before allocation.
  * Copy contexts and the non-frame-threaded bitmap encoders only validate the
  * AVOption value. Execution remains serial in this runtime. */
-export function validateVideoEncoderThreads(text:string,profile:ExpressionNumericProfile,codec:string|null):number{
+export function validateVideoEncoderThreads(text:string,profile:ExpressionNumericProfile,codec:string|null,threadType=3):number{
  const count=parseVideoThreadCount(text,profile,'encoder');
- if(codec!==null&&['png','qoi','rawvideo'].includes(codec)&&count>64)invalid('Encoder frame thread count exceeds 64');
+ if((threadType&1)!==0&&codec!==null&&['png','qoi','rawvideo'].includes(codec)&&count>64)invalid('Encoder frame thread count exceeds 64');
  return count;
+}
+
+/** AV_OPT_TYPE_FLAGS tokenization, expression evaluation and unsigned storage. */
+export function parseVideoThreadType(text:string,profile:ExpressionNumericProfile):number{
+ const constants={frame:1,slice:2,default:3,max:2147483647,min:0,none:0,all:-1};
+ const signed=(value:number):bigint=>profile==='linux-x64'?(!Number.isFinite(value)||value>=2**63||value<-(2**63)?-(1n<<63n):BigInt(Math.trunc(value))):Number.isNaN(value)?0n:value>=2**63?(1n<<63n)-1n:value<=-(2**63)?-(1n<<63n):BigInt(Math.trunc(value));
+ const round=(value:number)=>{const low=Math.floor(value),fraction=value-low;return fraction<.5?low:fraction>.5?low+1:low%2===0?low:low+1;};
+ let at=0,current=3;
+ for(;;){let command='';if(text[at]==='+'||text[at]==='-')command=text[at++]!;let end=at;while(end<text.length&&end-at<255&&text[end]!=='+'&&text[end]!=='-')end++;const length=end-at,term=length?text.slice(at,end):text.slice(at);let value:number;
+  try{value=compileExpression(term,{numericProfile:profile,constants:Object.keys(constants)})(Float64Array.from(Object.values(constants)));}catch{invalid('Invalid thread type expression');}
+  if(Number.isNaN(value!))invalid('Invalid thread type expression');
+  if(command)value=Number(command==='+'?BigInt(current)|signed(value!):BigInt(current)&~signed(value!));
+  if(value!< -1.5||value!>4294967295.5||(signed(round(value!*256))&255n)!==0n)invalid('Invalid 32bit thread type flags',222);
+  current=Number(BigInt.asUintN(32,signed(round(value!))));at=end;if(length===0||at===text.length)return current;
+ }
 }

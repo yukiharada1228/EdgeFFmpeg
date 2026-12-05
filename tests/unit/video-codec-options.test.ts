@@ -4,7 +4,7 @@ import {qoiFrame,qoiOptions} from '../helpers/qoi-cases.js';
 import {it,expect} from 'vitest';
 import {FFmpeg} from '@edge-ffmpeg/core';
 import {createMediaBackend} from '@edge-ffmpeg/avformat';
-import {parseVideoDecoderThreads,parseVideoThreadCount,validateVideoEncoderThreads,resolveVideoCodecOptions} from '../../packages/avformat/src/video-codec-options.js';
+import {parseVideoThreadType,parseVideoDecoderThreads,parseVideoThreadCount,validateVideoEncoderThreads,resolveVideoCodecOptions} from '../../packages/avformat/src/video-codec-options.js';
 it('evaluates decoder thread expressions with Native bounds and ties-to-even rounding',()=>{
  for(const profile of ['darwin-arm64','linux-x64'] as const){for(const [text,wanted]of [['auto',0],['default',1],['min',0],['max',2147483647],['none',0],['1+2',3],['2.5',2],['3.5',4],['0x10',16],['-0.0',0]] as const)expect(parseVideoDecoderThreads(text,profile)).toBe(wanted);for(const text of ['','nan','invalid','-0.1','-1','inf','2147483648'])expect(()=>parseVideoDecoderThreads(text,profile)).toThrow();}
 });
@@ -56,4 +56,14 @@ it('validates BMP input time ranges before virtual I/O',async()=>{
 
 it('accounts for BMP timestamp synchronization state before virtual I/O',async()=>{
  for(const flags of [['-copyts'],['-start_at_zero'],['-copyts','-nocopyts']]){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),budget:{maxResidentBytes:65536,maxBufferBytes:65536,maxPendingPackets:8,maxCpuTimeMs:1000},filesystem:{async openRead(){opens++;throw Error('read');},async openWrite(){opens++;throw Error('write');}}}),result=await api.exec([...flags,'-f','image2pipe','-c:v','bmp','-i','/input','-c:v','bmp','-f','image2pipe','/output']);expect(result.exitCode).toBe(1);expect(result.diagnostics.some(value=>value.code==='resource-budget')).toBe(true);expect(opens).toBe(0);}
+});
+
+it('evaluates thread flags and applies the encoder cap only to frame threading',()=>{
+ for(const profile of ['darwin-arm64','linux-x64'] as const){
+  for(const [text,value]of [['frame',1],['slice',2],['none',0],['all',4294967295],['default-frame',2],['frame+slice',3],['-frame',2],['4294967295',4294967295]] as const)expect(parseVideoThreadType(text,profile)).toBe(value);
+  for(const text of ['nan','+nan','invalid','1.5','4294967296'])expect(()=>parseVideoThreadType(text,profile)).toThrow();
+  for(const codec of ['png','qoi','rawvideo'])for(const mask of [0,2])expect(validateVideoEncoderThreads('max',profile,codec,mask)).toBe(2147483647);
+ }
+ expect(resolveVideoCodecOptions([{name:'-thread_type',value:'slice'},{name:'-thread_type',value:'+frame'}],false)).toEqual([{name:'-thread_type',value:'slice+frame'}]);
+ expect(resolveVideoCodecOptions([{name:'-thread_type:v',value:'none'},{name:'-thread_type',value:'+slice'}],false)).toEqual([{name:'-thread_type',value:'+slice'}]);
 });
