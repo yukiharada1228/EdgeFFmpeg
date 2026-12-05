@@ -27,5 +27,5 @@ frames, input seek, filters and output durations. Actual workerd/R2 and Node
 launcher comparisons supplement Node API checks, including failed-publication
 controls and pre-I/O clock memory limits.
 
-Input decoder `-r`, general error policies and complex graphs remain separate
-work. This does not certify every BMP or output-clock behavior.
+Input decoder `-r` now has separate evidence in [BMP input rates](bmp-input-rate.md).
+General error policies and complex graphs remain separate work. This does not certify every BMP or output-clock behavior.

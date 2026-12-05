@@ -1,0 +1,9 @@
+import {bmpThreadCases} from './bmp-thread-cases.js';
+import type {BmpThreadCase} from './bmp-thread-cases.js';
+const rates=[['-r','12'],['-framerate','30','-r','12'],['-r','12','-framerate','30'],['-r:a','12'],['-r:v:1','12'],['-r:v','12','-r:a','30'],['-r','12','-r:v:1','30'],['-r:a','invalid'],['-r','0'],['-r','invalid','-r','12'],['-r','12','-r:a','invalid'],['-framerate','invalid','-r','12'],['-r','12','-framerate','invalid'],['-r:v','12','-r:v:0','30000/1001']];
+export const bmpInputRateCases:BmpThreadCase[]=['image2pipe','bmp_pipe','auto'].flatMap(format=>rates.flatMap((options,index)=>['rawvideo','bmp','copy'].flatMap(codec=>['framecrc','wire'].flatMap(output=>['none','input','output'].map(time=>({name:`input-rate/${format}/${index}/${codec}/${output}/${time}`,bytes:bmpThreadCases[0]!.bytes,before:['-cpuflags','0',...(format==='auto'?[]:['-f',format]),'-c:v','bmp',...options,...(time==='input'?['-ss','0.04']:[])],after:['-c:v',codec,...(codec==='rawvideo'?['-pix_fmt','rgb24']:[]),...(time==='output'?['-ss','0.06','-r','50']:[]),'-f',output==='framecrc'?'framecrc':codec==='rawvideo'?'rawvideo':'image2pipe']}))))));
+
+const mixed=bmpInputRateCases.filter(row=>/input-rate\/(?:auto|bmp_pipe|image2pipe)\/(?:5|6|13)\//.test(row.name));
+bmpInputRateCases.push(...mixed.flatMap(row=>['demux','filter'].map(base=>({...row,name:'encoder-base/'+base+'/'+row.name,after:[...row.after,'-enc_time_base',base]}))));
+bmpInputRateCases.push(...mixed.flatMap(row=>[['-copyts'],['-copyts','-start_at_zero']].map((flags,index)=>({...row,name:'timestamps/'+index+'/'+row.name,before:[...flags,...row.before]}))));
+bmpInputRateCases.push(...bmpInputRateCases.filter(row=>/input-rate\/(?:auto|bmp_pipe|image2pipe)\/5\//.test(row.name)&&row.name.startsWith('input-rate/')&&row.name.endsWith('/none')).flatMap(row=>['0','0.06'].map(duration=>({...row,name:'duration/'+duration+'/'+row.name,before:[...row.before,'-t',duration]}))));
