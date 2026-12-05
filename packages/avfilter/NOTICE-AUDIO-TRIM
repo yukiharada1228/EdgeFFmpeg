@@ -1,0 +1,14 @@
+audio trim stream (src/audio-trim.ts)
+
+Adapts FFmpeg libavfilter/trim.c atrim_filter_frame, config_input and init
+at pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+The upstream file carries the LGPL-2.1-or-later header and no named copyright.
+See LICENSES/LGPL-2.1-or-later.txt.
+
+The TypeScript engine keeps counters in signed64-checked bigint, uses nearest
+rounding with halfway cases away from zero, combines start constraints greedily
+with minimum and end constraints with maximum, preserves original timestamps,
+and returns borrowed packed/planar sample views instead of native refcounted
+frame allocations. It enforces a bounded frame size and an unchanged input
+format, supports cancellation, and holds no sample FIFO. CLI syntax, count/time
+planning, registry integration and checkpoint serialization are separate work.

@@ -1,4 +1,7 @@
-import {expect,it} from 'vitest';
+import {expect,it,beforeAll,afterAll} from 'vitest';
+import {localReferenceIdentity} from '../../tools/differential-runner/reference-identity.mjs';
+beforeAll(()=>{localReferenceIdentity();});
+afterAll(()=>{localReferenceIdentity();});
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -33,4 +36,38 @@ it('preserves Native partial packet lengths when trimming before automatic resam
    expect(plan.sampleCount,label).toBe(sum);
   }
  }finally{rmSync(root,{recursive:true,force:true});}
+},60000);
+
+it('matches Native atrim stream payloads and packet timestamps across greedy constraints',async()=>{
+ const {trimAudio}=await import('@edge-ffmpeg/avfilter');
+ type Selection=Parameters<typeof trimAudio>[1];
+ const profiles:readonly {text:string;selection:Selection}[]=[
+  {text:'atrim',selection:{}},
+  {text:'atrim=start_sample=3:end_sample=73',selection:{startSample:3n,endSample:73n}},
+  {text:'atrim=start=0.000188:end=0.009125',selection:{start:188n,end:9125n}},
+  {text:'atrim=start_pts=3:end_pts=73',selection:{startPts:3n,endPts:73n}},
+  {text:'atrim=start_sample=13:start_pts=7:end_sample=41:end_pts=67',selection:{startSample:13n,startPts:7n,endSample:41n,endPts:67n}},
+  {text:'atrim=start_sample=3:duration=0.004125',selection:{startSample:3n,duration:4125n}},
+  {text:'atrim=start=-0.000188:start_pts=5:end=0.008:end_pts=31',selection:{start:-188n,startPts:5n,end:8000n,endPts:31n}},
+  {text:'atrim=end_sample=0',selection:{endSample:0n}},
+  {text:'atrim=start_sample=10000',selection:{startSample:10000n}},
+  {text:'atrim=duration=0',selection:{duration:0n}},
+  {text:'atrim=start_sample=37:end_sample=3:end_pts=13:duration=0.003',selection:{startSample:37n,endSample:3n,endPts:13n,duration:3000n}},
+  {text:'atrim=duration=0.000001',selection:{duration:1n}}
+ ];
+ const crc=(bytes:Uint8Array)=>{let a=0,b=0;for(const byte of bytes){a=(a+byte)%65521;b=(b+a)%65521;}return b*65536+a;};
+ for(const rate of [8000,11025])for(const span of [7,32])for(const origin of [-31,0,47])for(const channels of [1,2])for(const planar of [false,true])for(const profile of profiles){
+  const samples=257,bytes=Uint8Array.from({length:samples*channels*2},(_,i)=>(i*37+71)%256),label=`${rate}/${span}/${origin}/${channels}/${planar}/${profile.text}`;
+  const before=['-v','error','-cpuflags','0','-copyts','-f','s16le','-ar',String(rate),'-ac',String(channels),'-i','pipe:0','-af',`aformat=sample_fmts=${planar?'s16p':'s16'},asetnsamples=${span}:p=0,asetpts=PTS+${origin},${profile.text}`,'-c:a','pcm_s16le'];
+  const expected=execFileSync(resolve('.build/reference/ffmpeg'),[...before,'-f','s16le','pipe:1'],{input:bytes});
+  const text=execFileSync(resolve('.build/reference/ffmpeg'),[...before,'-f','framecrc','pipe:1'],{input:bytes,encoding:'utf8'});
+  const expectedPackets=text.split('\n').filter(line=>line.startsWith('0,')).map(line=>{const parts=line.split(',').map(s=>s.trim());return {pts:BigInt(parts[2]!),samples:Number(parts[3]),bytes:Number(parts[4]),crc:Number(parts[5])};});
+  const source=async function*(){for(let start=0;start<samples;start+=span){const count=Math.min(span,samples-start),planes=planar?Array.from({length:channels},(_,ch)=>Uint8Array.from({length:count*2},(_,i)=>bytes[(start+Math.floor(i/2))*channels*2+ch*2+i%2]!)):[bytes.subarray(start*channels*2,(start+count)*channels*2)];yield {sampleRate:rate,channels,channelLayout:channels===1?'mono':'stereo',sampleFormat:planar?'s16p':'s16',samples:count,planes,pts:{value:BigInt(origin+start),timeBase:{num:1n,den:BigInt(rate)}}};}};
+  const payload:Buffer[]=[],packets=[];
+  for await(const frame of trimAudio(source(),profile.selection,{maxFrameBytes:4096})){
+   const data=planar?Uint8Array.from({length:frame.samples*channels*2},(_,i)=>frame.planes[Math.floor(i/2)%channels]![Math.floor(i/(channels*2))*2+i%2]!):frame.planes[0]!;
+   payload.push(Buffer.from(data));packets.push({pts:frame.pts!.value,samples:frame.samples,bytes:data.length,crc:crc(data)});
+  }
+  expect(Buffer.concat(payload),label).toEqual(expected);expect(packets,label).toEqual(expectedPackets);
+ }
 },60000);

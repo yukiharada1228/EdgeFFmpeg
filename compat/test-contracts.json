@@ -29467,6 +29467,53 @@
         ],
         "scope": "36 Native scenarios: three rate pairs, three input packet spans and four sample selections. Compares every cumulative output packet length, packet count and total after atrim before automatic resampling. Planning only; does not establish atrim/asetpts stream execution or compare sample bytes."
       }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/resample-packet-plan.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-copyts"
+        ],
+        "scope": "576 direct stream scenarios: 12 start/end/sample/pts/duration constraint combinations, two rates, two frame spans, three timestamp origins, mono/stereo and packed/planar s16. Full interleaved output payload plus per-packet original PTS, sample count, byte count and checksum match pinned Native. Does not establish CLI filter registration, time/count planning, arbitrary timestamp discontinuities, checkpoints or production resource certification."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/workers/audio-trim.test.ts",
+        "modes": [
+          "runtime",
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-copyts"
+        ],
+        "scope": "160 actual workerd stream scenarios: five start/end/sample/pts/duration constraints, two rates, two frame spans, two timestamp origins, mono/stereo and packed/planar s16. Complete interleaved output payload matches pinned Native; no R2, CLI filter registration, checkpoint, or timestamp-output claim from this worker comparison."
+      }
     }
   ],
   "contracts": [
@@ -212373,6 +212420,8 @@
     [1684,"packed-rgb-linux.0efa5f72997d","matches captured Linux MMX framecrc on R2 case2298"],
     [1684,"packed-rgb-linux.69af89f05918","matches captured Linux MMX framecrc on R2 case2318"],
     [1684,"packed-rgb-linux.84f757c30e2e","matches captured Linux MMX framecrc on R2 case2328"],
-    [1685,"resample.trimmed-packet-plan","preserves Native partial packet lengths when trimming before automatic resampling"]
+    [1685,"resample.trimmed-packet-plan","preserves Native partial packet lengths when trimming before automatic resampling"],
+    [1686,"atrim.stream-native","matches Native atrim stream payloads and packet timestamps across greedy constraints"],
+    [1687,"atrim.stream-workerd","matches Native packed and planar trim output on actual workerd"]
   ]
 }

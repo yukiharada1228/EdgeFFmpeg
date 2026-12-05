@@ -331,3 +331,30 @@ This planning support prepares the audio trim implementation. It does not yet
 register `atrim` or `asetpts`, change their refusal contracts, or establish their
 Native compatibility. Their stream transforms, timestamp handling, CLI time
 selection and transactional tests still need implementation and pinned evidence.
+
+### Audio trim stream engine
+
+`trimAudio(frames, selection, conversionOptions)` now exposes the standalone
+packed/planar trim engine. `start`, `end` and `duration` are bigint microseconds;
+`startPts` and `endPts` are sample-rate ticks, and `startSample`/`endSample` count
+received samples. Multiple starts choose the earliest satisfied constraint;
+multiple ends choose the latest. Zero duration disables the duration limit, and
+positive durations rounding to zero sample ticks have the same behavior. The
+engine preserves the original frame timestamps, including null timestamps; it
+uses an internal next-PTS counter for selection when a frame has no timestamp.
+It does not perform `PTS-STARTPTS` rebasing.
+
+Results borrow input planes through subarray views. Consume each output before
+advancing a producer that reuses its input storage. No sample FIFO or output
+sample allocation is retained by the engine. Input format changes, oversized
+frames, invalid selections and signed64 counter overflow fail explicitly.
+Cancellation and early EOF close the source iterator. Selection and conversion
+options are copied when the engine is called.
+
+576 Native comparisons cover complete s16 payloads and packet timestamps;
+160 actual workerd comparisons cover complete s16 payloads. Unit cases cover
+all ten packed/planar sample widths, greedy constraints, null timestamps,
+rounding, source closure, cancellation, invalid layouts and option snapshots.
+The attribution is in `NOTICE-AUDIO-TRIM`. The registry still refuses `atrim`
+and `asetpts`: CLI parsing, count/time planning, rebase expressions, transactional
+integration, checkpointing and broader Native evidence remain to be completed.
