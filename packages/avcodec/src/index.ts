@@ -141,3 +141,6 @@ export type {PngColorState,PngColorInspectionOptions,PngColorInspection} from '.
 export type {PngIccProfile} from './png-icc.js';
 
 export {pngZlibHeaderRejected} from './png-zlib-header.js';
+
+export {decodeImaWavBlock,ImaWavError} from './ima-wav.js';
+export type {ImaWavFormat,ImaWavOptions,ImaWavDecodedBlock} from './ima-wav.js';

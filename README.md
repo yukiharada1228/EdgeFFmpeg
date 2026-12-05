@@ -55,6 +55,10 @@ remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence
 and changes made after the historical full validation below.
 
+An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
+mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte
+consumption. WAV/RSO container and CLI connections remain unfinished.
+
 The public [QOI library APIs](docs/contributing/qoi.md) now encode/decode
 bounded RGB24/RGBA packets and parse finite concatenated streams through paged
 range reads. Native packet/pixel comparisons and local workerd/R2 checks cover

@@ -904,9 +904,12 @@
       "id": "codec.adpcm_ima_wav",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/integration/ima-wav-native.test.ts",
+        "tests/unit/ima-wav.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -914,7 +917,8 @@
       "reference": {
         "name": "adpcm_ima_wav",
         "flags": "DEAIL."
-      }
+      },
+      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback and fresh WAV CLI bytes compared on finite Node/workerd cases; budget/cancellation/ownership controls separate. WAV/RSO demux, public CLI compressed routing, encoding, general recovery and production/cross-platform conformance remain unfinished. See docs/contributing/ima-wav.md."
     },
     {
       "id": "codec.adpcm_ima_ws",
@@ -10105,9 +10109,12 @@
       "id": "decoder.adpcm_ima_wav",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/integration/ima-wav-native.test.ts",
+        "tests/unit/ima-wav.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -10115,7 +10122,8 @@
       "reference": {
         "name": "adpcm_ima_wav",
         "flags": "A....D"
-      }
+      },
+      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback and fresh WAV CLI bytes compared on finite Node/workerd cases; budget/cancellation/ownership controls separate. WAV/RSO demux, public CLI compressed routing, encoding, general recovery and production/cross-platform conformance remain unfinished. See docs/contributing/ima-wav.md."
     },
     {
       "id": "decoder.adpcm_ima_ws",

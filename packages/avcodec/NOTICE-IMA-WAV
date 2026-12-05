@@ -1,0 +1,9 @@
+IMA WAV ADPCM decoding in src/ima-wav.ts adapts the pinned FFmpeg 9.0.2
+946fcce07b6dcd0331c8cc609192aeff5e1924f8 libavcodec/adpcm.c and adpcm_data.c/h
+ADPCM_IMA_WAV paths (2/3/4/5-bit sample counts, striped channel bytes, predictor,
+step-index and byte-consumption rules). FFmpeg's source credits the ADPCM
+reference implementation for its common IMA step/index tables.
+
+The adaptation is LGPL-2.1-or-later; see COPYING.LGPLv2.1. FFmpeg is only a
+development reference and is not executed or linked into this TypeScript codec.
+WAV demux, CLI scheduling, error recovery and encoding require separate work.

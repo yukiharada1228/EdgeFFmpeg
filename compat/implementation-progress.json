@@ -6440,5 +6440,23 @@
       "tests/workers/flac-copy-timestamps.test.ts"
     ],
     "notes": "Finite native FLAC streamcopy muxing with bounded comments/padding/original STREAMINFO, whole-packet seek/recording selection and accepted-generation publication fence. Complete pinned Native files compared on Node/R2/launcher; no decoder required. Pictures/chapters/general damaged-stream preservation, codec encoding and full mux/production conformance remain unfinished. See docs/contributing/flac-copy-seek.md. Scoped FLAC/framecrc copyts/start_at_zero and their disabling/order variants now retain the original probed format origin through input seek and recording gates; decoded timestamp flags remain unsupported. See docs/contributing/flac-copy-timestamps.md."
+  },
+  "codec.adpcm_ima_wav": {
+    "implementation": "partial",
+    "runtime": "cloudflare",
+    "testCases": [
+      "tests/integration/ima-wav-native.test.ts",
+      "tests/unit/ima-wav.test.ts"
+    ],
+    "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback and fresh WAV CLI bytes compared on finite Node/workerd cases; budget/cancellation/ownership controls separate. WAV/RSO demux, public CLI compressed routing, encoding, general recovery and production/cross-platform conformance remain unfinished. See docs/contributing/ima-wav.md."
+  },
+  "decoder.adpcm_ima_wav": {
+    "implementation": "partial",
+    "runtime": "cloudflare",
+    "testCases": [
+      "tests/integration/ima-wav-native.test.ts",
+      "tests/unit/ima-wav.test.ts"
+    ],
+    "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback and fresh WAV CLI bytes compared on finite Node/workerd cases; budget/cancellation/ownership controls separate. WAV/RSO demux, public CLI compressed routing, encoding, general recovery and production/cross-platform conformance remain unfinished. See docs/contributing/ima-wav.md."
   }
 }
