@@ -1,3 +1,4 @@
+import {pngCase,pngChunk} from '../helpers/png-cases.js';
 import {it,expect,beforeAll,afterAll} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -19,4 +20,13 @@ it('applies the profile adapter partial-stream policy and releases workerd memor
 
 it('retains Native partial-stream truncation at the first logical output window in workerd',async()=>{
  const input=Buffer.from(Uint8Array.from({length:1004},(_,i)=>i&255)),compressed=deflateSync(input),response=await mf.dispatchFetch('https://metadata.test/',{method:'POST',body:JSON.stringify({profile:true,bytes:Array.from(compressed.subarray(0,-4)),maxOutputBytes:1004})}),result=await response.json() as {bytes:number[];error?:string;live:number};expect(result.error).toBeUndefined();expect(Buffer.from(result.bytes)).toEqual(input.subarray(0,1003));expect(result.live).toBe(0);
+});
+
+it('decodes owned PNG ICC profiles and enforces cumulative frame limits in workerd',async()=>{
+ const base=pngCase(3,5,8,2,0,4,false,65536).data,profile=pngChunk('iCCP',Buffer.concat([Buffer.of(255,128,0,0),deflateSync(Buffer.of(1,2,255))])),srgb=pngChunk('sRGB',Buffer.of(0)),cicp=pngChunk('cICP',Buffer.of(9,17,0,0));
+ const invoke=async(tags:Uint8Array[],extra={})=>{const response=await mf.dispatchFetch('https://metadata.test/',{method:'POST',body:JSON.stringify({decodePng:true,bytes:Array.from(Buffer.concat([base.subarray(0,33),...tags,base.subarray(33)])),...extra})});return await response.json() as {metadata:{colorPrimaries:number;colorTransfer:number;iccProfile?:{data:number[];name:number[]}};error?:string};};
+ const fresh=await invoke([profile,srgb]);expect(fresh.error).toBeUndefined();expect(fresh.metadata.iccProfile).toEqual({data:[1,2,255],name:[255,128]});expect(fresh.metadata.colorPrimaries).toBe(2);expect(fresh.metadata.colorTransfer).toBe(2);
+ const suppressed=await invoke([profile,cicp]);expect(suppressed.error).toBeUndefined();expect(suppressed.metadata.iccProfile).toBeUndefined();expect(suppressed.metadata.colorPrimaries).toBe(9);
+ expect((await invoke([profile],{maxFrameBytes:49})).error).toContain('budget');expect((await invoke([profile,profile],{maxInflatedBytes:53})).error).toContain('budget');
+ expect((await invoke([])).metadata.iccProfile).toBeUndefined();
 });

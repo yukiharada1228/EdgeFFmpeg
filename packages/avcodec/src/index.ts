@@ -137,3 +137,5 @@ export type {QoiOptions,QoiHeader} from './qoi.js';
 
 export {inspectPngColor} from './png-color-decode.js';
 export type {PngColorState,PngColorInspectionOptions,PngColorInspection} from './png-color-decode.js';
+
+export type {PngIccProfile} from './png-icc.js';

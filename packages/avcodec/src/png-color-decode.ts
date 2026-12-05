@@ -5,6 +5,7 @@ import {pngCrc32} from './png-crc.js';
 import {pngColorPrimaryFromCoordinates} from './png-color.js';
 export interface PngColorState {readonly colorPrimaries:number;readonly colorTransfer:number;readonly gamma:number}
 export interface PngColorInspectionOptions {
+ /** Actual decode only; stream probing intentionally leaves this false. */readonly hasIccProfile?:boolean;
  readonly maxPacketBytes:number;readonly maxChunks?:number;readonly verifyCrc?:boolean;readonly signal?:AbortSignal;readonly state?:PngColorState;
 }
 export interface PngColorInspection {
@@ -13,10 +14,11 @@ export interface PngColorInspection {
 const signature=[137,80,78,71,13,10,26,10];
 /** Bounded color-header inspection, not pixel/IDAT validation. State is a value
  * snapshot: callers commit it only after a successful image decode. ICC side
- * data is not interpreted by this four-chunk color path. */
+ * data is not inflated by this path. Actual decoding supplies validated early
+ * profile presence; probing omits it to match Native AVDISCARD_ALL. */
 export function inspectPngColor(data:Uint8Array,options:PngColorInspectionOptions):PngColorInspection{
  const {signal}=options;signal?.throwIfAborted();const maxChunks=options.maxChunks??4096;
- if(!Number.isInteger(options.maxPacketBytes)||options.maxPacketBytes<1||options.maxPacketBytes>2147483647||!Number.isInteger(maxChunks)||maxChunks<1||maxChunks>1048576||options.verifyCrc!==undefined&&typeof options.verifyCrc!=='boolean')throw new PngError('Invalid PNG color inspection budget');
+ if(!Number.isInteger(options.maxPacketBytes)||options.maxPacketBytes<1||options.maxPacketBytes>2147483647||!Number.isInteger(maxChunks)||maxChunks<1||maxChunks>1048576||options.verifyCrc!==undefined&&typeof options.verifyCrc!=='boolean'||options.hasIccProfile!==undefined&&typeof options.hasIccProfile!=='boolean')throw new PngError('Invalid PNG color inspection budget');
  if(!(data instanceof Uint8Array)||data.length>options.maxPacketBytes||data.length<8||signature.some((byte,i)=>data[i]!==byte))throw new PngError('Invalid PNG color packet');
  const state=options.state;if(state!==undefined&&(!state||typeof state!=='object'))throw new PngError('Invalid PNG decoder color state');let primaries=state===undefined?2:state.colorPrimaries,transfer=state===undefined?2:state.colorTransfer,gamma=state===undefined?0:state.gamma;
  if(!Number.isInteger(primaries)||(primaries<0||primaries>2147483647)||!Number.isInteger(transfer)||(transfer<0||transfer>2147483647)||!Number.isInteger(gamma)||gamma< -2147483648||gamma>2147483647)throw new PngError('Invalid PNG decoder color state');
@@ -31,9 +33,10 @@ export function inspectPngColor(data:Uint8Array,options:PngColorInspectionOption
   else if(!metadata&&name==='cHRM')chrm=Array.from({length:8},(_,i)=>length>=4*(i+1)?view.getUint32(body+4*i):0);
   else if(name==='IDAT'&&!metadata){let range:0|1|2=2;
    if(cicp){if(cicp[0]!<23)primaries=cicp[0]!;if(cicp[1]!<19)transfer=cicp[1]!;range=cicp[3]===0?1:cicp[3]===1?2:0;}
+   else if(options.hasIccProfile){/* ICC retains existing codec colors. */}
    else if(srgb){primaries=1;transfer=13;}
    else if(chrm){const primary=pngColorPrimaryFromCoordinates(chrm);if(primary!==2)primaries=primary;}
-   if(cicp||srgb)tag=undefined;
+   if(cicp||options.hasIccProfile||srgb)tag=undefined;
    else if(gamma>45355&&gamma<45555)transfer=4;
    else if(gamma>35614&&gamma<35814)transfer=5;
    else if(gamma>38362&&gamma<38562)transfer=17;

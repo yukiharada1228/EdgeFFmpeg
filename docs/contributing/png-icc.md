@@ -36,10 +36,9 @@ Observed behavior and pinned pngdec.c/pngenc.c explain several requirements:
 
 A separate pinned [metadata reactor](../../tools/codecs/zlib-metadata/README.md)
 provides bounded zlib primitives without changing the existing PNG row module.
-Decoder/encoder integration, owned profile representation, transient and retained
-memory accounting, partial-stream growth policy, stored-level compression and
-color-dependent side-data propagation still require implementation and Native
-Node/R2 comparisons. The two old ICC exclusions remain explicit until then.
+The API decoder now integrates owned profiles and bounded expansion. Backend
+probe/state integration, encoding, stored-level compression and color-dependent
+side-data propagation still require implementation and Native Node/R2 comparisons. The two old ICC exclusions remain explicit until then.
 
 ## Runtime inflation adapter
 
@@ -58,5 +57,31 @@ a full 1003-byte first window even when another byte is internally recoverable.
 144 live pinned-Native comparisons cover two payload patterns, six output sizes
 and twelve truncation positions. Unit and workerd checks additionally exercise
 fixed memory, profile ownership, rollback, cancellation and stored input larger
-than the reactor input capacity. The adapter is still not connected to PNG
-frame metadata or the backend, and does not implement ICC encoding.
+than the reactor input capacity. The adapter now feeds PNG frame metadata through the API decoder; backend
+configuration and ICC encoding remain pending.
+
+## API decoding
+
+`decodePng` accepts a trusted `metadataModule`, required when any iCCP chunk is
+present. Its returned `metadata.iccProfile` is a `PngIccProfile` containing owned
+`Uint8Array` values `data` and `name`; the name preserves raw keyword bytes.
+Profiles are frame-local, including zero-length profiles. Every iCCP is
+validated, including late chunks and profiles superseded by another profile or
+cICP. Only the last profile preceding the first IDAT attaches, unless cICP
+takes priority. An unavailable module produces an explicit error.
+
+The frame budget includes retained profile and keyword bytes. The inflation
+budget includes raster bytes plus the cumulative expansion of every ICC chunk.
+The resident budget includes the module, prior retained profile, temporary
+output chunks, final profile copy and preflighted raster workspace. A decoder
+session is reused within one frame and closed before raster inflation.
+
+Fresh decoding preserves prior color enums when ICC takes priority and clears
+the early gamma tag; a late gAMA can add the tag again. Stream header inspection
+continues to ignore ICC unless explicitly given early-profile presence, matching
+Native probing. 166 live Native comparisons cover the single-frame investigation
+cases with explicit input colors 2/2, independently checking profile bytes, raw
+keyword, color fields and gamma. Unit/workerd tests cover ownership, empty and
+discarded profiles, duplicate/late priority and cumulative resource bounds.
+CLI runtime loading, probe-seeded decoder state and ICC reencoding are pending;
+this API change does not establish full ICC pipeline compatibility.
