@@ -36,9 +36,10 @@ Observed behavior and pinned pngdec.c/pngenc.c explain several requirements:
 
 A separate pinned [metadata reactor](../../tools/codecs/zlib-metadata/README.md)
 provides bounded zlib primitives without changing the existing PNG row module.
-The API decoder now integrates owned profiles and bounded expansion. Backend
-probe/state integration and color-dependent
-side-data propagation still require implementation and Native Node/R2 comparisons. The two old ICC exclusions remain explicit until then.
+The decoder and encoder integrate owned profiles, bounded expansion and the
+backend paths described below. Broader color-dependent side-data propagation
+and checkpoint persistence still need Native comparisons. The two old ICC
+exclusions remain explicit until those gates are satisfied.
 
 ## Runtime inflation adapter
 
@@ -58,7 +59,7 @@ a full 1003-byte first window even when another byte is internally recoverable.
 and twelve truncation positions. Unit and workerd checks additionally exercise
 fixed memory, profile ownership, rollback, cancellation and stored input larger
 than the reactor input capacity. The adapter now feeds PNG frame metadata through the API decoder; backend
-configuration remains pending; the API encoder also writes ICC.
+configuration is described below; the API encoder also writes ICC.
 
 ## API decoding
 
@@ -83,8 +84,8 @@ Native probing. 166 live Native comparisons cover the single-frame investigation
 cases with explicit input colors 2/2, independently checking profile bytes, raw
 keyword, color fields and gamma. Unit/workerd tests cover ownership, empty and
 discarded profiles, duplicate/late priority and cumulative resource bounds.
-CLI runtime loading and probe-seeded decoder state are pending;
-this API change does not establish full ICC pipeline compatibility.
+CLI runtime loading and probe-seeded decoder state are described below.
+This API evidence alone does not establish full ICC pipeline compatibility.
 
 ## API encoding
 
@@ -108,5 +109,36 @@ PNG bytes, including 40 size/level combinations around 65535-byte stored blocks
 and 1 MiB input-feed boundaries through 2 MiB profiles, and ten cases with
 explicit inherited color seeds and empty/nonempty profiles. Workerd separately
 compares 25 profile size/level round trips with the API implementation and checks
-its memory ledger. Pipeline loading, multiframe/probe state, R2/checkpoint
-propagation and color-transform behavior still need full Native comparisons.
+its memory ledger. Pipeline loading, multiframe/probe state and R2 comparisons are described below;
+checkpoint propagation and broader color-transform behavior remain to verify.
+
+## Backend and launcher wiring
+
+`createMediaBackend({png:{module,metadataModule}})` now passes the ancillary
+module to PNG decoding and encoding. `module` supplies row compression; a
+metadata-only configuration can decode ICC to rawvideo without it. Initial
+color primaries/transfer inherit the first stream-probe header inspection,
+which intentionally ignores ICC; explicit input codec colors override that
+seed. Subsequent color state commits the successful decoded frame's fields,
+while per-worker private gamma state comes from chunk inspection. ICC itself
+is frame-local and is never installed as persistent worker state.
+
+The real Node launcher accepts `--png-metadata-wasm <file>` alongside
+`--png-zlib-wasm <file>`. Both loaders bound reads, require regular files,
+verify the declared size and SHA-256 against their respective pinned inputs,
+and compile only those bytes. Hash checks repeat even with a cached launcher
+bundle. A metadata-only flag supports PNG decoding to rawvideo; encoding also
+requires the row module. The usual launcher resource-budget flags still apply.
+
+295 CLI cases compare full output against the pinned Native binary through
+both the in-memory backend and actual workerd/R2 storage. They include all 181
+investigation inputs, 35-frame sequences across five thread counts, color and
+palette conversion, resizing, selection, output seeking and explicit input
+color overrides. R2 checks also verify committed outputs and empty staging;
+missing modules, resident-budget failure, cancellation and write faults must
+leave no output or temporary objects. Real launcher tests cover ICC round trips,
+metadata-only decoding, altered/oversized modules and same-path cache tampering.
+
+Checkpoint persistence, broader color-dependent side-data transforms and Linux
+platform receipts remain pending. These tests do not promote the Native pin or
+remove the older explicit ICC corpus exclusions.

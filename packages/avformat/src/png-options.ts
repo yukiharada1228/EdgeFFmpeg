@@ -4,7 +4,7 @@ import {ExecutionError} from '@edge-ffmpeg/core';
 import type {PngEncodeOptions} from '@edge-ffmpeg/avcodec';
 import type {Rational} from '@edge-ffmpeg/avutil';
 import type {Option} from '@edge-ffmpeg/cli';
-export interface PngBackendConfiguration {/** Trusted build-pinned module, supplied by the runtime loader. */readonly module:WebAssembly.Module;/** Native frame-worker metadata profile; decoding itself remains serial. */readonly defaultDecoderThreads?:number}
+export interface PngBackendConfiguration {/** Trusted build-pinned module, supplied by the runtime loader. */readonly module?:WebAssembly.Module;/** Trusted pinned ancillary module for ICC decoding/encoding. */readonly metadataModule?:WebAssembly.Module;/** Native frame-worker metadata profile; decoding itself remains serial. */readonly defaultDecoderThreads?:number}
 export type PngCommandEncoderOptions=Pick<PngEncodeOptions,'prediction'|'compressionLevel'|'interlace'|'dpi'|'dpm'|'sampleAspectRatio'|'bitsPerRawSample'>;
 const invalid=(message:string):never=>{throw new ExecutionError('invalid-arguments',message,{exitCode:234});};
 /** One declared video stream; reject unsupported numeric expressions explicitly. */
