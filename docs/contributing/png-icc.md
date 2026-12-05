@@ -37,7 +37,7 @@ Observed behavior and pinned pngdec.c/pngenc.c explain several requirements:
 A separate pinned [metadata reactor](../../tools/codecs/zlib-metadata/README.md)
 provides bounded zlib primitives without changing the existing PNG row module.
 The API decoder now integrates owned profiles and bounded expansion. Backend
-probe/state integration, encoding, stored-level compression and color-dependent
+probe/state integration and color-dependent
 side-data propagation still require implementation and Native Node/R2 comparisons. The two old ICC exclusions remain explicit until then.
 
 ## Runtime inflation adapter
@@ -58,7 +58,7 @@ a full 1003-byte first window even when another byte is internally recoverable.
 and twelve truncation positions. Unit and workerd checks additionally exercise
 fixed memory, profile ownership, rollback, cancellation and stored input larger
 than the reactor input capacity. The adapter now feeds PNG frame metadata through the API decoder; backend
-configuration and ICC encoding remain pending.
+configuration remains pending; the API encoder also writes ICC.
 
 ## API decoding
 
@@ -83,5 +83,30 @@ Native probing. 166 live Native comparisons cover the single-frame investigation
 cases with explicit input colors 2/2, independently checking profile bytes, raw
 keyword, color fields and gamma. Unit/workerd tests cover ownership, empty and
 discarded profiles, duplicate/late priority and cumulative resource bounds.
-CLI runtime loading, probe-seeded decoder state and ICC reencoding are pending;
+CLI runtime loading and probe-seeded decoder state are pending;
 this API change does not establish full ICC pipeline compatibility.
+
+## API encoding
+
+`encodePng` now snapshots opaque ICC bytes and the keyword before suspension.
+Nonempty profiles require the explicit ancillary `metadataModule`; zero-length
+profiles emit no iCCP, while their presence still suppresses cICP. Missing or
+empty names use `icc`; embedded NUL terminates the keyword and encoding truncates
+to 79 raw bytes. ICC is written before color chunks. sRGB/cHRM/gAMA behavior is
+preserved. Invalid profile metadata fails explicitly.
+
+Metadata is compressed independently from pixel rows and streamed directly into
+the bounded packet buffer, with the iCCP length/CRC finalized afterward. Stored
+level 0 uses 65535-byte blocks with an Adler checksum, matching the pinned
+Native one-call layout. Other levels use the fixed-memory metadata reactor;
+profile output does not retain a second complete compressed copy. Owned profile
+data counts against the frame and resident budgets. All leases unwind on
+compression failure, packet overflow and cancellation.
+
+216 live Native comparisons now verify decoded fields and the complete encoded
+PNG bytes, including 40 size/level combinations around 65535-byte stored blocks
+and 1 MiB input-feed boundaries through 2 MiB profiles, and ten cases with
+explicit inherited color seeds and empty/nonempty profiles. Workerd separately
+compares 25 profile size/level round trips with the API implementation and checks
+its memory ledger. Pipeline loading, multiframe/probe state, R2/checkpoint
+propagation and color-transform behavior still need full Native comparisons.

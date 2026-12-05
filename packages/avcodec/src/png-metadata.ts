@@ -79,3 +79,42 @@ export class PngMetadataInflater {
   }finally{try{api.edge_zmeta_destroy(ctx);}finally{for(const chunk of chunks)chunk.release();}}
  }
 }
+
+/** Compress an owned profile with Native's one-call metadata layout. Stored
+ * blocks use the full 65535-byte wire extent, independent of reactor buffers.
+ * The caller retains input and accounts for the yielded output copy. */
+export async function* deflatePngMetadata(input:Uint8Array,level:number,options:PngMetadataOptions):AsyncGenerator<Uint8Array>{
+ const {signal}=options;signal?.throwIfAborted();
+ if(!Number.isInteger(level)||level< -1||level>9)throw new Error('Invalid PNG metadata compression level');
+ if(level===0){
+  yield Uint8Array.of(0x78,0x01);let first=1,second=0;
+  for(let at=0;at<input.length||at===0;){
+   signal?.throwIfAborted();const count=Math.min(65535,input.length-at),last=at+count===input.length;
+   yield Uint8Array.of(last?1:0,count&255,count>>>8,(~count)&255,((~count)>>>8)&255);
+   const part=input.subarray(at,at+count);for(let i=0;i<part.length;i++){if((i&4095)===0)signal?.throwIfAborted();first=(first+part[i]!)%65521;second=(second+first)%65521;}
+   if(count)yield part;at+=count;if(last)break;
+  }
+  signal?.throwIfAborted();yield Uint8Array.of(second>>>8,second&255,first>>>8,first&255);return;
+ }
+ const release=options.reserveExternalMemory(memoryBytes+4096);let api:MetadataExports|undefined,ctx=0;
+ try{
+  signal?.throwIfAborted();if(WebAssembly.Module.imports(options.module).length)throw new Error('PNG metadata module has unexpected imports');
+  api=new WebAssembly.Instance(options.module).exports as unknown as MetadataExports;api._initialize();
+  if(api.memory.buffer.byteLength!==memoryBytes||api.edge_zmeta_abi()!==1)throw new Error('PNG metadata ABI mismatch');
+  const size=Math.min(capacity,Math.max(1,input.length));ctx=api.edge_zmeta_create(1,level,size);if(!ctx)throw new Error('PNG metadata compression allocation failed');
+  const view=(pointer:number,length:number)=>{if(!Number.isInteger(pointer)||pointer<=0||!Number.isInteger(length)||length<0||pointer>memoryBytes-length)throw new Error('PNG metadata pointer out of bounds');return new Uint8Array(api!.memory.buffer,pointer,length);};
+  let at=0;
+  do{
+   signal?.throwIfAborted();const count=Math.min(size,input.length-at),finish=at+count===input.length;
+   view(api.edge_zmeta_input(ctx),count).set(input.subarray(at,at+count));at+=count;
+   if(api.edge_zmeta_begin(ctx,count,finish?1:0)!==0)throw new Error('PNG metadata compression state error');
+   for(;;){
+    signal?.throwIfAborted();const before=api.edge_zmeta_remaining(ctx),status=api.edge_zmeta_step(ctx,4096),produced=api.edge_zmeta_produced(ctx),remaining=api.edge_zmeta_remaining(ctx);
+    if((status!==0&&status!==1)||!Number.isInteger(produced)||produced<0||produced>4096||!Number.isInteger(remaining)||remaining<0||remaining>before)throw new Error('PNG metadata compression failed');
+    if(produced)yield new Uint8Array(view(api.edge_zmeta_output(ctx),produced));
+    if(status===1)return;if(!remaining&&!finish)break;
+    if(!produced&&before===remaining)throw new Error('PNG metadata compression made no progress');
+   }
+  }while(at<input.length);
+ }finally{try{if(ctx&&api)api.edge_zmeta_destroy(ctx);}finally{release();}}
+}

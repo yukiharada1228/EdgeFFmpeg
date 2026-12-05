@@ -1,7 +1,7 @@
 import {it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {deflateSync} from 'node:zlib';
-import {decodePng,inspectPngColor} from '@edge-ffmpeg/avcodec';
+import {decodePng,inspectPngColor,encodePng} from '@edge-ffmpeg/avcodec';
 import type {PngIccProfile} from '@edge-ffmpeg/avcodec';
 import {pngCase,pngChunk} from '../helpers/png-cases.js';
 const metadataModule=new WebAssembly.Module(Buffer.from(readFileSync('tests/fixtures/png/zlib-metadata-1.2.12.wasm.base64','utf8'),'base64'));
@@ -36,4 +36,24 @@ it('bounds names, all-profile expansion, retained frame data and transient resid
  const valid=await decodePng(packet(png([profile(data,Buffer.alloc(79,65))])),limits);expect((valid.metadata.iccProfile as PngIccProfile).name.length).toBe(79);
  await expect(decodePng(packet(png([profile(data,Buffer.alloc(80,65))])),limits)).rejects.toThrow('keyword');
  for(const body of [Buffer.alloc(0),Buffer.of(0),Buffer.of(0,0)]){const empty=await decodePng(packet(png([pngChunk('iCCP',body)])),limits);expect((empty.metadata.iccProfile as PngIccProfile).data.length).toBe(0);}
+});
+
+const module=new WebAssembly.Module(Buffer.from(readFileSync('tests/fixtures/png/zlib-1.2.12.wasm.base64','utf8'),'base64'));
+it('snapshots borrowed ICC metadata before encoding suspends and releases all leases',async()=>{
+ const frame=await decodePng(packet(png([profile(Buffer.of(1,2,3))])),limits),icc=frame.metadata.iccProfile as PngIccProfile;let live=0;const reserve=(bytes:number)=>{live+=bytes;return ()=>{live-=bytes;};};
+ const expected=await encodePng(frame,{...limits,module,maxPacketBytes:1048576,reserveExternalMemory:reserve}),pending=encodePng(frame,{...limits,module,maxPacketBytes:1048576,reserveExternalMemory:reserve});icc.data.fill(0);icc.name.fill(0);frame.metadata={};const result=await pending;expect(result.data).toEqual(expected.data);expect(live).toBe(0);
+});
+it('validates encoder ICC metadata and enforces packet, frame and resident budgets',async()=>{
+ const frame=await decodePng(packet(png([profile(Buffer.of(1,2,3))])),limits),base={module,metadataModule,maxFrameBytes:1048576,maxPacketBytes:1048576,reserveExternalMemory:()=>()=>{}};
+ const {metadataModule:omitted,...withoutMetadata}=base;void omitted;await expect(encodePng(frame,withoutMetadata)).rejects.toThrow('module is required');
+ await expect(encodePng(frame,{...base,maxFrameBytes:54})).rejects.toThrow('frame exceeds budget');await expect(encodePng(frame,{...base,maxPacketBytes:32})).rejects.toThrow('packet exceeds budget');
+ for(const value of [null,{}, {data:[1],name:Buffer.of(1)},{data:Buffer.of(1),name:'name'}])await expect(encodePng({...frame,metadata:{iccProfile:value}},base)).rejects.toThrow('ICC');
+ let live=0;await expect(encodePng(frame,{...base,reserveExternalMemory:bytes=>{if(bytes>8388608)throw Error('resident cap');live+=bytes;return ()=>{live-=bytes;};}})).rejects.toThrow('resident cap');expect(live).toBe(0);
+ for(const level of [0,6]){const controller=new AbortController(),pending=encodePng(frame,{...base,compressionLevel:level,signal:controller.signal,reserveExternalMemory:bytes=>{live+=bytes;return ()=>{live-=bytes;};}});controller.abort(new Error('stop encode'));await expect(pending).rejects.toThrow('stop encode');expect(live).toBe(0);}
+ const unnamed=await encodePng({...frame,metadata:{iccProfile:{data:Buffer.of(42)}}},base),decoded=await decodePng(unnamed,limits);expect(Buffer.from((decoded.metadata.iccProfile as PngIccProfile).name).toString()).toBe('icc');
+});
+
+it('normalizes empty, missing, terminated and oversized encoder ICC keywords',async()=>{
+ const frame=await decodePng(packet(png([])),limits);
+ for(const [name,expected] of [[Buffer.alloc(0),Buffer.from('icc')],[Buffer.alloc(100,65),Buffer.alloc(79,65)],[Buffer.from('first\0second'),Buffer.from('first')]] as const){const encoded=await encodePng({...frame,metadata:{iccProfile:{data:Buffer.of(42),name}}},{...limits,module,reserveExternalMemory:()=>()=>{}}),decoded=await decodePng(encoded,limits);expect(Buffer.from((decoded.metadata.iccProfile as PngIccProfile).name)).toEqual(expected);}
 });

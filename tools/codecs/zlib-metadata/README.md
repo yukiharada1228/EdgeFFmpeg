@@ -22,11 +22,12 @@ compression sources. `verify.mjs MODULE ORACLE [REPORT]` checks 55 size/level
 combinations, complete-stream round trips, byte equality to Native one-call
 compression for non-stored levels, invalid bounds/calls, corrupt checksums,
 dictionary-required status, partial input and repeated allocator reclamation.
-Stored level 0 round trips are semantic checks: the future ICC adapter must
-model its distinct one-call stored-block layout. Workerd tests independently
+Stored level 0 round trips are semantic checks: the runtime ICC adapter models
+its distinct one-call stored-block layout separately. Workerd tests independently
 exercise both primitives through a statically imported, hash-checked module.
 
-This is an ICC implementation foundation. It does not yet attach frame side
-data, implement Native AVBPrint partial-stream policy, write iCCP chunks or
-establish full PNG/ICC byte parity. See the Native observations in
+This is an ICC implementation foundation. The API decoder/encoder uses it for
+owned profiles and iCCP chunks, with a separate Native partial-stream policy and
+stored-block adapter. This primitive verifier alone does not establish full
+PNG/ICC pipeline parity. See the Native observations in
 [PNG ICC investigation](../../../docs/contributing/png-icc.md).

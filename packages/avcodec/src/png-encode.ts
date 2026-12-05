@@ -5,10 +5,12 @@ import type {MediaPacket,VideoFrameData,Rational} from '@edge-ffmpeg/avutil';
 import {PngError} from './png.js';
 import {deflatePngRows} from './png-deflate.js';
 import {pngEncodeRows} from './png-encode-rows.js';
+import {deflatePngMetadata} from './png-metadata.js';
+import {pngCrc32} from './png-crc.js';
 import {pngColorChunks} from './png-color.js';
 export interface PngEncodeOptions {
  /** Trusted, build-pinned zlib module from tools/codecs/zlib. */
- readonly module:WebAssembly.Module;readonly reserveExternalMemory:(bytes:number)=>(()=>void);
+ readonly module:WebAssembly.Module;/** Pinned ancillary reactor, required for nonempty ICC. */readonly metadataModule?:WebAssembly.Module;readonly reserveExternalMemory:(bytes:number)=>(()=>void);
  readonly maxFrameBytes:number;readonly maxPacketBytes:number;readonly signal?:AbortSignal;
  readonly compressionLevel?:number;readonly prediction?:0|1|2|3|4|5;readonly interlace?:boolean;
  readonly sampleAspectRatio?:Rational;readonly dpi?:number;readonly dpm?:number;readonly bitsPerRawSample?:number;
@@ -31,8 +33,17 @@ export async function encodePng(frame:VideoFrameData,options:PngEncodeOptions):P
   resident+=plane.length;
  }
  if(resident>options.maxFrameBytes)invalid('PNG encoder input storage exceeds budget');
- if(Object.keys(frame.metadata).some(key=>!['sampleAspectRatio','bitsPerRawSample','colorTransfer','colorPrimaries','colorRange','colorSpace','gamma'].includes(key)))invalid('Unsupported PNG encoder frame metadata');
- const colorChunks=pngColorChunks(frame.metadata);
+ if(Object.keys(frame.metadata).some(key=>!['sampleAspectRatio','bitsPerRawSample','colorTransfer','colorPrimaries','colorRange','colorSpace','gamma','iccProfile'].includes(key)))invalid('Unsupported PNG encoder frame metadata');
+ const value=frame.metadata.iccProfile;
+ let profile:Uint8Array|undefined,keyword:Uint8Array|undefined;
+ if(value!==undefined){
+  if(!value||typeof value!=='object'||!('data' in value)||!(value.data instanceof Uint8Array))invalid('Invalid PNG ICC frame metadata');
+  const candidate=value as {data:Uint8Array;name?:unknown};if(candidate.name!==undefined&&!(candidate.name instanceof Uint8Array))invalid('Invalid PNG ICC keyword metadata');
+  profile=candidate.data;keyword=candidate.name as Uint8Array|undefined;
+  if(resident+profile.length+(keyword?.length??0)>options.maxFrameBytes)invalid('PNG ICC encoder frame exceeds budget');
+  if(profile.length&&!options.metadataModule)invalid('PNG ICC metadata module is required');
+ }
+ const colorChunks=pngColorChunks(frame.metadata).filter(chunk=>value===undefined||chunk.name!=='cICP');
  if(frame.metadata.colorSpace!==undefined&&(!Number.isInteger(frame.metadata.colorSpace)||Number(frame.metadata.colorSpace)<0||Number(frame.metadata.colorSpace)>2147483647))invalid('Invalid PNG encoder color space');
  if(frame.metadata.gamma!==undefined&&(typeof frame.metadata.gamma!=='string'||frame.metadata.gamma.length>18||!/^(-?\d+)\/100000$/.test(frame.metadata.gamma)||!Number.isInteger(Number(frame.metadata.gamma.split('/')[0]))||Number(frame.metadata.gamma.split('/')[0])< -2147483648||Number(frame.metadata.gamma.split('/')[0])>2147483647))invalid('Invalid PNG gamma dictionary tag');
  const pts=frame.pts?.value??null,timeBase=frame.pts?{...frame.pts.timeBase}:{num:1n,den:25n};
@@ -49,10 +60,13 @@ export async function encodePng(frame:VideoFrameData,options:PngEncodeOptions):P
  const significant=options.bitsPerRawSample===undefined?(frame.metadata.bitsPerRawSample===undefined?0:frame.metadata.bitsPerRawSample as number):options.bitsPerRawSample;if(!Number.isInteger(significant)||significant<0||significant>2147483647)invalid('Invalid PNG significant sample depth');
  const interlace=options.interlace??false;if(typeof interlace!=='boolean')invalid('Invalid PNG interlace option');
  const headerBytes=8+25+21+12+(type===3?768+256+24:0)+16+colorChunks.reduce((sum,c)=>sum+c.data.length+12,0);
- const owned=layout.bytes+4*(rowBytes+1)+2*options.maxPacketBytes+headerBytes+8192;
+ const owned=layout.bytes+(profile?.length??0)+Math.min(79,keyword?.length??0)+4*(rowBytes+1)+2*options.maxPacketBytes+headerBytes+8192;
  if(!Number.isSafeInteger(owned))invalid('PNG encoder resident budget overflow');
  const release=options.reserveExternalMemory(owned);
  try{
+  const icc=profile?new Uint8Array(profile):undefined;
+  let name=keyword?new Uint8Array(keyword.subarray(0,79)):profile?Uint8Array.of(105,99,99):undefined;
+  if(name){const zero=name.indexOf(0);if(zero>=0)name=name.subarray(0,zero);if(!name.length)name=Uint8Array.of(105,99,99);}
   const pixels=new Uint8Array(layout.planes[0]!.bytes),input=frame.planes[0]!,stride=frame.linesizes[0]!;
   for(let row=0;row<height;row++){signal?.throwIfAborted();pixels.set(input.subarray(row*stride,row*stride+rowBytes),row*rowBytes);}
   const palette=type===3?new Uint8Array(frame.planes[1]!.subarray(0,1024)):null;
@@ -67,6 +81,12 @@ export async function encodePng(frame:VideoFrameData,options:PngEncodeOptions):P
   append(Uint8Array.from([137,80,78,71,13,10,26,10]));
   const header=new Uint8Array(13),hv=new DataView(header.buffer);hv.setUint32(0,width);hv.setUint32(4,height);header.set([depth,type,0,0,interlace?1:0],8);chunk('IHDR',header);
   const physical=new Uint8Array(9),pv=new DataView(physical.buffer);pv.setUint32(0,density||Number(aspect.num));pv.setUint32(4,density||Number(aspect.den));physical[8]=density?1:0;chunk('pHYs',physical);
+  if(icc?.length){
+   if(output.length-at<12)invalid('PNG encoded packet exceeds budget');
+   const start=at;at+=4;append(Uint8Array.of(105,67,67,80));append(name!);append(Uint8Array.of(0,0));
+   for await(const bytes of deflatePngMetadata(icc,level,{module:options.metadataModule!,reserveExternalMemory:options.reserveExternalMemory,...(signal?{signal}:{})}))append(bytes);
+   if(output.length-at<4)invalid('PNG encoded packet exceeds budget');view.setUint32(start,at-start-8);view.setUint32(at,pngCrc32(output,start+4,at,signal));at+=4;
+  }
   for(const color of colorChunks)chunk(color.name,color.data);
   if(significant>0&&significant<(type===3?8:depth))chunk('sBIT',new Uint8Array(type===3?3:type===0?1:type===4?2:type===2?3:4).fill(significant));
   if(palette){
