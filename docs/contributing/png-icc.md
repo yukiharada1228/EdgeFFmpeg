@@ -40,3 +40,23 @@ Decoder/encoder integration, owned profile representation, transient and retaine
 memory accounting, partial-stream growth policy, stored-level compression and
 color-dependent side-data propagation still require implementation and Native
 Node/R2 comparisons. The two old ICC exclusions remain explicit until then.
+
+## Runtime inflation adapter
+
+`packages/avcodec/src/png-metadata.ts` now provides a reusable, explicitly
+closed metadata inflater session. The owner supplies a resident-memory ledger;
+the instance, temporary output chunks, final copy and returned profile have
+separate leases. Returned profiles survive closing the session and have an
+idempotent release. Expansion failure, allocator failure and cancellation roll
+back temporary ownership. The synchronous call borrows input without retaining
+it. Callers must include retained profile bytes in their frame and cumulative
+inflation limits when wiring it into PNG decoding.
+
+The adapter models Native AVBPrint logical output windows independently of the
+reactor's 4 KiB physical output. In particular, a truncated stream can stop at
+a full 1003-byte first window even when another byte is internally recoverable.
+144 live pinned-Native comparisons cover two payload patterns, six output sizes
+and twelve truncation positions. Unit and workerd checks additionally exercise
+fixed memory, profile ownership, rollback, cancellation and stored input larger
+than the reactor input capacity. The adapter is still not connected to PNG
+frame metadata or the backend, and does not implement ICC encoding.
