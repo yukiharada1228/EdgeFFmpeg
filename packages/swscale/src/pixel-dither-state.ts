@@ -9,11 +9,11 @@ export interface PixelDitherState {readonly width:number}
 export interface PixelDitherConfiguration {
  readonly sourcePixelFormat:string;readonly sourceWidth:number;readonly sourceHeight:number;
  readonly pixelFormat:string;readonly width:number;readonly height:number;
- readonly arithmetic:PixelArithmetic;readonly colorSpace:number;readonly colorRange:number;
+ readonly arithmetic:PixelArithmetic;readonly colorSpace:number;readonly colorRange:number;readonly colorPrimaries:number;readonly colorTransfer:number;
 }
 interface Record {readonly errors:readonly Int32Array[];configuration:Readonly<PixelDitherConfiguration>|null;frames:bigint;busy:boolean;failed:boolean}
 const states=new WeakMap<PixelDitherState,Record>(),MAX=(1n<<64n)-1n;
-const fields=['sourcePixelFormat','sourceWidth','sourceHeight','pixelFormat','width','height','arithmetic','colorSpace','colorRange'];
+const fields=['sourcePixelFormat','sourceWidth','sourceHeight','pixelFormat','width','height','arithmetic','colorSpace','colorRange','colorPrimaries','colorTransfer'];
 const exact=(value:unknown,names:readonly string[])=>!!value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===names.length&&names.every(name=>Object.hasOwn(value,name));
 export function pixelDitherStateBytes(width:number):number{if(!Number.isSafeInteger(width)||width<1||width>2147483647)throw new RangeError('Invalid dither width');return 12*(width+3);}
 export function createPixelDitherState(width:number,options:{readonly maxStateBytes:number}):PixelDitherState{
@@ -27,11 +27,13 @@ export function pixelDitherConfiguration(frame:Pick<VideoFrameData,'width'|'heig
  const source=pixelLayout(frame.pixelFormat,frame.width,frame.height),destination=pixelLayout(output.pixelFormat,output.width,output.height);
  if(!lowColorSources.includes(source.pixelFormat as 'gray')||!lowColorFormats.includes(destination.pixelFormat as 'rgb8')||!['aarch64','scalar','x86_64'].includes(arithmetic))throw new RangeError('Unsupported dither configuration');
  frameInverseCoefficients(frame.metadata);
- return Object.freeze({sourcePixelFormat:source.pixelFormat,sourceWidth:source.width,sourceHeight:source.height,pixelFormat:destination.pixelFormat,width:destination.width,height:destination.height,arithmetic,colorSpace:frame.metadata.colorSpace as number|undefined??2,colorRange:['monow','monob','rgb48be','rgba64be','rgb24','bgr24','rgba','bgra','argb','abgr','gbrp',...lowColorFormats].includes(source.pixelFormat)?1:['gray','ya8','gray16be','ya16be'].includes(source.pixelFormat)?2:frame.metadata.colorRange===2?2:1});
+ const colorPrimaries=frame.metadata.colorPrimaries??2,colorTransfer=frame.metadata.colorTransfer==='linear'?8:frame.metadata.colorTransfer??2;
+ if(!Number.isInteger(colorPrimaries)||!Number.isInteger(colorTransfer)||Number(colorPrimaries)<0||Number(colorPrimaries)>2147483647||Number(colorTransfer)<0||Number(colorTransfer)>2147483647)throw new RangeError('Invalid dither color configuration');
+ return Object.freeze({sourcePixelFormat:source.pixelFormat,sourceWidth:source.width,sourceHeight:source.height,pixelFormat:destination.pixelFormat,width:destination.width,height:destination.height,arithmetic,colorSpace:frame.metadata.colorSpace as number|undefined??2,colorRange:['monow','monob','rgb48be','rgba64be','rgb24','bgr24','rgba','bgra','argb','abgr','gbrp',...lowColorFormats].includes(source.pixelFormat)?1:['gray','ya8','gray16be','ya16be'].includes(source.pixelFormat)?2:frame.metadata.colorRange===2?2:1,colorPrimaries:colorPrimaries as number,colorTransfer:colorTransfer as number});
 }
 function configuration(value:PixelDitherConfiguration):Readonly<PixelDitherConfiguration>{
  if(!exact(value,fields)||!Number.isInteger(value.colorSpace)||![1,2].includes(value.colorRange))throw new RangeError('Invalid dither configuration fields');
- const result=pixelDitherConfiguration({pixelFormat:value.sourcePixelFormat,width:value.sourceWidth,height:value.sourceHeight,metadata:{colorSpace:value.colorSpace,colorRange:value.colorRange}},{pixelFormat:value.pixelFormat,width:value.width,height:value.height},value.arithmetic);
+ const result=pixelDitherConfiguration({pixelFormat:value.sourcePixelFormat,width:value.sourceWidth,height:value.sourceHeight,metadata:{colorSpace:value.colorSpace,colorRange:value.colorRange,colorPrimaries:value.colorPrimaries,colorTransfer:value.colorTransfer}},{pixelFormat:value.pixelFormat,width:value.width,height:value.height},value.arithmetic);
  if(JSON.stringify(result)!==JSON.stringify(Object.fromEntries(fields.map(key=>[key,value[key as keyof PixelDitherConfiguration]]))))throw new RangeError('Noncanonical dither checkpoint configuration');return result;
 }
 /** Internal synchronous frame-boundary guard. */
@@ -47,7 +49,7 @@ interface Limits {readonly maxStateBytes:number;readonly maxCheckpointBytes?:num
 function limits(options:Limits):number{options.signal?.throwIfAborted();const max=options.maxCheckpointBytes??options.maxStateBytes+2052;if(!Number.isSafeInteger(options.maxStateBytes)||options.maxStateBytes<1||!Number.isSafeInteger(max)||max<4||max>2147483647)throw new RangeError('Invalid dither checkpoint limits');return max;}
 function checksum(bytes:Uint8Array,signal?:AbortSignal):number{let a=1,b=0;for(let i=0;i<bytes.length;i++){if((i&4095)===0)signal?.throwIfAborted();a=(a+bytes[i]!)%65521;b=(b+a)%65521;}return ((b<<16)|a)>>>0;}
 function checkSentinels(view:DataView,width:number,signal?:AbortSignal):void{for(let channel=0;channel<3;channel++)for(let x=0;x<width+3;x++){if((x&4095)===0)signal?.throwIfAborted();const value=view.getInt32(4*(channel*(width+3)+x),true);if(x>width&&value!==0)throw new RangeError('Invalid dither error row or sentinel');}}
-const wireMetadata=(configuration:Readonly<PixelDitherConfiguration>,frames:string,checksum:number)=>({version:1,kind:'pixel-dither',implementation:'default-low-color-v2',configuration,frames,checksum});
+const wireMetadata=(configuration:Readonly<PixelDitherConfiguration>,frames:string,checksum:number)=>({version:1,kind:'pixel-dither',implementation:'default-low-color-v3',configuration,frames,checksum});
 /** Maximum canonical snapshot size for a configuration, including uint64 count and checksum spelling. */
 export function pixelDitherCheckpointBytes(expected:PixelDitherConfiguration):number{const config=configuration(expected),header=new TextEncoder().encode(JSON.stringify(wireMetadata(config,String(MAX),4294967295)));if(header.length>2048)throw new RangeError('Dither checkpoint header exceeds limit');return 4+header.length+pixelDitherStateBytes(config.width);}
 /** Canonical versioned little-endian state, only after complete frames. */
@@ -67,7 +69,7 @@ export function restorePixelDitherState(bytes:Uint8Array,expected:PixelDitherCon
  const headerBytes=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(0,true);if(headerBytes<2||headerBytes>2048||4+headerBytes+payloadBytes!==bytes.length)throw new RangeError('Invalid dither checkpoint length');
  let record:unknown;try{record=JSON.parse(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes.subarray(4,4+headerBytes)));}catch{throw new RangeError('Invalid dither checkpoint encoding');}
  if(!exact(record,['version','kind','implementation','configuration','frames','checksum']))throw new RangeError('Invalid dither checkpoint fields');const metadata=record as {version:unknown;kind:unknown;implementation:unknown;configuration:PixelDitherConfiguration;frames:unknown;checksum:unknown},config=configuration(metadata.configuration);
- if(metadata.version!==1||metadata.kind!=='pixel-dither'||metadata.implementation!=='default-low-color-v2'||JSON.stringify(config)!==JSON.stringify(wanted)||typeof metadata.frames!=='string'||!/^[1-9][0-9]{0,19}$/.test(metadata.frames)||BigInt(metadata.frames)>MAX||typeof metadata.checksum!=='number'||!Number.isInteger(metadata.checksum)||metadata.checksum<0||metadata.checksum>4294967295)throw new RangeError('Incompatible dither checkpoint');
+ if(metadata.version!==1||metadata.kind!=='pixel-dither'||metadata.implementation!=='default-low-color-v3'||JSON.stringify(config)!==JSON.stringify(wanted)||typeof metadata.frames!=='string'||!/^[1-9][0-9]{0,19}$/.test(metadata.frames)||BigInt(metadata.frames)>MAX||typeof metadata.checksum!=='number'||!Number.isInteger(metadata.checksum)||metadata.checksum<0||metadata.checksum>4294967295)throw new RangeError('Incompatible dither checkpoint');
  if(options.expectedFrames!==undefined&&(typeof options.expectedFrames!=='bigint'||options.expectedFrames<1n||options.expectedFrames>MAX||BigInt(metadata.frames)!==options.expectedFrames))throw new RangeError('Dither checkpoint frame position mismatch');
  const canonical=new TextEncoder().encode(JSON.stringify(wireMetadata(config,metadata.frames,metadata.checksum))),header=bytes.subarray(4,4+headerBytes);if(canonical.length!==header.length||canonical.some((value,index)=>value!==header[index]))throw new RangeError('Noncanonical dither checkpoint metadata');
  const payload=bytes.subarray(4+headerBytes),view=new DataView(payload.buffer,payload.byteOffset,payload.byteLength);if(checksum(payload,options.signal)!==metadata.checksum)throw new RangeError('Dither checkpoint checksum mismatch');checkSentinels(view,wanted.width,options.signal);

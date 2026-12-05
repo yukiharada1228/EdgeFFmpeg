@@ -16,16 +16,27 @@ ICC profile inflation/side data and CLI color options remain unimplemented.
 The two ICC characterization fixtures are explicitly excluded from the new
 EdgeFFmpeg byte comparisons; the Native-only characterization retains them.
 
-The current complete new matrix has **901 passing and two failing tests** across
-Node and R2. The two failures expose the same missing operation: Native's 3D-LUT
-color mapping for BT.2020/SMPTE428-tagged 1bit monochrome converted to RGB. These
-assertions remain active. The source/read-state tests, all fifteen wire-format
-API decode/reencode groups and 35-frame worker-state/selection groups pass.
-Conversion/resize groups pass for the other fourteen wire formats. Reserved
-color characteristics rejected by Native scaling are checked for rejection and
-transactional cleanup, without claiming exact diagnostic/exit-code parity.
-The decoder feature is not ready to merge until the color mapping difference
-and required regression checks are resolved.
+The original decoder matrix now has **903 passing tests** across Node and R2,
+including all fifteen conversion/resize groups. The monochrome color-map gap
+is resolved by computing Native relative-colorimetric LUT vertices on demand.
+A virtual RGBA64 reader avoids both a full 65-cubed LUT and an expanded input
+frame. Additional tests cover 56 primary/transfer combinations and RGB, palette
+and YUV resize output with both monochrome polarities. The CMS implementation
+currently serves monochrome endpoints; general RGB CMS is not certified.
+
+The expanded palette-sequence matrix has **10 passing and 50 failing tests**.
+Forty failures expose the fixed graph's rejection of changing numeric color
+configuration; ten expose RGB/PQ palette output differences. These are separate,
+active tests, and are not part of the 903 passing baseline. The feature remains
+on its work branch until these gaps and required regression checks are resolved.
+Reserved characteristics rejected by Native scaling are checked for rejection
+and transactional cleanup, without exact diagnostic/exit-code parity claims.
+
+Dither checkpoints now bind primaries and transfer, with implementation marker
+`default-low-color-v3`; older snapshots are rejected. State planners without
+metadata conservatively reserve monochrome CMS scratch. Supplying known frame
+metadata retains the smaller bound when mapping is unnecessary. Unmapped
+monochrome conversion still accepts its original minimal runtime state budget.
 
 Run `node tools/differential-runner/png-color/characterize.mjs` from the
 repository root with a reviewed PNG filter reference available. The tool verifies

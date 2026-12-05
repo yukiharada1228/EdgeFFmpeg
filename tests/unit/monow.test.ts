@@ -12,7 +12,7 @@ it('models white-zero monochrome wire storage and preserves exact raw bytes and 
 it('inverts visible bits into RGB and preserves monochrome endpoint luma with neutral chroma',()=>{
  const frame={width:3,height:1,pixelFormat:'monow',planes:[Uint8Array.of(0xa0)],linesizes:[1],pts:null,metadata:{}};
  expect(Array.from(pngEncoderWire(convertVideoFrame(frame,'gray',{maxFrameBytes:1024})))).toEqual([0,255,0]);expect(Array.from(pngEncoderWire(convertVideoFrame(frame,'rgba',{maxFrameBytes:1024})))).toEqual([0,0,0,255,255,255,255,255,0,0,0,255]);
- expect(Array.from(pngEncoderWire(convertVideoFrame(frame,'yuva420p',{maxFrameBytes:1024,maxStateBytes:0})))).toEqual([0,255,0,128,128,128,128,255,255,255]);expect(pixelConversionStateBytes('monow','yuv420p',3,1)).toBe(0);expect(canConvertPixelFormat('gray','monow')).toBe(true);
+ expect(Array.from(pngEncoderWire(convertVideoFrame(frame,'yuva420p',{maxFrameBytes:1024,maxStateBytes:0})))).toEqual([0,255,0,128,128,128,128,255,255,255]);expect(pixelConversionStateBytes('monow','yuv420p',3,1,'aarch64',frame.metadata)).toBe(0);expect(canConvertPixelFormat('gray','monow')).toBe(true);
 });
 it('ignores nonvisible white-zero tail bits and padded rows while owning output',()=>{
  const frame=monowFrame('monow',9,9,7),expected=pngEncoderWire(convertVideoFrame(frame,'yuv420p',{maxFrameBytes:65536}));

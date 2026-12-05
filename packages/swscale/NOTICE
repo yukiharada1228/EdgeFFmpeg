@@ -240,3 +240,15 @@ adapt libswscale/format.c at the pinned upstream commit, Copyright (C) 2024
 Niklas Haas, LGPL-2.1-or-later. The full original notice remains in upstream.
 color-format.ts covers reserved primary/transfer rejection for changed frames;
 full graph color mapping and arbitrary color metadata remain unfinished.
+
+color-map.ts, color-pq-table.ts, mono-color.ts and mapped-mono.ts adapt
+relative-colorimetric mapping, CAT16/HPE/IPT transforms, PQ constants and
+65-point LUT interpolation from libswscale/cms.c, csputils.c, lut3d.c,
+format.c, graph.c and libavutil/csp.c at the pinned commit above.
+Copyright (C) 2024 Niklas Haas
+Copyright (c) 2015 Kevin Wheatley <kevin.j.wheatley@gmail.com>
+Copyright (c) 2016 Ronald S. Bultje <rsbultje@gmail.com>
+Copyright (c) 2023 Leo Izen <leo.izen@gmail.com>
+This adaptation is LGPL-2.1-or-later under the included license. It computes
+needed LUT vertices on demand and reads a virtual RGBA64 intermediary from
+monochrome bits, without allocating a full LUT or expanded source image.

@@ -1,3 +1,5 @@
+import {monoColorSample} from './mono-color.js';
+import type {MonoColors} from './mono-color.js';
 import {paletteChannel,paletteYuv} from './palette.js';
 import {frameInverseCoefficients} from './inverse-coefficients.js';
 // SPDX-License-Identifier: LGPL-2.1-or-later
@@ -42,9 +44,9 @@ export function componentResizeSamples(input:PixelLayout,output:PixelLayout):rea
  });
 }
 /** Sequential component evaluation with one reusable signed32 output row. */
-export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,samples:readonly ResizeSample[],rowWidth:number,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,signal?:AbortSignal):Uint8Array{
- const wideInput=['gray16be','ya16be','rgb48be','rgba64be'].includes(frame.pixelFormat),packedWide=output.pixelFormat==='ya16be',wideOutput=packedWide||output.pixelFormat==='gray16be';
- const monochrome=['monow','monob'].includes(frame.pixelFormat),data=new Uint8Array(output.bytes),sums=new Int32Array(rowWidth),rgb=components(frame.pixelFormat),read=(name:Name,y:number,x:number)=>{if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const c=rgb.find(c=>c.name===name)!;const at=y*frame.linesizes[c.plane]!+x*c.step+c.offset;return wideInput?frame.planes[c.plane]![at]!*256+frame.planes[c.plane]![at+1]!:frame.planes[c.plane]![at]!;},clip=(value:number)=>Math.max(0,Math.min(255,value));
+export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,samples:readonly ResizeSample[],rowWidth:number,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,signal?:AbortSignal,mapped?:MonoColors):Uint8Array{
+ const wideInput=!!mapped||['gray16be','ya16be','rgb48be','rgba64be'].includes(frame.pixelFormat),packedWide=output.pixelFormat==='ya16be',wideOutput=packedWide||output.pixelFormat==='gray16be';
+ const monochrome=!mapped&&['monow','monob'].includes(frame.pixelFormat),data=new Uint8Array(output.bytes),sums=new Int32Array(rowWidth),rgb=components(mapped?'rgba64be':frame.pixelFormat),read=(name:Name,y:number,x:number)=>{if(mapped)return monoColorSample(frame,mapped,name==='A'?3:'RGB'.indexOf(name),y,x);if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const c=rgb.find(c=>c.name===name)!;const at=y*frame.linesizes[c.plane]!+x*c.step+c.offset;return wideInput?frame.planes[c.plane]![at]!*256+frame.planes[c.plane]![at+1]!:frame.planes[c.plane]![at]!;},clip=(value:number)=>Math.max(0,Math.min(255,value));
  for(const sample of samples){
   const c=monochrome&&sample.q9?frameInverseCoefficients({...frame.metadata,colorRange:1}):null;
   const {target}=sample,q=output.planes[target.plane]!,h=sample.constant===null?axis(16384,sample.width,q.width):null,v=sample.constant===null?axis(4096,sample.height,q.height):null;
@@ -67,13 +69,14 @@ export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,sa
   for(let y=0;y<q.height;y++){
    signal?.throwIfAborted();const write=(x:number,value:number)=>{const at=q.offset+y*q.rowBytes+x*target.step+target.offset;if(wideOutput){data[at]=value>>8;data[at+1]=value&255;}else data[at]=value;};
    if(sample.constant!==null){for(let x=0;x<q.width;x++){if((x&4095)===0)signal?.throwIfAborted();write(x,wideOutput&&target.name==='A'?65535:sample.constant);}continue;}
+   const orderedDither=wideInput&&!wideOutput&&['Y','U','V'].includes(target.name)?(x:number)=>gray16Dither[y&7]![(x+(target.name==='V'?3:0))&7]!*4096:null;
    const packedSingle=packedWide&&(v===null||v.taps===1),packedOptimized=v!==null&&(v.taps===1||v.taps===2&&v.coefficients[y*v.taps]!+(v.coefficients[y*v.taps+1]??0)===4096&&(v.coefficients[y*v.taps+1]??0)>=0&&(v.coefficients[y*v.taps+1]??0)<=4096),packedGeneral=packedWide&&v!==null&&!packedOptimized;
    // Pinned yuv2ya16_1 tests alpha bit 8 before clipping; retain wrapped negative overshoot.
    const packedValue=(value:number)=>packedSingle&&target.name==='A'&&!(value&256)?value:Math.max(0,Math.min(65535,value));
    const convert=(sum:number)=>packedWide?packedValue(((sum|0)>>15)+(packedGeneral?32768+(target.name==='Y'?8:0):0)):wideOutput?32768+Math.max(-32768,Math.min(32767,(sum|0)>>15)):sample.q9?clip(((((sum|0)>>10)-(c?.yOffset??0)*512)*(c?.luma??8192)+2097152|0)>>22):clip((sum|0)>>19);
-   if(!v){for(let x=0;x<q.width;x++){if((x&4095)===0)signal?.throwIfAborted();write(x,wideOutput?(packedWide?packedValue(horizontal(y,x)>>3):Math.max(0,Math.min(65535,(horizontal(y,x)+4)>>3))):convert(horizontal(y,x)*4096+(sample.q9?0:wideInput&&output.pixelFormat==='gray'?gray16Dither[y&7]![x&7]!*4096:262144)));}continue;}
+   if(!v){for(let x=0;x<q.width;x++){if((x&4095)===0)signal?.throwIfAborted();write(x,wideOutput?(packedWide?packedValue(horizontal(y,x)>>3):Math.max(0,Math.min(65535,(horizontal(y,x)+4)>>3))):convert(horizontal(y,x)*4096+(sample.q9?0:orderedDither?orderedDither(x):262144)));}continue;}
    const second=v.coefficients[y*v.taps+1]??0,optimized=v.taps===1||v.taps===2&&v.coefficients[y*v.taps]!+second===4096&&second>=0&&second<=4096;
-   if(wideInput&&output.pixelFormat==='gray'&&!sample.q9)for(let x=0;x<q.width;x++)sums[x]=gray16Dither[y&7]![x&7]!*4096;else sums.fill(packedWide?(packedGeneral?(target.name==='Y'?0:16384)-1073741824:0):wideOutput?16384-1073741824:sample.q9?(output.pixelFormat==='gbrp'||!optimized?512:0):wideInput&&output.pixelFormat==='ya8'&&optimized&&v.taps===2?0:262144);
+   if(orderedDither&&!sample.q9)for(let x=0;x<q.width;x++)sums[x]=orderedDither(x);else sums.fill(packedWide?(packedGeneral?(target.name==='Y'?0:16384)-1073741824:0):wideOutput?16384-1073741824:sample.q9?(output.pixelFormat==='gbrp'||!optimized?512:0):wideInput&&output.pixelFormat==='ya8'&&optimized&&v.taps===2?0:262144);
    for(let j=0;j<v.taps;j++){
     const coefficient=v.coefficients[y*v.taps+j]!;if(coefficient===0)continue;
     for(let x=0;x<q.width;x++){if((x&4095)===0)signal?.throwIfAborted();sums[x]=sums[x]!+horizontal(v.positions[y]!+j,x)*coefficient;}

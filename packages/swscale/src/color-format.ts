@@ -6,5 +6,5 @@ import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 export function validateScalerColors(frame:VideoFrameData,target:string,width:number,height:number):void{
  if(frame.pixelFormat===target&&frame.width===width&&frame.height===height)return;
  const gray=(format:string)=>['gray','gray8','ya8','gray16be','ya16be','monow','monob'].includes(format),prim=frame.metadata.colorPrimaries,trc=frame.metadata.colorTransfer;
- if(trc===0||trc===3||(!gray(frame.pixelFormat)||!gray(target))&&(prim===0||prim===3))throw new RangeError('Unsupported scaler color characteristics');
+ if(trc===0||trc===3||trc===9||trc===10||trc===256||(!gray(frame.pixelFormat)||!gray(target))&&(prim===0||prim===3))throw new RangeError('Unsupported scaler color characteristics');
 }

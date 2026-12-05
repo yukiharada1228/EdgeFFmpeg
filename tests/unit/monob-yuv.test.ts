@@ -4,7 +4,7 @@ import {monobYuvFrame} from '../helpers/monob-yuv-cases.js';
 import {pngEncoderWire} from '../helpers/png-encode-cases.js';
 it('preserves Native monochrome endpoint luma rather than applying gray range conversion',()=>{
  const frame={width:3,height:1,pixelFormat:'monob',planes:[Uint8Array.of(0xa0)],linesizes:[1],pts:{value:9007199254740993n,timeBase:{num:1n,den:25n}},metadata:{}};
- const result=convertVideoFrame(frame,'yuva420p',{maxFrameBytes:1024,maxStateBytes:0});expect(Array.from(pngEncoderWire(result))).toEqual([255,0,255,128,128,128,128,255,255,255]);expect(result.pts).toEqual(frame.pts);expect(result.pts).not.toBe(frame.pts);expect(result.planes[0]!.buffer).not.toBe(frame.planes[0]!.buffer);expect(pixelConversionStateBytes('monob','yuva420p',3,1)).toBe(0);
+ const result=convertVideoFrame(frame,'yuva420p',{maxFrameBytes:1024,maxStateBytes:0});expect(Array.from(pngEncoderWire(result))).toEqual([255,0,255,128,128,128,128,255,255,255]);expect(result.pts).toEqual(frame.pts);expect(result.pts).not.toBe(frame.pts);expect(result.planes[0]!.buffer).not.toBe(frame.planes[0]!.buffer);expect(pixelConversionStateBytes('monob','yuva420p',3,1,'aarch64',frame.metadata)).toBe(0);
 });
 it('ignores unused monochrome tail bits and padded row storage for every YUV layout',()=>{
  for(const target of ['yuv444p','yuv422p','yuv420p','yuva420p','nv12','nv21']){

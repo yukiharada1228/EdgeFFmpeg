@@ -7,3 +7,4 @@ export const pngColorWireCases=pngFormats.map(([type,depth])=>({name:`c${type}d$
  const at=name==='late-gamma'?source.length-12:33;return {name:name+` c${type}d${depth}`,bytes:Uint8Array.from(Buffer.concat([source.subarray(0,at),...tags,source.subarray(at)]))};
 })}));
 export const pngColorCommands=[[],['-ss','0.04'],['-ss','0.64'],['-frames:v','0'],['-ss','0.64','-frames:v','2'],['-vf','null'],['-vf','copy'],['-vf','scale=3:5'],['-vf','scale=7:9']];
+export const pngColorPaletteCommands=[['-vf','format=pal8'],['-vf','scale=7:9,format=pal8']];
