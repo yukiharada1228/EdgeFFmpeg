@@ -40,9 +40,10 @@ an explicit sixteen-worker metadata profile. The comparison does not replace
 
 This supplements the historical source-bound identity comparisons in the
 original [significant-precision matrix](png-sbit.md). The Darwin gap is now
-covered by direct execution. The expanded Native profile is not yet reviewed
-for Linux, so its direct comparison files are declared Darwin-only. The normal
-130-file Linux manifest remains unchanged until that independent review.
+covered by direct execution. The expanded Native profile now also has a reviewed Linux x86_64 pin. Its
+360 direct-copy contracts run on both reviewed platforms, and the normal Linux
+manifest includes the three filter-profile files (133 files total). A separate
+normal-path execution verifies the current source after adoption.
 
 ## Linux candidate
 
@@ -58,4 +59,15 @@ exact test manifest, raw report, source snapshots, reviewed pin restoration,
 canonical artifact identity and relocation result. The workflow preserves the
 existing five pin records as well. A candidate result is not automatic pin
 promotion or normal-path/production certification. Linux adoption requires an
-audit of the actual artifact and producing source; that execution is pending.
+audit of the actual artifact and producing source.
+
+Run [47461005524](https://github.com/yukiharada1228/EdgeFFmpeg/actions/runs/47461005524)
+passed all 369 candidate assertions with no skips. The downloaded artifact
+15910640662 was audited against its archive digest and all 2,851 files in the
+producing Git tree at `9812120`. Source snapshots and reviewed pins were restored
+exactly. ELF identities, static zlib, loaded libraries, canonical-reference
+digests and reproduction from two distinct source/workspace paths matched.
+The [review receipt](../../compat/png-filter-linux-reference-integration.json)
+records these bindings and the adopted binary digests. This review covers the
+filter oracle and that candidate execution; later color/CMS changes and normal
+current-source verification require their own results.

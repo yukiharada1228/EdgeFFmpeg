@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "status": "audited-green-candidate",
+  "candidateOnly": true,
+  "compatibilityCertified": false,
+  "runId": 47461005524,
+  "artifactId": 15910640662,
+  "archiveSha256": "eb3bd10ee25b38c140e0df8a6a1fe18e485be388d9ce2f750e30bbc93ca5b51a",
+  "sourceCommit": "9812120e355d691919d42b99780b4b08a2ff8319",
+  "allSourceFilesBoundToGit": 2851,
+  "sourceBeforeProposal": "0feb74685e8b4f494278eb5fdd28d299460907ff306be0db5a926afc338d0bf3",
+  "sourceBefore": "c8d1a74184494810976179e8ca30f62dba3e0f8e3a9aea7b1fbb2651b1e0510e",
+  "sourceAfter": "c8d1a74184494810976179e8ca30f62dba3e0f8e3a9aea7b1fbb2651b1e0510e",
+  "sourceAfterRestore": "0feb74685e8b4f494278eb5fdd28d299460907ff306be0db5a926afc338d0bf3",
+  "reportSha256": "53bec53600eda7b9abf3a880246c5b2efe95c586c419b676f9e9b57ae67df60d",
+  "passed": 369,
+  "failed": 0,
+  "notRun": 0,
+  "testFiles": 3,
+  "allAssertionsInspected": true,
+  "pinRestoredAndSourceClean": true,
+  "independentPathBinaryReproduction": true,
+  "binarySha256": {
+    "ffmpeg": "5dbd683fb06ed8e1e6047767b2ea3e2f2a008f5e0be1b210f2257cc65232bc65",
+    "ffprobe": "90e8ee5c70b60c0a998759f6e1dc302b803bdb9d18daa072e9181f2cebd48474",
+    "zlib-version": "bce86557ef7d0449696ab1fe8790529c97e452e70217c4a56995083f10a337fa"
+  },
+  "staticZlibSha256": "9d1566af7e457865cf869a854ecf6b5089873ca179e957b3ac4e21dfa152e773",
+  "canonicalBinaryVerification": "Runner digests match the committed pin; canonical binaries are not in this artifact.",
+  "reviewedPinAdopted": true,
+  "scope": "Verified Linux filter oracle identity, source-bound finite direct copy-filter outputs, pin restoration and independent-path reproduction. Candidate source is 9812120; later PNG color/CMS and current normal-path integration require separate execution. This does not certify all EdgeFFmpeg."
+}
