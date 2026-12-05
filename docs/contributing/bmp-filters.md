@@ -29,8 +29,8 @@ scalar and selected-host arithmetic. Node, actual workerd/R2 and actual Node
 launcher paths are exercised; malformed filters, unknown bare-filter options,
 copy conflicts, memory limits and failed-publication controls are included.
 
-This is the existing linear filter subset. General complex graphs, BMP output
-rate/clock options and broad command error policies remain separate work.
+This is the existing linear filter subset. BMP output clocks now have separate evidence in [BMP clocks](bmp-clocks.md).
+General complex graphs and broad command error policies remain separate work.
 
 Direct frame API checks additionally compare YUV420/422/444, YUVA420, NV12/NV21,
 gray, YA8 and all four padded RGB sources against all four padded destinations.
