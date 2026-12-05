@@ -67,3 +67,10 @@ checksum and byte limits are handled without host or Native decompression.
 The strict API remains the default. Native EOF/trailing-data decisions follow
 pngdec.c png_decode_idat at the pinned LGPL commit; all visible pixels remain
 mandatory. History/table working storage is included in resident accounting.
+
+Native Huffman boundary decisions in png-inflate-native.ts adapt zlib 1.2.12
+inflate.c and inftrees.c, Copyright (C) 1995-2022 Mark Adler, under the zlib
+license retained in COPYING.zlib. This is a modified TypeScript implementation,
+not the original zlib source. It preserves the pinned decoder's distance-table
+count limit, empty-table entry handling and repeat-extra-bit ordering. Native
+zlib is a test oracle dependency only; runtime decoding remains portable.

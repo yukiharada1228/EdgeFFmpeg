@@ -111,3 +111,32 @@ This is finite compatibility evidence. Arbitrary invalid Huffman/window cases,
 partial visible rasters, unknown chunks, APNG, failed-frame metadata/context
 composition, seek/frame-limit error ordering, CPU/runtime certification and
 production/cross-platform completion remain unverified.
+
+## Huffman boundary decisions
+
+The portable Native path now follows the pinned zlib 1.2.12 table-count and
+bit-availability decisions. Dynamic distance counts above 30 are rejected.
+An empty distance table waits for its one-bit invalid entry before failing;
+repeat code 16 waits for its two extra bits before checking for a predecessor.
+Thus an unfinished stream can still return its already complete visible raster
+when those required bits have not arrived.
+
+Empty code-length tables have a distinct zlib behavior: CODELENS consumes their
+one-bit zero entries rather than immediately rejecting the table. A short input
+can therefore end before all lengths are populated, while enough zero entries
+reach the missing-end-code check and fail. The implementation preserves this
+behavior explicitly; it does not infer it from exception messages.
+
+Hand-packed streams place these decisions after a complete stored raster.
+Paired EOF/extra-bit fixtures end exactly at the unresolved code. Native tests
+also cover excessive distance counts, oversubscribed/incomplete tables, repeat
+overflow, missing end codes, invalid fixed literal/distance symbols and a
+history distance beyond produced bytes. RGB/RGBA, byte-split IDAT, packet
+positions, raw/PNG/copy, error policies and output publication are compared on
+Node/workerd/R2/launcher. Owned guards confirm that neither budget failures nor
+an incomplete visible raster are converted into these recoverable errors.
+
+The adaptation and the retained zlib license are recorded in
+`packages/avcodec/NOTICE-PNG` and `COPYING.zlib`. General small-window history,
+arbitrary damaged streams, failed-frame metadata, seek and production/runtime
+certification remain incomplete.
