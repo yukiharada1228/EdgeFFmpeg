@@ -53,3 +53,14 @@ had a wrong count. Corrected comparisons preserve all cases.
 General QOI CLI timing/filter behavior, automatic probing, files/image patterns,
 malformed parity, complete resource/runtime certification and full FFmpeg
 compatibility remain unfinished. See package notices for the LGPL adaptation provenance.
+
+Finite concatenated QOI input can change dimensions and RGB24/RGBA layout.
+The command backend retains the first negotiated output dimensions and format,
+rebuilds its bounded linear filter plan when input geometry or layout changes,
+and releases superseded plans. Explicit output size, filters and strict pixel
+conversion policy carry into reconfiguration. Encoder transfer tagging retains
+its existing first-selected-frame behavior. Packet copying retains packet bytes.
+Native comparisons include alternating dimensions/layouts, time selection,
+input-rate override, empty output and output rate changes on Node, workerd/R2
+and the real launcher. This does not establish arbitrary graph or malformed
+stream conformance.
