@@ -70,3 +70,9 @@ video-filter-thread-options.ts follows pinned fftools/ffmpeg_opt.c final-string
 replacement, libavfilter/avfiltergraph.c thread AVOption defaults/constants and
 libavutil/opt.c expression/range/rounding. Streamcopy does not configure a
 simple graph and leaves its value unevaluated. Existing LGPL authorship applies.
+
+Finite IHDR error classification follows pngdec.c decode_ihdr_chunk; packet
+failure accounting, xerror/error-rate exits and publication follow pinned
+fftools/ffmpeg_dec.c and ffmpeg.c. Failed logical worker slots use the existing
+pthread_frame.c profile. Copy lookahead uses options_table.h's default probe
+byte cap. General malformed pixel/parser/probe/seek composition is not certified.

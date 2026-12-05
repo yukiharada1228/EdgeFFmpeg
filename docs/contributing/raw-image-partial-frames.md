@@ -4,8 +4,8 @@ PNG and QOI raw input now use the raw container's explicit discard policy to
 recover complete frames before a short final packet. The shared EOF policy
 also used by raw/BMP/PBM output reports scoped xerror and decode-error-rate
 exits after successful publication, retaining the output path in the result.
-PNG image-decoder error policy remains unconnected;
-[QOI header-error recovery](qoi-decoder-errors.md) is handled separately.
+[PNG IHDR recovery](png-decoder-errors.md) and
+[QOI header-error recovery](qoi-decoder-errors.md) are handled separately.
 
 Declared raw input with no complete frame still initializes output parameters.
 A bounded zero-filled parameter probe supplies the existing format/filter

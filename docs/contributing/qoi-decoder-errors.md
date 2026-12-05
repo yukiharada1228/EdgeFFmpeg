@@ -43,7 +43,7 @@ runtime fallback; the reference identity is checked before and after.
 
 Undefined/truncated raster semantics, general decode/probe/seek
 and frame-limit error ordering, arbitrary filter/color/metadata composition,
-PNG image decode errors and production/cross-platform certification remain
+general PNG image decode errors and production/cross-platform certification remain
 incomplete. Existing valid QOI CLI/color/clock/seek regressions stay enabled.
 
 ## Deterministic Native packet framing
@@ -69,3 +69,5 @@ checks actual Native file existence. R2 write/cancel/commit/source-change/replac
 controls abort staging. Strict API and the exact four-byte refusal boundary have
 separate owned unit controls. These cases do not certify arbitrary concatenated
 malformed frames, parser/probe/seek composition or undefined Native pixels.
+
+PNG now has separate finite [IHDR error recovery](png-decoder-errors.md).
