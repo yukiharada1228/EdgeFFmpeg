@@ -49,4 +49,16 @@ Comparisons use regular-file Native inputs to match random-access virtual I/O,
 including negative, zero, subframe and beyond-EOF seeks, input/output timing
 composition, stop/duration precedence and invalid requests. Node, actual
 workerd/R2, actual Node launcher and transactional fault controls are covered.
-Timestamp-preservation flags and indexed bmp_pipe input are not added here.
+Indexed bmp_pipe input remains unsupported.
+
+BMP also accepts `-copyts`, `-start_at_zero` and their negative forms through the
+shared ordered timestamp-option resolver. Copy preserves packet timestamps before
+output offsets, while decode input selection uses the requested source start.
+Input duration and packet-copy deadlines retain the pinned Native signed-clock
+behavior. Timestamp flags activate the bounded encoder synchronization path even
+when no seek option is present; its retained payload is included in preflight.
+
+Four flag configurations extend the 900 input-time cases into 3,600 Native
+comparisons per Node/workerd runtime, including flag reversal, zero and small
+durations, input/output seeks, two rates, three codecs and binary/framecrc output.
+Actual Node launcher checks and four R2 rollback controls supplement that scope.

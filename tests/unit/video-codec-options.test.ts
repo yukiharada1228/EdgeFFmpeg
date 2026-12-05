@@ -53,3 +53,7 @@ it('rejects malformed or invalid BMP output time limits before virtual I/O',asyn
 it('validates BMP input time ranges before virtual I/O',async()=>{
  for(const tail of [['-t','invalid'],['-t','-1'],['-to','0'],['-ss','0.08','-to','0.04'],['-ss','invalid']]){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){opens++;throw Error('read');},async openWrite(){opens++;throw Error('write');}}}),result=await api.exec(['-f','image2pipe','-c:v','bmp',...tail,'-i','/input','-c:v','bmp','-f','image2pipe','/output']);expect(result.exitCode).toBe(234);expect(opens).toBe(0);}
 });
+
+it('accounts for BMP timestamp synchronization state before virtual I/O',async()=>{
+ for(const flags of [['-copyts'],['-start_at_zero'],['-copyts','-nocopyts']]){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),budget:{maxResidentBytes:65536,maxBufferBytes:65536,maxPendingPackets:8,maxCpuTimeMs:1000},filesystem:{async openRead(){opens++;throw Error('read');},async openWrite(){opens++;throw Error('write');}}}),result=await api.exec([...flags,'-f','image2pipe','-c:v','bmp','-i','/input','-c:v','bmp','-f','image2pipe','/output']);expect(result.exitCode).toBe(1);expect(result.diagnostics.some(value=>value.code==='resource-budget')).toBe(true);expect(opens).toBe(0);}
+});
