@@ -174,3 +174,7 @@ uses that original format start with fftools/ffmpeg_demux.c accurate trim-start
 and copy_ts/start_at_zero clock offsets. The independent ordinal trim resolver
 requires callers to prepare the source clock first. LGPL-2.1-or-later applies
 to this scoped adaptation as described above.
+Terminal-packet clock reconciliation uses the bounded Native parser start or
+seek DTS as the decoded clock origin, independently of libFLAC's coded sample
+number. STREAMINFO totals remain original metadata; decoded CLI headers count
+actual samples in the existing sequential bounded transformation passes.

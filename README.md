@@ -26,7 +26,8 @@ comparisons. A bounded libFLAC Wasm decoder and CLI routes now produce PCM,
 WAV, AIFF, AU and framecrc; packet copy to framecrc is also available. The Node launcher
 accepts `--flac-wasm .build/codecs/flac/edge-flac.wasm` before `--` and verifies
 the pinned module. Build instructions are in [the codec recipe](tools/codecs/flac/README.md).
-Bounded prepasses support decoded frame limits and unknown total sample counts.
+All decoded CLI outputs now use bounded sequential count/encode passes based
+on the actual selected samples, including known and unknown nominal totals.
 Scoped [negative output seeking and recording time](docs/contributing/flac-output-seek.md), mono/stereo remix, finite audio filters and scalar
 rate conversion now use the public backend; scalar-sensitive conversions require
 `-cpuflags 0`. Time selection can be combined with `anull` and constant `volume`
@@ -46,7 +47,9 @@ Scoped [copy timestamp preservation](docs/contributing/flac-copy-timestamps.md)
 now retains the original format origin through seeking and recording limits.
 Scoped [decoded timestamp preservation](docs/contributing/flac-decode-timestamps.md)
 now uses the same original format clock for accurate sample selection and
-time/filter processing. General AVIO/error-policy parity, malformed-input parity,
+time/filter processing. [Retained terminal packet decoding](docs/contributing/flac-final-packet.md)
+now uses actual sample counts and reconciles coded positions with the parsed
+clock. General AVIO/error-policy parity, malformed-input parity,
 picture/chapter preservation, arbitrary filter/rate scheduling and FLAC encoding
 remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence

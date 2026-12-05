@@ -10,8 +10,9 @@ Accurate input seeking selects samples at the absolute target, independently of
 the timestamp offset applied to those samples. Default timestamps subtract the
 requested seek plus original format start. copyts preserves original timestamps;
 start_at_zero with copyts subtracts only the format start. The bridge accepts a
-nonzero first codec sample position and validates subsequent continuity and the
-original known total at EOF. Both decode passes compare the original format
+nonzero first codec sample position and validates subsequent continuity.
+[Terminal packet decoding](flac-final-packet.md) now reconciles that position
+with parser time and treats nominal STREAMINFO totals as advisory at physical EOF. Both decode passes compare the original format
 start as part of their metadata identity.
 
 Input recording trim precedes user filtering and output recording trim follows

@@ -70,7 +70,8 @@ function wait<T>(pending:Promise<T>,signal:AbortSignal):Promise<T>{
 export async function executeFlacTransform(reader:ReadHandle,context:BackendContext,resources:ResourceContext,configuration:FlacBackendConfiguration,plan:FlacTransformPlan,output:FlacOutputConfiguration,paths:{input:string;output:string},options:{frameLimit:bigint|null;overwrite:boolean;noOverwrite:boolean;bitexact:boolean}):Promise<readonly string[]>{
  const {signal,budget}=context,maxFrameBytes=configuration.maxFrameBytes??4194304,maxReadBytes=Math.min(configuration.maxReadBytes??65536,65536,budget.maxBufferBytes);
  const limits={resources,signal,maxFrameBytes:budget.maxBufferBytes};
- const open=()=>decodeFlacAudioFrames(configuration.module,reader,{resources,signal,maxFrameBytes,maxReadBytes,...(plan.inputSeek===null?{}:{inputSeekUs:plan.inputSeek})});
+ const outputWidth=Math.max(getPcmFormat(output.codec).frameBytesPerSample,getPcmFormat(output.codec).bytesPerSample,plan.filters?.maxBytesPerSample??1);
+ const open=()=>decodeFlacAudioFrames(configuration.module,reader,{resources,signal,maxFrameBytes,maxReadBytes,maxBytesPerSample:options.frameLimit===0n?1:outputWidth,...(plan.inputSeek===null?{}:{inputSeekUs:plan.inputSeek})});
  const preparedTime:FlacTimePolicy={input:{...plan.time.input,seek:0n},output:plan.time.output};
  const transform=async function*(source:AsyncIterable<AudioFrameData>,info:FlacAudioFramesMetadata):AsyncIterable<AudioFrameData>{
   let result=source,origin=0n,postRateOrigin:bigint|undefined,deferredInputTrim:FlacAudioTrimRange|undefined;
@@ -151,7 +152,7 @@ export async function executeFlacTransform(reader:ReadHandle,context:BackendCont
   }
   // FIR payload partitioning is a memory bound, not Native AVFrame scheduling.
   // Raw/container output can concatenate it; framecrc and frame limits cannot.
-  if(changingRate&&(output.format==='framecrc'||options.frameLimit!==null))unsupported('FLAC resampled framecrc/frame limits require Native packet scheduling');
+  if(changingRate&&options.frameLimit!==0n&&(output.format==='framecrc'||options.frameLimit!==null))unsupported('FLAC resampled framecrc/frame limits require Native packet scheduling');
   if(changingRate&&plan.filters){
    const boundary=plan.filters.rateBoundary(initial.sampleFormat,initial.sampleRate,plan.rate!);
    const hasFormat=plan.filters.has('formatConstraint');
@@ -170,7 +171,7 @@ export async function executeFlacTransform(reader:ReadHandle,context:BackendCont
   if(scalarRequired&&!plan.scalar)unsupported('FLAC conversion requires -cpuflags 0 to pin scalar rounding and rematrix arithmetic');
   // The bridge can split large source frames for bounded raw output. Framecrc
   // and frame limits need original boundaries, so refuse ambiguous chunking.
-  if((output.format==='framecrc'||options.frameLimit!==null)&&initial.maxBlockSamples*initial.channels*(initial.sampleFormat==='s16'?2:4)>budget.maxBufferBytes)unsupported('FLAC frame boundary exceeds buffer budget');
+  if(options.frameLimit!==0n&&(output.format==='framecrc'||options.frameLimit!==null)&&initial.maxBlockSamples*initial.channels*Math.max(initial.sampleFormat==='s16'?2:4,outputWidth)>budget.maxBufferBytes)unsupported('FLAC frame boundary exceeds buffer budget');
   counted=await countFlacAudio(transform(stream,initial),signal,options.frameLimit);
  }finally{await stream.close();}
  const channels=counted.audio?.channels??plan.channels??initial.channels;

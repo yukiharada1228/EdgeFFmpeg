@@ -45,7 +45,8 @@ reads frame bytes from the selected physical offset. The original accepted read
 handle stays bound throughout both counting and encoding passes. A failed seek
 supplies metadata followed by EOF; it does not restart at the first frame.
 
-The frame bridge keeps original codec sample positions. Accurate selection then
+The frame bridge reconciles codec sample positions with the original parsed
+start or selected seek DTS, including [retained terminal packets](flac-final-packet.md). Accurate selection then
 cuts only frames actually reached, rebases them against the requested input
 clock and retains a positive first-PTS gap. Input duration precedes user filters;
 output selection follows the negotiated rate/filter stages. Explicit output

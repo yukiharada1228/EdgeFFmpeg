@@ -1,20 +1,13 @@
-import {fenceFlacSource} from './flac-source-fence.js';
 import {ExecutionError,ResourceContext} from '@edge-ffmpeg/core';
 import type {BackendContext,ReadHandle} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {parseFrameLimit} from '@edge-ffmpeg/cli';
-import {createFlacDecoder,encodePcm,getPcmFormat} from '@edge-ffmpeg/avcodec';
-import type {FlacDecodedFrame} from '@edge-ffmpeg/avcodec';
-import type {MediaPacket} from '@edge-ffmpeg/avutil';
 import type {RemixArithmetic} from '@edge-ffmpeg/swresample';
 import {openFlacDemux} from '@edge-ffmpeg/containers';
-import {resolveFlacOutput,validateFlacOutput,muxFlacOutput} from './flac-output.js';
-import {countFlacSamples} from './flac-prepass.js';
+import {resolveFlacOutput} from './flac-output.js';
 import {snapshotFlacSelection,selectFlacStreams} from './flac-selection.js';
 import {flacStreamIdentities} from './flac-stream-identities.js';
 import {compileFlacTransform,executeFlacTransform} from './flac-transform.js';
-import {assertOutputPolicy} from './output-policy.js';
-import {openOutputGroup,OutputGroupError} from './output-group.js';
 export interface FlacBackendConfiguration {
  readonly module:WebAssembly.Module;
  readonly maxReadBytes?:number;
@@ -62,82 +55,25 @@ export async function executeFlacDecode(command:ParsedCommand,context:BackendCon
   else if(['-ss','-t','-to','-ac','-ac:a','-ac:a:0','-ar','-ar:a','-ar:a:0','-af','-filter:a','-filter:a:0'].includes(option.name))continue;
   else if(!['-sn','-dn'].includes(option.name))unsupported('Unsupported FLAC output option: '+option.name);
  }
- const outputConfiguration=resolveFlacOutput(format,codec,outputPath),outputCodec=outputConfiguration.codec;
- let transform=compileFlacTransform(command,outputConfiguration);
+ const outputConfiguration=resolveFlacOutput(format,codec,outputPath);
+ const transform=compileFlacTransform(command,outputConfiguration)??compileFlacTransform(command,outputConfiguration,true)!;
  format=outputConfiguration.format;
  const selectionPolicy=snapshotFlacSelection({maps,audio,video,defaults:{audio:true,picture:format==='framecrc'||format==='aiff'?'first':'none'}});
  const source=probed??await wait(openRead(inputPath),signal),size=source.size,readAt=source.readAt.bind(source);
  const reader:ReadHandle=Object.freeze({size,readAt});
  const resources=new ResourceContext(budget,signal),readBound=Math.min(maxReadBytes,65536,budget.maxBufferBytes);
  // Parse metadata before opening outputs. The existing muxers cannot carry arbitrary tags/chapters.
- const demuxOpening=openFlacDemux(reader,{probeStartTime:true,resources,signal,maxScanBytes:size,maxPacketBytes:size,maxReadBytes:readBound,maxMetadataBytes:BigInt(budget.maxResidentBytes),maxPictureBytes:Math.min(1048576,budget.maxBufferBytes),maxPendingPackets:Math.min(4096,budget.maxPendingPackets)});
+ const demuxOpening=openFlacDemux(reader,{resources,signal,maxScanBytes:size,maxPacketBytes:size,maxReadBytes:readBound,maxMetadataBytes:BigInt(budget.maxResidentBytes),maxPictureBytes:Math.min(1048576,budget.maxBufferBytes),maxPendingPackets:Math.min(4096,budget.maxPendingPackets)});
  void demuxOpening.then(value=>{if(signal.aborted)void value.close().catch(()=>{});},()=>{});
  const demux=await wait(demuxOpening,signal);
- let layout:string,mask:bigint|null;
  try{
   const metadata=demux.metadata;
-  if(transform===null&&demux.startTimeUs!==0n)transform=compileFlacTransform(command,outputConfiguration,true);
   if(metadata.kind!=='flac-streaminfo'||!metadata.channelLayout)unsupported('FLAC decoding requires validated STREAMINFO');
-  layout=metadata.channelLayout!.name;mask=metadata.channelLayout!.mask;
   const selection=selectFlacStreams(selectionPolicy,flacStreamIdentities(demux));
   if(selection.pictureStreamIds.length)unsupported('Selected FLAC attached pictures cannot be preserved; select audio or use -vn');
   if(selection.audioStreamIds.length!==1)unsupported('FLAC decode requires exactly one selected audio stream');
   if(metadata.chapters.length)unsupported('FLAC chapter preservation is not implemented');
   if(!stripMetadata&&Object.keys(metadata.tags).some(key=>key.toLowerCase()!=='encoder'))unsupported('FLAC tags/chapters cannot yet be preserved; use -map_metadata -1');
  }finally{await demux.close();}
- if(transform)return executeFlacTransform(reader,stableContext,resources,{module,maxReadBytes,maxFrameBytes,remixArithmetic},transform,outputConfiguration,{input:inputPath,output:outputPath},{frameLimit:frames,overwrite,noOverwrite,bitexact});
- const scratch=resources.reserveExternalMemory(512+readBound);
- let held:FlacDecodedFrame|undefined;
- let decoder:Awaited<ReturnType<typeof createFlacDecoder>>|undefined,group:Awaited<ReturnType<typeof openOutputGroup>>|undefined;
- try{
-  decoder=await createFlacDecoder(module,reader,{signal,maxReadBytes:readBound,maxFrameBytes,reserveExternalMemory:bytes=>resources.reserveExternalMemory(bytes)});
-  const initial=await decoder.next();
-  if(initial.status!=='metadata')throw new Error('FLAC decoder did not initialize metadata');
-  const info=initial.metadata;
-  // Header-bearing muxers require the selected decoded sample count up front.
-  // Re-decode a bounded frame at a time; never retain the input or decoded output.
-  let sampleCount=frames===0n?0n:info.totalSamples;
-  const prepass=format!=='framecrc'&&frames!==0n&&(frames!==null||info.totalSamples===0n);
-  if(prepass){
-   sampleCount=await countFlacSamples(decoder,info,frames,signal);
-   await decoder.close();decoder=undefined;
-   decoder=await createFlacDecoder(module,reader,{signal,maxReadBytes:readBound,maxFrameBytes,reserveExternalMemory:bytes=>resources.reserveExternalMemory(bytes)});
-   const restart=await decoder.next();
-   if(restart.status!=='metadata'||restart.metadata.channels!==info.channels||restart.metadata.sampleRate!==info.sampleRate||restart.metadata.bitsPerSample!==info.bitsPerSample||restart.metadata.totalSamples!==info.totalSamples)unsupported('FLAC metadata changed between decoder passes');
-  }
-  const audioFormat={channels:info.channels,sampleRate:info.sampleRate,channelLayout:layout!,channelMask:mask!};
-  validateFlacOutput(outputConfiguration,audioFormat,sampleCount,{metadataProfile:'ffmpeg-9.0.2',bitexact});
-  if(frames!==0n){for(;;){const item=await decoder.next();if(item.status==='metadata')continue;if(item.status==='frame')held=item;break;}}
-  await wait(assertOutputPolicy(stableContext,outputPath,overwrite,noOverwrite),signal);
-  const opening=openOutputGroup(stableFs,[outputPath],overwrite,signal);
-  void opening.then(value=>{if(signal.aborted)void value.abort(signal.reason).catch(()=>{});},()=>{});
-  group=await wait(opening,signal);
-  async function* packets():AsyncIterable<MediaPacket>{
-   if(frames===0n)return;
-   let emitted=0n,frameCount=0n;
-   for(;;){if(frames!==null&&frameCount>=frames){if(prepass&&emitted!==sampleCount)throw new Error('FLAC prepass sample count mismatch');return;}const item=held??await decoder!.next();held=undefined;if(item.status==='end'){if(prepass&&emitted!==sampleCount)throw new Error('FLAC prepass sample count mismatch');if(info.totalSamples!==0n&&emitted!==info.totalSamples)throw new Error('FLAC sample count mismatch');return;}if(item.status==='metadata'){if(item.metadata.channels!==info.channels||item.metadata.sampleRate!==info.sampleRate||item.metadata.bitsPerSample!==info.bitsPerSample)unsupported('Changing FLAC parameters are not supported');continue;}if(item.status!=='frame')throw new Error('Unexpected FLAC decoder result');
-    try{
-     if(item.samplePosition!==emitted)unsupported('Noncontiguous FLAC timestamps are not supported');
-     // Framecrc retains decoder frame boundaries. Other muxers accept bounded PCM chunks.
-     const widest=Math.max(4,getPcmFormat(outputCodec).frameBytesPerSample,getPcmFormat(outputCodec).bytesPerSample),chunkSamples=format==='framecrc'?item.samples:Math.floor(budget.maxBufferBytes/(widest*info.channels));
-     if(chunkSamples<1||chunkSamples*info.channels*widest>budget.maxBufferBytes)throw new ExecutionError('resource-budget','FLAC PCM frame exceeds buffer budget');
-     for(let at=0;at<item.samples;at+=chunkSamples){signal.throwIfAborted();const count=Math.min(chunkSamples,item.samples-at),bytes=count*info.channels*4;
-      const release=resources.reserveExternalMemory(count*info.channels*(4+widest+getPcmFormat(outputCodec).bytesPerSample));
-      try{const packed=new Uint8Array(bytes),view=new DataView(packed.buffer),shift=32-info.bitsPerSample;
-       for(let sample=0;sample<count;sample++){if((sample&1023)===0)signal.throwIfAborted();for(let channel=0;channel<info.channels;channel++)view.setInt32((sample*info.channels+channel)*4,item.planes[channel]![at+sample]!<<shift,true);}
-       const packet=encodePcm({sampleRate:info.sampleRate,channels:info.channels,channelLayout:layout,sampleFormat:'s32',samples:count,planes:[packed],pts:{value:emitted,timeBase:{num:1n,den:BigInt(info.sampleRate)}}},outputCodec,{maxFrameBytes:budget.maxBufferBytes,signal});
-       emitted+=BigInt(count);yield packet;
-      }finally{release();}
-     }
-    }finally{item.release();}frameCount++;
-   }
-  }
-  const destination=group.writers[0]!;
-  const writer={async write(chunk:Uint8Array){const release=resources.reserveExternalMemory(chunk.length);let pending:Promise<void>;try{pending=Promise.resolve(destination.write(chunk));}catch(error){release();throw error;}void pending.then(release,release);await wait(pending,signal);},commit:()=>wait(destination.commit(),signal),abort:(reason?:unknown)=>wait(destination.abort(reason),signal)};
-  const options={sampleCount,maxWriteBytes:budget.maxBufferBytes,signal,metadataProfile:'ffmpeg-9.0.2' as const,bitexact};
-  await muxFlacOutput(writer,outputConfiguration,audioFormat,packets(),options);
-  await wait(fenceFlacSource(reader,signal),signal);
-  await wait(group.commit(),signal);return [outputPath];
- }catch(error){if(group&&!(error instanceof OutputGroupError))try{await wait(group.abort(error),signal);}catch(cleanup){throw new OutputGroupError('FLAC decode cleanup failed',group.effects(),error,[cleanup]);}throw error;
- }finally{held?.release();try{await decoder?.close();}finally{scratch();}}
+ return executeFlacTransform(reader,stableContext,resources,{module,maxReadBytes,maxFrameBytes,remixArithmetic},transform,outputConfiguration,{input:inputPath,output:outputPath},{frameLimit:frames,overwrite,noOverwrite,bitexact});
 }

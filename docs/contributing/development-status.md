@@ -1,5 +1,10 @@
 # Development status
 
+Decoded FLAC now handles retained terminal packets and advisory STREAMINFO
+totals through one bounded count/encode pipeline. Parser/decoder clocks are
+reconciled at the first reached frame; packed chunk sizes include downstream
+conversion width. See [terminal packets](flac-final-packet.md).
+
 Decoded FLAC now applies original pre-seek format clocks to copyts/start_at_zero
 and disabling/order variants, independently of accurate sample selection.
 Finite Node/R2/launcher compositions include scalar rate conversion, padding,
