@@ -130,14 +130,14 @@ it.each([
 });
 
 it.each([
- [['-ss','0.000001'],[]],[['-ss','-1'],[]],[[],['-ss','-1']],
+ [['-ss','0.000001'],[]],[['-ss','-1'],[]],
  [['-copyts'],[]],[[],['-start_at_zero']],
 ] as [string[],string[]][])('exposes unsupported timestamp semantics rather than silently trimming %j %j',(input,output)=>{
  expect(()=>compileFlacTimePolicy(command(input,output))).toThrow(expect.objectContaining({code:'unsupported-command'}));
 });
 
-it('exposes positive output limits rounded to zero, not an invented frame size',()=>{
- expect(()=>resolve([],['-t','0.000001'])).toThrow(expect.objectContaining({code:'unsupported-command'}));
+it('uses actual first-frame boundaries for positive output limits rounded to zero',()=>{
+ expect(resolve([],['-t','0.000001'])).toEqual({...range(0n,257n),maxFrames:1});
  expect(resolve([],['-t','0.000063'])).toEqual(range(0n,1n));
 });
 
@@ -146,4 +146,19 @@ it.each([0,-1,1.5,NaN,Infinity,655351])('rejects invalid sample rate %s',rate=>{
 });
 it.each([-1n,1,undefined])('rejects invalid total sample count %s',total=>{
  expect(()=>resolveFlacTimePolicy(compileFlacTimePolicy(command()),8000,total as bigint)).toThrow(expect.objectContaining({code:'invalid-arguments'}));
+});
+
+it('retains positive PTS offsets for negative seeks and intersects shifted recording time',()=>{
+ for(const [seek,offset] of [['-0.000062',0n],['-0.000063',1n],['-0.008',64n],['-1',8000n]] as const){
+  expect(resolve([],['-ss',seek])).toEqual(range(0n,257n,offset));
+ }
+ expect(resolve([],['-ss','-0.008','-t','0.01'])).toEqual(range(0n,16n,64n));
+ expect(resolve([],['-ss','-0.008','-to','0.01'])).toEqual(range(0n,80n,64n));
+ expect(resolve([],['-ss','-0.008','-t','0.000001'])).toEqual(range(0n,0n,64n));
+});
+it('limits a sub-sample recording time by the first actual selected frame and closes before pulling another',async()=>{
+ const run=setup(),input=source([frame(),frame(8)]),selection={...range(3n,null),maxFrames:1 as const};
+ const items=[];for await(const item of trimFlacAudio(input.frames,selection,run.options))items.push({samples:item.samples,pts:item.pts?.value,bytes:item.planes[0]!.slice()});
+ expect(items).toEqual([{samples:5,pts:0n,bytes:new Uint8Array(Int16Array.from([3,4,5,6,7]).buffer)}]);expect(input.next).toHaveBeenCalledOnce();expect(input.close).toHaveBeenCalledOnce();expect(run.resources.allocatedBytes).toBe(0);
+ expect(()=>countTrimmedFlacSamples(16n,selection)).toThrow(/actual frame boundaries/);
 });

@@ -12,7 +12,7 @@ import {remixFlacAudio} from './flac-wave-remix.js';
 import {resampleFlacAudio} from './flac-wave-resample.js';
 import {processFlacFilterRate} from './flac-filter-rate.js';
 import {processTimedBufferedFlac} from './flac-timed-buffered.js';
-import {resampleInternalFormat,remixInternalFormat} from '@edge-ffmpeg/swresample';
+import {planAudioResample,resampleInternalFormat,remixInternalFormat} from '@edge-ffmpeg/swresample';
 import {compileFlacAudioFilters,processFlacAudioFilters} from './flac-wave-filters.js';
 import type {CompiledFlacAudioFilters} from './flac-wave-filters.js';
 import {countFlacAudio,encodeFlacAudio} from './flac-wave-encode.js';
@@ -109,6 +109,17 @@ export async function executeFlacTransform(reader:ReadHandle,context:BackendCont
   const mixSource=plan.filters?.resolvedSampleFormat(initial.sampleFormat)??initial.sampleFormat;
   const filteredRate=plan.filters?.outputSampleRate(initial.sampleRate)??initial.sampleRate;
   const changingRate=plan.rate!==null&&plan.rate!==filteredRate;
+  // A sub-sample recording limit depends on the first Native frame boundary.
+  // Never substitute a memory-driven split of that frame or of FIR output.
+  const recordingRate=plan.rate??filteredRate;
+  if(plan.timed&&resolveFlacTimePolicy(plan.time,recordingRate,null).maxFrames===1){
+   const inputBytes=initial.maxBlockSamples*initial.channels*(initial.sampleFormat==='s16'?2:4);
+   const channels=Math.max(initial.channels,plan.channels??initial.channels,1);
+   const taps=changingRate?planAudioResample(filteredRate,recordingRate,channels,{maxFrameBytes:budget.maxBufferBytes,maxStateBytes:budget.maxResidentBytes,sampleFormat:resampleInternalFormat(mixSource,getPcmFormat(output.codec).sampleFormat)}).taps:0;
+   const outputSamples=Math.ceil((initial.maxBlockSamples+taps+1)*recordingRate/initial.sampleRate);
+   const outputBytes=outputSamples*channels*8;
+   if(inputBytes>budget.maxBufferBytes||outputBytes>budget.maxBufferBytes)throw new ExecutionError('resource-budget','FLAC sub-sample recording time requires an unsplit first frame within the buffer budget');
+  }
   // FIR payload partitioning is a memory bound, not Native AVFrame scheduling.
   // Raw/container output can concatenate it; framecrc and frame limits cannot.
   if(changingRate&&(output.format==='framecrc'||options.frameLimit!==null))unsupported('FLAC resampled framecrc/frame limits require Native packet scheduling');

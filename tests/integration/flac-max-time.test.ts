@@ -15,7 +15,7 @@ import corpus from '../../compat/behavior-specs/flac-max-time/cases.json' with {
 const hash=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
 const wasm=readFileSync('.build/codecs/flac/edge-flac.wasm'),module=new WebAssembly.Module(wasm);
 const budget={maxResidentBytes:16842752,maxBufferBytes:4096,maxPendingPackets:2,maxCpuTimeMs:10000};
-const unsupported=new Set(['ss-input','repeat-ss-t-input','ss-beyond-eof-input','repeat-to-range-input','mixed-input-output','t-tiny-output']);
+const unsupported=new Set(['ss-input','repeat-ss-t-input','ss-beyond-eof-input','repeat-to-range-input','mixed-input-output']);
 type Row=typeof corpus.rows[number];
 
 // Test-only bounded s16 packing; producer releases each decoder lease in finally.
@@ -76,7 +76,7 @@ for(const row of corpus.rows)it(`real decoder/time/trim pipeline versus Native $
   expect(result.packets).toEqual(packets);
  }else{
   const expected=nativePcm(row);expect(result.pcm.equals(expected)).toBe(true);expect(hash(result.pcm)).toBe(row.pcmSha256);
-  if(row.canonicalSlice!==null&&row.canonicalSlice!==undefined)expect(result.range).toMatchObject({startSample:BigInt(row.canonicalSlice.firstSample),endSampleExclusive:BigInt(row.canonicalSlice.endSampleExclusive)});
+  if(result.range.maxFrames===undefined&&row.canonicalSlice!==null&&row.canonicalSlice!==undefined)expect(result.range).toMatchObject({startSample:BigInt(row.canonicalSlice.firstSample),endSampleExclusive:BigInt(row.canonicalSlice.endSampleExclusive)});
  }
 });
 

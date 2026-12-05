@@ -19,9 +19,9 @@ it.each(['anull','volume=0.5','anull,volume=0.5,volume=2'])('admits only indepen
 it.each(['asetrate=16000'])('retains explicit timed-rate scheduling gap for %s',description=>{
  expect(()=>compile([],['-t','0.001','-ar','16000','-af',description])).toThrow(/Native packet scheduling/);
 });
-it('retains Native demux-seek and negative output timestamp gaps with rate conversion',()=>{
+it('retains Native input demux-seek gaps and accepts negative output timestamps with rate conversion',()=>{
  expect(()=>compile(['-ss','0.001'],['-ar','16000'])).toThrow(/demux seeking/);
- expect(()=>compile([],['-ss','-0.001','-ar','16000'])).toThrow(/Negative FLAC output/);
+ expect(compile([],['-ss','-0.001','-ar','16000']).time.output.seek).toBe(-1000n);
 });
 it('distinguishes zero input recording time from zero output recording time',()=>{
  const plan=compile(['-t','0'],['-t','0','-ar','16000']);

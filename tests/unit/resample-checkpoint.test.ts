@@ -199,3 +199,19 @@ it('poisons after malformed or discontinuous input and rejects use after disposa
  expect(()=>live.finish()).toThrow('stop');expect(()=>createAudioResampleState(48000,{...limits,signal:controller.signal},cp)).toThrow('stop');
  const midway=new AbortController(),running=createAudioResampleState(48000,{...limits,signal:midway.signal});for(const item of input.slice(0,5))void [...running.push(item)];const steps=running.push(input[5]!);steps.next();midway.abort(Error('halt'));expect(()=>steps.next()).toThrow('halt');expect(()=>running.checkpoint()).toThrow('poisoned');
 });
+
+it('flushes available FIR payload at input boundaries without EOF, survives checkpoint handoff and preserves all samples',async()=>{
+ for(const c of cases){
+  const limits=options(c),input=frames(c),reference=await uninterrupted(input,c.outputRate,limits),output:AudioFrameData[]=[];
+  let state=createAudioResampleState(c.outputRate,limits);
+  for(const item of input){
+   output.push(...state.push(item));const pending=state.checkpoint(),encoded=serializeAudioResampleCheckpoint(pending,limits),restored=deserializeAudioResampleCheckpoint(encoded,limits);expect(restored).toEqual(pending);state.dispose();state=createAudioResampleState(c.outputRate,limits,restored);
+   output.push(...state.flushAvailable());expect(state.checkpoint().eof).toBe(false);expect(state.checkpoint().pending.byteLength).toBe(0);expect([...state.flushAvailable()]).toEqual([]);
+  }
+  output.push(...state.finish());state.dispose();
+  const payload=(items:AudioFrameData[],plane:number)=>items.flatMap(item=>[...item.planes[plane]!]);
+  expect(output.reduce((sum,item)=>sum+item.samples,0)).toBe(reference.reduce((sum,item)=>sum+item.samples,0));
+  for(let plane=0;plane<(c.planar?c.channels:1);plane++)expect(payload(output,plane)).toEqual(payload(reference,plane));
+  let position=output[0]?.pts?.value;for(const item of output){expect(item.pts?.value).toBe(position);if(position!==undefined)position+=BigInt(item.samples);}
+ }
+});

@@ -6,6 +6,7 @@ export interface FlacAudioTrimRange {
  readonly startSample:bigint;
  readonly endSampleExclusive:bigint|null;
  readonly outputPtsSamples:bigint;
+ readonly maxFrames?:1;
 }
 export interface FlacAudioTrimOptions {
  readonly resources:ResourceContext;
@@ -16,10 +17,12 @@ const widths:Readonly<Record<string,number>>={u8:1,s16:2,s32:4,flt:4,dbl:8};
 const invalid=(message:string):never=>{throw new ExecutionError('invalid-arguments',message);};
 function validateRange(range:FlacAudioTrimRange):void{
  if(typeof range.startSample!=='bigint'||range.startSample<0n||typeof range.outputPtsSamples!=='bigint'||range.endSampleExclusive!==null&&(typeof range.endSampleExclusive!=='bigint'||range.endSampleExclusive<range.startSample))invalid('Invalid FLAC audio trim range');
+ if(range.maxFrames!==undefined&&range.maxFrames!==1)invalid('Invalid FLAC audio trim frame count');
 }
 /** Count the intersection with a known decoded stream length, without reading PCM. */
 export function countTrimmedFlacSamples(totalSamples:bigint,range:FlacAudioTrimRange):bigint{
  validateRange(range);
+ if(range.maxFrames!==undefined)throw new ExecutionError('unsupported-command','Counting a sub-sample FLAC duration requires actual frame boundaries');
  if(typeof totalSamples!=='bigint'||totalSamples<0n)invalid('Invalid FLAC audio sample count');
  const end=range.endSampleExclusive===null||range.endSampleExclusive>totalSamples?totalSamples:range.endSampleExclusive;
  return end>range.startSample?end-range.startSample:0n;
@@ -36,7 +39,7 @@ export function countTrimmedFlacSamples(totalSamples:bigint,range:FlacAudioTrimR
  */
 export function trimFlacAudio(frames:AsyncIterable<AudioFrameData>,range:FlacAudioTrimRange,options:FlacAudioTrimOptions):AsyncIterable<AudioFrameData>{
  validateRange(range);
- const {startSample,endSampleExclusive,outputPtsSamples}=range;
+ const {startSample,endSampleExclusive,outputPtsSamples,maxFrames}=range;
  const {resources,signal,maxFrameBytes}=options;
  if(!Number.isSafeInteger(maxFrameBytes)||maxFrameBytes<1)invalid('Invalid FLAC audio trim frame limit');
  let acquired=false;
@@ -44,7 +47,7 @@ export function trimFlacAudio(frames:AsyncIterable<AudioFrameData>,range:FlacAud
   if(acquired)invalid('FLAC audio trim is one-shot');acquired=true;
   const controller=new AbortController(),active=controller.signal,returned=Symbol('trim returned');
   let source:AsyncIterator<AudioFrameData>|undefined,closing:Promise<void>|undefined;
-  let closed=false,busy=false,position=0n,emitted=0n,release:(()=>void)|undefined;
+  let closed=false,busy=false,position=0n,emitted=0n,emittedFrames=0,release:(()=>void)|undefined;
   let format:{sampleRate:number;channels:number;channelLayout:string;sampleFormat:string}|undefined;
   const releaseOutput=()=>{release?.();release=undefined;};
   const detach=()=>{signal.removeEventListener('abort',abort);resources.signal.removeEventListener('abort',resourceAbort);};
@@ -73,7 +76,7 @@ export function trimFlacAudio(frames:AsyncIterable<AudioFrameData>,range:FlacAud
     if(closed)return {done:true,value:undefined};
     busy=true;releaseOutput();
     try{
-     if(endSampleExclusive!==null&&(startSample===endSampleExclusive||position>=endSampleExclusive)){closed=true;await wait(closeSource());detach();return {done:true,value:undefined};}
+     if(maxFrames!==undefined&&emittedFrames>=maxFrames||endSampleExclusive!==null&&(startSample===endSampleExclusive||position>=endSampleExclusive)){closed=true;await wait(closeSource());detach();return {done:true,value:undefined};}
      source??=frames[Symbol.asyncIterator]();
      for(;;){
       active.throwIfAborted();
@@ -104,7 +107,7 @@ export function trimFlacAudio(frames:AsyncIterable<AudioFrameData>,range:FlacAud
        plane.set(frame.planes[channel]!.subarray(offset*stride,(offset+samples)*stride));planes.push(plane);
       }
       const pts={value:outputPtsSamples+emitted,timeBase:{num:1n,den:BigInt(format.sampleRate)}};
-      emitted+=BigInt(samples);
+      emitted+=BigInt(samples);emittedFrames++;
       return {done:false,value:{...format,samples,planes,pts}};
      }
     }catch(error){

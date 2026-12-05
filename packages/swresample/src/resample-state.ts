@@ -9,12 +9,12 @@ export interface AudioResampleCheckpointPlan {readonly inputRate:number;readonly
 /** Frame format (packed or planar spelling of the plan format), layout and the maxFrameBytes-derived output frame size. */
 export interface AudioResampleCheckpointFormat {readonly sampleFormat:string;readonly channelLayout:string;readonly frameSamples:number}
 export interface AudioResampleCheckpoint {
- readonly version:1;readonly kind:'audio-resample';readonly outputRate:number;readonly requestedFormat:ResampleSampleFormat|null;readonly plan:AudioResampleCheckpointPlan|null;readonly format:AudioResampleCheckpointFormat|null;
+ readonly version:1|2;readonly flushed?:string;readonly kind:'audio-resample';readonly outputRate:number;readonly requestedFormat:ResampleSampleFormat|null;readonly plan:AudioResampleCheckpointPlan|null;readonly format:AudioResampleCheckpointFormat|null;
  readonly origin:string|null;readonly received:string;readonly emitted:string;readonly eof:boolean;readonly finished:boolean;readonly history:Uint8Array;readonly pending:Uint8Array;
 }
 export type AudioResampleCheckpointLimits=Pick<AudioResampleOptions,'maxFrameBytes'|'maxStateBytes'>;
 /** push() drains one input frame; finish(maxFrames?) marks end of input and drains the reflected tail, at most maxFrames output frames per call. */
-export interface AudioResampleState {push(frame:AudioFrameData):Generator<AudioFrameData,void,unknown>;finish(maxFrames?:number):Generator<AudioFrameData,void,unknown>;readonly finished:boolean;checkpoint():AudioResampleCheckpoint;dispose():void}
+export interface AudioResampleState {flushAvailable():Generator<AudioFrameData,void,unknown>;push(frame:AudioFrameData):Generator<AudioFrameData,void,unknown>;finish(maxFrames?:number):Generator<AudioFrameData,void,unknown>;readonly finished:boolean;checkpoint():AudioResampleCheckpoint;dispose():void}
 const widths:Readonly<Record<string,number>>={s16:2,flt:4,dbl:8},formats:readonly string[]=['s16','flt','dbl'],MIN=-(1n<<63n),MAX=(1n<<63n)-1n;
 const fields=['version','kind','outputRate','requestedFormat','plan','format','origin','received','emitted','eof','finished'],planFields=['inputRate','outputRate','channels','sampleFormat','taps','phases','interpolates'],formatFields=['sampleFormat','channelLayout','frameSamples'];
 function invalid(message:string):never{throw new AudioConversionError(message);}
@@ -34,9 +34,11 @@ interface Layout {readonly plan:AudioResamplePlan|null;readonly received:bigint;
 /** Validates everything except payload bytes, deriving exact payload lengths from counters before any payload allocation. */
 function inspect(cp:Omit<AudioResampleCheckpoint,'history'|'pending'>,options:AudioResampleCheckpointLimits):Layout {
  limits(options);
- if(!cp||typeof cp!=='object'||cp.version!==1||cp.kind!=='audio-resample')invalid('Invalid resampling checkpoint version or kind');
+ if(!cp||typeof cp!=='object'||![1,2].includes(cp.version)||cp.kind!=='audio-resample')invalid('Invalid resampling checkpoint version or kind');
  if(!validRate(cp.outputRate)||(cp.requestedFormat!==null&&!formats.includes(cp.requestedFormat))||typeof cp.eof!=='boolean'||typeof cp.finished!=='boolean'||(cp.finished&&!cp.eof))invalid('Invalid resampling checkpoint configuration');
+ const flushed=cp.version===2?decimal(cp.flushed):0n;
  const received=decimal(cp.received),emitted=decimal(cp.emitted),origin=cp.origin===null?null:decimal(cp.origin,true);
+ if(flushed>emitted||cp.version===2&&flushed===0n)invalid('Invalid resampling flushed counter');
  if(cp.plan===null||cp.format===null){if(cp.plan!==cp.format||received!==0n||emitted!==0n||origin!==null||cp.eof!==cp.finished)invalid('Unconfigured resampling checkpoint contains samples');return {plan:null,received,emitted,origin,earliest:0n,historyBytes:0,pendingBytes:0};}
  if(!exact(cp.plan,planFields)||!exact(cp.format,formatFields))invalid('Invalid resampling checkpoint plan or format fields');
  const {inputRate,outputRate,channels,sampleFormat,taps,phases,interpolates}=cp.plan,{sampleFormat:frameFormat,channelLayout,frameSamples}=cp.format;
@@ -52,14 +54,14 @@ function inspect(cp:Omit<AudioResampleCheckpoint,'history'|'pending'>,options:Au
  else{
   const streaming=resampledStreamingSampleCount(received,inputRate,outputRate),total=resampledSampleCount(received,inputRate,outputRate),frame=BigInt(frameSamples);
   // Streaming states have drained every available output; bounded EOF steps stop only after a whole frame, before the total.
-  if(!cp.eof?emitted!==streaming:cp.finished?emitted!==total:emitted<=streaming||emitted>=total||emitted%frame!==0n)invalid('Invalid resampling checkpoint counters');
-  if(!cp.eof)pending=emitted%frame;if(!cp.finished){earliest=retained(plan,received,emitted);history=received-earliest;}
+  if(!cp.eof?emitted!==streaming:cp.finished?emitted!==total:emitted<=streaming||emitted>=total||(emitted-flushed)%frame!==0n)invalid('Invalid resampling checkpoint counters');
+  if(!cp.eof)pending=(emitted-flushed)%frame;if(!cp.finished){earliest=retained(plan,received,emitted);history=received-earliest;}
   if(history>BigInt(plan.historySamples))invalid('Resampling history exceeds reservation');
  }
  return {plan,received,emitted,origin,earliest,historyBytes:Number(history)*align,pendingBytes:Number(pending)*align};
 }
 function validate(cp:AudioResampleCheckpoint,options:AudioResampleCheckpointLimits):Layout {
- if(!exact(cp,[...fields,'history','pending']))invalid('Invalid resampling checkpoint fields');
+ if(!exact(cp,[...fields,...(cp?.version===2?['flushed']:[]),'history','pending']))invalid('Invalid resampling checkpoint fields');
  const layout=inspect(cp,options);
  if(!(cp.history instanceof Uint8Array)||!(cp.pending instanceof Uint8Array)||cp.history.byteLength!==layout.historyBytes||cp.pending.byteLength!==layout.pendingBytes)invalid('Resampling checkpoint payload length mismatch');
  const width=layout.plan?widths[layout.plan.sampleFormat]!:2,view=new DataView(cp.history.buffer,cp.history.byteOffset,cp.history.byteLength);
@@ -68,11 +70,11 @@ function validate(cp:AudioResampleCheckpoint,options:AudioResampleCheckpointLimi
 }
 function metadata(cp:Omit<AudioResampleCheckpoint,'history'|'pending'>):Omit<AudioResampleCheckpoint,'history'|'pending'> {
  const plan=cp.plan,format=cp.format;
- return {version:cp.version,kind:cp.kind,outputRate:cp.outputRate,requestedFormat:cp.requestedFormat,plan:plan?{inputRate:plan.inputRate,outputRate:plan.outputRate,channels:plan.channels,sampleFormat:plan.sampleFormat,taps:plan.taps,phases:plan.phases,interpolates:plan.interpolates}:null,format:format?{sampleFormat:format.sampleFormat,channelLayout:format.channelLayout,frameSamples:format.frameSamples}:null,origin:cp.origin,received:cp.received,emitted:cp.emitted,eof:cp.eof,finished:cp.finished};
+ return {version:cp.version,kind:cp.kind,outputRate:cp.outputRate,requestedFormat:cp.requestedFormat,plan:plan?{inputRate:plan.inputRate,outputRate:plan.outputRate,channels:plan.channels,sampleFormat:plan.sampleFormat,taps:plan.taps,phases:plan.phases,interpolates:plan.interpolates}:null,format:format?{sampleFormat:format.sampleFormat,channelLayout:format.channelLayout,frameSamples:format.frameSamples}:null,origin:cp.origin,received:cp.received,emitted:cp.emitted,eof:cp.eof,finished:cp.finished,...(cp.version===2?{flushed:cp.flushed}:{})};
 }
-/** Version 1 binary layout: four-byte little-endian header length, exactly that many bytes of canonical BOM-free UTF-8 JSON
+/** Version 1/2 binary layout: four-byte little-endian header length, exactly that many bytes of canonical BOM-free UTF-8 JSON
  * (16 KiB maximum), the retained history window as interleaved little-endian samples in plan precision, then pending output
- * samples compacted per plane. Payload lengths are implied by the counters. Other versions are rejected, never migrated.
+ * samples compacted per plane. Payload lengths are implied by the counters. Version 2 adds the cumulative partial-flush count; version 1 bytes remain supported unchanged.
  */
 export function serializeAudioResampleCheckpoint(cp:AudioResampleCheckpoint,options:AudioResampleCheckpointLimits):Uint8Array {
  validate(cp,options);const header=new TextEncoder().encode(JSON.stringify(metadata(cp)));
@@ -86,7 +88,7 @@ export function deserializeAudioResampleCheckpoint(bytes:Uint8Array,options:Audi
  if(headerBytes<2||headerBytes>16384||4+headerBytes>bytes.length)invalid('Invalid resampling checkpoint header length');
  const header=bytes.subarray(4,4+headerBytes);let decoded:Omit<AudioResampleCheckpoint,'history'|'pending'>;
  try{decoded=JSON.parse(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(header)) as typeof decoded;}catch{invalid('Invalid resampling checkpoint metadata');}
- if(!exact(decoded,fields))invalid('Invalid resampling checkpoint fields');
+ if(!exact(decoded,[...fields,...(decoded?.version===2?['flushed']:[])]))invalid('Invalid resampling checkpoint fields');
  const layout=inspect(decoded,options),start=4+headerBytes;
  if(bytes.length!==start+layout.historyBytes+layout.pendingBytes)invalid('Resampling checkpoint payload length mismatch');
  const candidate:AudioResampleCheckpoint={...metadata(decoded),history:bytes.subarray(start,start+layout.historyBytes),pending:bytes.subarray(start+layout.historyBytes)};validate(candidate,options);
@@ -105,7 +107,7 @@ export function createAudioResampleState(outputRate:number,options:AudioResample
  if(options.sampleFormat!==undefined&&!formats.includes(options.sampleFormat))invalid('Unsupported resampling sample format');
  const signal=options.signal,requestedFormat=options.sampleFormat??null;signal?.throwIfAborted();
  let template:{sampleRate:number;channels:number;channelLayout:string;sampleFormat:string}|undefined,plan:AudioResamplePlan|undefined,bank:Int16Array|Float32Array|Float64Array|undefined,history:Int16Array|Float32Array|Float64Array|undefined,buffer:Uint8Array|undefined;
- let received=0n,emitted=0n,earliest=0n,origin:bigint|null=null,outputOrigin:bigint|null=null,started=false,filled=0,eof=false,finished=false,busy=false,disposed=false,poisoned=false;
+ let received=0n,emitted=0n,flushed=0n,earliest=0n,origin:bigint|null=null,outputOrigin:bigint|null=null,started=false,filled=0,eof=false,finished=false,busy=false,disposed=false,poisoned=false;
  let inputRate=0,channels=0,center=0,outputCapacity=0,align=0,width=0,planar=false;
  const configure=(rate:number,count:number,format:string,channelLayout:string,pts:bigint|null)=>{
   const isPlanar=format.endsWith('p'),base=(isPlanar?format.slice(0,-1):format) as ResampleSampleFormat;
@@ -115,7 +117,7 @@ export function createAudioResampleState(outputRate:number,options:AudioResample
  if(checkpoint){
   const layout=validate(checkpoint,options);
   if(checkpoint.outputRate!==outputRate||checkpoint.requestedFormat!==requestedFormat||(checkpoint.plan&&Math.floor(options.maxFrameBytes/(checkpoint.plan.channels*widths[checkpoint.plan.sampleFormat]!))!==checkpoint.format!.frameSamples))invalid('Resampling checkpoint configuration mismatch');
-  eof=checkpoint.eof;finished=checkpoint.finished;
+  eof=checkpoint.eof;finished=checkpoint.finished;flushed=checkpoint.version===2?BigInt(checkpoint.flushed!):0n;
   if(checkpoint.plan){
    configure(checkpoint.plan.inputRate,checkpoint.plan.channels,checkpoint.format!.sampleFormat,checkpoint.format!.channelLayout,layout.origin);
    received=layout.received;emitted=layout.emitted;earliest=layout.earliest;started=received>=BigInt(plan!.taps+1);
@@ -205,6 +207,7 @@ export function createAudioResampleState(outputRate:number,options:AudioResample
   });
  };
  return {
+  flushAvailable(){idle();busy=true;return guard((function*(){usable();if(buffer&&filled){const result=output(buffer,filled);flushed+=BigInt(filled);buffer=undefined;filled=0;yield result;}})());},
   push(frame){idle();if(eof)invalid('Resampling state has reached end of input');busy=true;return guard(process(frame));},
   finish(maxFrames?:number){idle();if(maxFrames!==undefined&&(!Number.isSafeInteger(maxFrames)||maxFrames<1))invalid('Invalid resampling frame limit');busy=true;return guard(drain(maxFrames??Number.POSITIVE_INFINITY));},
   get finished(){return finished;},
@@ -214,7 +217,7 @@ export function createAudioResampleState(outputRate:number,options:AudioResample
    const start=finished||!plan.taps?received:retained(plan,received,emitted),count=Number(received-start),saved=new Uint8Array(count*align),view=new DataView(saved.buffer);
    for(let sample=0;sample<count;sample++)for(let channel=0;channel<channels;channel++){const value=history![Number((start+BigInt(sample))%BigInt(plan.historySamples))*channels+channel]!,offset=(sample*channels+channel)*width;if(width===2)view.setInt16(offset,value,true);else if(width===4)view.setFloat32(offset,value,true);else view.setFloat64(offset,value,true);}
    const pending=new Uint8Array(filled*align),planeBytes=planar?width:align;if(buffer)for(let plane=0;plane<(planar?channels:1);plane++)pending.set(buffer.subarray(plane*outputCapacity*planeBytes,plane*outputCapacity*planeBytes+filled*planeBytes),plane*filled*planeBytes);
-   return {version:1,kind:'audio-resample',outputRate,requestedFormat,plan:{inputRate,outputRate,channels,sampleFormat:plan.sampleFormat,taps:plan.taps,phases:plan.phases,interpolates:plan.interpolates},format:{sampleFormat:template!.sampleFormat,channelLayout:template!.channelLayout,frameSamples:outputCapacity},origin:origin===null?null:String(origin),received:String(received),emitted:String(emitted),eof,finished,history:saved,pending};
+   return {version:flushed>0n?2:1,...(flushed>0n?{flushed:String(flushed)}:{}),kind:'audio-resample',outputRate,requestedFormat,plan:{inputRate,outputRate,channels,sampleFormat:plan.sampleFormat,taps:plan.taps,phases:plan.phases,interpolates:plan.interpolates},format:{sampleFormat:template!.sampleFormat,channelLayout:template!.channelLayout,frameSamples:outputCapacity},origin:origin===null?null:String(origin),received:String(received),emitted:String(emitted),eof,finished,history:saved,pending};
   },
   dispose(){disposed=true;buffer=undefined;history=undefined;bank=undefined;template=undefined;}
  };

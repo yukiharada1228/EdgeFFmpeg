@@ -127,7 +127,7 @@ export function resampleFlacAudio(frames:AsyncIterable<AudioFrameData>,outputRat
      }
     }
     const converted=input();
-    const sampled=changingRate?resampleAudio(converted,outputRate,{maxFrameBytes:internalLimit,maxStateBytes:Math.max(1,plan!.stateBytes),sampleFormat:internal as 's16'|'flt'|'dbl',signal}):converted;
+    const sampled=changingRate?resampleAudio(converted,outputRate,{maxFrameBytes:internalLimit,maxStateBytes:Math.max(1,plan!.stateBytes),sampleFormat:internal as 's16'|'flt'|'dbl',signal,flushInputFrames:true}):converted;
     // Only normal upstream EOF drains FIR history. return/error/abort unwind it.
     for await(const frame of sampled){signal.throwIfAborted();yield frame.sampleFormat===targetFormat?frame:convertAudioFrame(frame,targetFormat,{maxFrameBytes,signal});}
    }catch(error){failed=true;throw error;}

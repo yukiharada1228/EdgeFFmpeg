@@ -1,5 +1,11 @@
 # Development status
 
+Decoded FLAC now retains negative output-seek PTS offsets and intersects output
+recording time, including actual first-frame limits for sub-sample durations.
+Known/unknown sample counts, finite filters, rate conversion and remix are
+compared on Node/R2/launcher; input seeking and broader conformance remain open.
+See [FLAC output seek](flac-output-seek.md).
+
 ## PNG automatic input and input rates
 
 PNG accepts automatic signature recognition and explicit png_pipe input while

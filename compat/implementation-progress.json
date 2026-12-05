@@ -6372,5 +6372,35 @@
       "tests/unit/raw-bmp.test.ts"
     ],
     "notes": "Packed BGR555/BGR565/BGR444 in both byte orders now share bounded storage, RGB conversion and default bicubic resizing; Native direct-converter selection and RGB444 high-bit channel-exchange semantics retained. Node/workerd full-word cross conversions, R2/real-launcher comparisons and ownership/budget controls provide finite evidence, not general color/interpolation/codec or production certification. Declared rawvideo-to-BMP encoding now uses bounded encoded-packet preflight, clock/trim/strict/filter negotiation and accepted-source fencing. Packed RGB outputs also admit fused gray/wide RGB/monochrome/palette/YUV ingestion with independent chroma axes and explicit direct-conversion filter thread profiles. Native Node/workerd/R2/launcher comparisons plus rollback/resource controls are finite evidence. Aligned aarch64 NV12/NV21 default byte/555/565 RGB paths remain explicit nondeterministic-reference refusals; scalar/444 paths retained. Automatic thread and general graph/color/error/production certification remain unfinished."
+  },
+  "codec.flac": {
+    "implementation": "partial",
+    "runtime": "cloudflare",
+    "testCases": [
+      "tests/integration/flac-output-seek.test.ts",
+      "tests/integration/flac-max-time.test.ts",
+      "tests/workers/flac-max-time.test.ts"
+    ],
+    "notes": "Finite trusted-libFLAC-Wasm decoded FLAC input and bounded demux support. Current-host complete Native file comparisons cover negative output seeking, recording-time rounding/precedence, known/unknown STREAMINFO counts, finite filters, scalar resampling and mono remix on Node/R2/launcher. Input seeking/timestamp flags, general malformed streams and metadata/chapter/picture preservation, arbitrary scheduling and FLAC encoding remain unfinished. No cross-platform or production certification. See docs/contributing/flac-output-seek.md."
+  },
+  "decoder.flac": {
+    "implementation": "partial",
+    "runtime": "cloudflare",
+    "testCases": [
+      "tests/integration/flac-output-seek.test.ts",
+      "tests/integration/flac-max-time.test.ts",
+      "tests/workers/flac-max-time.test.ts"
+    ],
+    "notes": "Finite trusted-libFLAC-Wasm decoded FLAC input and bounded demux support. Current-host complete Native file comparisons cover negative output seeking, recording-time rounding/precedence, known/unknown STREAMINFO counts, finite filters, scalar resampling and mono remix on Node/R2/launcher. Input seeking/timestamp flags, general malformed streams and metadata/chapter/picture preservation, arbitrary scheduling and FLAC encoding remain unfinished. No cross-platform or production certification. See docs/contributing/flac-output-seek.md."
+  },
+  "demuxer.flac": {
+    "implementation": "partial",
+    "runtime": "cloudflare",
+    "testCases": [
+      "tests/integration/flac-output-seek.test.ts",
+      "tests/integration/flac-max-time.test.ts",
+      "tests/workers/flac-max-time.test.ts"
+    ],
+    "notes": "Finite trusted-libFLAC-Wasm decoded FLAC input and bounded demux support. Current-host complete Native file comparisons cover negative output seeking, recording-time rounding/precedence, known/unknown STREAMINFO counts, finite filters, scalar resampling and mono remix on Node/R2/launcher. Input seeking/timestamp flags, general malformed streams and metadata/chapter/picture preservation, arbitrary scheduling and FLAC encoding remain unfinished. No cross-platform or production certification. See docs/contributing/flac-output-seek.md."
   }
 }

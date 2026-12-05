@@ -27,7 +27,7 @@ WAV, AIFF, AU and framecrc; packet copy to framecrc is also available. The Node 
 accepts `--flac-wasm .build/codecs/flac/edge-flac.wasm` before `--` and verifies
 the pinned module. Build instructions are in [the codec recipe](tools/codecs/flac/README.md).
 Bounded prepasses support decoded frame limits and unknown total sample counts.
-Scoped output time selection, mono/stereo remix, finite audio filters and scalar
+Scoped [negative output seeking and recording time](docs/contributing/flac-output-seek.md), mono/stereo remix, finite audio filters and scalar
 rate conversion now use the public backend; scalar-sensitive conversions require
 `-cpuflags 0`. Time selection can be combined with `anull` and constant `volume`
 and scoped scalar output-rate conversion. Input duration is applied before FIR,

@@ -18,6 +18,8 @@ export interface ResolvedFlacTimePolicy {
  readonly endSampleExclusive:bigint|null;
  /** PTS of the first emitted sample, in the unchanged source sample-rate time base. */
  readonly outputPtsSamples:bigint;
+ /** Sub-sample recording time admits one actual frame, never an invented block size. */
+ readonly maxFrames?:1;
 }
 const invalid=(message:string):never=>{throw new ExecutionError('invalid-time',message);};
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
@@ -72,26 +74,24 @@ export function compileFlacTimePolicy(command:ParsedCommand):Readonly<FlacTimePo
  // pinned reference even -ss 63us on the 257-sample fixture seeks directly to EOF.
  // Never pretend that an input seek is equivalent to an output atrim.
  if(input.seek!==0n)unsupported('FLAC input -ss requires Native-compatible demux seeking; only zero is implemented');
- // Negative output seek succeeds in Native, but shifts PTS and interacts with
- // encoder recording-time checks. Do not silently clamp it to zero.
- if(output.seek<0n)unsupported('Negative FLAC output -ss timestamp shifting is not implemented');
  return Object.freeze({input,output});
 }
 
 /**
- * Resolve using av_rescale_q's nearest/ties-away-from-zero rounding (nonnegative
- * supported times). No Number conversion of sample positions or media allocation.
+ * Resolve using av_rescale_q's nearest/ties-away-from-zero rounding, including negative
+ * output seeks. No Number conversion of sample positions or media allocation.
  * Caller must intersect every decoded frame with [startSample,endSampleExclusive),
  * preserve frame boundaries, and stamp outputPtsSamples + emittedSampleCount.
  */
 export function resolveFlacTimePolicy(policy:Readonly<FlacTimePolicy>,sampleRate:number,totalSamples:bigint|null):Readonly<ResolvedFlacTimePolicy>{
  if(!Number.isSafeInteger(sampleRate)||sampleRate<1||sampleRate>655350)throw new ExecutionError('invalid-arguments','Invalid FLAC sample rate');
  if(totalSamples!==null&&(typeof totalSamples!=='bigint'||totalSamples<0n))throw new ExecutionError('invalid-arguments','Invalid FLAC total sample count');
- const rate=BigInt(sampleRate),near=(time:bigint)=>(time*rate+500000n)/1000000n;
+ const rate=BigInt(sampleRate),near=(time:bigint)=>time<0n?-((-time*rate+500000n)/1000000n):(time*rate+500000n)/1000000n;
  // Recheck the essential domain even for manually constructed policies.
- if(policy.input.seek!==0n||policy.output.seek<0n)unsupported('Unimplemented FLAC seek policy');
+ if(policy.input.seek!==0n)unsupported('Unimplemented FLAC input seek policy');
  if((policy.input.duration!==null&&policy.input.duration<0n)||(policy.output.duration!==null&&policy.output.duration<0n))invalid('FLAC duration must be non-negative');
- let start=near(policy.output.seek),end=totalSamples;
+ const seek=near(policy.output.seek),offset=seek<0n?-seek:0n;
+ let start=seek>0n?seek:0n,end=totalSamples,maxFrames:1|undefined;
  const limit=(stop:bigint)=>{if(end===null||stop<end)end=stop;};
  if(policy.input.duration!==null){
   const count=near(policy.input.duration);
@@ -100,12 +100,12 @@ export function resolveFlacTimePolicy(policy:Readonly<FlacTimePolicy>,sampleRate
  }
  if(policy.output.duration!==null){
   const count=near(policy.output.duration);
-  // OUTPUT -t 0 is stopped by the encoder. A positive sub-half-sample limit
-  // instead emits the first surviving decoder frame: its boundary is not a
-  // function of sampleRate/totalSamples. Refuse rather than invent a block size.
-  if(policy.output.duration>0n&&count===0n)unsupported('Positive FLAC output duration rounding to zero requires decoded frame boundaries');
-  limit(start+count);
+  // atrim disables a duration rounded to zero. Encoder recording time then
+  // admits the first surviving frame only when its shifted timestamp is zero.
+  // Actual frame boundaries are retained by the iterator, not guessed here.
+  if(policy.output.duration>0n&&count===0n&&offset===0n)maxFrames=1;
+  else limit(start+(count>offset?count-offset:0n));
  }
  if(end!==null&&start>end)start=end;
- return Object.freeze({startSample:start,endSampleExclusive:end,outputPtsSamples:0n});
+ return Object.freeze({startSample:start,endSampleExclusive:end,outputPtsSamples:offset,...(maxFrames?{maxFrames}:{})});
 }

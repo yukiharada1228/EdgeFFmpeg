@@ -5,7 +5,7 @@ import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {createFlacDecoder} from '@edge-ffmpeg/avcodec';
 import {createR2FileSystem} from '@edge-ffmpeg/storage-r2';
 
-type Range = {readonly startSample:bigint;readonly endSampleExclusive:bigint|null;readonly outputPtsSamples:bigint};
+type Range = {readonly startSample:bigint;readonly endSampleExclusive:bigint|null;readonly maxFrames?:1;outputPtsSamples:bigint};
 type Compile<P> = (command:ParsedCommand)=>P;
 type Resolve<P> = (policy:P,sampleRate:number,totalSamples:bigint|null)=>Range;
 const hex=(buffer:ArrayBuffer)=>Array.from(new Uint8Array(buffer),byte=>byte.toString(16).padStart(2,'0')).join('');
@@ -77,7 +77,7 @@ export function createTimeFixture<P>(module:WebAssembly.Module,compile:Compile<P
        start+=count;remaining-=count;
       }
      }
-     if(range.endSampleExclusive!==null&&frameEnd>=range.endSampleExclusive){ended=true;break;}
+     if(range.maxFrames===1&&last>first||range.endSampleExclusive!==null&&frameEnd>=range.endSampleExclusive){ended=true;break;}
     }finally{item.release();}
    }
    if(!ended)throw Error('Fixture step limit');controller.signal.throwIfAborted();

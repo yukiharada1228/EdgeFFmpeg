@@ -36,6 +36,11 @@ export function validateFlacOutput(configuration:FlacOutputConfiguration,audio:F
 export async function muxFlacOutput(writer:WriteHandle,configuration:FlacOutputConfiguration,audio:FlacOutputAudio,packets:AsyncIterable<MediaPacket>,options:WavMuxOptions):Promise<void>{
  const {format,codec}=configuration,stable={...audio};
  if(format==='framecrc')return muxFrameCrc(writer,{codec,sampleRate:stable.sampleRate,channelLayout:stable.channelLayout},packets,options);
+ // These PCM file formats carry sample counts, not an absolute packet origin.
+ // Preserve packet deltas (and let muxers validate continuity), while framecrc
+ // above retains the encoder's shifted timestamps.
+ const source=packets;
+ packets=(async function*(){let origin:bigint|undefined;for await(const packet of source){origin??=packet.pts??undefined;yield origin===undefined?packet:{...packet,pts:packet.pts===null?null:packet.pts-origin,dts:packet.dts===null?null:packet.dts-origin};}})();
  if(rawPcmCodec(format)===codec)return muxRawPcm(writer,{codec,channels:stable.channels,sampleRate:stable.sampleRate},packets,options);
  if(format==='wav'&&supportsWavCodec(codec))return muxWav(writer,{codec,channels:stable.channels,sampleRate:stable.sampleRate,channelMask:stable.channelMask},packets,options);
  if(format==='aiff'&&supportsAiffCodec(codec))return muxAiff(writer,{codec,channels:stable.channels,sampleRate:stable.sampleRate,channelMask:mask32(stable.channelMask)},packets,options);
