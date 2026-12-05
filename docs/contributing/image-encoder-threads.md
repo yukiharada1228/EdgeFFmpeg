@@ -41,9 +41,11 @@ Disabling frame threading reduces PNG/QOI decoder private state to one slot
 before memory budgeting, including for very large valid thread counts.
 
 Invalid input thread-type options can prevent PNG/QOI stream-info decoding
-while still allowing packet copying. Framecrc then reports unknown dimensions;
-rawvideo copy fails with 234. Invalid input thread-count options differ because
-Native overrides the count while probing and can retain the dimensions.
+while still allowing packet copying. Framecrc then reports unknown dimensions
+and unknown sample aspect, even when PNG pHYs declares a ratio; rawvideo copy fails with 234. An explicit
+`-aspect` uses Native rational multiplication, retaining 0/0 for unknown
+dimensions instead of failing with a division-by-zero error. Invalid input
+thread-count options differ because Native overrides the count while probing and can retain the dimensions.
 The comparison suites cover these distinctions, output caps, selectors,
 dictionary order, private decoder state, and exact output bytes in Node,
 workerd/R2 and the Node launcher. Linux verification requires a receipt for

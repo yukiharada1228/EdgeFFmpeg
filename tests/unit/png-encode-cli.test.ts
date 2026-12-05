@@ -9,7 +9,7 @@ const module=new WebAssembly.Module(Buffer.from(readFileSync('tests/fixtures/png
 it('resolves PNG prediction names stream scopes flags and display aspect in option order',()=>{
  const state:PngCommandEncoderOptions={};for(const [index,name]of ['none','sub','up','avg','paeth','mixed'].entries()){expect(pngEncoderOption({name:'-pred:v:0',value:name},state)).toBe(true);expect(state.prediction).toBe(index);}
  for(const value of ['+ildct','-ildct','ildct+bitexact','bitexact']){pngEncoderOption({name:'-flags:v',value},state);expect(state.interlace).toBe(value==='-ildct'||value==='bitexact'?false:true);}
- pngEncoderOption({name:'-aspect',value:'4:3'},state);expect(pngSampleAspect(state,3,5)).toEqual({num:20n,den:9n});
+ pngEncoderOption({name:'-aspect',value:'4:3'},state);expect(pngSampleAspect(state,3,5)).toEqual({num:20n,den:9n});expect(pngSampleAspect(state,0,0)).toEqual({num:0n,den:0n});
  for(const option of [{name:'-pred:v:1',value:'none'},{name:'-pred',value:'6'},{name:'-dpi',value:'65537'},{name:'-flags',value:'+unknown'},{name:'-aspect',value:'0:1'}])expect(()=>pngEncoderOption(option,{})).toThrow();
 });
 it('rejects missing PNG module invalid scope and insufficient resident budget before I/O',async()=>{

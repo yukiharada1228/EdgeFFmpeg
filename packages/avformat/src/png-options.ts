@@ -35,7 +35,8 @@ export function pngEncoderOption(option:Option,state:PngCommandEncoderOptions):b
 }
 export function pngSampleAspect(options:PngCommandEncoderOptions,width:number,height:number,input:Rational={num:0n,den:1n}){
  const dar=options.sampleAspectRatio;if(!dar)return {...input};
- let num=dar.num*BigInt(height),den=dar.den*BigInt(width),a=num,b=den;while(b){const rest=a%b;a=b;b=rest;}num/=a;den/=a;
+ // av_mul_q preserves 0/0 when stream-info decoding left both dimensions unknown.
+ let num=dar.num*BigInt(height),den=dar.den*BigInt(width),a=num,b=den;while(b){const rest=a%b;a=b;b=rest;}if(a){num/=a;den/=a;}
  if(num>2147483647n||den>2147483647n)invalid('PNG sample aspect exceeds supported rational bounds');return {num,den};
 }
 export function pngEncoderPixelFormat(pixel:string):string{
