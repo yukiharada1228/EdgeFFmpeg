@@ -29,14 +29,12 @@ import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import {frameCrcChecksum,ffmpegReferenceMuxerSoftware} from '@edge-ffmpeg/containers';
 import {openBmpStream} from '@edge-ffmpeg/containers';
 class BmpDecodeFailure extends ExecutionError {constructor(code:string,message:string,exitCode:number,readonly publishedOutputs:readonly string[]=[]){super(code,message,{exitCode});}}
-function recoverableBmpDecodeError(error:unknown,data:Uint8Array):boolean{
- if(!(error instanceof BmpError)||error.message.includes('budget')||error.message==='Unsupported BMP bitfield masks')return false;
- if(error.message==='Unsupported or truncated BMP header'){
-  if(data.length<18)return true;const view=new DataView(data.buffer,data.byteOffset,data.byteLength),header=view.getUint32(14,true),offset=view.getUint32(10,true);
-  // Unsupported valid header families remain explicit implementation refusals.
-  return [12,40,56,64,108,124].includes(header)&&(14+header>offset||offset>data.length||14+header>data.length);
- }
- return true;
+function recoverableBmpDecodeError(error:unknown):boolean{
+ return error instanceof BmpError&&!error.message.includes('budget')&&error.message!=='Unsupported BMP bitfield masks';
+}
+function bmpDecodeErrorExit(error:unknown,data:Uint8Array):number{
+ if(error instanceof BmpError&&error.message==='Unsupported or truncated BMP header'&&data.length>=18){const view=new DataView(data.buffer,data.byteOffset,data.byteLength),header=view.getUint32(14,true),offset=view.getUint32(10,true);let size=Math.min(view.getUint32(2,true),data.length);if(size===14||size===header+14)size=data.length-2;if(header+14<=offset&&size>offset&&![12,40,56,64,108,124].includes(header))return 176;}
+ return 183;
 }
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const codecOption=(name:string)=>/^-((c|codec)(:v(:0)?|:0)?|vcodec)$/.test(name);
@@ -106,7 +104,7 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  const reservedBytes=(outputFormat==='framecrc'?512:0)+(synchronize&&codec!=='copy'?65536:0);
  if(context.budget.maxResidentBytes<=reservedBytes)throw new ExecutionError('resource-budget',outputFormat==='framecrc'&&!synchronize?'BMP framecrc header exceeds the configured payload budget':'BMP output timing/header state exceeds the configured payload budget');
  const maxFrameBytes=Math.min(2147483647,context.budget.maxBufferBytes,Math.floor((context.budget.maxResidentBytes-reservedBytes)/(filters?16:synchronize&&codec!=='copy'?10:8))),maxPacketBytes=maxFrameBytes;
- const accepted=await context.filesystem.openRead(input.url),size=accepted.size,readAt=accepted.readAt.bind(accepted),probeRead=accepted.probeRead?.bind(accepted),handle=Object.freeze({size,readAt,...(probeRead?{probeRead}:{})}),streamOptions={frameRate:rate,maxReadBytes:context.budget.maxBufferBytes,maxPacketBytes,maxFrames:1048576,signal:context.signal},packets=openBmpStream(handle,streamOptions),options={maxFrameBytes,maxPacketBytes,rleLineAlignment,signal:context.signal};
+ const accepted=await context.filesystem.openRead(input.url),size=accepted.size,readAt=accepted.readAt.bind(accepted),probeRead=accepted.probeRead?.bind(accepted),handle=Object.freeze({size,readAt,...(probeRead?{probeRead}:{})}),streamOptions={parserMode:'native' as const,frameRate:rate,maxReadBytes:context.budget.maxBufferBytes,maxPacketBytes,maxFrames:1048576,signal:context.signal},packets=openBmpStream(handle,streamOptions),options={maxFrameBytes,maxPacketBytes,rleLineAlignment,signal:context.signal};
  let iterator=packets[Symbol.asyncIterator]();
  let first:Awaited<ReturnType<typeof iterator.next>>;
  try{await handle.probeRead?.(context.signal);context.signal.throwIfAborted();first=await iterator.next();}
@@ -117,15 +115,16 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  let filterPlan:ReturnType<ReturnType<typeof compileVideoFilterChain>['plan']>|null=null;
  try{
  const probed=first;
- let probeFrame:ReturnType<typeof decodeBmp>|null=null;
- if(codec!=='copy')try{probeFrame=decodeBmp(probed.value,options);}catch(error){context.signal.throwIfAborted();if(!recoverableBmpDecodeError(error,probed.value.data))throw error;}
+ let probeFrame:ReturnType<typeof decodeBmp>|null=null,probePacket=probed.value;
+ if(codec!=='copy')try{probeFrame=decodeBmp(probed.value,options);}catch(error){context.signal.throwIfAborted();if(!recoverableBmpDecodeError(error))throw error;}
+ if(inputSeekSet&&codec!=='copy'&&!probeFrame){let bytes=probed.value.data.length,headers=1n;while(bytes<5000000){if(headers>1n&&rescale(headers,{num:rate.den,den:rate.num},{num:1n,den:1000000n})>=5000000n)break;const metadata=await iterator.next();if(metadata.done)break;bytes+=metadata.value.data.length;headers++;try{probeFrame=decodeBmp(metadata.value,options);probePacket=metadata.value;break;}catch(error){context.signal.throwIfAborted();if(!recoverableBmpDecodeError(error))throw error;}}}
  if(inputSeekSet&&codec!=='copy'){await iterator.return?.();const seek=await seekBmpPackets(handle,streamOptions,inputFormat==='bmp_pipe',inputSeek);iterator=seek.iterator;first=await iterator.next();if(seek.invalidDemuxPacket)context.reportDiagnostic?.({code:'demux-error',message:'Error during BMP demuxing: Invalid data found when processing input'});if(seek.seekFailed)context.reportDiagnostic?.({code:'input-seek-warning',message:'could not seek to requested BMP input position; continuing with Native parser state'});}
- let initial=codec==='copy'||first.done?probeFrame:null,initialErrors=0,initialFatal=false,initialPacketIndex=0n;
- if(codec!=='copy'&&!first.done){for(;;){try{initial=first===probed&&probeFrame?probeFrame:decodeBmp(first.value!,options);break;}catch(error){context.signal.throwIfAborted();if(!recoverableBmpDecodeError(error,first.value!.data))throw error;initialErrors++;context.reportDiagnostic?.({code:'decode-error',message:'Error submitting BMP packet to decoder: Invalid data found when processing input'});if(exitOnError){initialFatal=true;break;}initialPacketIndex++;first=await iterator.next();if(first.done)break;}}}
+ let initial=codec==='copy'||first.done?probeFrame:null,initialErrors=0,initialFatal=false,initialFatalExit=183,initialPacketIndex=0n;
+ if(codec!=='copy'&&!first.done){for(;;){try{initial=first.value===probePacket&&probeFrame?probeFrame:decodeBmp(first.value!,options);break;}catch(error){context.signal.throwIfAborted();if(!recoverableBmpDecodeError(error))throw error;initialErrors++;context.reportDiagnostic?.({code:'decode-error',message:'Error submitting BMP packet to decoder: Invalid data found when processing input'});if(exitOnError){initialFatal=true;initialFatalExit=bmpDecodeErrorExit(error,first.value!.data);break;}initialPacketIndex++;first=await iterator.next();if(first.done)break;}}}
  if(codec!=='copy'&&!initial){
   await assertOutputPolicy(context,output.url,overwrite,noOverwrite);const emptyGroup=await openOutputGroup(context.filesystem,[output.url],overwrite,context.signal);
   try{await fenceImageSource(handle,context.signal);await emptyGroup.writers[0]!.commit();await emptyGroup.commit();}catch(error){if(error instanceof OutputGroupError)throw error;try{await emptyGroup.abort(error);}catch(cleanup){throw new OutputGroupError('BMP empty output cleanup failed',emptyGroup.effects(),error,[cleanup]);}throw error;}
-  if(initialFatal)throw new BmpDecodeFailure('invalid-data','Error processing BMP packet in decoder',183,[output.url]);
+  if(initialFatal)throw new BmpDecodeFailure('invalid-data','Error processing BMP packet in decoder',initialFatalExit,[output.url]);
   if(Math.fround(initialErrors/(initialErrors||1))>maxErrorRate)throw new BmpDecodeFailure('decode-error-rate','BMP decode error rate exceeds maximum',69,[output.url]);
   throw new BmpDecodeFailure('invalid-data','No decoded BMP frame could initialize the encoder',183,[output.url]);
  }
@@ -144,7 +143,7 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  const stateBytes=conversion?pixelConversionStateBytes(sourceFormat!,target!,initial!.width,initial!.height,conversionArithmetic):0;
  if(!filterPlan&&initial&&target&&pixelLayout(target,initial.width,initial.height).bytes>maxFrameBytes)unsupported('BMP converted frame exceeds allocation limit');
  if(stateBytes>maxFrameBytes)unsupported('BMP pixel conversion state exceeds allocation limit');
- const crcInfo=outputFormat==='framecrc'?(initial??(decoderProbeFailed?{width:0,height:0}:await probeBmpCopyStream(first.value,handle,{frameRate:rate,maxReadBytes:context.budget.maxBufferBytes,maxPacketBytes,signal:context.signal}))):null;
+ const crcInfo=outputFormat==='framecrc'?(initial??(decoderProbeFailed?{width:0,height:0}:await probeBmpCopyStream(first.value,handle,{parserMode:'native',frameRate:rate,maxReadBytes:context.budget.maxBufferBytes,maxPacketBytes,signal:context.signal}))):null;
  if(codec==='copy'&&decoderProbeFailed&&outputFormat==='rawvideo')throw new ExecutionError('invalid-arguments','BMP streamcopy dimensions could not be established',{exitCode:234});
  if(inputSeekSet&&codec==='copy'){await iterator.return?.();const seek=await seekBmpPackets(handle,streamOptions,inputFormat==='bmp_pipe',inputSeek);iterator=seek.iterator;first=await iterator.next();if(seek.invalidDemuxPacket)context.reportDiagnostic?.({code:'demux-error',message:'Error during BMP demuxing: Invalid data found when processing input'});if(seek.seekFailed)context.reportDiagnostic?.({code:'input-seek-warning',message:'could not seek to requested BMP input position; continuing with Native parser state'});}
  await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
@@ -166,11 +165,11 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
    else await writeBytes(data);count++;
   };
   const emitRuns=async(runs:ReturnType<NonNullable<typeof sync>['push']>)=>{for(const run of runs)for(let i=0n;i<run.count;i++){if(encoderEnded||maxFrames!==null&&count>=maxFrames)return;context.signal.throwIfAborted();await emit(run.payload,run.firstPts+i,run.firstPts+i,videoPacketDuration(run.duration,outputRate,outputBase));}};
-  let decoded=0,decodeErrors=initialErrors,failedOnError=false;
+  let decoded=0,decodeErrors=initialErrors,failedOnError=false,failedExit=183;
   while(!next.done&&!encoderEnded&&(maxFrames===null||count<maxFrames||maxFrames===0n&&codec!=='copy'&&!encoderInitialized)){
    context.signal.throwIfAborted();
    let frame=initial===null?null:inputIndex===initialPacketIndex?initial:null;
-   if(initial!==null){try{frame??=decodeBmp(next.value,options);decoded++;}catch(error){context.signal.throwIfAborted();if(!recoverableBmpDecodeError(error,next.value.data))throw error;decodeErrors++;context.reportDiagnostic?.({code:'decode-error',message:'Error submitting BMP packet to decoder: Invalid data found when processing input'});if(exitOnError){failedOnError=true;break;}inputIndex++;next=await iterator.next();continue;}}
+   if(initial!==null){try{frame??=decodeBmp(next.value,options);decoded++;}catch(error){context.signal.throwIfAborted();if(!recoverableBmpDecodeError(error))throw error;decodeErrors++;context.reportDiagnostic?.({code:'decode-error',message:'Error submitting BMP packet to decoder: Invalid data found when processing input'});if(exitOnError){failedOnError=true;failedExit=bmpDecodeErrorExit(error,next.value.data);break;}inputIndex++;next=await iterator.next();continue;}}
 
    if(frame&&(frame.width!==activeWidth||frame.height!==activeHeight||frame.pixelFormat!==activeFormat)){const nextPlan=(filters??compileVideoFilterChain('null')).plan(frame.pixelFormat,frame.width,frame.height,{disableAutoConvert,inputTrim:inputSeekSet||inputDuration!==null,outputPixelFormat:target!,outputSize:{width:outputWidth,height:outputHeight},arithmetic:conversionArithmetic});if(nextPlan.maxFrameBytes>maxFrameBytes||nextPlan.stateBytes>maxFrameBytes||nextPlan.intermediateBytes>maxFrameBytes){nextPlan.dispose();throw new ExecutionError('resource-budget','BMP reconfigured filter exceeds frame or state budget');}filterPlan?.dispose();filterPlan=nextPlan;activeWidth=frame.width;activeHeight=frame.height;activeFormat=frame.pixelFormat;if(inputDurationTick>0n)firstInputTick=null;}
    const sourcePts=codec!=='copy'&&forcedRate?BigInt(decoded-1):(next.value.pts??inputIndex)-inputOffset,selected=codec==='copy'?(!outputSeekSet||rescale((next.value.dts??(next.value.pts??inputIndex))-inputOffset,next.value.timeBase,microBase)>=outputSeek):sourcePts>=inputStartTick&&sourcePts>=seekTick;
@@ -191,11 +190,11 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
   // Native retains bounded decoder credits after filter/frame/encoder stop gates.
   // Errors consume packets, not successful-frame credits.
   if(maxFrames!==null&&count>=maxFrames&&encoderInitialized)drainCredits=Math.min(drainCredits,4);
-  if(initial!==null&&!failedOnError&&drainCredits!==Infinity){for(let credits=0;credits<drainCredits;){const pending=await iterator.next();if(pending.done)break;try{decodeBmp(pending.value,options);decoded++;credits++;}catch(error){context.signal.throwIfAborted();if(!recoverableBmpDecodeError(error,pending.value.data))throw error;decodeErrors++;context.reportDiagnostic?.({code:'decode-error',message:'Error submitting BMP packet to decoder: Invalid data found when processing input'});if(exitOnError){failedOnError=true;break;}}}}
+  if(initial!==null&&!failedOnError&&drainCredits!==Infinity){for(let credits=0;credits<drainCredits;){const pending=await iterator.next();if(pending.done)break;try{decodeBmp(pending.value,options);decoded++;credits++;}catch(error){context.signal.throwIfAborted();if(!recoverableBmpDecodeError(error))throw error;decodeErrors++;context.reportDiagnostic?.({code:'decode-error',message:'Error submitting BMP packet to decoder: Invalid data found when processing input'});if(exitOnError){failedOnError=true;failedExit=bmpDecodeErrorExit(error,pending.value.data);break;}}}}
   if(sync&&!encoderEnded&&(maxFrames===null||count<maxFrames))await emitRuns(sync.finish());
   await header(codec==='copy'||encoderInitialized?outputBase:demuxBase);
   await fenceImageSource(handle,context.signal);await writer.commit();await group.commit();
-  if(failedOnError)throw new BmpDecodeFailure('invalid-data','Error processing BMP packet in decoder',183,[output.url]);
+  if(failedOnError)throw new BmpDecodeFailure('invalid-data','Error processing BMP packet in decoder',failedExit,[output.url]);
   if(codec!=='copy'&&Math.fround(decodeErrors/(decoded+decodeErrors||1))>maxErrorRate)throw new BmpDecodeFailure('decode-error-rate','BMP decode error rate exceeds maximum',69,[output.url]);return [output.url];
  }catch(error){if(error instanceof BmpDecodeFailure&&error.publishedOutputs.length)throw error;if(error instanceof OutputGroupError)throw error;try{await group.abort(error);}catch(cleanup){throw new OutputGroupError('BMP output cleanup failed',group.effects(),error,[cleanup]);}throw error;
  }finally{sync?.dispose();}

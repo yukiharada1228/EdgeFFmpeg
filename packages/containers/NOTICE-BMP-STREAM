@@ -1,7 +1,13 @@
 BMP image2pipe framing follows pinned libavcodec/bmp_parser.c semantics,
 Copyright (c)2012 Paul B Mahol, LGPL-2.1-or-later.
 Commit946fcce07b6dcd0331c8cc609192aeff5e1924f8.
-See COPYING.LGPLv2.1 and the upstream source. The TypeScript adapter requires
-aligned finite declared BMP frames and adds bounded asynchronous ReadHandle
-reads, independent packet ownership, rational clocks and backpressure.
-It does not yet implement general parser resynchronization.
+See COPYING.LGPLv2.1 and the upstream source. The strict default requires aligned
+finite declared BMP frames. Opt-in native mode follows the parser state machine
+and libavcodec/parser.c ff_combine_frame, including delayed frame boundaries,
+negative overread, unsigned remaining-size arithmetic and EOF flush.
+The adapter adds bounded asynchronous ReadHandle reads, independent packet
+ownership, rational clocks and backpressure. Semantic 4096-byte input packets
+and post-flush whole-file input are modeled independently of physical short
+reads. Pending/overread storage is represented as source ranges; this does not
+load a whole file into memory. Native libavcodec/parser.c includes copyrights
+by Fabrice Bellard and Michael Niedermayer under LGPL-2.1-or-later.

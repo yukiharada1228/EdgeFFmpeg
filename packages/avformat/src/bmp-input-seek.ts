@@ -10,7 +10,7 @@ export interface BmpSeekResult {readonly iterator:AsyncIterator<MediaPacket>;rea
  * zero; later parsed positions are unknown. Replay stays paged and bounded. */
 export async function seekBmpPackets(source:ReadHandle,options:BmpStreamOptions,indexed:boolean,seekUs:bigint):Promise<BmpSeekResult>{
  options.signal?.throwIfAborted();
- const open=()=>openBmpStream(source,options)[Symbol.asyncIterator](),target=rescale(seekUs,{num:1n,den:1000000n},{num:options.frameRate.den,den:options.frameRate.num});
+ const open=()=>openBmpStream(source,{...options,...(options.parserMode==='native'?{parserPacketMode:'whole-file' as const}:{})})[Symbol.asyncIterator](),target=rescale(seekUs,{num:1n,den:1000000n},{num:options.frameRate.den,den:options.frameRate.num});
  if(source.size>2147483647n)return {iterator:{async next(){return {done:true,value:undefined};}},seekFailed:!indexed||target!==0n,invalidDemuxPacket:true};
  const iterator=open();
  let chosen:bigint|null=null;

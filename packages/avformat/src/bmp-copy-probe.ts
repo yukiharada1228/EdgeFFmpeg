@@ -6,7 +6,7 @@ import {rescale} from '@edge-ffmpeg/avutil';
 import type {MediaPacket,Rational} from '@edge-ffmpeg/avutil';
 /** Native's default stream-info byte limit; no decoded pixels or prefix cache. */
 const probeBytes=5000000;
-export async function probeBmpCopyStream(first:MediaPacket,source:ReadHandle,options:{frameRate:Rational;maxReadBytes:number;maxPacketBytes:number;signal:AbortSignal}):Promise<BmpDimensions>{
+export async function probeBmpCopyStream(first:MediaPacket,source:ReadHandle,options:{parserMode?:'strict'|'native';frameRate:Rational;maxReadBytes:number;maxPacketBytes:number;signal:AbortSignal}):Promise<BmpDimensions>{
  const initial=probeBmpHeader(first,options);let dimensions={width:initial.width,height:initial.height},readBytes=first.data.length,headers=1n;
  if(initial.pixelFormatKnown||readBytes>=probeBytes)return dimensions;
  // The output iterator remains at its first packet. A separate bounded range

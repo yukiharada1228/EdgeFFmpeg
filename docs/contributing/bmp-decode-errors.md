@@ -44,5 +44,6 @@ before commit, ensuring these abort publication and leave no output or staging.
 This is a scoped decoder-packet policy. Arbitrary malformed initial headers,
 demux framing/range-read failures, broader seeking/error scheduling
 combinations, other threaded decoder schedules and full stderr parity remain
-unfinished. Unsupported valid header families and bitfield layouts retain
-explicit implementation refusals; resource-budget failures are not skipped.
+unfinished. Unknown information-header families follow Native unsupported-feature or
+invalid-data status ordering. Unsupported bitfield layouts retain explicit
+implementation refusals; resource-budget failures are not skipped.

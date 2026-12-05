@@ -180,3 +180,8 @@ Linux Native provenance. The relevant capability entries remain partial.
 `-xerror`, `-noxerror` and `-max_error_rate` for initially and midstream malformed
 decoder packets, with
 Native status, output publication and timing comparisons.
+
+[Native parser resynchronization](bmp-parser.md) now preserves leading,
+inter-frame and EOF bytes through bounded BMP command parsing, including copy,
+decoder recovery and post-flush seek replay. The library's strict framing mode
+remains the default.

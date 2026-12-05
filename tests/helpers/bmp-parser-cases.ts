@@ -1,0 +1,4 @@
+import {bmpColorInput} from './bmp-color-cases.js';
+export const bmpParserCases=[1,3,32,128].flatMap(width=>[0,1,7,17,4090].flatMap(prefix=>[0,1,7,17,4090].flatMap(between=>[0,1,17].map(tail=>{const frame=bmpColorInput('bgr24',width,width===128?16:5);return {name:`${width}/${prefix}/${between}/${tail}`,bytes:Uint8Array.from(Buffer.concat([Buffer.alloc(prefix,65),frame,Buffer.alloc(between,67),frame,Buffer.alloc(tail,69)]))};}))));
+for(const width of [1,3,32,128])for(const value of [0,17,18,53,0xffffffff]){const frame=bmpColorInput('bgr24',width,5),bad=frame.slice();new DataView(bad.buffer).setUint32(2,value,true);bmpParserCases.push({name:`size/${width}/${value}`,bytes:Uint8Array.from(Buffer.concat([bad,frame]))});}
+for(const value of [0,11,12,200,201,0xffffffff]){const frame=bmpColorInput('bgr24',3,5),bad=frame.slice();new DataView(bad.buffer).setUint32(14,value,true);bmpParserCases.push({name:`dib/${value}`,bytes:Uint8Array.from(Buffer.concat([bad,frame]))});}

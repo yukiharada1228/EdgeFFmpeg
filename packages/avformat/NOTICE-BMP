@@ -27,3 +27,9 @@ Initial malformed decoder packets are skipped to the first usable decoded frame
 before output negotiation, following pinned ffmpeg_dec.c / ffmpeg_filter.c.
 All-invalid and fatal initial streams preserve empty output publication and
 Native decoder-error-rate versus encoder-initialization status ordering.
+
+The command, copy-probe and post-flush seek paths now select bounded native BMP
+parser mode; its framing/overread provenance is in containers/NOTICE-BMP-STREAM.
+Pre-seek decoder metadata analysis retains the existing five-megabyte/five-second
+probe limits. Complete unknown information-header families preserve Native's
+AVERROR_PATCHWELCOME exit byte 176, after its earlier size-validation checks.

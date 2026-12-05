@@ -11,11 +11,11 @@ it('distinguishes preserved, reset and established BMP decoder metadata',()=>{
  expect(probeBmpHeader(packet(bmpFrameCrcCopyErrorInput(28,0,2)),{maxPacketBytes:4096})).toEqual({width:3,height:3,dimensionsUpdated:true,pixelFormatKnown:false});
  expect(probeBmpHeader(packet(bmpFrameCrcCopyErrorInput(30,3,4)),{maxPacketBytes:4096})).toEqual({width:3,height:3,dimensionsUpdated:true,pixelFormatKnown:true});
 });
-it('does not read later packets once the first BMP parameters are complete',async()=>{
- const input=bmpStreamInfoInput(0,1,'good-bad-bad'),length=new DataView(input.buffer).getUint32(2,true);let maxEnd=0,commits=0;
- const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){return {size:BigInt(input.length),async readAt(at,size){const end=Math.min(Number(at)+size,length);if(Number(at)>=length)throw Error('unnecessary metadata read');maxEnd=Math.max(maxEnd,end);return input.subarray(Number(at),end);}};},async openWrite(){return {async write(){},async commit(){commits++;},async abort(){}};}}});
+it('does not scan metadata beyond parser lookahead once the first BMP parameters are complete',async()=>{
+ const input=bmpStreamInfoInput(0,1,'good-bad-bad'),length=new DataView(input.buffer).getUint32(2,true),lookahead=length+18;let maxEnd=0,commits=0;
+ const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){return {size:BigInt(input.length),async readAt(at,size){const end=Math.min(Number(at)+size,lookahead);if(Number(at)>=lookahead)throw Error('unnecessary metadata read');maxEnd=Math.max(maxEnd,end);return input.subarray(Number(at),end);}};},async openWrite(){return {async write(){},async commit(){commits++;},async abort(){}};}}});
  const result=await api.exec(['-f','image2pipe','-c:v','bmp','-i','/input','-c:v','copy','-frames:v','0','-f','framecrc','/output']);
- expect(result.exitCode,JSON.stringify(result.diagnostics)).toBe(0);expect(commits).toBe(1);expect(maxEnd).toBe(length);
+ expect(result.exitCode,JSON.stringify(result.diagnostics)).toBe(0);expect(commits).toBe(1);expect(maxEnd).toBe(lookahead);
 });
 it('cancels BMP prefix metadata probing before provisioning output',async()=>{
  const input=bmpStreamInfoInput(0,1,'bad-bad-good'),length=new DataView(input.buffer).getUint32(2,true),controller=new AbortController();let writers=0;
