@@ -1,3 +1,4 @@
+import {probeBmpInput} from './bmp-probe.js';
 import {probePngInput} from './png-probe.js';
 import {createQoiBackend} from './qoi-stream.js';
 import {parseNativeFloatOption} from './native-float-option.js';
@@ -79,7 +80,22 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='png_pipe'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='qoi_pipe'))return createQoiBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='pbm_pipe'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
-      if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='image2pipe')){const qoi=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi');const png=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png');const pbm=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm');return (qoi?createQoiBackend(pixelArithmetic,numericProfile):pbm?createPbmBackend(pixelArithmetic,numericProfile):png?createPngBackend(pixelArithmetic,numericProfile,pngConfiguration):createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile)).execute(command,context);}
+      if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='image2pipe')){
+        let qoi=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi'),png=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png'),pbm=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm');
+        const input=command.inputs[0];
+        if(command.inputs.length===1&&command.outputs.length===1&&input&&input.url.startsWith('/')&&input.url!=='/'&&command.outputs[0]!.url.startsWith('/')&&command.outputs[0]!.url!=='/'&&input.url.replace(/\/{2,}/g,'/')!==command.outputs[0]!.url.replace(/\/{2,}/g,'/')&&!input.options.some(option=>pngCodecOption(option.name))){
+          // image2pipe selects a decoder from packet bytes. Retain the exact
+          // accepted source rather than reopening it after asynchronous probing.
+          context.signal.throwIfAborted();const source=await context.filesystem.openRead(input.url),probeRead=source.probeRead?.bind(source),accepted=Object.freeze({size:source.size,readAt:source.readAt.bind(source),...(probeRead?{probeRead}:{})});
+          png=await probePngInput(accepted,context.signal);
+          if(!png)qoi=await probeQoiInput(accepted,context.signal);
+          if(!png&&!qoi)pbm=await probePbmInput(accepted,context.signal);
+          const bmp=!png&&!qoi&&!pbm&&await probeBmpInput(accepted,context.signal);
+          if(png||qoi||pbm||bmp)command={...command,inputs:[{...input,options:[...input.options,{name:'-c:v',value:png?'png':qoi?'qoi':pbm?'pbm':'bmp'}]}]};
+          const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(accepted):fs.openRead(url)}};
+        }
+        return (qoi?createQoiBackend(pixelArithmetic,numericProfile):pbm?createPbmBackend(pixelArithmetic,numericProfile):png?createPngBackend(pixelArithmetic,numericProfile,pngConfiguration):createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile)).execute(command,context);
+      }
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi'))return createQoiBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);

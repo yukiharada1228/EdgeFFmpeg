@@ -148,3 +148,7 @@ placement from fftools/ffmpeg_filter.c and libavfilter/trim.c at the same pinned
 commit. Original source notices remain in upstream/ffmpeg; applicable adaptations
 retain LGPL-2.1-or-later under the accompanying license text. Core allocation
 ownership and atomic publication remain EdgeFFmpeg-specific boundaries.
+
+image2pipe signature dispatch uses bmp-probe.ts, adapting bmp_probe in
+libavformat/img2dec.c from the same pinned FFmpeg source. This adaptation is
+licensed under LGPL version 2.1 or, at your option, any later version.

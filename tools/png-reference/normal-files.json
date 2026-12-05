@@ -1,6 +1,7 @@
 [
   "tests/differential/gray-wide-output.test.ts",
   "tests/differential/gray16-pixel.test.ts",
+  "tests/differential/image2pipe-probe.test.ts",
   "tests/differential/mono-color-map.test.ts",
   "tests/differential/monob-png-yuv.test.ts",
   "tests/differential/pal8-checkpoint.test.ts",
@@ -71,6 +72,7 @@
   "tests/unit/bootstrap-stale.test.js",
   "tests/unit/gray-wide-output.test.ts",
   "tests/unit/gray16-pixel.test.ts",
+  "tests/unit/image2pipe-probe.test.ts",
   "tests/unit/linear-checkpoint.test.ts",
   "tests/unit/mono-color-map.test.ts",
   "tests/unit/png-color-decode.test.ts",
@@ -106,6 +108,7 @@
   "tests/workers/gray-wide-output.test.ts",
   "tests/workers/gray16-pixel.test.ts",
   "tests/workers/image-source-fence.test.ts",
+  "tests/workers/image2pipe-probe.test.ts",
   "tests/workers/monob-yuv.test.ts",
   "tests/workers/pal8-checkpoint.test.ts",
   "tests/workers/pal8-pixel.test.ts",
