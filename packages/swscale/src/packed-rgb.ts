@@ -3,16 +3,18 @@ import {packedColorInput,packedColorGeometry,packedColorRead} from './packed-col
 // Pinned libswscale input.c RGB16 Q6 ingestion, output.c ordered RGB16 tables
 // and rgb2rgb_template.c unscaled packing. Same-depth endian swaps follow
 // swscale_unscaled.c bswap_16bpc and preserve unused bits. RGB444/BGR444
-// channel exchange follows rgb2rgb.c rgb12tobgr12 including high bits. See ../NOTICE.
+// channel exchange follows rgb2rgb.c rgb12tobgr12 including high bits.
+// x86 Q3 multiply-high, dither and final-row fallback follow swscale_template.c. See ../NOTICE.
 import type {VideoFrameData,PixelLayout} from '@edge-ffmpeg/avutil';
 import type {ChromaAxis} from './chroma-filter.js';
 import {rgbLuma,rgbChromaQ6} from './color.js';
-import {table,neon,UnstablePixelReferenceError} from './inverse.js';
+import {table,neon,mmx,UnstablePixelReferenceError} from './inverse.js';
 import type {PixelArithmetic} from './inverse.js';
 import {monoColorSample} from './mono-color.js';
 import type {MonoColors} from './mono-color.js';
 import {frameInverseCoefficients} from './inverse-coefficients.js';
 export const isPackedRgb=(name:string)=>['bgr555le','bgr555be','bgr565le','bgr565be','bgr444le','bgr444be','rgb555le','rgb565le','rgb444le','rgb555be','rgb565be','rgb444be'].includes(name);
+const mmxDither8=[[2,6],[4,0]],mmxDither4=[[3,1],[0,2]];
 const orders:Readonly<Record<string,string>>={rgb48be:'RGB',rgba64be:'RGBA',rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',rgb0:'RGBX',bgr0:'BGRX','0rgb':'XRGB','0bgr':'XBGR',gbrp:'GBR'};
 export function assertPackedSourceProfile(source:string,target:string,sw:number,sh:number,dw:number,dh:number,arithmetic:PixelArithmetic){if(arithmetic==='aarch64'&&['nv12','nv21'].includes(source)&&isPackedRgb(target)&&target.slice(3,6)!=='444'&&sw%16===0&&sh%2===0&&sw===dw&&sh===dh)throw new UnstablePixelReferenceError('Default aligned NV12/NV21 to packed RGB reference path is nondeterministic; explicit scalar arithmetic (-cpuflags 0 in CLI) is required');}
 export const packedRgbSource=(name:string)=>isPackedRgb(name)||Object.hasOwn(orders,name)||packedColorInput(name);
@@ -37,6 +39,16 @@ export function renderPackedRgb(frame:VideoFrameData,output:PixelLayout,axis:(on
  const sliceHeight=Math.ceil(Math.ceil(output.height/filterThreads)/2)*2;
  const unscaled=frame.width===output.width&&frame.height===output.height&&frame.height%2===0,planar=['yuv420p','yuva420p','yuv422p'].includes(frame.pixelFormat),neonFast=unscaled&&arithmetic==='aarch64'&&frame.width%16===0&&['yuv420p','yuva420p','yuv422p','nv12','nv21'].includes(frame.pixelFormat)&&output.pixelFormat.slice(3,6)!=='444',fast=unscaled&&planar&&(output.pixelFormat.slice(3,6)!=='444'||output.pixelFormat.endsWith('le'));
  for(let y=0;y<output.height;y++){signal?.throwIfAborted();const taps=v?.taps??1,mode=taps===1&&valid(vc,y)?1:taps===2&&(vc?.taps??1)===2&&valid(v,y)&&valid(vc,y)?2:3;for(let x=0;x<output.width;x++){if((x&4095)===0)signal?.throwIfAborted();
+  if(arithmetic==='x86_64'&&!fast&&['rgb565le','rgb555le'].includes(output.pixelFormat)&&y<output.height-2){
+   const q3=(name:'Y'|'U'|'V')=>{
+    const filter=name==='Y'?v:vc,first=filter?.positions[y]??y,cx=name==='Y'?x:x>>1;
+    const at=(row:number)=>horizontal(name,row,cx),a=at(first);
+    if(mode===1){if(name==='Y'||!filter||filter.taps===1||filter.coefficients[y*filter.taps+1]!<2048)return a>>4;return ((a+at(first+1))&65535)>>>5;}
+    if(mode===2){const b=at(first+1);return (b>>4)+Math.floor((((a-b)<<16)>>16)*(filter?.coefficients[y*filter.taps]??4096)/65536);}
+    let sum=4;for(let k=0;k<(filter?.taps??1);k++){const coefficient=filter?.coefficients[y*filter.taps+k]??4096;if(coefficient)sum+=Math.floor(at(first+k)*coefficient/65536);}return (sum<<16)>>16;
+   };
+   const Y=q3('Y'),U=q3('U'),V=q3('V'),r=Math.min(255,mmx(0,Y,U,V,c)+mmxDither8[(y+1)&1]![x&1]!),green=Math.min(255,mmx(1,Y,U,V,c)+(output.pixelFormat==='rgb565le'?mmxDither4:mmxDither8)[y&1]![x&1]!),b=Math.min(255,mmx(2,Y,U,V,c)+mmxDither8[y&1]![x&1]!),value=word(output.pixelFormat,r,green,b),at=2*(y*output.width+x);data[at]=value&255;data[at+1]=value>>>8;continue;
+  }
   const sample=(name:'Y'|'U'|'V')=>{if(fast||neonFast)return packedColorRead(frame,name,name==='Y'?y:Math.floor(y*g.sh/frame.height),name==='Y'?x:x>>1);const filter=name==='Y'?v:vc,n=filter?.taps??1,cx=name==='Y'?x:x>>1,first=filter?.positions[y]??y;if(mode===1&&name==='Y')return (horizontal(name,first,cx)+64)>>7;let sum=mode===2?0:262144;for(let k=0;k<n;k++){const a=filter?.coefficients[y*n+k]??4096;if(a)sum+=horizontal(name,first+k,cx)*a;}return (sum|0)>>19;},Y=sample('Y'),U=sample('U'),V=sample('V'),four=output.pixelFormat.slice(3,6)==='444',dr=four?d16[(fast?y%sliceHeight:y)&3]![fast?x&3:x&1]!:d8[y&1]![x&1]!,dg=four?fast?dr:d16[y&3]![(x^1)&1]!:output.pixelFormat.slice(3,6)==='565'?d4[y&1]![x&1]!:d8[y&1]![(x^1)&1]!,db=four?fast?dr:d16[(y&3)^3]![x&1]!:d8[(y&1)^1]![x&1]!,value=word(output.pixelFormat,neonFast?neon(0,Y,U,V,c):table(0,Y+dr,U,V,c),neonFast?neon(1,Y,U,V,c):table(1,Y+dg,U,V,c),neonFast?neon(2,Y,U,V,c):table(2,Y+db,U,V,c)),at=2*(y*output.width+x);data[at]=output.pixelFormat.endsWith('be')?value>>>8:value&255;data[at+1]=output.pixelFormat.endsWith('be')?value&255:value>>>8;
  }}return data;
 }

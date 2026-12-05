@@ -1,0 +1,1029 @@
+{
+  "schemaVersion": 1,
+  "kind": "captured-failed-linux-native-framecrc",
+  "repository": "yukiharada1228/EdgeFFmpeg",
+  "runId": 47546497978,
+  "jobId": 145756177066,
+  "artifactId": 15954597936,
+  "artifactSha256": "bbdb2317408f3cfeb8600f8171f9a63372dc4463df03daac56341f31e4720956",
+  "reportSha256": "9125990a85c415ff905ce82ef9d334f3820780d9596f07174fad1f9cb2b75b9b",
+  "sourceCommit": "fe455e430da904ff7a06dcc548be057f23898fce",
+  "upstreamCommit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
+  "reference": {
+    "ffmpeg": "5e43da9ad1ee070f7e27c171b2ed2a311100f3d484d86f97f182e46d8ba68c91",
+    "ffprobe": "0895f870196845f40002238980f908e2dfed7dcf8197a1074b98e4312431671b",
+    "build-metadata.json": "c810ca35fb40863504fcb6052247e9f6e447516ef433b8195708ab81fda5a1c0"
+  },
+  "testSourceSha256": "2cca311b2d2f6ea7e8d2b11755b393f4f8e401262fd36e7002eb3537ed3c82b9",
+  "fixtureSourceSha256": {
+    "packages/avcodec/src/bmp-rle.ts": "11603cc1265590c48776fd46c516433a2c2d775d5d3e038834273d5b74d66038",
+    "packages/avcodec/src/bmp.ts": "1e1776c03814202649945e84ed0283ea4de5a5474f3248242dbf96959f0769c3",
+    "packages/avcodec/src/flac/crc.ts": "301af1f7d62bbdda0d2575cbbbe83bcad731f227684d707a5e3191a08509bbcd",
+    "packages/avcodec/src/flac/decoder-wait.ts": "3ec68b93267ffe5d10937713ccd8a9bfd7fe4809bbcf743e5cb35094535a910c",
+    "packages/avcodec/src/flac/decoder.ts": "9f0ae7829392829ce3b258bafd55ebd6baf0ba9fafa33b5ff23e0a9a7e8c57f0",
+    "packages/avcodec/src/flac/graph.ts": "c3da10283e95d86f3cbd765bcb75f7b71d58d3c198180799eafbc6c32b4ce9e2",
+    "packages/avcodec/src/flac/header-validation.ts": "e19e9591bd41981c7de77994e6c26d2ab9f7a0a6fe088555160360702af634b9",
+    "packages/avcodec/src/flac/header.ts": "5e82c4b38a29b8b042bf63ff544f73607b5dce4bf7e14e47e30ea6f7d6148178",
+    "packages/avcodec/src/flac/parser-timestamps.ts": "52f4ec985673eef19bc45bc53819b67d377e155787899bb0930810d8c00e71a3",
+    "packages/avcodec/src/flac/parser.ts": "f1b85fd84231894f8633efcf86cb186fc8a12b2cf0e935fd2dda2438b9300e6a",
+    "packages/avcodec/src/g711.ts": "687cc8dd1e780e992f7d788291b29149ab3c64ff60732347f10fe6e6c768cde8",
+    "packages/avcodec/src/h264/avcc.ts": "5e7a1d6fb5de5788df339ca7d2f243f790c3cf23d736bc48320cc033903d39c7",
+    "packages/avcodec/src/h264/decode-order.ts": "828db258c5ce8e7928842c9fb59c6b0f724f45baa07238695407004561ad9092",
+    "packages/avcodec/src/h264/decoder.ts": "d199f8da19d748d25612816039526cb42583621bb33511f827561e107bee578c",
+    "packages/avcodec/src/h264/display-policy.mjs": "2276c9e7bbc3ad3c86f563f76ab22aefa4803f52437a4f99c5be87eb59d3c25a",
+    "packages/avcodec/src/h264/errors.mjs": "707e7bfcb5428931abf66a31af0e11cd48716d74ea6f9538b32499b02a5b3c43",
+    "packages/avcodec/src/h264/sps.ts": "09c03f6200ac4461e9c0f00fc9828d3d3c6d2afd3504733038c8e5527c543621",
+    "packages/avcodec/src/h264/timestamp.ts": "a939f9b85af2aea90cdd447d5d30c5a2b211bbc00af704f94e98f3badb89b2d5",
+    "packages/avcodec/src/index.ts": "02878dead113bf316b6f04543c4d6d52793b7ff51fbf3ebeb9a22985503280ea",
+    "packages/avcodec/src/pbm.ts": "3522f026d225d5b89ff67cac2b82a2f99658cbcc8838c1b12104846addedc2e2",
+    "packages/avcodec/src/png-color-decode.ts": "a84357c668cd8fe8d0878584ba793be3f209e7cae17d61ea99968717c11d7d3e",
+    "packages/avcodec/src/png-color.ts": "04ae182814b2c082da39439ddd9130865fe6114fb561235540ffa56d0050bf74",
+    "packages/avcodec/src/png-crc.ts": "535d3bcf7e1a18394ab1f25fb01216f3bf889b78042316bb467949a2037e945d",
+    "packages/avcodec/src/png-deflate.ts": "a77d0c05cff4dafbbab9a3a13fced524b17fc226b7b22736a5a1342b756115ef",
+    "packages/avcodec/src/png-encode-rows.ts": "7d7e1867b5a4908502a4b18ebf242c4bdf91f146064de59ac3aa864d36463098",
+    "packages/avcodec/src/png-encode.ts": "16bc8bf72d68b34c23173e354b540209e02b1122612b95632268a513f2eb538e",
+    "packages/avcodec/src/png-error.ts": "8a9e2134d5e59eef9ea8ec7a937e22cfe53a8986e2e9be84b852b0b31e608363",
+    "packages/avcodec/src/png-icc.ts": "234dc8a4b7272d3b01c3b64c465dc4069ccc29af25b7f93388d9a370659d5f93",
+    "packages/avcodec/src/png-inflate-native.ts": "9e66b386d2402d9f37c4a21c609b1395a322170bf93e6017b6cbd14e82de779e",
+    "packages/avcodec/src/png-inflate.ts": "24730e8dbf750180e7ddd9df3e0e980c0df021019b9f6ebea717096a24903d64",
+    "packages/avcodec/src/png-metadata.ts": "e68813cc230ea372214f84df020b559a51e3b0bb8a912c7b52c3e567a240cf91",
+    "packages/avcodec/src/png-zlib-header.ts": "b9b6daf08a4539227d53175c70850e3c89c07634eb4057d17f674b922bb02cbe",
+    "packages/avcodec/src/png.ts": "b6c46e873667cac60d54a83adc5ec3e596dbf3afb8a9c56bf9619650c9682903",
+    "packages/avcodec/src/qoi.ts": "153b687f537b1679d0588a1da684e1b60de3f4aca106d5b9dea4601c1e08e190",
+    "packages/avcodec/src/raw-video.ts": "466179901858e79a319f06b11e22bd635060ca5aad552fe1d10802ceff0ede5f",
+    "packages/avutil/src/bounded-rational.ts": "d27a8ab937d26e2dcf8cc84b715e537f78acd4385c5de753a07beddc43aaa64d",
+    "packages/avutil/src/channel-layout-name.ts": "6e7724bc98705a51c05b1d3cb45dbfa9d07a19fae102688f5ba5511ee05442b6",
+    "packages/avutil/src/channel-layout.ts": "cc50e925c01463c6e8acbc2ed17dafb7d8c787e387917b4e9e416839e3448062",
+    "packages/avutil/src/duration.ts": "30fe21e10731e5e33481b87446acedf0e8b06622205bd857ecb0a9174bfd0eba",
+    "packages/avutil/src/expression/format-print.ts": "4b385dc95c244d49250140de9ef7f9f7cc9615fd4b723097a3da67b59a400c34",
+    "packages/avutil/src/expression/glibc-bits.ts": "3cb3766eec0e5093c2e15e9752bda3201980c991589dae669ae3d5044cecb918",
+    "packages/avutil/src/expression/glibc-exp2.ts": "94f5e34076643d25582d5895124c1283a60fce7f86ec0739a11fbcb7af6dc75e",
+    "packages/avutil/src/expression/glibc-hypot.ts": "3c0b44c0c09cd0918b4b2cd03ae3c973e3cabf78b6447791293faa51eaec80eb",
+    "packages/avutil/src/expression/glibc-log.ts": "e610ca1219670c7b8f5478705c54888542e9c7439b0cdde76528cef0018b9228",
+    "packages/avutil/src/expression/glibc-tables.ts": "6e581ca387770c14e06878c8e55a49aa313260f18d239117c3e373f2c639e690",
+    "packages/avutil/src/expression/hex-float.ts": "2a1709f9457aa1ce625b91c98a23f0d5d51aa09dfbad112591fe1468ff142e74",
+    "packages/avutil/src/expression/index.ts": "18c1d35faa0a2c732703f75d8554fa7adfa49e30248cdbda958e42226d88df9f",
+    "packages/avutil/src/expression/numeric-profile.ts": "bb81e851dc8ddb314821fc8a60d6216cbf794fb23caa87f18229108920962f02",
+    "packages/avutil/src/expression/parser.ts": "a0ee44084745db3946a5bb3e5a271cec4964bc2a06bb2063287e27167800ffdc",
+    "packages/avutil/src/expression/sfc64.ts": "ba50f4c883d3aa1c9ca3b8987b528f64e2ef943413f3909dfabbb58d2b8a622f",
+    "packages/avutil/src/frame-metadata.ts": "721e3b04d04696d9500d34d68949558ab5547f3e383815f2aa8eb0c37801e403",
+    "packages/avutil/src/index.ts": "048f1d5edc66b021272d693a9bb19699c6c790f985e8be97b36729250319a24e",
+    "packages/avutil/src/number-rational.ts": "4b60b2666b758f04c836ebaceda845441aef318e81754a3df1b1614c7e00bab8",
+    "packages/avutil/src/pixel-format-name.ts": "cc367af55d5aa56c28b4a2e30556599cde64e14150b91ae93cf310b736228580",
+    "packages/avutil/src/pixel-layout.ts": "0545a6032ae7accd4674be3f00f1de8f5d0f47d57a1ccdf13e62169f046f6f84",
+    "packages/avutil/src/rational.ts": "05dfba75d75ca4ba90188b6b545711c15d6273501ef23632d65c6143c24ff107",
+    "packages/avutil/src/thread-frame-queue.ts": "57d22ece4610f397c7d2dd931ff6358c5b9b1648db0e631e807e94e1c838c996",
+    "packages/avutil/src/video-aspect.ts": "0bc8f01ccc24c4dd2b8a46f173bc80fb64c069be1b7adc03900f780968434598",
+    "packages/avutil/src/video-rate.ts": "c89f15860f1cd4f9fa94b970e7dede2c133dd46c53b3d9ff6b0f2ef3fdf2f886",
+    "packages/avutil/src/video-size.ts": "c33fd035c5935be90f69b8a95eb1d9c30d56073d0639a0fad25f9e7d945e575f",
+    "packages/avutil/src/video-storage-format.ts": "2948b0b23aaa6947801df4c0858c6fa4756298ed6453854b5df2d66e7afdc460",
+    "packages/swresample/src/convert.ts": "1d67c5a63c3ff9d7e85c7eea540605b62deca0f431f9c5c1bed5a289e36e6a3f",
+    "packages/swresample/src/fma.ts": "b599225eaff8275e7239a0d7e73a44a0cd99dc289700c64e0a171eadac32332a",
+    "packages/swresample/src/index.ts": "c475439a9cb8838a0f4be14d3832928aaa4a0bee213d7d56b6181877bbdcfa07",
+    "packages/swresample/src/remix.ts": "0ff3fabf3d8149c6d3f146382b89f2692d62d0808fc4df15c354a5258e84da65",
+    "packages/swresample/src/resample-plan.ts": "84fc6ffbc9b9e0002fe0cabf1c2e7693f1325ddf4a5c49f322399f34bd3d1426",
+    "packages/swresample/src/resample-state.ts": "77b38d7a00ae0554649f28f721851bd63d6e7e14505f35c197f8e3729a3f36c0",
+    "packages/swresample/src/resample.ts": "937e2f7d393248edf60d19d0af56a60aa6cea76a6e5aa5aa47b378a165769d98",
+    "tests/helpers/bmp-bitfield-cases.ts": "a9899c2cef04d1e8c80936095003831d6480471ebd9d6b5e57585a044b116d71",
+    "tests/helpers/bmp-color-cases.ts": "ff4fc30cb576ecd02993815e70381bd75f2a963e812f3004ed73fb4b36915c34"
+  },
+  "method": "Exact Native framecrc string from the original failed assertion diagnostic; no expected output is calculated from the candidate.",
+  "rows": [
+    {
+      "id": 638,
+      "name": "16/40/known/single/rawvideo/4/framecrc",
+      "inputSha256": "82d97d71b5b89a4924c184f64b931545d09e6cd58cf6e60b08eff7a6c2a6fa7d",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      126, 0xf8c1375f\n"
+    },
+    {
+      "id": 648,
+      "name": "16/40/known/single/bmp/4/framecrc",
+      "inputSha256": "82d97d71b5b89a4924c184f64b931545d09e6cd58cf6e60b08eff7a6c2a6fa7d",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      210, 0xf8aa3bdc\n"
+    },
+    {
+      "id": 660,
+      "name": "16/40/known/before-good/rawvideo/0/framecrc",
+      "inputSha256": "6ca7c35620a96a60a81d5348bba0c77fcf0271c4b7a01a8d39af2e62fa609efa",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       30, 0xe2460ec9\n0,          1,          1,        1,       30, 0xe0130f7b\n"
+    },
+    {
+      "id": 662,
+      "name": "16/40/known/before-good/rawvideo/1/framecrc",
+      "inputSha256": "6ca7c35620a96a60a81d5348bba0c77fcf0271c4b7a01a8d39af2e62fa609efa",
+      "before": [
+        "-xerror",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       30, 0xe2460ec9\n0,          1,          1,        1,       30, 0xe0130f7b\n"
+    },
+    {
+      "id": 664,
+      "name": "16/40/known/before-good/rawvideo/2/framecrc",
+      "inputSha256": "6ca7c35620a96a60a81d5348bba0c77fcf0271c4b7a01a8d39af2e62fa609efa",
+      "before": [
+        "-max_error_rate",
+        "1",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       30, 0xe2460ec9\n0,          1,          1,        1,       30, 0xe0130f7b\n"
+    },
+    {
+      "id": 668,
+      "name": "16/40/known/before-good/rawvideo/4/framecrc",
+      "inputSha256": "6ca7c35620a96a60a81d5348bba0c77fcf0271c4b7a01a8d39af2e62fa609efa",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      126, 0xf8c1375f\n0,          1,          1,        1,      126, 0x54bf3c7d\n"
+    },
+    {
+      "id": 670,
+      "name": "16/40/known/before-good/bmp/0/framecrc",
+      "inputSha256": "6ca7c35620a96a60a81d5348bba0c77fcf0271c4b7a01a8d39af2e62fa609efa",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,      106, 0x46f8126e\n0,          1,          1,        1,      106, 0x64811320\n"
+    },
+    {
+      "id": 672,
+      "name": "16/40/known/before-good/bmp/1/framecrc",
+      "inputSha256": "6ca7c35620a96a60a81d5348bba0c77fcf0271c4b7a01a8d39af2e62fa609efa",
+      "before": [
+        "-xerror",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,      106, 0x46f8126e\n0,          1,          1,        1,      106, 0x64811320\n"
+    },
+    {
+      "id": 674,
+      "name": "16/40/known/before-good/bmp/2/framecrc",
+      "inputSha256": "6ca7c35620a96a60a81d5348bba0c77fcf0271c4b7a01a8d39af2e62fa609efa",
+      "before": [
+        "-max_error_rate",
+        "1",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,      106, 0x46f8126e\n0,          1,          1,        1,      106, 0x64811320\n"
+    },
+    {
+      "id": 678,
+      "name": "16/40/known/before-good/bmp/4/framecrc",
+      "inputSha256": "6ca7c35620a96a60a81d5348bba0c77fcf0271c4b7a01a8d39af2e62fa609efa",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      210, 0xf8aa3bdc\n0,          1,          1,        1,      210, 0x348240fa\n"
+    },
+    {
+      "id": 698,
+      "name": "16/40/known/after-good/rawvideo/4/framecrc",
+      "inputSha256": "4a2eb9a997c248acac693ccff9bd4125775f262518e070a407d35b75c50aacb8",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      189, 0xf8735b38\n0,          1,          1,        1,      189, 0x668c5853\n"
+    },
+    {
+      "id": 708,
+      "name": "16/40/known/after-good/bmp/4/framecrc",
+      "inputSha256": "4a2eb9a997c248acac693ccff9bd4125775f262518e070a407d35b75c50aacb8",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      270, 0xaeff5d35\n0,          1,          1,        1,      270, 0x03125a50\n"
+    },
+    {
+      "id": 728,
+      "name": "16/40/pixel-overlap/single/rawvideo/4/framecrc",
+      "inputSha256": "11d1c402c2c54f5380076bc9e6b11584b4269868b9e663b1f876d07855ab48b8",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      126, 0x69ef3b6f\n"
+    },
+    {
+      "id": 738,
+      "name": "16/40/pixel-overlap/single/bmp/4/framecrc",
+      "inputSha256": "11d1c402c2c54f5380076bc9e6b11584b4269868b9e663b1f876d07855ab48b8",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      210, 0xb9fc3fec\n"
+    },
+    {
+      "id": 750,
+      "name": "16/40/pixel-overlap/before-good/rawvideo/0/framecrc",
+      "inputSha256": "e0d7615a3506660b275400753fe6890aeaf6c69b893e270c741251c70d5f391a",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       30, 0xf2070de8\n0,          1,          1,        1,       30, 0xe0130f7b\n"
+    },
+    {
+      "id": 752,
+      "name": "16/40/pixel-overlap/before-good/rawvideo/1/framecrc",
+      "inputSha256": "e0d7615a3506660b275400753fe6890aeaf6c69b893e270c741251c70d5f391a",
+      "before": [
+        "-xerror",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       30, 0xf2070de8\n0,          1,          1,        1,       30, 0xe0130f7b\n"
+    },
+    {
+      "id": 754,
+      "name": "16/40/pixel-overlap/before-good/rawvideo/2/framecrc",
+      "inputSha256": "e0d7615a3506660b275400753fe6890aeaf6c69b893e270c741251c70d5f391a",
+      "before": [
+        "-max_error_rate",
+        "1",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       30, 0xf2070de8\n0,          1,          1,        1,       30, 0xe0130f7b\n"
+    },
+    {
+      "id": 758,
+      "name": "16/40/pixel-overlap/before-good/rawvideo/4/framecrc",
+      "inputSha256": "e0d7615a3506660b275400753fe6890aeaf6c69b893e270c741251c70d5f391a",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      126, 0x69ef3b6f\n0,          1,          1,        1,      126, 0x54bf3c7d\n"
+    },
+    {
+      "id": 760,
+      "name": "16/40/pixel-overlap/before-good/bmp/0/framecrc",
+      "inputSha256": "e0d7615a3506660b275400753fe6890aeaf6c69b893e270c741251c70d5f391a",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,      106, 0x0251118d\n0,          1,          1,        1,      106, 0x64811320\n"
+    },
+    {
+      "id": 762,
+      "name": "16/40/pixel-overlap/before-good/bmp/1/framecrc",
+      "inputSha256": "e0d7615a3506660b275400753fe6890aeaf6c69b893e270c741251c70d5f391a",
+      "before": [
+        "-xerror",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,      106, 0x0251118d\n0,          1,          1,        1,      106, 0x64811320\n"
+    },
+    {
+      "id": 764,
+      "name": "16/40/pixel-overlap/before-good/bmp/2/framecrc",
+      "inputSha256": "e0d7615a3506660b275400753fe6890aeaf6c69b893e270c741251c70d5f391a",
+      "before": [
+        "-max_error_rate",
+        "1",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,      106, 0x0251118d\n0,          1,          1,        1,      106, 0x64811320\n"
+    },
+    {
+      "id": 768,
+      "name": "16/40/pixel-overlap/before-good/bmp/4/framecrc",
+      "inputSha256": "e0d7615a3506660b275400753fe6890aeaf6c69b893e270c741251c70d5f391a",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      210, 0xb9fc3fec\n0,          1,          1,        1,      210, 0x348240fa\n"
+    },
+    {
+      "id": 788,
+      "name": "16/40/pixel-overlap/after-good/rawvideo/4/framecrc",
+      "inputSha256": "b849f5851c586bb6b958c3f2c9e1a1cbf83705baea9d80a6ec36a61aef6c1ea7",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      189, 0xf8735b38\n0,          1,          1,        1,      189, 0xcccb4a24\n"
+    },
+    {
+      "id": 798,
+      "name": "16/40/pixel-overlap/after-good/bmp/4/framecrc",
+      "inputSha256": "b849f5851c586bb6b958c3f2c9e1a1cbf83705baea9d80a6ec36a61aef6c1ea7",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      270, 0xaeff5d35\n0,          1,          1,        1,      270, 0x1d5c4c21\n"
+    },
+    {
+      "id": 1088,
+      "name": "16/56/known/single/rawvideo/4/framecrc",
+      "inputSha256": "35074ed2bbb94f70bbe1c717ff952e4d3eb259c4602b2f2d9768265321e20929",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      126, 0xe307440d\n"
+    },
+    {
+      "id": 1098,
+      "name": "16/56/known/single/bmp/4/framecrc",
+      "inputSha256": "35074ed2bbb94f70bbe1c717ff952e4d3eb259c4602b2f2d9768265321e20929",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      210, 0xcdf3488a\n"
+    },
+    {
+      "id": 1110,
+      "name": "16/56/known/before-good/rawvideo/0/framecrc",
+      "inputSha256": "52a5579206f5fcc177fa8df1753a0dce3b74e719d2ae9454ea59637644207656",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       30, 0xeb1a1021\n0,          1,          1,        1,       30, 0xe0130f7b\n"
+    },
+    {
+      "id": 1112,
+      "name": "16/56/known/before-good/rawvideo/1/framecrc",
+      "inputSha256": "52a5579206f5fcc177fa8df1753a0dce3b74e719d2ae9454ea59637644207656",
+      "before": [
+        "-xerror",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       30, 0xeb1a1021\n0,          1,          1,        1,       30, 0xe0130f7b\n"
+    },
+    {
+      "id": 1114,
+      "name": "16/56/known/before-good/rawvideo/2/framecrc",
+      "inputSha256": "52a5579206f5fcc177fa8df1753a0dce3b74e719d2ae9454ea59637644207656",
+      "before": [
+        "-max_error_rate",
+        "1",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       30, 0xeb1a1021\n0,          1,          1,        1,       30, 0xe0130f7b\n"
+    },
+    {
+      "id": 1118,
+      "name": "16/56/known/before-good/rawvideo/4/framecrc",
+      "inputSha256": "52a5579206f5fcc177fa8df1753a0dce3b74e719d2ae9454ea59637644207656",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      126, 0xe307440d\n0,          1,          1,        1,      126, 0x54bf3c7d\n"
+    },
+    {
+      "id": 1120,
+      "name": "16/56/known/before-good/bmp/0/framecrc",
+      "inputSha256": "52a5579206f5fcc177fa8df1753a0dce3b74e719d2ae9454ea59637644207656",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,      106, 0x73dc13c6\n0,          1,          1,        1,      106, 0x64811320\n"
+    },
+    {
+      "id": 1122,
+      "name": "16/56/known/before-good/bmp/1/framecrc",
+      "inputSha256": "52a5579206f5fcc177fa8df1753a0dce3b74e719d2ae9454ea59637644207656",
+      "before": [
+        "-xerror",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,      106, 0x73dc13c6\n0,          1,          1,        1,      106, 0x64811320\n"
+    },
+    {
+      "id": 1124,
+      "name": "16/56/known/before-good/bmp/2/framecrc",
+      "inputSha256": "52a5579206f5fcc177fa8df1753a0dce3b74e719d2ae9454ea59637644207656",
+      "before": [
+        "-max_error_rate",
+        "1",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,      106, 0x73dc13c6\n0,          1,          1,        1,      106, 0x64811320\n"
+    },
+    {
+      "id": 1128,
+      "name": "16/56/known/before-good/bmp/4/framecrc",
+      "inputSha256": "52a5579206f5fcc177fa8df1753a0dce3b74e719d2ae9454ea59637644207656",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      210, 0xcdf3488a\n0,          1,          1,        1,      210, 0x348240fa\n"
+    },
+    {
+      "id": 1148,
+      "name": "16/56/known/after-good/rawvideo/4/framecrc",
+      "inputSha256": "80028746635072ff167725be4f251c0a42b4ecb63a899a38aa339fedb13549d9",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      189, 0xf8735b38\n0,          1,          1,        1,      189, 0xf0385710\n"
+    },
+    {
+      "id": 1158,
+      "name": "16/56/known/after-good/bmp/4/framecrc",
+      "inputSha256": "80028746635072ff167725be4f251c0a42b4ecb63a899a38aa339fedb13549d9",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      270, 0xaeff5d35\n0,          1,          1,        1,      270, 0x5511590d\n"
+    },
+    {
+      "id": 2258,
+      "name": "16/40/known-555/single/rawvideo/4/framecrc",
+      "inputSha256": "7270b580070e018d6a83bad5ebb5e1207f1871aab2375fcc585eb5f1d07ca626",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      126, 0x422f29fb\n"
+    },
+    {
+      "id": 2268,
+      "name": "16/40/known-555/single/bmp/4/framecrc",
+      "inputSha256": "7270b580070e018d6a83bad5ebb5e1207f1871aab2375fcc585eb5f1d07ca626",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      198, 0x36b82c5f\n"
+    },
+    {
+      "id": 2280,
+      "name": "16/40/known-555/before-good/rawvideo/0/framecrc",
+      "inputSha256": "349b916769a9cc2d3281ab6164f8154bbdbea43ac9322ff8f0abb4f15c3d2de3",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       30, 0xe2460ec9\n0,          1,          1,        1,       30, 0xb7330b87\n"
+    },
+    {
+      "id": 2282,
+      "name": "16/40/known-555/before-good/rawvideo/1/framecrc",
+      "inputSha256": "349b916769a9cc2d3281ab6164f8154bbdbea43ac9322ff8f0abb4f15c3d2de3",
+      "before": [
+        "-xerror",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       30, 0xe2460ec9\n0,          1,          1,        1,       30, 0xb7330b87\n"
+    },
+    {
+      "id": 2284,
+      "name": "16/40/known-555/before-good/rawvideo/2/framecrc",
+      "inputSha256": "349b916769a9cc2d3281ab6164f8154bbdbea43ac9322ff8f0abb4f15c3d2de3",
+      "before": [
+        "-max_error_rate",
+        "1",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       30, 0xe2460ec9\n0,          1,          1,        1,       30, 0xb7330b87\n"
+    },
+    {
+      "id": 2288,
+      "name": "16/40/known-555/before-good/rawvideo/4/framecrc",
+      "inputSha256": "349b916769a9cc2d3281ab6164f8154bbdbea43ac9322ff8f0abb4f15c3d2de3",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      126, 0x422f29fb\n0,          1,          1,        1,      126, 0x9b19303a\n"
+    },
+    {
+      "id": 2290,
+      "name": "16/40/known-555/before-good/bmp/0/framecrc",
+      "inputSha256": "349b916769a9cc2d3281ab6164f8154bbdbea43ac9322ff8f0abb4f15c3d2de3",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       94, 0xc8101055\n0,          1,          1,        1,       94, 0x77810d13\n"
+    },
+    {
+      "id": 2292,
+      "name": "16/40/known-555/before-good/bmp/1/framecrc",
+      "inputSha256": "349b916769a9cc2d3281ab6164f8154bbdbea43ac9322ff8f0abb4f15c3d2de3",
+      "before": [
+        "-xerror",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       94, 0xc8101055\n0,          1,          1,        1,       94, 0x77810d13\n"
+    },
+    {
+      "id": 2294,
+      "name": "16/40/known-555/before-good/bmp/2/framecrc",
+      "inputSha256": "349b916769a9cc2d3281ab6164f8154bbdbea43ac9322ff8f0abb4f15c3d2de3",
+      "before": [
+        "-max_error_rate",
+        "1",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 3x5\n#sar 0: 0/1\n0,          0,          0,        1,       94, 0xc8101055\n0,          1,          1,        1,       94, 0x77810d13\n"
+    },
+    {
+      "id": 2298,
+      "name": "16/40/known-555/before-good/bmp/4/framecrc",
+      "inputSha256": "349b916769a9cc2d3281ab6164f8154bbdbea43ac9322ff8f0abb4f15c3d2de3",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      198, 0x36b82c5f\n0,          1,          1,        1,      198, 0xecb0329e\n"
+    },
+    {
+      "id": 2318,
+      "name": "16/40/known-555/after-good/rawvideo/4/framecrc",
+      "inputSha256": "3958f62f3ef274b2b46c7ae0de927b544cd82cd8e8ee9c6fcf142616bf00d153",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "rawvideo",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      189, 0xf8735b38\n0,          1,          1,        1,      189, 0xcb924d89\n"
+    },
+    {
+      "id": 2328,
+      "name": "16/40/known-555/after-good/bmp/4/framecrc",
+      "inputSha256": "3958f62f3ef274b2b46c7ae0de927b544cd82cd8e8ee9c6fcf142616bf00d153",
+      "before": [
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "bmp"
+      ],
+      "after": [
+        "-c:v",
+        "bmp",
+        "-vf",
+        "scale=7:9",
+        "-f",
+        "framecrc"
+      ],
+      "expected": "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: bmp\n#dimensions 0: 7x9\n#sar 0: 0/1\n0,          0,          0,        1,      270, 0xaeff5d35\n0,          1,          1,        1,      270, 0xb6604f86\n"
+    }
+  ]
+}

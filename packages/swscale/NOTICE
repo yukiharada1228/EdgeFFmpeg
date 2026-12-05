@@ -293,3 +293,10 @@ BGR24-to-YUV420 chroma now retains the full 2x2 component sum in the aarch64
 Martin Storsjo (2020) and Ramiro Polla (2024). C remainder arithmetic remains
 separate. The modeled prefix applies to complete row pairs; this is finite
 even-height evidence, not general SIMD/padding certification.
+
+Packed RGB555LE/RGB565LE x86_64 output also adapts the existing attributed
+MMXEXT arithmetic from x86/swscale_template.c and x86/swscale.c: Q3 signed
+multiply-high accumulation, two-tap chroma approximation, unsigned saturated
+byte dithering and the final-two-row generic fallback. It emulates those
+operations in TypeScript and does not execute host SIMD. Existing upstream
+authorship and LGPL-2.1-or-later licensing apply.

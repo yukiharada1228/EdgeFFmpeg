@@ -13,7 +13,9 @@ The Linux normal image validation run
 [47546497978](https://github.com/yukiharada1228/EdgeFFmpeg/actions/runs/47546497978)
 is incomplete. Shard 1 finished with 29,604 passes and 316 byte/checksum
 mismatches in BMP bitfields, raw BMP output and packed RGB endian conversion.
-Its verified artifact is preserved for diagnosis; Linux acceptance remains open.
+Its verified artifact is preserved. The x86 packed-output correction now
+matches the captured checksums and diagnostic matrix; fresh complete Linux
+acceptance remains open. See [packed RGB x86](packed-rgb-x86.md).
 
 Decoded FLAC now handles retained terminal packets and advisory STREAMINFO
 totals through one bounded count/encode pipeline. Parser/decoder clocks are

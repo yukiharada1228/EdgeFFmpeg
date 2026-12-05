@@ -18,3 +18,9 @@ it.each(rawBmpCases.map((row,caseId)=>({...row,caseId})))('case$caseId validates
 it.each(['write-failure','cancel','commit-failure','source-change','source-replace'].flatMap(mode=>['rgb24','pal8','rgb565be'].flatMap(pixel=>['framecrc','image2pipe'].map(format=>({mode,pixel,format})))))('rolls back raw BMP $pixel $format $mode',async({mode,pixel,format})=>{
  const row=rawBmpCases.find(row=>row.name===`${pixel}/1/false/2/${format}`)!;const response=await mf.dispatchFetch('https://raw-bmp.test/',{method:'POST',body:JSON.stringify({bytes:Array.from(row.bytes),before:row.before,after:row.after,arithmetic:process.arch==='arm64'?'aarch64':'x86_64',mode,faultWrite:format==='framecrc'?3:1})});expect(response.status).toBe(200);const actual=await response.json() as {exitCode:number;outputs:string[];data:number[]|null;temporary:number;commits:number;aborts:number};expect(actual.exitCode).not.toBe(0);expect(actual.outputs).toEqual([]);expect(actual.data).toBeNull();expect(actual.temporary).toBe(0);expect(actual.commits).toBe(0);expect(actual.aborts).toBeGreaterThan(0);
 });
+
+import {capturedPackedRgbLinux} from '../helpers/packed-rgb-linux-captured.js';
+for(const row of capturedPackedRgbLinux)it(`matches captured Linux MMX framecrc on R2 case${row.id}`,async()=>{
+ const response=await mf.dispatchFetch('https://packed-linux.test/',{method:'POST',body:JSON.stringify({bytes:Array.from(row.bytes),before:row.before,after:row.after,arithmetic:'x86_64'})});expect(response.status).toBe(200);
+ const actual=await response.json() as {exitCode:number;data:number[]|null;temporary:number;commits:number};expect(actual).toMatchObject({exitCode:0,temporary:0,commits:1});expect(Buffer.from(actual.data!).toString()).toBe(row.expected);
+});
