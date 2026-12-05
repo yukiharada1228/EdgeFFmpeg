@@ -42,7 +42,9 @@ Scoped [decoded FLAC input seeking](docs/contributing/flac-input-seek.md) now
 connects Native byte selection, accurate trimming and time/filter processing.
 [FLAC compressed-copy seeking](docs/contributing/flac-copy-seek.md) now preserves
 whole packets and composes input/output recording limits without a decoder.
-General AVIO/error-policy parity, malformed-input parity, timestamp flags,
+Scoped [copy timestamp preservation](docs/contributing/flac-copy-timestamps.md)
+now retains the original format origin through seeking and recording limits.
+General AVIO/error-policy parity, malformed-input parity, decoded timestamp flags,
 picture/chapter preservation, arbitrary filter/rate scheduling and FLAC encoding
 remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence

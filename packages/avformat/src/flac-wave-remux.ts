@@ -31,7 +31,7 @@ export async function executeFlacRemux(command:ParsedCommand,context:BackendCont
  if(inputUrl.replace(/\/{2,}/g,'/')===outputUrl.replace(/\/{2,}/g,'/'))unsupported('FLAC input/output paths must differ');
  let overwrite=false,noOverwrite=false,bitexact=false,audio=true,video=true,format:string|null=null,codec:string|null=null,maxPackets:bigint|undefined,copyMetadata=true,copyChapters=true,paddingBytes=8192;
  const maps:string[]=[],metadata:string[]=[];let metadataChars=0;
- for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(option.name!=='-hide_banner')unsupported('Unsupported FLAC remux global option: '+option.name);}
+ for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(!['-hide_banner','-copyts','-nocopyts','-start_at_zero','-nostart_at_zero'].includes(option.name))unsupported('Unsupported FLAC remux global option: '+option.name);}
  for(const option of input.options)if(!['-ss','-t','-to'].includes(option.name)&&!(option.name==='-f'&&option.value==='flac')&&option.name!=='-bitexact'&&!(option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported('Unsupported FLAC remux input option: '+option.name);
  for(const option of output.options){
   if(/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec')codec=option.value;
@@ -51,7 +51,7 @@ export async function executeFlacRemux(command:ParsedCommand,context:BackendCont
  const resources=new ResourceContext(context.budget,context.signal),signal=context.signal;
  const opened=probed??await waitForFlacAbort(context.filesystem.openRead(inputUrl),signal);signal.throwIfAborted();
  const source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened)});
- const demux=await openFlacDemux(source,{resources,signal,maxScanBytes:source.size,maxPacketBytes:source.size,...(timingPolicy.inputSeekUs===null?{}:{inputSeekUs:timingPolicy.inputSeekUs}),maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),maxMetadataBytes:BigInt(context.budget.maxResidentBytes),maxPictureBytes:Math.min(1048576,context.budget.maxResidentBytes),maxPendingPackets:Math.min(4096,context.budget.maxPendingPackets)});
+ const demux=await openFlacDemux(source,{probeStartTime:true,resources,signal,maxScanBytes:source.size,maxPacketBytes:source.size,...(timingPolicy.inputSeekUs===null?{}:{inputSeekUs:timingPolicy.inputSeekUs}),maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),maxMetadataBytes:BigInt(context.budget.maxResidentBytes),maxPictureBytes:Math.min(1048576,context.budget.maxResidentBytes),maxPendingPackets:Math.min(4096,context.budget.maxPendingPackets)});
  try {
   const info=demux.metadata;
   if(info.kind!=='flac-streaminfo')throw new ExecutionError('unsupported-command','FLAC remux requires validated STREAMINFO');
@@ -76,7 +76,7 @@ export async function executeFlacRemux(command:ParsedCommand,context:BackendCont
    await waitForFlacAbort(assertOutputPolicy(context,outputUrl,overwrite,noOverwrite),signal);signal.throwIfAborted();
    // openOutputGroup owns late handles and cleans them if cancellation wins.
    const group=await waitForFlacAbort(openOutputGroup(context.filesystem,[outputUrl],overwrite,signal),signal);
-   try {await muxFlac(group.writers[0]!,timeFlacCopyPackets(demux.packets,timingPolicy,signal),{streamInfo,metadataPolicy:{mode:'comments',entries},resources,signal,maxWriteBytes:context.budget.maxBufferBytes,bitexact,paddingBytes,...(maxPackets===undefined?{}:{maxPackets})});await waitForFlacAbort(fenceFlacSource(source,signal),signal);await waitForFlacAbort(group.commit(),signal);signal.throwIfAborted();return [outputUrl];}
+   try {await muxFlac(group.writers[0]!,timeFlacCopyPackets(demux.packets,{...timingPolicy,sourceStartUs:demux.startTimeUs},signal),{streamInfo,metadataPolicy:{mode:'comments',entries},resources,signal,maxWriteBytes:context.budget.maxBufferBytes,bitexact,paddingBytes,...(maxPackets===undefined?{}:{maxPackets})});await waitForFlacAbort(fenceFlacSource(source,signal),signal);await waitForFlacAbort(group.commit(),signal);signal.throwIfAborted();return [outputUrl];}
    catch(error){if(error instanceof OutputGroupError)throw error;try{await waitForFlacAbort(group.abort(error),signal);}catch(cleanup){if(!signal.aborted)throw new OutputGroupError('FLAC remux output cleanup failed',group.effects(),error,[cleanup]);}throw error;}
   }finally{release();}
  }finally{await demux.close();}

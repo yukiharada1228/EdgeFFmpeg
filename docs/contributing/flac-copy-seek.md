@@ -49,7 +49,8 @@ refusals, eight R2 failure controls and 13 owned controls. Only complete FLAC by
 comparisons register the audio bit-exact mode; framecrc checksums register semantic
 coverage. Another 159 existing integration/demux/duration assertions passed.
 
-This finite current-host scope does not establish copyts/start_at_zero,
+Scoped [copyts/start_at_zero](flac-copy-timestamps.md) now has separate evidence.
+This finite current-host scope does not establish decoded timestamp flags,
 copy_prior_start overrides, nonseekable transport, fastseek/cached indexes,
 arbitrary damaged-stream/metadata recovery, complete compressed scheduling,
 FLAC encoding or cross-platform/production conformance.

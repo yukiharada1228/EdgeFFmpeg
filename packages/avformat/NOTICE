@@ -166,3 +166,6 @@ fftools/ffmpeg_demux.c input timestamp offset/recording checks and
 fftools/ffmpeg_mux.c of_streamcopy start/deadline/output-offset rules.
 It retains LGPL-2.1-or-later and whole-packet semantics. The container demuxer
 separately attributes Native byte seeking and timestamp fill-in.
+Timestamp-preservation flags additionally follow the same pinned
+fftools/ffmpeg_demux.c copy_ts/start_at_zero input offset and recording clock,
+with the original format start supplied by the bounded container probe.

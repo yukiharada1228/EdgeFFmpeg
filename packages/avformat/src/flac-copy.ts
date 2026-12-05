@@ -54,7 +54,7 @@ export async function executeFlacCopy(command:ParsedCommand,context:BackendConte
  if(input.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('FLAC input/output paths must differ');
  let overwrite=false,noOverwrite=false,bitexact=false,video=true,audio=true,format:string|null=null,maxPackets:bigint|undefined;
  const maps:string[]=[],codecs:{name:string;value:string|null}[]=[];
- for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(option.name!=='-hide_banner')unsupported('Unsupported FLAC global option: '+option.name);}
+ for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(!['-hide_banner','-copyts','-nocopyts','-start_at_zero','-nostart_at_zero'].includes(option.name))unsupported('Unsupported FLAC global option: '+option.name);}
  for(const option of input.options)if(!['-ss','-t','-to'].includes(option.name)&&!(option.name==='-f'&&option.value==='flac')&&option.name!=='-bitexact'&&!(option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported('Unsupported FLAC input option: '+option.name);
  for(const option of output.options){
  if(/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec')codecs.push({name:option.name,value:option.value});
@@ -72,7 +72,7 @@ export async function executeFlacCopy(command:ParsedCommand,context:BackendConte
  const selectionPolicy=snapshotFlacSelection({maps,audio,video,defaults:{audio:true,picture:'first'}});
  context.signal.throwIfAborted();
  const source=retainSource(probed??await waitForRead(context.filesystem.openRead(input.url),context.signal)),resources=new ResourceContext(context.budget,context.signal);
- const demux=await openFlacDemux(source,{resources,signal:context.signal,maxScanBytes:source.size,maxPacketBytes:source.size,...(timingPolicy.inputSeekUs===null?{}:{inputSeekUs:timingPolicy.inputSeekUs}),maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),maxMetadataBytes:BigInt(context.budget.maxResidentBytes),maxPictureBytes:Math.min(1048576,context.budget.maxResidentBytes),maxPendingPackets:Math.min(4096,context.budget.maxPendingPackets)});
+ const demux=await openFlacDemux(source,{probeStartTime:true,resources,signal:context.signal,maxScanBytes:source.size,maxPacketBytes:source.size,...(timingPolicy.inputSeekUs===null?{}:{inputSeekUs:timingPolicy.inputSeekUs}),maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),maxMetadataBytes:BigInt(context.budget.maxResidentBytes),maxPictureBytes:Math.min(1048576,context.budget.maxResidentBytes),maxPendingPackets:Math.min(4096,context.budget.maxPendingPackets)});
  try{
  const metadata=demux.metadata,info=metadata.kind==='flac-streaminfo'?metadata.streamInfo:null;
  if(!info||!info.sampleRate)unsupported('FLAC copy requires STREAMINFO and a sample rate');
@@ -91,7 +91,7 @@ export async function executeFlacCopy(command:ParsedCommand,context:BackendConte
  await waitForRead(assertOutputPolicy(context,outputUrl,overwrite,noOverwrite),context.signal);
  // Keep the group opening in flight so it owns and cleans up late handles.
  const group=await waitForRead(openOutputGroup(context.filesystem,[outputUrl],overwrite,context.signal),context.signal);
- try{await muxFlacFrameCrc(group.writers[0]!,{sampleRate:info!.sampleRate,channelLayout:metadata.channelLayout!.name,extradata,streams:selected},timeFlacCopyPackets(demux.packets,timingPolicy,context.signal),{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,bitexact,...(maxPackets===undefined?{}:{maxPackets})});await waitForRead(fenceFlacSource(source,context.signal),context.signal);await waitForRead(group.commit(),context.signal);return [outputUrl];}
+ try{await muxFlacFrameCrc(group.writers[0]!,{sampleRate:info!.sampleRate,channelLayout:metadata.channelLayout!.name,extradata,streams:selected},timeFlacCopyPackets(demux.packets,{...timingPolicy,sourceStartUs:demux.startTimeUs},context.signal),{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,bitexact,...(maxPackets===undefined?{}:{maxPackets})});await waitForRead(fenceFlacSource(source,context.signal),context.signal);await waitForRead(group.commit(),context.signal);return [outputUrl];}
  catch(error){if(error instanceof OutputGroupError)throw error;try{await waitForRead(group.abort(error),context.signal);}catch(cleanup){if(context.signal.aborted&&cleanup===context.signal.reason)throw error;throw new OutputGroupError('FLAC output cleanup failed',group.effects(),error,[cleanup]);}throw error;}
  }finally{scratch.release();}
  }finally{await demux.close();}

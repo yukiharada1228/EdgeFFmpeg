@@ -29,3 +29,8 @@ it('releases a skipped packet payload even if cancellation arrives with its borr
  const iterator=timeFlacCopyPackets(source(),compileFlacCopyTiming(command([],['-ss','0.000001'])),s.controller.signal)[Symbol.asyncIterator]();await expect(iterator.next()).rejects.toBe(reason);expect(closed).toBe(1);expect(s.resources.allocatedBytes).toBe(0);
 });
 it('snapshots independent signed scopes before a provider can mutate parsed options',()=>{const parsed=command(['-ss','0.001','-t','0.01'],['-ss','-0.002','-t','0.02']),policy=compileFlacCopyTiming(parsed);for(const file of [...parsed.inputs,...parsed.outputs])for(const option of file.options)option.value='999';expect(policy).toEqual({inputSeekUs:1000n,outputSeekUs:-2000n,inputDurationUs:10000n,outputDurationUs:20000n});expect(Object.isFrozen(policy)).toBe(true);});
+for(const [flags,expected] of [[['-copyts'],[192n,384n]],[['-copyts','-start_at_zero'],[0n,192n]],[['-copyts','-nocopyts'],[-64n,128n]]] as const)it(`applies original source start to copy clocks and input deadlines ${flags.join(' ')}`,async()=>{
+ const s=setup(),parsed=command(['-ss','0.008','-t','0.02']);parsed.global.push(...flags.map(name=>({name,value:null})));const policy=Object.freeze({...compileFlacCopyTiming(parsed),sourceStartUs:24000n});
+ async function* packets(){for(const dts of [192n,384n,576n])yield s.packet(dts);}
+ const actual:bigint[]=[];for await(const packet of timeFlacCopyPackets(packets(),policy,s.controller.signal)){actual.push(packet.dts!);for await(const chunk of packet.chunks)chunk.release();}expect(actual).toEqual(expected);expect(s.resources.allocatedBytes).toBe(0);
+});

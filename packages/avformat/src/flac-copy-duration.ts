@@ -44,22 +44,26 @@ export async function* limitFlacCopyDuration(packets:AsyncIterable<FlacDemuxPack
 
 export interface FlacCopyTimingPolicy {
  readonly inputSeekUs:bigint|null;readonly outputSeekUs:bigint|null;
+ readonly copyTimestamps?:boolean;readonly startAtZero?:boolean;readonly sourceStartUs?:bigint;
  readonly inputDurationUs:bigint|null;readonly outputDurationUs:bigint|null;
 }
 /** Packet copy uses demux seek and mux start/deadline gates, never decoded atrim. */
 export function compileFlacCopyTiming(command:ParsedCommand):Readonly<FlacCopyTimingPolicy>{
- const policy=compileFlacTimePolicy(command);
- return Object.freeze({inputSeekUs:policy.input.seekSpecified?policy.input.seek:null,outputSeekUs:policy.output.seekSpecified?policy.output.seek:null,inputDurationUs:policy.input.duration,outputDurationUs:policy.output.duration});
+ let copyTimestamps=false,startAtZero=false;
+ for(const option of command.global){if(option.name==='-copyts')copyTimestamps=true;else if(option.name==='-nocopyts')copyTimestamps=false;else if(option.name==='-start_at_zero')startAtZero=true;else if(option.name==='-nostart_at_zero')startAtZero=false;}
+ const policy=compileFlacTimePolicy({...command,global:command.global.filter(option=>!['-copyts','-nocopyts','-start_at_zero','-nostart_at_zero'].includes(option.name))});
+ // The demux probe supplies the original format clock before input seeking.
+ return Object.freeze({...(copyTimestamps?{copyTimestamps:true}:{}),...(startAtZero?{startAtZero:true}:{}),inputSeekUs:policy.input.seekSpecified?policy.input.seek:null,outputSeekUs:policy.output.seekSpecified?policy.output.seek:null,inputDurationUs:policy.input.duration,outputDurationUs:policy.output.duration});
 }
 export async function* timeFlacCopyPackets(packets:AsyncIterable<FlacDemuxPacket>,policy:FlacCopyTimingPolicy,signal:AbortSignal):AsyncGenerator<FlacDemuxPacket,void,unknown>{
- const {inputSeekUs,outputSeekUs,inputDurationUs,outputDurationUs}=policy;let started=false;
+ const {inputSeekUs,outputSeekUs,inputDurationUs,outputDurationUs,copyTimestamps,startAtZero,sourceStartUs=0n}=policy;let started=false;
  for await(const packet of packets){
-  signal.throwIfAborted();const tb=packet.timeBase,needsClock=inputSeekUs!==null||outputSeekUs!==null||inputDurationUs!==null||outputDurationUs!==null;
+  signal.throwIfAborted();const tb=packet.timeBase,needsClock=sourceStartUs!==0n||inputSeekUs!==null||outputSeekUs!==null||inputDurationUs!==null||outputDurationUs!==null;
   if(!needsClock){yield packet;continue;}
   if(!tb||tb.num<=0n||tb.den<=0n||packet.dts===null)throw new ExecutionError('unsupported-command','Timed FLAC copy requires known packet DTS and time base');
   const ticks=(us:bigint)=>{const n=us*tb.den,d=1000000n*tb.num;return n<0n?-((-n+d/2n)/d):(n+d/2n)/d;};
-  const shiftedDts=packet.dts-ticks(inputSeekUs??0n),estimated=microseconds(shiftedDts,tb.num,tb.den),start=outputSeekUs??0n;
-  if(inputDurationUs!==null&&estimated>=inputDurationUs||outputDurationUs!==null&&estimated>=start+outputDurationUs)return;
+  const shiftedDts=packet.dts-ticks(copyTimestamps?(startAtZero?sourceStartUs:0n):(inputSeekUs??0n)+sourceStartUs),estimated=microseconds(shiftedDts,tb.num,tb.den),start=outputSeekUs??0n;
+  if(inputDurationUs!==null&&estimated>=inputDurationUs+(copyTimestamps?(inputSeekUs??0n)+(startAtZero?0n:sourceStartUs):0n)||outputDurationUs!==null&&estimated>=start+outputDurationUs)return;
   if(!started&&outputSeekUs!==null&&estimated<outputSeekUs){for await(const chunk of packet.chunks)try{signal.throwIfAborted();}finally{chunk.release();}continue;}
   const dts=shiftedDts-ticks(start);started=true;yield {...packet,pts:dts,dts};
  }

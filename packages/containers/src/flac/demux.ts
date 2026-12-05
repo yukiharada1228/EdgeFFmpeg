@@ -14,6 +14,9 @@ import {waitForFlacAbort} from './abort-wait.js';
 import type {FlacRangeSource,FlacRangeStreamOptions,FlacPacketChunk} from './types.js';
 export interface FlacDemuxOptions extends FlacDemuxMetadataOptions,Omit<FlacRangeStreamOptions,'checkpoint'> {
  readonly inputSeekUs?:bigint;
+ /** Probe the original first timed packet; returned startTimeUs is zero when omitted.
+  * With probing enabled, inputSeekUs is relative to that original format start. */
+ readonly probeStartTime?:boolean;
  readonly maxPacketBytes:bigint;readonly maxPendingPackets?:number;
 }
 export async function openFlacDemux(input:FlacRangeSource,options:FlacDemuxOptions){
@@ -49,10 +52,16 @@ export async function openFlacDemux(input:FlacRangeSource,options:FlacDemuxOptio
  try{
   const context=await readFlacDemuxMetadata(source,scoped),metadata=context.metadata;
   if(metadata.framesOffset===null)throw new Error('Unhandled FLAC metadata continuation');
-  let startOffset=metadata.framesOffset;
+  let startOffset=metadata.framesOffset,startTimeUs=0n;
+  if(policy.probeStartTime&&metadata.kind==='flac-streaminfo'&&metadata.streamInfo?.sampleRate){
+   const probe=openFlacPacketRanges(source,{...scoped,startOffset}),clock=createFlacPacketTiming({maxPendingPackets:pendingLimit});
+   try{let first:bigint|null=null;for await(const range of probe){const packets=clock.push(range);if(packets.length){first=packets[0]!.dts;break;}}if(first===null)first=clock.finish()[0]?.dts??0n;
+    const n=first*1000000n,d=BigInt(metadata.streamInfo.sampleRate);startTimeUs=n<0n?-((-n+d/2n)/d):(n+d/2n)/d;
+   }finally{probe.close();clock.close();}
+  }
   if(policy.inputSeekUs!==undefined){
    if(metadata.kind!=='flac-streaminfo'||!metadata.streamInfo?.sampleRate)throw Error('FLAC seek requires a declared sample clock');
-   const numerator=policy.inputSeekUs*BigInt(metadata.streamInfo.sampleRate),target=numerator<0n?-((-numerator+500000n)/1000000n):(numerator+500000n)/1000000n;
+   const numerator=(policy.inputSeekUs+startTimeUs)*BigInt(metadata.streamInfo.sampleRate),target=numerator<0n?-((-numerator+500000n)/1000000n):(numerator+500000n)/1000000n;
    const selected=await seekFlacTimestamp(source,target,{resources:scoped.resources,signal:local,dataOffset:metadata.framesOffset,maxReadBytes:readLimit,maxScanBytes:policy.maxScanBytes,maxTotalReadBytes:size*256n,maxLookups:256,maxCandidates:policy.maxCandidates??1024,maxParserCalls:policy.maxParserCalls??1000000});
    startOffset=selected?.position??size;timing.close();timing=createFlacPacketTiming({maxPendingPackets:pendingLimit,initialDts:selected?.timestamp??0n});
   }
@@ -68,7 +77,7 @@ export async function openFlacDemux(input:FlacRangeSource,options:FlacDemuxOptio
   async function* iterate():AsyncGenerator<FlacDemuxPacket,void,unknown>{try{for await(const packet of timed()){
    const payload=chunks(source,packet.range,maxPacketBytes);yield Object.freeze({...packet,timeBase,chunks:payload.iterable});local.throwIfAborted();if(!payload.reader.metrics.completed)throw new Error('Consume packet chunks before advancing demux');
   }completed=true;}finally{ranges?.close();try{const results=await Promise.allSettled([...active].map(payload=>payload.return?.()));const errors=results.flatMap(result=>result.status==='rejected'?[result.reason]:[]);if(errors.length)throw new AggregateError(errors,'FLAC payload cleanup failed');}finally{active.clear();}}}
-  return Object.freeze({metadata,attachedPictures,packets:Object.freeze({[Symbol.asyncIterator](){local.throwIfAborted();if(started||closed)throw new Error('FLAC demux is one-shot or closed');started=true;iterator=iterate();return iterator;}}),close,get metrics(){return Object.freeze({closed,completed,activePayloadReaders:active.size,timing:timing.metrics,ranges:ranges!.metrics,defaultSampleTimestampFillImplemented:true,fullNativeTimestampMappingImplemented:false,avioPartialSchedulingImplemented:false});}});
+  return Object.freeze({metadata,startTimeUs,attachedPictures,packets:Object.freeze({[Symbol.asyncIterator](){local.throwIfAborted();if(started||closed)throw new Error('FLAC demux is one-shot or closed');started=true;iterator=iterate();return iterator;}}),close,get metrics(){return Object.freeze({closed,completed,activePayloadReaders:active.size,timing:timing.metrics,ranges:ranges!.metrics,defaultSampleTimestampFillImplemented:true,fullNativeTimestampMappingImplemented:false,avioPartialSchedulingImplemented:false});}});
  }catch(error){try{await close();}catch(cleanupError){throw new AggregateError([error,cleanupError],'FLAC demux failed during cleanup');}throw error;}
 }
 export interface FlacDemuxPacket extends TimedFlacRange {
