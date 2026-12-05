@@ -36,3 +36,10 @@ binds all observations to source snapshots and the independently reviewed PNG
 filter reference, reverified after execution. It is not an EdgeFFmpeg conformance
 receipt or a system-FFmpeg fallback. The current 1,207-command investigation
 observed 961 accepted and 246 rejected commands.
+
+The normal Linux manifest now includes both option comparison files and a
+bootstrap recovery regression (144 combined PNG/QOI test files). The previous
+141-file attempt failed before test execution because two preparation steps
+archived the same regenerated zlib directory to the same backup path. Bootstrap
+now preserves each generation under a distinct backup name. A new normal run
+checks the fix and these option cases against the reviewed Linux references.

@@ -43,7 +43,8 @@ original [significant-precision matrix](png-sbit.md). The Darwin gap is now
 covered by direct execution. The expanded Native profile now also has a reviewed Linux x86_64 pin. Its
 360 direct-copy contracts run on both reviewed platforms, and the normal Linux
 manifest includes the three filter-profile files. That adoption expanded it
-from 130 to 133 files; color/CMS/checkpoint coverage now expands it to 141. A
+from 130 to 133 files; color/CMS/checkpoint coverage expanded it to 141; CLI color options and a
+bootstrap recovery control now bring it to 144. A
 separate normal-path execution verifies the current source after adoption.
 
 ## Linux candidate

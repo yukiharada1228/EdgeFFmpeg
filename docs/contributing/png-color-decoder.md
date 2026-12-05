@@ -117,7 +117,7 @@ through rawvideo AVOptions. This closes an encoder prerequisite for color
 decoding. Decoder behavior and CLI color options have separate matrices above.
 
 The normal Linux integration manifest includes these decoder, monochrome CMS,
-filter-checkpoint and linear-state controls (141 files in the combined PNG/QOI
+filter-checkpoint and linear-state controls (144 files in the combined PNG/QOI
 manifest). The reviewed filter pin makes these Native comparisons executable
 on Linux. Their current Linux results still require a complete source-bound
 normal integration receipt; a reviewed oracle alone does not establish them.
