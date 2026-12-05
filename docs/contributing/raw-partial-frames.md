@@ -35,6 +35,6 @@ reference has scheduler-dependent read-ahead: with 13 gray input bytes, copy,
 The committed `tests/fixtures/raw-partial/early-stop-observation.json` records
 this observation; it is not an allowed-result set or a parity certificate.
 The current EOF error policy does not certify that asynchronous early-stop
-behavior. General malformed input/read errors, complex/checkpoint recovery,
-other raw image encoders, metadata and production/cross-platform certification
-also remain incomplete.
+behavior. [PNG/QOI raw image encoding is also connected](raw-image-partial-frames.md).
+General malformed input/read errors, complex/checkpoint recovery, broader
+metadata and production/cross-platform certification remain incomplete.

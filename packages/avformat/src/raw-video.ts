@@ -1,3 +1,4 @@
+import {finishRawVideoEof} from './raw-video-eof.js';
 import {parseNativeFloatOption} from './native-float-option.js';
 import {videoFilterThreads} from './video-filter-thread-options.js';
 import {bmpEncoderPixelFormat} from './bmp-frame.js';
@@ -36,7 +37,6 @@ import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile,MediaPacket,Rational} from '@edge-ffmpeg/avutil';
 import {decodeRawVideo,encodeRawVideo,encodePbm,encodeBmp} from '@edge-ffmpeg/avcodec';
 import {openRawVideo,muxRawVideo,muxRawVideoFrameCrc} from '@edge-ffmpeg/containers';
-class RawVideoPublishedFailure extends ExecutionError {constructor(code:string,message:string,exitCode:number,readonly publishedOutputs:readonly string[]){super(code,message,{exitCode});}}
 /** Finite rawvideo CLI path with scoped time/frame selection; component packing conversion is explicit. */
 export async function executeRawVideo(command:ParsedCommand,context:BackendContext,pixelArithmetic:PixelArithmetic='aarch64',numericProfile:ExpressionNumericProfile=pixelArithmetic==='x86_64'?'linux-x64':'darwin-arm64'):Promise<readonly string[]>{
   command=resolveVideoCommandOptions(command);
@@ -156,15 +156,14 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     try{yield* frames();await fencePbmSource(source,context.signal);}finally{sync.dispose();}
   }
   context.signal.throwIfAborted();const opened=await context.filesystem.openWrite(output.url,{overwrite}),destination={write:opened.write.bind(opened),abort:opened.abort.bind(opened),async commit(){if(corruptTail)await fencePbmSource(source,context.signal);await opened.commit();}},options={allowPartialPackets:copyTail,metadataProfile:'ffmpeg-9.0.2' as const,frameCount,duration:range.durationForFrame,timestamp:range.ptsForFrame,maxWriteBytes:context.budget.maxBufferBytes,bitexact,signal:context.signal};
-  const noDecodedInput=codec!=='copy'&&inputRates.forced&&inputOnlyRange.frames===0n&&inputOnlyRange.initializationStart===undefined;
+  const noDecodedInput=codec!=='copy'&&inputRates.forced&&!corruptTail&&inputOnlyRange.frames===0n&&inputOnlyRange.initializationStart===undefined;
   const outputParameters={...parameters,...(noDecodedInput?{frameRate:demuxFrameRate}:{}),width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat};
   if(clock&&syncTimeBase)await muxTimedRawVideo(destination,synchronizedPackets(),{sampleAspectRatio,codecId:codec==='bmp'?'bmp':codec==='pbm'?'pbm':'rawvideo',maxPacketBytes:codec==='pbm'||codec==='bmp'?context.budget.maxBufferBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:syncTimeBase,framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
   else if(encoderClockChanged)await muxTimedRawVideo(destination,packets(),{allowPartialPackets:copyTail,sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:{num:encoderRate.den,den:encoderRate.num},framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
   else if(rescaleCopy)await muxTimedRawVideo(destination,packets(),{allowPartialPackets:copyTail,sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:copyTimeBase,framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
   else if(displayAspect)await muxTimedRawVideo(destination,packets(),{allowPartialPackets:copyTail,sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:{num:outputParameters.frameRate.den,den:outputParameters.frameRate.num},framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
   else if(format==='framecrc')await muxRawVideoFrameCrc(destination,outputParameters,packets(),options);else await muxRawVideo(destination,outputParameters,packets(),options);
-  if(corruptTail){context.reportDiagnostic?.({code:'corrupt-input-packet',message:'Incomplete rawvideo packet at end of input'});if(exitOnError)throw new RawVideoPublishedFailure('corrupt-input-packet','Corrupt rawvideo input packet',183,[output.url]);}
-  const decodeErrorRate=corruptTail?1/(Number(source.size/BigInt(layout.bytes))+1):0;if(codec!=='copy'&&decodeErrorRate>maxErrorRate)throw new RawVideoPublishedFailure('decode-error-rate','Rawvideo decode error rate exceeds maximum',69,[output.url]);
+  finishRawVideoEof(context,{size:source.size,frameBytes:layout.bytes,output:output.url,copy:codec==='copy',exitOnError,maxErrorRate});
   return [output.url];
   }finally{filterPlan?.dispose();}
 }
