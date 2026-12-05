@@ -43,7 +43,8 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  }
  if(inputDuration===null&&inputStop!==null){if(inputStop<=inputSeek)throw new ExecutionError('invalid-time','Input -to must be greater than -ss',{exitCode:234});inputDuration=inputStop-inputSeek;}
  if(inputDuration!==null&&inputDuration<0n)throw new ExecutionError('invalid-time','Input -t must be non-negative',{exitCode:234});
- if(inputFormat!=='image2pipe'||inputCodec!=='bmp')unsupported('BMP stream requires declared image2pipe input and BMP decoder');
+ if(inputFormat==='bmp_pipe')inputCodec??='bmp';
+ if(!['image2pipe','bmp_pipe'].includes(inputFormat??'')||inputCodec!=='bmp')unsupported('BMP stream requires image2pipe or bmp_pipe input and BMP decoder');
  let encoderThreads:string|undefined,outputSeek=0n,outputSeekSet=false,outputDuration:bigint|null=null,outputStop:bigint|null=null;
  let outputFormat:string|null=null,codec:string|null=null,pixel:string|null=null,maxFrames:bigint|null=null,maps=0,bitexact=false;
  for(const option of resolveVideoCodecOptions(output.options,true)){
@@ -89,7 +90,7 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  if(initial&&target&&pixelLayout(target,initial.width,initial.height).bytes>maxFrameBytes)unsupported('BMP converted frame exceeds allocation limit');
  if(stateBytes>maxFrameBytes)unsupported('BMP pixel conversion state exceeds allocation limit');
  const crcInfo=outputFormat==='framecrc'?(initial??await probeBmpCopyStream(first.value,handle,{frameRate:rate,maxReadBytes:context.budget.maxBufferBytes,maxPacketBytes,signal:context.signal})):null;
- if(inputSeekSet){await iterator.return?.();const seek=await seekBmpPackets(handle,streamOptions,inputSeek);iterator=seek.iterator;first=await iterator.next();if(seek.invalidDemuxPacket)context.reportDiagnostic?.({code:'demux-error',message:'Error during BMP demuxing: Invalid data found when processing input'});context.reportDiagnostic?.({code:'input-seek-warning',message:'could not seek to requested BMP input position; continuing with Native parser state'});}
+ if(inputSeekSet){await iterator.return?.();const seek=await seekBmpPackets(handle,streamOptions,inputFormat==='bmp_pipe',inputSeek);iterator=seek.iterator;first=await iterator.next();if(seek.invalidDemuxPacket)context.reportDiagnostic?.({code:'demux-error',message:'Error during BMP demuxing: Invalid data found when processing input'});if(seek.seekFailed)context.reportDiagnostic?.({code:'input-seek-warning',message:'could not seek to requested BMP input position; continuing with Native parser state'});}
  await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
  const encoderPixel=target,timeBase={num:rate.den,den:rate.num},microBase={num:1n,den:1000000n},seekTick=rescale(outputSeek,microBase,timeBase),sync=(outputSeekSet||inputSeekSet||timestampSet)&&codec!=='copy'?createVideoEncoderSync<Uint8Array>({mode:outputFormat==='framecrc'?'vfr':'vscfr',timeBase,startTimeUs:outputSeek}):undefined;
  const group=await openOutputGroup(context.filesystem,[output.url],overwrite,context.signal),writer=group.writers[0]!;

@@ -49,7 +49,7 @@ Comparisons use regular-file Native inputs to match random-access virtual I/O,
 including negative, zero, subframe and beyond-EOF seeks, input/output timing
 composition, stop/duration precedence and invalid requests. Node, actual
 workerd/R2, actual Node launcher and transactional fault controls are covered.
-Indexed bmp_pipe input remains unsupported.
+Indexed bmp_pipe input is described below.
 
 BMP also accepts `-copyts`, `-start_at_zero` and their negative forms through the
 shared ordered timestamp-option resolver. Copy preserves packet timestamps before
@@ -62,3 +62,20 @@ Four flag configurations extend the 900 input-time cases into 3,600 Native
 comparisons per Node/workerd runtime, including flag reversal, zero and small
 durations, input/output seeks, two rates, three codecs and binary/framecrc output.
 Actual Node launcher checks and four R2 rollback controls supplement that scope.
+
+BMP now accepts explicit `bmp_pipe` with the default BMP decoder and automatic
+signature detection when no format is declared. Automatic dispatch retains the
+exact reader accepted during probing, including across indexed replay.
+`bmp_pipe` seeking uses Native generic-index semantics: the first parsed packet
+has a known byte position and can replay from the beginning; later packet
+positions are unknown after the parser flush, so those seeks end at EOF with a
+warning. Negative targets without an index entry retain the failed-seek parser
+position. Replay remains paged and bounded.
+
+Native regular-file comparisons cover explicit codec, default decoder and
+fully automatic input, plus copyts/start-at-zero composition. Actual workerd/R2,
+Node launcher and failed-publication controls use the same input scenarios.
+The existing strict source/reference checks and finite framing limits apply.
+
+Additional 127x97 frames exceed 32 KiB each, exercising the indexed seek and
+replay paths across normal Native I/O block sizes in all three runtimes.

@@ -16,3 +16,9 @@ export const bmpInputTimeCases:BmpThreadCase[]=bmpOutputSeekCases.filter(row=>ro
 bmpInputTimeCases.push(...bmpOutputSeekCases.filter(row=>row.name.includes('/0/')&&row.name.endsWith('/limitnull')).flatMap(row=>[['-to','0.06'],['-ss','0.04','-to','0.12'],['-ss','0.04','-to','0.001'],['-to','0'],['-t','-1'],['-t','invalid'],['-ss','invalid'],['-to','invalid'],['-to','0.16','-t','0.06'],['-t','0.06','-to','0.16'],['-t','0.04','-t','0.08']].map((tail,index)=>({...row,name:'input-controls/'+row.name+'/'+index,before:[...row.before,...tail]}))));
 
 export const bmpTimestampCases:BmpThreadCase[]=bmpInputTimeCases.flatMap(row=>[['-copyts'],['-copyts','-start_at_zero'],['-start_at_zero'],['-copyts','-nocopyts','-start_at_zero','-nostart_at_zero']].map((flags,index)=>({...row,name:'timestamps/'+index+'/'+row.name,before:[...flags,...row.before]})));
+
+export const bmpPipeCases:BmpThreadCase[]=bmpInputTimeCases.flatMap(row=>['explicit','default','auto'].map(mode=>({...row,name:'bmp-pipe/'+mode+'/'+row.name,before:row.before.map(value=>value==='image2pipe'?'bmp_pipe':value).filter((_,index,all)=>!(mode==='auto'&&(all[index-1]==='-f'||all[index]==='-f'))&&!(mode!=='explicit'&&(all[index-1]==='-c:v'||all[index]==='-c:v')))})));
+bmpPipeCases.push(...bmpTimestampCases.filter(row=>row.name.startsWith('timestamps/0/')||row.name.startsWith('timestamps/1/')).map(row=>({...row,name:'bmp-pipe/explicit/'+row.name,before:row.before.map(value=>value==='image2pipe'?'bmp_pipe':value)})));
+
+const largeBmpBytes=Buffer.concat(Array.from({length:5},(_,i)=>encodeBmp({...qoiFrame('rgb24',127,97,i%2?'ramp':'wrap'),pixelFormat:'bgr24'},qoiOptions).data));
+bmpPipeCases.push(...bmpPipeCases.filter(row=>row.name.includes('/input-time/seek/25/0/')&&['/-ss:-0.04/','/-ss:0/','/-ss:0.04/','/-ss:0.06/'].some(tail=>row.name.endsWith(tail))).map(row=>({...row,name:'large/'+row.name,bytes:largeBmpBytes})));
