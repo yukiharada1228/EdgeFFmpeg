@@ -4,7 +4,7 @@ import type {PngCommandColors} from './png-color-options.js';
 import {videoTimestampFlag,videoTimestampOptions} from './video-output/timestamp-options.js';
 import {seekPngPackets} from './png-input-seek.js';
 import {decodedRawVideoTimeRange} from './video-output/input-rate-range.js';
-import {compileVideoFilterChain} from '@edge-ffmpeg/avfilter';
+import {compileVideoCommandFilters as compileVideoFilterChain,assertVideoCopyFilterCompatibility} from './video-command-filters.js';
 import {timeOptions,setVideoTimeOption,resolveDuration} from './time-range.js';
 import {parseVideoOutputOptions} from './video-output/output-options.js';
 import {rawVideoOutputClock} from './video-output/output-clock.js';
@@ -73,7 +73,7 @@ export function createPngBackend(arithmetic:PixelArithmetic='aarch64',numericPro
  try{if(syncOptions){timing=parseVideoOutputOptions(output.options,format==='framecrc'?'framecrc':'rawvideo',{streamCopy:codec==='copy',copyTs:timestamps.copyTs,directVideoSource:true,numericProfile});if(codec!=='copy')clock=rawVideoOutputClock({mode:timing.mode,sinkFrameRate:decodedRate,filterTimeBase:decodedBase,demuxTimeBase:{num:rate.den,den:rate.num},...(timing.outputFrameRate?{outputFrameRate:timing.outputFrameRate}:{}),...(timing.outputMaxFrameRate?{outputMaxFrameRate:timing.outputMaxFrameRate}:{}),...(timing.encoderTimeBase?{encoderTimeBase:timing.encoderTimeBase}:{})});}}catch(error){throw new ExecutionError('invalid-arguments',error instanceof Error?error.message:String(error),{exitCode:234});}
  const outputRate=codec==='copy'?(timing?.outputFrameRate??decodedRate):(clock?.frameRate??decodedRate),outputBase=clock?.timeBase??{num:outputRate.den,den:outputRate.num};
  const pngEncoding=codec==='png';if(rawInput&&!pngEncoding)unsupported('Raw input requires PNG encoding in this backend');if(!pngEncoding&&hasEncoderOptions)unsupported('PNG encoder options require PNG encoding');if(pngEncoding&&!configuration?.module)unsupported('PNG encoding requires a trusted configured zlib module');if(encoderOptions.dpi&&encoderOptions.dpm)throw new ExecutionError('invalid-arguments','Only one PNG physical resolution option may be set',{exitCode:234});
- if(codec==='copy'&&filterSpec!==null)unsupported('Video filtering and streamcopy cannot be combined');
+ assertVideoCopyFilterCompatibility(codec,filterSpec);
  let requestedSize:{width:number;height:number}|undefined;
  if(outputSize!==null&&codec!=='copy')try{requestedSize=parseVideoSize(outputSize);}catch{throw new ExecutionError('invalid-arguments','Invalid PNG output video size');}
  const filters=filterSpec!==null||requestedSize?compileVideoFilterChain(filterSpec??'null'):null;

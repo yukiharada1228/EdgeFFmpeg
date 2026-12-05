@@ -10,7 +10,7 @@ import {videoPacketDuration} from './video-output/packet-duration.js';
 import {videoOptionMatches} from './video-output/stream-option.js';
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // QOI header/context interpretation follows pinned Native sources; see NOTICE-QOI.
-import {compileVideoFilterChain} from '@edge-ffmpeg/avfilter';
+import {compileVideoCommandFilters as compileVideoFilterChain,assertVideoCopyFilterCompatibility} from './video-command-filters.js';
 import {fenceImageSource} from './image-source-fence.js';
 import {resolveRawVideoInputOptions,resolveVideoOutputOptions} from './video-output/option-order.js';
 import type {ExpressionNumericProfile,MediaPacket} from '@edge-ffmpeg/avutil';
@@ -71,7 +71,7 @@ export function createQoiBackend(arithmetic:PixelArithmetic='aarch64',numericPro
  try{if(syncOptions){timing=parseVideoOutputOptions(output.options,format==='framecrc'?'framecrc':'rawvideo',{streamCopy:codec==='copy',copyTs:timestamps.copyTs,directVideoSource:true,numericProfile});if(codec!=='copy')clock=rawVideoOutputClock({mode:timing.mode,sinkFrameRate:decodedRate,filterTimeBase:decodedBase,demuxTimeBase:{num:rate.den,den:rate.num},...(timing.outputFrameRate?{outputFrameRate:timing.outputFrameRate}:{}),...(timing.outputMaxFrameRate?{outputMaxFrameRate:timing.outputMaxFrameRate}:{}),...(timing.encoderTimeBase?{encoderTimeBase:timing.encoderTimeBase}:{})});}}catch(error){throw new ExecutionError('invalid-arguments',error instanceof Error?error.message:String(error),{exitCode:234});}
  const outputRate=codec==='copy'?(timing?.outputFrameRate??decodedRate):(clock?.frameRate??decodedRate),outputBase=clock?.timeBase??{num:outputRate.den,den:outputRate.num};
  const qoiEncoding=codec==='qoi';if(rawInput&&!qoiEncoding)unsupported('Raw input requires QOI encoding in this backend');
- if(codec==='copy'&&filterSpec!==null)unsupported('Video filtering and streamcopy cannot be combined');
+ assertVideoCopyFilterCompatibility(codec,filterSpec);
  let requestedSize:{width:number;height:number}|undefined;
  if(outputSize!==null&&codec!=='copy')try{requestedSize=parseVideoSize(outputSize);}catch{throw new ExecutionError('invalid-arguments','Invalid QOI output video size');}
  const filters=filterSpec!==null||requestedSize?compileVideoFilterChain(filterSpec??'null'):null;

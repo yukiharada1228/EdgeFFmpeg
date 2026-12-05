@@ -26,7 +26,7 @@ export async function executePbmDecode(context:BackendContext,options:Options):P
  if(source.size===0n)throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
  const info=await probePbmStreamInfo(source,streamOptions);
 
- const pixel=options.pixel??'monow',limits={maxFrameBytes:options.maxFrameBytes,maxPacketBytes:options.maxPacketBytes,signal};
+ let pixel=options.pixel??'monow';const limits={maxFrameBytes:options.maxFrameBytes,maxPacketBytes:options.maxPacketBytes,signal};
  let readEnd=options.inputSeekSet?source.size:0n,stopReads=false,readLimit=0n,decoded=0,errors=0,failedOnError=false;const outputDone=new Error('PBM output frame limit reached');
  const decodingSource={...source,async readAt(at:bigint,length:number,abort?:AbortSignal){if(stopReads&&at>=readLimit)throw outputDone;const chunk=await source.readAt(at,length,abort);if(at+BigInt(chunk.length)>readEnd)readEnd=at+BigInt(chunk.length);return chunk;}},seek=options.inputSeekSet?await seekPbmPackets(decodingSource,streamOptions,options.inputFormat??'image2pipe',options.inputSeekUs??0n):undefined,iterator=seek?.iterator??openPbmStream(decodingSource,streamOptions)[Symbol.asyncIterator]();
 
@@ -39,6 +39,7 @@ export async function executePbmDecode(context:BackendContext,options:Options):P
  const decodedRate=options.forcedRate??options.rate;
  const configuredClock=options.clock??{mode:options.format==='framecrc'?'vfr' as const:'vscfr' as const,timeBase:{num:decodedRate.den,den:decodedRate.num},frameRate:decodedRate};
   const clock=first?configuredClock:{...configuredClock,timeBase:{num:options.rate.den,den:options.rate.num}};
+  if(options.filters&&options.pixel===null&&!options.encoding){const natural=options.filters.plan('monow',inputWidth,inputHeight,{inputTrim:options.inputSeekSet===true||options.inputDurationUs!=null,arithmetic:options.arithmetic});pixel=natural.pixelFormat;natural.dispose();}
   const plan=options.filters?.plan('monow',inputWidth,inputHeight,{inputTrim:options.inputSeekSet===true||options.inputDurationUs!=null,outputPixelFormat:pixel,arithmetic:options.arithmetic}),width=plan?.width??inputWidth,height=plan?.height??inputHeight,layout=pixelLayout(pixel,width,height);activePlan=plan;
   if(plan&&(plan.maxFrameBytes>options.maxFrameBytes||plan.stateBytes>options.maxFrameBytes||plan.intermediateBytes>options.maxFrameBytes))throw new ExecutionError('resource-budget','PBM filter exceeds frame or state budget');
   if(layout.bytes>options.maxFrameBytes)throw new ExecutionError('resource-budget','PBM converted frame exceeds budget');

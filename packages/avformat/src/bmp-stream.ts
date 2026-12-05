@@ -1,4 +1,4 @@
-import {compileVideoFilterChain,VideoFilterError} from '@edge-ffmpeg/avfilter';
+import {compileVideoCommandFilters as compileVideoFilterChain,assertVideoCopyFilterCompatibility} from './video-command-filters.js';
 import {videoTimestampFlag,videoTimestampOptions} from './video-output/timestamp-options.js';
 import {seekBmpPackets} from './bmp-input-seek.js';
 import {createVideoEncoderSync} from './video-output/sync.js';
@@ -70,11 +70,10 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  if(codec!=='copy'&&codec!=='rawvideo'&&codec!=='bmp')unsupported('Unsupported BMP output codec');
  if(outputFormat==='image2pipe'&&codec==='rawvideo')unsupported('Raw video requires rawvideo muxer');
  if(codec==='copy'&&pixel!==null)unsupported('Pixel conversion is incompatible with BMP stream copy');
- if(codec==='copy'&&filterSpec!==null)throw new ExecutionError('invalid-arguments','Video filtering and streamcopy cannot be combined',{exitCode:234});
+ assertVideoCopyFilterCompatibility(codec,filterSpec);
  let requestedSize:{width:number;height:number}|undefined;
  if(outputSize!==null&&codec!=='copy')try{requestedSize=parseVideoSize(outputSize);}catch{throw new ExecutionError('invalid-arguments','Invalid BMP output video size',{exitCode:234});}
- let filters:ReturnType<typeof compileVideoFilterChain>|null=null;
- try{if(filterSpec!==null||requestedSize)filters=compileVideoFilterChain(filterSpec??'null');}catch(error){throw new ExecutionError('invalid-arguments',error instanceof Error?error.message:String(error),{exitCode:error instanceof VideoFilterError?error.exitCode:234});}
+ const filters=filterSpec!==null||requestedSize?compileVideoFilterChain(filterSpec??'null'):null;
  const conversionArithmetic=command.global.some(option=>option.name==='-cpuflags'&&option.value==='0')?'scalar':arithmetic;
  // Seeking retains a sync payload in addition to conversion/output buffers.
  const reservedBytes=(outputFormat==='framecrc'?512:0)+((outputSeekSet||inputSeekSet||timestampSet)&&codec!=='copy'?65536:0);

@@ -5,7 +5,7 @@ import {timeOptions,setVideoTimeOption,resolveDuration} from './time-range.js';
 import {parseVideoOutputOptions} from './video-output/output-options.js';
 import {rawVideoOutputClock} from './video-output/output-clock.js';
 import {executeRawVideo} from './raw-video.js';
-import {compileVideoFilterChain} from '@edge-ffmpeg/avfilter';
+import {compileVideoCommandFilters as compileVideoFilterChain,assertVideoCopyFilterCompatibility} from './video-command-filters.js';
 import {fencePbmSource} from './pbm-source-fence.js';
 import {parseNativeFloatOption} from './native-float-option.js';
 import {executePbmDecode,PbmDecodeFailure} from './pbm-decode.js';
@@ -50,7 +50,7 @@ export function createPbmBackend(arithmetic:PixelArithmetic='aarch64',numericPro
  if(encoderThreads!==undefined)validateVideoEncoderThreads(encoderThreads,numericProfile,codec);
  if(!['rawvideo','framecrc','image2pipe'].includes(format??'')||!['rawvideo','copy','pbm'].includes(codec))unsupported('Unsupported PBM output codec or format');
  const pbmEncoding=codec==='pbm';if(rawInput&&!pbmEncoding)unsupported('Raw input requires PBM encoding in this backend');
- if(codec==='copy'&&filterSpec!==null)unsupported('Video filtering and streamcopy cannot be combined');
+ assertVideoCopyFilterCompatibility(codec,filterSpec);
  const filters=filterSpec===null?null:compileVideoFilterChain(filterSpec);
  if(codec==='copy')target=null;if(pbmEncoding&&target!==null&&target!=='monow')unsupported('PBM encoding requires monow output');
  const reserve=(format==='framecrc'?512:0)+(codec==='copy'?8192:65536),available=context.budget.maxResidentBytes-reserve,slots=codec==='copy'?8:12,maxFrameBytes=Math.min(context.budget.maxBufferBytes,Math.floor(available/slots)),maxPacketBytes=maxFrameBytes;

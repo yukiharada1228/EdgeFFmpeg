@@ -1,0 +1,4 @@
+import {imageEncoderThreadCases} from './image-encoder-thread-cases.js';
+export const imageFilterErrorCases=['png','qoi','pbm','bmp'].flatMap(codec=>[codec,'rawvideo','copy'].flatMap(outputCodec=>[['scale=bad','0'],['hflip=unknown=1','0'],['null','0'],['null','2'],['hflip','2'],['vflip','2'],['transpose=1','2'],['negate','2'],['scale=5:7','2'],['format=gray','2']].map(([filter,frames])=>({name:`${codec}/${outputCodec}/${filter}/${frames}`,codec,outputCodec,bytes:imageEncoderThreadCases.find(row=>row.codec===codec)!.bytes,before:['-f','image2pipe','-c:v',codec,'-threads','1'],after:['-c:v',outputCodec,'-vf',filter!,'-frames:v',frames!,'-f',outputCodec==='rawvideo'?'rawvideo':'image2pipe']}))));
+
+imageFilterErrorCases.push(...imageFilterErrorCases.filter(row=>row.outputCodec==='rawvideo'&&row.name.endsWith('/2')).map(row=>({...row,name:row.name+'/framecrc',after:[...row.after.slice(0,-1),'framecrc']})));
