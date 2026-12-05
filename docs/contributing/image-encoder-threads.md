@@ -15,11 +15,15 @@ and therefore do not incorrectly prevent rawvideo or copy output.
 
 The engines remain serial and do not create host threads from this option.
 Validation introduces no thread-count-sized allocation or extra retained state.
+For PNG, QOI and rawvideo, the pinned frame-thread encoder initialization limit
+is 64; larger counts fail with code 234 after valid AVOption evaluation. BMP,
+PBM and copy do not have that frame-thread initialization restriction.
 Complete Native comparisons cover all three image codecs, output codec choices,
 expressions, rounding, selectors, replacements, malformed values, zero-frame
 outputs, seeking beyond EOF and codec overrides. Large constant/boundary values
-are exercised with PBM's non-threaded Native encoder, rather than asking Native
-to create an excessive number of OS threads.
+are exercised with non-threaded bitmap encoders; the separate 64/65/512
+initialization boundaries are also checked. The pinned encoder rejects more
+than 64 before creating workers.
 
 Node and actual workerd/R2 compare exact exit codes and bytes. Failed R2 jobs
 must publish no result and leave no staging residue. Separate tests invoke the

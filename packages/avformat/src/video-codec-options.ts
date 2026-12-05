@@ -34,3 +34,12 @@ export function parseVideoThreadCount(text:string,profile:ExpressionNumericProfi
 }
 
 export const parseVideoDecoderThreads=(text:string,profile:ExpressionNumericProfile)=>parseVideoThreadCount(text,profile,'decoder');
+
+/** frame_thread_encoder.c rejects more than 64 workers before allocation.
+ * Copy contexts and the non-frame-threaded bitmap encoders only validate the
+ * AVOption value. Execution remains serial in this runtime. */
+export function validateVideoEncoderThreads(text:string,profile:ExpressionNumericProfile,codec:string|null):number{
+ const count=parseVideoThreadCount(text,profile,'encoder');
+ if(codec!==null&&['png','qoi','rawvideo'].includes(codec)&&count>64)invalid('Encoder frame thread count exceeds 64');
+ return count;
+}

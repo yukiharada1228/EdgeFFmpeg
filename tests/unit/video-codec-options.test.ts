@@ -4,7 +4,7 @@ import {qoiFrame,qoiOptions} from '../helpers/qoi-cases.js';
 import {it,expect} from 'vitest';
 import {FFmpeg} from '@edge-ffmpeg/core';
 import {createMediaBackend} from '@edge-ffmpeg/avformat';
-import {parseVideoDecoderThreads,parseVideoThreadCount,resolveVideoCodecOptions} from '../../packages/avformat/src/video-codec-options.js';
+import {parseVideoDecoderThreads,parseVideoThreadCount,validateVideoEncoderThreads,resolveVideoCodecOptions} from '../../packages/avformat/src/video-codec-options.js';
 it('evaluates decoder thread expressions with Native bounds and ties-to-even rounding',()=>{
  for(const profile of ['darwin-arm64','linux-x64'] as const){for(const [text,wanted]of [['auto',0],['default',1],['min',0],['max',2147483647],['none',0],['1+2',3],['2.5',2],['3.5',4],['0x10',16],['-0.0',0]] as const)expect(parseVideoDecoderThreads(text,profile)).toBe(wanted);for(const text of ['','nan','invalid','-0.1','-1','inf','2147483648'])expect(()=>parseVideoDecoderThreads(text,profile)).toThrow();}
 });
@@ -31,4 +31,17 @@ it('uses the shared expression evaluator for PNG and refuses excessive state bef
 it('resolves encoder thread selectors and validates counts even for copy output',async()=>{
  expect(resolveVideoCodecOptions([{name:'-threads:a',value:'invalid'},{name:'-threads:v:1',value:'invalid'},{name:'-threads',value:'invalid'},{name:'-threads',value:'2.5'}],true)).toEqual([{name:'-threads',value:'2.5'}]);expect(parseVideoThreadCount('2.5','darwin-arm64','encoder')).toBe(2);
  for(const codec of ['png','qoi','pbm'])for(const output of [codec,'copy']){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){opens++;throw Error('input');},async openWrite(){opens++;throw Error('output');}}}),result=await api.exec(['-f','image2pipe','-c:v',codec,'-i','/input','-c:v',output,'-threads','-1','-f','image2pipe','/output']);expect(result.exitCode).toBe(222);expect(opens).toBe(0);}
+});
+
+it('distinguishes the 64-worker encoder initialization cap from AVOption range validation',()=>{
+ for(const codec of ['png','qoi','rawvideo']){expect(validateVideoEncoderThreads('64','darwin-arm64',codec)).toBe(64);expect(()=>validateVideoEncoderThreads('65','darwin-arm64',codec)).toThrow('exceeds 64');}
+ for(const codec of ['bmp','pbm','copy'])expect(validateVideoEncoderThreads('max','darwin-arm64',codec)).toBe(2147483647);
+});
+
+it('rejects invalid BMP input and output thread values before virtual I/O',async()=>{
+ for(const [before,after]of [[['-threads','-1'],[]],[[],['-threads','-1']]] as const){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){opens++;throw Error('read');},async openWrite(){opens++;throw Error('write');}}}),result=await api.exec(['-f','image2pipe','-c:v','bmp',...before,'-i','/input','-c:v','bmp',...after,'-f','image2pipe','/output']);expect(result.exitCode).toBe(222);expect(opens).toBe(0);}
+});
+
+it('validates BMP output seek and synchronization memory before virtual I/O',async()=>{
+ for(const [seek,resident,code]of [['invalid',33554432,234],['0.04',65536,1]] as const){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),budget:{maxResidentBytes:resident,maxBufferBytes:65536,maxPendingPackets:8,maxCpuTimeMs:1000},filesystem:{async openRead(){opens++;throw Error('read');},async openWrite(){opens++;throw Error('write');}}}),result=await api.exec(['-f','image2pipe','-c:v','bmp','-i','/input','-ss',seek,'-c:v','bmp','-f','image2pipe','/output']);expect(result.exitCode).toBe(code);expect(opens).toBe(0);}
 });

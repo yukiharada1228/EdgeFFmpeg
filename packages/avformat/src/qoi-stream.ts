@@ -1,4 +1,4 @@
-import {resolveVideoCodecOptions,parseVideoDecoderThreads,parseVideoThreadCount} from './video-codec-options.js';
+import {resolveVideoCodecOptions,parseVideoDecoderThreads,validateVideoEncoderThreads} from './video-codec-options.js';
 import {videoTimestampFlag,videoTimestampOptions} from './video-output/timestamp-options.js';
 import {seekQoiPackets} from './qoi-input-seek.js';
 import {decodedRawVideoTimeRange} from './video-output/input-rate-range.js';
@@ -63,7 +63,7 @@ export function createQoiBackend(arithmetic:PixelArithmetic='aarch64',numericPro
  let format:string|null=null,codec:string|null=null,target:string|null=null,maxFrames:bigint|null=null,bitexact=false,maps=0,filterSpec:string|null=null,outputSize:string|null=null;
  for(const option of resolveVideoCodecOptions(resolveVideoOutputOptions(output.options),true)){if(option.name==='-threads'){encoderThreads=option.value??'';continue;}if(qoiTimeOption(outputTime,option.name,option.value))continue;if(['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name))continue;if(option.name==='-f')format=option.value;else if(qoiCodecOption(option.name))codec=option.value??'';else if(option.name==='-pix_fmt')target=option.value;else if(option.name==='-s')outputSize=option.value;else if(['-vf','-filter','-filter:v','-filter:v:0','-filter:0'].includes(option.name))filterSpec=option.value;else if(['-frames','-frames:v','-frames:v:0','-frames:0','-vframes'].includes(option.name))maxFrames=parseFrameLimit(option.value??'');else if(option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??''))bitexact=true;else if(option.name==='-map'){if(++maps>1||!['0','0:0','0:v','0:v:0','0:v:0?'].includes(option.value??''))unsupported('Unsupported QOI map');}else if(!['-an','-sn','-dn'].includes(option.name))unsupported('Unsupported QOI output option: '+option.name);}
  codec??=format==='image2pipe'?'mjpeg':'rawvideo';
- if(encoderThreads!==undefined)parseVideoThreadCount(encoderThreads,numericProfile,'encoder');
+ if(encoderThreads!==undefined)validateVideoEncoderThreads(encoderThreads,numericProfile,codec);
  if(!['rawvideo','framecrc','image2pipe'].includes(format??'')||!['rawvideo','copy','qoi'].includes(codec))unsupported('Unsupported QOI output codec or format');
  const outputDuration=qoiDuration(outputTime),timeSelection=command.global.some(option=>videoTimestampFlag(option.name))||inputSeekSet||inputDuration!==null||output.options.some(option=>['-ss','-t','-to'].includes(option.name));
  const decodedRate=forcedRate??rate,decodedBase={num:decodedRate.den,den:decodedRate.num},syncOptions=timeSelection||resolveVideoOutputOptions(output.options).some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name));

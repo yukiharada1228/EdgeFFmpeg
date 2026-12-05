@@ -1,3 +1,4 @@
+import {bmpThreadCases} from './bmp-thread-cases.js';
 import {imageDecoderThreadCases} from './image-decoder-thread-cases.js';
 import {pngColorSequenceCases} from './png-color-decode-cases.js';
 export interface ImageEncoderThreadCase {name:string;codec:string;outputCodec:string;options:string[];bytes:Uint8Array}
@@ -9,3 +10,6 @@ for(const codec of ['png','qoi','pbm']){
  const bytes=imageEncoderThreadCases.find(row=>row.codec===codec)!.bytes;
  imageEncoderThreadCases.push({name:codec+'/replace-encoder-with-copy',codec,outputCodec:codec,options:['-threads','bad','-c:v','copy'],bytes},{name:codec+'/replace-copy-with-encoder',codec,outputCodec:'copy',options:['-threads','bad','-c:v',codec],bytes});
 }
+
+for(const codec of ['png','qoi','pbm','bmp'])for(const count of ['64','65','512'])for(const outputCodec of [codec,'rawvideo','copy'])imageEncoderThreadCases.push({name:`${codec}/encoder-cap/${outputCodec}/${count}`,codec,outputCodec,options:['-threads',count],bytes:codec==='bmp'?bmpThreadCases[0]!.bytes:imageEncoderThreadCases.find(row=>row.codec===codec)!.bytes});
+for(const codec of ['png','qoi','pbm','bmp'])for(const outputCodec of [codec,'rawvideo'])for(const tail of [['-frames:v','0'],['-ss','100']])imageEncoderThreadCases.push({name:`${codec}/encoder-cap-empty/${outputCodec}/${tail.join('-')}`,codec,outputCodec,options:['-threads','65',...tail],bytes:imageEncoderThreadCases.find(row=>row.codec===codec)!.bytes});

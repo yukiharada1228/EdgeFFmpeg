@@ -1,0 +1,8 @@
+import {encodeBmp} from '@edge-ffmpeg/avcodec';
+import {qoiFrame,qoiOptions} from './qoi-cases.js';
+import {imageDecoderThreadCases} from './image-decoder-thread-cases.js';
+export interface BmpThreadCase {name:string;before:string[];after:string[];bytes:Uint8Array}
+const bytes=Buffer.concat(Array.from({length:5},(_,i)=>encodeBmp({...qoiFrame('rgb24',3,5,i%2?'ramp':'wrap'),pixelFormat:'bgr24'},qoiOptions).data));
+const values=imageDecoderThreadCases.filter(row=>row.codec==='pbm'&&row.outputCodec==='rawvideo');
+export const bmpThreadCases:BmpThreadCase[]=values.flatMap(row=>['input','output'].flatMap(position=>['rawvideo','bmp','copy'].flatMap(codec=>['image2pipe','framecrc'].map(format=>({name:`${position}/${codec}/${format}/${row.name}`,before:['-cpuflags','0','-f','image2pipe','-c:v','bmp',...(position==='input'?row.options:[])],after:['-c:v',codec,...(position==='output'?row.options:[]),...(codec==='rawvideo'?['-pix_fmt','rgb24']:[]),'-f',format==='framecrc'?'framecrc':codec==='rawvideo'?'rawvideo':'image2pipe'],bytes})))));
+export const bmpOutputSeekCases:BmpThreadCase[]=['25','30000/1001'].flatMap(rate=>['-0.06','-0.04','-0.001','0','0.001','0.04','0.06','0.08','0.16','0.2','100'].flatMap(seek=>['rawvideo','bmp','copy'].flatMap(codec=>['framecrc','wire'].flatMap(format=>[null,'0','1','3'].map(limit=>({name:`seek/${rate}/${seek}/${codec}/${format}/limit${limit}`,before:['-cpuflags','0','-f','image2pipe','-c:v','bmp','-framerate',rate],after:['-ss',seek,'-c:v',codec,...(codec==='rawvideo'?['-pix_fmt','rgb24']:[]),...(limit===null?[]:['-frames:v',limit]),'-f',format==='framecrc'?'framecrc':codec==='rawvideo'?'rawvideo':'image2pipe'],bytes}))))));

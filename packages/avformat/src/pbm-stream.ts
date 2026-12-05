@@ -1,4 +1,4 @@
-import {resolveVideoCodecOptions,parseVideoDecoderThreads,parseVideoThreadCount} from './video-codec-options.js';
+import {resolveVideoCodecOptions,parseVideoDecoderThreads,validateVideoEncoderThreads} from './video-codec-options.js';
 import {videoOptionMatches} from './video-output/stream-option.js';
 import {videoTimestampFlag,videoTimestampOptions} from './video-output/timestamp-options.js';
 import {timeOptions,setVideoTimeOption,resolveDuration} from './time-range.js';
@@ -47,7 +47,7 @@ export function createPbmBackend(arithmetic:PixelArithmetic='aarch64',numericPro
  for(const option of resolveVideoCodecOptions(resolveVideoOutputOptions(output.options),true)){if(option.name==='-threads'){encoderThreads=option.value??'';continue;}if(setVideoTimeOption(outputTime,option.name,option.value)){if(option.name==='-ss')outputSeekSet=true;continue;}if(['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name))continue;if(option.name==='-f')format=option.value;else if(pbmCodecOption(option.name))codec=option.value??'';else if(option.name==='-pix_fmt')target=option.value;else if(['-vf','-filter','-filter:v','-filter:v:0','-filter:0'].includes(option.name))filterSpec=option.value;else if(['-frames','-frames:v','-frames:v:0','-frames:0','-vframes'].includes(option.name))maxFrames=parseFrameLimit(option.value??'');else if(option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??''))bitexact=true;else if(option.name==='-map'){if(++maps>1||!['0','0:0','0:v','0:v:0','0:v:0?'].includes(option.value??''))unsupported('Unsupported PBM map');}else if(!['-an','-sn','-dn'].includes(option.name))unsupported('Unsupported PBM output option: '+option.name);}
  const outputDuration=resolveDuration(outputTime);
  codec??=format==='image2pipe'?'mjpeg':'rawvideo';
- if(encoderThreads!==undefined)parseVideoThreadCount(encoderThreads,numericProfile,'encoder');
+ if(encoderThreads!==undefined)validateVideoEncoderThreads(encoderThreads,numericProfile,codec);
  if(!['rawvideo','framecrc','image2pipe'].includes(format??'')||!['rawvideo','copy','pbm'].includes(codec))unsupported('Unsupported PBM output codec or format');
  const pbmEncoding=codec==='pbm';if(rawInput&&!pbmEncoding)unsupported('Raw input requires PBM encoding in this backend');
  if(codec==='copy'&&filterSpec!==null)unsupported('Video filtering and streamcopy cannot be combined');
