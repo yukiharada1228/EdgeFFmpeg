@@ -63,7 +63,11 @@ export function createR2FileSystem(options: R2FileSystemOptions): VirtualFileSys
         async readAt(offset, length, signal) {
           signal?.throwIfAborted();
           if (offset < 0n || !Number.isSafeInteger(length) || length < 0 || length > maxReadBytes) throw new RangeError('Invalid read range');
-          if (offset >= size || length === 0) return new Uint8Array();
+          if (offset >= size || length === 0) {
+            const current=await bucket.head(key);signal?.throwIfAborted();
+            if(!current||current.version!==initial.version||current.etag!==initial.etag||current.size!==initial.size)throw new InputChangedError('Input generation changed while validating empty read');
+            return new Uint8Array();
+          }
           const count = Number(size - offset < BigInt(length) ? size - offset : BigInt(length));
           const object = await bucket.get(key, { range: { offset: Number(offset), length: count }, onlyIf: { etagMatches: initial.etag } });
           if (!object || !('body' in object)) throw new InputChangedError('Input changed while reading');

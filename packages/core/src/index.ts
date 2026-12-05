@@ -3,6 +3,7 @@ export interface ReadHandle {
   readonly size: bigint;
   /** Optional non-consuming check for deferred input read failure. */
   probeRead?(signal?: AbortSignal): Promise<void>;
+  /** Providers with generation tracking also validate the accepted generation for zero-length and EOF reads. */
   readAt(offset: bigint, length: number, signal?: AbortSignal): Promise<Uint8Array>;
 }
 export interface WriteHandle {

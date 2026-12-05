@@ -1,0 +1,18 @@
+import module from './edge-zlib.wasm';
+import {FFmpeg} from '@edge-ffmpeg/core';
+import {createMediaBackend} from '@edge-ffmpeg/avformat';
+import {createR2FileSystem} from '@edge-ffmpeg/storage-r2';
+import type {R2Bucket} from '@cloudflare/workers-types';
+import {emptySourceArgv} from '../helpers/empty-source-cases.js';
+export default {async fetch(request:Request,env:{MEDIA_BUCKET:R2Bucket}){
+ const row=await request.json() as {route?:string;bitexact?:boolean;scale?:boolean;mode:string;size?:number;range?:string;arithmetic:'aarch64'|'x86_64'},prefix='empty-'+crypto.randomUUID()+'/',inputKey=prefix+'input/source',outputKey=prefix+'output/result';let heads=0,gets=0,commits=0,aborts=0,changed=false;const lengths:number[]=[];
+ const adapterController=new AbortController();
+ const bucket=new Proxy(env.MEDIA_BUCKET,{get(target,key){const value=Reflect.get(target,key);if((key==='head'||key==='get')&&typeof value==='function')return (...args:unknown[])=>{if(args[0]===inputKey){if(key==='head')heads++;else gets++;}const result=Reflect.apply(value,target,args);if(key==='head'&&args[0]===inputKey&&heads===2&&row.mode==='cancel-during')return Promise.resolve(result).then(object=>{adapterController.abort(new Error('cancel during empty read'));return object;});return result;};return typeof value==='function'?value.bind(target):value;}});
+ await bucket.put(inputKey,new Uint8Array(row.size??0));const fs=createR2FileSystem({bucket,mounts:{'/input':prefix+'input','/output':prefix+'output'},maxReadBytes:4096,output:{writableMounts:['/output'],stagingPrefix:prefix+'stage',partBytes:5*1024*1024,maxWriteBytes:4096,maxOutputBytes:65536}});
+ const mutate=async()=>{changed=true;if(row.mode==='delete')await bucket.delete(inputKey);else if(row.mode==='grow')await bucket.put(inputKey,new Uint8Array((row.size??0)+1));else if(row.mode==='replace')await bucket.put(inputKey,new Uint8Array(row.size??0));};
+ try{
+  if(new URL(request.url).pathname==='/adapter'){const input=await fs.openRead('/input/source');await mutate();const controller=adapterController;if(row.mode==='cancel')controller.abort();try{const bytes=await input.readAt(row.range==='zero'?0n:row.range==='eof'?BigInt(row.size??0):BigInt((row.size??0)+10),row.mode==='invalid'?-1:row.range==='zero'?0:1,controller.signal);return Response.json({ok:true,data:Array.from(bytes),heads,gets});}catch(error){return Response.json({ok:false,error:String(error),heads,gets});}}
+  const api=new FFmpeg({backend:createMediaBackend({png:{module},pixelArithmetic:row.arithmetic}),budget:{maxResidentBytes:33554432,maxBufferBytes:1048576,maxPendingPackets:8,maxCpuTimeMs:10000},filesystem:{...fs,async openRead(path){const input=await fs.openRead(path);return {...input,async readAt(at,n,signal){lengths.push(n);return input.readAt(at,n,signal);}};},async openWrite(path,options){const writer=await fs.openWrite(path,options);return {...writer,async write(bytes){await writer.write(bytes);if(!changed)await mutate();},async commit(){await writer.commit();commits++;},async abort(reason){aborts++;await writer.abort(reason);}};}}}),actual=await api.exec(emptySourceArgv(row.route!,row.bitexact!,row.scale!).map(arg=>arg==='/input'?'/input/source':arg==='/output'?'/output/result':arg)),output=await bucket.get(outputKey),data=output?Array.from(new Uint8Array(await output.arrayBuffer())):null,temporary=(await bucket.list({prefix:prefix+'stage'})).objects.length;
+  return Response.json({exitCode:actual.exitCode,outputs:actual.outputs,data,temporary,heads,gets,commits,aborts,changed,lengths});
+ }finally{for(const object of (await bucket.list({prefix})).objects)await bucket.delete(object.key);}
+}};

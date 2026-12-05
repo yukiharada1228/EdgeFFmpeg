@@ -9,8 +9,10 @@ export async function probeRawRead(input:ReadHandle,signal:AbortSignal):Promise<
  catch(error){
   signal.throwIfAborted();
   if(!(error instanceof InputReadError))throw error;
-  // No packet payload was obtained. Keep the error separate from the zero packet extent.
-  return {input:{size:0n,readAt:input.readAt.bind(input)},failure:error};
+  // No packet payload was obtained. Keep the error separate from the synthetic zero packet extent.
+  // Its zero-length fence can validate metadata, while tolerating the already reported deferred read failure.
+  const readAt=input.readAt.bind(input);
+  return {input:{size:0n,async readAt(offset,length,readSignal){readSignal?.throwIfAborted();try{const bytes=await readAt(offset,length,readSignal);readSignal?.throwIfAborted();return bytes;}catch(error){readSignal?.throwIfAborted();if(length===0&&error instanceof InputReadError)return new Uint8Array();throw error;}}},failure:error};
  }
 }
 

@@ -97,12 +97,12 @@ export async function createNodeFileSystem(options: NodeFileSystemOptions): Prom
         async readAt(offset, length, signal) {
           signal?.throwIfAborted();
           if (offset < 0n || !Number.isSafeInteger(length) || length < 0 || length > maxReadBytes) throw new RangeError('Invalid Node read range');
-          if (!length || (!directory && offset >= initial.size)) return new Uint8Array();
           let file:Awaited<ReturnType<typeof open>>;
           try { file=await open(canonical,'r'); }
           catch(error) { if(error instanceof Error&&'code'in error&&error.code==='ENOENT')throw new NodeInputChangedError('Input disappeared while reading',{cause:error});if(error instanceof Error&&'code'in error&&error.code==='EACCES')throw new NodeInputChangedError('Input access changed while reading',{cause:error});if(error instanceof Error&&'code'in error&&error.code==='ENOTDIR')throw new NodeInputChangedError('Input path changed while reading',{cause:error});throw error; }
           try {
             if (!sameFile(initial, await file.stat({ bigint: true }))) throw new NodeInputChangedError('Input changed while reading');
+            signal?.throwIfAborted();if(!length||(!directory&&offset>=initial.size))return new Uint8Array();
             const count = directory ? length : Number(initial.size - offset < BigInt(length) ? initial.size - offset : BigInt(length));
             const bytes = new Uint8Array(count);
             let filled = 0;
