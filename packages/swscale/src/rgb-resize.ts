@@ -8,12 +8,12 @@ import {paletteChannel,paletteYuv} from './palette.js';
 import type {VideoFrameData,PixelLayout} from '@edge-ffmpeg/avutil';
 import type {ChromaAxis} from './chroma-filter.js';
 import {rgbLuma,rgbChromaQ6} from './color.js';
-const orders:Readonly<Record<string,string>>={pal8:'BGRA',rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
+const orders:Readonly<Record<string,string>>={rgb0:'RGBX',bgr0:'BGRX','0rgb':'XRGB','0bgr':'XBGR',pal8:'BGRA',rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
 export function isRgbResizeFormat(format:string):boolean{return Object.hasOwn(orders,format);}
-export function rgbResizeRowBytes(format:string,width:number,destination:string=format):number{return (orders[format]!.includes('A')&&orders[destination]!.includes('A')?16:12)*width;}
+export function rgbResizeRowBytes(format:string,width:number,destination:string=format):number{return ((orders[format]!.includes('A')||orders[format]!.includes('X')&&orders[destination]!.includes('X'))&&(orders[destination]!.includes('A')||orders[destination]!.includes('X'))?16:12)*width;}
 export function renderRgbResize(frame:VideoFrameData,output:PixelLayout,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,signal?:AbortSignal):Uint8Array{
- const {width:sw,height:sh}=frame,{width:dw,height:dh}=output,order=orders[frame.pixelFormat]!,sourcePlanar=frame.pixelFormat==='gbrp',destinationOrder=orders[output.pixelFormat]!,planar=output.pixelFormat==='gbrp',hasAlpha=order.includes('A')&&destinationOrder.includes('A'),data=new Uint8Array(output.bytes);
- const read=(name:string,y:number,x:number)=>{if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const component=order.indexOf(name);return sourcePlanar?frame.planes[component]![y*frame.linesizes[component]!+x]!:frame.planes[0]![y*frame.linesizes[0]!+x*order.length+component]!;};
+ const {width:sw,height:sh}=frame,{width:dw,height:dh}=output,order=orders[frame.pixelFormat]!,sourcePlanar=frame.pixelFormat==='gbrp',destinationOrder=orders[output.pixelFormat]!,planar=output.pixelFormat==='gbrp',hasAlpha=(order.includes('A')||order.includes('X')&&destinationOrder.includes('X'))&&(destinationOrder.includes('A')||destinationOrder.includes('X')),data=new Uint8Array(output.bytes);
+ const read=(name:string,y:number,x:number)=>{if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const component=order.indexOf(name==='A'&&!order.includes('A')?'X':name);return sourcePlanar?frame.planes[component]![y*frame.linesizes[component]!+x]!:frame.planes[0]![y*frame.linesizes[0]!+x*order.length+component]!;};
  if(sw===dw&&sh===dh){
   for(const [index,plane]of output.planes.entries())for(let y=0;y<sh;y++){signal?.throwIfAborted();data.set(frame.planes[index]!.subarray(y*frame.linesizes[index]!,y*frame.linesizes[index]!+plane.rowBytes),plane.offset+y*plane.rowBytes);}return data;
  }
@@ -43,7 +43,7 @@ export function renderRgbResize(frame:VideoFrameData,output:PixelLayout,axis:(on
   }
   for(let x=0;x<dw;x++){
    if((x&4095)===0)signal?.throwIfAborted();const Y=(rows[0]![x]!-8192)*9539,U=rows[1]![x]!-65536,V=rows[2]![x]!-65536,r=clip(((Y+V*13075+2097152)|0)>>22),g=clip(((Y+U*-3209+V*-6660+2097152)|0)>>22),b=clip(((Y+U*16525+2097152)|0)>>22);
-   for(let component=0;component<destinationOrder.length;component++){const name=destinationOrder[component],value=name==='R'?r:name==='G'?g:name==='B'?b:hasAlpha?rows[3]![x]!:255;data[planar?output.planes[component]!.offset+y*dw+x:y*output.planes[0]!.rowBytes+x*destinationOrder.length+component]=value;}
+   for(let component=0;component<destinationOrder.length;component++){const name=destinationOrder[component],value=name==='R'?r:name==='G'?g:name==='B'?b:hasAlpha?rows[3]![x]!:name==='X'&&order.includes('X')?0:255;data[planar?output.planes[component]!.offset+y*dw+x:y*output.planes[0]!.rowBytes+x*destinationOrder.length+component]=value;}
   }
  }
  return data;

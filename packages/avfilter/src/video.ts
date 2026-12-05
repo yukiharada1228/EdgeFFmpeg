@@ -1,3 +1,4 @@
+import {VideoFilterParseError} from './video-ops/descriptor.js';
 import {createVideoCheckpointControl} from './video-checkpoint.js';
 import type {VideoFilterCheckpointLimits} from './video-checkpoint.js';
 export type {VideoFilterCheckpointLimits} from './video-checkpoint.js';
@@ -11,7 +12,7 @@ import {pixelLayout,videoStoragePixelFormat} from '@edge-ffmpeg/avutil';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import {canConvertPixelFormat,canResizePixelFormat,pixelResizeStateBytes} from '@edge-ffmpeg/swscale';
 import type {PixelResizeOptions,PixelArithmetic} from '@edge-ffmpeg/swscale';
-export class VideoFilterError extends Error {}
+export class VideoFilterError extends Error {constructor(message:string,readonly exitCode=234){super(message);}}
 export type VideoFilterStep=GraphVideoStep;
 export interface VideoFilterNegotiation {readonly inputTrim?:boolean;readonly outputPixelFormat?:string;readonly outputSize?:{readonly width:number;readonly height:number};readonly arithmetic?:PixelArithmetic}
 /** operation names a frame operator stage; resize stages omit it. */
@@ -26,7 +27,7 @@ export interface VideoFilterPlan {
 /** Bounded single-path video graph with labels and positive constant dimensions. */
 export function compileVideoFilterChain(description:string):{readonly steps:readonly VideoFilterStep[];plan(pixelFormat:string,width:number,height:number,negotiation?:VideoFilterNegotiation):VideoFilterPlan}{
  let steps:readonly VideoFilterStep[],registrationOrder:readonly number[];
- try{({steps,registrationOrder}=parseVideoGraph(description));}catch(error){throw new VideoFilterError(error instanceof Error?error.message:'Invalid video filter syntax');}
+ try{({steps,registrationOrder}=parseVideoGraph(description));}catch(error){throw new VideoFilterError(error instanceof Error?error.message:'Invalid video filter syntax',error instanceof VideoFilterParseError?error.exitCode:234);}
  for(const step of steps)requireVideoPath(step.name,'linear',name=>new VideoFilterError(`Video filter ${name} is not implemented for linear chains`));
  return Object.freeze({steps:Object.freeze(steps),plan(pixelFormat:string,width:number,height:number,negotiation:VideoFilterNegotiation={}):VideoFilterPlan{
   const sourceWidth=width,sourceHeight=height,legacyRange=videoStoragePixelFormat(pixelFormat)!==pixelFormat,requestedFormat=pixelFormat,source=pixelLayout(videoStoragePixelFormat(pixelFormat),width,height),arithmetic=negotiation.arithmetic??'aarch64';
@@ -37,7 +38,7 @@ export function compileVideoFilterChain(description:string):{readonly steps:read
    const op=step&&videoOperator(step.name)!,operation=step?.name;
    const layout=pixelLayout(nextFormat,nextWidth,nextHeight);if(!operation&&width===nextWidth&&height===nextHeight&&pixelFormat===layout.pixelFormat)return;
    if(op&&!op.geometry&&(width!==nextWidth||height!==nextHeight||pixelFormat!==layout.pixelFormat))throw new VideoFilterError('Flip must preserve geometry and pixel format');
-   if(!canResizePixelFormat(pixelFormat,layout.pixelFormat)&&!(width===nextWidth&&height===nextHeight&&canConvertPixelFormat(pixelFormat,layout.pixelFormat)))throw new VideoFilterError('Scale pixel format is not implemented');
+   if(!operation&&!canResizePixelFormat(pixelFormat,layout.pixelFormat)&&!(width===nextWidth&&height===nextHeight&&canConvertPixelFormat(pixelFormat,layout.pixelFormat)))throw new VideoFilterError('Scale pixel format is not implemented');
    if(op?.validate)try{op.validate(layout.pixelFormat,step!);}catch(error){throw new VideoFilterError(error instanceof Error?error.message:`Invalid ${operation} configuration`);}
    const bytes=operation?0:pixelResizeStateBytes(pixelFormat,width,height,nextWidth,nextHeight,layout.pixelFormat,arithmetic);
    const configured:VideoFilterStage=Object.freeze({...(operation?{operation}:{}),...op?.stageFields?.(step!),inputPixelFormat:pixelFormat,inputWidth:width,inputHeight:height,pixelFormat:layout.pixelFormat,width:nextWidth,height:nextHeight,stateBytes:bytes});

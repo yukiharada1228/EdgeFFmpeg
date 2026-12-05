@@ -11,9 +11,9 @@ import {frameInverseCoefficients,defaultInverseCoefficients} from './inverse-coe
 import type {InverseCoefficients} from './inverse-coefficients.js';
 import {table,mmx} from './inverse.js';
 export interface InverseResizePlan {readonly full:boolean;readonly chromaWidth:number;readonly alpha:boolean;readonly rowBytes:number;readonly axes:readonly (readonly [number,number,number])[]}
-const orders:Readonly<Record<string,string>>={rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
+const orders:Readonly<Record<string,string>>={rgb0:'RGBX',bgr0:'BGRX','0rgb':'XRGB','0bgr':'XBGR',rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
 export function inverseResizePlan(input:PixelLayout,output:PixelLayout):InverseResizePlan{
- const full=output.width%2===1||output.pixelFormat==='gbrp'||input.pixelFormat==='yuv444p',chromaWidth=full?output.width:output.width/2,alpha=input.pixelFormat==='yuva420p'&&orders[output.pixelFormat]!.includes('A');
+ const full=output.width%2===1||output.pixelFormat==='gbrp'||input.pixelFormat==='yuv444p',chromaWidth=full?output.width:output.width/2,alpha=input.pixelFormat==='yuva420p'&&(orders[output.pixelFormat]!.includes('A')||orders[output.pixelFormat]!.includes('X'));
  return {full,chromaWidth,alpha,rowBytes:4*(output.width+2*chromaWidth+(alpha?output.width:0)),axes:[[input.width,output.width,16384],[input.planes[1]!.width,chromaWidth,16384],[input.height,output.height,4096],[input.planes[1]!.height,output.height,4096]]};
 }
 const clip=(value:number)=>Math.max(0,Math.min(255,value)),wrap=(value:number)=>(value<<16)>>16;
@@ -23,6 +23,7 @@ function matrix(component:number,y:number,u:number,v:number,c:InverseCoefficient
 }
 /** Shared filtered output rows, explicit scalar/MMXEXT stages and final-row C fallback. */
 export function renderInverseResize(frame:VideoFrameData,input:PixelLayout,output:PixelLayout,plan:InverseResizePlan,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,arithmetic:PixelArithmetic,signal?:AbortSignal):Uint8Array{
+ const cpuFormat=({bgr0:'bgra',rgb0:'rgba','0rgb':'argb','0bgr':'abgr'} as Record<string,string>)[output.pixelFormat]??output.pixelFormat;
  const c=frameInverseCoefficients(frame.metadata);
  const {width,height}=output,order=orders[output.pixelFormat]!,{full,chromaWidth,alpha}=plan,hy=axis(16384,input.width,width),hc=axis(16384,input.planes[1]!.width,chromaWidth),vy=axis(4096,input.height,height),vc=axis(4096,input.planes[1]!.height,height),data=new Uint8Array(output.bytes),rows=[new Int32Array(width),new Int32Array(chromaWidth),new Int32Array(chromaWidth),...(alpha?[new Int32Array(width)]:[])];
  type Name='Y'|'U'|'V'|'A';const names:readonly Name[]=alpha?['Y','U','V','A']:['Y','U','V'];
@@ -39,7 +40,7 @@ export function renderInverseResize(frame:VideoFrameData,input:PixelLayout,outpu
   return sum|0;
  };
  for(let y=0;y<height;y++){
-  signal?.throwIfAborted();const mode=output.pixelFormat==='gbrp'?'general':taps(vy)===1&&valid(vc,y)?'one':taps(vy)===2&&taps(vc)===2&&valid(vy,y)&&valid(vc,y)?'two':'general',useMmx=arithmetic==='x86_64'&&!full&&y<height-2&&(['bgra','bgr24'].includes(output.pixelFormat)||output.pixelFormat==='rgba'&&mode==='general');
+  signal?.throwIfAborted();const mode=output.pixelFormat==='gbrp'?'general':taps(vy)===1&&valid(vc,y)?'one':taps(vy)===2&&taps(vc)===2&&valid(vy,y)&&valid(vc,y)?'two':'general',useMmx=arithmetic==='x86_64'&&!full&&y<height-2&&(['bgra','bgr24'].includes(cpuFormat)||cpuFormat==='rgba'&&mode==='general');
   const q3=(name:Name,x:number)=>{
    const v=name==='U'||name==='V'?vc:vy,first=v?.positions[y]??y;
    if(mode==='one'){

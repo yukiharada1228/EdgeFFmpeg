@@ -15,9 +15,9 @@ export const gray16Dither=[[36,68,60,92,34,66,58,90],[100,4,124,28,98,2,122,26],
 type Name='Y'|'U'|'V'|'A'|'R'|'G'|'B';
 interface Component {readonly name:Name;readonly plane:number;readonly step:number;readonly offset:number}
 export interface ResizeSample {readonly source:Component|null;readonly target:Component;readonly width:number;readonly height:number;readonly q6:boolean;readonly paired:boolean;readonly range:'full'|'limited'|null;readonly constant:number|null;readonly q9:boolean}
-function components(format:string):Component[]{
- const rgb:Record<string,string>={pal8:'BGRA',rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
- if(Object.hasOwn(rgb,format))return [...rgb[format]!].map((name,i)=>({name:name as Name,plane:format==='gbrp'?i:0,step:format==='gbrp'?1:rgb[format]!.length,offset:format==='gbrp'?0:i}));
+function components(format:string,paddingAlpha=false):Component[]{
+ const rgb:Record<string,string>={rgb0:'RGBX',bgr0:'BGRX','0rgb':'XRGB','0bgr':'XBGR',pal8:'BGRA',rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
+ if(Object.hasOwn(rgb,format))return [...rgb[format]!].flatMap((name,i)=>name==='X'&&!paddingAlpha?[]:[{name:(name==='X'?'A':name) as Name,plane:format==='gbrp'?i:0,step:format==='gbrp'?1:rgb[format]!.length,offset:format==='gbrp'?0:i}]);
  if(['gray','monow','monob'].includes(format))return [{name:'Y',plane:0,step:1,offset:0}];
  if(format==='rgb48be'||format==='rgba64be')return [...(format==='rgb48be'?'RGB':'RGBA')].map((name,i)=>({name:name as Name,plane:0,step:format==='rgb48be'?6:8,offset:2*i}));
  if(format==='ya16be')return [{name:'Y',plane:0,step:4,offset:0},{name:'A',plane:0,step:4,offset:2}];
@@ -28,7 +28,7 @@ function components(format:string):Component[]{
 }
 export function componentResizeSamples(input:PixelLayout,output:PixelLayout):readonly ResizeSample[]{
  const source=components(input.pixelFormat),rgb=isRgbResizeFormat(input.pixelFormat)||['rgb48be','rgba64be'].includes(input.pixelFormat),monochrome=['monow','monob'].includes(input.pixelFormat),gray=['gray','gray16be','ya8','ya16be'].includes(input.pixelFormat)||monochrome,q9=gray&&isRgbResizeFormat(output.pixelFormat);
- return components(output.pixelFormat).map(target=>{
+ return components(output.pixelFormat,true).map(target=>{
   const componentQ9=q9&&target.name!=='A',name=componentQ9?'Y':target.name,previous=source.find(c=>c.name===name)??null;
   if(gray&&(name==='U'||name==='V')||name==='A'&&!previous)return {source:null,target,width:1,height:1,q6:false,paired:false,range:null,constant:name==='A'?255:128,q9:false};
   if(rgb&&name!=='A'){
@@ -46,7 +46,7 @@ export function componentResizeSamples(input:PixelLayout,output:PixelLayout):rea
 /** Sequential component evaluation with one reusable signed32 output row. */
 export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,samples:readonly ResizeSample[],rowWidth:number,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,signal?:AbortSignal,mapped?:MonoColors):Uint8Array{
  const wideInput=!!mapped||['gray16be','ya16be','rgb48be','rgba64be'].includes(frame.pixelFormat),packedWide=output.pixelFormat==='ya16be',wideOutput=packedWide||output.pixelFormat==='gray16be';
- const monochrome=!mapped&&['monow','monob'].includes(frame.pixelFormat),data=new Uint8Array(output.bytes),sums=new Int32Array(rowWidth),rgb=components(mapped?'rgba64be':frame.pixelFormat),read=(name:Name,y:number,x:number)=>{if(mapped)return monoColorSample(frame,mapped,name==='A'?3:'RGB'.indexOf(name),y,x);if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const c=rgb.find(c=>c.name===name)!;const at=y*frame.linesizes[c.plane]!+x*c.step+c.offset;return wideInput?frame.planes[c.plane]![at]!*256+frame.planes[c.plane]![at+1]!:frame.planes[c.plane]![at]!;},clip=(value:number)=>Math.max(0,Math.min(255,value));
+ const monochrome=!mapped&&['monow','monob'].includes(frame.pixelFormat),data=new Uint8Array(output.bytes).fill(['rgb0','bgr0','0rgb','0bgr'].includes(output.pixelFormat)?255:0),sums=new Int32Array(rowWidth),rgb=components(mapped?'rgba64be':frame.pixelFormat),read=(name:Name,y:number,x:number)=>{if(mapped)return monoColorSample(frame,mapped,name==='A'?3:'RGB'.indexOf(name),y,x);if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const c=rgb.find(c=>c.name===name)!;const at=y*frame.linesizes[c.plane]!+x*c.step+c.offset;return wideInput?frame.planes[c.plane]![at]!*256+frame.planes[c.plane]![at+1]!:frame.planes[c.plane]![at]!;},clip=(value:number)=>Math.max(0,Math.min(255,value));
  for(const sample of samples){
   const c=monochrome&&sample.q9?frameInverseCoefficients({...frame.metadata,colorRange:1}):null;
   const {target}=sample,q=output.planes[target.plane]!,h=sample.constant===null?axis(16384,sample.width,q.width):null,v=sample.constant===null?axis(4096,sample.height,q.height):null;

@@ -60,6 +60,8 @@ This is explicit owned-payload planning, not measured aggregate Worker heap/CPU
 certification. The 248-case R2 matrix tests each use a 120-second test budget;
 no preexisting test deadline or assertion was weakened.
 
-General malformed-input diagnostics, configurable probing limits, filters, time/map
-semantics, existing copy-option limitations, production resource verification and
+Linear filters and time selection now have separate evidence in
+[BMP filters](bmp-filters.md) and [BMP timing](bmp-thread-seek.md). General
+malformed-input diagnostics, configurable probing limits, clock/map semantics,
+remaining copy-option limitations, production resource verification and
 new Linux Native provenance remain open. The capability statuses remain partial.

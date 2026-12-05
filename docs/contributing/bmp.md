@@ -69,8 +69,8 @@ payload limits reserve a fraction of the resident budget for simultaneous
 buffers. This is not measured total-heap or CPU-budget certification.
 
 General BMP error/log parity, unusual RLE/depth combinations, image2 file
-patterns, automatic probing, parser resynchronization, changing frame geometry,
-general filters/pixel conversion/time/map semantics, distributed execution and
+patterns, configurable probing limits, parser resynchronization, changing frame
+geometry, general filter/clock/map semantics, distributed execution and
 production Cloudflare/resource verification remain unfinished. The named BMP
 and image2pipe capability entries remain partial. Passing these cases does not
 certify full BMP, image2pipe or FFmpeg compatibility.
@@ -169,7 +169,9 @@ Validation on the pinned darwin-arm64 reference and local workerd:
   output ownership, cancellation and write failure. R2 tests also reject both
   changed input and same-content generation replacement and remove staging.
 
-Conversion into packed RGB16 from other formats, output palette quantization,
-general BMP filtering/time/map semantics and complete diagnostic parity remain
-open. These checks do not establish production Workers memory/CPU bounds or new
+Output palette quantization through linear command filters now has scoped
+evidence in [BMP filters](bmp-filters.md). Input probing and time selection are
+covered in [BMP timing](bmp-thread-seek.md). Conversion into packed RGB16 from
+other formats, general filter/clock/map semantics and complete diagnostic parity
+remain open. These checks do not establish production Workers memory/CPU bounds or new
 Linux Native provenance. The relevant capability entries remain partial.

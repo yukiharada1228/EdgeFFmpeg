@@ -19,8 +19,9 @@ malformed times and insufficient synchronization budgets fail before media I/O.
 Output `-t` and `-to` also constrain decoded and copied output. Decoded
 selection follows the source-frame rounding and output-clock deadline rules; copy
 uses packet timestamps. `-t` takes precedence over `-to`, zero duration emits no
-frames, and invalid or negative duration values fail before I/O. Input timing is described below; filters and other BMP features remain
-unsupported.
+frames, and invalid or negative duration values fail before I/O. Input timing is described below. Linear filters and final output scaling are
+now connected; see [BMP filters](bmp-filters.md). Other BMP features remain
+separate work.
 
 Live Native checks cover thread expressions, selectors, replacements, AVOption
 bounds, image/rawvideo/copy encoding, framecrc and binary output, negative and

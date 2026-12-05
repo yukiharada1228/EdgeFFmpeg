@@ -18,6 +18,8 @@ export class UnstablePixelReferenceError extends Error {}
 export type PixelArithmetic='aarch64'|'scalar'|'x86_64';
 export interface InversePlan {readonly kind:'neon'|'table'|'filtered';readonly mmx:'none'|'packed'|'general';readonly full:boolean;readonly width:number;readonly height:number;readonly sw:number;readonly sh:number;readonly dw:number;readonly stateBytes:number;readonly planarOutput:boolean}
 export function inversePlan(source:string,destination:string,width:number,height:number,arithmetic:PixelArithmetic):InversePlan{
+ // Native handle_0alpha() selects the corresponding alpha-layout CPU kernel.
+ destination=({bgr0:'bgra',rgb0:'rgba','0rgb':'argb','0bgr':'abgr'} as Record<string,string>)[destination]??destination;
  if(!['aarch64','scalar','x86_64'].includes(arithmetic))throw new RangeError('Invalid pixel arithmetic profile');
  if(arithmetic==='aarch64'&&['nv12','nv21'].includes(source)&&width%16===0&&height%2===0)throw new UnstablePixelReferenceError('Default aligned NV12/NV21 to RGB reference path is nondeterministic; explicit scalar arithmetic (-cpuflags 0 in CLI) is required');
  const planar=['yuv420p','yuva420p','yuv422p'].includes(source),sw=Math.ceil(width/2),sh=source==='yuv422p'?height:Math.ceil(height/2),full=width%2===1||destination==='gbrp',dw=full?width:sw;

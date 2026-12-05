@@ -6,7 +6,8 @@ import type {FilterToken,FilterPads} from '../filter-topology.js';
 import {VideoFilterParseError,singlePad} from './descriptor.js';
 /** Native timeline and reflection options are not implemented for option-free filters. */
 export function bareStep<N extends string>(name:N,token:FilterToken):{readonly name:N}{
- if(filterOptions(token.options,[]).length)throw new VideoFilterParseError('Timeline and reflection options are not implemented');return Object.freeze({name});
+ const options=filterOptions(token.options,[]);if(options.some(option=>!['thread_type','enable','threads','extra_hw_frames'].includes(option.key)))throw new VideoFilterParseError('Timeline and reflection options are not implemented: filter option not found',8);
+ if(options.length)throw new VideoFilterParseError('Timeline and reflection options are not implemented');return Object.freeze({name});
 }
 /** Activation-only enable= timeline over an otherwise option-free filter. */
 export function timelinePads<N extends string>(name:N,token:FilterToken):FilterPads<{readonly name:N;readonly enableExpression?:string}>{

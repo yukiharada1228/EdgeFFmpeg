@@ -5,7 +5,7 @@ import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {FilterToken,FilterPads} from '../filter-topology.js';
 import type {FrameEvent} from '../setpts/stream.js';
 import type {createCrop} from '../activation/crop.js';
-export class VideoFilterParseError extends Error {}
+export class VideoFilterParseError extends Error {constructor(message:string,readonly exitCode=234){super(message);}}
 /** linear: compileVideoFilterChain; graph: compileVideoFilterGraph/compileMultiInputVideoFilterGraph;
  * stream: createReplayVideoExecution; actor: activation actors; timed: avformat createTimedGraphExecution. */
 export type VideoExecutionPath='linear'|'graph'|'stream'|'actor'|'timed';
