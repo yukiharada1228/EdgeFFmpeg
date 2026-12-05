@@ -12,7 +12,8 @@ export function resolveVideoOutputOptions(options:readonly Option[]):Option[] {
  const result:(Option|null)[]=[],last=new Map<string,number>();
  for(const option of options){const base=option.name.split(':')[0]!;let canonical:string|undefined,match=true;
   if(base==='-aspect'){canonical=base;try{if(option.name.slice(base.length).startsWith(':m:')){const parts=option.name.slice(base.length+1).split(':');if(parts.length<2||parts.length>3||parts.some(part=>!part))throw Error('Invalid metadata selector');match=false;}else match=videoOptionMatches(option.name);}catch{throw new ExecutionError('invalid-arguments','Invalid video aspect stream selector',{exitCode:234});}}
-  else if(['-r','-fpsmax','-fps_mode','-enc_time_base','-s','-pix_fmt','-filter'].includes(base)){canonical=base==='-filter'?'-vf':base;match=videoOptionMatches(option.name);}
+  else if(base==='-s'){canonical=base;try{if(option.name.slice(base.length).startsWith(':m:')){const parts=option.name.slice(base.length+1).split(':');if(parts.length<2||parts.length>3||parts.some(part=>!part))throw Error('Invalid metadata selector');match=false;}else match=videoOptionMatches(option.name);}catch{throw new ExecutionError('invalid-arguments','Invalid video output size stream selector',{exitCode:234});}}
+  else if(['-r','-fpsmax','-fps_mode','-enc_time_base','-pix_fmt','-filter'].includes(base)){canonical=base==='-filter'?'-vf':base;match=videoOptionMatches(option.name);}
   else if(base==='-c'||base==='-codec'){canonical='-c:v';match=videoOptionMatches(option.name);}
   else if(option.name==='-vf')canonical='-vf';
   else if(option.name==='-vcodec')canonical='-c:v';

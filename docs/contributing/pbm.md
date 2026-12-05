@@ -364,3 +364,13 @@ packed output. The previous explicit refusal is superseded for this tested path.
 PBM output in rgb4_byte/bgr4_byte/rgb8/bgr8 also retains default diffusion across
 frames and resets scaler/filter context on dimension reconfiguration. See
 low-color-output.md for matrices, state ownership and remaining boundaries.
+
+
+## Explicit output size and PBM encoder fallback
+
+Output `-s` now constrains the final linear-filter geometry, including changing
+input dimensions, natural format negotiation and time/rate/aspect composition.
+Stream copy ignores the size. Valid regular requested encoder pixel names select
+PBM's monow format; the requested format need not have storage here. Unknown
+names fail before input access. See [PBM output sizing](pbm-output-size.md) for
+Native comparisons, raw-input routing and remaining strict-format limits.

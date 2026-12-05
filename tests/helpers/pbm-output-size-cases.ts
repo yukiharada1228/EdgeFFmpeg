@@ -1,0 +1,15 @@
+import {videoPixelFormatNames} from '@edge-ffmpeg/avutil';
+import {pbmCase} from './pbm-cases.js';
+const sources=['binary','ascii','dynamic'] as const;
+const sizes=['1x1','7x9','8x6','3x5','3X5','4294967303x9','bad','0x5','-1x5','2147483648x5'];
+const variants=[...sizes.map(size=>['-s',size]),['-s:a','bad'],['-s:v:1','bad'],['-s','bad','-s:v','7x9'],['-s:v','bad','-s','7x9'],['-s','7x9','-s','bad'],['-s:m:missing','bad'],['-s:v:no','7x9']];
+function input(source:typeof sources[number]){return Uint8Array.from(Buffer.concat(Array.from({length:5},(_,i)=>pbmCase(source==='dynamic'&&i%2?7:3,source==='dynamic'&&i%2?9:5,source==='ascii'?4+i%3:i%2).data)));}
+export const pbmOutputSizeCases=sources.flatMap(source=>['pbm','rawvideo','copy'].flatMap(outputCodec=>['framecrc','image2pipe'].flatMap(format=>variants.map((options,index)=>({name:`${source}/${outputCodec}/${format}/${index}`,codec:'pbm',outputCodec,bytes:input(source),before:['-f','image2pipe','-c:v','pbm'],after:['-c:v',outputCodec,...options,'-f',format]})))));
+const seeds=pbmOutputSizeCases.filter(row=>row.name.startsWith('binary/')&&row.name.endsWith('/1'));
+pbmOutputSizeCases.push(...seeds.flatMap(row=>[[],['-pix_fmt','rgb24'],['-pix_fmt','gray'],['-pix_fmt','monob'],['-pix_fmt','bgr4_byte'],['-pix_fmt','yuv420p']].flatMap((pixel,index)=>[['-frames:v','0'],['-ss','100'],['-r','50'],['-aspect','4:3'],['-ss','0.04','-r','50']].map((timing,timeIndex)=>({...row,name:`compose/${index}/${timeIndex}/${row.name}`,after:[...row.after,...(row.outputCodec==='copy'?[]:pixel),...timing]})))));
+pbmOutputSizeCases.push(...seeds.filter(row=>row.outputCodec!=='copy').flatMap(row=>['null','hflip','scale=5:7','transpose=clock','scale=5:7,hflip,format=rgb24'].map((filter,index)=>({...row,name:`filter/${index}/${row.name}`,after:[...row.after,'-vf',filter]}))));
+pbmOutputSizeCases.push(...seeds.flatMap(row=>['pbm_pipe','auto'].map(route=>({...row,name:`route/${route}/${row.name}`,before:[...(route==='auto'?[]:['-f',route]),'-c:v','pbm']}))));
+
+for(const pixel of [...videoPixelFormatNames,'gray8','Y8','GRAY8','y16','gray16','rgb32','bgr32','rgb48','rgbaf32','YF32','RGB24','toString','constructor','__proto__','invalid'])for(const raw of [false,true])for(const format of ['framecrc','image2pipe'])pbmOutputSizeCases.push({name:`fallback/${pixel}/${raw}/${format}`,codec:'pbm',outputCodec:'pbm',bytes:raw?Uint8Array.from({length:45},(_,i)=>(i*31+17)&255):input('binary'),before:raw?['-f','rawvideo','-pixel_format','rgb24','-video_size','3x5']:['-f','image2pipe','-c:v','pbm'],after:['-c:v','pbm','-pix_fmt',pixel,'-s','7x9','-f',format]});
+
+for(const size of ['bad','0x5','2147483648x5','7x9'])for(const legacy of [false,true])for(const format of ['framecrc','image2pipe'])pbmOutputSizeCases.push({name:`raw-size/${size}/${legacy}/${format}`,codec:'pbm',outputCodec:'pbm',bytes:Uint8Array.from({length:225},(_,i)=>(i*31+17)&255),before:[...(legacy?['-noxerror']:[]),'-f','rawvideo','-pixel_format','rgb24','-video_size','3x5'],after:['-c:v','pbm','-s',size,'-f',format]});

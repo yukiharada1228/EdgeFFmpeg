@@ -83,3 +83,11 @@ integer rescale implementation. Streamcopy-ignored fps_mode/enc_time_base
 strings do not enter decoded-path synchronization validation. Invalid rate
 status and virtual preflight ordering are scoped frontend adaptations; general
 Native diagnostic and scheduler equivalence remain incomplete.
+
+PBM requested output size and singleton encoder pixel-format fallback follow
+new_stream_video, pix_fmt_parse and choose_pixel_fmt in pinned
+fftools/ffmpeg_mux_init.c. pbm-options.ts uses the independently adapted avutil
+pixel-name metadata lookup, then selects the encoder's sole monow format.
+The adaptations are LGPL-2.1-or-later; full source notices are in the pinned
+upstream submodule. Frame storage and strict conversion-control support remain
+separate implementation scopes.

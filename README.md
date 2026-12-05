@@ -67,6 +67,10 @@ metadata and complete error/resource conformance remain unfinished.
 ratio parsing and sample-aspect composition across PNG, QOI, PBM, BMP and the
 finite rawvideo command path, including framecrc and packet copy.
 
+[PBM output sizing](docs/contributing/pbm-output-size.md) connects `-s` to the
+linear filter plan and follows Native monow encoder fallback for valid requested
+pixel names, including names that have no frame storage here.
+
 ## Latest development validation
 
 The 2026-12-04 darwin-arm64 development report passed 8,086 tests: 3,104 unit,

@@ -60,3 +60,9 @@ commit, LGPL-2.1-or-later. Input colon fields currently require signed32 range;
 C scanf overflow behavior remains unimplemented. Bounded expression dispatch
 and fresh evaluation on the INT_MAX retry now use the existing profiled eval.c
 adaptation. Input/operation/evaluation limits remain explicit.
+
+pixel-format-name.ts adapts descriptor names, aliases and little-endian lookup
+from FFmpeg libavutil/pixdesc.c (Copyright (c) 2009 Michael Niedermayer) and
+libavutil/avstring.c at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+The metadata lookup does not add pixel storage or hardware codec execution.
+GNU LGPL version 2.1 or later applies to this adaptation.
