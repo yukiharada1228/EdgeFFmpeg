@@ -55,3 +55,13 @@ libavutil/frame.c property/private-ref copying. These files carry
 LGPL-2.1-or-later notices without individual copyright lines; complete
 original notices remain in upstream/ffmpeg. Thread-count dictionary matching
 also reuses the scoped cmdutils.c/libavutil/dict.c adaptation above.
+
+png-color-options.ts adapts AVCodecContext color-option aliases and integer
+ranges from libavcodec/options_table.h and AV_OPT_TYPE_INT expression lookup,
+range checks and ties-to-even rounding from libavutil/opt.c at the pinned commit.
+Copyright (c) 2001 Fabrice Bellard
+Copyright (c) 2002-2005 Michael Niedermayer <michaelni@gmx.at>
+The shared dictionary selection extends the existing libavutil/dict.c and
+cmdutils.c adaptation. These components remain LGPL-2.1-or-later; the complete
+license is in LICENSES/LGPL-2.1-or-later.txt. Runtime expression evaluation uses
+the bounded portable avutil evaluator, never a Native executable.

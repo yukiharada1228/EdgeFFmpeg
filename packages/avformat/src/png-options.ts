@@ -1,3 +1,4 @@
+import {resolvePngCodecOptions} from './png-color-options.js';
 import {videoOptionMatches} from './video-output/stream-option.js';
 import {ExecutionError} from '@edge-ffmpeg/core';
 import type {PngEncodeOptions} from '@edge-ffmpeg/avcodec';
@@ -46,16 +47,7 @@ export function pngEncoderPixelFormat(pixel:string):string{
 /** AVOption dictionary insertion/replacement and filter_codec_opts behavior.
  * Adapted from pinned fftools/cmdutils.c and libavutil/dict.c (LGPL); see NOTICE-PNG. */
 export function resolvePngEncoderOptions(options:readonly Option[]):Option[]{
- const dictionary:Option[]=[],retained:Option[]=[];
- for(const option of options){
-  const base=option.name.split(':')[0]!;if(!['-pred','-compression_level','-dpi','-dpm','-flags'].includes(base)){retained.push(option);continue;}
-  if(!['',':v',':v:0',':0'].includes(option.name.slice(base.length)))invalid('Unsupported PNG encoder stream specifier');
-  const previous=dictionary.findIndex(entry=>entry.name===option.name),old=previous<0?null:dictionary[previous]!,value=base==='-flags'&&/^[+-]/.test(option.value??'')?(old?.value??'')+(option.value??''):option.value;
-  if(previous>=0){dictionary[previous]=dictionary[dictionary.length-1]!;dictionary.pop();}dictionary.push({name:option.name,value});
- }
- const filtered:Option[]=[];
- for(const option of dictionary){const name=option.name.split(':')[0]!,previous=filtered.findIndex(entry=>entry.name===name);if(previous>=0){filtered[previous]=filtered[filtered.length-1]!;filtered.pop();}filtered.push({name,value:option.value});}
- return [...retained,...filtered];
+ return resolvePngCodecOptions(options,true);
 }
 
 export function pngDecoderThreadCount(options:readonly Option[],automatic:number):number{

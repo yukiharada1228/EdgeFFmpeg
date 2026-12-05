@@ -23,9 +23,9 @@ export interface PngColorChunk {readonly name:string;readonly data:Uint8Array}
  * the pinned AVColor enums; the existing QOI 'linear' annotation is equivalent to 8. */
 export function pngColorChunks(metadata:Readonly<Record<string,unknown>>):readonly PngColorChunk[]{
  const primaries=metadata.colorPrimaries??2,transfer=metadata.colorTransfer===undefined?2:metadata.colorTransfer==='linear'?8:metadata.colorTransfer,range=metadata.colorRange??0;
- if(metadata.colorPrimaries===null||!Number.isInteger(primaries)||!(Number(primaries)>=0&&Number(primaries)<=22||primaries===256))throw new PngError('Invalid PNG encoder color primaries');
- if(!Number.isInteger(transfer)||!(Number(transfer)>=0&&Number(transfer)<=18||transfer===256))throw new PngError('Unsupported PNG encoder color transfer');
- if(metadata.colorRange===null||!Number.isInteger(range)||Number(range)<0||Number(range)>2)throw new PngError('Invalid PNG encoder color range');
+ if(metadata.colorPrimaries===null||!Number.isInteger(primaries)||Number(primaries)<0||Number(primaries)>2147483647)throw new PngError('Invalid PNG encoder color primaries');
+ if(!Number.isInteger(transfer)||Number(transfer)<0||Number(transfer)>2147483647)throw new PngError('Unsupported PNG encoder color transfer');
+ if(metadata.colorRange===null||!Number.isInteger(range)||Number(range)<0||Number(range)>2147483647)throw new PngError('Invalid PNG encoder color range');
  const p=primaries as number,t=transfer as number,chunks:PngColorChunk[]=[];
  if(p===1&&t===13)chunks.push({name:'sRGB',data:Uint8Array.of(1)});
  else if(t!==2)chunks.push({name:'cICP',data:Uint8Array.of(p,t,0,range===1?0:1)});

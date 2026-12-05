@@ -12,7 +12,8 @@ between frames, including output selection and scalar filtering.
 
 The encoder accepts the decoded gamma dictionary and color-space annotation;
 these annotations do not request pixel conversion or override its RGB matrix.
-ICC profile inflation/side data and CLI color options remain unimplemented.
+ICC profile inflation/side data remain unimplemented. The command backend now
+supports the [codec color options](png-color-options.md).
 The two ICC characterization fixtures are explicitly excluded from the new
 EdgeFFmpeg byte comparisons; the Native-only characterization retains them.
 
@@ -39,8 +40,8 @@ Each case resumes at seven boundaries in Node and after workerd restart with
 state/prefix blobs persisted in R2. Decoder state is rebuilt from the immutable
 input in these tests; the handoff covers filter state. Input seek comparisons
 use a real Native input file, matching the Edge readAt/R2 handles. A Native
-stdin pipe is not an input-seek oracle. General ICC and CLI color option support
-remain outside this decoder phase.
+stdin pipe is not an input-seek oracle. General ICC side data remains outside this decoder phase; CLI option behavior
+is covered separately by the [color option matrix](png-color-options.md).
 
 The combined decoder, monochrome CMS and filter-checkpoint suite now passes
 **1,649 tests with no skips**. It includes 600 distinct input-seek groups across
@@ -113,7 +114,7 @@ reserved enum 0 from cICP. Ten wire formats and three reserved-zero profiles
 compare 30 complete Native outputs in each Node/R2 runtime. Native receives a
 literal cICP fixture and decodes it before encoding; the zero tags do not pass
 through rawvideo AVOptions. This closes an encoder prerequisite for color
-decoding. It does not implement PNG color decoding or CLI color options.
+decoding. Decoder behavior and CLI color options have separate matrices above.
 
 The normal Linux integration manifest includes these decoder, monochrome CMS,
 filter-checkpoint and linear-state controls (141 files in the combined PNG/QOI

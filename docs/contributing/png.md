@@ -206,7 +206,8 @@ including palette alpha, PQ, sRGB, DCI and extended V-Gamut/V-Log. The previous
 cover QOI-to-PNG pixels, metadata ownership and invalid pre-lease rejection.
 These tests use the existing reviewed encoder reference without changing its
 configuration or pins. PNG color metadata decoding is being integrated; see the
-[decoder implementation status](png-color-decoder.md). CLI color options,
+[decoder implementation status](png-color-decoder.md).
+[CLI color options](png-color-options.md) now have a separate Native matrix;
 ICC/EXIF/text side data and APNG encoding remain unimplemented. Reserved enum 0
 from decoded cICP frames has a separate 30-output comparison per Node/R2
 runtime; see [decoder color observations](png-color-decoder.md).
