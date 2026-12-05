@@ -26,3 +26,7 @@ and real-launcher checks exercise the same behavior, while unit controls reject
 state allocations exceeding the resident budget before media I/O. Existing
 PNG precision tests now use genuine out-of-range/unevaluable inputs rather than
 assuming that 513 or 1.5 are invalid AVOption values.
+
+Output `-threads` options also use the shared evaluator; unlike input decoder
+options, invalid output values are fatal even during stream copy. See
+`image-encoder-threads.md` for the separate output-context comparisons.

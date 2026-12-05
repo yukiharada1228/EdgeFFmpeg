@@ -15,8 +15,8 @@ function matches(option:Option):boolean{
  * their values. Related codec options share the same dictionary order. */
 export function resolveVideoCodecOptions(options:readonly Option[],encoder:boolean):Option[]{
  const dictionary:Option[]=[],retained:Option[]=[];
- for(const option of options){const base=option.name.split(':')[0]!,color=['-color_primaries','-color_trc','-colorspace','-color_range'].includes(base);if(!color&&!(encoder?['-pred','-compression_level','-dpi','-dpm','-flags'].includes(base):base==='-threads')){retained.push(option);continue;}
-  if(!color&&encoder&&!['',':v',':v:0',':0'].includes(option.name.slice(base.length)))invalid('Unsupported video encoder stream specifier');
+ for(const option of options){const base=option.name.split(':')[0]!,color=['-color_primaries','-color_trc','-colorspace','-color_range'].includes(base);if(!color&&base!=='-threads'&&!(encoder&&['-pred','-compression_level','-dpi','-dpm','-flags'].includes(base))){retained.push(option);continue;}
+  if(!color&&base!=='-threads'&&encoder&&!['',':v',':v:0',':0'].includes(option.name.slice(base.length)))invalid('Unsupported video encoder stream specifier');
   const previous=dictionary.findIndex(entry=>entry.name===option.name),old=previous<0?null:dictionary[previous]!,value=base==='-flags'&&/^[+-]/.test(option.value??'')?(old?.value??'')+(option.value??''):option.value;
   if(previous>=0){dictionary[previous]=dictionary[dictionary.length-1]!;dictionary.pop();}dictionary.push({name:option.name,value});
  }
@@ -24,11 +24,13 @@ export function resolveVideoCodecOptions(options:readonly Option[],encoder:boole
 }
 
 /** AVCodecContext thread_count is an int AVOption, evaluated before rounding.
- * These scoped decoders execute serially; a count does not allocate host threads. */
-export function parseVideoDecoderThreads(text:string,profile:ExpressionNumericProfile):number{
+ * The scoped image engines execute serially; a count does not allocate host threads. */
+export function parseVideoThreadCount(text:string,profile:ExpressionNumericProfile,role:'decoder'|'encoder'='decoder'):number{
  let value:number;const constants={auto:0,default:1,min:0,max:2147483647,none:0,all:-1};
- try{value=compileExpression(text,{numericProfile:profile,constants:Object.keys(constants)})(Float64Array.from(Object.values(constants)));}catch{invalid('Invalid decoder thread count expression');}
- if(Number.isNaN(value!))invalid('Invalid decoder thread count expression');
- if(value!<0||value!>2147483647)invalid('Decoder thread count out of range',222);
+ try{value=compileExpression(text,{numericProfile:profile,constants:Object.keys(constants)})(Float64Array.from(Object.values(constants)));}catch{invalid('Invalid '+role+' thread count expression');}
+ if(Number.isNaN(value!))invalid('Invalid '+role+' thread count expression');
+ if(value!<0||value!>2147483647)invalid(role+' thread count out of range',222);
  const lower=Math.floor(value!),fraction=value!-lower,rounded=fraction<.5?lower:fraction>.5?lower+1:lower%2===0?lower:lower+1;return rounded===0?0:rounded;
 }
+
+export const parseVideoDecoderThreads=(text:string,profile:ExpressionNumericProfile)=>parseVideoThreadCount(text,profile,'decoder');

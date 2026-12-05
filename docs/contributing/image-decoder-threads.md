@@ -7,7 +7,8 @@ expressions, `auto`, and the standard constants with bounds 0..INT_MAX, checking
 bounds before ties-to-even rounding. Invalid syntax returns exit code 234 and
 out-of-range values 222. Stream copy retains the bytes and reports a warning
 instead of failing on an invalid decoder count, matching the reviewed Native
-commands. This does not add output encoder thread options.
+commands. Output options have their own validation behavior, described in
+`image-encoder-threads.md`.
 
 The runtime still executes decoding serially. PBM has no frame-worker state.
 QOI retains its linear transfer field in logical decoder slots: colorspace=1

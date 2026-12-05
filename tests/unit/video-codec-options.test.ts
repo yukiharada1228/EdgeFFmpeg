@@ -4,7 +4,7 @@ import {qoiFrame,qoiOptions} from '../helpers/qoi-cases.js';
 import {it,expect} from 'vitest';
 import {FFmpeg} from '@edge-ffmpeg/core';
 import {createMediaBackend} from '@edge-ffmpeg/avformat';
-import {parseVideoDecoderThreads,resolveVideoCodecOptions} from '../../packages/avformat/src/video-codec-options.js';
+import {parseVideoDecoderThreads,parseVideoThreadCount,resolveVideoCodecOptions} from '../../packages/avformat/src/video-codec-options.js';
 it('evaluates decoder thread expressions with Native bounds and ties-to-even rounding',()=>{
  for(const profile of ['darwin-arm64','linux-x64'] as const){for(const [text,wanted]of [['auto',0],['default',1],['min',0],['max',2147483647],['none',0],['1+2',3],['2.5',2],['3.5',4],['0x10',16],['-0.0',0]] as const)expect(parseVideoDecoderThreads(text,profile)).toBe(wanted);for(const text of ['','nan','invalid','-0.1','-1','inf','2147483648'])expect(()=>parseVideoDecoderThreads(text,profile)).toThrow();}
 });
@@ -26,4 +26,9 @@ it('snapshots automatic QOI worker profiles and retains linear state only in the
 it('uses the shared expression evaluator for PNG and refuses excessive state before I/O',async()=>{
  expect(pngDecoderThreadCount([{name:'-threads',value:'2.5'}],16)).toBe(2);expect(pngDecoderThreadCount([{name:'-threads',value:'3.5'}],16)).toBe(4);expect(pngDecoderThreadCount([{name:'-threads',value:'max'}],16)).toBe(2147483647);expect(pngDecoderThreadCount([{name:'-threads',value:'513'}],16)).toBe(513);expect(pngDecoderThreadCount([{name:'-threads',value:'1.5'}],16)).toBe(2);
  for(const [text,code]of [['2147483647',1],['-1',222],['invalid',234]] as const){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){opens++;throw Error('read');},async openWrite(){opens++;throw Error('write');}}}),result=await api.exec(['-f','png_pipe','-threads',text,'-i','/input','-c:v','rawvideo','-f','rawvideo','/output']);expect(result.exitCode).toBe(code);expect(opens).toBe(0);}
+});
+
+it('resolves encoder thread selectors and validates counts even for copy output',async()=>{
+ expect(resolveVideoCodecOptions([{name:'-threads:a',value:'invalid'},{name:'-threads:v:1',value:'invalid'},{name:'-threads',value:'invalid'},{name:'-threads',value:'2.5'}],true)).toEqual([{name:'-threads',value:'2.5'}]);expect(parseVideoThreadCount('2.5','darwin-arm64','encoder')).toBe(2);
+ for(const codec of ['png','qoi','pbm'])for(const output of [codec,'copy']){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){opens++;throw Error('input');},async openWrite(){opens++;throw Error('output');}}}),result=await api.exec(['-f','image2pipe','-c:v',codec,'-i','/input','-c:v',output,'-threads','-1','-f','image2pipe','/output']);expect(result.exitCode).toBe(222);expect(opens).toBe(0);}
 });
