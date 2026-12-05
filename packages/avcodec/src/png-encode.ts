@@ -31,8 +31,10 @@ export async function encodePng(frame:VideoFrameData,options:PngEncodeOptions):P
   resident+=plane.length;
  }
  if(resident>options.maxFrameBytes)invalid('PNG encoder input storage exceeds budget');
- if(Object.keys(frame.metadata).some(key=>!['sampleAspectRatio','bitsPerRawSample','colorTransfer','colorPrimaries','colorRange'].includes(key)))invalid('Unsupported PNG encoder frame metadata');
+ if(Object.keys(frame.metadata).some(key=>!['sampleAspectRatio','bitsPerRawSample','colorTransfer','colorPrimaries','colorRange','colorSpace','gamma'].includes(key)))invalid('Unsupported PNG encoder frame metadata');
  const colorChunks=pngColorChunks(frame.metadata);
+ if(frame.metadata.colorSpace!==undefined&&(!Number.isInteger(frame.metadata.colorSpace)||Number(frame.metadata.colorSpace)<0||Number(frame.metadata.colorSpace)>2147483647))invalid('Invalid PNG encoder color space');
+ if(frame.metadata.gamma!==undefined&&(typeof frame.metadata.gamma!=='string'||frame.metadata.gamma.length>18||!/^(-?\d+)\/100000$/.test(frame.metadata.gamma)||!Number.isInteger(Number(frame.metadata.gamma.split('/')[0]))||Number(frame.metadata.gamma.split('/')[0])< -2147483648||Number(frame.metadata.gamma.split('/')[0])>2147483647))invalid('Invalid PNG gamma dictionary tag');
  const pts=frame.pts?.value??null,timeBase=frame.pts?{...frame.pts.timeBase}:{num:1n,den:25n};
  if(timeBase.num<=0n||timeBase.den<=0n)invalid('Invalid PNG encoder time base');
  const compression=options.compressionLevel??-1;if(!Number.isInteger(compression)||compression< -2147483648||compression>2147483647)invalid('Invalid PNG compression level');

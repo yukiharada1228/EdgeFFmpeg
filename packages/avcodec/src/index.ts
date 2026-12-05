@@ -134,3 +134,6 @@ export type {PbmOptions,PbmHeader} from './pbm.js';
 
 export {decodeQoi,encodeQoi,inspectQoiHeader,QoiError} from './qoi.js';
 export type {QoiOptions,QoiHeader} from './qoi.js';
+
+export {inspectPngColor} from './png-color-decode.js';
+export type {PngColorState,PngColorInspectionOptions,PngColorInspection} from './png-color-decode.js';

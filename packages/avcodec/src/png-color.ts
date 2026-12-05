@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // PNG color chunks adapt pinned pngenc.c and libavutil/csp.c. See NOTICE-PNG.
-import {PngError} from './png.js';
+import {PngError} from './png-error.js';
 const d65=[31270,32900],illuminantC=[31000,31600];
 const chromaticities:Record<number,readonly number[]>={
  1:[...d65,64000,33000,30000,60000,15000,6000],
@@ -32,4 +32,10 @@ export function pngColorChunks(metadata:Readonly<Record<string,unknown>>):readon
  const values=chromaticities[p];if(values){const data=new Uint8Array(32),view=new DataView(data.buffer);for(let i=0;i<values.length;i++)view.setUint32(i*4,values[i]!);chunks.push({name:'cHRM',data});}
  const g=gamma[t];if(g!==undefined){const data=new Uint8Array(4);new DataView(data.buffer).setUint32(0,g);chunks.push({name:'gAMA',data});}
  return chunks;
+}
+/** Pinned csp.c uses exact rationals and the first matching standard primary.
+ * Three integer units represent one PNG coordinate unit; this keeps WP_E=1/3 exact. */
+export function pngColorPrimaryFromCoordinates(values:readonly number[]):number{
+ for(const [name,reference]of Object.entries(chromaticities)){const primary=Number(name);if(primary>=23)continue;let delta=0n;for(let i=0;i<8;i++){const actual=BigInt(values[i]!|0)*3n,expected=primary===10&&i<2?100000n:BigInt(reference[i]!)*3n,difference=actual-expected;delta+=difference<0n?-difference:difference;}if(delta<300n)return primary;}
+ return 2;
 }

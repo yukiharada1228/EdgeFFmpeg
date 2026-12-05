@@ -1,3 +1,4 @@
+import {validateScalerColors} from './color-format.js';
 import {isWideRgb,canResizeWideRgb,wideRgbStateBytes,resizeWideRgb} from './wide-rgb.js';
 import {canResizeGray16,gray16StateBytes,resizeGray16} from './gray16.js';
 import {pixelDitherConfiguration,serializePixelDitherState,restorePixelDitherState,disposePixelDitherState,pixelDitherStateFrames} from './pixel-dither-state.js';
@@ -62,6 +63,7 @@ export function pixelResizeStateBytes(pixelFormat:string,sw:number,sh:number,dw:
 }
 /** Fixed-default bicubic 8-bit resize with owned tight output and shared row workspace. */
 export function resizeVideoFrame(frame:VideoFrameData,width:number,height:number,options:PixelResizeOptions):VideoFrameData{
+ validateScalerColors(frame,options.outputPixelFormat??frame.pixelFormat,width,height);
  if(canResizeWideRgb(frame.pixelFormat,options.outputPixelFormat??frame.pixelFormat))return resizeWideRgb(frame,width,height,options);
  if(canResizeGray16(frame.pixelFormat,options.outputPixelFormat??frame.pixelFormat))return resizeGray16(frame,width,height,options);
  if(isWideRgb(frame.pixelFormat)&&!lowColorFormats.includes((options.outputPixelFormat??frame.pixelFormat) as 'rgb8')&&!monochromeOutputFormats.includes((options.outputPixelFormat??frame.pixelFormat) as 'monow'))return resizeWideRgb(frame,width,height,options);
@@ -89,7 +91,7 @@ export function resizeVideoFrame(frame:VideoFrameData,width:number,height:number
  const getAxis=(one:number,src:number,dst:number)=>{const axis=axes.get(axisKey(one,src,dst));if(axis===undefined)throw new PixelResizeError('Missing resize axis');return axis;};
  validatePixelDitherState(options.ditherState,output.width);
  const data=plan.low?renderLowColor({...numericFrame,pixelFormat:input.pixelFormat},output,getAxis,options.ditherState,signal,options.arithmetic??'aarch64'):plan.mono?renderMonochromeOutput(numericFrame,output,getAxis,signal,options.arithmetic??'aarch64'):plan.inverse?renderInverseResize(numericFrame,input,output,plan.inverse,getAxis,options.arithmetic??'aarch64',signal):plan.rgb?renderRgbResize(numericFrame,output,getAxis,signal):renderComponentResize(numericFrame,output,plan.samples,plan.rowWidth,getAxis,signal);
- const metadata=convertedColorMetadata(sourceMetadata,isRgbResizeFormat(input.pixelFormat)||isWideRgb(input.pixelFormat),isRgbResizeFormat(output.pixelFormat)||plan.low,output.pixelFormat==='gray');if(metadata.sampleAspectRatio!==undefined&&(width!==frame.width||height!==frame.height))metadata.sampleAspectRatio=scaleSampleAspectRatio(metadata.sampleAspectRatio as Rational,frame.width,frame.height,width,height);
+ const metadata=convertedColorMetadata(sourceMetadata,isRgbResizeFormat(input.pixelFormat)||isWideRgb(input.pixelFormat),isRgbResizeFormat(output.pixelFormat)||plan.low,['gray','ya8','gray16be','ya16be','monow','monob'].includes(output.pixelFormat),width!==frame.width||height!==frame.height||input.pixelFormat!==output.pixelFormat);if(metadata.sampleAspectRatio!==undefined&&(width!==frame.width||height!==frame.height))metadata.sampleAspectRatio=scaleSampleAspectRatio(metadata.sampleAspectRatio as Rational,frame.width,frame.height,width,height);
  return {width,height,pixelFormat:output.pixelFormat,planes:output.planes.map(p=>data.subarray(p.offset,p.offset+p.bytes)),linesizes:output.planes.map(p=>p.rowBytes),pts:frame.pts===null?null:{value:frame.pts.value,timeBase:{...frame.pts.timeBase}},metadata};
 }
 

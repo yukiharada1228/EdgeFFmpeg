@@ -46,7 +46,7 @@ export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,sa
  const wideInput=['gray16be','ya16be','rgb48be','rgba64be'].includes(frame.pixelFormat),packedWide=output.pixelFormat==='ya16be',wideOutput=packedWide||output.pixelFormat==='gray16be';
  const monochrome=['monow','monob'].includes(frame.pixelFormat),data=new Uint8Array(output.bytes),sums=new Int32Array(rowWidth),rgb=components(frame.pixelFormat),read=(name:Name,y:number,x:number)=>{if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const c=rgb.find(c=>c.name===name)!;const at=y*frame.linesizes[c.plane]!+x*c.step+c.offset;return wideInput?frame.planes[c.plane]![at]!*256+frame.planes[c.plane]![at+1]!:frame.planes[c.plane]![at]!;},clip=(value:number)=>Math.max(0,Math.min(255,value));
  for(const sample of samples){
-  const c=monochrome&&sample.q9?frameInverseCoefficients(frame.metadata):null;
+  const c=monochrome&&sample.q9?frameInverseCoefficients({...frame.metadata,colorRange:1}):null;
   const {target}=sample,q=output.planes[target.plane]!,h=sample.constant===null?axis(16384,sample.width,q.width):null,v=sample.constant===null?axis(4096,sample.height,q.height):null;
   const readSample=(y:number,x:number)=>{
    if(monochrome){const bit=(frame.planes[0]![y*frame.linesizes[0]!+(x>>3)]!>>(7-(x&7)))&1;return (bit^(frame.pixelFormat==='monow'?1:0))*16383;}
@@ -61,7 +61,7 @@ export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,sa
   const horizontal=(y:number,x:number)=>{
    let sum=0;if(h)for(let k=0;k<h.taps;k++){if((k&4095)===0)signal?.throwIfAborted();const coefficient=h.coefficients[x*h.taps+k]!;if(coefficient!==0)sum+=readSample(y,h.positions[x]!+k)*coefficient;}else sum=readSample(y,x)*16384;
    let value=Math.min(wideOutput?524287:32767,Math.floor(sum/(wideInput?(wideOutput?2048:32768):sample.q6||monochrome?(wideOutput?512:8192):wideOutput?8:128)));
-   if(sample.range==='full'&&frame.metadata.colorRange!==2)value=wideOutput?Math.min(524287,Math.floor((value*306429-10041161728)/262144)):Math.min(32767,Math.floor((value*19078-39084288)/16384));else if(sample.range==='limited')value=Math.floor((value*14071+33561472)/16384);
+   if(sample.range==='full'&&(sample.q6||monochrome||frame.metadata.colorRange!==2))value=wideOutput?Math.min(524287,Math.floor((value*306429-10041161728)/262144)):Math.min(32767,Math.floor((value*19078-39084288)/16384));else if(sample.range==='limited')value=Math.floor((value*14071+33561472)/16384);
    return value;
   };
   for(let y=0;y<q.height;y++){

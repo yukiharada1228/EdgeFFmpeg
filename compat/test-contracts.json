@@ -236004,7 +236004,7 @@
   {
     "id": "png.phys.718e153373ca50c3",
     "file": "tests/unit/png-phys.test.ts",
-    "name": "uses the last pre-data pHYs and leaves absent packet metadata unset",
+    "name": "uses the last pre-data pHYs and leaves absent packet aspect unset",
     "modes": [
       "semantic"
     ],

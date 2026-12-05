@@ -1,8 +1,31 @@
 # PNG decoder color behavior
 
-The decoder currently drops PNG color chunks. This document records Native
-behavior needed to connect them to the existing encoder and bounded command
-pipeline; it does not claim that EdgeFFmpeg implements these decode rules.
+Work is in progress on the PNG color decoder. `decodePng` now reads cICP,
+sRGB, cHRM and gAMA into owned numeric frame metadata. `inspectPngColor` exposes
+bounded header inspection and a value-only `PngColorState` containing propagated
+primaries/transfer plus a signed worker gamma. Inspection validates framing,
+CRC and declared packet/chunk limits; it does not validate pixels or IDAT data.
+`PngOptions.colorState` supplies prior state without mutating it. Defaults are
+unspecified primaries/transfer, RGB matrix and full range. The command backend
+keeps gamma per logical decoder worker and propagates codec primaries/transfer
+between frames, including output selection and scalar filtering.
+
+The encoder accepts the decoded gamma dictionary and color-space annotation;
+these annotations do not request pixel conversion or override its RGB matrix.
+ICC profile inflation/side data and CLI color options remain unimplemented.
+The two ICC characterization fixtures are explicitly excluded from the new
+EdgeFFmpeg byte comparisons; the Native-only characterization retains them.
+
+The current complete new matrix has **901 passing and two failing tests** across
+Node and R2. The two failures expose the same missing operation: Native's 3D-LUT
+color mapping for BT.2020/SMPTE428-tagged 1bit monochrome converted to RGB. These
+assertions remain active. The source/read-state tests, all fifteen wire-format
+API decode/reencode groups and 35-frame worker-state/selection groups pass.
+Conversion/resize groups pass for the other fourteen wire formats. Reserved
+color characteristics rejected by Native scaling are checked for rejection and
+transactional cleanup, without claiming exact diagnostic/exit-code parity.
+The decoder feature is not ready to merge until the color mapping difference
+and required regression checks are resolved.
 
 Run `node tools/differential-runner/png-color/characterize.mjs` from the
 repository root with a reviewed PNG filter reference available. The tool verifies

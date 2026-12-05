@@ -19,8 +19,8 @@ export function inverseCoefficients(colorSpace:unknown=2,fullRange=false):Invers
 }
 
 /** Preserve unrelated metadata while recording a changed numeric color family. */
-export function convertedColorMetadata(metadata:Record<string,unknown>,sourceRgb:boolean,destinationRgb:boolean,destinationGray=false):Record<string,unknown>{
- const result={...metadata};if(sourceRgb!==destinationRgb){if(Object.hasOwn(metadata,'colorSpace'))result.colorSpace=destinationRgb?0:2;if(Object.hasOwn(metadata,'colorRange'))result.colorRange=destinationRgb||destinationGray?2:1;}if(destinationGray&&Object.hasOwn(metadata,'colorRange'))result.colorRange=2;return result;
+export function convertedColorMetadata(metadata:Record<string,unknown>,sourceRgb:boolean,destinationRgb:boolean,destinationGray=false,operationChanged=false):Record<string,unknown>{
+ const result={...metadata};if(sourceRgb!==destinationRgb){if(Object.hasOwn(metadata,'colorSpace'))result.colorSpace=destinationRgb?0:2;if(Object.hasOwn(metadata,'colorRange'))result.colorRange=destinationRgb||destinationGray?2:1;}if((destinationGray||destinationRgb&&operationChanged)&&Object.hasOwn(metadata,'colorRange'))result.colorRange=2;return result;
 }
 
 export function frameInverseCoefficients(metadata:Record<string,unknown>):InverseCoefficients {

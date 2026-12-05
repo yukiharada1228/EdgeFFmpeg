@@ -27,12 +27,12 @@ export function pixelDitherConfiguration(frame:Pick<VideoFrameData,'width'|'heig
  const source=pixelLayout(frame.pixelFormat,frame.width,frame.height),destination=pixelLayout(output.pixelFormat,output.width,output.height);
  if(!lowColorSources.includes(source.pixelFormat as 'gray')||!lowColorFormats.includes(destination.pixelFormat as 'rgb8')||!['aarch64','scalar','x86_64'].includes(arithmetic))throw new RangeError('Unsupported dither configuration');
  frameInverseCoefficients(frame.metadata);
- return Object.freeze({sourcePixelFormat:source.pixelFormat,sourceWidth:source.width,sourceHeight:source.height,pixelFormat:destination.pixelFormat,width:destination.width,height:destination.height,arithmetic,colorSpace:frame.metadata.colorSpace as number|undefined??2,colorRange:['monow','monob','rgb48be','rgba64be','rgb24','bgr24','rgba','bgra','argb','abgr','gbrp',...lowColorFormats].includes(source.pixelFormat)?1:['gray','ya8','gray16be','ya16be'].includes(source.pixelFormat)&&(frame.metadata.colorRange===undefined||frame.metadata.colorRange===0)?2:frame.metadata.colorRange===2?2:1});
+ return Object.freeze({sourcePixelFormat:source.pixelFormat,sourceWidth:source.width,sourceHeight:source.height,pixelFormat:destination.pixelFormat,width:destination.width,height:destination.height,arithmetic,colorSpace:frame.metadata.colorSpace as number|undefined??2,colorRange:['monow','monob','rgb48be','rgba64be','rgb24','bgr24','rgba','bgra','argb','abgr','gbrp',...lowColorFormats].includes(source.pixelFormat)?1:['gray','ya8','gray16be','ya16be'].includes(source.pixelFormat)?2:frame.metadata.colorRange===2?2:1});
 }
 function configuration(value:PixelDitherConfiguration):Readonly<PixelDitherConfiguration>{
  if(!exact(value,fields)||!Number.isInteger(value.colorSpace)||![1,2].includes(value.colorRange))throw new RangeError('Invalid dither configuration fields');
  const result=pixelDitherConfiguration({pixelFormat:value.sourcePixelFormat,width:value.sourceWidth,height:value.sourceHeight,metadata:{colorSpace:value.colorSpace,colorRange:value.colorRange}},{pixelFormat:value.pixelFormat,width:value.width,height:value.height},value.arithmetic);
- if(JSON.stringify(result)!==JSON.stringify(Object.fromEntries(fields.map(key=>[key,value[key as keyof PixelDitherConfiguration]]))))throw new RangeError('Noncanonical dither configuration');return result;
+ if(JSON.stringify(result)!==JSON.stringify(Object.fromEntries(fields.map(key=>[key,value[key as keyof PixelDitherConfiguration]]))))throw new RangeError('Noncanonical dither checkpoint configuration');return result;
 }
 /** Internal synchronous frame-boundary guard. */
 export function beginPixelDitherFrame(state:PixelDitherState,frame:VideoFrameData,output:{width:number;height:number;pixelFormat:string},arithmetic:PixelArithmetic):Record{

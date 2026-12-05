@@ -5,19 +5,20 @@
 import {pixelLayout} from '@edge-ffmpeg/avutil';
 import type {MediaPacket,VideoFrameData,Rational} from '@edge-ffmpeg/avutil';
 import {inflatePng} from './png-inflate.js';
-export class PngError extends Error {}
+import {PngError} from './png-error.js';
+export {PngError} from './png-error.js';
+import {pngCrc32 as crc32} from './png-crc.js';
+import {inspectPngColor} from './png-color-decode.js';
+import type {PngColorState} from './png-color-decode.js';
 export interface PngOptions {
  readonly maxFrameBytes:number;readonly maxPacketBytes:number;readonly maxInflatedBytes:number;readonly maxResidentBytes:number;
- readonly maxChunks?:number;readonly maxDecompressionChunkBytes?:number;readonly verifyCrc?:boolean;readonly signal?:AbortSignal;
+ readonly colorState?:PngColorState;readonly maxChunks?:number;readonly maxDecompressionChunkBytes?:number;readonly verifyCrc?:boolean;readonly signal?:AbortSignal;
 }
 const signature=[137,80,78,71,13,10,26,10];
 const adam7=[[0,0,8,8],[4,0,8,8],[0,4,4,8],[2,0,4,4],[0,2,2,4],[1,0,2,2],[0,1,1,2]] as const;
 interface Range {offset:number;length:number}
 interface Pass {x:number;y:number;dx:number;dy:number;width:number;height:number;rowBytes:number}
 interface Header {width:number;height:number;depth:number;type:number;interlace:number;filter:number}
-function crc32(data:Uint8Array,start:number,end:number,signal?:AbortSignal):number{
- let crc=0xffffffff;for(let i=start;i<end;i++){if((i&4095)===0)signal?.throwIfAborted();crc^=data[i]!;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;
-}
 const invalid=(message:string):never=>{throw new PngError(message);};
 const bound=(value:number)=>Number.isSafeInteger(value)&&value>0&&value<=2147483647;
 function parse(data:Uint8Array,maxChunks:number,verifyCrc:boolean,signal?:AbortSignal){
@@ -74,6 +75,7 @@ export async function decodePng(packet:MediaPacket,options:PngOptions):Promise<V
  if(!(input instanceof Uint8Array)||input.length>options.maxPacketBytes||input.length>options.maxResidentBytes)invalid('PNG packet exceeds budget');
  if(typeof num!=='bigint'||typeof den!=='bigint'||num<=0n||den<=0n||stamp!==null&&typeof stamp!=='bigint')invalid('Invalid PNG packet timestamp');
  const pts=stamp===null?null:{value:stamp,timeBase:{num,den}},data=new Uint8Array(input),{header,palette,transparent,ranges,sampleAspectRatio,significantBits}=parse(data,maxChunks,options.verifyCrc??true,signal),{width,height,depth,type}=header,channels=type===0||type===3?1:type===2?3:type===4?2:4;
+ const color=inspectPngColor(data,{maxPacketBytes:options.maxPacketBytes,maxChunks,verifyCrc:false,...(signal?{signal}:{}),...(options.colorState===undefined?{}:{state:options.colorState})});
  const format=type===3?'pal8':type===0?depth===1?'monob':depth===16?transparent?'ya16be':'gray16be':transparent?'ya8':'gray':type===2?depth===16?transparent?'rgba64be':'rgb48be':transparent?'rgba':'rgb24':type===4?depth===16?'ya16be':'ya8':depth===16?'rgba64be':'rgba';
  const layout=(()=>{try{return pixelLayout(format,width,height);}catch(error){throw new PngError(error instanceof Error?error.message:'Invalid PNG frame layout');}})();
  const scan=passes(header,channels),inflated=scan.reduce((sum,pass)=>sum+BigInt(pass.rowBytes+1)*BigInt(pass.height),0n),rowBytes=Math.max(...scan.map(pass=>pass.rowBytes)),resident=BigInt(data.length)+BigInt(layout.bytes)+inflated+(header.filter===64&&!header.interlace?3n:2n)*BigInt(rowBytes)+BigInt(maxChunkBytes);
@@ -108,5 +110,5 @@ export async function decodePng(packet:MediaPacket,options:PngOptions):Promise<V
    const swap=previous;previous=current;current=swap;
   }
  }
- signal?.throwIfAborted();return {width,height,pixelFormat:layout.pixelFormat,planes:layout.planes.map(plane=>packed.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:layout.planes.map(plane=>plane.rowBytes),pts,metadata:{...(sampleAspectRatio?{sampleAspectRatio}:{}),...(significantBits&&!transparent?{bitsPerRawSample:significantBits}:{})}};
+ signal?.throwIfAborted();return {width,height,pixelFormat:layout.pixelFormat,planes:layout.planes.map(plane=>packed.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:layout.planes.map(plane=>plane.rowBytes),pts,metadata:{...color.metadata,...(sampleAspectRatio?{sampleAspectRatio}:{}),...(significantBits&&!transparent?{bitsPerRawSample:significantBits}:{})}};
 }

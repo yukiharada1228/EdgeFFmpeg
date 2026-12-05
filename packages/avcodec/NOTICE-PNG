@@ -47,3 +47,10 @@ Wheatley <kevin.j.wheatley@gmail.com>, (c) 2016 Ronald S. Bultje
 LGPL-2.1-or-later; the complete original notices remain in upstream/ffmpeg.
 Only encoder frame tags are covered here; general color side data and PNG
 color metadata decoding remain incomplete.
+
+png-color-decode.ts adapts pre-IDAT color population, cICP/sRGB/gAMA parsing
+and per-worker gamma lifetime from the same pinned pngdec.c; the Fabrice
+Bellard copyright and LGPL-2.1-or-later notice above apply. Exact cHRM primary
+recognition uses the csp.c rational-distance rule and its copyright notices
+listed above. Header inspection and owned state snapshots are EdgeFFmpeg
+adaptations. ICC side data and full color mapping remain unfinished.

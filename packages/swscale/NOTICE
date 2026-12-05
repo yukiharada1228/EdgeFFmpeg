@@ -234,3 +234,9 @@ Byte/gray/mono/palette sources to RGB48/RGBA64 extend the pinned input.c
 RGB/palette/gray/mono readers, swscale.c hScale8To19/hScale16To19 and
 output.c yuv2rgba64_full_1/2/X precision and alpha rules. Existing LGPL
 notices apply; docs/contributing/wide-rgb-output.md records finite evidence.
+
+Scoped color-characteristic validation and grayscale/RGB range normalization
+adapt libswscale/format.c at the pinned upstream commit, Copyright (C) 2024
+Niklas Haas, LGPL-2.1-or-later. The full original notice remains in upstream.
+color-format.ts covers reserved primary/transfer rejection for changed frames;
+full graph color mapping and arbitrary color metadata remain unfinished.
