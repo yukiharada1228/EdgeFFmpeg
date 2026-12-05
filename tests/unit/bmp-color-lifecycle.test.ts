@@ -5,8 +5,9 @@ import {bmpColorInput} from '../helpers/bmp-color-cases.js';
 
 it('rejects oversized converted frames before opening an output',async()=>{
  // BMP payload and bgr24 frame fit 512 bytes; a 16x9 RGBA frame needs 576.
+ // Leave room for the default output synchronizer while bounding each buffer.
  const input=bmpColorInput('bgr24',16,9);let opens=0;
- const api=new FFmpeg({backend:createMediaBackend(),budget:{maxResidentBytes:4096,maxBufferBytes:512,maxPendingPackets:1,maxCpuTimeMs:1000},filesystem:{async openRead(){return {size:BigInt(input.length),async readAt(at,length){return input.subarray(Number(at),Number(at)+length);}};},async openWrite(){opens++;throw Error('must not open output');}}});
+ const api=new FFmpeg({backend:createMediaBackend(),budget:{maxResidentBytes:131072,maxBufferBytes:512,maxPendingPackets:1,maxCpuTimeMs:1000},filesystem:{async openRead(){return {size:BigInt(input.length),async readAt(at,length){return input.subarray(Number(at),Number(at)+length);}};},async openWrite(){opens++;throw Error('must not open output');}}});
  const result=await api.exec(['-f','image2pipe','-c:v','bmp','-i','/input','-pix_fmt','rgba','-f','rawvideo','/output']);
  expect(result.exitCode).toBe(1);expect(opens).toBe(0);expect(result.diagnostics.some(row=>row.message.includes('converted frame exceeds allocation'))).toBe(true);
 });

@@ -175,3 +175,7 @@ covered in [BMP timing](bmp-thread-seek.md). Conversion into packed RGB16 from
 other formats, general filter/clock/map semantics and complete diagnostic parity
 remain open. These checks do not establish production Workers memory/CPU bounds or new
 Linux Native provenance. The relevant capability entries remain partial.
+
+[Scoped midstream decoder error recovery](bmp-decode-errors.md) now connects
+`-xerror`, `-noxerror` and `-max_error_rate` after a valid initial probe, with
+Native status, output publication and timing comparisons.

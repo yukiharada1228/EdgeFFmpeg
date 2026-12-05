@@ -15,3 +15,10 @@ Finite decoded format/geometry changes rebuild the bounded linear plan with the
 first output size and format, following fftools/ffmpeg_filter.c reconfiguration
 at the pinned upstream revision. Replacement plans retain explicit scaler and
 pixel-conversion policy and release superseded plan state.
+
+Midstream decoder failure continuation, xerror and float max_error_rate handling
+follow pinned fftools/ffmpeg_dec.c and ffmpeg.c. Single-input frame-limit decoder
+credits follow ffmpeg_sched.c / ffmpeg_sched.h / sync_queue.c / ffmpeg_enc.c,
+as in the existing PBM bounded decoder-tail model. This is finite frame-local
+queue behavior, not native thread emulation. Timing provenance is in
+NOTICE-VIDEO-SYNC. General initial-probe/demux/error parity remains unfinished.
