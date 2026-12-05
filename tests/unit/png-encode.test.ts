@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {it,expect} from 'vitest';
-import {encodePng,decodePng} from '@edge-ffmpeg/avcodec';
+import {encodePng,decodePng,encodeQoi,decodeQoi} from '@edge-ffmpeg/avcodec';
 import {pngEncoderFrame,pngEncoderFormats,pngEncoderWire} from '../helpers/png-encode-cases.js';
 const module=new WebAssembly.Module(Buffer.from(readFileSync('tests/fixtures/png/zlib-1.2.12.wasm.base64','utf8'),'base64'));
 const options={module,maxFrameBytes:1048576,maxPacketBytes:1048576};
@@ -23,4 +23,12 @@ it('rejects encoder budgets and invalid storage before taking memory leases',asy
 it('releases encoder and compressor leases on packet overflow and cancellation',async()=>{
  const frame=pngEncoderFrame('rgba',257,9),b=account();await expect(encodePng(frame,{...options,maxPacketBytes:100,reserveExternalMemory:b.reserve})).rejects.toThrow('packet exceeds budget');expect(b.live).toBe(0);
  const controller=new AbortController(),pending=encodePng(frame,{...options,reserveExternalMemory:b.reserve,signal:controller.signal});controller.abort(new Error('stop encode'));await expect(pending).rejects.toThrow('stop encode');expect(b.live).toBe(0);
+});
+
+it('encodes linear QOI decoder metadata as PNG without changing pixels',async()=>{
+ const frame={...pngEncoderFrame('rgba',9,9),metadata:{colorTransfer:'linear'}},qoi=encodeQoi(frame,{maxFrameBytes:1048576,maxPacketBytes:1048576,maxResidentBytes:4194304}),decoded=decodeQoi(qoi,{maxFrameBytes:1048576,maxPacketBytes:1048576,maxResidentBytes:4194304}),b=account(),png=await encodePng(decoded,{...options,reserveExternalMemory:b.reserve}),roundtrip=await decodePng(png,{maxFrameBytes:1048576,maxPacketBytes:1048576,maxInflatedBytes:1048576,maxResidentBytes:4194304});
+ expect(pngEncoderWire(roundtrip)).toEqual(pngEncoderWire(frame));expect(b.live).toBe(0);
+});
+it('rejects unsupported PNG transfer metadata before taking memory leases',async()=>{
+ const b=account();for(const colorTransfer of ['srgb',8,null,{},false])await expect(encodePng({...pngEncoderFrame('rgba',9,9),metadata:{colorTransfer}},{...options,reserveExternalMemory:b.reserve})).rejects.toThrow('color transfer');expect(b.peak).toBe(0);
 });

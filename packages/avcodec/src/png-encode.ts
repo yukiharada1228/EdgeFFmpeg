@@ -30,7 +30,8 @@ export async function encodePng(frame:VideoFrameData,options:PngEncodeOptions):P
   resident+=plane.length;
  }
  if(resident>options.maxFrameBytes)invalid('PNG encoder input storage exceeds budget');
- if(Object.keys(frame.metadata).some(key=>!['sampleAspectRatio','bitsPerRawSample'].includes(key)))invalid('Unsupported PNG encoder frame metadata');
+ if(Object.keys(frame.metadata).some(key=>!['sampleAspectRatio','bitsPerRawSample','colorTransfer'].includes(key)))invalid('Unsupported PNG encoder frame metadata');
+ const linear=frame.metadata.colorTransfer==='linear';if(frame.metadata.colorTransfer!==undefined&&!linear)invalid('Unsupported PNG encoder color transfer');
  const pts=frame.pts?.value??null,timeBase=frame.pts?{...frame.pts.timeBase}:{num:1n,den:25n};
  if(timeBase.num<=0n||timeBase.den<=0n)invalid('Invalid PNG encoder time base');
  const compression=options.compressionLevel??-1;if(!Number.isInteger(compression)||compression< -2147483648||compression>2147483647)invalid('Invalid PNG compression level');
@@ -44,7 +45,7 @@ export async function encodePng(frame:VideoFrameData,options:PngEncodeOptions):P
  const aspect=aspectNum&&(aspectNum<aspectDen?BigInt(width)*aspectNum/aspectDen===0n:BigInt(height)*aspectDen/aspectNum===0n)?{num:0n,den:1n}:{num:aspectNum,den:aspectDen};
  const significant=options.bitsPerRawSample===undefined?(frame.metadata.bitsPerRawSample===undefined?0:frame.metadata.bitsPerRawSample as number):options.bitsPerRawSample;if(!Number.isInteger(significant)||significant<0||significant>2147483647)invalid('Invalid PNG significant sample depth');
  const interlace=options.interlace??false;if(typeof interlace!=='boolean')invalid('Invalid PNG interlace option');
- const headerBytes=8+25+21+12+(type===3?768+256+24:0)+16;
+ const headerBytes=8+25+21+12+(type===3?768+256+24:0)+16+(linear?32:0);
  const owned=layout.bytes+4*(rowBytes+1)+2*options.maxPacketBytes+headerBytes+8192;
  if(!Number.isSafeInteger(owned))invalid('PNG encoder resident budget overflow');
  const release=options.reserveExternalMemory(owned);
@@ -63,6 +64,8 @@ export async function encodePng(frame:VideoFrameData,options:PngEncodeOptions):P
   append(Uint8Array.from([137,80,78,71,13,10,26,10]));
   const header=new Uint8Array(13),hv=new DataView(header.buffer);hv.setUint32(0,width);hv.setUint32(4,height);header.set([depth,type,0,0,interlace?1:0],8);chunk('IHDR',header);
   const physical=new Uint8Array(9),pv=new DataView(physical.buffer);pv.setUint32(0,density||Number(aspect.num));pv.setUint32(4,density||Number(aspect.den));physical[8]=density?1:0;chunk('pHYs',physical);
+  // Native's unspecified primaries, linear transfer, RGB matrix and full range.
+  if(linear){chunk('cICP',Uint8Array.from([2,8,0,1]));chunk('gAMA',Uint8Array.from([0,1,134,160]));}
   if(significant>0&&significant<(type===3?8:depth))chunk('sBIT',new Uint8Array(type===3?3:type===0?1:type===4?2:type===2?3:4).fill(significant));
   if(palette){
    const rgb=new Uint8Array(768),alpha=new Uint8Array(256);let hasAlpha=false;

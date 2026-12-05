@@ -316790,5 +316790,283 @@
       "-threads:v",
       "16"
     ]
+  },
+  {
+    "id": "png.linear-transfer.85bb04f383b74ba4",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG gray linear transfer metadata without changing samples",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.f806b1f177a0d2b2",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG gray16be linear transfer metadata without changing samples",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.aef4e4a25c41b86d",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG ya8 linear transfer metadata without changing samples",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.b0a894c2812c56cb",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG ya16be linear transfer metadata without changing samples",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.c7b1f6855edacd16",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG rgb24 linear transfer metadata without changing samples",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.4b48909854f3485b",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG rgb48be linear transfer metadata without changing samples",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.d731bfceefd9bbde",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG rgba linear transfer metadata without changing samples",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.183701040952c79a",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG rgba64be linear transfer metadata without changing samples",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.83321f3db061b0ae",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG pal8 linear transfer metadata without changing samples",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.09dfaee1f425f672",
+    "file": "tests/differential/png-encode.test.ts",
+    "name": "matches Native PNG monob linear transfer metadata without changing samples",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.090c15cf14b1db7f",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG gray linear transfer metadata through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.9f56ea1cc9d00f47",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG gray16be linear transfer metadata through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.ad45863adfc7614d",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG ya8 linear transfer metadata through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.8309cb246600ddfb",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG ya16be linear transfer metadata through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.cf5cf14f1b1481dc",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG rgb24 linear transfer metadata through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.d3b6a9511136ea8d",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG rgb48be linear transfer metadata through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.84dffe9038d35506",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG rgba linear transfer metadata through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.b884220731d41dc0",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG rgba64be linear transfer metadata through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.a40e9cac2c9cdab6",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG pal8 linear transfer metadata through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.47a4fcccf3b1830f",
+    "file": "tests/workers/png-encode.test.ts",
+    "name": "matches Native PNG monob linear transfer metadata through R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.linear-transfer.190649df290931ec",
+    "file": "tests/unit/png-encode.test.ts",
+    "name": "encodes linear QOI decoder metadata as PNG without changing pixels",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. Generic controls need no Native reference."
+  },
+  {
+    "id": "png.linear-transfer.8938eb8caa4ebbf3",
+    "file": "tests/unit/png-encode.test.ts",
+    "name": "rejects unsupported PNG transfer metadata before taking memory leases",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG encoder API metadata.colorTransfer='linear' writes cICP [2,8,0,1] and gAMA 100000 with unspecified primaries. Ten formats, two interlace modes and three compression levels compare 60 complete Native outputs per Node/R2 runtime; QOI interoperability and pre-lease invalid-transfer controls supplement the API scope. No PNG color decoding, CLI color options or general color metadata support. Generic controls need no Native reference."
   }
 ]

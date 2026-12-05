@@ -181,7 +181,20 @@ measurement or guarantee of total isolate heap, native allocator retention,
 CPU limits or production Workers capacity. Abort checks occur in row/pixel/CRC
 loops and between bounded compression steps; all temporary leases release on
 success, input failure, cancellation or output overflow. Unknown frame metadata
-is rejected. Color/ICC/EXIF/text metadata and APNG encoding remain unimplemented.
+is rejected. The encoder also accepts `metadata.colorTransfer: 'linear'`, including
+frames returned by `decodeQoi`. With otherwise unspecified color metadata this
+writes Native's `cICP` bytes `[2,8,0,1]` and `gAMA` value `100000`, between
+`pHYs` and `sBIT`/palette chunks. It preserves pixel samples and snapshots the
+transfer before asynchronous compression. Other transfer values are rejected
+before taking memory leases. This is an encoder API feature; PNG color metadata
+decoding, CLI transfer options, primaries, ICC/EXIF/text and APNG encoding remain
+unimplemented.
+
+Ten formats, two interlace modes and three compression levels add 60 complete
+Native byte comparisons in each Node and R2/workerd runtime for linear transfer.
+Unit controls cover QOI-to-PNG pixel preservation and invalid transfer rejection.
+These tests use the existing reviewed encoder reference without changing its
+configuration or pins.
 
 A third independent reference profile is built with
 `npm run reference:png:encoder`, using the same pinned upstream and zlib 1.2.12

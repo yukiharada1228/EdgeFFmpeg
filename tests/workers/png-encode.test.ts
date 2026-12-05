@@ -38,3 +38,10 @@ it.skipIf(!hasPngEncoderReferencePin).each(pngEncoderFormats)('matches Native PN
   expect(native.status,String(native.stderr)).toBe(0);expect(result.error).toBeUndefined();expect(Buffer.from(result.data!),format+' '+row.name).toEqual(native.stdout);expect(result.live).toBe(0);expect(result.commits).toBe(1);expect(result.temporary).toBe(0);
  }
 });
+
+it.skipIf(!hasPngEncoderReferencePin).each(pngEncoderFormats)('matches Native PNG %s linear transfer metadata through R2',async format=>{
+ for(const interlace of [false,true])for(const level of [-1,0,9]){
+  const {frame,result}=await call(format,9,9,true,interlace,4,level,undefined,{colorTransfer:'linear'}),native=spawnSync(binary,['-v','error','-f','rawvideo','-pixel_format',format,'-video_size','9x9','-color_trc','linear','-i','pipe:0','-frames:v','1','-c:v','png','-compression_level',String(level),...(interlace?['-flags','+ildct']:[]),'-f','image2pipe','pipe:1'],{input:pngEncoderWire(frame),timeout:5000,maxBuffer:2097152});
+  expect(native.status,String(native.stderr)).toBe(0);expect(result.error).toBeUndefined();expect(Buffer.from(result.data!),format+' '+interlace+' '+level).toEqual(native.stdout);expect(result.live).toBe(0);expect(result.commits).toBe(1);expect(result.temporary).toBe(0);
+ }
+});
