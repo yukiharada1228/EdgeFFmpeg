@@ -36,6 +36,7 @@ actual workerd/R2 and the real launcher compare status and full bytes. R2
 write/cancel/commit/source-change/replacement controls verify rollback.
 
 Explicit thread options now reach the [image backends](image-filter-threads.md).
-Complex-command/checkpoint adapters remain unconnected. General automatic profiles, interpolation/color
+The [checkpoint command adapter](checkpoint-filter-threads.md) also preserves profiles.
+Complex-command thread options remain unconnected. General automatic profiles, interpolation/color
 contexts, arbitrary graphs, parallel/distributed execution, full errors and
 production/cross-platform certification remain incomplete.

@@ -1,3 +1,4 @@
+import {videoFilterThreads} from './video-filter-thread-options.js';
 import {rescale} from '@edge-ffmpeg/avutil';
 import {parseVideoOutputOptions} from './video-output/output-options.js';
 import {rawVideoOutputClock} from './video-output/output-clock.js';
@@ -31,7 +32,7 @@ export function planParsedVideoCheckpointCommand(original:ParsedCommand,input:Re
  let arithmetic=options.arithmetic??'aarch64';const numericProfile=options.numericProfile??(arithmetic==='x86_64'?'linux-x64':'darwin-arm64');rejectNativeNumericOptions(original,numericProfile);const command=resolveVideoCommandOptions(original);
  if(command.inputs.length!==1||command.outputs.length!==1)unsupported('Checkpoint video currently requires one rawvideo input and one output');
  const source=command.inputs[0]!,destination=command.outputs[0]!,inputPath=path(source.url),outputPath=path(destination.url);if(inputPath===outputPath)throw new ExecutionError('invalid-arguments','Input and output paths must differ');let overwrite=false,noOverwrite=false;
- for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(option.name==='-cpuflags'&&option.value==='0')arithmetic='scalar';else if(option.name!=='-hide_banner'&&!videoTimestampFlag(option.name))unsupported('Unsupported checkpoint video global option: '+option.name);}
+ for(const option of command.global){if(option.name==='-filter_threads')continue;else if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(option.name==='-cpuflags'&&option.value==='0')arithmetic='scalar';else if(option.name!=='-hide_banner'&&!videoTimestampFlag(option.name))unsupported('Unsupported checkpoint video global option: '+option.name);}
  if(overwrite&&noOverwrite)throw new ExecutionError('invalid-arguments','Cannot combine overwrite and no-overwrite');
  const inputTime=timeOptions(),outputTime=timeOptions();let maxFrames:bigint|null=null;
  let declared:string|null=null,width=0,height=0,pixelFormat='yuv420p',rate=parseVideoFrameRate('25'),decoder:string|null=null;
@@ -53,8 +54,9 @@ export function planParsedVideoCheckpointCommand(original:ParsedCommand,input:Re
   const outputBase=accepted.frames===0n&&accepted.initializationStart===undefined?sourceBase:clock.timeBase;
   synchronization={mode:clock.mode,timeBase:{num:String(outputBase.num),den:String(outputBase.den)},frameRate:{num:String(clock.frameRate.num),den:String(clock.frameRate.den)},startUs:String(outputTime.seek),durationUs:durationUs===null?null:String(durationUs),maxFrames:maxFrames===null?null:String(maxFrames),maxCopies:String(options.maxCopiesPerFrame??3240000n),unitPackets:options.unitPackets??options.unitFrames};
  }
- const candidate=validateVideoCheckpointPipelineConfig({width,height,inputPixelFormat:layout.pixelFormat,outputPixelFormat:target??(codec==='pbm'?'monow':layout.pixelFormat),frameRate:`${rate.num}/${rate.den}`,filter,codec:codec as 'rawvideo'|'pbm',format:format as 'rawvideo'|'image2pipe'|'framecrc',bitexact,unitFrames:options.unitFrames,arithmetic,...(synchronization?{synchronization}:{}),...(timeline?{timeline}:{}),...(outputSize?{outputSize}:{}),limits:options.limits});
- const negotiation=compileVideoFilterChain(filter).plan(layout.pixelFormat,width,height,{inputTrim,...(target!==null?{outputPixelFormat:target}:codec==='pbm'?{outputPixelFormat:'monow'}:{}),...(outputSize?{outputSize}:{}),arithmetic});
+ const filterThreads=videoFilterThreads(command.global,numericProfile);
+ const candidate=validateVideoCheckpointPipelineConfig({...(filterThreads!==16?{filterThreads}:{}),width,height,inputPixelFormat:layout.pixelFormat,outputPixelFormat:target??(codec==='pbm'?'monow':layout.pixelFormat),frameRate:`${rate.num}/${rate.den}`,filter,codec:codec as 'rawvideo'|'pbm',format:format as 'rawvideo'|'image2pipe'|'framecrc',bitexact,unitFrames:options.unitFrames,arithmetic,...(synchronization?{synchronization}:{}),...(timeline?{timeline}:{}),...(outputSize?{outputSize}:{}),limits:options.limits});
+ const negotiation=compileVideoFilterChain(filter).plan(layout.pixelFormat,width,height,{inputTrim,...(target!==null?{outputPixelFormat:target}:codec==='pbm'?{outputPixelFormat:'monow'}:{}),...(outputSize?{outputSize}:{}),arithmetic,filterThreads});
  let outputPixelFormat:string;try{if(!negotiation.checkpointable)unsupported('Checkpoint state is unavailable for this filter');outputPixelFormat=negotiation.pixelFormat;}finally{negotiation.dispose();}
  const config=Object.freeze({...candidate,outputPixelFormat});
  return Object.freeze({input:inputPath,output:outputPath,overwrite,config,pipeline:inspectVideoCheckpointPipeline(config,input)});
