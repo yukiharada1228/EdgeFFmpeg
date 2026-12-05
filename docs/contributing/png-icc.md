@@ -165,3 +165,18 @@ participate. That API harness explicitly applies Native stream-probe color hints
 before fresh decoding, supplies the pinned metadata module and checks complete
 Native reencoding in Node and R2. This is a harness initialization change; fresh
 `decodePng` still honors its caller-provided initial color state.
+
+## Input seek and normal Linux scope
+
+ICC input-seek comparisons now cover all fifteen 35-frame sequence/thread
+combinations, both `image2pipe` and indexed `png_pipe`, five seek values
+(-0.04, 0, 0.001, 0.04 and 0.64 seconds), and null/palette-resize filtering.
+The PNG decoder is explicitly selected on both sides. All 300 cases compare
+complete output bytes with an actual Native file input in Node and separately
+in workerd/R2; failed processing must not publish an output. Node filter
+arithmetic is selected for the reviewed host architecture.
+
+The committed normal Linux manifest now includes all twelve ICC/metadata test
+files, bringing its full PNG/QOI scope to 156 files. Its existing source, pin,
+artifact, exact-file-set and no-skip gates are unchanged. Registering that scope
+does not by itself prove a successful Linux receipt or certify ICC compatibility.
