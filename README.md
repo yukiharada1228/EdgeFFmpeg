@@ -171,6 +171,8 @@ PNG encoding uses an explicitly supplied pinned zlib module:
 `--png-zlib-wasm .build/codecs/zlib/verified-build/edge-zlib.wasm` before `--`.
 See [PNG setup and command examples](docs/contributing/png.md) for the build recipe
 and the supported raw/PNG inputs, encoder options, clocks and time ranges.
+[Node launcher resource limits](docs/contributing/cli-execution.md#node-launcher-resource-limits)
+allow explicit budgets for larger inputs.
 
 See [CLI execution scope](docs/contributing/cli-execution.md) for the TypeScript API, supported arguments, result semantics and remaining limitations. Unsupported codec/filter options fail explicitly.
 

@@ -238339,5 +238339,248 @@
       "semantic"
     ],
     "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.9413d7e4f22d2c42",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "rejects invalid launcher budgets before opening codec modules or media: 0",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.e225377fcddc00a8",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "rejects invalid launcher budgets before opening codec modules or media: -1",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.192d22d58d1333cc",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "rejects invalid launcher budgets before opening codec modules or media: 1.5",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.24ac356153b3ead3",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "rejects invalid launcher budgets before opening codec modules or media: 1e6",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.e09b7edd32d47865",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "rejects invalid launcher budgets before opening codec modules or media: NaN",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.cc798f195986366e",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "rejects invalid launcher budgets before opening codec modules or media: Infinity",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.f8a1cfb3cba48470",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "rejects invalid launcher budgets before opening codec modules or media: 9007199254740992",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.75a676b2076e15b5",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "rejects invalid launcher budgets before opening codec modules or media:  64",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.cdc7958daaa5f740",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "rejects invalid launcher budgets before opening codec modules or media: 64 ",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.5cbcbb7d751150d7",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "rejects an impossible budget relationship before module I/O",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.891f9e84a216f795",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "rejects malformed or nonpositive launcher limits {\"args\":[\"--max-buffer-bytes\",\"65536\",\"--max-buffer-bytes\",\"65536\"]}",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.186bbbd56f83ecb8",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "rejects malformed or nonpositive launcher limits {\"args\":[\"--max-cpu-time-ms\"]}",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.c3b09557b793c51b",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "rejects malformed or nonpositive launcher limits {\"args\":[\"--max-pending-packets\",\"0\"]}",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.286b7cec2eef25ae",
+    "file": "tests/integration/cli-budget.test.ts",
+    "name": "applies explicit packet limits on a non-codec launcher and preserves output on refusal",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "cli.budget.b6fe37ab4f1cb047",
+    "file": "tests/integration/png-cli-budget.test.ts",
+    "name": "matches complete Native large PNG commands through explicit launcher budgets: 4K RGB",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "cli.budget.b3f434fa21a6b36b",
+    "file": "tests/integration/png-cli-budget.test.ts",
+    "name": "matches complete Native large PNG commands through explicit launcher budgets: 1080p RGBA",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "cli.budget.9b447a1443581d4c",
+    "file": "tests/integration/png-cli-budget.test.ts",
+    "name": "matches complete Native large PNG commands through explicit launcher budgets: segmented RGBA64",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "cli.budget.f29ae949dfebfb23",
+    "file": "tests/differential/png-many-chunks.test.ts",
+    "name": "matches Native PNG c0d8 across 5000 extra IDAT chunks using bounded packet metadata",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "cli.budget.f4e78c66a996bde9",
+    "file": "tests/differential/png-many-chunks.test.ts",
+    "name": "matches Native PNG c2d8 across 5000 extra IDAT chunks using bounded packet metadata",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "cli.budget.992d224f3a15b0ab",
+    "file": "tests/differential/png-many-chunks.test.ts",
+    "name": "matches Native PNG c6d16 across 5000 extra IDAT chunks using bounded packet metadata",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "cli.budget.2f1409e093690eb4",
+    "file": "tests/workers/png-many-chunks.test.ts",
+    "name": "matches Native PNG c0d8 across 5000 extra IDAT chunks on R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "cli.budget.faa04785d8baff75",
+    "file": "tests/workers/png-many-chunks.test.ts",
+    "name": "matches Native PNG c2d8 across 5000 extra IDAT chunks on R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "cli.budget.79dca38e0e46c68e",
+    "file": "tests/workers/png-many-chunks.test.ts",
+    "name": "matches Native PNG c6d16 across 5000 extra IDAT chunks on R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "Explicit Node launcher resident/buffer/CPU/pending budgets validate positive safe decimal fields and relationships before codec/media I/O, preserve default profiles, and set adapter I/O limits. Fifteen complete Native real-launcher commands cover4KRGB/1080pRGBA/wideRGBA64 raw/filter/auto/png_pipe encoding/decoding and existing-output preservation on low-budget refusal. PNG command chunk bounds derive from permitted packet envelopes with1048576codec cap; each Node/R2 compares9Native commands with5000extraIDAT chunks acrossgray/RGB/RGBA64 andraw/PNG/copy. Fourteen generic launcher validation/execution controls. Current Darwin Native evidence; fresh Linux execution pending; no arbitrary-format/fullerrorpolicy/productionheapCPU certification. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
   }
 ]

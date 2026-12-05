@@ -464,3 +464,14 @@ pending. Native zlib and Wasm artifact pins are unchanged. The Node launcher
 and command backend retain their separately configured frame/buffer budgets;
 this library improvement does not enlarge those defaults or certify production
 Worker heap/CPU capacity.
+
+Large Node CLI inputs can now use the explicit
+[launcher resource limits](cli-execution.md#node-launcher-resource-limits).
+The PNG command path derives its framing and decoder chunk-count bounds from
+the permitted packet bytes (twelve bytes per chunk envelope), retaining the
+codec's 1,048,576-chunk cap. This lets the command decoder read its own
+large 4096-byte-IDAT encoder output. Library decode defaults and explicit
+chunk limits remain separate. Node/R2 each match nine Native commands with
+5,000 extra empty IDAT chunks across gray, RGB and RGBA64 inputs and
+raw/PNG/copy output. Chunk metadata remains separately count-bounded;
+this is not a complete malformed-input or production resource certification.

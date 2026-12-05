@@ -1,0 +1,9 @@
+import {it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {FFmpeg} from '@edge-ffmpeg/core';
+import {createMediaBackend} from '@edge-ffmpeg/avformat';
+import {pngManyChunkGroups,pngManyChunkBytes} from '../helpers/png-many-chunks-cases.js';
+import {hasPngEncoderReferencePin,pinnedPngEncoderReference} from '../helpers/png-reference.js';
+const binary=hasPngEncoderReferencePin?pinnedPngEncoderReference():'',module=new WebAssembly.Module(Buffer.from(readFileSync('tests/fixtures/png/zlib-1.2.12.wasm.base64','utf8'),'base64'));
+it.skipIf(!hasPngEncoderReferencePin).each(pngManyChunkGroups)('matches Native PNG $name across 5000 extra IDAT chunks using bounded packet metadata',async group=>{let count=0;const bytes=pngManyChunkBytes(group.type,group.depth);for(const codec of ['rawvideo','png','copy']){const before=['-f','image2pipe','-c:v','png'],after=['-c:v',codec,...(codec==='png'?['-compression_level','0']:[]),'-bitexact','-f','framecrc'],native=spawnSync(binary,['-v','error',...before,'-i','pipe:0',...after,'pipe:1'],{input:bytes,timeout:10000,maxBuffer:2097152}),chunks:Uint8Array[]=[],api=new FFmpeg({backend:createMediaBackend({png:{module}}),budget:{maxResidentBytes:33554432,maxBufferBytes:1048576,maxPendingPackets:8,maxCpuTimeMs:10000},filesystem:{async openRead(){return {size:BigInt(bytes.length),async readAt(at,length){return bytes.subarray(Number(at),Number(at)+Math.min(length,17));}};},async openWrite(){return {async write(data){chunks.push(new Uint8Array(data));},async commit(){},async abort(){chunks.length=0;}};}}}),actual=await api.exec([...before,'-i','/input',...after,'/output']);expect(native.status,String(native.stderr)).toBe(0);expect(actual.exitCode,JSON.stringify(actual.diagnostics)).toBe(0);expect(Buffer.concat(chunks)).toEqual(native.stdout);count++;}expect(count).toBe(3);},30000);

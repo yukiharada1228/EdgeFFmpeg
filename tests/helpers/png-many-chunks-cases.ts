@@ -1,0 +1,3 @@
+import {pngCase,pngChunk,joinPngChunks} from './png-cases.js';
+export const pngManyChunkGroups=([{type:0,depth:8},{type:2,depth:8},{type:6,depth:16}] as const).map(group=>({...group,name:'c'+group.type+'d'+group.depth}));
+export function pngManyChunkBytes(type:number,depth:number){const row=pngCase(3,5,depth,type,0,4,false,4096),chunks:Uint8Array[]=[],view=new DataView(row.data.buffer);for(let at=8;at<row.data.length;){const length=view.getUint32(at),end=at+length+12,name=String.fromCharCode(...row.data.subarray(at+4,at+8));if(name==='IDAT')for(let i=0;i<5000;i++)chunks.push(pngChunk('IDAT',new Uint8Array()));chunks.push(row.data.subarray(at,end));at=end;}return joinPngChunks(chunks);}

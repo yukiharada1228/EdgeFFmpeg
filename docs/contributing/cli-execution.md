@@ -79,3 +79,51 @@ The scoped MP4 path additionally supports ordered negative maps, input track-ID
 selectors and MDHD language selection/preservation. Their Native-specific numeric,
 optional and quoting rules are described in [MP4 selection](mp4-selection.md);
 this does not add compressed decoding/encoding or general metadata support.
+
+## Node launcher resource limits
+
+The Node launcher accepts four optional limits before the separating `--`:
+
+| Launcher option | Meaning |
+| --- | --- |
+| `--max-resident-bytes` | Core resident payload budget |
+| `--max-buffer-bytes` | Largest individual buffer and Node VFS operation |
+| `--max-cpu-time-ms` | Core cooperative execution time budget |
+| `--max-pending-packets` | Pending packet budget |
+
+Values are positive safe decimal integers without unit suffixes. Duplicate
+options, missing values, invalid numbers and buffer limits larger than the
+resident limit fail with launcher status 2. Numeric validation happens before
+codec module loading or media access. Arguments after `--` retain media-option
+parsing; these launcher settings are separate from Native FFmpeg options.
+
+Unspecified fields keep the existing defaults. Without a codec module these
+are 64 MiB resident, 64 KiB buffer, 10,000 ms and eight pending packets. With a
+configured H.264, FLAC or PNG module they are 128 MiB, 1 MiB, 60,000 ms and
+32 pending packets. The Node adapter's read/write limits follow the selected
+buffer limit. Budget values are passed anew on every execution, including
+cached launcher reuse.
+
+For example, a local PNG conversion with a larger explicit payload budget:
+
+```sh
+npm run ffmpeg -- --root ./media \
+  --png-zlib-wasm .build/codecs/zlib/verified-build/edge-zlib.wasm \
+  --max-resident-bytes 1073741824 --max-buffer-bytes 33554432 \
+  --max-cpu-time-ms 120000 --max-pending-packets 32 -- \
+  -f rawvideo -pixel_format rgb24 -video_size 3840x2160 -i /input.rgb \
+  -c:v png -f image2pipe /output.png
+```
+
+Core payload accounting, codec-specific limits, cooperative cancellation and
+transactional publication still apply. These values do not measure total
+process RSS or establish production Worker capacity. The launcher settings
+apply to this Node process; runtime adapters retain their own configuration.
+
+Current Darwin checks compare fifteen complete Native commands through real
+launchers for 4K RGB, 1080p RGBA and segmented wide RGBA64. Raw encoding,
+explicit null filtering, automatic PNG decoding and explicit png_pipe
+re-encoding match complete Native file/CRC outputs. Low default budgets
+preserve the previous output on refusal. Fourteen generic argument/execution
+controls cover early validation and successful/failed cached launcher reuse.
+Fresh Linux execution of this scope remains pending.

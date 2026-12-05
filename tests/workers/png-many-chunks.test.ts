@@ -1,0 +1,11 @@
+import {it,expect,beforeAll,afterAll} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {build} from 'esbuild';
+import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
+import {pngManyChunkGroups,pngManyChunkBytes} from '../helpers/png-many-chunks-cases.js';
+import {hasPngEncoderReferencePin,pinnedPngEncoderReference} from '../helpers/png-reference.js';
+const binary=hasPngEncoderReferencePin?pinnedPngEncoderReference():'';let mf:Miniflare;
+beforeAll(async()=>{const root=resolve('tests/workers'),bundle=await build({entryPoints:[root+'/png-encode-cli-fixture.ts'],bundle:true,write:false,format:'esm',platform:'browser',target:'es2022',external:['./edge-zlib.wasm']});mf=new Miniflare(convertV4MiniflareOptions({modules:[{type:'ESModule',path:root+'/png-encode-cli-bundle.mjs',contents:bundle.outputFiles[0]!.text},{type:'CompiledWasm',path:root+'/edge-zlib.wasm',contents:Buffer.from(readFileSync('tests/fixtures/png/zlib-1.2.12.wasm.base64','utf8'),'base64')}],modulesRoot:root,compatibilityDate:'2026-11-18',r2Buckets:['MEDIA_BUCKET']}));await mf.ready;});afterAll(async()=>{await mf?.dispose();});
+it.skipIf(!hasPngEncoderReferencePin).each(pngManyChunkGroups)('matches Native PNG $name across 5000 extra IDAT chunks on R2',async group=>{let count=0;const bytes=pngManyChunkBytes(group.type,group.depth);for(const codec of ['rawvideo','png','copy']){const before=['-f','image2pipe','-c:v','png'],after=['-c:v',codec,...(codec==='png'?['-compression_level','0']:[]),'-bitexact','-f','framecrc'],native=spawnSync(binary,['-v','error',...before,'-i','pipe:0',...after,'pipe:1'],{input:bytes,timeout:10000,maxBuffer:2097152}),response=await mf.dispatchFetch('https://png.test/',{method:'POST',body:JSON.stringify({bytes:Array.from(bytes),before,after})}),actual=await response.json() as {exitCode:number;diagnostics:unknown;data:number[]|null;temporary:number;commits:number};expect(response.status).toBe(200);expect(native.status,String(native.stderr)).toBe(0);expect(actual.exitCode,JSON.stringify(actual.diagnostics)).toBe(0);expect(Buffer.from(actual.data??[])).toEqual(native.stdout);expect(actual).toMatchObject({commits:1,temporary:0});count++;}expect(count).toBe(3);expect((await (await mf.getR2Bucket('MEDIA_BUCKET')).list()).objects).toHaveLength(0);},60000);
