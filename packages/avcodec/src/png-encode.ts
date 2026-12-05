@@ -21,7 +21,6 @@ export async function encodePng(frame:VideoFrameData,options:PngEncodeOptions):P
  for(const limit of [options.maxFrameBytes,options.maxPacketBytes])if(!Number.isSafeInteger(limit)||limit<1||limit>2147483647)invalid('Invalid PNG encoder resource budget');
  const format=Object.hasOwn(formats,frame.pixelFormat)?formats[frame.pixelFormat]:undefined;if(!format)invalid('Unsupported PNG encoder pixel format');
  const [depth,type,bits]=format!,{width,height}=frame,layout=pixelLayout(frame.pixelFormat,width,height),rowBytes=layout.planes[0]!.rowBytes;
- if(rowBytes+1>1048576)invalid('PNG encoder row exceeds Wasm input budget');
  if(layout.bytes>options.maxFrameBytes)invalid('PNG encoder frame exceeds budget');
  if(frame.planes.length!==layout.planes.length||frame.linesizes.length!==layout.planes.length)invalid('Invalid PNG encoder plane count');
  let resident=0;

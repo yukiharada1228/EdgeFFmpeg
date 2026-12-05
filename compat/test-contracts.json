@@ -237711,5 +237711,633 @@
       "semantic"
     ],
     "scope": "PNG IHDR LOCO method64 inverse transform with encoded-space predictor history, pinned little-endian16 word arithmetic and Native Adam7 bypass, including low-depth/palette/gray/alpha/transparency quirks. Node/R2 each compare900complete Native raw outputs across fifteen wire types, three geometries, six predictors and interlace/transparency; actual Node launcher adds135direct Native file commands across three input routes and raw/PNG/copy output. Five R2 publication faults and six bounded scratch/ownership/clock/cancellation/transparent-key units. Current Darwin evidence, fresh Linux execution pending; no LOCO encoding/APNG/arbitrary metadata/full malformed-input or production certification. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.wide-row.1d1d2d8ca741c075",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG gray-within-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.0d0373fc038c13d1",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG gray-over-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.2cdacb2a6f1bd399",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG gray16be-within-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.f37cef158b003752",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG gray16be-over-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.c12e0cff481548e5",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG ya8-within-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.c75fa0584e06516b",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG ya8-over-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.36262be435f397df",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG ya16be-within-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.d971255264933fc6",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG ya16be-over-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.890a66981f487d41",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgb24-within-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.554dbfbc63f58c07",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgb24-over-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.cbc93d7c66bc6620",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgb48be-within-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.ecac25a2edb5207c",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgb48be-over-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.3d996a765df118bc",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgba-within-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.51475fc5ee17cd2b",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgba-over-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.0e20fb749f80ed7d",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgba64be-within-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.575b656f1b19360b",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgba64be-over-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.eee574cf08d8b201",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG pal8-within-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.0fd9384cddfeba48",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG pal8-over-window across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.7fb3e737c8c33e9e",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgba64be-three-windows across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.46e6fc84b268d777",
+    "file": "tests/differential/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgba64be-three-windows-offset across segmented input and Adam7",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.59163b8b2304eb0b",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG gray-within-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.355083afb5315781",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG gray-over-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.62d2c1f2cd70f8a3",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG gray16be-within-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.d913ce9a0d79f07a",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG gray16be-over-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.48e59f1336954758",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG ya8-within-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.3f1561411cc9f0b0",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG ya8-over-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.e2551cdd10333441",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG ya16be-within-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.72c9903f47b13b0d",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG ya16be-over-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.8bedc1b769b54898",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgb24-within-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.ac7b071e9c3ec8a1",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgb24-over-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.ee670c133181e77b",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgb48be-within-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.8e152ce1b11d2e9e",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgb48be-over-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.9d53fb78b3369ebe",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgba-within-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.30440b5fd209d649",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgba-over-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.5acb5a11518fe273",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgba64be-within-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.daee5dfc72d4cfd2",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgba64be-over-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.005dab2d61e5cdde",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG pal8-within-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.a95b8490f3822f62",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG pal8-over-window through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.b7c276403e383541",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgba64be-three-windows through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.cf2efdca23645a07",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "matches complete Native PNG rgba64be-three-windows-offset through segmented Wasm and R2",
+    "modes": [
+      "bit-exact-video"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. On other platforms these tests are skipped and reported there as not applicable.",
+    "platforms": [
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  {
+    "id": "png.wide-row.5004c42c6d46a497",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "does not publish wide PNG after cancel",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.wide-row.043d54f6d1e2cfd0",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "does not publish wide PNG after change",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.wide-row.68b5d35418545f25",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "does not publish wide PNG after replace",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.wide-row.4908382480855864",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "does not publish wide PNG after write-failure",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.wide-row.f3a78426be33d3b0",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "does not publish wide PNG after packet-budget",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.wide-row.72a8eae6c985dc29",
+    "file": "tests/workers/png-wide-row.test.ts",
+    "name": "does not publish wide PNG after snapshot-budget",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.wide-row.05e7a36f6d6edfe6",
+    "file": "tests/unit/png-wide-row.test.ts",
+    "name": "snapshots and compresses 1048576-byte rows across the fixed Wasm input window",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.wide-row.89b7d77f61cf75dd",
+    "file": "tests/unit/png-wide-row.test.ts",
+    "name": "snapshots and compresses 1048577-byte rows across the fixed Wasm input window",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.wide-row.9052515790730644",
+    "file": "tests/unit/png-wide-row.test.ts",
+    "name": "snapshots and compresses 2097153-byte rows across the fixed Wasm input window",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.wide-row.95210424da319fd3",
+    "file": "tests/unit/png-wide-row.test.ts",
+    "name": "releases the wide snapshot and Wasm leases on early consumer return",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.wide-row.6d32597dc4b76aaa",
+    "file": "tests/unit/png-wide-row.test.ts",
+    "name": "releases the Wasm lease when the extra wide snapshot budget is refused",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. Generic controls require no Native reference."
+  },
+  {
+    "id": "png.wide-row.2530b21240e8a0dc",
+    "file": "tests/unit/png-wide-row.test.ts",
+    "name": "cancels wide-row processing without retaining either lease",
+    "modes": [
+      "semantic"
+    ],
+    "scope": "PNG library encoding accepts filtered rows crossing the unchanged 1MiB Wasm input window via owned separately leased segmented no-flush input; fixed8MiB memory/module/zlib pins unchanged. Node/R2 each match80complete Native PNG files across nine formats, boundary widths, predictors/levels and Adam7. Six R2 publication failures and six exact-memory/ownership/early-return/cancellation units. Current Darwin execution, fresh Linux pending; command frame/buffer defaults and production heap/CPU certification remain separate. Generic controls require no Native reference."
   }
 ]

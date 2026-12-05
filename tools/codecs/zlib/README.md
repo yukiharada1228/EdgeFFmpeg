@@ -3,8 +3,10 @@
 The wrapper compiles only zlib 1.2.12 compression sources, without FFmpeg,
 filesystem imports, threads or memory growth. It holds partial output between
 rows and emits 4096-byte chunks, matching the intended PNG encoder call pattern.
-Input rows are bounded to 1 MiB; this is a prototype limit, not the final PNG
-feature boundary. The linear memory is fixed to 8 MiB. Native heap, callers,
+The ABI input window is bounded to 1 MiB. The TypeScript adapter snapshots
+larger rows and feeds segments with no intermediate flush, preserving a single
+compressed stream. Each wide snapshot has its own resource lease. The linear
+memory is fixed to 8 MiB. Native heap, callers,
 frame buffers and Worker overhead require separate accounting before integration.
 
 `inputs.json` pins the official archive, toolchain revision, local source files
@@ -45,3 +47,9 @@ and SHA-256 against inputs.json with bounded reads, and then compiles the module
 See docs/contributing/png.md for a command example and the scoped encoder/CLI
 verification. This explicit local loader does not download code or use the test
 fixture as a runtime fallback.
+
+For level zero, intermediate segments end at the cumulative 32 KiB window
+boundary used by the pinned zlib deflate_stored implementation. Genuine row
+ends are retained. Arbitrary 1 MiB cuts can make zlib emit an extra stored-block
+header even without a flush. Native PNG byte comparisons include three-window
+rows with different row-end offsets to guard that distinction.

@@ -167,10 +167,12 @@ output-geometry validation, command propagation and finite comparison scope.
 Indexed output writes all 256 PLTE entries and all 256 tRNS entries if any alpha
 is nonopaque. Output IDAT payloads are at most 4096 bytes.
 
-Input storage must fit maxFrameBytes. Filtered rows currently fit at most 1 MiB
-in the fixed 8 MiB Wasm module; requests exceeding this implementation budget
-fail explicitly. This is a current limit to remove through further work, not a
-permanent feature exclusion. Temporary leases cover owned tight input, predictor
+Input storage must fit maxFrameBytes. Filtered rows larger than the fixed
+1 MiB Wasm input window are snapshotted and fed in bounded segments without
+flushing or restarting the deflater. The module retains its fixed 8 MiB memory.
+Each wide row snapshot has a separate lease, released on success, cancellation,
+source failure or early consumer return. Frame, packet and resident budgets
+still apply; a row is no longer rejected solely for crossing the input window. Temporary leases cover owned tight input, predictor
 rows, bounded output assembly/copy, headers/chunks and linear Wasm memory. The
 caller accounts for incoming frame storage, trusted loaded modules/compiler
 resources and retained returned packets. Linear/payload reservations are not a
@@ -442,3 +444,23 @@ These are current Darwin comparisons; fresh Linux execution is pending.
 Unsupported IHDR methods remain explicit errors. LOCO encoding, APNG,
 arbitrary ancillary metadata, full malformed-input parity and production
 resource certification remain incomplete.
+
+## Wide encoder rows
+
+The library encoder and deflate adapter accept rows across the fixed Wasm input
+window using the same pinned module and zlib recipe. Node and actual workerd/R2
+each match 80 complete Native PNG outputs: nine byte/wide/indexed encoder
+formats, widths immediately below/above the filtered 1 MiB boundary, two rows,
+three sequential predictor/compression profiles and Adam7, plus two RGBA64 sequences
+requiring three input segments with different row-end offsets. Node also checks
+padded borrowed input; R2 checks transactional publication and zero live leases.
+Six R2 fault cases cover cancellation, changed/replaced source generation,
+write failure, packet budget and wide-snapshot lease refusal. Six adapter units
+cover one/two/three input windows, caller mutation after first output, exact
+peak leases, early return and cancellation.
+
+These comparisons are current Darwin evidence; fresh Linux execution remains
+pending. Native zlib and Wasm artifact pins are unchanged. The Node launcher
+and command backend retain their separately configured frame/buffer budgets;
+this library improvement does not enlarge those defaults or certify production
+Worker heap/CPU capacity.
