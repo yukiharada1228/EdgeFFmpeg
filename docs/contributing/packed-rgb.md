@@ -49,3 +49,16 @@ bicubic resizing are compared across endian pairs and default/scalar profiles.
 Additional direct Node/workerd conversions cover every 16-bit input word across
 fourteen RGB/gray/YUV destinations. This does not certify arbitrary image-codec
 negotiation or unsupported fused/interpolation paths.
+
+Packed BGR555/BGR565/BGR444 now support both byte orders through the same
+bounded paths. Color extraction and packing follow each layout's red/blue bit
+positions while ordered dither remains associated with the color channel.
+Unscaled RGB444-to-BGR555 and the reverse color order use the generic filtered
+path because the pinned direct-converter table has no matching converter.
+Same-depth RGB444/BGR444 exchange follows `rgb12tobgr12` exactly, including
+the contribution of unused high bits to the resulting low component; these
+bits are not normalized away before exchange. Same-color endian swaps still
+preserve the complete word. Exhaustive cross-layout tests include all 65,536
+words through every one of the twelve packed destinations, in Node and
+workerd with scalar/default arithmetic. These remain finite raw conversion
+and RGB resize claims. Other codec negotiation and color paths remain open.

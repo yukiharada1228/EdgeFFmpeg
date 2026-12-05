@@ -273,3 +273,9 @@ RGB555BE/RGB565BE/RGB444BE extend the same packed stages with explicit endian
 reads/writes. Same-depth endian exchange follows packed bswap_16bpc selection
 in pinned libswscale/swscale_unscaled.c, preserving all unused bits. Existing
 upstream authorship and LGPL-2.1-or-later licensing apply.
+
+Packed BGR555/BGR565/BGR444 in both byte orders share the same pinned input.c,
+output.c and yuv2rgb.c stages with explicit component positions. Unscaled
+selection follows swscale_unscaled.c findRgbConvFn; RGB444/BGR444 exchange
+preserves rgb2rgb.c rgb12tobgr12 semantics, including unused input bits.
+Existing upstream authorship and LGPL-2.1-or-later licensing apply.

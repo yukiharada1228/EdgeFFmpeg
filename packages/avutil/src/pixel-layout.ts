@@ -1,4 +1,4 @@
-export type VideoPixelFormat='gray16be'|'ya8'|'ya16be'|'rgb48be'|'rgba64be'|'gray'|'rgb24'|'bgr24'|'rgba'|'bgra'|'argb'|'abgr'|'yuv420p'|'yuv422p'|'yuv444p'|'yuva420p'|'nv12'|'nv21'|'gbrp'|'rgb555le'|'rgb565le'|'rgb444le'|'rgb555be'|'rgb565be'|'rgb444be'|'rgb0'|'bgr0'|'0rgb'|'0bgr'|'rgb8'|'bgr8'|'rgb4_byte'|'bgr4_byte'|'pal8'|'monob'|'monow';
+export type VideoPixelFormat='gray16be'|'ya8'|'ya16be'|'rgb48be'|'rgba64be'|'gray'|'rgb24'|'bgr24'|'rgba'|'bgra'|'argb'|'abgr'|'yuv420p'|'yuv422p'|'yuv444p'|'yuva420p'|'nv12'|'nv21'|'gbrp'|'bgr555le'|'bgr555be'|'bgr565le'|'bgr565be'|'bgr444le'|'bgr444be'|'rgb555le'|'rgb565le'|'rgb444le'|'rgb555be'|'rgb565be'|'rgb444be'|'rgb0'|'bgr0'|'0rgb'|'0bgr'|'rgb8'|'bgr8'|'rgb4_byte'|'bgr4_byte'|'pal8'|'monob'|'monow';
 export class PixelLayoutError extends Error {}
 export interface PixelPlaneLayout {readonly width:number;readonly height:number;readonly rowBytes:number;readonly offset:number;readonly bytes:number}
 export interface PixelLayout {readonly width:number;readonly height:number;readonly pixelFormat:VideoPixelFormat;readonly bytes:number;readonly planes:readonly PixelPlaneLayout[]}
@@ -12,7 +12,7 @@ export function pixelLayout(pixelFormat:string,width:number,height:number):Pixel
     case 'ya16be':shapes=[[width,height,4]];break;
     case 'rgb48be':shapes=[[width,height,6]];break;
     case 'rgba64be':shapes=[[width,height,8]];break;
-    case 'rgb555le':case 'rgb565le':case 'rgb444le':case 'rgb555be':case 'rgb565be':case 'rgb444be':shapes=[[width,height,2]];break;
+    case 'bgr555le':case 'bgr555be':case 'bgr565le':case 'bgr565be':case 'bgr444le':case 'bgr444be':case 'rgb555le':case 'rgb565le':case 'rgb444le':case 'rgb555be':case 'rgb565be':case 'rgb444be':shapes=[[width,height,2]];break;
     case 'monow':case 'monob':shapes=[[width,height,1,Math.ceil(width/8)]];break;
     case 'pal8':shapes=[[width,height,1],[256,1,4]];break;
     case 'rgb8':case 'bgr8':case 'rgb4_byte':case 'bgr4_byte':
