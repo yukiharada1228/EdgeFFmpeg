@@ -31,3 +31,13 @@ malformed media/options and exact diagnostic rendering remain unverified.
 The cumulative source also passes 315 existing regression tests in 16
 differential/Workers files, with no failures or skips. The isolated harness
 redirects both package and relative imports to the same candidate modules.
+
+Automatic PBM signature detection now preserves the original unknown-format
+provenance. In this route, input `-r` only supplies a matching decoder/mux rate;
+it does not override the demux frame-rate dictionary. Generic `-framerate` still
+applies to the detected demuxer. Ignored input selectors do not parse their rate
+values after automatic probing, whereas a known demuxer still receives typed
+rate dictionary overrides independently of selector matching. Tests compare all
+three input routes with Native across option orders, copy/decode outputs, seeks,
+input durations, timestamp flags and encoder demux/filter timebases in Node,
+workerd/R2 and the actual Node launcher.
