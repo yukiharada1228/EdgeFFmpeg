@@ -24,7 +24,7 @@ export function resolveVideoCodecOptions(options:readonly Option[],encoder:boole
 }
 
 /** AVCodecContext thread_count is an int AVOption, evaluated before rounding.
- * The scoped image engines execute serially; a count does not allocate host threads. */
+ * The scoped engines execute serially; a count does not allocate host threads. */
 export function parseVideoThreadCount(text:string,profile:ExpressionNumericProfile,role:'decoder'|'encoder'='decoder'):number{
  let value:number;const constants={auto:0,default:1,min:0,max:2147483647,none:0,all:-1};
  try{value=compileExpression(text,{numericProfile:profile,constants:Object.keys(constants)})(Float64Array.from(Object.values(constants)));}catch{invalid('Invalid '+role+' thread count expression');}

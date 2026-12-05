@@ -42,7 +42,8 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  let forcedValue:string|undefined;for(const option of input.options)if(option.name.split(':')[0]==='-r'&&videoOptionMatches(option.name))forcedValue=option.value??'';
  const forcedRate=forcedValue===undefined?undefined:parseRate(forcedValue);
  const inputCopy=resolveVideoOutputOptions(output.options).filter(option=>codecOption(option.name)).at(-1)?.value==='copy';
- for(const option of resolveVideoCodecOptions(autoProbed?input.options.filter(option=>option.name.split(':')[0]!=='-r'):resolveRawVideoInputOptions(input.options),false)){if(option.name==='-thread_type'){try{parseVideoThreadType(option.value??'',numericProfile);}catch(error){if(!inputCopy)throw error;context.reportDiagnostic?.({code:'decoder-thread-warning',message:'Ignoring invalid decoder thread type during stream copy'});}continue;}
+ let decoderProbeFailed=false;
+ for(const option of resolveVideoCodecOptions(autoProbed?input.options.filter(option=>option.name.split(':')[0]!=='-r'):resolveRawVideoInputOptions(input.options),false)){if(option.name==='-thread_type'){try{parseVideoThreadType(option.value??'',numericProfile);}catch(error){if(!inputCopy)throw error;context.reportDiagnostic?.({code:'decoder-thread-warning',message:'Ignoring invalid decoder thread type during stream copy'});decoderProbeFailed=true;}continue;}
   if(option.name==='-threads'){try{parseVideoThreadCount(option.value??'',numericProfile,'decoder');}catch(error){if(!inputCopy)throw error;context.reportDiagnostic?.({code:'decoder-thread-warning',message:'Ignoring invalid BMP decoder threads during stream copy'});}continue;}
   if(['-ss','-t','-to'].includes(option.name)){try{const value=parseTimeDuration(option.value??'');if(option.name==='-ss'){inputSeek=value;inputSeekSet=true;}else if(option.name==='-t')inputDuration=value;else inputStop=value;}catch(error){throw new ExecutionError('invalid-time',error instanceof Error?error.message:String(error),{exitCode:234});}continue;}
   if(option.name==='-f')inputFormat=option.value;
@@ -59,7 +60,7 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  let encoderThreadType=3;let encoderThreads:string|undefined,outputSeek=0n,outputSeekSet=false,outputDuration:bigint|null=null,outputStop:bigint|null=null;
  let outputFormat:string|null=null,codec:string|null=null,pixel:string|null=null,maxFrames:bigint|null=null,maps=0,bitexact=false;
  for(const option of resolveVideoCodecOptions(resolveVideoOutputOptions(output.options),true)){
-  if(option.name==='-aspect'){displayAspect=parseVideoDisplayAspect(option.value??'',numericProfile);continue;}if(option.name==='-thread_type'){encoderThreadType=parseVideoThreadType(option.value??'',numericProfile);continue;}if(option.name==='-threads'){encoderThreads=option.value??'';continue;}
+  if(option.name==='-aspect'){displayAspect=parseVideoDisplayAspect(option.value??'',numericProfile);continue;}if(option.name==='-thread_type'){encoderThreadType=parseVideoThreadType(option.value??'',numericProfile);continue;}if(option.name==='-threads'){parseVideoThreadCount(option.value??'',numericProfile,'encoder');encoderThreads=option.value??'';continue;}
   if(['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name))continue;
   if(['-ss','-t','-to'].includes(option.name)){try{const value=parseTimeDuration(option.value??'');if(option.name==='-ss'){outputSeek=value;outputSeekSet=true;}else if(option.name==='-t')outputDuration=value;else outputStop=value;}catch(error){throw new ExecutionError('invalid-time',error instanceof Error?error.message:String(error),{exitCode:234});}continue;}
   if(option.name==='-f')outputFormat=option.value;
@@ -117,7 +118,8 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  const stateBytes=conversion?pixelConversionStateBytes(sourceFormat!,target!,initial!.width,initial!.height,conversionArithmetic):0;
  if(!filterPlan&&initial&&target&&pixelLayout(target,initial.width,initial.height).bytes>maxFrameBytes)unsupported('BMP converted frame exceeds allocation limit');
  if(stateBytes>maxFrameBytes)unsupported('BMP pixel conversion state exceeds allocation limit');
- const crcInfo=outputFormat==='framecrc'?(initial??await probeBmpCopyStream(first.value,handle,{frameRate:rate,maxReadBytes:context.budget.maxBufferBytes,maxPacketBytes,signal:context.signal})):null;
+ const crcInfo=outputFormat==='framecrc'?(initial??(decoderProbeFailed?{width:0,height:0}:await probeBmpCopyStream(first.value,handle,{frameRate:rate,maxReadBytes:context.budget.maxBufferBytes,maxPacketBytes,signal:context.signal}))):null;
+ if(codec==='copy'&&decoderProbeFailed&&outputFormat==='rawvideo')throw new ExecutionError('invalid-arguments','BMP streamcopy dimensions could not be established',{exitCode:234});
  if(inputSeekSet){await iterator.return?.();const seek=await seekBmpPackets(handle,streamOptions,inputFormat==='bmp_pipe',inputSeek);iterator=seek.iterator;first=await iterator.next();if(seek.invalidDemuxPacket)context.reportDiagnostic?.({code:'demux-error',message:'Error during BMP demuxing: Invalid data found when processing input'});if(seek.seekFailed)context.reportDiagnostic?.({code:'input-seek-warning',message:'could not seek to requested BMP input position; continuing with Native parser state'});}
  await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
  const encoderPixel=target,demuxBase={num:rate.den,den:rate.num},timeBase=codec==='copy'?demuxBase:decodedBase,microBase={num:1n,den:1000000n},seekTick=rescale(outputSeek,microBase,timeBase),sync=clock?createVideoEncoderSync<Uint8Array>({mode:clock.mode,timeBase:clock.timeBase,startTimeUs:outputSeek}):undefined;

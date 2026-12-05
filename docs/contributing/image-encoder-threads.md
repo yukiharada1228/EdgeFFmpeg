@@ -49,4 +49,10 @@ thread-count options differ because Native overrides the count while probing and
 The comparison suites cover these distinctions, output caps, selectors,
 dictionary order, private decoder state, and exact output bytes in Node,
 workerd/R2 and the Node launcher. Linux verification requires a receipt for
-this source and the expanded 214-file manifest.
+this source and the expanded 222-file manifest.
+
+Rawvideo input now shares codec thread option parsing, including the PBM raw
+encoder route. Invalid count/type values are evaluated in codec dictionary order
+before the final frame-thread initialization cap. PNG input color/thread options
+also retain that order. BMP failed decoder thread-type probing follows the
+unknown-dimension copy behavior above. See [rawvideo thread evidence](raw-video-threads.md).

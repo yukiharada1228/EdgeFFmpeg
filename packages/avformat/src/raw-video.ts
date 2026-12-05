@@ -1,3 +1,4 @@
+import {resolveVideoCodecOptions,parseVideoThreadCount,parseVideoDecoderThreads,parseVideoThreadType,validateVideoEncoderThreads} from './video-codec-options.js';
 import {parseVideoDisplayAspect,videoSampleAspect} from './video-output/aspect.js';
 import {videoOptionMatches} from './video-output/stream-option.js';
 import {fencePbmSource} from './pbm-source-fence.js';
@@ -34,13 +35,14 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   command=resolveVideoCommandOptions(command);
   const {copyTs}=videoTimestampOptions(command.global);
   const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
-  const input=command.inputs[0]!,output=command.outputs[0]!;
+  const input={...command.inputs[0]!,options:resolveVideoCodecOptions(command.inputs[0]!.options,false)},output={...command.outputs[0]!,options:resolveVideoCodecOptions(command.outputs[0]!.options,true)},copyInput=output.options.filter(option=>option.name==='-c:v').at(-1)?.value==='copy';
   let overwrite=false,noOverwrite=false,exitOnError=false;
   if(command.global.some(option=>option.name==='-cpuflags'&&option.value==='0'))pixelArithmetic='scalar';
   for(const option of command.global){if(option.name==='-xerror'||option.name==='-noxerror')exitOnError=option.name==='-xerror';else if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(!videoTimestampFlag(option.name)&&option.name!=='-hide_banner'&&!(option.name==='-cpuflags'&&option.value==='0'))unsupported(`Unsupported raw video global option: ${option.name}`);}
   const inputTime=timeOptions(),outputTime=timeOptions();
   let decoder:string|null=null,inputFormat:string|null=null,width=0,height=0,pixelFormat='yuv420p',frameRate:Rational={num:25n,den:1n};
   for(const option of input.options){
+    if(option.name==='-threads'||option.name==='-thread_type'){try{if(option.name==='-threads')parseVideoDecoderThreads(option.value??'',numericProfile);else parseVideoThreadType(option.value??'',numericProfile);}catch(error){if(!copyInput)throw error;context.reportDiagnostic?.({code:'decoder-thread-warning',message:'Ignoring invalid rawvideo decoder thread option during stream copy'});}continue;}
     if(setTimeOption(inputTime,option.name,option.value))continue;
     if(option.name==='-f')inputFormat=option.value;
     else if(option.name==='-video_size'||option.name==='-s'){
@@ -53,9 +55,11 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   const inputRates=inputVideoRates(input,frameRate,numericProfile),demuxFrameRate=inputRates.demuxFrameRate;frameRate=inputRates.frameRate;
   if(decoder!==null&&decoder!=='rawvideo')unsupported('Declared rawvideo requires the rawvideo decoder');
   if(inputFormat!=='rawvideo')unsupported('Only declared rawvideo input is supported');
+  let encoderThreadType=3,encoderThreads:string|undefined;
   let displayAspect:Rational|undefined;
   let codec='rawvideo',format:string|null=null,maxFrames:bigint|null=null,outputPixel:string|null=null,outputSize:string|null=null,copyOutputRate:Rational|undefined,copyMaxRate:Rational|undefined,bitexact=false,maps=0,filterSpec:string|null=null;
   for(const option of output.options){
+    if(option.name==='-thread_type'){encoderThreadType=parseVideoThreadType(option.value??'',numericProfile);continue;}if(option.name==='-threads'){parseVideoThreadCount(option.value??'',numericProfile,'encoder');encoderThreads=option.value??'';continue;}
     if(option.name==='-aspect'){displayAspect=parseVideoDisplayAspect(option.value??'',numericProfile);continue;}
     if(setTimeOption(outputTime,option.name,option.value))continue;
     if(['-c','-codec','-c:v','-codec:v','-c:v:0','-codec:v:0','-c:0','-codec:0','-vcodec'].includes(option.name))codec=option.value!;
@@ -72,6 +76,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     else if(!['-an','-sn','-dn'].includes(option.name))unsupported(`Unsupported raw video output option: ${option.name}`);
   }
   resolveDuration(inputTime);resolveDuration(outputTime);
+  if(encoderThreads!==undefined)validateVideoEncoderThreads(encoderThreads,numericProfile,codec,encoderThreadType);
   if(!['rawvideo','copy','pbm'].includes(codec))unsupported(`Unsupported raw video codec: ${codec}`);
   if(!['rawvideo','framecrc','image2pipe'].includes(format??''))unsupported('Raw video output requires explicit rawvideo, image2pipe or framecrc format');
   // Native new_stream_video validates rates before the encoder/copy branch.
