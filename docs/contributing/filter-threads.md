@@ -37,6 +37,6 @@ write/cancel/commit/source-change/replacement controls verify rollback.
 
 Explicit thread options now reach the [image backends](image-filter-threads.md).
 The [checkpoint command adapter](checkpoint-filter-threads.md) also preserves profiles.
-Complex-command thread options remain unconnected. General automatic profiles, interpolation/color
+The [complex command adapters](complex-filter-threads.md) use their independent integer setting. General automatic profiles, interpolation/color
 contexts, arbitrary graphs, parallel/distributed execution, full errors and
 production/cross-platform certification remain incomplete.

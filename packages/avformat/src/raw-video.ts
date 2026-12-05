@@ -43,7 +43,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   const input={...command.inputs[0]!,options:resolveVideoCodecOptions(command.inputs[0]!.options,false)},output={...command.outputs[0]!,options:resolveVideoCodecOptions(command.outputs[0]!.options,true)},copyInput=output.options.filter(option=>option.name==='-c:v').at(-1)?.value==='copy';
   let overwrite=false,noOverwrite=false,exitOnError=false;
   if(command.global.some(option=>option.name==='-cpuflags'&&option.value==='0'))pixelArithmetic='scalar';
-  for(const option of command.global){if(option.name==='-filter_threads')continue;else if(option.name==='-xerror'||option.name==='-noxerror')exitOnError=option.name==='-xerror';else if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(!videoTimestampFlag(option.name)&&option.name!=='-hide_banner'&&!(option.name==='-cpuflags'&&option.value==='0'))unsupported(`Unsupported raw video global option: ${option.name}`);}
+  for(const option of command.global){if(['-filter_threads','-filter_complex_threads'].includes(option.name))continue;else if(option.name==='-xerror'||option.name==='-noxerror')exitOnError=option.name==='-xerror';else if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(!videoTimestampFlag(option.name)&&option.name!=='-hide_banner'&&!(option.name==='-cpuflags'&&option.value==='0'))unsupported(`Unsupported raw video global option: ${option.name}`);}
   const inputTime=timeOptions(),outputTime=timeOptions();
   let decoder:string|null=null,inputFormat:string|null=null,width=0,height=0,pixelFormat='yuv420p',frameRate:Rational={num:25n,den:1n};
   for(const option of input.options){

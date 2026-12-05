@@ -34,7 +34,7 @@ an expanded intermediate image. Direct Node/workerd tests cover widths
 and YUV420P/YUVA420P output. The odd-height SIMD/padding boundary and general
 color contexts remain outside this finite evidence.
 
-These are scoped command/numeric claims. Complex-command adapters,
+These are scoped command/numeric claims. Automatic complex graph profiles,
 automatic profiles, malformed-image/error precedence, all color/interpolation
 contexts, cross-platform terminal acceptance and production/distributed
 certification remain incomplete.

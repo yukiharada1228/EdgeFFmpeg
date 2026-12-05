@@ -1,0 +1,6 @@
+import {it,expect} from 'vitest';
+import {complexFilterThreadCount,complexFilterThreadProfile} from '../../packages/avformat/src/video-filter-thread-options.js';
+import {parseArgv} from '@edge-ffmpeg/cli';
+const options=(...values:string[])=>values.map(value=>({name:'-filter_complex_threads',value}));
+it('parses complex integer globals eagerly and retains double precision until integer validation',()=>{for(const values of [['bogus','2'],['1.00000001'],['2147483646.5'],['1+1'],['nan'],['2147483648']])expect(()=>complexFilterThreadCount(options(...values),'darwin-arm64')).toThrow();expect(complexFilterThreadCount(options('0x2','2Ki'),'darwin-arm64')).toBe(2048);expect(complexFilterThreadProfile(options('0'),'darwin-arm64')).toBe(16);expect(parseArgv(['-filter_complex_threads','2','-i','/input','/output']).global[0]?.name).toBe('-filter_complex_threads');});
+it('refuses the Native assertion-abort region without relabelling it byte parity',()=>{expect(complexFilterThreadCount(options('-1'),'darwin-arm64')).toBe(-1);expect(()=>complexFilterThreadProfile(options('-1'),'darwin-arm64')).toThrow('abort the pinned Native');expect(complexFilterThreadProfile(options('-1','2'),'darwin-arm64')).toBe(2);});

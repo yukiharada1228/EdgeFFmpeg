@@ -1,3 +1,4 @@
+import {parseNativeDoubleOption} from './native-float-option.js';
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Pinned fftools/ffmpeg_opt.c last string replacement, avfiltergraph.c threads
 // AVOption and libavutil/opt.c range/rounding. See NOTICE-PNG.
@@ -16,4 +17,12 @@ export function videoFilterThreads(options:readonly Option[],profile:ExpressionN
  if(value<0||value>2147483647)throw new ExecutionError('invalid-arguments','Filter thread count out of range',{exitCode:222});
  const lower=Math.floor(value),fraction=value-lower,count=fraction<.5?lower:fraction>.5?lower+1:lower%2===0?lower:lower+1;
  return count||16;
+}
+
+/** OPT_TYPE_INT globals are eagerly parsed even when no complex graph is used. */
+export function complexFilterThreadCount(options:readonly Option[],profile:ExpressionNumericProfile):number{
+ let selected=0;for(const option of options){if(option.name!=='-filter_complex_threads')continue;const value=parseNativeDoubleOption(option.value??'',option.name,profile);if(!Number.isInteger(value)||value< -2147483648||value>2147483647)throw new ExecutionError('invalid-arguments','Invalid complex filter thread integer',{exitCode:234});selected=value;}return selected;
+}
+export function complexFilterThreadProfile(options:readonly Option[],profile:ExpressionNumericProfile):number{
+ const selected=complexFilterThreadCount(options,profile);if(selected<0)throw new ExecutionError('unsupported-command','Negative complex filter threads abort the pinned Native reference');return selected||16;
 }

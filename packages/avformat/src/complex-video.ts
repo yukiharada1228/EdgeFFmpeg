@@ -1,3 +1,4 @@
+import {fencePbmSource} from './pbm-source-fence.js';
 import {probeRawRead,finishRawProbes} from './raw-read-probe.js';
 import {assertOutputPolicy} from './output-policy.js';
 import {ExecutionExit} from '@edge-ffmpeg/core';
@@ -49,7 +50,7 @@ export async function executeComplexVideo(command:ParsedCommand,context:BackendC
    }
    for(const queue of queues)queue.close();
   };
-  tasks.push(produce().catch(stop));await Promise.all(tasks);signal.throwIfAborted();await group.commit();return Object.freeze(plan.outputs.map(output=>output.path));
+  tasks.push(produce().catch(stop));await Promise.all(tasks);signal.throwIfAborted();await fencePbmSource(input,signal);await group.commit();return Object.freeze(plan.outputs.map(output=>output.path));
  }catch(error){if(error instanceof ExecutionExit&&!group&&!tasks.length)throw error;if(!signal.aborted)controller.abort(error);await Promise.allSettled(tasks);if(error instanceof OutputGroupError)throw error;const cleanupErrors:unknown[]=[];if(group)try{await group.abort(error);}catch(cleanup){cleanupErrors.push(cleanup);}throw new ComplexVideoFailure(error,group?.effects()??Object.freeze([]),Object.freeze(cleanupErrors));}
  finally{context.signal.removeEventListener('abort',onAbort);for(const queue of queues)queue.cancel(signal.aborted?signal.reason:new Error('Complex graph finished'));}
 }
