@@ -1,3 +1,4 @@
+import {fenceFlacSource} from './flac-source-fence.js';
 import {ExecutionError,ResourceContext} from '@edge-ffmpeg/core';
 import type {BackendContext,ReadHandle} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
@@ -134,6 +135,7 @@ export async function executeFlacDecode(command:ParsedCommand,context:BackendCon
   const writer={async write(chunk:Uint8Array){const release=resources.reserveExternalMemory(chunk.length);let pending:Promise<void>;try{pending=Promise.resolve(destination.write(chunk));}catch(error){release();throw error;}void pending.then(release,release);await wait(pending,signal);},commit:()=>wait(destination.commit(),signal),abort:(reason?:unknown)=>wait(destination.abort(reason),signal)};
   const options={sampleCount,maxWriteBytes:budget.maxBufferBytes,signal,metadataProfile:'ffmpeg-9.0.2' as const,bitexact};
   await muxFlacOutput(writer,outputConfiguration,audioFormat,packets(),options);
+  await wait(fenceFlacSource(reader,signal),signal);
   await wait(group.commit(),signal);return [outputPath];
  }catch(error){if(group&&!(error instanceof OutputGroupError))try{await wait(group.abort(error),signal);}catch(cleanup){throw new OutputGroupError('FLAC decode cleanup failed',group.effects(),error,[cleanup]);}throw error;
  }finally{held?.release();try{await decoder?.close();}finally{scratch();}}

@@ -152,3 +152,11 @@ ownership and atomic publication remain EdgeFFmpeg-specific boundaries.
 image2pipe signature dispatch uses bmp-probe.ts, adapting bmp_probe in
 libavformat/img2dec.c from the same pinned FFmpeg source. This adaptation is
 licensed under LGPL version 2.1 or, at your option, any later version.
+
+FLAC decoded input-seek timing composes the pinned fftools/ffmpeg_demux.c
+input timestamp offset/accurate-seek policy, libavfilter/trim.c first-PTS and
+duration rules, and fftools/ffmpeg_enc.c recording-time frame gate. The
+TypeScript adaptation in flac-wave-time.ts, flac-wave-trim.ts and
+flac-seek-frames.ts retains LGPL-2.1-or-later with the license text above.
+The byte-position algorithm is attributed separately in the containers package.
+This is a bounded random-access decoded path, not complete FLAC/FFmpeg semantics.

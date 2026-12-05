@@ -15,7 +15,7 @@ deltas and continuity validation.
 Positive recording times that round to zero samples use the first actual
 surviving frame when its shifted PTS is zero. The trim range records
 `maxFrames: 1`; its byte extent is resolved by the iterator. A scalar sample
-count cannot predict that boundary, so `countTrimmedFlacSamples` rejects such a
+count cannot predict that boundary or a shifted recording-time frame gate, so `countTrimmedFlacSamples` rejects such a
 range. Exact `-t 0` remains empty. A budget that would split the first decoded or
 resampled frame is rejected before opening output. FIR resampling can now flush available samples
 at an input boundary without marking EOF, reflecting the tail or losing filter
@@ -34,7 +34,8 @@ stop ranges compare refusal and absence of output; Native's status 234 is not
 claimed equal to the backend's generic failure status. R2 cancellation, write
 failure and output-budget controls retain the previous published output.
 
-This is finite decoded-output evidence. Input seeking, copyts/start_at_zero,
+This is finite decoded-output evidence. [Decoded input seeking](flac-input-seek.md) has subsequent scoped evidence.
+Compressed-copy seeking, copyts/start_at_zero,
 arbitrary filter/rate scheduling, compressed FLAC encoding, metadata/picture/
 chapter preservation, all malformed streams, cross-platform and production
 conformance remain incomplete. The pre-existing FLAC transformed framecrc and

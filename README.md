@@ -38,7 +38,9 @@ see [format-conversion evidence](compat/behavior-specs/flac-timed-aformat/README
 without loading a decoder. Scoped input/output `-t` and `-to` limits now retain
 whole compressed packets, following Native microsecond timestamp rounding; see
 [copy-duration evidence](compat/behavior-specs/flac-copy-duration/README.md). See the [combined evidence and explicit gaps](compat/behavior-specs/flac-max-combined/README.md).
-General AVIO/error-policy parity, malformed-input parity, input seeking,
+Scoped [decoded FLAC input seeking](docs/contributing/flac-input-seek.md) now
+connects Native byte selection, accurate trimming and time/filter processing.
+General AVIO/error-policy parity, malformed-input parity, compressed-copy seeking,
 picture/chapter preservation, arbitrary filter/rate scheduling and FLAC encoding
 remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence

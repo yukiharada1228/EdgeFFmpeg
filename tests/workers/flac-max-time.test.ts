@@ -114,10 +114,9 @@ it('matches Native raw/WAV time cases through public FFmpeg on R2/workerd and pr
    try{
     const input=Buffer.from(row.input,'base64');expect(sha(input)).toBe(row.inputSha256);await bucket.put('source/input.flac',input);await bucket.put('output/result.raw',sentinel);
     const actual=await invoke(row);clean(actual);
-    if(unsupported.has(row.scenario)||row.exitCode!==0){
+    if(row.exitCode!==0){
      expect(actual.exitCode,JSON.stringify(actual.diagnostics)).not.toBe(0);expect(actual.outputs).toEqual([]);expect(actual.opens).toBe(0);expect(await stored()).toEqual(sentinel);expect(actual.sha256).toBe(sha(sentinel));
-     expect(actual.diagnostics[0]?.code).toBe(unsupported.has(row.scenario)?'unsupported-command':'invalid-time');
-     if(unsupported.has(row.scenario))expect(row.exitCode).toBe(0);
+     expect(actual.diagnostics[0]?.code).toBe('invalid-time');
     }else{
      const expected=Buffer.from(row.output!,'base64');expect(sha(expected)).toBe(row.outputSha256);
      expect(actual.exitCode,JSON.stringify(actual.diagnostics)).toBe(0);expect(actual.outputs).toEqual(['/output/result.raw']);expect(actual.opens).toBe(1);expect(actual.reads).toBeGreaterThan(0);

@@ -7,6 +7,7 @@ export interface FlacAudioTrimRange {
  readonly endSampleExclusive:bigint|null;
  readonly outputPtsSamples:bigint;
  readonly maxFrames?:1;
+ readonly recordingTimeUs?:bigint;
 }
 export interface FlacAudioTrimOptions {
  readonly resources:ResourceContext;
@@ -17,12 +18,13 @@ const widths:Readonly<Record<string,number>>={u8:1,s16:2,s32:4,flt:4,dbl:8};
 const invalid=(message:string):never=>{throw new ExecutionError('invalid-arguments',message);};
 function validateRange(range:FlacAudioTrimRange):void{
  if(typeof range.startSample!=='bigint'||range.startSample<0n||typeof range.outputPtsSamples!=='bigint'||range.endSampleExclusive!==null&&(typeof range.endSampleExclusive!=='bigint'||range.endSampleExclusive<range.startSample))invalid('Invalid FLAC audio trim range');
+ if(range.recordingTimeUs!==undefined&&(typeof range.recordingTimeUs!=='bigint'||range.recordingTimeUs<0n))invalid('Invalid FLAC recording time gate');
  if(range.maxFrames!==undefined&&range.maxFrames!==1)invalid('Invalid FLAC audio trim frame count');
 }
 /** Count the intersection with a known decoded stream length, without reading PCM. */
 export function countTrimmedFlacSamples(totalSamples:bigint,range:FlacAudioTrimRange):bigint{
  validateRange(range);
- if(range.maxFrames!==undefined)throw new ExecutionError('unsupported-command','Counting a sub-sample FLAC duration requires actual frame boundaries');
+ if(range.maxFrames!==undefined||range.recordingTimeUs!==undefined)throw new ExecutionError('unsupported-command','Counting a FLAC recording limit requires actual frame boundaries');
  if(typeof totalSamples!=='bigint'||totalSamples<0n)invalid('Invalid FLAC audio sample count');
  const end=range.endSampleExclusive===null||range.endSampleExclusive>totalSamples?totalSamples:range.endSampleExclusive;
  return end>range.startSample?end-range.startSample:0n;
@@ -39,7 +41,7 @@ export function countTrimmedFlacSamples(totalSamples:bigint,range:FlacAudioTrimR
  */
 export function trimFlacAudio(frames:AsyncIterable<AudioFrameData>,range:FlacAudioTrimRange,options:FlacAudioTrimOptions):AsyncIterable<AudioFrameData>{
  validateRange(range);
- const {startSample,endSampleExclusive,outputPtsSamples,maxFrames}=range;
+ const {startSample,endSampleExclusive,outputPtsSamples,maxFrames,recordingTimeUs}=range;
  const {resources,signal,maxFrameBytes}=options;
  if(!Number.isSafeInteger(maxFrameBytes)||maxFrameBytes<1)invalid('Invalid FLAC audio trim frame limit');
  let acquired=false;
@@ -97,6 +99,7 @@ export function trimFlacAudio(frames:AsyncIterable<AudioFrameData>,range:FlacAud
       const first=startSample>frameStart?startSample:frameStart;
       const last=endSampleExclusive!==null&&endSampleExclusive<frameEnd?endSampleExclusive:frameEnd;
       if(last<=first)continue;
+      if(recordingTimeUs!==undefined&&(outputPtsSamples+emitted)*1000000n>=recordingTimeUs*BigInt(frame.sampleRate)){closed=true;await wait(closeSource());detach();return {done:true,value:undefined};}
       const offset=Number(first-frameStart),samples=Number(last-first),bytes=samples*frame.channels*width;
       if(bytes>resources.budget.maxBufferBytes)throw new ExecutionError('resource-budget','Trimmed FLAC audio frame exceeds buffer budget');
       release=resources.reserveExternalMemory(bytes);

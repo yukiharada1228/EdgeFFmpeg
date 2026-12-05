@@ -10,6 +10,7 @@ import {compileFlacTimePolicy} from './flac-wave-time.js';
 /** Snapshot finite copy recording time before any provider callback. */
 export function compileFlacCopyDuration(command:ParsedCommand):bigint|null {
  const policy=compileFlacTimePolicy(command);
+ if(policy.input.seek!==0n)throw new ExecutionError('unsupported-command','FLAC compressed copy does not implement input seeking');
  if(policy.output.seek!==0n)throw new ExecutionError('unsupported-command','FLAC compressed copy does not implement output seeking');
  const input=policy.input.duration,output=policy.output.duration;
  return input===null?output:output===null?input:input<output?input:output;

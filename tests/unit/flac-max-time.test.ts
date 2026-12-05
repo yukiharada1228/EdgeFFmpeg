@@ -83,7 +83,7 @@ it('compiles independent frozen scopes with last-key precedence and -t winning o
  for(const opts of [['-t','0.010','-to','0.001'],['-to','0.001','-t','0.010']]){
   const parsed=command(['-t','-1','-t','0.020','-ss','0.010','-ss','0'],['-ss','0.030','-ss','0.008',...opts]);
   const policy=compileFlacTimePolicy(parsed);
-  expect(policy.input).toEqual({seek:0n,duration:20000n,stop:null});expect(policy.output).toEqual({seek:8000n,duration:10000n,stop:1000n});
+  expect(policy.input).toEqual({seek:0n,duration:20000n,stop:null,seekSpecified:true});expect(policy.output).toEqual({seek:8000n,duration:10000n,stop:1000n,seekSpecified:true});
   expect(Object.isFrozen(policy)).toBe(true);expect(Object.isFrozen(policy.input)).toBe(true);expect(Object.isFrozen(policy.output)).toBe(true);
   parsed.inputs[0]!.options.length=0;parsed.outputs[0]!.options.forEach(option=>{option.value='999';});
   expect(resolveFlacTimePolicy(policy,8000,257n)).toEqual(range(64n,144n));
@@ -133,7 +133,7 @@ it.each([
  [['-ss','0.000001'],[]],[['-ss','-1'],[]],
  [['-copyts'],[]],[[],['-start_at_zero']],
 ] as [string[],string[]][])('exposes unsupported timestamp semantics rather than silently trimming %j %j',(input,output)=>{
- expect(()=>compileFlacTimePolicy(command(input,output))).toThrow(expect.objectContaining({code:'unsupported-command'}));
+ expect(()=>resolveFlacTimePolicy(compileFlacTimePolicy(command(input,output)),8000,null)).toThrow(expect.objectContaining({code:'unsupported-command'}));
 });
 
 it('uses actual first-frame boundaries for positive output limits rounded to zero',()=>{

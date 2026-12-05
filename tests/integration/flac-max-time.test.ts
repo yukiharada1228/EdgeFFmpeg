@@ -116,7 +116,7 @@ for(const row of corpus.rows)it(`public FLAC time command versus Native ${row.id
    async openWrite(){opens++;return {async write(bytes){maxWrite=Math.max(maxWrite,bytes.length);expect(published).toBe(sentinel);chunks.push(bytes.slice());},async commit(){commits++;published=Buffer.concat(chunks);},async abort(){aborts++;chunks.length=0;}};}}});
  const result=await ffmpeg.exec(row.args);
  expect(maxRead).toBeLessThanOrEqual(65536);expect(maxWrite).toBeLessThanOrEqual(65536);
- if(unsupported.has(row.scenario)||row.exitCode!==0){
+ if(row.exitCode!==0){
   expect(result.exitCode).not.toBe(0);expect(result.diagnostics[0]?.code).toBe(unsupported.has(row.scenario)?'unsupported-command':'invalid-time');
   expect(result.outputs).toEqual([]);expect(opens).toBe(0);expect(commits).toBe(0);expect(aborts).toBe(0);expect(published).toBe(sentinel);return;
  }

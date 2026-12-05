@@ -1,3 +1,4 @@
+import {fenceFlacSource} from './flac-source-fence.js';
 import {ExecutionError} from '@edge-ffmpeg/core';
 import type {BackendContext,ReadHandle,ResourceContext} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
@@ -7,6 +8,7 @@ import {decodeFlacAudioFrames} from './flac-wave-frames.js';
 import type {FlacAudioFramesMetadata} from './flac-wave-frames.js';
 import {compileFlacTimePolicy,resolveFlacTimePolicy} from './flac-wave-time.js';
 import type {FlacTimePolicy} from './flac-wave-time.js';
+import {prependFlacFrame,selectFlacSeekFrames} from './flac-seek-frames.js';
 import {trimFlacAudio} from './flac-wave-trim.js';
 import {remixFlacAudio} from './flac-wave-remix.js';
 import {resampleFlacAudio} from './flac-wave-resample.js';
@@ -24,6 +26,7 @@ import {openOutputGroup,OutputGroupError} from './output-group.js';
 
 export interface FlacTransformPlan {
  readonly time:FlacTimePolicy;
+ readonly inputSeek:bigint|null;
  readonly timed:boolean;
  readonly channels:1|2|null;
  readonly rate:number|null;
@@ -55,7 +58,7 @@ export function compileFlacTransform(command:ParsedCommand,output:FlacOutputConf
  // Untimed FLAC input runs every step too: a step without pinned FLAC evidence is refused before decoding.
  const unproven=filters?.steps.find((_,index)=>!filters.capabilities[index]!.flacInput);
  if(unproven)unsupported(`FLAC input to ${unproven.name} requires additional Native evidence`);
- return Object.freeze({time,timed,channels,rate,filters,scalar:command.global.filter(option=>option.name==='-cpuflags').at(-1)?.value==='0'});
+ return Object.freeze({time,inputSeek:input.options.some(option=>option.name==='-ss')?time.input.seek:null,timed,channels,rate,filters,scalar:command.global.filter(option=>option.name==='-cpuflags').at(-1)?.value==='0'});
 }
 function wait<T>(pending:Promise<T>,signal:AbortSignal):Promise<T>{
  return new Promise((resolve,reject)=>{const abort=()=>reject(signal.reason);signal.addEventListener('abort',abort,{once:true});void pending.then(value=>{signal.removeEventListener('abort',abort);if(signal.aborted)reject(signal.reason);else resolve(value);},error=>{signal.removeEventListener('abort',abort);reject(signal.aborted?signal.reason:error);});if(signal.aborted){signal.removeEventListener('abort',abort);abort();}});
@@ -66,25 +69,36 @@ function wait<T>(pending:Promise<T>,signal:AbortSignal):Promise<T>{
 export async function executeFlacTransform(reader:ReadHandle,context:BackendContext,resources:ResourceContext,configuration:FlacBackendConfiguration,plan:FlacTransformPlan,output:FlacOutputConfiguration,paths:{input:string;output:string},options:{frameLimit:bigint|null;overwrite:boolean;noOverwrite:boolean;bitexact:boolean}):Promise<readonly string[]>{
  const {signal,budget}=context,maxFrameBytes=configuration.maxFrameBytes??4194304,maxReadBytes=Math.min(configuration.maxReadBytes??65536,65536,budget.maxBufferBytes);
  const limits={resources,signal,maxFrameBytes:budget.maxBufferBytes};
- const open=()=>decodeFlacAudioFrames(configuration.module,reader,{resources,signal,maxFrameBytes,maxReadBytes});
- const transform=(source:AsyncIterable<AudioFrameData>,info:FlacAudioFramesMetadata):AsyncIterable<AudioFrameData>=>{
-  let result=source;
+ const open=()=>decodeFlacAudioFrames(configuration.module,reader,{resources,signal,maxFrameBytes,maxReadBytes,...(plan.inputSeek===null?{}:{inputSeekUs:plan.inputSeek})});
+ const preparedTime:FlacTimePolicy={...plan.time,input:{...plan.time.input,seek:0n}};
+ const transform=async function*(source:AsyncIterable<AudioFrameData>,info:FlacAudioFramesMetadata):AsyncIterable<AudioFrameData>{
+  let result=source,origin=0n;
+  let selectedIterator:AsyncIterator<AudioFrameData>|undefined;
+  try{
+  const timePolicy=plan.inputSeek===null?plan.time:preparedTime,totalSamples=plan.inputSeek===null&&info.totalSamples!==0n?info.totalSamples:null;
+  if(info.inputSeekTarget!==undefined){
+   const selected=selectFlacSeekFrames(result,info.inputSeekTarget,limits)[Symbol.asyncIterator]();selectedIterator=selected;
+   const first=await selected.next();
+   if(first.done)result={async *[Symbol.asyncIterator](){}};
+   else{origin=first.value.pts!.value;result=prependFlacFrame(first.value,selected);}
+  }
   const filteredRate=plan.filters?.outputSampleRate(info.sampleRate)??info.sampleRate;
   const timedRate=plan.timed&&plan.rate!==null&&plan.rate!==filteredRate;
   const insertedRate=plan.rate!==null&&plan.rate!==filteredRate&&plan.filters?.has('formatConstraint');
   const rateBoundary=insertedRate?plan.filters!.rateBoundary(info.sampleFormat,info.sampleRate,plan.rate!):null;
+  const scaledOrigin=()=>{const numerator=origin*BigInt(plan.rate??info.sampleRate),den=BigInt(info.sampleRate);return (numerator+den/2n)/den;};
   const inputTrimAfterRate=plan.timed&&rateBoundary?.beforeStep===0;
   const timedBuffered=plan.timed&&(plan.filters?.reframes??false);
   if(plan.timed&&!inputTrimAfterRate&&!timedBuffered){
    // Input recording time truncates the samples that feed FIR history. Output
    // seek must instead retain that history and drop the resampled prefix below.
-   const time=timedRate?{input:plan.time.input,output:{seek:0n,duration:null,stop:null}}:plan.time;
-   result=trimFlacAudio(result,resolveFlacTimePolicy(time,info.sampleRate,info.totalSamples===0n?null:info.totalSamples),limits);
+   const time=timedRate?{input:timePolicy.input,output:{seek:0n,duration:null,stop:null}}:timePolicy;
+   result=trimFlacAudio(result,resolveFlacTimePolicy(time,info.sampleRate,totalSamples,origin),limits);
   }
   if(plan.filters){
    const filterOptions={...limits,inputFormat:{sampleRate:info.sampleRate,channels:info.channels,channelLayout:info.channelLayout,sampleFormat:info.sampleFormat,pts:{value:0n,timeBase:info.timeBase}}};
-   if(timedBuffered)result=processTimedBufferedFlac(result,plan.filters,plan.time,filterOptions.inputFormat,info.totalSamples===0n?null:info.totalSamples,limits);
-   else result=insertedRate?processFlacFilterRate(result,plan.filters,info.sampleFormat,info.sampleRate,plan.rate!,filterOptions,inputTrimAfterRate?resolveFlacTimePolicy({input:plan.time.input,output:{seek:0n,duration:null,stop:null}},plan.rate!,null):undefined):processFlacAudioFilters(result,plan.filters,filterOptions);
+   if(timedBuffered)result=processTimedBufferedFlac(result,plan.filters,timePolicy,filterOptions.inputFormat,totalSamples,limits,origin);
+   else result=insertedRate?processFlacFilterRate(result,plan.filters,info.sampleFormat,info.sampleRate,plan.rate!,filterOptions,inputTrimAfterRate?resolveFlacTimePolicy({input:timePolicy.input,output:{seek:0n,duration:null,stop:null}},plan.rate!,null,scaledOrigin()):undefined):processFlacAudioFilters(result,plan.filters,filterOptions);
   }
   const target=getPcmFormat(output.codec).sampleFormat;
   const inputFormat=plan.filters?.resolvedSampleFormat(info.sampleFormat)??info.sampleFormat;
@@ -92,12 +106,13 @@ export async function executeFlacTransform(reader:ReadHandle,context:BackendCont
   if(plan.channels!==null&&plan.channels!==info.channels)result=remixFlacAudio(result,plan.channels,internal,{...limits,matrixSampleFormat:target,arithmetic:configuration.remixArithmetic??'separate'});
   if(plan.rate!==null&&!insertedRate)result=resampleFlacAudio(result,plan.rate,target,limits);
   if(timedRate){
-   const time={input:{seek:0n,duration:null,stop:null},output:plan.time.output};
+   const time={input:{seek:0n,duration:null,stop:null},output:timePolicy.output};
    // FIR draining can change the finite count, especially for short inputs.
    // Let actual resampled EOF bound output time rather than scaling STREAMINFO.
-   result=trimFlacAudio(result,resolveFlacTimePolicy(time,plan.rate!,null),limits);
+   result=trimFlacAudio(result,resolveFlacTimePolicy(time,plan.rate!,null,scaledOrigin()),limits);
   }
-  return result;
+  yield*result;
+  }finally{await selectedIterator?.return?.();}
  };
  let stream=open(),initial:FlacAudioFramesMetadata;
  let counted:Awaited<ReturnType<typeof countFlacAudio>>;
@@ -112,7 +127,7 @@ export async function executeFlacTransform(reader:ReadHandle,context:BackendCont
   // A sub-sample recording limit depends on the first Native frame boundary.
   // Never substitute a memory-driven split of that frame or of FIR output.
   const recordingRate=plan.rate??filteredRate;
-  if(plan.timed&&resolveFlacTimePolicy(plan.time,recordingRate,null).maxFrames===1){
+  if(plan.timed&&resolveFlacTimePolicy(preparedTime,recordingRate,null).maxFrames===1){
    const inputBytes=initial.maxBlockSamples*initial.channels*(initial.sampleFormat==='s16'?2:4);
    const channels=Math.max(initial.channels,plan.channels??initial.channels,1);
    const taps=changingRate?planAudioResample(filteredRate,recordingRate,channels,{maxFrameBytes:budget.maxBufferBytes,maxStateBytes:budget.maxResidentBytes,sampleFormat:resampleInternalFormat(mixSource,getPcmFormat(output.codec).sampleFormat)}).taps:0;
@@ -167,6 +182,7 @@ export async function executeFlacTransform(reader:ReadHandle,context:BackendCont
   const destination=group.writers[0]!;
   const writer={async write(bytes:Uint8Array){const release=resources.reserveExternalMemory(bytes.length);let pending:Promise<void>;try{pending=Promise.resolve(destination.write(bytes));}catch(error){release();throw error;}void pending.then(release,release);await wait(pending,signal);},commit:()=>wait(destination.commit(),signal),abort:(reason?:unknown)=>wait(destination.abort(reason),signal)};
   await muxFlacOutput(writer,output,audio,packets(),{sampleCount:counted.samples,maxWriteBytes:budget.maxBufferBytes,signal,metadataProfile:'ffmpeg-9.0.2',bitexact:options.bitexact});
+  await wait(fenceFlacSource(reader,signal),signal);
   await wait(group.commit(),signal);return [paths.output];
  }catch(error){
   if(group&&!(error instanceof OutputGroupError))try{await wait(group.abort(error),signal);}catch(cleanup){throw new OutputGroupError('FLAC transform cleanup failed',group.effects(),error,[cleanup]);}

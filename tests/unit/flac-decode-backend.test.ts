@@ -31,10 +31,10 @@ it('uses an already-probed immutable reader generation without reopening',async(
  await executeFlacDecode(parseArgv(row.args),{signal:new AbortController().signal,budget:{maxResidentBytes:33554432,maxBufferBytes:65536,maxPendingPackets:8,maxCpuTimeMs:10000},filesystem:{async openRead(){throw Error('must not reopen');},async openWrite(){return {async write(chunk){chunks.push(chunk.slice());},async commit(){},async abort(){}};}}},{module},{size:BigInt(bytes.length),async readAt(at,length){return bytes.subarray(Number(at),Number(at)+length);}});
  expect(Buffer.concat(chunks).toString('base64')).toBe(row.output);
 });
-it('decodes unknown finite PCM lengths and rejects signed timestamp offsets',async()=>{
+it('decodes unknown finite PCM lengths and rejects unsupported input timestamp-offset options',async()=>{
  const row=corpus.rows.find(row=>row.id==='24-2-extremes-5/s32le')!,bytes=Buffer.from(row.input,'base64');bytes.writeBigUInt64BE(bytes.readBigUInt64BE(18)&~((1n<<36n)-1n),18);
  const run=setup(bytes.toString('base64'));expect((await run.ffmpeg.exec(row.args)).diagnostics).toEqual([]);expect(run.bytes().toString('base64')).toBe(row.output);expect(run.commits).toBe(1);
- for(const option of ['-itsoffset','-ss']){const run=setup(row.input);expect((await run.ffmpeg.exec([option,'-1',...row.args])).exitCode).not.toBe(0);expect(run.opens).toBe(0);}
+ for(const option of ['-itsoffset']){const run=setup(row.input);expect((await run.ffmpeg.exec([option,'-1',...row.args])).exitCode).not.toBe(0);expect(run.opens).toBe(0);}
 });
 
 import metadataCorpus from '../../compat/behavior-specs/flac-demux/metadata.json' with {type:'json'};

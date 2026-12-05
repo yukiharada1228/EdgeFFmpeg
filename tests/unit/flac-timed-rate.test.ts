@@ -11,7 +11,7 @@ function compile(input:readonly string[],target:readonly string[]){
 it.each(['-ar','-ar:a','-ar:a:0'])('admits timed FLAC output rate through %s without changing arithmetic selection',alias=>{
  const plan=compile(['-t','0.003'],['-ss','0.001','-to','0.004',alias,'16000']);
  expect(plan.rate).toBe(16000);expect(plan.scalar).toBe(true);expect(plan.time.input.duration).toBe(3000n);
- expect(plan.time.output).toEqual({seek:1000n,duration:3000n,stop:4000n});
+ expect(plan.time.output).toEqual({seek:1000n,duration:3000n,stop:4000n,seekSpecified:true});
 });
 it.each(['anull','volume=0.5','anull,volume=0.5,volume=2'])('admits only independently sample-local filters with timed rate: %s',description=>{
  expect(compile([],['-ss','0.001','-t','0.002','-ar','44100','-af',description]).filters?.steps.map(step=>step.name)).toEqual(description.split(',').map(step=>step.split('=')[0]));
@@ -19,8 +19,8 @@ it.each(['anull','volume=0.5','anull,volume=0.5,volume=2'])('admits only indepen
 it.each(['asetrate=16000'])('retains explicit timed-rate scheduling gap for %s',description=>{
  expect(()=>compile([],['-t','0.001','-ar','16000','-af',description])).toThrow(/Native packet scheduling/);
 });
-it('retains Native input demux-seek gaps and accepts negative output timestamps with rate conversion',()=>{
- expect(()=>compile(['-ss','0.001'],['-ar','16000'])).toThrow(/demux seeking/);
+it('compiles input seek for the demux/decoder adapter and accepts negative output timestamps with rate conversion',()=>{
+ expect(compile(['-ss','0.001'],['-ar','16000']).inputSeek).toBe(1000n);
  expect(compile([],['-ss','-0.001','-ar','16000']).time.output.seek).toBe(-1000n);
 });
 it('distinguishes zero input recording time from zero output recording time',()=>{
