@@ -91,3 +91,9 @@ pixel-name metadata lookup, then selects the encoder's sole monow format.
 The adaptations are LGPL-2.1-or-later; full source notices are in the pinned
 upstream submodule. Frame storage and strict conversion-control support remain
 separate implementation scopes.
+
+Leading-plus output pixel selection and keep-format behavior follow pinned
+fftools/ffmpeg_mux_init.c and ffmpeg_filter.c. The selected encoder format and
+automatic converter policy are separate; a bare plus leaves the sink format
+unspecified. Rawvideo/PBM frontends carry this constraint into the linear filter
+planner and retain it during reconfiguration. LGPL-2.1-or-later applies.

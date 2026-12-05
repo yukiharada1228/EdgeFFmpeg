@@ -252,3 +252,11 @@ Copyright (c) 2023 Leo Izen <leo.izen@gmail.com>
 This adaptation is LGPL-2.1-or-later under the included license. It computes
 needed LUT vertices on demand and reads a virtual RGBA64 intermediary from
 monochrome bits, without allocating a full LUT or expanded source image.
+
+palette.ts now shares ff_update_palette's systematic RGB8/BGR8/RGB4_BYTE/
+BGR4_BYTE index expansion with convert.ts and the resize input readers.
+The unclipped RGB entries, eight-bit YUV rounding/clamping before filtering,
+constant opaque alpha, and full-width palette chroma follow pinned
+libswscale/swscale.c and input.c. RGB and component resize retain bounded row
+workspaces and do not allocate an expanded RGB image. Existing upstream author
+notices and LGPL-2.1-or-later licensing apply.

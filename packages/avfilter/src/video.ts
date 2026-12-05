@@ -14,7 +14,7 @@ import {canConvertPixelFormat,canResizePixelFormat,pixelResizeStateBytes} from '
 import type {PixelResizeOptions,PixelArithmetic} from '@edge-ffmpeg/swscale';
 export class VideoFilterError extends Error {constructor(message:string,readonly exitCode=234){super(message);}}
 export type VideoFilterStep=GraphVideoStep;
-export interface VideoFilterNegotiation {readonly inputTrim?:boolean;readonly outputPixelFormat?:string;readonly outputSize?:{readonly width:number;readonly height:number};readonly arithmetic?:PixelArithmetic}
+export interface VideoFilterNegotiation {readonly disableAutoConvert?:boolean;readonly inputTrim?:boolean;readonly outputPixelFormat?:string;readonly outputSize?:{readonly width:number;readonly height:number};readonly arithmetic?:PixelArithmetic}
 /** operation names a frame operator stage; resize stages omit it. */
 export interface VideoFilterStage {readonly operation?:VideoOperatorName;readonly direction?:0|1|2|3;readonly negate?:VideoNegateSettings;readonly inputPixelFormat:string;readonly inputWidth:number;readonly inputHeight:number;readonly pixelFormat:string;readonly width:number;readonly height:number;readonly stateBytes:number}
 export interface VideoFilterPlan {
@@ -48,14 +48,14 @@ export function compileVideoFilterChain(description:string):{readonly steps:read
   if(negotiation.outputSize)negotiatedSteps.push({name:'scale',width:negotiation.outputSize.width,height:negotiation.outputSize.height});
   const target=negotiation.outputPixelFormat===undefined?undefined:pixelLayout(negotiation.outputPixelFormat,1,1).pixelFormat;
   let operations:ReturnType<typeof negotiateVideoFormats>;
-  try{operations=negotiateVideoFormats(legacyRange?requestedFormat:source.pixelFormat,negotiatedSteps,target,[...registrationOrder.map(index=>index+offset),...(negotiation.inputTrim?[0]:[]),...(negotiation.outputSize?[steps.length+offset]:[])]);}catch(error){throw new VideoFilterError(error instanceof Error?error.message:'Video format negotiation failed');}
+  try{operations=negotiateVideoFormats(legacyRange?requestedFormat:source.pixelFormat,negotiatedSteps,target,[...registrationOrder.map(index=>index+offset),...(negotiation.inputTrim?[0]:[]),...(negotiation.outputSize?[steps.length+offset]:[])],negotiation.disableAutoConvert??false);}catch(error){throw new VideoFilterError(error instanceof Error?error.message:'Video format negotiation failed');}
   for(const next of operations){
    const op=videoOperator(next.step.name)!;if(op.bypass?.(next.step,width,height))continue;
    let size={width,height};if(op.geometry)try{size=op.geometry(next.step,[{format:pixelFormat,width,height}]);}catch(error){throw new VideoFilterError(error instanceof Error?error.message:`Invalid ${next.step.name} geometry`);}
    stage(size.width,size.height,next.pixelFormat,next.operation===undefined?undefined:next.step);
   }
   if(state>BigInt(Number.MAX_SAFE_INTEGER)||intermediate>BigInt(Number.MAX_SAFE_INTEGER))throw new VideoFilterError('Video graph payload exceeds safe size');
-  const checkpointable=steps.every(step=>videoOperator(step.name)!.stateful?.(step)!==true),binding=JSON.stringify({implementation:'linear-video-filter-v2',description,sourcePixelFormat:requestedFormat,sourceWidth,sourceHeight,arithmetic,stages,negotiation:{inputTrim:negotiation.inputTrim??false,outputPixelFormat:target??null,outputSize:negotiation.outputSize??null}}),control=createVideoCheckpointControl(binding,stages,Number(state),checkpointable,arithmetic);
+  const checkpointable=steps.every(step=>videoOperator(step.name)!.stateful?.(step)!==true),binding=JSON.stringify({implementation:'linear-video-filter-v2',description,sourcePixelFormat:requestedFormat,sourceWidth,sourceHeight,arithmetic,stages,negotiation:{inputTrim:negotiation.inputTrim??false,outputPixelFormat:target??null,outputSize:negotiation.outputSize??null,...(negotiation.disableAutoConvert?{disableAutoConvert:true}:{})}}),control=createVideoCheckpointControl(binding,stages,Number(state),checkpointable,arithmetic);
   const configuredStages=Object.freeze(stages),outputWidth=width,outputHeight=height,outputPixelFormat=pixelFormat;
   return Object.freeze({width,height,pixelFormat,arithmetic,stages:configuredStages,stateBytes:Number(state),intermediateBytes:Number(intermediate),maxFrameBytes,maxCheckpointBytes:control.maxCheckpointBytes,checkpointable:control.checkpointable,statefulStages:control.stateful,get frames(){return control.frames;},checkpoint:control.checkpoint,restore:control.restore,dispose:control.dispose,apply(frame:VideoFrameData,options:PixelResizeOptions){
    options.signal?.throwIfAborted();if(options.ditherState!==undefined)throw new VideoFilterError('Graph owns its stage dither state');if(options.outputPixelFormat&&pixelLayout(options.outputPixelFormat,outputWidth,outputHeight).pixelFormat!==outputPixelFormat)throw new VideoFilterError('Graph output format must match its negotiated format');

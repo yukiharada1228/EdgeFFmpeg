@@ -24,7 +24,8 @@ fail with 234. The avutil metadata API `resolveVideoPixelFormatName` recognizes
 the pinned build's 267 descriptor names, its aliases and little-endian shorthand;
 `videoPixelFormatNames` exposes the frozen name list. This recognition does not
 add frame storage, hardware devices or conversion support for those formats.
-Strict `-pix_fmt +...` conversion control remains unfinished.
+Plus-prefixed conversion control now follows the scoped PBM/rawvideo rules in
+[pixel format conversion control](pixel-format-control.md).
 
 Node and actual workerd/R2 compare full Native status and bytes across binary,
 ASCII and changing-dimension input, raw/PBM/copy output, framecrc and packet wire
@@ -36,7 +37,7 @@ checks and R2 third-write failure/cancellation controls cover publication.
 Unit controls cover pre-I/O validation, ignored copy options, payload budgets,
 name lookup and inherited-object-property rejection.
 
-These are scoped implementations. Strict pixel-format control, other PNM
+These are scoped implementations. Strict control on other codec/non-linear paths, other PNM
 formats, general metadata and error policy, complex graphs and production
 resource certification remain unfinished. Linux acceptance requires a terminal
 receipt for the exact source, manifest and pinned references.

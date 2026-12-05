@@ -9,7 +9,7 @@ export type NegotiationStep=StaticVideoStep;
 /** Resize and frame operators in path order; identity operators only constrain formats. */
 export interface NegotiatedVideoStage {readonly operation?:string;readonly step:NegotiationStep;readonly pixelFormat:string}
 interface Node {step:NegotiationStep|null;input:Group|null;output:Group|null;previous:Node|null;next:Node|null}
-export function negotiateVideoFormats(source:string,steps:readonly NegotiationStep[],target?:string,registrationOrder?:readonly number[]):readonly NegotiatedVideoStage[] {
+export function negotiateVideoFormats(source:string,steps:readonly NegotiationStep[],target?:string,registrationOrder?:readonly number[],disableAutoConvert=false):readonly NegotiatedVideoStage[] {
  if(steps.length>34)throw new Error('Video graph exceeds negotiation node limit');
  const supported=negotiableFormat;
  // A legacy yuvj source negotiates under its own name, as native does; its links store the planar layout.
@@ -27,6 +27,7 @@ export function negotiateVideoFormats(source:string,steps:readonly NegotiationSt
  for(;;){let retry=false;
   for(const node of registration){
    if(!node.input||merge(node.previous!.output!,node.input))continue;
+   if(disableAutoConvert)throw new Error('Automatic video conversion is disabled');
    if(++inserted>steps.length+1)throw new Error('Video format negotiation did not converge');
    const automatic:Node={step:{name:'scale',width:null,height:null},input:group(scaleInputFormats),output:group(scaleOutputFormats),previous:node.previous,next:node};
    node.previous!.next=automatic;node.previous=automatic;registration.push(automatic);

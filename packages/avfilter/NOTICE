@@ -159,3 +159,9 @@ swscale state codecs under LGPL-2.1-or-later. Its canonical graph container,
 position checks, atomic restore and reentrancy/failure guards are new support
 code; no FFmpeg serialized filter state or native process is used. Individual
 operator arithmetic and negotiation retain their recorded notices.
+
+Linear disableAutoConvert negotiation follows the pinned libavfilter/avfiltergraph.c
+automatic-converter guard and fftools/ffmpeg_filter.c output conversion flags.
+The optional policy is bound into the existing checkpoint identity; default
+policy bindings retain their prior representation. LGPL-2.1-or-later applies to
+these adaptations; upstream notices are in the pinned submodule.

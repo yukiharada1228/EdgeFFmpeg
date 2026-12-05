@@ -1,3 +1,4 @@
+import {parseVideoOutputPixelFormat} from './video-output/pixel-format.js';
 import {pbmEncoderPixelFormat} from './pbm-options.js';
 import {resolveVideoCodecOptions,parseVideoThreadCount,parseVideoDecoderThreads,parseVideoThreadType,validateVideoEncoderThreads} from './video-codec-options.js';
 import {parseVideoDisplayAspect,videoSampleAspect} from './video-output/aspect.js';
@@ -18,7 +19,8 @@ import {resolveVideoCommandOptions,inputVideoRates} from './video-output/option-
 import {createPixelDitherState} from '@edge-ffmpeg/swscale';
 import type {PixelDitherState} from '@edge-ffmpeg/swscale';
 import type {VideoFilterPlan} from '@edge-ffmpeg/avfilter';
-import {compileVideoFilterChain} from '@edge-ffmpeg/avfilter';
+import {VideoFilterError,compileVideoFilterChain} from '@edge-ffmpeg/avfilter';
+import {assertVideoCopyFilterCompatibility} from './video-command-filters.js';
 import {canConvertPixelFormat,convertVideoFrame,pixelConversionStateBytes,resizeVideoFrame,pixelResizeStateBytes,canResizePixelFormat,UnstablePixelReferenceError} from '@edge-ffmpeg/swscale';
 
 import {timeOptions,setVideoTimeOption as setTimeOption,resolveDuration} from './time-range.js';
@@ -82,20 +84,22 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   if(!['rawvideo','framecrc','image2pipe'].includes(format??''))unsupported('Raw video output requires explicit rawvideo, image2pipe or framecrc format');
   // Native new_stream_video validates rates before the encoder/copy branch.
   if(copyOutputRate&&copyMaxRate)unsupported('Cannot combine output rate and maximum rate');
-  if(codec==='pbm')outputPixel=pbmEncoderPixelFormat(outputPixel);
+  const pixelRequest=parseVideoOutputPixelFormat(codec==='copy'?null:outputPixel),disableAutoConvert=pixelRequest.disableAutoConvert;outputPixel=pixelRequest.pixelFormat;
+  if(codec==='pbm'&&(!disableAutoConvert||outputPixel!==null))outputPixel=pbmEncoderPixelFormat(outputPixel);
   let synchronize=codec==='pbm'||codec!=='copy'&&output.options.some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name));
   let timing=synchronize?parseVideoOutputOptions(output.options,format==='framecrc'?'framecrc':'rawvideo',{copyTs,directVideoSource:inputTime.seek===0n,numericProfile}):null;
   // Pixel format, fps_mode and enc_time_base belong to encoding, not streamcopy.
   if(codec==='copy')outputPixel=null;
   const copyFrameRate=copyOutputRate??frameRate,copyTimeBase={num:copyFrameRate.den,den:copyFrameRate.num},rescaleCopy=codec==='copy'&&(inputRates.forced||copyOutputRate!==undefined);
-  if(filterSpec!==null&&codec==='copy')unsupported('Video filtering and streamcopy cannot be combined');
+  assertVideoCopyFilterCompatibility(codec,filterSpec);
   let requestedSize:{width:number;height:number}|undefined;
   // Native streamcopy ignores output -s, including values never parsed as sizes.
   if(outputSize!==null&&codec!=='copy')try{requestedSize=parseVideoSize(outputSize);}catch{throw new ExecutionError('invalid-arguments','Invalid output video size',{exitCode:234});}
   let filterPlan:VideoFilterPlan|null=null;
-  try{filterPlan=filterSpec===null?null:compileVideoFilterChain(filterSpec).plan(pixelFormat,width,height,{inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),...(outputPixel!==null?{outputPixelFormat:outputPixel}:{}),...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:pixelArithmetic});}catch(error){unsupported(error instanceof Error?error.message:String(error));}
+  try{filterPlan=filterSpec===null&&!disableAutoConvert?null:compileVideoFilterChain(filterSpec??'null').plan(pixelFormat,width,height,{disableAutoConvert,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),...(outputPixel!==null?{outputPixelFormat:outputPixel}:{}),...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:pixelArithmetic});}catch(error){if(disableAutoConvert&&error instanceof VideoFilterError)throw new ExecutionError('invalid-arguments',error.message,{exitCode:error.exitCode});unsupported(error instanceof Error?error.message:String(error));}
   try{
   const outputWidth=filterPlan?.width??requestedSize?.width??width,outputHeight=filterPlan?.height??requestedSize?.height??height,layout=pixelLayout(pixelFormat,width,height),outputLayout=pixelLayout(filterPlan?.pixelFormat??outputPixel??layout.pixelFormat,outputWidth,outputHeight),conversion=!filterPlan&&outputLayout.pixelFormat!==layout.pixelFormat,resizing=!filterPlan&&(outputWidth!==width||outputHeight!==height);
+  if(codec==='pbm'&&outputLayout.pixelFormat!=='monow')throw new ExecutionError('invalid-arguments','PBM encoder requires monow after strict format negotiation',{exitCode:234});
   const sampleAspectRatio=videoSampleAspect(displayAspect,outputWidth,outputHeight,codec==='copy');
   if(resizing&&!canResizePixelFormat(layout.pixelFormat,outputLayout.pixelFormat))unsupported('Requested raw video resizing or combined format conversion is not implemented');
   if(conversion&&(codec==='copy'||!canConvertPixelFormat(layout.pixelFormat,outputLayout.pixelFormat)))unsupported('Requested raw video pixel-format conversion is not implemented');

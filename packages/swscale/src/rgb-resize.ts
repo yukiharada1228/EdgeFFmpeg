@@ -1,4 +1,4 @@
-import {paletteChannel,paletteYuv} from './palette.js';
+import {paletteChannel,paletteYuv,isPaletteInput} from './palette.js';
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Adapted fixed-point stages from FFmpeg libswscale/input.c, swscale.c,
 // output.c and vscale.c at 946fcce07b6dcd0331c8cc609192aeff5e1924f8.
@@ -8,8 +8,8 @@ import {paletteChannel,paletteYuv} from './palette.js';
 import type {VideoFrameData,PixelLayout} from '@edge-ffmpeg/avutil';
 import type {ChromaAxis} from './chroma-filter.js';
 import {rgbLuma,rgbChromaQ6} from './color.js';
-const orders:Readonly<Record<string,string>>={rgb0:'RGBX',bgr0:'BGRX','0rgb':'XRGB','0bgr':'XBGR',pal8:'BGRA',rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
-export function isRgbResizeFormat(format:string):boolean{return Object.hasOwn(orders,format);}
+const orders:Readonly<Record<string,string>>={rgb8:'RGB',bgr8:'RGB',rgb4_byte:'RGB',bgr4_byte:'RGB',rgb0:'RGBX',bgr0:'BGRX','0rgb':'XRGB','0bgr':'XBGR',pal8:'BGRA',rgb24:'RGB',bgr24:'BGR',rgba:'RGBA',bgra:'BGRA',argb:'ARGB',abgr:'ABGR',gbrp:'GBR'};
+export function isRgbResizeFormat(format:string,systematicInput=false):boolean{return Object.hasOwn(orders,format)&&(systematicInput||!['rgb8','bgr8','rgb4_byte','bgr4_byte'].includes(format));}
 export function rgbResizeRowBytes(format:string,width:number,destination:string=format):number{return ((orders[format]!.includes('A')||orders[format]!.includes('X')&&orders[destination]!.includes('X'))&&(orders[destination]!.includes('A')||orders[destination]!.includes('X'))?16:12)*width;}
 export function renderRgbResize(frame:VideoFrameData,output:PixelLayout,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,signal?:AbortSignal):Uint8Array{
  const {width:sw,height:sh}=frame,{width:dw,height:dh}=output,order=orders[frame.pixelFormat]!,sourcePlanar=frame.pixelFormat==='gbrp',destinationOrder=orders[output.pixelFormat]!,planar=output.pixelFormat==='gbrp',hasAlpha=(order.includes('A')||order.includes('X')&&destinationOrder.includes('X'))&&(destinationOrder.includes('A')||destinationOrder.includes('X')),data=new Uint8Array(output.bytes);
@@ -17,10 +17,10 @@ export function renderRgbResize(frame:VideoFrameData,output:PixelLayout,axis:(on
  if(sw===dw&&sh===dh){
   for(const [index,plane]of output.planes.entries())for(let y=0;y<sh;y++){signal?.throwIfAborted();data.set(frame.planes[index]!.subarray(y*frame.linesizes[index]!,y*frame.linesizes[index]!+plane.rowBytes),plane.offset+y*plane.rowBytes);}return data;
  }
- const half=frame.pixelFormat!=='pal8'&&sw%2===0&&dw<=sw/2,cw=half?sw/2:sw,horizontal=axis(16384,sw,dw),chroma=axis(16384,cw,dw),vertical=axis(4096,sh,dh),rows=Array.from({length:hasAlpha?4:3},()=>new Int32Array(dw));
+ const half=!isPaletteInput(frame.pixelFormat)&&sw%2===0&&dw<=sw/2,cw=half?sw/2:sw,horizontal=axis(16384,sw,dw),chroma=axis(16384,cw,dw),vertical=axis(4096,sh,dh),rows=Array.from({length:hasAlpha?4:3},()=>new Int32Array(dw));
  const q6=(name:string,y:number,x:number)=>{
   if(name==='A'){const value=read('A',y,x);return value*64+(value>>2);}
-  if(frame.pixelFormat==='pal8')return paletteYuv(frame,name,y,x)*64;
+  if(isPaletteInput(frame.pixelFormat))return paletteYuv(frame,name,y,x)*64;
   const paired=half&&name!=='Y';let r=read('R',y,x*(paired?2:1)),g=read('G',y,x*(paired?2:1)),b=read('B',y,x*(paired?2:1));
   if(paired){r+=read('R',y,2*x+1);g+=read('G',y,2*x+1);b+=read('B',y,2*x+1);}
   return name==='Y'?Math.floor((rgbLuma(r,g,b)+524544)/512):rgbChromaQ6(name as 'U'|'V',r,g,b,paired?2:1);

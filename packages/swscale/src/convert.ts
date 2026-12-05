@@ -1,3 +1,4 @@
+import {systematicChannel} from './palette.js';
 import {monoColorTarget,needsMonoColorMapping} from './mono-color.js';
 import {monoMappedStateBytes,resizeMappedMonochrome} from './mapped-mono.js';
 import {validateScalerColors} from './color-format.js';
@@ -27,13 +28,6 @@ const planar=(family:string,names:readonly ComponentName[]):Packing=>({family,co
 const padded=(names:readonly (ComponentName|null)[]):Packing=>({family:'rgb',components:names.flatMap((name,offset)=>name?[{name,plane:0,step:4,offset}]:[])});
 const systematicFormats=['rgb8','bgr8','rgb4_byte','bgr4_byte'];
 const paddedFormats=['rgb0','bgr0','0rgb','0bgr'];
-/** Unclipped RGB entries used by Native's systematic YUV palette table. */
-function systematicChannel(format:string,index:number,name:'R'|'G'|'B'):number{
- if(format==='rgb8')return name==='R'?(index>>5)*36:name==='G'?((index>>2)&7)*36:(index&3)*85;
- if(format==='bgr8')return name==='B'?(index>>6)*85:name==='G'?((index>>3)&7)*36:(index&7)*36;
- if(format==='rgb4_byte')return name==='R'?(index>>3)*255:name==='G'?((index>>1)&3)*85:(index&1)*255;
- return name==='B'?(index>>3)*255:name==='G'?((index>>1)&3)*85:(index&1)*255;
-}
 
 const packing={
  ya8:packed('gray',['Y','A']),
