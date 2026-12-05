@@ -39,3 +39,34 @@ and unsupported filter refusals fatal and roll back previously staged frames.
 These finite cases do not certify arbitrary metadata/context interactions,
 APNG, malformed raster/decompression recovery, seek/frame-limit error ordering,
 all protocols or production/cross-platform behavior.
+
+## Definite zlib failures
+
+The CLI also recovers definite zlib failures for canonical IHDR/IDAT/IEND
+packets: header check bits, compression method/window, a complete preset
+dictionary request, reserved initial block type and inconsistent stored-block
+LEN/NLEN. The seven-byte prefix can span IDAT chunks, including empty chunks.
+This check does not decompress pixels and leaves incomplete prefixes, unknown
+critical/ancillary chunks and general deflate/truncation behavior to the owned
+decoder. It does not certify every compressed-data failure.
+
+The owned decoder validates packet/frame/inflated/resident/cancellation limits
+before throwing the distinct `PngDataError`. That error includes an owned
+parameter description, without pixel planes. The CLI catches this type alone;
+resource and unsupported-format errors still abort staging. `-xerror` exits 187
+for the zlib rejection, matching Native's external-library error, rather than
+the IHDR rejection's 183.
+
+Even if no pixel frame survives, these packets can establish the output format.
+The EOF path uses only the validated parameter description, creates framecrc
+headers when requested, and emits no encoded frame. It returns 69 when the error
+rate exceeds the threshold and 0 otherwise. Leading xerror still publishes an
+empty file and exits 187. Truly empty input and all-rejected IHDR packets retain
+their separate initialization behavior described above.
+
+Native Node/workerd/R2/launcher cases cover RGB/RGBA, split IDAT, good/bad packet
+positions, raw/PNG/copy, error policies, framecrc/image2pipe and file publication.
+Fault controls check both normal recovery and empty-output preparation. Owned
+unit controls check typed errors, resource/cancellation precedence, staged
+rollback and classifier exclusions. Generic zlib errors are never inferred from
+host exception message strings.

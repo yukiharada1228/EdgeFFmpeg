@@ -54,3 +54,9 @@ Bellard copyright and LGPL-2.1-or-later notice above apply. Exact cHRM primary
 recognition uses the csp.c rational-distance rule and its copyright notices
 listed above. Header inspection and owned state snapshots are EdgeFFmpeg
 adaptations. ICC side data and full color mapping remain unfinished.
+
+png-zlib-header.ts identifies definite RFC 1950 header and RFC 1951 initial
+block rejections in bounded canonical PNG packets. It is not a deflate decoder.
+The owned decoder checks resource/extent/cancellation limits first, then exposes
+a distinct error with frame parameters and no pixel storage. General malformed
+or truncated compressed data remains outside this finite classification.

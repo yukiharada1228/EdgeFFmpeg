@@ -1,3 +1,4 @@
+import {pngZlibHeaderRejected} from './png-zlib-header.js';
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // PNG reconstruction/format choices follow pinned FFmpeg libavcodec/pngdec.c
 // (Copyright (c) 2003 Fabrice Bellard) and pngdsp.c (Copyright (c) 2008
@@ -7,8 +8,8 @@ import type {MediaPacket,VideoFrameData,Rational} from '@edge-ffmpeg/avutil';
 import {decodePngIcc} from './png-icc.js';
 import type {PngIccRange} from './png-icc.js';
 import {inflatePng} from './png-inflate.js';
-import {PngError} from './png-error.js';
-export {PngError} from './png-error.js';
+import {PngError,PngDataError} from './png-error.js';
+export {PngError,PngDataError} from './png-error.js';
 import {pngCrc32 as crc32} from './png-crc.js';
 import {inspectPngColor} from './png-color-decode.js';
 import type {PngColorState} from './png-color-decode.js';
@@ -88,6 +89,7 @@ export async function decodePng(packet:MediaPacket,options:PngOptions):Promise<V
  const scan=passes(header,channels),inflated=scan.reduce((sum,pass)=>sum+BigInt(pass.rowBytes+1)*BigInt(pass.height),0n),rowBytes=Math.max(...scan.map(pass=>pass.rowBytes)),resident=BigInt(data.length)+BigInt(layout.bytes)+inflated+(header.filter===64&&!header.interlace?3n:2n)*BigInt(rowBytes)+BigInt(maxChunkBytes);
  if(layout.bytes>options.maxFrameBytes||inflated>BigInt(options.maxInflatedBytes)||inflated>2147483647n||resident>BigInt(options.maxResidentBytes))invalid('PNG decoded payload exceeds budget');
  const iccProfile=decodePngIcc(data,iccRanges,{...(options.metadataModule?{module:options.metadataModule}:{}),maxInflatedBytes:options.maxInflatedBytes-Number(inflated),maxProfileBytes:options.maxFrameBytes-layout.bytes,maxResidentBytes:options.maxResidentBytes,residentBytes:Number(resident),attach:!cicpBeforeIdat,...(signal?{signal}:{})});
+ if(pngZlibHeaderRejected(data))throw new PngDataError('Invalid PNG zlib header or initial block',{width,height,pixelFormat:layout.pixelFormat,metadata:{...color.metadata,...(sampleAspectRatio?{sampleAspectRatio}:{}),...(significantBits&&!transparent?{bitsPerRawSample:significantBits}:{})}});
  const packed=new Uint8Array(layout.bytes),pixels=packed.subarray(0,layout.planes[0]!.bytes),outputRow=layout.planes[0]!.rowBytes,sampleBytes=depth===16?2:1,outputChannels=type===0?(transparent?2:1):type===2?(transparent?4:3):channels;
  if(type===3){const colors=packed.subarray(layout.planes[1]!.offset);for(let i=0;i<256;i++){colors[i*4+3]=255;if(palette&&i<palette.length/3){colors[i*4]=data[palette.offset+i*3+2]!;colors[i*4+1]=data[palette.offset+i*3+1]!;colors[i*4+2]=data[palette.offset+i*3]!;}if(transparent&&i<transparent.length)colors[i*4+3]=data[transparent.offset+i]!;}}
  let bytes:Uint8Array;try{bytes=await inflatePng(data,ranges,Number(inflated),maxChunkBytes,signal);}catch(error){signal?.throwIfAborted();throw new PngError(error instanceof Error?error.message:'PNG decompression failed');}

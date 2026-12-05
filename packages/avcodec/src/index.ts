@@ -123,7 +123,7 @@ export type {FlacDecoder,FlacDecoderInput,FlacDecoderOptions,FlacDecoderMetadata
 export {PARSER_FLAG_COMPLETE_FRAMES,PARSER_FLAG_USE_CODEC_TS} from './flac/parser.js';
 export type {FlacParserFlags,FlacParserInput,FlacCompleteHeader,FlacCompleteHeaderRequest} from './flac/types.js';
 
-export {decodePng,PngError} from './png.js';
+export {decodePng,PngError,PngDataError} from './png.js';
 export type {PngOptions} from './png.js';
 
 export {encodePng} from './png-encode.js';
@@ -139,3 +139,5 @@ export {inspectPngColor} from './png-color-decode.js';
 export type {PngColorState,PngColorInspectionOptions,PngColorInspection} from './png-color-decode.js';
 
 export type {PngIccProfile} from './png-icc.js';
+
+export {pngZlibHeaderRejected} from './png-zlib-header.js';

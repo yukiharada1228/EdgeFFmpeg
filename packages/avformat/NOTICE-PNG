@@ -76,3 +76,9 @@ failure accounting, xerror/error-rate exits and publication follow pinned
 fftools/ffmpeg_dec.c and ffmpeg.c. Failed logical worker slots use the existing
 pthread_frame.c profile. Copy lookahead uses options_table.h's default probe
 byte cap. General malformed pixel/parser/probe/seek composition is not certified.
+
+PNG zlib rejection uses pngdec.c png_decode_idat's AVERROR_EXTERNAL distinction
+at the same pinned LGPL commit. EOF output parameter initialization follows the
+existing ffmpeg_filter/encoder path without creating a pixel frame. Typed codec
+errors are caught only after owned resource checks; arbitrary host inflate
+exceptions are not treated as equivalent Native failures.
