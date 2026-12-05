@@ -1,0 +1,11 @@
+import {it,expect} from 'vitest';
+import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {spawnSync} from 'node:child_process';
+import {FFmpeg} from '@edge-ffmpeg/core';
+import {createMediaBackend} from '@edge-ffmpeg/avformat';
+import {pngSbitWorkerGroups,pngSbitWorkerBytes} from '../helpers/png-sbit-cases.js';
+import {hasPngSeekReference,verifyPngSeekReference} from '../../tools/png-reference/seek.mjs';
+const available=hasPngSeekReference(),binary=available?verifyPngSeekReference():'',module=new WebAssembly.Module(Buffer.from(readFileSync('tests/fixtures/png/zlib-1.2.12.wasm.base64','utf8'),'base64'));
+it.skipIf(!available).each(pngSbitWorkerGroups)('matches complete Native PNG significant-bit worker continuation $name',async g=>{const root=mkdtempSync(join(tmpdir(),'png-sbit-'));try{const bytes=pngSbitWorkerBytes(),before=['-f','image2pipe','-c:v','png','-threads:v',String(g.threads)],cases=['image2pipe','framecrc'].flatMap(format=>[2,null].map(limit=>({name:g.name+' '+format+' '+limit,bytes,before,nativeBefore:before,after:['-ss',String(g.start/25),'-c:v','png','-compression_level','0',...(limit===null?[]:['-frames:v',String(limit)]),'-bitexact','-f',format]}))).map(row=>({...row,nativeAfter:row.after}));expect(cases).toHaveLength(4);for(const row of cases){writeFileSync(join(root,'input'),row.bytes);const native=spawnSync(binary,['-v','error',...row.nativeBefore,'-i',join(root,'input'),...row.nativeAfter,'pipe:1'],{timeout:5000,maxBuffer:2097152}),chunks:Uint8Array[]=[],api=new FFmpeg({backend:createMediaBackend({png:{module}}),budget:{maxResidentBytes:33554432,maxBufferBytes:1048576,maxCpuTimeMs:10000,maxPendingPackets:8},filesystem:{async openRead(){return {size:BigInt(row.bytes.length),async readAt(at,length){return row.bytes.subarray(Number(at),Number(at)+Math.min(length,17));}};},async openWrite(){return {async write(b){chunks.push(new Uint8Array(b));},async commit(){},async abort(){chunks.length=0;}};}}}),edge=await api.exec([...row.before,'-i','/input',...row.after,'/output']);expect(native.status,row.name+String(native.stderr)).toBe(0);expect(edge.exitCode,row.name+JSON.stringify(edge.diagnostics)).toBe(0);expect(Buffer.concat(chunks),row.name).toEqual(native.stdout);}}finally{rmSync(root,{recursive:true,force:true});}},30000);

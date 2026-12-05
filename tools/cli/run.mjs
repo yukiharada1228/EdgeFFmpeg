@@ -31,13 +31,15 @@ if (!valid || !settings['--root']) {
     }
     const pngModule=settings['--png-zlib-wasm']?await loadPngZlibModule(settings['--png-zlib-wasm']):undefined;
     const {launcher} = await loadLauncher(`
+        import {availableParallelism,cpus} from 'node:os';
         import { FFmpeg } from '@edge-ffmpeg/core';
         import { createMediaBackend } from '@edge-ffmpeg/avformat';
         import { createNodeFileSystem } from '@edge-ffmpeg/runtime-node';
         export async function run(root, argv, remixArithmetic = 'separate', pixelArithmetic = 'aarch64', module, flacModule, numericProfile, pngModule, requestedBudget) {
           const h264=module?{module,maxMemoryBytes:67108864,maxPacketBytes:1048576,maxFrameBytes:4194304,maxDisplayBytes:16777216,maxNalUnits:16384}:undefined;
           const flac=flacModule?{module:flacModule,maxReadBytes:65536,maxFrameBytes:4194304}:undefined;
-          const png=pngModule?{module:pngModule}:undefined;
+          const logicalCpus=process.platform==='darwin'?cpus().length:availableParallelism();
+          const png=pngModule?{module:pngModule,defaultDecoderThreads:logicalCpus>1?Math.min(logicalCpus+1,16):1}:undefined;
           const budget=requestedBudget??((module||flacModule||pngModule)?{maxResidentBytes:134217728,maxBufferBytes:1048576,maxPendingPackets:32,maxCpuTimeMs:60000}:undefined);
           const ioBytes=budget?.maxBufferBytes??65536;
           const filesystem = await createNodeFileSystem({ root, maxReadBytes:ioBytes, maxWriteBytes:ioBytes });

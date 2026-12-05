@@ -46,3 +46,12 @@ Output geometry validation follows libavcodec/avcodec.c and
 libavutil/imgutils.c. These adaptations retain LGPL-2.1-or-later;
 complete original file notices remain in the pinned upstream submodule.
 See docs/contributing/png-phys.md for bounded behavior and evidence limits.
+
+PNG significant precision and frame-worker metadata propagation follow
+fftools/ffmpeg_dec.c, ffmpeg_filter.c (graph_is_meta), ffmpeg_enc.c and
+libavcodec/pthread_frame.c (update_context_from_thread) at the same pinned
+commit. Copy-filter equivalence follows libavfilter/vf_copy.c and
+libavutil/frame.c property/private-ref copying. These files carry
+LGPL-2.1-or-later notices without individual copyright lines; complete
+original notices remain in upstream/ffmpeg. Thread-count dictionary matching
+also reuses the scoped cmdutils.c/libavutil/dict.c adaptation above.

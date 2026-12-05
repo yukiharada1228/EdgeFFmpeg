@@ -161,7 +161,8 @@ prediction includes the filter byte in signed-residual costs and preserves the
 first candidate on ties. `interlace: true` enables all seven Adam7 passes.
 `compressionLevel` defaults to -1; other signed32 integers clip to 0..9.
 `dpi`/`dpm` (0..65536, mutually exclusive when nonzero), `sampleAspectRatio`
-(inherited from frame metadata, otherwise 0/1) and `bitsPerRawSample` reproduce
+(inherited from frame metadata, otherwise 0/1) and inherited or explicit
+`bitsPerRawSample` reproduce
 pHYs and applicable sBIT headers. See [physical sample aspect](png-phys.md) for
 output-geometry validation, command propagation and finite comparison scope.
 Indexed output writes all 256 PLTE entries and all 256 tRNS entries if any alpha
@@ -475,3 +476,8 @@ chunk limits remain separate. Node/R2 each match nine Native commands with
 5,000 extra empty IDAT chunks across gray, RGB and RGBA64 inputs and
 raw/PNG/copy output. Chunk metadata remains separately count-bounded;
 this is not a complete malformed-input or production resource certification.
+
+[Significant PNG precision](png-sbit.md) now follows sBIT parsing, transparent
+alpha, decoder worker context and first-selected-frame encoder initialization.
+Input worker profiles and metadata-only versus transforming filters have
+separate scoped comparison evidence; general color metadata remains incomplete.

@@ -58,6 +58,8 @@ static linear scale/format filters using a trusted zlib Wasm module.
 rebuild filter state while retaining the first output format and dimensions,
 including composed time selection and seeking. [PNG physical resolution](docs/contributing/png-phys.md)
 now propagates sample aspect through filtering, selection, copy and encoding.
+[Significant precision](docs/contributing/png-sbit.md) also preserves sBIT
+with decoder worker state and explicit overrides.
 APNG, arbitrary ancillary
 metadata and complete error/resource conformance remain unfinished.
 

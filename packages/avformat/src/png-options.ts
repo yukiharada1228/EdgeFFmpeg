@@ -1,8 +1,9 @@
+import {videoOptionMatches} from './video-output/stream-option.js';
 import {ExecutionError} from '@edge-ffmpeg/core';
 import type {PngEncodeOptions} from '@edge-ffmpeg/avcodec';
 import type {Rational} from '@edge-ffmpeg/avutil';
 import type {Option} from '@edge-ffmpeg/cli';
-export interface PngBackendConfiguration {/** Trusted build-pinned module, supplied by the runtime loader. */readonly module:WebAssembly.Module}
+export interface PngBackendConfiguration {/** Trusted build-pinned module, supplied by the runtime loader. */readonly module:WebAssembly.Module;/** Native frame-worker metadata profile; decoding itself remains serial. */readonly defaultDecoderThreads?:number}
 export type PngCommandEncoderOptions=Pick<PngEncodeOptions,'prediction'|'compressionLevel'|'interlace'|'dpi'|'dpm'|'sampleAspectRatio'|'bitsPerRawSample'>;
 const invalid=(message:string):never=>{throw new ExecutionError('invalid-arguments',message,{exitCode:234});};
 /** One declared video stream; reject unsupported numeric expressions explicitly. */
@@ -55,4 +56,14 @@ export function resolvePngEncoderOptions(options:readonly Option[]):Option[]{
  const filtered:Option[]=[];
  for(const option of dictionary){const name=option.name.split(':')[0]!,previous=filtered.findIndex(entry=>entry.name===name);if(previous>=0){filtered[previous]=filtered[filtered.length-1]!;filtered.pop();}filtered.push({name,value:option.value});}
  return [...retained,...filtered];
+}
+
+export function pngDecoderThreadCount(options:readonly Option[],automatic:number):number{
+ const dictionary:Option[]=[];
+ for(const option of options)if(option.name.split(':')[0]==='-threads'){const at=dictionary.findIndex(entry=>entry.name===option.name);if(at>=0){dictionary[at]=dictionary[dictionary.length-1]!;dictionary.pop();}dictionary.push(option);}
+ let text:string|undefined;try{for(const option of dictionary)if(videoOptionMatches(option.name))text=option.value??'';}catch{invalid('Unsupported PNG decoder thread selector');}
+ if(text===undefined)return automatic;
+ if(text!=='auto'&&!/^\+?\d+$/.test(text))invalid('Invalid PNG decoder thread count');
+ const count=text==='auto'?0:Number(text);if(!Number.isInteger(count)||count<0||count>512)invalid('Invalid PNG decoder thread count');
+ return count||automatic;
 }

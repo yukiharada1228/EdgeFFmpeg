@@ -24,10 +24,16 @@ that same pinned commit. Encoder sample-aspect validation models avcodec_open2
 in libavcodec/avcodec.c and av_image_check_sar in libavutil/imgutils.c.
 These files carry LGPL-2.1-or-later notices without an individual copyright
 line; the complete original notices remain in upstream/ffmpeg. Only scoped
-pHYs metadata is supported; general color/ancillary metadata remains incomplete.
+pHYs and sBIT metadata are supported; general color/ancillary metadata remains incomplete.
 
 LOCO filter method 64 follows png_handle_row and deloco_rgb8/deloco_rgb16
 in the same pinned pngdec.c, retaining the original copyright and
 LGPL-2.1-or-later license. The owned additional predictor/output row is an
 EdgeFFmpeg resource-bound adaptation; sixteen-bit arithmetic matches the
 reviewed little-endian Native hosts.
+
+Significant precision parsing follows decode_sbit_chunk and
+populate_avctx_color_fields in the same pinned pngdec.c. The existing
+Fabrice Bellard copyright and LGPL-2.1-or-later notice apply. The TypeScript
+frame annotation is owned; invalid/excess/late chunk behavior is scoped in
+docs/contributing/png-sbit.md.
