@@ -35,7 +35,7 @@ layouts, independent timestamp retention and configuration ownership. Node,
 actual workerd/R2 and the real launcher compare status and full bytes. R2
 write/cancel/commit/source-change/replacement controls verify rollback.
 
-Explicit thread options in the other image backends and complex-command
-adapters remain unconnected. General automatic profiles, interpolation/color
+Explicit thread options now reach the [image backends](image-filter-threads.md).
+Complex-command/checkpoint adapters remain unconnected. General automatic profiles, interpolation/color
 contexts, arbitrary graphs, parallel/distributed execution, full errors and
 production/cross-platform certification remain incomplete.

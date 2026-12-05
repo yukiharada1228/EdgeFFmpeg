@@ -287,3 +287,9 @@ yuv2rgb_neon.S arithmetic reuse the existing attributed inverse stages.
 RGB444 C dithering follows slice-local y positions from swscale.c's worker
 partition. mapped-mono.ts reads the existing virtual RGBA64 mapping directly
 without expanding the source. Existing upstream authorship and LGPL apply.
+
+BGR24-to-YUV420 chroma now retains the full 2x2 component sum in the aarch64
+16-pixel prefix before matrix truncation, as in rgb2rgb.c/rgb2rgb_neon.S by
+Martin Storsjo (2020) and Ramiro Polla (2024). C remainder arithmetic remains
+separate. The modeled prefix applies to complete row pairs; this is finite
+even-height evidence, not general SIMD/padding certification.

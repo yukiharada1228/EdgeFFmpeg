@@ -1,0 +1,22 @@
+import {pngCase} from './png-cases.js';
+import {qoiFrame,qoiOptions} from './qoi-cases.js';
+import {pngEncoderFrame,pngEncoderWire} from './png-encode-cases.js';
+import {encodeBmp,encodeQoi,encodePbm} from '@edge-ffmpeg/avcodec';
+export interface ImageThreadCase {name:string;codec:string;bytes:Uint8Array;before:string[];after:string[];png:boolean}
+const limits={maxFrameBytes:1048576,maxPacketBytes:1048576};
+function image(codec:string,w:number,h:number,pattern:number){if(codec==='png')return pngCase(w,h,8,pattern?6:2,0,0,false,1,false,pattern).data;if(codec==='qoi')return encodeQoi(qoiFrame(pattern?'rgba':'rgb24',w,h,'random',0,!!pattern),qoiOptions).data;if(codec==='bmp')return encodeBmp(pngEncoderFrame(pattern?'rgb565le':'bgr24',w,h),limits).data;const frame=pngEncoderFrame('monow',w,h,false,0);if(pattern)for(let i=0;i<frame.planes[0]!.length;i++)frame.planes[0]![i]=frame.planes[0]![i]!^255;return encodePbm(frame,limits).data;}
+const twice=(b:Uint8Array)=>Uint8Array.from([...b,...b]);
+export const imageThreadCases:ImageThreadCase[]=[];
+for(const codec of ['png','qoi','bmp','pbm'])for(const [geometry,[w,h]]of [[3,5],[16,16],[16,18]].entries())for(const pattern of [0,1])for(const threads of [1,2,4,16])for(const scalar of [false,true]){
+ const bytes=twice(image(codec,w!,h!,pattern)),before=['-filter_threads',String(threads),...(scalar?['-cpuflags','0']:[]),'-f','image2pipe','-c:v',codec];
+ for(const output of ['rawvideo',codec,'copy'])for(const [stage,filter]of (output==='copy'?['']:['null','hflip',codec==='pbm'?'format=gray,hflip':'format=yuv420p,format=rgb444le','scale=7:9']).entries())for(const target of output==='rawvideo'?['rgb444le','bgr444be']:[''])for(const mux of ['framecrc','image2pipe'])imageThreadCases.push({name:`image/${codec}/${geometry}/${pattern}/${threads}/${scalar}/${output}/${stage}/${target}/${mux}`,codec,bytes,before,after:['-c:v',output,...(filter?['-vf',filter]:[]),...(target?['-pix_fmt',target]:[]),'-f',mux],png:codec==='png'});
+}
+for(const codec of ['png','qoi','pbm'])for(const source of ['rgb24','gray','yuv420p'])for(const [geometry,[w,h]]of [[3,5],[16,18]].entries())for(const threads of [1,2,4,16])for(const scalar of [false,true])for(const filter of ['null','scale=7:9'])for(const mux of ['framecrc','image2pipe']){
+ const bytes=twice(pngEncoderWire(pngEncoderFrame(source,w!,h!)));imageThreadCases.push({name:`raw/${codec}/${source}/${geometry}/${threads}/${scalar}/${filter}/${mux}`,codec,bytes,before:['-filter_threads',String(threads),...(scalar?['-cpuflags','0']:[]),'-f','rawvideo','-pixel_format',source,'-video_size',`${w}x${h}`],after:['-c:v',codec,'-vf',filter,'-f',mux],png:codec==='png'});
+}
+const orders=[['1'],['2.5'],['auto'],['default'],['1+1'],['bogus'],['-1'],['2147483648'],['bogus','2'],['-1','2'],['2','bogus'],['all'],['0.5'],['nan']];
+for(const codec of ['png','qoi','bmp','pbm'])for(const values of orders)for(const copy of [false,true])for(const mux of ['framecrc','image2pipe'])imageThreadCases.push({name:`order/${codec}/${values.join(',')}/${copy}/${mux}`,codec,bytes:twice(image(codec,3,5,0)),before:[...values.flatMap(value=>['-filter_threads',value]),'-f','image2pipe','-c:v',codec],after:['-c:v',copy?'copy':'rawvideo',...(copy?[]:['-pix_fmt','rgb24']),'-f',mux],png:codec==='png'});
+for(const values of orders)for(const copy of [false,true])for(const mux of ['framecrc','image2pipe'])imageThreadCases.push({name:`order/raw/${values.join(',')}/${copy}/${mux}`,codec:'rawvideo',bytes:twice(pngEncoderWire(pngEncoderFrame('rgb24',3,5))),before:[...values.flatMap(value=>['-filter_threads',value]),'-f','rawvideo','-pixel_format','rgb24','-video_size','3x5'],after:['-c:v',copy?'copy':'rawvideo','-f',mux],png:false});
+for(const codec of ['png','qoi','bmp','pbm'])for(const threads of [1,16])for(const scalar of [false,true])for(const output of ['rawvideo',codec])for(const mux of ['framecrc','image2pipe']){
+ const first=image(codec,16,16,0),second=image(codec,16,18,1),bytes=Uint8Array.from([...first,...second]),filter=codec==='pbm'?'format=gray,hflip':'format=yuv420p,format=rgb444le';imageThreadCases.push({name:`dynamic/${codec}/${threads}/${scalar}/${output}/${mux}`,codec,bytes,before:['-filter_threads',String(threads),...(scalar?['-cpuflags','0']:[]),'-f','image2pipe','-c:v',codec],after:['-c:v',output,'-vf',filter,...(output==='rawvideo'?['-pix_fmt','rgb444le']:[]),'-f',mux],png:codec==='png'});
+}

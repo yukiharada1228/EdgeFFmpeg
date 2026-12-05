@@ -65,3 +65,8 @@ The shared dictionary selection extends the existing libavutil/dict.c and
 cmdutils.c adaptation. These components remain LGPL-2.1-or-later; the complete
 license is in LICENSES/LGPL-2.1-or-later.txt. Runtime expression evaluation uses
 the bounded portable avutil evaluator, never a Native executable.
+
+video-filter-thread-options.ts follows pinned fftools/ffmpeg_opt.c final-string
+replacement, libavfilter/avfiltergraph.c thread AVOption defaults/constants and
+libavutil/opt.c expression/range/rounding. Streamcopy does not configure a
+simple graph and leaves its value unevaluated. Existing LGPL authorship applies.

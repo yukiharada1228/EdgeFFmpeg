@@ -134,10 +134,10 @@ export function convertVideoFrame(frame:VideoFrameData,outputPixelFormat:string,
  for(const component of destination.components){
   const previous=sourceComponents[component.name],plane=output.planes[component.plane]!;
   if((resampling||rgbChroma)&&(component.name==='U'||component.name==='V')){
-   const name=component.name,average=(channel:ComponentName,y:number,next:number,x:number)=>Math.floor((read(channel,y,x)+read(channel,y,x+1)+read(channel,next,x)+read(channel,next,x+1))/4);
+   const name=component.name,sum=(channel:ComponentName,y:number,next:number,x:number)=>read(channel,y,x)+read(channel,y,x+1)+read(channel,next,x)+read(channel,next,x+1),average=(channel:ComponentName,y:number,next:number,x:number)=>Math.floor(sum(channel,y,next,x)/4);
    const sample=(row:number,column:number)=>{if(!rgbChroma)return read(name,row,column);if(paletteInput)return paletteYuv(name,row,column)*64;const count=frame.width%2===0?2:1,left=column*count,right=Math.min(frame.width-1,left+1);return rgbChromaQ6(name,read('R',row,left)+(count===2?read('R',row,right):0),read('G',row,left)+(count===2?read('G',row,right):0),read('B',row,left)+(count===2?read('B',row,right):0),count);};
    for(let row=0;row<plane.height;row++){signal?.throwIfAborted();
-    if(fastBgr){for(let column=0;column<plane.width;column++){if((column&4095)===0)signal?.throwIfAborted();const x=2*column,y=2*row,next=Math.min(frame.height-1,y+1);data[plane.offset+row*plane.rowBytes+column*component.step+component.offset]=rgbToYuvTruncated(name,average('R',y,next,x),average('G',y,next,x),average('B',y,next,x));}}
+    if(fastBgr){for(let column=0;column<plane.width;column++){if((column&4095)===0)signal?.throwIfAborted();const x=2*column,y=2*row,next=Math.min(frame.height-1,y+1);data[plane.offset+row*plane.rowBytes+column*component.step+component.offset]=arithmetic==='aarch64'&&x<(frame.width&~15)&&y+1<frame.height?Math.floor((name==='U'?-4865*sum('R',y,next,x)-9528*sum('G',y,next,x)+14392*sum('B',y,next,x):14392*sum('R',y,next,x)-12061*sum('G',y,next,x)-2332*sum('B',y,next,x))/131072)+128:rgbToYuvTruncated(name,average('R',y,next,x),average('G',y,next,x),average('B',y,next,x));}}
     else chromaRow(row,plane.width,sample,horizontal,vertical,scratch,(column,value)=>{data[plane.offset+row*plane.rowBytes+column*component.step+component.offset]=value;},signal,rgbChroma);
    }
    continue;
