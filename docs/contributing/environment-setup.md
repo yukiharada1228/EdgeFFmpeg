@@ -295,3 +295,7 @@ reviewed SHA-256; failed bytes are never written as the archive. Downloads have
 bounded response bytes and a timeout. Mismatch diagnostics report the observed
 hash, size and content type. `--zlib-archive` and offline verification continue to
 require the original pin; retries do not establish new pins.
+
+The optional [PNG filter reference](png-filter-reference.md) adds an independent
+`png-filter-reference` bootstrap step only where a platform pin has been
+reviewed. Existing PNG/seek/canonical profiles remain required and unchanged.

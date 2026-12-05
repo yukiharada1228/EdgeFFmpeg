@@ -1,0 +1,102 @@
+name: PNG filter Linux stable candidate
+on:
+  push:
+    branches: ['linux-probe/png-filter-stable/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  EDGEFFMPEG_PNG_FILTER_CANDIDATE: '1'
+  EDGEFFMPEG_CONTAINER_IMAGE: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/library/node@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Verify runner and pinned source
+        run: |
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "$(uname -m)" = x86_64
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/upstream/ffmpeg"
+          tag=$(node -p "require('./compat/upstream.lock.json').tag")
+          git -C upstream/ffmpeg fetch --no-tags --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
+          test "$(git -C upstream/ffmpeg describe --tags --always)" = "$tag"
+          test ! -e .build/reference
+      - name: Preserve reviewed pins and record runner provenance
+        run: |
+          mkdir -p .build/png-filter-linux-stable
+          sha256sum compat/reference-pins.json compat/png-reference-pins.json compat/png-cli-reference-pins.json compat/png-encoder-reference-pins.json compat/png-seek-reference-pins.json compat/png-filter-reference-pins.json > .build/png-filter-linux-stable/reviewed-pins-before.txt
+          node --input-type=module - <<'NODE'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const lock=JSON.parse(readFileSync('compat/reference-container.lock.json'));
+          writeFileSync('.build/png-filter-linux-stable/runner.json',JSON.stringify({runId:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,sourceCommit:process.env.GITHUB_SHA,runnerOS:process.env.RUNNER_OS,runnerArch:process.env.RUNNER_ARCH,node:process.version,platform:process.platform,arch:process.arch,containerImage:lock.image,cpuModel:readFileSync('/proc/cpuinfo','utf8').split('\n').find(line=>line.startsWith('model name'))??null,reviewedPinUpdated:false},null,2)+'\n');
+          NODE
+      - name: Install auxiliary build prerequisites
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends cmake python3 pkg-config
+          dpkg-query -W cmake python3 gcc libc6 zlib1g > .build/png-filter-linux-stable/build-packages.txt
+      - name: Fetch the already-reviewed zlib source archive
+        run: |
+          node --input-type=module - <<'NODE'
+          import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+          import {downloadPinnedArchive} from './tools/bootstrap/pinned-download.mjs';
+          const zlib=JSON.parse(readFileSync('tools/codecs/zlib/inputs.json'));
+          mkdirSync('.build/vendor',{recursive:true});
+          writeFileSync('.build/vendor/zlib-'+zlib.version+'.tar.gz',await downloadPinnedArchive(zlib.source,zlib.archiveSha256,{log:message=>console.error(message)}));
+          NODE
+          zlib_version=$(node -p "require('./tools/codecs/zlib/inputs.json').version")
+          tar -xzf ".build/vendor/zlib-$zlib_version.tar.gz" -C .build/vendor
+      - run: npm ci
+      - name: Verify canonical artifact identity and digest against GitHub
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/png-reference/canonical-artifact.mjs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: worker-reference-and-codec
+          run-id: 47362885640
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: .build
+      - name: Verify the reused canonical reference against its reviewed pin
+        run: |
+          chmod +x .build/reference/ffmpeg .build/reference/ffprobe
+          node --input-type=module - <<'NODE'
+          import {localReferenceIdentity} from './tools/differential-runner/reference-identity.mjs';
+          console.log(localReferenceIdentity().id);
+          NODE
+      - name: Build the independent PNG filter profile
+        run: node tools/upstream-build/png-filter-linux.mjs
+      - name: Reproduce all filter binaries from a second workspace and source path
+        run: node tools/png-reference/filter-relocate.mjs
+      - run: chown -R node:node "$GITHUB_WORKSPACE"
+      - name: Compare temporary filter proposal and restore the original pin
+        run: runuser -u node -- env EDGEFFMPEG_PNG_FILTER_CANDIDATE=1 EDGEFFMPEG_CONTAINER_IMAGE="$EDGEFFMPEG_CONTAINER_IMAGE" node tools/png-reference/filter-candidate.mjs
+      - name: Verify reviewed pins were preserved
+        if: always()
+        run: sha256sum --check .build/png-filter-linux-stable/reviewed-pins-before.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: linux-png-filter-stable-candidate
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            .build/png-filter-linux-stable/
+            .build/png-filter-reference/ffmpeg
+            .build/png-filter-reference/ffprobe
+            .build/png-filter-reference/zlib-version
+            .build/png-filter-reference/build-metadata.json
+            .build/png-filter-native-zlib/lib/libz.a
+            .build/png-linux-stable/canonical-artifact.json
+            .build/reference/build-metadata.json

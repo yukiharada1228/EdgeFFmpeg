@@ -55,7 +55,9 @@ filter path. The remaining 2,160 compare the `copy` filter to a Native `null`
 equivalent: the pinned PNG oracle lacks `copy`. Pinned vf_copy.c declares it
 metadata-only and copies frame properties; av_frame_copy_props in frame.c
 retains private_ref/opaque_ref. This source-bound identity comparison is
-separate from direct Native `copy` execution, which remains pending.
+separate from the additional [direct Darwin copy-filter evidence](png-filter-reference.md),
+which now covers those 180 groups per runtime. Direct Linux execution remains
+pending its separate profile review.
 
 Another 31 groups per runtime compare 124 complete commands over 35 frames,
 worker counts 1/2/3/8/16 and selected positions across worker reuse. The real
@@ -68,6 +70,6 @@ All 120 R2 third-write fault cases require no published output or staging
 objects after cancellation, write failure or source generation change.
 
 This is current Darwin execution evidence. Fresh Linux execution of this scope
-remains pending. APNG, general color/ICC/EXIF/text metadata, direct PNG-oracle
+remains pending. APNG, general color/ICC/EXIF/text metadata, direct Linux PNG-oracle
 copy-filter execution, full thread/error-option parity, and production resource
 certification remain incomplete.

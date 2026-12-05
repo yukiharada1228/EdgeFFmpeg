@@ -1,3 +1,4 @@
+import {hasPngFilterReference,verifyPngFilterReference} from './filter.mjs';
 import {hasPngSeekReference,verifyPngSeekReference} from './seek.mjs';
 // Normal committed-pin integration check: no candidate profiles or source edits.
 import {readFileSync,writeFileSync,mkdirSync,realpathSync,existsSync} from 'node:fs';
@@ -7,7 +8,7 @@ import {createHash} from 'node:crypto';
 import {snapshotSource,snapshotReference} from '../compatibility-report/source.mjs';
 import {verifyPngProfile,pngProfiles} from './verify.mjs';
 const root=resolve(import.meta.dirname,'../..'),directory=join(root,'.build/png-linux-normal'),container=JSON.parse(readFileSync(join(root,'compat/reference-container.lock.json'))),hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
-const profiles={...pngProfiles,...(hasPngSeekReference(root)?{seek:{pins:'compat/png-seek-reference-pins.json',directory:'.build/png-seek-reference'}}:{})},verify=kind=>kind==='seek'?verifyPngSeekReference(root):verifyPngProfile(root,kind);
+const profiles={...pngProfiles,...(hasPngSeekReference(root)?{seek:{pins:'compat/png-seek-reference-pins.json',directory:'.build/png-seek-reference'}}:{}),...(hasPngFilterReference(root)?{filter:{pins:'compat/png-filter-reference-pins.json',directory:'.build/png-filter-reference'}}:{})},verify=kind=>kind==='filter'?verifyPngFilterReference(root):kind==='seek'?verifyPngSeekReference(root):verifyPngProfile(root,kind);
 if(process.env.EDGEFFMPEG_PNG_NORMAL!=='1'||process.platform!=='linux'||process.arch!=='x64'||process.env.EDGEFFMPEG_CONTAINER_IMAGE!==container.image)throw Error('Normal PNG integration requires explicit opt-in on locked Linux x86_64');
 for(const kind of Object.keys(profiles))verify(kind);mkdirSync(directory,{recursive:true});const files=JSON.parse(readFileSync(join(root,'tools/png-reference/normal-files.json')));if(files.length===0||new Set(files).size!==files.length||files.some(f=>!/^tests\/(unit|integration|differential|workers)\/[\w-]+\.test\.ts$/.test(f)))throw Error('Invalid normal PNG/QOI test scope');
 const before=snapshotSource(root),reference=snapshotReference(root),pins=Object.fromEntries(Object.values(profiles).map(p=>[p.pins,hash(join(root,p.pins))])),artifacts=()=>Object.fromEntries(Object.entries(profiles).map(([kind,p])=>[kind,Object.fromEntries(['ffmpeg','ffprobe','zlib-version','build-metadata.json'].map(n=>[n,hash(join(root,p.directory,n))]))])),auxBefore=artifacts(),report=join(directory,'vitest.json');writeFileSync(join(directory,'source-before.json'),JSON.stringify(before,null,2)+'\n');

@@ -1,0 +1,5 @@
+[
+  "tests/unit/png-filter-reference.test.ts",
+  "tests/differential/png-filter-copy.test.ts",
+  "tests/workers/png-filter-copy.test.ts"
+]

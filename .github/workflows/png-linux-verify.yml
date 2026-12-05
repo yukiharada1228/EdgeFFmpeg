@@ -57,8 +57,8 @@ jobs:
       - run: chown -R node:node "$GITHUB_WORKSPACE"
       - name: Prepare and reverify committed PNG profiles using normal bootstrap
         run: |
-          runuser -u node -- env HOME=/home/node node tools/bootstrap/bootstrap.mjs --only png-reference,png-seek-reference
-          runuser -u node -- env HOME=/home/node node tools/bootstrap/bootstrap.mjs --offline --only png-reference,png-seek-reference
+          runuser -u node -- env HOME=/home/node node tools/bootstrap/bootstrap.mjs --only "$(node tools/png-reference/bootstrap-steps.mjs)"
+          runuser -u node -- env HOME=/home/node node tools/bootstrap/bootstrap.mjs --offline --only "$(node tools/png-reference/bootstrap-steps.mjs)"
           runuser -u node -- node tools/png-reference/verify.mjs
           runuser -u node -- node tools/png-reference/seek.mjs
       - name: Compare PNG and QOI through normal committed-pin paths
@@ -95,3 +95,9 @@ jobs:
             .build/png-seek-reference/zlib-version
             .build/png-seek-reference/build-metadata.json
             .build/png-seek-native-zlib/lib/libz.a
+            .build/png-filter-reference/ffmpeg
+            .build/png-filter-reference/ffprobe
+            .build/png-filter-reference/zlib-version
+            .build/png-filter-reference/build-metadata.json
+            .build/png-filter-native-zlib/lib/libz.a
+            .build/bootstrap/logs/png-filter-reference.log

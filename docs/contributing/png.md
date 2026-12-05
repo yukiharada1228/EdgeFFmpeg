@@ -481,3 +481,7 @@ this is not a complete malformed-input or production resource certification.
 alpha, decoder worker context and first-selected-frame encoder initialization.
 Input worker profiles and metadata-only versus transforming filters have
 separate scoped comparison evidence; general color metadata remains incomplete.
+
+The independent [PNG filter reference](png-filter-reference.md) now provides
+direct Darwin copy-filter comparisons across all fifteen wire types. The
+separate Linux profile candidate still requires execution and artifact review.
