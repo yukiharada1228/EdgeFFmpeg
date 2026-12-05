@@ -1,0 +1,56 @@
+{
+  "scope": "Observed pinned Native nondeterminism, not an acceptance oracle or an allowed-output list",
+  "reference": {
+    "commit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
+    "platform": "darwin",
+    "arch": "arm64",
+    "ffmpegSha256": "1b86106f46cfa087eec387b83bc37ba95bdea5043e738259cac9b7c01c2eab92",
+    "flags": [
+      "--disable-autodetect",
+      "--disable-doc",
+      "--disable-debug",
+      "--disable-x86asm"
+    ]
+  },
+  "input": {
+    "generator": "pngEncoderWire(pngEncoderFrame(nv12,16,16)) repeated twice",
+    "sha256": "1ea8d914e5d68688c77a99854553066de625f4ce27e3e6f520152c48a8eef41f"
+  },
+  "args": [
+    "-v",
+    "error",
+    "-filter_threads",
+    "16",
+    "-f",
+    "rawvideo",
+    "-pixel_format",
+    "nv12",
+    "-video_size",
+    "16x16",
+    "-i",
+    "pipe:0",
+    "-c:v",
+    "rawvideo",
+    "-pix_fmt",
+    "bgr555le",
+    "-s",
+    "16x16",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+  ],
+  "source": "nv12",
+  "target": "bgr555le",
+  "geometry": "16x16",
+  "runs": 40,
+  "hashes": {
+    "15caae0ff3f2557012baf26f2e5493d1f3ea75384359759bdccde4149efe5eaf": 31,
+    "aa4e2977a8355ebc753600479f8f95ed1886239925e385460b7ecf50f6a7d101": 1,
+    "96a7a8533d926f58d86be4df2ca3cc0a220b4b2d84560fb341e5cdf6384d240f": 1,
+    "f67dcb409657d2b6737efc5d355e9274c84cf1eb083c6919a0e90da6b91459a4": 1,
+    "15ed3f46b3dfcaad0b151061c1af6f2408b98b232cfe6c616042a01346499da1": 3,
+    "840d76fe7a1b78b30245eaa970b17af116c5e9d6e8ef05204004a4c127b60bb6": 1,
+    "df59ba942f594625e8a0e2f9839cfdc6ab3acd0b0cc4ab24a01accb83061f53a": 1,
+    "1fd593a1d185f3a8a326afd591bb45df6a3e7d96fa08b43ffc32dc69f79e4e37": 1
+  }
+}

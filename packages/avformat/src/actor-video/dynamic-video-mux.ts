@@ -4,10 +4,10 @@ import {pixelLayout} from '@edge-ffmpeg/avutil';
 import type {MediaPacket,Rational} from '@edge-ffmpeg/avutil';
 import type {WriteHandle} from '@edge-ffmpeg/core';
 import {frameCrcChecksum} from '@edge-ffmpeg/containers';
-export async function muxTimedRawVideo(output:WriteHandle,packets:AsyncIterable<MediaPacket>,options:{readonly codecId?:'rawvideo'|'pbm';readonly sampleAspectRatio?:Rational;readonly maxPacketBytes:number;readonly width:number;readonly height:number;readonly pixelFormat:string;readonly timeBase:Rational;readonly framecrc:boolean;readonly bitexact:boolean;readonly maxWriteBytes:number;readonly signal:AbortSignal}){
+export async function muxTimedRawVideo(output:WriteHandle,packets:AsyncIterable<MediaPacket>,options:{readonly codecId?:'rawvideo'|'pbm'|'bmp';readonly sampleAspectRatio?:Rational;readonly maxPacketBytes:number;readonly width:number;readonly height:number;readonly pixelFormat:string;readonly timeBase:Rational;readonly framecrc:boolean;readonly bitexact:boolean;readonly maxWriteBytes:number;readonly signal:AbortSignal}){
  const {signal,timeBase}=options,layout=pixelLayout(options.pixelFormat,options.width,options.height),sar=options.sampleAspectRatio?{...options.sampleAspectRatio}:{num:0n,den:1n};let count=0n,previous:bigint|null=null;
  try{
-  if(options.codecId!==undefined&&!['rawvideo','pbm'].includes(options.codecId))throw new Error('Invalid timed video codec id');
+  if(options.codecId!==undefined&&!['rawvideo','pbm','bmp'].includes(options.codecId))throw new Error('Invalid timed video codec id');
   if(typeof sar.num!=='bigint'||typeof sar.den!=='bigint'||sar.num<0n||sar.num>2147483647n||sar.den<=0n||sar.den>2147483647n)throw new Error('Invalid mux sample aspect ratio');
   if(!Number.isSafeInteger(options.maxPacketBytes)||options.maxPacketBytes<layout.bytes||!Number.isSafeInteger(options.maxWriteBytes)||options.maxWriteBytes<1||timeBase.num<=0n||timeBase.den<=0n)throw new Error('Invalid timed rawvideo mux configuration');
   const write=async(data:Uint8Array)=>{for(let offset=0;offset<data.length;offset+=options.maxWriteBytes){signal.throwIfAborted();await output.write(data.subarray(offset,offset+options.maxWriteBytes));signal.throwIfAborted();}},text=new TextEncoder();

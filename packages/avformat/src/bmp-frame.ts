@@ -3,8 +3,9 @@ import type {PixelConversionOptions} from '@edge-ffmpeg/swscale';
 import {convertVideoFrame} from '@edge-ffmpeg/swscale';
 import type {BmpOptions} from '@edge-ffmpeg/avcodec';
 export function bmpEncoderPixelFormat(format:string):string {
+ if(format==='gray16be')return 'gray';if(format==='monow')return 'monob';
  if(/^(rgb|bgr)(444|555|565)(le|be)$/.test(format))return 'rgb'+format.slice(3,6)+'le';
- return ['bgr0','rgb0','0bgr','0rgb','rgb24','gbrp','yuv420p','yuv422p','yuv444p','nv12','nv21'].includes(format)?'bgr24':['abgr','argb','rgba','yuva420p'].includes(format)?'bgra':format;
+ return ['rgb48be','bgr0','rgb0','0bgr','0rgb','rgb24','gbrp','yuv420p','yuv422p','yuv444p','nv12','nv21'].includes(format)?'bgr24':['ya8','ya16be','rgba64be','abgr','argb','rgba','yuva420p'].includes(format)?'bgra':format;
 }
 /** Normalize unused bytes before the existing RGB byte-permutation converter. */
 export function prepareBmpEncodingFrame(frame:VideoFrameData,target:string,options:BmpOptions & PixelConversionOptions):VideoFrameData {

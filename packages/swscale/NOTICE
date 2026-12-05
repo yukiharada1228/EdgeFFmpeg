@@ -279,3 +279,11 @@ output.c and yuv2rgb.c stages with explicit component positions. Unscaled
 selection follows swscale_unscaled.c findRgbConvFn; RGB444/BGR444 exchange
 preserves rgb2rgb.c rgb12tobgr12 semantics, including unused input bits.
 Existing upstream authorship and LGPL-2.1-or-later licensing apply.
+
+packed-color-input.ts and packed-rgb.ts extend input.c monochrome/gray,
+ff_update_palette and planar/semiplanar YUV ingestion to ordered packed RGB
+output. Native yuv2rgb.c unscaled table/dither selection and aarch64
+yuv2rgb_neon.S arithmetic reuse the existing attributed inverse stages.
+RGB444 C dithering follows slice-local y positions from swscale.c's worker
+partition. mapped-mono.ts reads the existing virtual RGBA64 mapping directly
+without expanding the source. Existing upstream authorship and LGPL apply.

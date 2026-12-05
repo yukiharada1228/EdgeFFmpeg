@@ -34,7 +34,7 @@ export function table(component:number,y:number,u:number,v:number,c:InverseCoeff
  const shift=component===0?tableOffset(v,c.tableVr):component===1?tableOffset(u,c.tableUg)+tableOffset(v,c.tableVg):tableOffset(u,c.tableUb);
  return clip(Math.floor(((y+c.tableBase+shift)*c.tableLuma+c.tableBias+32768)/65536));
 }
-function neon(component:number,y:number,u:number,v:number,c:InverseCoefficients=defaultInverseCoefficients):number{
+export function neon(component:number,y:number,u:number,v:number,c:InverseCoefficients=defaultInverseCoefficients):number{
  const luma=Math.floor((y-c.yOffset)*c.luma/4096),cb=u-128,cr=v-128;
  const offset=component===0?Math.floor(cr*c.vr/4096):component===1?Math.floor(cb*c.ug/4096)+Math.floor(cr*c.vg/4096):Math.floor(cb*c.ub/4096);
  return clip(Math.floor((luma+offset+1)/2));

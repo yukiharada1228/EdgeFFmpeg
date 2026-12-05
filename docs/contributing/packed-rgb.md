@@ -4,8 +4,8 @@ The declared little- and big-endian RGB555/RGB565/RGB444 layouts now participate
 bounded linear negotiation, default bicubic RGB resizing and RGB-to-packed
 conversion. RGB inputs include declared 8-bit interleaved RGB/BGR, alpha/padded layouts and
 planar GBR, plus the six packed layouts. Packed input can resize to the
-supported interleaved/planar RGB targets. Unimplemented fused palette/YUV or
-other interpolation paths remain explicit refusals.
+supported interleaved/planar RGB targets. Packed-input resizing to palette/YUV and other interpolation paths remain
+explicit refusals. Fused packed-output ingestion is described below.
 
 Packed input expands components by left shifts before Native Q6 YUV ingestion.
 Resizing retains coefficient precision through chroma/luma filtering and uses
@@ -75,6 +75,11 @@ These paths compare exact encoded bytes and framecrc, exit status and output
 publication across Node, actual workerd/R2 and the real launcher. PNG uses its
 reviewed auxiliary encoder pin over pipe input; QOI/BMP use the canonical
 reference. Source/pin checks run before and after comparison. R2 write,
-cancellation and source mutation/replacement controls exercise rollback. Raw
-input to BMP encoding remains unconnected, and this does not certify general
+cancellation and source mutation/replacement controls exercise rollback. Raw input to BMP encoding is connected by the [raw BMP path](raw-bmp.md);
+this does not certify general
 codec negotiation, arbitrary graphs or full error/production behavior.
+
+Fused packed outputs now accept the declared gray, monochrome, palette, wide
+RGB and YUV sources, with independent chroma axes and Native fast-path
+selection. See [raw BMP evidence and thread profiles](raw-bmp.md). General
+color contexts and packed-input-to-palette/YUV resizing remain unfinished.
