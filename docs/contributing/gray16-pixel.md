@@ -26,3 +26,11 @@ certification, arbitrary color-profile support, or durable distributed evidence.
 This resolves grayscale input in the ongoing PNG filter matrix. RGB48 and
 RGBA64 now have scoped frame support described in wide-rgb-pixel.md; the full
 PNG filter change is verified independently.
+
+YA8 packed output uses the pinned `yuv2ya8_1/2/X_c` rounding rules rather than
+the planar 16-to-8 ordered dither. The general component renderer now excludes
+YA8 from ordered dithering, retaining the one-tap/general rounding offset and
+the two-tap interpolation rule. This also fixes changing-format PNG input that
+selects YA8 after a seek and later converts a GRAY16 frame. The existing full
+GRAY16 conversion/resize comparison and PNG dynamic-composition case remain
+enabled; no alternative Native pixel hashes are accepted.

@@ -69,7 +69,7 @@ export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,sa
   for(let y=0;y<q.height;y++){
    signal?.throwIfAborted();const write=(x:number,value:number)=>{const at=q.offset+y*q.rowBytes+x*target.step+target.offset;if(wideOutput){data[at]=value>>8;data[at+1]=value&255;}else data[at]=value;};
    if(sample.constant!==null){for(let x=0;x<q.width;x++){if((x&4095)===0)signal?.throwIfAborted();write(x,wideOutput&&target.name==='A'?65535:sample.constant);}continue;}
-   const orderedDither=wideInput&&!wideOutput&&['Y','U','V'].includes(target.name)?(x:number)=>gray16Dither[y&7]![(x+(target.name==='V'?3:0))&7]!*4096:null;
+   const orderedDither=wideInput&&!wideOutput&&output.pixelFormat!=='ya8'&&['Y','U','V'].includes(target.name)?(x:number)=>gray16Dither[y&7]![(x+(target.name==='V'?3:0))&7]!*4096:null;
    const packedSingle=packedWide&&(v===null||v.taps===1),packedOptimized=v!==null&&(v.taps===1||v.taps===2&&v.coefficients[y*v.taps]!+(v.coefficients[y*v.taps+1]??0)===4096&&(v.coefficients[y*v.taps+1]??0)>=0&&(v.coefficients[y*v.taps+1]??0)<=4096),packedGeneral=packedWide&&v!==null&&!packedOptimized;
    // Pinned yuv2ya16_1 tests alpha bit 8 before clipping; retain wrapped negative overshoot.
    const packedValue=(value:number)=>packedSingle&&target.name==='A'&&!(value&256)?value:Math.max(0,Math.min(65535,value));
