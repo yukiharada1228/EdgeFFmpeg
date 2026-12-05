@@ -1,0 +1,23 @@
+import {encodeQoi} from '@edge-ffmpeg/avcodec';
+import {qoiFrame,qoiOptions} from '../helpers/qoi-cases.js';
+import {it,expect} from 'vitest';
+import {FFmpeg} from '@edge-ffmpeg/core';
+import {createMediaBackend} from '@edge-ffmpeg/avformat';
+import {parseVideoDecoderThreads,resolveVideoCodecOptions} from '../../packages/avformat/src/video-codec-options.js';
+it('evaluates decoder thread expressions with Native bounds and ties-to-even rounding',()=>{
+ for(const profile of ['darwin-arm64','linux-x64'] as const){for(const [text,wanted]of [['auto',0],['default',1],['min',0],['max',2147483647],['none',0],['1+2',3],['2.5',2],['3.5',4],['0x10',16],['-0.0',0]] as const)expect(parseVideoDecoderThreads(text,profile)).toBe(wanted);for(const text of ['','nan','invalid','-0.1','-1','inf','2147483648'])expect(()=>parseVideoDecoderThreads(text,profile)).toThrow();}
+});
+it('resolves exact codec dictionary replacement before stream selection',()=>{
+ expect(resolveVideoCodecOptions([{name:'-threads',value:'invalid'},{name:'-threads:v',value:'2'},{name:'-threads',value:'3'},{name:'-threads:a',value:'invalid'}],false)).toEqual([{name:'-threads',value:'3'}]);
+ expect(resolveVideoCodecOptions([{name:'-threads:v:1',value:'invalid'},{name:'-threads:m:tag',value:'invalid'}],false)).toEqual([]);
+ expect(()=>resolveVideoCodecOptions([{name:'-threads:v:no',value:'1'}],false)).toThrow('stream selector');
+});
+it('bounds QOI worker-state allocation and automatic thread profiles',async()=>{
+ let opens=0;for(const count of [0,513]){const api=new FFmpeg({backend:createMediaBackend({qoi:{defaultDecoderThreads:count}}),filesystem:{async openRead(){opens++;throw Error('read');},async openWrite(){opens++;throw Error('write');}}});expect((await api.exec(['-f','qoi_pipe','-i','/input','-c:v','rawvideo','-f','rawvideo','/output'])).exitCode).not.toBe(0);}expect(opens).toBe(0);
+ const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){opens++;throw Error('read');},async openWrite(){opens++;throw Error('write');}}});expect((await api.exec(['-f','qoi_pipe','-threads','2147483647','-i','/input','-c:v','rawvideo','-f','rawvideo','/output'])).exitCode).not.toBe(0);expect(opens).toBe(0);
+});
+
+it('snapshots automatic QOI worker profiles and retains linear state only in the reused slot',async()=>{
+ const input=Buffer.concat(Array.from({length:5},(_,i)=>encodeQoi(qoiFrame('rgb24',3,5,'ramp',0,i%2===1),qoiOptions).data));
+ for(const threads of [1,16]){const configuration={defaultDecoderThreads:threads},parts:Uint8Array[]=[],backend=createMediaBackend({qoi:configuration});configuration.defaultDecoderThreads=threads===1?16:1;const api=new FFmpeg({backend,filesystem:{async openRead(){return {size:BigInt(input.length),async readAt(at,length){return input.subarray(Number(at),Number(at)+length);}};},async openWrite(){return {async write(data){parts.push(data.slice());},async commit(){},async abort(){parts.length=0;}};}}}),result=await api.exec(['-f','qoi_pipe','-threads','auto','-i','/input','-ss','0.08','-c:v','qoi','-f','image2pipe','/output']);expect(result.exitCode,JSON.stringify(result.diagnostics)).toBe(0);expect(Buffer.concat(parts)[13]).toBe(threads===1?1:0);}
+});

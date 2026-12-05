@@ -1,5 +1,7 @@
 import {probeBmpInput} from './bmp-probe.js';
 import {probePngInput} from './png-probe.js';
+import type {QoiBackendConfiguration} from './qoi-stream.js';
+export type {QoiBackendConfiguration} from './qoi-stream.js';
 import {createQoiBackend} from './qoi-stream.js';
 import {parseNativeFloatOption} from './native-float-option.js';
 import {probeQoiInput} from './qoi-probe.js';
@@ -56,7 +58,7 @@ function positiveInteger(value: string | null, name: string): number {
  * CPU and C library native option values follow (frame counts rounding to 2^63, hexadecimal -enc_time_base literals);
  * it defaults to linux-x64 with the x86_64 pixel profile and to darwin-arm64 otherwise.
  */
-export interface MediaBackendOptions {readonly remixArithmetic?:RemixArithmetic;readonly pixelArithmetic?:PixelArithmetic;readonly numericProfile?:ExpressionNumericProfile;readonly bmpRleLineAlignment?:BmpOptions['rleLineAlignment'];readonly h264?:H264BackendConfiguration;readonly flac?:FlacBackendConfiguration;readonly png?:PngBackendConfiguration}
+export interface MediaBackendOptions {readonly remixArithmetic?:RemixArithmetic;readonly pixelArithmetic?:PixelArithmetic;readonly numericProfile?:ExpressionNumericProfile;readonly bmpRleLineAlignment?:BmpOptions['rleLineAlignment'];readonly h264?:H264BackendConfiguration;readonly flac?:FlacBackendConfiguration;readonly png?:PngBackendConfiguration;readonly qoi?:QoiBackendConfiguration}
 export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBackend {
   const remixArithmetic=options.remixArithmetic??'separate',pixelArithmetic=options.pixelArithmetic??'aarch64';
   if(!['aarch64','scalar','x86_64'].includes(pixelArithmetic))throw new ExecutionError('unsupported-command','Invalid pixel arithmetic profile');
@@ -64,6 +66,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
   if(numericProfile!=='darwin-arm64'&&numericProfile!=='linux-x64')throw new ExecutionError('unsupported-command','Invalid native numeric profile');
   const bmpRleLineAlignment=options.bmpRleLineAlignment??(numericProfile==='linux-x64'?64:16);
   if(![8,16,32,64].includes(bmpRleLineAlignment))throw new ExecutionError('unsupported-command','Invalid BMP RLE alignment profile');
+  const qoiConfiguration=options.qoi?Object.freeze({...options.qoi}):undefined;
   const pngConfiguration=options.png?Object.freeze({...options.png}):undefined;
   const flac=options.flac?Object.freeze({...options.flac,remixArithmetic:options.flac.remixArithmetic??remixArithmetic}):null;
   const h264=options.h264?createMp4H264Backend(options.h264,pixelArithmetic,numericProfile):null;
@@ -78,7 +81,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='png_pipe'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
-      if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='qoi_pipe'))return createQoiBackend(pixelArithmetic,numericProfile).execute(command,context);
+      if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='qoi_pipe'))return createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='pbm_pipe'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='image2pipe')){
         let qoi=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi'),png=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png'),pbm=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm');
@@ -94,9 +97,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           if(png||qoi||pbm||bmp)command={...command,inputs:[{...input,options:[...input.options,{name:'-c:v',value:png?'png':qoi?'qoi':pbm?'pbm':'bmp'}]}]};
           const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(accepted):fs.openRead(url)}};
         }
-        return (qoi?createQoiBackend(pixelArithmetic,numericProfile):pbm?createPbmBackend(pixelArithmetic,numericProfile):png?createPngBackend(pixelArithmetic,numericProfile,pngConfiguration):createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile)).execute(command,context);
+        return (qoi?createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration):pbm?createPbmBackend(pixelArithmetic,numericProfile):png?createPngBackend(pixelArithmetic,numericProfile,pngConfiguration):createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile)).execute(command,context);
       }
-      if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi'))return createQoiBackend(pixelArithmetic,numericProfile).execute(command,context);
+      if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi'))return createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
       // An undeclared input is magic probed (opened) below. A request already routed to MP4 copy is checked first, so its refusals open nothing.
@@ -112,7 +115,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const acceptedReader=probedReader;
       if(acceptedReader)context={...context,filesystem:{...probeFilesystem,openRead:url=>url===probeUrl?Promise.resolve(acceptedReader):probeFilesystem.openRead(url)}};
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePngInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'png_pipe'},...input.options]}]},context);}
-      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true,qoiConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
       if(flacInput){
         const codecs=command.outputs[0]?.options.filter(option=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec')??[];

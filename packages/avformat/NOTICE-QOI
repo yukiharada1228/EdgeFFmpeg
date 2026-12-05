@@ -19,3 +19,7 @@ Input seeking composes libavformat/seek.c generic-index flushing with
 img2dec.c post-flush whole-file packet behavior at the same pinned commit.
 Raw stream-info probe accounting follows libavformat/demux.c; the shared
 raw-video-rate.ts module records its existing LGPL provenance.
+
+qoi-stream.ts also models the sticky color_trc field used by qoidec.c for
+colorspace=1, with bounded logical frame-worker slots following pthread_frame.c.
+The decoder executes serially; this does not create host threads.
