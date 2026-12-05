@@ -1,0 +1,10 @@
+import {availableParallelism,cpus} from 'node:os';
+import {imageDecoderThreadCases} from './image-decoder-thread-cases.js';
+import {pngColorSequenceCases} from './png-color-decode-cases.js';
+import type {ImageDecoderThreadCase} from './image-decoder-thread-cases.js';
+const logical=process.platform==='darwin'?cpus().length:availableParallelism();
+export const pngAutomaticThreads=logical>1?Math.min(logical+1,16):1;
+const source=pngColorSequenceCases.find(row=>row.name==='rotating-gamma threads1')!;
+export const pngDecoderThreadCases:ImageDecoderThreadCase[]=imageDecoderThreadCases.filter(row=>row.codec==='pbm'&&row.outputCodec==='rawvideo'&&!row.name.startsWith('pbm/bounds/')).flatMap(row=>['rawvideo','copy','png'].map(outputCodec=>({...row,name:'png/'+outputCodec+'/'+row.name,codec:'png',outputCodec,bytes:source.bytes})));
+for(const sequence of pngColorSequenceCases.filter(row=>row.threads===1&&['rotating-gamma threads1','late-linear threads1'].includes(row.name)))for(const count of ['1+1','2.5','3.5','auto'])for(const route of ['image2pipe','png_pipe'])for(const seek of [null,'0.04'])for(const outputSeek of [false,true])pngDecoderThreadCases.push({name:`png/state/${sequence.name}/t${count}/${route}/input${seek}/output${outputSeek}`,codec:'png',outputCodec:'png',options:['-threads',count,'-f',route,...(seek===null?[]:['-ss',seek])],selection:outputSeek?['-ss','0.08']:[],bytes:sequence.bytes});
+pngDecoderThreadCases.push({name:'png/replaced-copy/output-png/bad-threads',codec:'png',outputCodec:'png',options:['-threads','-1'],selection:['-c:v','copy'],bytes:source.bytes},{name:'png/replaced-copy/output-png/bad-colors',codec:'png',outputCodec:'png',options:['-color_trc','invalid'],selection:['-c:v','copy'],bytes:source.bytes});

@@ -177,6 +177,6 @@ in workerd/R2; failed processing must not publish an output. Node filter
 arithmetic is selected for the reviewed host architecture.
 
 The committed normal Linux manifest now includes all twelve ICC/metadata test
-files, bringing its full PNG/QOI scope to 156 files. Its existing source, pin,
+files, expanding its PNG/QOI scope. Its existing source, pin,
 artifact, exact-file-set and no-skip gates are unchanged. Registering that scope
 does not by itself prove a successful Linux receipt or certify ICC compatibility.

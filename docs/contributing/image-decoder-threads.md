@@ -28,5 +28,6 @@ changes with input seeks and worker counts 1/2/3/16. Node and actual workerd/R2
 must produce identical complete bytes and exact exit codes, with no failed R2
 publication or staging residue. QOI seek tests use Native regular files so the
 reference has the same seekable-source capability as the virtual filesystem.
-PNG's existing scoped thread-count parser remains separate; this change does
-not claim all codec thread AVOptions are implemented.
+PNG also uses the shared integer evaluation; its worker-state accounting and
+additional Native comparisons are described in `png-decoder-threads.md`. This
+does not claim all codec thread AVOptions are implemented.

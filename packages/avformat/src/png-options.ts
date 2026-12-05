@@ -1,8 +1,9 @@
+import {parseVideoDecoderThreads} from './video-codec-options.js';
 import {resolvePngCodecOptions} from './png-color-options.js';
 import {videoOptionMatches} from './video-output/stream-option.js';
 import {ExecutionError} from '@edge-ffmpeg/core';
 import type {PngEncodeOptions} from '@edge-ffmpeg/avcodec';
-import type {Rational} from '@edge-ffmpeg/avutil';
+import type {Rational,ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import type {Option} from '@edge-ffmpeg/cli';
 export interface PngBackendConfiguration {/** Trusted build-pinned module, supplied by the runtime loader. */readonly module?:WebAssembly.Module;/** Trusted pinned ancillary module for ICC decoding/encoding. */readonly metadataModule?:WebAssembly.Module;/** Native frame-worker metadata profile; decoding itself remains serial. */readonly defaultDecoderThreads?:number}
 export type PngCommandEncoderOptions=Pick<PngEncodeOptions,'prediction'|'compressionLevel'|'interlace'|'dpi'|'dpm'|'sampleAspectRatio'|'bitsPerRawSample'>;
@@ -50,12 +51,11 @@ export function resolvePngEncoderOptions(options:readonly Option[]):Option[]{
  return resolvePngCodecOptions(options,true);
 }
 
-export function pngDecoderThreadCount(options:readonly Option[],automatic:number):number{
+export function pngDecoderThreadCount(options:readonly Option[],automatic:number,profile:ExpressionNumericProfile='darwin-arm64'):number{
  const dictionary:Option[]=[];
  for(const option of options)if(option.name.split(':')[0]==='-threads'){const at=dictionary.findIndex(entry=>entry.name===option.name);if(at>=0){dictionary[at]=dictionary[dictionary.length-1]!;dictionary.pop();}dictionary.push(option);}
  let text:string|undefined;try{for(const option of dictionary)if(videoOptionMatches(option.name))text=option.value??'';}catch{invalid('Unsupported PNG decoder thread selector');}
  if(text===undefined)return automatic;
- if(text!=='auto'&&!/^\+?\d+$/.test(text))invalid('Invalid PNG decoder thread count');
- const count=text==='auto'?0:Number(text);if(!Number.isInteger(count)||count<0||count>512)invalid('Invalid PNG decoder thread count');
+ const count=parseVideoDecoderThreads(text,profile);
  return count||automatic;
 }

@@ -27,5 +27,5 @@ cannot count as successful conformance simply because both sides fail.
 
 Ownership, source mutation, explicit-decoder precedence, cancellation, invalid
 paths, BMP header-size limits and short/overlong probe reads are unit controls.
-The normal PNG/QOI Linux manifest includes all three new suites (159 files in
-total); platform success still requires its terminal audited receipt.
+The normal PNG/QOI Linux manifest includes all three suites; its source-bound receipt lists the exact file set.
+Platform success still requires that terminal audited receipt.

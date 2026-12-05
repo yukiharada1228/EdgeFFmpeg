@@ -1,3 +1,4 @@
+import {pngDecoderThreadCount} from '../../packages/avformat/src/png-options.js';
 import {encodeQoi} from '@edge-ffmpeg/avcodec';
 import {qoiFrame,qoiOptions} from '../helpers/qoi-cases.js';
 import {it,expect} from 'vitest';
@@ -20,4 +21,9 @@ it('bounds QOI worker-state allocation and automatic thread profiles',async()=>{
 it('snapshots automatic QOI worker profiles and retains linear state only in the reused slot',async()=>{
  const input=Buffer.concat(Array.from({length:5},(_,i)=>encodeQoi(qoiFrame('rgb24',3,5,'ramp',0,i%2===1),qoiOptions).data));
  for(const threads of [1,16]){const configuration={defaultDecoderThreads:threads},parts:Uint8Array[]=[],backend=createMediaBackend({qoi:configuration});configuration.defaultDecoderThreads=threads===1?16:1;const api=new FFmpeg({backend,filesystem:{async openRead(){return {size:BigInt(input.length),async readAt(at,length){return input.subarray(Number(at),Number(at)+length);}};},async openWrite(){return {async write(data){parts.push(data.slice());},async commit(){},async abort(){parts.length=0;}};}}}),result=await api.exec(['-f','qoi_pipe','-threads','auto','-i','/input','-ss','0.08','-c:v','qoi','-f','image2pipe','/output']);expect(result.exitCode,JSON.stringify(result.diagnostics)).toBe(0);expect(Buffer.concat(parts)[13]).toBe(threads===1?1:0);}
+});
+
+it('uses the shared expression evaluator for PNG and refuses excessive state before I/O',async()=>{
+ expect(pngDecoderThreadCount([{name:'-threads',value:'2.5'}],16)).toBe(2);expect(pngDecoderThreadCount([{name:'-threads',value:'3.5'}],16)).toBe(4);expect(pngDecoderThreadCount([{name:'-threads',value:'max'}],16)).toBe(2147483647);expect(pngDecoderThreadCount([{name:'-threads',value:'513'}],16)).toBe(513);expect(pngDecoderThreadCount([{name:'-threads',value:'1.5'}],16)).toBe(2);
+ for(const [text,code]of [['2147483647',1],['-1',222],['invalid',234]] as const){let opens=0;const api=new FFmpeg({backend:createMediaBackend(),filesystem:{async openRead(){opens++;throw Error('read');},async openWrite(){opens++;throw Error('write');}}}),result=await api.exec(['-f','png_pipe','-threads',text,'-i','/input','-c:v','rawvideo','-f','rawvideo','/output']);expect(result.exitCode).toBe(code);expect(opens).toBe(0);}
 });
