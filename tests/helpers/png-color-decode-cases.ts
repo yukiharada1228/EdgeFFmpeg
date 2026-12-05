@@ -8,3 +8,5 @@ export const pngColorWireCases=pngFormats.map(([type,depth])=>({name:`c${type}d$
 })}));
 export const pngColorCommands=[[],['-ss','0.04'],['-ss','0.64'],['-frames:v','0'],['-ss','0.64','-frames:v','2'],['-vf','null'],['-vf','copy'],['-vf','scale=3:5'],['-vf','scale=7:9']];
 export const pngColorPaletteCommands=[['-vf','format=pal8'],['-vf','scale=7:9,format=pal8']];
+
+export const pngColorInputSeekCases=pngColorSequenceCases.flatMap(row=>['image2pipe','png_pipe'].flatMap(route=>['-0.04','0','0.001','0.04','0.64'].map(seek=>({...row,route,seek,name:row.name.replace(' threads','/t')+'/'+(route==='image2pipe'?'pipe':'indexed')+'/ss'+seek}))));

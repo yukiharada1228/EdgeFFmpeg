@@ -24,11 +24,29 @@ frame. Additional tests cover 56 primary/transfer combinations and RGB, palette
 and YUV resize output with both monochrome polarities. The CMS implementation
 currently serves monochrome endpoints; general RGB CMS is not certified.
 
-The expanded palette-sequence matrix has **10 passing and 50 failing tests**.
-Forty failures expose the fixed graph's rejection of changing numeric color
-configuration; ten expose RGB/PQ palette output differences. These are separate,
-active tests, and are not part of the 903 passing baseline. The feature remains
-on its work branch until these gaps and required regression checks are resolved.
+The expanded palette-sequence matrix now has **60 passing tests**. Raw input
+matrix/range changes recreate the linear graph, while numeric scaler color
+changes reset individual conversion stages. This resolves both the previous
+configuration-change rejections and the RGB/PQ palette byte differences. The
+filter checkpoint codec `linear-video-filter-v2` saves each stage's local frame
+count separately from total execution progress, plus raw input matrix/range.
+Restore validates local counters against both the global position and nested
+state before adopting any stage; older graph snapshots are rejected.
+
+Twelve new Native checkpoint cases cover six changing-color sequences and two
+filter chains, including a chain with two independent palette conversions.
+Each case resumes at seven boundaries in Node and after workerd restart with
+state/prefix blobs persisted in R2. Decoder state is rebuilt from the immutable
+input in these tests; the handoff covers filter state. Input seek comparisons
+use a real Native input file, matching the Edge readAt/R2 handles. A Native
+stdin pipe is not an input-seek oracle. General ICC and CLI color option support
+remain outside this decoder phase.
+
+The combined decoder, monochrome CMS and filter-checkpoint suite now passes
+**1,649 tests with no skips**. It includes 600 distinct input-seek groups across
+two transports, five seek values, six color sequences and five decoder thread
+counts, each comparing both null filtering and scaled palette output.
+
 Reserved characteristics rejected by Native scaling are checked for rejection
 and transactional cleanup, without exact diagnostic/exit-code parity claims.
 
