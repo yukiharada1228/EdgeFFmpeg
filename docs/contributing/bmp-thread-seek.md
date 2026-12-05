@@ -80,3 +80,10 @@ The existing strict source/reference checks and finite framing limits apply.
 
 Additional 127x97 frames exceed 32 KiB each, exercising the indexed seek and
 replay paths across normal Native I/O block sizes in all three runtimes.
+
+Both declared BMP input formats also snapshot the accepted source size and bind
+its read/probe callbacks before invoking provider code. Initial probing, indexed
+replay and the final generation fence retain those capabilities even if the
+provider object replaces its fields during a callback. This preserves generation
+checks inside the original reader. Native comparisons cover callback replacement
+at initial probing and at media reads for copy, rawvideo and BMP output.

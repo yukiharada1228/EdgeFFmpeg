@@ -87,7 +87,7 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  const reservedBytes=(outputFormat==='framecrc'?512:0)+(synchronize&&codec!=='copy'?65536:0);
  if(context.budget.maxResidentBytes<=reservedBytes)throw new ExecutionError('resource-budget',outputFormat==='framecrc'&&!synchronize?'BMP framecrc header exceeds the configured payload budget':'BMP output timing/header state exceeds the configured payload budget');
  const maxFrameBytes=Math.min(2147483647,context.budget.maxBufferBytes,Math.floor((context.budget.maxResidentBytes-reservedBytes)/(filters?16:synchronize&&codec!=='copy'?10:8))),maxPacketBytes=maxFrameBytes;
- const handle=await context.filesystem.openRead(input.url),streamOptions={frameRate:rate,maxReadBytes:context.budget.maxBufferBytes,maxPacketBytes,maxFrames:1048576,signal:context.signal},packets=openBmpStream(handle,streamOptions),options={maxFrameBytes,maxPacketBytes,rleLineAlignment,signal:context.signal};
+ const accepted=await context.filesystem.openRead(input.url),size=accepted.size,readAt=accepted.readAt.bind(accepted),probeRead=accepted.probeRead?.bind(accepted),handle=Object.freeze({size,readAt,...(probeRead?{probeRead}:{})}),streamOptions={frameRate:rate,maxReadBytes:context.budget.maxBufferBytes,maxPacketBytes,maxFrames:1048576,signal:context.signal},packets=openBmpStream(handle,streamOptions),options={maxFrameBytes,maxPacketBytes,rleLineAlignment,signal:context.signal};
  let iterator=packets[Symbol.asyncIterator]();
  let first:Awaited<ReturnType<typeof iterator.next>>;
  try{await handle.probeRead?.(context.signal);context.signal.throwIfAborted();first=await iterator.next();}
