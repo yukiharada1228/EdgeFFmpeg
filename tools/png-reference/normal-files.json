@@ -1,5 +1,6 @@
 [
   "tests/differential/bmp-clocks.test.ts",
+  "tests/differential/bmp-dynamic.test.ts",
   "tests/differential/bmp-filters.test.ts",
   "tests/differential/bmp-input-rate.test.ts",
   "tests/differential/bmp-input-time.test.ts",
@@ -78,6 +79,7 @@
   "tests/differential/ya16-pixel.test.ts",
   "tests/differential/ya8-pixel.test.ts",
   "tests/integration/bmp-clocks.test.ts",
+  "tests/integration/bmp-dynamic.test.ts",
   "tests/integration/bmp-filters.test.ts",
   "tests/integration/bmp-input-rate.test.ts",
   "tests/integration/bmp-input-time.test.ts",
@@ -162,6 +164,7 @@
   "tests/unit/wide-rgb-pixel.test.ts",
   "tests/unit/ya16-pixel.test.ts",
   "tests/workers/bmp-clocks.test.ts",
+  "tests/workers/bmp-dynamic.test.ts",
   "tests/workers/bmp-filters.test.ts",
   "tests/workers/bmp-input-rate.test.ts",
   "tests/workers/bmp-input-time.test.ts",

@@ -107,13 +107,17 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  let filterPlan:ReturnType<ReturnType<typeof compileVideoFilterChain>['plan']>|null=null;
  try{
  const probed=first;
- const initial=codec==='copy'?null:decodeBmp(first.value,options);
+ const probeFrame=codec==='copy'?null:decodeBmp(probed.value,options);
+ if(inputSeekSet&&codec!=='copy'){await iterator.return?.();const seek=await seekBmpPackets(handle,streamOptions,inputFormat==='bmp_pipe',inputSeek);iterator=seek.iterator;first=await iterator.next();if(seek.invalidDemuxPacket)context.reportDiagnostic?.({code:'demux-error',message:'Error during BMP demuxing: Invalid data found when processing input'});if(seek.seekFailed)context.reportDiagnostic?.({code:'input-seek-warning',message:'could not seek to requested BMP input position; continuing with Native parser state'});}
+ const initial=codec==='copy'?null:first===probed||first.done?probeFrame:decodeBmp(first.value,options);
  let selected=pixel??initial?.pixelFormat;
  if(initial&&filters&&pixel===null){const natural=filters.plan(initial.pixelFormat,initial.width,initial.height,{disableAutoConvert,inputTrim:inputSeekSet||inputDuration!==null,...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:conversionArithmetic});selected=natural.pixelFormat;natural.dispose();}
  const target=initial?(codec==='bmp'?bmpEncoderPixelFormat(selected!):selected!):null;
  if(initial&&codec==='bmp'&&disableAutoConvert&&pixel===null&&target!==selected)throw new ExecutionError('invalid-arguments','BMP encoder does not support the preserved pixel format',{exitCode:234});
  filterPlan=initial&&filters?filters.plan(initial.pixelFormat,initial.width,initial.height,{disableAutoConvert,inputTrim:inputSeekSet||inputDuration!==null,outputPixelFormat:target!,...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:conversionArithmetic}):null;
  if(filterPlan&&(filterPlan.maxFrameBytes>maxFrameBytes||filterPlan.stateBytes>maxFrameBytes||filterPlan.intermediateBytes>maxFrameBytes))throw new ExecutionError('resource-budget','BMP filter exceeds frame or state budget');
+ const outputWidth=filterPlan?.width??initial?.width??0,outputHeight=filterPlan?.height??initial?.height??0;
+ let activeWidth=initial?.width,activeHeight=initial?.height,activeFormat=initial?.pixelFormat;
  const conversion=!filterPlan&&initial!==null&&target!==initial.pixelFormat;
  const sourceFormat=initial?(['bgr0','rgb0','0bgr','0rgb'].includes(initial.pixelFormat)?'bgra':initial.pixelFormat):null;
  if(conversion&&!canConvertPixelFormat(sourceFormat!,target!))unsupported('Unsupported BMP pixel conversion');
@@ -122,7 +126,7 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  if(stateBytes>maxFrameBytes)unsupported('BMP pixel conversion state exceeds allocation limit');
  const crcInfo=outputFormat==='framecrc'?(initial??(decoderProbeFailed?{width:0,height:0}:await probeBmpCopyStream(first.value,handle,{frameRate:rate,maxReadBytes:context.budget.maxBufferBytes,maxPacketBytes,signal:context.signal}))):null;
  if(codec==='copy'&&decoderProbeFailed&&outputFormat==='rawvideo')throw new ExecutionError('invalid-arguments','BMP streamcopy dimensions could not be established',{exitCode:234});
- if(inputSeekSet){await iterator.return?.();const seek=await seekBmpPackets(handle,streamOptions,inputFormat==='bmp_pipe',inputSeek);iterator=seek.iterator;first=await iterator.next();if(seek.invalidDemuxPacket)context.reportDiagnostic?.({code:'demux-error',message:'Error during BMP demuxing: Invalid data found when processing input'});if(seek.seekFailed)context.reportDiagnostic?.({code:'input-seek-warning',message:'could not seek to requested BMP input position; continuing with Native parser state'});}
+ if(inputSeekSet&&codec==='copy'){await iterator.return?.();const seek=await seekBmpPackets(handle,streamOptions,inputFormat==='bmp_pipe',inputSeek);iterator=seek.iterator;first=await iterator.next();if(seek.invalidDemuxPacket)context.reportDiagnostic?.({code:'demux-error',message:'Error during BMP demuxing: Invalid data found when processing input'});if(seek.seekFailed)context.reportDiagnostic?.({code:'input-seek-warning',message:'could not seek to requested BMP input position; continuing with Native parser state'});}
  await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
  const encoderPixel=target,demuxBase={num:rate.den,den:rate.num},timeBase=codec==='copy'?demuxBase:decodedBase,microBase={num:1n,den:1000000n},seekTick=rescale(outputSeek,microBase,timeBase),sync=clock?createVideoEncoderSync<Uint8Array>({mode:clock.mode,timeBase:clock.timeBase,startTimeUs:outputSeek}):undefined;
  const group=await openOutputGroup(context.filesystem,[output.url],overwrite,context.signal),writer=group.writers[0]!;
@@ -143,8 +147,8 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
   const emitRuns=async(runs:ReturnType<NonNullable<typeof sync>['push']>)=>{for(const run of runs)for(let i=0n;i<run.count;i++){if(encoderEnded||maxFrames!==null&&count>=maxFrames)return;context.signal.throwIfAborted();await emit(run.payload,run.firstPts+i,run.firstPts+i,videoPacketDuration(run.duration,outputRate,outputBase));}};
   while(!next.done&&!encoderEnded&&(maxFrames===null||count<maxFrames||maxFrames===0n&&codec!=='copy'&&!encoderInitialized)){
    context.signal.throwIfAborted();
-   const frame=initial===null?null:inputIndex===0n&&first===probed?initial:decodeBmp(next.value,options);
-   if(frame&&initial&&(frame.width!==initial.width||frame.height!==initial.height||frame.pixelFormat!==initial.pixelFormat))unsupported('Changing BMP stream format is not connected yet');
+   const frame=initial===null?null:inputIndex===0n?initial:decodeBmp(next.value,options);
+   if(frame&&(frame.width!==activeWidth||frame.height!==activeHeight||frame.pixelFormat!==activeFormat)){const nextPlan=(filters??compileVideoFilterChain('null')).plan(frame.pixelFormat,frame.width,frame.height,{disableAutoConvert,inputTrim:inputSeekSet||inputDuration!==null,outputPixelFormat:target!,outputSize:{width:outputWidth,height:outputHeight},arithmetic:conversionArithmetic});if(nextPlan.maxFrameBytes>maxFrameBytes||nextPlan.stateBytes>maxFrameBytes||nextPlan.intermediateBytes>maxFrameBytes){nextPlan.dispose();throw new ExecutionError('resource-budget','BMP reconfigured filter exceeds frame or state budget');}filterPlan?.dispose();filterPlan=nextPlan;activeWidth=frame.width;activeHeight=frame.height;activeFormat=frame.pixelFormat;if(inputDurationTick>0n)firstInputTick=null;}
    const sourcePts=codec!=='copy'&&forcedRate?inputIndex:(next.value.pts??inputIndex)-inputOffset,selected=codec==='copy'?(!outputSeekSet||rescale((next.value.dts??(next.value.pts??inputIndex))-inputOffset,next.value.timeBase,microBase)>=outputSeek):sourcePts>=inputStartTick&&sourcePts>=seekTick;
    if(codec==='copy'&&inputEnd!==null&&rescale((next.value.dts??(next.value.pts??inputIndex))-inputOffset,next.value.timeBase,microBase)>=inputEnd)break;
    if(sourcePts>=inputStartTick)firstInputTick??=sourcePts;if(codec!=='copy'&&inputDurationTick>0n&&firstInputTick!==null&&sourcePts-firstInputTick>=inputDurationTick)break;

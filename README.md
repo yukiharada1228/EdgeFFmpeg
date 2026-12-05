@@ -51,6 +51,11 @@ this scope. QOI command-line conversion accepts explicit declarations or bounded
 header-based automatic probing. Finite linear video filters are connected;
 general time scheduling and full filter behavior remain unfinished.
 
+Finite QOI and [BMP command filters](docs/contributing/bmp-filters.md) now
+reconfigure for changing decoded dimensions and pixel layouts while retaining
+the negotiated output size and format. Native, local workerd/R2 and launcher
+checks cover the documented scope; full stream/error conformance is unfinished.
+
 The scoped [PNG command path](docs/contributing/png.md) supports bounded
 image2pipe/png_pipe and automatic input, raw/PNG encoding, packet copy and
 static linear scale/format filters using a trusted zlib Wasm module.

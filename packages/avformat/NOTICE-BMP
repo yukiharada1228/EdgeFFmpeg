@@ -10,3 +10,8 @@ packages/containers/NOTICE-BMP-STREAM.
 
 The backend executes bounded TypeScript with virtual I/O and transactional
 publication. Native FFmpeg is a development/test reference only.
+
+Finite decoded format/geometry changes rebuild the bounded linear plan with the
+first output size and format, following fftools/ffmpeg_filter.c reconfiguration
+at the pinned upstream revision. Replacement plans retain explicit scaler and
+pixel-conversion policy and release superseded plan state.

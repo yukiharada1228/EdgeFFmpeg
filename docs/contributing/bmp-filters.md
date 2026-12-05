@@ -38,3 +38,15 @@ They use nonzero padding/alpha values, conversion and two resize sizes, four
 source geometries and scalar/selected-host arithmetic in Node and workerd.
 This catches physical-byte preservation and alpha-rounding differences that
 BMP decoder output with zero padding alone cannot exercise.
+
+Finite BMP input may change decoded dimensions or pixel format midstream.
+The command path rebuilds the linear plan at each change while retaining the
+first negotiated output size and format. After input seeking, negotiation uses
+the first frame that will be processed, while the pre-seek frame is still
+probed for decoder errors. Explicit filters, output size and
+strict pixel policy remain active. Superseded plans are disposed; replacement
+plans must fit the same frame/state limits. Copy continues to preserve packet
+bytes. Scoped comparisons cover all pairs of BGR24/BGRA/gray/PAL8/BGR0 input,
+fixed/changing geometry, time selection, seek, empty output and Native bytes on
+Node, workerd/R2 and the real launcher. General malformed-input/read-error policy
+and arbitrary filter graphs remain unfinished.
