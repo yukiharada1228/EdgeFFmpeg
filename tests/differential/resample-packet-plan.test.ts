@@ -39,7 +39,7 @@ it('preserves Native partial packet lengths when trimming before automatic resam
 },60000);
 
 it('matches Native atrim stream payloads and packet timestamps across greedy constraints',async()=>{
- const {trimAudio}=await import('@edge-ffmpeg/avfilter');
+ const {trimAudio,planAudioTrim}=await import('@edge-ffmpeg/avfilter');
  type Selection=Parameters<typeof trimAudio>[1];
  const profiles:readonly {text:string;selection:Selection}[]=[
   {text:'atrim',selection:{}},
@@ -69,5 +69,7 @@ it('matches Native atrim stream payloads and packet timestamps across greedy con
    payload.push(Buffer.from(data));packets.push({pts:frame.pts!.value,samples:frame.samples,bytes:data.length,crc:crc(data)});
   }
   expect(Buffer.concat(payload),label).toEqual(expected);expect(packets,label).toEqual(expectedPackets);
+  const plan=planAudioTrim(profile.selection,BigInt(samples),rate,BigInt(origin));
+  expect(plan.samples,label).toBe(BigInt(expected.length/(channels*2)));expect(plan.origin,label).toBe(expectedPackets[0]?.pts??null);
  }
 },60000);

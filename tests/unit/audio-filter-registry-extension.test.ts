@@ -17,6 +17,7 @@ const worked=vi.hoisted(()=>[] as string[]);
 vi.mock('../../packages/avfilter/src/audio/registry.js',async importOriginal=>{
  const {AudioFilterError,defineAudioFilter,frameReservation}=await import('../../packages/avfilter/src/audio/descriptor.js');
  const {convertAudioFrame}=await import('@edge-ffmpeg/swresample');
+ const {planAudioTrim,trimAudio}=await import('../../packages/avfilter/src/audio-trim.js');
  const only=(name:string)=>(text:string)=>{if(text!==name)throw new AudioFilterError(`Unsupported audio filter: ${text}`);return Object.freeze({name});};
  return {...await importOriginal<Record<string,unknown>>(),
   // Stream-only s16 mono state across frames: each output sample is the previous input sample. Declares reframes:false on purpose.
@@ -33,6 +34,10 @@ vi.mock('../../packages/avfilter/src/audio/registry.js',async importOriginal=>{
     }
    },
    reserve:()=>({frames:1,buffers:[],stateBytes:2n})}),
+  aclocktrim:defineAudioFilter({name:'aclocktrim',examples:['aclocktrim'],parse:only('aclocktrim'),
+   capabilities:()=>({generatesOutput:false,reframes:true,allocatesFrames:false,formatConstraint:false,rateConversion:true,timeSelection:false}),
+   count(_step,samples,rate,context){if(context.origin===undefined||rate===undefined)throw new AudioFilterError('Trim planning needs a known input clock');const plan=planAudioTrim({startPts:13n,endPts:29n},samples,rate,context.origin);return {...plan,buffers:[],packets:{selection:{start:plan.start,samples:plan.samples}}};},
+   stream:(_step,frames,options)=>trimAudio(frames,{startPts:13n,endPts:29n},options)}),
   // A sample selection descriptor models a partial first packet without regrouping it.
   acrop:defineAudioFilter({name:'acrop',examples:['acrop'],parse:only('acrop'),
    capabilities:()=>({generatesOutput:false,reframes:true,allocatesFrames:false,formatConstraint:false,rateConversion:true,timeSelection:false}),
@@ -245,4 +250,17 @@ it('retains partial packet heads across chained filter sample selections and reg
  expect([0n,1n,2n,3n,4n].map(n=>schedule.samplesForPackets(n))).toEqual([0n,7n,17n,27n,29n]);
  const selection=plan.stages[0]!.packets!.selection!;
  expect(Object.isFrozen(selection)).toBe(true);expect(selection).toEqual({start:3n,samples:29n});
+});
+
+it('propagates count clock origins through selections and automatic rate boundaries',()=>{
+ const chain=compileAudioFilterChain('aclocktrim,aclocktrim'),plan=chain.planSamples(100n,8000,{origin:10n});
+ expect(plan.samples).toBe(16n);expect(plan.origin).toBe(13n);
+ expect(plan.stages.map(stage=>[stage.inputOrigin,stage.outputOrigin])).toEqual([[10n,13n],[13n,13n]]);
+ expect(chain.packetSections(100n,10n,8000,true,1,10n)).toEqual([{samples:16n,span:10n,firstPacketSamples:7n}]);
+ const shifted=compileAudioFilterChain('anull,aclocktrim').planSamples(100n,8000,{origin:-5n,rateBoundary:{beforeStep:1,inputRate:8000,outputRate:16000}});
+ expect(shifted.stages.map(stage=>[stage.inputOrigin,stage.outputOrigin])).toEqual([[-5n,-5n],[-5n,-10n],[-10n,13n]]);expect(shifted.samples).toBe(16n);
+ expect(compileAudioFilterChain('asetrate=16000').planSamples(100n,8000,{origin:7n}).origin).toBe(7n);
+ expect(chain.planSamples(100n,8000,{origin:null}).origin).toBeNull();
+ expect(()=>chain.planSamples(100n,8000)).toThrow('known input clock');
+ expect(Object.hasOwn(compileAudioFilterChain('anull').planSamples(1n,8000),'origin')).toBe(false);
 });

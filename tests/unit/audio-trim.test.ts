@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {trimAudio} from '@edge-ffmpeg/avfilter';
+import {trimAudio,planAudioTrim} from '@edge-ffmpeg/avfilter';
 import type {AudioFrameData} from '@edge-ffmpeg/avutil';
 const options={maxFrameBytes:4096};
 const frames=async function*(rows:AudioFrameData[]){yield* rows;};
@@ -36,4 +36,16 @@ it('snapshots selection and rejects invalid budgets, overflow and changing frame
  await expect(collect([frame('s16',(1n<<63n)-1n)],{})).rejects.toThrow('signed64');
  await expect(collect([frame(),frame('s16p')],{})).rejects.toThrow('Changing');
  const invalid=frame();invalid.planes[0]=new Uint8Array(3);await expect(collect([invalid],{})).rejects.toThrow('frame');
+});
+
+it('plans contiguous known and missing clocks with greedy starts and ends',async()=>{
+ const selection={startSample:6n,startPts:12n,endSample:4n,endPts:17n};
+ expect(planAudioTrim(selection,8n,8000,10n)).toEqual({start:2n,samples:5n,origin:12n});
+ expect(planAudioTrim({startSample:3n,endSample:7n},8n,8000,null)).toEqual({start:3n,samples:4n,origin:null});
+ expect(planAudioTrim({startSample:100n},8n,8000,10n)).toEqual({start:8n,samples:0n,origin:null});
+ expect(planAudioTrim({duration:1n},8n,8000,10n).samples).toBe(8n);
+ expect(planAudioTrim({},0n,8000,10n)).toEqual({start:0n,samples:0n,origin:null});
+ const missing=frame('s16',null),selected={startPts:2n,endPts:5n};const result=await collect([missing],selected);expect(planAudioTrim(selected,8n,8000,null).samples).toBe(BigInt(result[0]!.samples));
+ expect(Object.isFrozen(planAudioTrim({},8n,8000,0n))).toBe(true);
+ expect(()=>planAudioTrim({},-1n,8000,0n)).toThrow('clock');expect(()=>planAudioTrim({},1n,0,0n)).toThrow('rate');
 });

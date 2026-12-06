@@ -26,11 +26,12 @@ export interface AudioFilterCapabilities {
   readonly changesRate:boolean;
 }
 export type AudioFilterDeclaredCapabilities = Omit<AudioFilterCapabilities,'stateless'|'changesRate'|'flacInput'>&{readonly flacInput?:boolean};
-export interface AudioCountContext {readonly configuredInput?:boolean|undefined;readonly channels?:number|undefined}
+/** Origin in sample-rate ticks for a contiguous input clock; null means missing PTS, omitted means unknown. */
+export interface AudioCountContext {readonly origin?:bigint|null|undefined;readonly configuredInput?:boolean|undefined;readonly channels?:number|undefined}
 export interface AudioPacketRun {readonly samples:bigint;readonly span:bigint}
 /** Packet-boundary effect of one step, applied in order: select a sample interval, regroup every sample into `reframe`-sample packets, then prepend `leading`, then append `trailing`. */
 export interface AudioPacketChange {readonly selection?:{readonly start:bigint;readonly samples:bigint};readonly reframe?:bigint;readonly leading?:AudioPacketRun;readonly trailing?:AudioPacketRun}
-export interface AudioCountChange {readonly samples:bigint;readonly buffers:readonly number[];readonly packets?:AudioPacketChange}
+export interface AudioCountChange {readonly origin?:bigint|null;readonly samples:bigint;readonly buffers:readonly number[];readonly packets?:AudioPacketChange}
 /** A native sample format, including the 64-bit integer formats no chain step implements (a negotiation that picks one fails explicitly). */
 export type AudioNativeSampleFormat = AudioSampleFormat|'s64'|'s64p';
 /** Native format set. An array is the filter's native list (FILTER_SAMPLEFMTS / query_formats order, one entry for a pinned format):

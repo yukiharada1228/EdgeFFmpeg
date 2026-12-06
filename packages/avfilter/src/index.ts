@@ -80,5 +80,5 @@ export {videoOperators,videoOperator,supportsVideoPath,requireVideoPath} from '.
 export type {StaticVideoStep,TimedVideoStep,VideoOperatorName} from './video-ops/registry.js';
 export {videoExecutionPaths} from './video-ops/descriptor.js';
 export type {VideoOperatorDescriptor,VideoExecutionPath,VideoOperatorRole,VideoStep,VideoJoinStep,VideoRetimeStep,VideoShape,VideoFrameOptions,ActorFrameContext,TimedGeometryContext} from './video-ops/descriptor.js';
-export {trimAudio,AudioTrimError} from './audio-trim.js';
-export type {AudioTrimOptions} from './audio-trim.js';
+export {trimAudio,planAudioTrim,AudioTrimError} from './audio-trim.js';
+export type {AudioTrimOptions,AudioTrimPlan} from './audio-trim.js';

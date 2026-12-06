@@ -13,15 +13,45 @@ const min=(a:bigint,b:bigint)=>a<b?a:b,max=(a:bigint,b:bigint)=>a>b?a:b;
 function rounded(n:bigint,d:bigint):bigint {return n<0n?-((-n+d/2n)/d):(n+d/2n)/d;}
 function signed(value:bigint):bigint {if(value<MIN||value>MAX)throw new AudioTrimError('Audio trim counter exceeds signed64');return value;}
 const widths:Readonly<Record<string,number>>={u8:1,s16:2,s32:4,flt:4,dbl:8};
+function snapshot(selection:AudioTrimOptions):AudioTrimOptions {
+ const settings={...selection};
+ for(const [key,value]of Object.entries(settings)){
+  if(!['start','end','duration','startPts','endPts','startSample','endSample'].includes(key)||typeof value!=='bigint'||value<MIN||value>MAX||(key==='duration'||key==='endSample')&&value<0n||key==='startSample'&&value< -1n)throw new AudioTrimError('Invalid audio trim selection');
+ }
+ return settings;
+}
+function configured(selection:AudioTrimOptions,rate:number){
+ if(!Number.isInteger(rate)||rate<1||rate>2147483647)throw new AudioTrimError('Invalid audio trim sample rate');
+ let startPts=selection.startPts===MIN?undefined:selection.startPts,endPts=selection.endPts===MIN?undefined:selection.endPts;
+ if(selection.start!==undefined&&selection.start!==MAX){const value=signed(rounded(selection.start*BigInt(rate),1000000n));startPts=startPts===undefined?value:min(startPts,value);}
+ if(selection.end!==undefined&&selection.end!==MAX){const value=signed(rounded(selection.end*BigInt(rate),1000000n));endPts=endPts===undefined?value:max(endPts,value);}
+ return {startPts,endPts,duration:signed(rounded((selection.duration??0n)*BigInt(rate),1000000n))};
+}
+export interface AudioTrimPlan {readonly start:bigint;readonly samples:bigint;readonly origin:bigint|null}
+/** Exact interval for a contiguous sample clock (origin is in 1/rate ticks).
+ * Null means every source timestamp is missing; the stream's fallback starts at zero.
+ * This plan does not model discontinuous clocks or sample-count overflow.
+ */
+export function planAudioTrim(selection:AudioTrimOptions,samples:bigint,rate:number,origin:bigint|null):AudioTrimPlan {
+ const settings=snapshot(selection),{startPts,endPts,duration}=configured(settings,rate);
+ if(typeof samples!=='bigint'||samples<0n||samples>MAX||origin!==null&&(typeof origin!=='bigint'||origin<MIN||origin>MAX))throw new AudioTrimError('Invalid audio trim planning clock');
+ const clock=origin??0n;let rawStart:bigint|undefined;
+ if((settings.startSample??-1n)>=0n)rawStart=settings.startSample;
+ if(startPts!==undefined)rawStart=rawStart===undefined?startPts-clock:min(rawStart,startPts-clock);
+ const begin=min(samples,max(0n,rawStart??0n)),firstPts=signed(clock+(rawStart??0n));
+ let end:bigint|undefined;
+ if(settings.endSample!==undefined&&settings.endSample!==MAX)end=settings.endSample;
+ if(endPts!==undefined)end=end===undefined?endPts-clock:max(end,endPts-clock);
+ if(duration!==0n)end=end===undefined?firstPts+duration-clock:max(end,firstPts+duration-clock);
+ const count=max(0n,min(samples,end??samples)-begin);
+ return Object.freeze({start:begin,samples:count,origin:count===0n||origin===null?null:signed(origin+begin)});
+}
 /** Borrowed packed/planar views: consume each result before advancing its source.
  * No sample allocation or accumulation; the caller retains ownership of input.
  * Mirrors atrim's greedy start/end constraints and its original timestamps.
  */
 export function trimAudio(frames:AsyncIterable<AudioFrameData>,selection:AudioTrimOptions,options:AudioConversionOptions):AsyncIterable<AudioFrameData> {
- const settings={...selection},limits={...options};
- for(const [key,value]of Object.entries(settings)){
-  if(!['start','end','duration','startPts','endPts','startSample','endSample'].includes(key)||typeof value!=='bigint'||value<MIN||value>MAX||(key==='duration'||key==='endSample')&&value<0n||key==='startSample'&&value< -1n)throw new AudioTrimError('Invalid audio trim selection');
- }
+ const settings=snapshot(selection),limits={...options};
  if(!Number.isSafeInteger(limits.maxFrameBytes)||limits.maxFrameBytes<1)throw new AudioTrimError('Invalid audio trim frame budget');
  return (async function*(){
   let received=0n,nextPts=0n,firstPts:bigint|undefined,format:string|undefined,startPts:bigint|undefined,endPts:bigint|undefined,duration=0n;
@@ -33,10 +63,7 @@ export function trimAudio(frames:AsyncIterable<AudioFrameData>,selection:AudioTr
    const identity=JSON.stringify([frame.sampleRate,frame.channels,frame.channelLayout,frame.sampleFormat]);
    if(format!==undefined&&format!==identity)throw new AudioTrimError('Changing audio trim input format');
    if(format===undefined){
-    format=identity;startPts=settings.startPts===MIN?undefined:settings.startPts;endPts=settings.endPts===MIN?undefined:settings.endPts;
-    if(settings.start!==undefined&&settings.start!==MAX){const value=signed(rounded(settings.start*BigInt(frame.sampleRate),1000000n));startPts=startPts===undefined?value:min(startPts,value);}
-    if(settings.end!==undefined&&settings.end!==MAX){const value=signed(rounded(settings.end*BigInt(frame.sampleRate),1000000n));endPts=endPts===undefined?value:max(endPts,value);}
-    duration=signed(rounded((settings.duration??0n)*BigInt(frame.sampleRate),1000000n));
+    format=identity;({startPts,endPts,duration}=configured(settings,frame.sampleRate));
    }
    let pts=nextPts;
    if(frame.pts){const {value,timeBase:{num,den}}=frame.pts;if(typeof value!=='bigint'||typeof num!=='bigint'||typeof den!=='bigint'||num<1n||den<1n)throw new AudioTrimError('Invalid audio trim timestamp');signed(value);pts=signed(rounded(value*num*BigInt(frame.sampleRate),den));}
