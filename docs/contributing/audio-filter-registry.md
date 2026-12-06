@@ -171,7 +171,8 @@ For the seven pre-registry filters the PCM translation adds nothing. Their decla
 The recipe covers filters within these limits. A filter outside them needs a contract change in `descriptor.ts`/`chain.ts` first. That is a separate task, not a one-file addition.
 
 - **One input, one output, constant channels and layout.** Reservations and counts pass the chain's input channel count to every step, and frames keep their layout. Channel-preserving remaps are expressible (above). `pan`, `amerge`, channelmap forms that change the count or layout, and anything that rewrites `channelLayout` are not.
-- **No dropped samples.** `AudioPacketChange` can regroup, prepend and append but cannot drop samples (`atrim`, `asetpts`-style edits). `packetSections` and `filteredPacketSchedule` fail explicitly on an undeclared count change.
+- **Dropped samples only as one selected interval.** `AudioPacketChange` can select one interval (`selection`), regroup, prepend and append. Timestamp rewriting (`asetpts`-style edits) is not expressible. `packetSections` and `filteredPacketSchedule` fail explicitly on an undeclared count change.
+- **Timestamp selection beside stateless steps only.** A descriptor declaring `clock: true` (atrim) makes the chain `clocked`: callers pass the input clock origin and select output time on the filtered timestamps. The chain refuses every other step that is not stateless or that changes the rate (`atrim with the <name> filter is not implemented`).
 - **No rate conversion with native lists.** A step with an array `formats()` refuses automatic sample-rate conversion. `rateConversion` is derived false whatever it declares.
 - **Layout-independent arithmetic.** Planar and packed forms of one sample type must give identical samples, because the negotiation guard compares sample types.
 - **Unmasked names.** A default or absent mask keeps the names `unspecified` (three or more channels) and `<n> channels`. Native would say `2.1`, `5.1` and so on, so a constraint cannot require a named multichannel layout; see [Constraints](#constraints).
@@ -327,10 +328,8 @@ compatible runs are compacted; neither bigint offsets nor repeated selections
 cause a walk over media frames. Nonuniform resampled schedules continue to use
 cumulative queries and explicitly reject unsupported repeated resampling.
 
-This planning support prepares the audio trim implementation. It does not yet
-register `atrim` or `asetpts`, change their refusal contracts, or establish their
-Native compatibility. Their stream transforms, timestamp handling, CLI time
-selection and transactional tests still need implementation and pinned evidence.
+This planning support is what the registered `atrim` uses (see
+[atrim](atrim.md)). `asetpts` remains unregistered.
 
 ### Audio trim stream engine
 
@@ -355,6 +354,8 @@ options are copied when the engine is called.
 160 actual workerd comparisons cover complete s16 payloads. Unit cases cover
 all ten packed/planar sample widths, greedy constraints, null timestamps,
 rounding, source closure, cancellation, invalid layouts and option snapshots.
-The attribution is in `NOTICE-AUDIO-TRIM`. The registry still refuses `atrim`
-and `asetpts`: CLI parsing, count/time planning, rebase expressions, transactional
-integration, checkpointing and broader Native evidence remain to be completed.
+The attribution is in `NOTICE-AUDIO-TRIM`. `atrim` is now registered on top of
+this engine; its syntax, CLI time selection, refusals and evidence are in
+[atrim](atrim.md). The registry still refuses `asetpts` (`Unsupported audio
+filter: asetpts=…`): rebase expressions and checkpointing of a trim remain to be
+completed.

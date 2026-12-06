@@ -916,7 +916,9 @@
         "tests/integration/ima-wav-transform.test.ts",
         "tests/integration/flac-remix-rate-order.test.ts",
         "tests/unit/flac-max-resample.test.ts",
-        "tests/unit/decoded-audio-negotiation.test.ts"
+        "tests/unit/decoded-audio-negotiation.test.ts",
+        "tests/differential/atrim.test.ts",
+        "tests/integration/atrim-r2.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -926,7 +928,7 @@
         "name": "adpcm_ima_wav",
         "flags": "DEAIL."
       },
-      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback plus fresh WAV CLI bytes compared on finite Node/workerd cases. Finite RIFF/WAV tag 17 now connects by retained-source probing to bounded raw PCM/WAV/AIFF/AU/framecrc CLI output, actual decoded counts, scoped signed seeks/time flags and R2 transactional rollback. Source factory injects borrowed decoded frames into shared count/encode passes. Ancillary metadata requires -map_metadata -1; encoding/copy, general recovery and production/cross-platform conformance remain unfinished. RSO refusal remains pinned Native behavior. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; atrim/asetpts and general filter/ratio/production/platform behavior remain unfinished. See docs/contributing/audio-remix-rate-order.md."
+      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback plus fresh WAV CLI bytes compared on finite Node/workerd cases. Finite RIFF/WAV tag 17 now connects by retained-source probing to bounded raw PCM/WAV/AIFF/AU/framecrc CLI output, actual decoded counts, scoped signed seeks/time flags and R2 transactional rollback. Source factory injects borrowed decoded frames into shared count/encode passes. Ancillary metadata requires -map_metadata -1; encoding/copy, general recovery and production/cross-platform conformance remain unfinished. RSO refusal remains pinned Native behavior. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; asetpts and general filter/ratio/production/platform behavior remain unfinished. See docs/contributing/audio-remix-rate-order.md. Scoped atrim (stateless neighbours, unchanged rate) now runs on IMA input with Native output time; see docs/contributing/atrim.md."
     },
     {
       "id": "codec.adpcm_ima_ws",
@@ -10130,7 +10132,9 @@
         "tests/integration/ima-wav-transform.test.ts",
         "tests/integration/flac-remix-rate-order.test.ts",
         "tests/unit/flac-max-resample.test.ts",
-        "tests/unit/decoded-audio-negotiation.test.ts"
+        "tests/unit/decoded-audio-negotiation.test.ts",
+        "tests/differential/atrim.test.ts",
+        "tests/integration/atrim-r2.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -10140,7 +10144,7 @@
         "name": "adpcm_ima_wav",
         "flags": "A....D"
       },
-      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback plus fresh WAV CLI bytes compared on finite Node/workerd cases. Finite RIFF/WAV tag 17 now connects by retained-source probing to bounded raw PCM/WAV/AIFF/AU/framecrc CLI output, actual decoded counts, scoped signed seeks/time flags and R2 transactional rollback. Source factory injects borrowed decoded frames into shared count/encode passes. Ancillary metadata requires -map_metadata -1; encoding/copy, general recovery and production/cross-platform conformance remain unfinished. RSO refusal remains pinned Native behavior. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; atrim/asetpts and general filter/ratio/production/platform behavior remain unfinished. See docs/contributing/audio-remix-rate-order.md."
+      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback plus fresh WAV CLI bytes compared on finite Node/workerd cases. Finite RIFF/WAV tag 17 now connects by retained-source probing to bounded raw PCM/WAV/AIFF/AU/framecrc CLI output, actual decoded counts, scoped signed seeks/time flags and R2 transactional rollback. Source factory injects borrowed decoded frames into shared count/encode passes. Ancillary metadata requires -map_metadata -1; encoding/copy, general recovery and production/cross-platform conformance remain unfinished. RSO refusal remains pinned Native behavior. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; asetpts and general filter/ratio/production/platform behavior remain unfinished. See docs/contributing/audio-remix-rate-order.md. Scoped atrim (stateless neighbours, unchanged rate) now runs on IMA input with Native output time; see docs/contributing/atrim.md."
     },
     {
       "id": "decoder.adpcm_ima_ws",
@@ -23885,7 +23889,9 @@
         "tests/integration/ima-wav-transform.test.ts",
         "tests/integration/flac-remix-rate-order.test.ts",
         "tests/unit/flac-max-resample.test.ts",
-        "tests/unit/decoded-audio-negotiation.test.ts"
+        "tests/unit/decoded-audio-negotiation.test.ts",
+        "tests/differential/atrim.test.ts",
+        "tests/integration/atrim-r2.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -23896,7 +23902,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM and scoped mono/stereo IMA WAV 2/3/4/5-bit compressed metadata/packet ranges. IMA Native default packet byte grouping, nominal fact duration and bounded compressed CLI connection have finite pinned Native Node/workerd/R2 evidence. PCM packet boundaries remain budget-dependent. RF64/BW64/RIFX, streaming unknown sizes, multiple data chunks, arbitrary metadata preservation and other compressed audio remain unimplemented. IMA ancillary metadata requires stripping; encoding/copy remains refused. Strict malformed-input checks can differ from Native. PCM seeking at/beyond EOF retains its explicit unsupported fallback; IMA byte-rate block seeking has separate scoped evidence. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; atrim/asetpts and general filter/ratio/production/platform behavior remain unfinished. See docs/contributing/audio-remix-rate-order.md."
+      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM and scoped mono/stereo IMA WAV 2/3/4/5-bit compressed metadata/packet ranges. IMA Native default packet byte grouping, nominal fact duration and bounded compressed CLI connection have finite pinned Native Node/workerd/R2 evidence. PCM packet boundaries remain budget-dependent. RF64/BW64/RIFX, streaming unknown sizes, multiple data chunks, arbitrary metadata preservation and other compressed audio remain unimplemented. IMA ancillary metadata requires stripping; encoding/copy remains refused. Strict malformed-input checks can differ from Native. PCM seeking at/beyond EOF retains its explicit unsupported fallback; IMA byte-rate block seeking has separate scoped evidence. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; asetpts and general filter/ratio/production/platform behavior remain unfinished. See docs/contributing/audio-remix-rate-order.md. Scoped atrim (stateless neighbours, unchanged rate) now runs on IMA input with Native output time; see docs/contributing/atrim.md."
     },
     {
       "id": "demuxer.wavarc",
@@ -29328,9 +29334,16 @@
       "id": "filter.atrim",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/atrim.test.ts",
+        "tests/unit/audio-trim.test.ts",
+        "tests/differential/atrim.test.ts",
+        "tests/integration/atrim-r2.test.ts",
+        "tests/differential/resample-packet-plan.test.ts",
+        "tests/workers/audio-trim.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29338,7 +29351,8 @@
       "reference": {
         "name": "atrim",
         "flags": ".."
-      }
+      },
+      "notes": "Registered single-input atrim with Native option names, aliases, shorthand order and last-wins overrides (literal durations and integers within 2^53; expressions and escaping refused). Count plans use the input clock origin and keep partial first packets; the stream keeps original timestamps with borrowed views and no sample allocation. PCM/G.711 WAV/raw (origin zero), FLAC and IMA WAV decoded paths (including -copyts) apply Native output -ss/-t/-to/-frames on the filtered timestamps. 1,920 Node CLI comparisons (framecrc timestamps/frame boundaries and s16le) and 340 workerd/R2 runs match pinned Native. atrim beside non-stateless or rate-changing filters, automatic resampling, asetpts, checkpointing and timestamp discontinuities are refused or unestablished. See docs/contributing/atrim.md."
     },
     {
       "id": "filter.avectorscope",

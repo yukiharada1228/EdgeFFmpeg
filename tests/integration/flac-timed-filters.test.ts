@@ -24,7 +24,7 @@ for(const row of corpus.rows)it(`public timed FLAC sample-local filters match Na
  const result=await ffmpeg.exec(row.args);expect(result.diagnostics).toEqual([]);expect(result.exitCode).toBe(row.exitCode);
  const output=Buffer.concat(chunks);expect(hash(output)).toBe(row.outputSha256);expect(output.toString('base64')).toBe(row.output);expect({opens,commits,aborts}).toEqual({opens:1,commits:1,aborts:0});
 });
-const rejected=[['asetrate=16000'],['adelay=1'],['atrim=start_sample=1'],['asetrate=8000'],['apad=pad_len=7','-ar','16000']] as const;
+const rejected=[['asetrate=16000'],['adelay=1'],['atrim=start_sample=1,asetnsamples=4'],['asetrate=8000'],['apad=pad_len=7','-ar','16000']] as const;
 for(const [filter,...extra] of rejected)it(`rejects timed FLAC scheduling before publication: ${filter} ${extra.join(' ')}`,async()=>{
  let opens=0,reads=0;const ffmpeg=new FFmpeg({backend:createMediaBackend({flac:{module}}),filesystem:{async openRead(){reads++;const input=Buffer.from(corpus.rows[0]!.input,'base64');return {size:BigInt(input.length),async readAt(offset:bigint,length:number){return input.subarray(Number(offset),Number(offset)+length);}};},async openWrite(){opens++;throw Error('Unsupported plan must fail before output');}}});
  const result=await ffmpeg.exec(['-cpuflags','0','-i','/in.flac','-t','0.001','-af',filter,...extra,'-f','s16le','/out']);expect(result.exitCode).not.toBe(0);expect(result.diagnostics[0]?.code,JSON.stringify(result.diagnostics)).toBe(filter!.startsWith('atrim')?'execution-failed':'unsupported-command');expect(result.diagnostics[0]?.message).toMatch(/filter|scheduling/i);expect(reads).toBe(1);expect(opens).toBe(0);

@@ -98,6 +98,10 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
   formats?(step:S):AudioFormatSet;
   /** Pre-registry only (adelay, volume): the native list that a string formats() approximates (volume: flt -> [flt,fltp]), read only to model native merging next to array sets. */
   nativeFormats?(step:S):readonly AudioNativeSampleFormat[];
+  /** count() and stream() select by input timestamps (atrim): planners pass the input clock origin, output time is selected on the filtered clock,
+   * and the chain refuses every other step that is not stateless or that changes the rate (AudioFilterChain.clocked).
+   */
+  readonly clock?:true;
   /** Output samples are input samples (copied, permuted, delayed or padded with silence), so the working sample format never changes values and the native merge model does not compare it. Implied by formats 'all'. */
   readonly transparent?:boolean;
   /** Pre-registry only (volume): output format from the negotiated input. The chain's own pick is the default: for an array, the native pick (the input when listed,

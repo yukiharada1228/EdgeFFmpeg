@@ -36,7 +36,8 @@ import {remixAudioFrame,remixInternalFormat,convertAudioFrame,resampleAudio,resa
 import type {RemixArithmetic} from '@edge-ffmpeg/swresample';
 import { planPcmMemory } from './memory-plan.js';
 import {pcmFilterMemory} from './pcm-filter-memory.js';
-import type { AudioFrameData, PcmCodec } from '@edge-ffmpeg/avutil';
+import type { AudioFrameData, AudioPacketSection, PcmCodec } from '@edge-ffmpeg/avutil';
+import {planClockedOutput} from './clocked-output.js';
 import { parseFrameLimit } from '@edge-ffmpeg/cli';
 import { compileAudioFilterChain } from '@edge-ffmpeg/avfilter';
 import type { AudioFilterChain } from '@edge-ffmpeg/avfilter';
@@ -197,10 +198,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if (inputFormat !== null && !declaredInput?.demux) unsupported(`Unsupported input format: ${inputFormat}`);
       if (!declaredInput?.headerless && (inputRate !== null || inputChannels !== null)) unsupported('Input rate/channel declarations currently require a raw PCM format');
       let maxFrames: bigint | null = null;
-      let codec: string | null = null, outputFormat: string | null = null, maps = 0, filterSpec: string | null = null, outputRate: number | null = null, outputChannels: number | null = null;
+      let codec: string | null = null, outputFormat: string | null = null, maps = 0, filterSpec: string | null = null, outputRate: number | null = null, outputChannels: number | null = null, outputSeek = false;
       const formatOptions: ContainerOption[] = [];
       for (const option of output.options) {
-        if (setTimeOption(outputTime, option.name, option.value)) continue;
+        if (setTimeOption(outputTime, option.name, option.value)) { if (option.name === '-ss') outputSeek = true; continue; }
         if (['-c', '-codec', '-c:a', '-codec:a', '-c:a:0', '-codec:a:0', '-c:0', '-codec:0'].includes(option.name)) codec = option.value;
         else if (['-af','-filter','-filter:a','-filter:a:0','-filter:0'].includes(option.name)) filterSpec = option.value;
         else if (['-frames','-frames:a','-frames:a:0','-frames:0','-aframes'].includes(option.name)) {
@@ -270,13 +271,18 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const sampleBytes = Math.max(resampling?resampleWidth:0,getPcmFormat(pcmCodec).frameBytesPerSample, getPcmFormat(outputCodec).frameBytesPerSample, filters?.maxBytesPerSample ?? 0,remixing?(mixInternal==='dbl'?8:mixInternal==='flt'?4:2):0);
       const inputSpan=demuxer.packetSpan?.(audio.info)??pcmPacketSpan(audio.info.sampleRate);
       const inputRange = pcmTimeRange(audio.info.durationSamples,audio.info.sampleRate,inputTime,timeOptions(),false,null,audio.info.sampleRate,inputSpan);
-      const filterCount={...(rateBoundary?{rateBoundary}:{}),configuredInput:true,channels:audio.info.channels},filterSamplePlan=filters?.planSamples(inputRange.samples,audio.info.sampleRate,filterCount);
+      // Decoded PCM timestamps start at zero after input selection (no -copyts on this path).
+      const clocked=filters?.clocked??false;
+      const filterCount={...(rateBoundary?{rateBoundary}:{}),configuredInput:true,channels:audio.info.channels,...(clocked?{origin:0n}:{})},filterSamplePlan=filters?.planSamples(inputRange.samples,audio.info.sampleRate,filterCount);
       const filterBuffers=filterSamplePlan?.buffers??[],filterBufferSamples=Math.max(0,...filterBuffers);
       if(filterBufferSamples*Math.max(audio.info.channels,channels)*sampleBytes>context.budget.maxBufferBytes)throw new ExecutionError('resource-budget','Reframed audio exceeds the configured buffer budget');
       const transformedSamples=resampling
         ? filterSamplePlan?.samples??resampledSampleCount(inputRange.samples,filteredRate,resultRate)
         : inputRange.samples;
-      let range = resampling
+      let clockedSections:readonly AudioPacketSection[]|undefined;
+      let range = clocked && !resampling
+        ? (()=>{const plan=planClockedOutput(filters!.packetSections(inputRange.samples,inputSpan,audio.info.sampleRate,true,audio.info.channels,0n),filterSamplePlan!.samples,filterSamplePlan!.origin??null,filteredRate,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},maxFrames);clockedSections=plan.sections;return {start:plan.start,samples:plan.samples,span:filters!.outputPacketSamples(inputRange.span),firstPacketSamples:plan.sections[0]?.firstPacketSamples??filters!.outputPacketSamples(inputRange.span),pts:plan.pts};})()
+        : resampling
         ? pcmTimeRange(transformedSamples,resultRate,timeOptions(),packetTime,false,null,resultRate)
         : filters?.reframes
         ? pcmTimeRange(filters.outputSamples(inputRange.samples,audio.info.sampleRate,{configuredInput:true,channels:audio.info.channels}),filteredRate,timeOptions(),padding?packetTime:outputTime,false,padding?null:maxFrames,filteredRate,filters.outputPacketSamples(inputRange.span))
@@ -360,7 +366,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const destination = await context.filesystem.openWrite(output.url, { overwrite });
       const packets = codec === 'copy' ? sourcePackets : encoded();
       await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,
-        framing:{blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:padding?{sections:paddingSections!}:{})}});
+        framing:{blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:clockedSections?{sections:clockedSections}:padding?{sections:paddingSections!}:{})}});
       return [output.url];
     }
   };

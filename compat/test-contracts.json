@@ -29514,6 +29514,97 @@
         ],
         "scope": "160 actual workerd stream scenarios: five start/end/sample/pts/duration constraints, two rates, two frame spans, two timestamp origins, mono/stereo and packed/planar s16. Complete interleaved output payload matches pinned Native; no R2, CLI filter registration, checkpoint, or timestamp-output claim from this worker comparison."
       }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/atrim.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "CLI -af atrim against pinned Native: twenty chains (start/end, positional, duration, sample, pts, aliases, negative start, greedy min/max, empty and past-EOF intervals, volume/aformat on either side, chained atrim) under twelve input/output -ss/-t/-to/-frames:a profiles, -copyts on decoded inputs, complete framecrc (timestamps and frame boundaries) and s16le bytes, plus -ac 1 on PCM WAV; 720 PCM WAV, 600 FLAC and 600 IMA WAV comparisons with exit status 0. Does not establish atrim beside reframing/generating filters, automatic resampling, asetpts, checkpoints, timestamp discontinuities or cross-platform certification."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/atrim.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Explicit refusals before output opens where Native succeeds: automatic rate conversion, asetnsamples/apad/adelay/asetrate neighbours, non-literal and beyond-2^53 integer values, escaped values and asetpts; six invalid syntaxes fail in both builds. Messages are pinned; Native exit codes are not reproduced."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/integration/atrim-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "340 workerd CLI runs with R2 input and output: PCM and IMA WAV, ten atrim chains, seven input/output time profiles, -copyts on IMA, framecrc and s16le output hashes equal pinned Native; the rate-conversion refusal opens no R2 output. Local Miniflare only; no production deployment claim."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/integration/atrim-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Rate conversion with atrim is refused on workerd before any R2 output or staging object is created."
+      }
     }
   ],
   "contracts": [
@@ -212422,6 +212513,14 @@
     [1684,"packed-rgb-linux.84f757c30e2e","matches captured Linux MMX framecrc on R2 case2328"],
     [1685,"resample.trimmed-packet-plan","preserves Native partial packet lengths when trimming before automatic resampling"],
     [1686,"atrim.stream-native","matches Native atrim stream payloads and packet timestamps across greedy constraints"],
-    [1687,"atrim.stream-workerd","matches Native packed and planar trim output on actual workerd"]
+    [1687,"atrim.stream-workerd","matches Native packed and planar trim output on actual workerd"],
+    [1688,"atrim.cli-native-wav","matches Native atrim output, timestamps and frame boundaries on wav input"],
+    [1688,"atrim.cli-native-flac","matches Native atrim output, timestamps and frame boundaries on flac input"],
+    [1688,"atrim.cli-native-ima","matches Native atrim output, timestamps and frame boundaries on ima input"],
+    [1689,"atrim.cli-refusal-wav","refuses unproven atrim combinations on wav input before opening output"],
+    [1689,"atrim.cli-refusal-flac","refuses unproven atrim combinations on flac input before opening output"],
+    [1689,"atrim.cli-refusal-ima","refuses unproven atrim combinations on ima input before opening output"],
+    [1690,"atrim.cli-r2","matches Native atrim CLI output on workerd with R2 input and output"],
+    [1691,"atrim.cli-r2-refusal","refuses atrim rate conversion on workerd before opening R2 output"]
   ]
 }

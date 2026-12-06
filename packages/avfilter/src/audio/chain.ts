@@ -47,6 +47,8 @@ export interface AudioPlannedReservation {
 export interface AudioFilterChain {
   readonly steps: readonly AudioFilterStep[];
   readonly reframes: boolean;
+  /** A step selects by input timestamps: callers pass the input clock origin to planSamples() and select output time on the filtered timestamps. */
+  readonly clocked: boolean;
   readonly maxBufferedSamples: number;
   planSamples(inputSamples:bigint,inputRate?:number,options?:AudioCountOptions):AudioFilterCountPlan;
   outputSamples(inputSamples: bigint,inputRate?:number,options?:AudioCountOptions): bigint;
@@ -154,6 +156,9 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     else if(listed(set))maxBytesPerSample=Math.max(maxBytesPerSample,...set.map(format=>nativeWidths[base(format)]!));
   }
   const capabilities=Object.freeze(steps.map((step,index)=>capabilitiesOf(nodes[index]!,step)));
+  // Timestamp selection is proven only beside stateless, rate-preserving steps: other neighbours rewrite or generate timestamps.
+  const clockIndex=nodes.findIndex(node=>node.clock===true),clocked=clockIndex>=0;
+  if(clocked){const other=steps.findIndex((_,index)=>nodes[index]!.clock!==true&&(!capabilities[index]!.stateless||capabilities[index]!.changesRate));if(other>=0)throw new AudioFilterError(`${steps[clockIndex]!.name} with the ${steps[other]!.name} filter is not implemented`);}
   // Generated packets are a count change: without count() the PCM range stops at the input count and silently cuts the tail.
   const tail=steps.findIndex((_,index)=>capabilities[index]!.generatesOutput&&!nodes[index]!.count);
   if(tail>=0)throw new Error(`Invalid audio filter declaration: ${steps[tail]!.name} generates output without count()`);
@@ -278,7 +283,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   };
   return Object.freeze({
     steps: Object.freeze(steps), maxBytesPerSample, outputSampleFormat, nativeFormatLists:listedChain,
-    validateInputFormat:validateConstraints,
+    validateInputFormat:validateConstraints,clocked,
     reframes:capabilities.some(capability=>capability.reframes),
     maxBufferedSamples:Math.max(0,...steps.map((step,index)=>nodes[index]!.bufferedSamples?.(step)??0)),
     planSamples:planCounts,

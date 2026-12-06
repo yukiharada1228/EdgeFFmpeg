@@ -1,0 +1,17 @@
+atrim audio filter descriptor (src/audio/atrim.ts) and clocked output time
+(packages/avformat/src/clocked-output.ts)
+
+Adapts FFmpeg libavfilter/trim.c (atrim_options, COMMON_OPTS, config_input),
+the option shorthand rules of libavfilter/avfilter.c ff_filter_opt_parse, and
+the output trim/recording-time/timestamp-offset stages of fftools
+(ffmpeg_filter.c insert_trim and the output ts_offset, ffmpeg_enc.c
+check_recording_time) at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+These upstream files carry the LGPL-2.1-or-later header. Copyright (c) the
+FFmpeg developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation parses literal option values only (time durations and integer
+literals within 2^53; expressions, quoting and escapes are refused), plans the
+selected interval with the shared bigint planner and runs the borrowed-view
+stream engine of src/audio-trim.ts. Output time selection is computed from
+the filtered timestamps in bigint sample ticks instead of AVFrame timestamps.

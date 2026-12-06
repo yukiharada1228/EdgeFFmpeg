@@ -24,7 +24,7 @@ it('runs timed FLAC sample-local filters through actual R2/workerd without Node 
    const result=await invoke(mapArgs(row.args));expect(result.exitCode,JSON.stringify({id:row.id,diagnostics:result.diagnostics})).toBe(row.exitCode);expect(result.diagnostics).toEqual([]);expect(result.sha256,row.id).toBe(row.outputSha256);expect(result.opens).toBe(1);expect(result.stages).toBe(0);expect(result.multipartLive).toBe(0);expect(result.maxWrite).toBeLessThanOrEqual(65536);
   }
   const sentinel=Buffer.from('previous committed media');
-  for(const [filter,...extra] of [['asetrate=16000'],['adelay=1'],['atrim=start_sample=1'],['asetrate=8000'],['apad=pad_len=7','-ar','16000']]){
+  for(const [filter,...extra] of [['asetrate=16000'],['adelay=1'],['atrim=start_sample=1,asetnsamples=4'],['asetrate=8000'],['apad=pad_len=7','-ar','16000']]){
    await bucket.put('output/result.raw',sentinel);const result=await invoke(['-y','-cpuflags','0','-i','/input/input.flac','-t','0.001','-af',filter!,...extra,'-f','s16le','/output/result.raw']);expect(result.exitCode).not.toBe(0);expect(result.diagnostics[0]?.code,JSON.stringify(result.diagnostics)).toBe(filter!.startsWith('atrim')?'execution-failed':'unsupported-command');expect(result.diagnostics[0]?.message).toMatch(/filter|scheduling/i);expect(result.opens).toBe(0);expect(result.sha256).toBe(hash(sentinel));expect(result.outputs).toEqual([]);expect(result.stages).toBe(0);expect(result.multipartLive).toBe(0);
   }
   const row=corpus.rows.find(row=>row.args.includes('wav')&&!row.id.includes('past-eof'))!;
