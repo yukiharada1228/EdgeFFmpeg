@@ -30214,7 +30214,7 @@
           "-cpuflags",
           "0"
         ],
-        "scope": "Twenty invalid select options and expressions fail in both builds with the same exit status (8 option not found, 222 outputs out of range, 234 invalid outputs value, missing option name, expression parse error) and message, through -vf and -filter_complex on the pull and producer schedulers, before any output opens; enable=, n=2 on a simple graph, n=1.5 and n=max fail in Native and are candidate refusals."
+        "scope": "Twenty-four invalid select options and expressions fail in both builds with the same exit status (8 option not found, including '/'-prefixed unknown names, 222 outputs out of range, including the option constants none and all, 234 invalid outputs value, missing option name, expression parse error) and message, through -vf and -filter_complex on the pull and producer schedulers, before any output opens; enable=, n=2 on a simple graph, n=1.5 and n=max fail in Native and are candidate refusals."
       }
     },
     {
@@ -30235,7 +30235,29 @@
           "-cpuflags",
           "0"
         ],
-        "scope": "Explicit unsupported-filter refusals before output opens where Native succeeds: scene expressions, concatdec_select, threads/thread_type/extra_hw_frames, several outputs, split and join graphs on the timed backend (three schedulers); every select on createMediaBackend (rawvideo -vf and -filter_complex, BMP/PBM/QOI/PNG image pipes, MP4/H.264) before any input is read."
+        "scope": "Explicit unsupported-filter refusals before output opens where Native succeeds: scene expressions, concatdec_select, '/e=<file>' option values loaded from a file, threads/thread_type/extra_hw_frames, several outputs, split and join graphs on the timed backend (three schedulers); every select on createMediaBackend (rawvideo -vf and -filter_complex, BMP/PBM/QOI/PNG image pipes, MP4/H.264) before any input is read."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/select.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Positive select results that are 0 as a float (1e-50, n*1e-50, 7e-46) crash the pinned build (SIGSEGV, select_out = ceilf(res)-1 = -1); the candidate fails the command with execution-failed and commits no output on the pull, producer and activation schedulers. 8e-46, 1e-40 and -1e-50 match Native framecrc output."
       }
     },
     {
@@ -213245,8 +213267,9 @@
     [1717,"select.cli-syntax-activation","matches Native select option syntax on the activation scheduler"],
     [1718,"select.cli-invalid","fails invalid select options and expressions in both builds with the Native status and message before opening output"],
     [1719,"select.cli-refusal","refuses unproven select combinations before opening output while Native succeeds"],
-    [1720,"select.integration-r2","publishes Native select output on workerd with R2 input, spool stores and output"],
-    [1720,"select.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
-    [1720,"select.integration-r2-refusal","refuses unproven select combinations and Native option errors without touching the published R2 object"]
+    [1720,"select.cli-float-zero","fails positive results that are 0 as a float, where the pinned build crashes, and matches Native just above them"],
+    [1721,"select.integration-r2","publishes Native select output on workerd with R2 input, spool stores and output"],
+    [1721,"select.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
+    [1721,"select.integration-r2-refusal","refuses unproven select combinations and Native option errors without touching the published R2 object"]
   ]
 }

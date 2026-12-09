@@ -49,6 +49,8 @@ function outputsValue(name:string,text:string):number{
   // llrint rounds half to even.
   const floor=Math.floor(value),diff=value-floor;return diff>0.5||diff===0.5&&floor%2===1?floor+1:floor;
  }
+ // set_string_number adds the constants none (0) and all (~0, -1): both evaluate outside [1, INT_MAX].
+ if(text==='none'||text==='all')throw native(applying(name,'Result too large'),222);
  // A bare name that is neither an option constant (default, max, min) nor an eval constant fails av_expr_parse.
  if(/^[A-Za-z_]\w*$/.test(text)&&!['default','max','min','E','PI','PHI','QP2LAMBDA'].includes(text)&&!/^(inf|infinity|nan)$/i.test(text))throw native(applying(name,'Invalid argument'),234);
  throw refusal(`Only numeric select ${name} values are implemented`);
@@ -74,6 +76,9 @@ export function parseVideoSelectOptions(args:string|null):VideoSelectOptions{
  let expression='1',outputs=1;
  if(args!==null)for(const {name,value}of scan(args)){
   const option=options.find(([candidate])=>candidate===name);
+  // fftools filter_opt_apply: when the option is not found and the key starts with '/', a known option name after the
+  // '/' loads its value from the named file. Reading option files is not implemented; unknown names keep Option not found.
+  if(!option&&name.startsWith('/')&&(options.some(([candidate])=>candidate===name.slice(1))||generic.includes(name.slice(1))))throw refusal(`select option ${name} (loading the value from a file) is not implemented`);
   if(!option){if(generic.includes(name))throw refusal(`select generic option ${name} is not implemented`);throw native(applying(name,'Option not found'),8);}
   if(option[1]==='expression')expression=value;else outputs=outputsValue(name,value);
  }

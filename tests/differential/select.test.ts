@@ -24,6 +24,7 @@ function pattern(format:string,width:number,height:number,frames:number):Buffer{
 const key=(source:typeof sources[number],count:number)=>`${source.name}-${count}`;
 beforeAll(()=>{
  localReferenceIdentity();root=mkdtempSync(join(tmpdir(),'edge-select-'));
+ writeFileSync(join(root,'exprfile'),'lt(n,3)');
  for(const source of sources)for(const count of counts){const [width,height]=source.size.split('x').map(Number) as [number,number],bytes=pattern(source.format,width,height,count);writeFileSync(join(root,key(source,count)),bytes);inputs.set(key(source,count),bytes);}
 },60000);
 afterAll(()=>{try{localReferenceIdentity();}finally{if(root)rmSync(root,{recursive:true,force:true});}});
@@ -104,6 +105,8 @@ it('fails invalid select options and expressions in both builds with the Native 
   ['select=n=0',222,"Error applying option 'n' to filter 'select': Result too large"],['select=outputs=2147483648',222,"Error applying option 'outputs' to filter 'select': Result too large"],
   ['select=n=0.6',222,"Error applying option 'n' to filter 'select': Result too large"],['select=n=1e999',222,"Error applying option 'n' to filter 'select': Result too large"],
   ['select=n=0:foo=1',222,"Error applying option 'n' to filter 'select': Result too large"],['select=e=foo(:n=0',222,"Error applying option 'n' to filter 'select': Result too large"],
+  ['select=n=none',222,"Error applying option 'n' to filter 'select': Result too large"],['select=n=all',222,"Error applying option 'n' to filter 'select': Result too large"],
+  ['select=/foo=1',8,"Error applying option '/foo' to filter 'select': Option not found"],['select=//e=x',8,"Error applying option '//e' to filter 'select': Option not found"],
   ['select=n=abc',234,"Error applying option 'n' to filter 'select': Invalid argument"],['select=n=',234,"Error applying option 'n' to filter 'select': Invalid argument"],
   ['select=1:1:1',234,"No option name near '1'"],['select=n=0:1',234,"No option name near '1'"],
   ['select=foo(',234,"Error while parsing expression 'foo('"],['select=e=',234,"Error while parsing expression ''"],['select=:1',234,"Error while parsing expression ''"],
@@ -124,6 +127,7 @@ it('refuses unproven select combinations before opening output while Native succ
   [['-vf','select=gt(scene\\,0.1)'],'select scene detection is not implemented'],
   [['-vf','select=scene'],'select scene detection is not implemented'],
   [['-vf','select=isnan(concatdec_select)'],'select concatdec_select is not implemented'],
+  [['-vf','select=/e=/exprfile'],'select option /e (loading the value from a file) is not implemented'],
   [['-vf','select=threads=1'],'select generic option threads is not implemented'],
   [['-vf','select=1:thread_type=0'],'select generic option thread_type is not implemented'],
   [['-vf','select=extra_hw_frames=1'],'select generic option extra_hw_frames is not implemented'],
@@ -132,7 +136,7 @@ it('refuses unproven select combinations before opening output while Native succ
   [['-filter_complex','[0:v]select=lt(n\\,3)[a];[0:v]null[b];[a][b]hstack=shortest=1[out]','-map','[out]'],'select in graphs with several inputs, outputs, split or join filters is not implemented']
  ];
  for(const [options,message]of timed)for(const scheduler of ['pull','producer','activation'] as const){
-  const args=['-cpuflags','0',...declared(source),'-i','/in',...options,'-c:v','rawvideo','-f','rawvideo','/out'],id=`${scheduler} ${options.join(' ')}`,expected=memo(name,args.map(arg=>arg==='/other'?join(root,'other.out'):arg)),actual=await candidate(inputs.get(name)!,args,scheduler);
+  const args=['-cpuflags','0',...declared(source),'-i','/in',...options,'-c:v','rawvideo','-f','rawvideo','/out'],id=`${scheduler} ${options.join(' ')}`,expected=memo(name,args.map(arg=>arg==='/other'?join(root,'other.out'):arg.replace('/exprfile',join(root,'exprfile')))),actual=await candidate(inputs.get(name)!,args,scheduler);
   expect(expected.status,`${id}: ${expected.stderr}`).toBe(0);expect(actual.result.exitCode,id).toBe(1);expect(actual.opens,id).toBe(0);
   expect(actual.result.diagnostics.at(-1),id).toEqual({code:'unsupported-filter',message});
  }
@@ -155,3 +159,19 @@ it('refuses unproven select combinations before opening output while Native succ
   expect(actual.result.exitCode,args.join(' ')).toBe(1);expect([actual.opens,actual.reads]).toEqual([0,0]);expect(actual.result.diagnostics.at(-1)).toEqual({code:'unsupported-filter',message:'select is implemented only on the timed video backend with declared rawvideo input'});
  }
 },300000);
+it('fails positive results that are 0 as a float, where the pinned build crashes, and matches Native just above them',async()=>{
+ // select_frame: select_out = FFMIN(ceilf(res)-1, nb_outputs-1) = -1 and activate reads ctx->outputs[-1].
+ const source=sources[0],name=key(source,12);
+ for(const [expression,message]of [['1e-50','select result 1e-50 selects no output'],['n*1e-50','select result 1e-50 selects no output'],['7e-46','select result 7e-46 selects no output']] as const){
+  const args=['-cpuflags','0',...declared(source),'-i','/in','-vf',`select=${expression}`,'-bitexact','-c:v','rawvideo','-f','framecrc','/out'];
+  const run=spawnSync(native,['-v','error','-y',...args.map(arg=>arg==='/in'?join(root,name):arg==='/out'?join(root,'crash.out'):arg)],{encoding:'utf8',timeout:10000});
+  expect([run.status,run.signal],expression).toEqual([null,'SIGSEGV']);
+  for(const scheduler of ['pull','producer','activation'] as const){
+   const actual=await candidate(inputs.get(name)!,args,scheduler),id=`${scheduler} ${expression}`;
+   expect(actual.result.exitCode,id).toBe(1);expect(actual.commits,id).toBe(0);
+   expect(actual.result.diagnostics.at(-1)?.code,id).toBe('execution-failed');expect(actual.result.diagnostics.at(-1)?.message,id).toContain(message);
+  }
+ }
+ const rows=['8e-46','1e-40','-1e-50'].map(expression=>({name,args:['-cpuflags','0',...declared(source),'-i','/in','-vf',`select=${expression}`,'-bitexact','-c:v','rawvideo','-f','framecrc','/out']}));
+ for(const scheduler of ['pull','producer','activation'] as const){const {failures,nativeFailures}=await compare(rows,scheduler);expect(failures.join('\n')).toBe('');expect(nativeFailures).toBe(0);}
+},120000);

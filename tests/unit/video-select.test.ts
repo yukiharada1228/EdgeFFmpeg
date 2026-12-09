@@ -39,6 +39,12 @@ describe('select options',()=>{
    ['n=0.6',"Error applying option 'n' to filter 'select': Result too large",222],
    ['n=1e999',"Error applying option 'n' to filter 'select': Result too large",222],
    ['n=-1',"Error applying option 'n' to filter 'select': Result too large",222],
+   // set_string_number's option constants none (0) and all (~0) are out of range, not parse failures.
+   ['n=none',"Error applying option 'n' to filter 'select': Result too large",222],
+   ['outputs=all',"Error applying option 'outputs' to filter 'select': Result too large",222],
+   // filter_opt_apply retries '/'-prefixed keys without the '/' only; unknown names stay Option not found.
+   ['/foo=1',"Error applying option '/foo' to filter 'select': Option not found",8],
+   ['//e=x',"Error applying option '//e' to filter 'select': Option not found",8],
    ['n=abc',"Error applying option 'n' to filter 'select': Invalid argument",234],
    ['n=',"Error applying option 'n' to filter 'select': Invalid argument",234],
    ['1:1:1',"No option name near '1'",234],
@@ -64,6 +70,8 @@ describe('select options',()=>{
    ['isnan(concatdec_select)','select concatdec_select is not implemented'],['concatdec_select','select concatdec_select is not implemented'],
    ['e=1:n=2','select with several outputs is not implemented'],['n=1.5','select with several outputs is not implemented'],['1:3','select with several outputs is not implemented'],
    ['n=max','Only numeric select n values are implemented'],['outputs=1+1','Only numeric select outputs values are implemented'],
+   ['/e=/tmp/exprfile','select option /e (loading the value from a file) is not implemented'],['1:/n=/tmp/n','select option /n (loading the value from a file) is not implemented'],
+   ['/expr=x:foo=1','select option /expr (loading the value from a file) is not implemented'],['/enable=x','select option /enable (loading the value from a file) is not implemented'],
    ['enable=1','select generic option enable is not implemented'],['threads=1','select generic option threads is not implemented'],
    ['thread_type=0','select generic option thread_type is not implemented'],['extra_hw_frames=1','select generic option extra_hw_frames is not implemented'],
    ['e='+'1+'.repeat(200)+'1','select expressions longer than 256 characters are not implemented']
@@ -72,12 +80,19 @@ describe('select options',()=>{
  });
 });
 describe('select frame selection',()=>{
- it('drops a frame only when the result is zero',()=>{
+ it('drops a frame when the result is zero and keeps it for NaN, negative and float-representable positive results',()=>{
   const points=[0n,1n,2n];
   expect(decide('0',q(1n,25n),points).decisions).toEqual(['drop','drop','drop']);
   expect(decide('-0',q(1n,25n),points).decisions).toEqual(['drop','drop','drop']);
-  for(const expression of ['1','-1','nan','0.25','-1e-300','1/0'])expect(decide(expression,q(1n,25n),points).decisions,expression).toEqual(['keep','keep','keep']);
+  // 8e-46 rounds to the smallest float denormal, so ceilf gives 1 and select_out is 0 (pinned build: 12 of 12 frames).
+  for(const expression of ['1','-1','nan','0.25','-1e-300','-1e-50','1/0','8e-46','1e-40'])expect(decide(expression,q(1n,25n),points).decisions,expression).toEqual(['keep','keep','keep']);
   expect(decide('n-1',q(1n,25n),points).decisions).toEqual(['keep','drop','keep']);
+ });
+ it('fails on positive results that are 0 as a float, where Native select_out is -1',()=>{
+  // select_out = FFMIN(ceilf(res)-1, nb_outputs-1) is -1 and activate reads ctx->outputs[-1]: the pinned build exits 139.
+  for(const expression of ['1e-50','7e-46','1e-300']){const selector=createVideoSelectSelector(expression,q(1n,25n),'darwin-arm64');expect(()=>selector.frame(0n,info),expression).toThrow('selects no output');}
+  const selector=createVideoSelectSelector('n*1e-50',q(1n,25n),'darwin-arm64');
+  expect(selector.frame(0n,info)).toBe('drop');expect(()=>selector.frame(1n,info)).toThrow('select result 1e-50 selects no output');
  });
  it('keeps Native bookkeeping for n, selected_n, the previous values and the start values',()=>{
   const run=decide('not(mod(n,2))',q(1n,25n),[10n,11n,12n,13n]);

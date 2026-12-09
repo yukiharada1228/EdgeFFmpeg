@@ -43,8 +43,8 @@ applied in order, and the expression is parsed last (`init`):
 
 | Input | Message | Exit |
 |---|---|---|
-| unknown option (`foo=1`) | `Error applying option 'foo' to filter 'select': Option not found` | 8 |
-| `outputs` outside [1, INT_MAX] (`n=0`, `n=0.6`, `n=1e999`, `outputs=2147483648`) | `Error applying option '<name>' to filter 'select': Result too large` | 222 |
+| unknown option (`foo=1`, `/foo=x`, `//e=x`) | `Error applying option 'foo' to filter 'select': Option not found` | 8 |
+| `outputs` outside [1, INT_MAX] (`n=0`, `n=0.6`, `n=1e999`, `outputs=2147483648`, the option constants `n=none` (0) and `n=all` (~0, -1)) | `Error applying option '<name>' to filter 'select': Result too large` | 222 |
 | unparsable `outputs` (`n=abc`, `n=`) | `Error applying option '<name>' to filter 'select': Invalid argument` | 234 |
 | positional value after a key, or a third one | `No option name near '<rest>'` | 234 |
 | expression parse error (`foo(`, empty, unknown names, unbalanced parentheses) | `Error while parsing expression '<expr>'` | 234 |
@@ -63,6 +63,10 @@ is opened:
   `-filter_complex` can use them.
 - `outputs` values that are not decimal literals but could parse
   (`n=max`, `n=1+1`): `Only numeric select <name> values are implemented`.
+- A known option or generic option prefixed with `/` (`/e=<path>`,
+  `/n=<path>`, `/enable=<path>`): `select option /<name> (loading the value
+  from a file) is not implemented`. fftools `filter_opt_apply` reads the
+  value from the named file; the candidate reads no option files.
 - The generic options `enable`, `threads`, `thread_type` and
   `extra_hw_frames`: `select generic option <name> is not implemented`. Native
   rejects `enable=` (select has no timeline).
@@ -93,7 +97,13 @@ variables are a `Float64Array` in f_select.c `var_names` order:
 - `scene`, `view`, `concatdec_select` and the audio variables
   (`consumed_samples_n`, `samples_n`, `sample_rate`) are NaN.
 - The decision: a result of 0 (or -0) drops the frame. NaN, negative and
-  positive results keep it (one output).
+  positive results keep it (one output), except a positive result that is 0
+  as a float (`0 < res <= ~7.006e-46`, for example `1e-50`): `select_frame`
+  computes `select_out = FFMIN(ceilf(res)-1, nb_outputs-1)`, `ceilf` takes a
+  float, so `select_out` is -1 and `activate` reads `ctx->outputs[-1]`. The
+  pinned build crashes (SIGSEGV, exit 139). The selector fails the command at
+  that frame instead (`execution-failed`, exit 1, output aborted); `8e-46`
+  rounds to the smallest float and keeps the frame as in Native.
 - When the result is nonzero, `prev_selected_n`, `prev_selected_pts` and
   `prev_selected_t` take the current values and `selected_n` grows by one.
   `prev_pts` and `prev_t` always take the current values.

@@ -39,6 +39,9 @@ export const selectStateBytes=selectVariables.length*8+10*8+10*32+16;
 /**
  * One select instance with a single output: config_input once with the input link time base, then select_frame for each
  * consumed frame. res == 0 drops the frame; NaN, negative and positive results keep it. Select never ends its output early.
+ * A positive result that rounds to 0 as a float (0 < res <= ~7.006e-46) has no Native behaviour to match: select_frame sets
+ * select_out = FFMIN(ceilf(res)-1, nb_outputs-1) = -1 and activate reads ctx->outputs[-1] (the pinned build crashes), so the
+ * selector fails instead of keeping the frame.
  */
 export function createVideoSelectSelector(expression:string,timeBase:Rational,numericProfile:ExpressionNumericProfile) {
  if(timeBase.num<=0n||timeBase.den<=0n||timeBase.num>2147483647n||timeBase.den>2147483647n)throw new VideoSelectError('Invalid select link time base');
@@ -70,6 +73,7 @@ export function createVideoSelectSelector(expression:string,timeBase:Rational,nu
    // No AV_FRAME_DATA_VIEW_ID side data.
    values[V.view]=NaN;
    const res=evaluate(values);
+   if(res>0&&Math.fround(res)===0)throw new VideoSelectError(`select result ${res} selects no output (Native ceilf(res)-1 is -1)`);
    if(res!==0){
     values[V.prev_selected_n]=values[V.n]!;values[V.prev_selected_pts]=values[V.pts]!;values[V.prev_selected_t]=values[V.t]!;
     values[V.selected_n]=values[V.selected_n]!+1;
