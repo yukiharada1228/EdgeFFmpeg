@@ -29720,6 +29720,98 @@
         ],
         "scope": "Gapped timestamps into WAV pcm_f32le, a NaN result and RTCTIME are refused on workerd with unsupported-filter before any R2 output or staging object is created; the committed output is unchanged."
       }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/asetpts.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Output -t, -to, -ss -t and -frames:a -t on asetpts timestamps whose recording-time rescale (av_compare_ts, pts*1e6/rate) overflows int64: offsets 4e17 to 9e18 and two straddling the 8000 Hz threshold frame by frame, framecrc and s16le, match pinned Native (frames kept by the encoder check, limited by the output atrim): 64 comparisons per input, including a 44100 Hz PCM WAV."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/asetpts.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Retimed timestamps whose |pts|*rate overflows int64 before Native's automatic aresample (IMA s16p, -ac 1, pcm_f32le) are explicit unsupported-filter refusals before output opens where Native succeeds; asetpts=PTS+1.1e15, just inside int64, matches pinned Native framecrc with and without -t."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/asetpts.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Generic AVFilterContext options threads, thread_type and extra_hw_frames in plain form beside asetpts expressions match pinned Native framecrc and s16le output; their expression forms are unsupported-filter refusals before output; enable and out-of-range values fail in both builds."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/asetpts.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Gapped, overlapping and reordered asetpts timestamps into md5, crc, streamhash and hash output (packet-data hashes) match pinned Native bytes with and without -t: 32 comparisons per input."
+      }
     }
   ],
   "contracts": [
@@ -212650,6 +212742,18 @@
     [1694,"asetpts.cli-refusal-flac","refuses unproven asetpts combinations on flac input before opening output"],
     [1694,"asetpts.cli-refusal-ima","refuses unproven asetpts combinations on ima input before opening output"],
     [1695,"asetpts.cli-r2","matches Native asetpts CLI output on workerd with R2 input and output"],
-    [1696,"asetpts.cli-r2-refusal","refuses unproven asetpts output on workerd before opening R2 output"]
+    [1696,"asetpts.cli-r2-refusal","refuses unproven asetpts output on workerd before opening R2 output"],
+    [1697,"asetpts.cli-recording-overflow-wav","matches Native -t/-to on retimed timestamps whose microsecond rescale overflows int64 on wav input"],
+    [1697,"asetpts.cli-recording-overflow-raw","matches Native -t/-to on retimed timestamps whose microsecond rescale overflows int64 on raw input"],
+    [1697,"asetpts.cli-recording-overflow-flac","matches Native -t/-to on retimed timestamps whose microsecond rescale overflows int64 on flac input"],
+    [1697,"asetpts.cli-recording-overflow-a44","matches Native -t/-to on retimed timestamps whose microsecond rescale overflows int64 on a44 input"],
+    [1698,"asetpts.cli-conversion-overflow-wav","refuses retimed timestamps whose aresample rescale overflows int64 before an automatic conversion on wav input"],
+    [1698,"asetpts.cli-conversion-overflow-raw","refuses retimed timestamps whose aresample rescale overflows int64 before an automatic conversion on raw input"],
+    [1698,"asetpts.cli-conversion-overflow-flac","refuses retimed timestamps whose aresample rescale overflows int64 before an automatic conversion on flac input"],
+    [1698,"asetpts.cli-conversion-overflow-ima","refuses retimed timestamps whose aresample rescale overflows int64 before an automatic conversion on ima input"],
+    [1699,"asetpts.cli-generic-options-wav","accepts the generic AVFilterContext options Native accepts for asetpts on wav input"],
+    [1699,"asetpts.cli-generic-options-flac","accepts the generic AVFilterContext options Native accepts for asetpts on flac input"],
+    [1700,"asetpts.cli-data-hash-wav","matches Native gapped and reordered asetpts on data-hash outputs from wav input"],
+    [1700,"asetpts.cli-data-hash-raw","matches Native gapped and reordered asetpts on data-hash outputs from raw input"]
   ]
 }

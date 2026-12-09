@@ -5,7 +5,8 @@ import {createMediaBackend} from '@edge-ffmpeg/avformat';
 import {evaluateExpression} from '@edge-ffmpeg/avutil';
 import type {AudioFrameData,MediaPacket} from '@edge-ffmpeg/avutil';
 import {nativeToken} from '../../packages/avfilter/src/audio/asetpts.js';
-import {checkRetimedFrames,limitAudioFrames,retimedOutputMode,retimedPackets} from '../../packages/avformat/src/retimed-output.js';
+import {checkRetimedFrames,limitAudioFrames,refuseConvertedTimestampOverflow,retimedOutputMode,retimedPackets} from '../../packages/avformat/src/retimed-output.js';
+import {reachesRecordingTime} from '../../packages/avformat/src/clocked-output.js';
 
 function frame(samples:number,pts:bigint|null,rate=8000):AudioFrameData {
  return {sampleRate:rate,channels:1,channelLayout:'mono',sampleFormat:'s16',samples,planes:[new Uint8Array(samples*2)],pts:pts===null?null:{value:pts,timeBase:{num:1n,den:BigInt(rate)}}};
@@ -27,6 +28,15 @@ describe('asetpts syntax',()=>{
   for(const [text,expression]of cases)expect(parseAudioSetPts(text),text).toEqual({name:'asetpts',expression});
   expect(Object.isFrozen(parseAudioSetPts('asetpts=N'))).toBe(true);
   expect(compileAudioFilterChain("atrim=end=1,asetpts='max(PTS-5,0)',volume=0.5").steps.map(step=>step.name)).toEqual(['atrim','asetpts','volume']);
+ });
+ it('accepts the generic AVFilterContext options in plain form and refuses their expression forms',()=>{
+  for(const text of ['asetpts=PTS*2:threads=1','asetpts=PTS*2:thread_type=slice','asetpts=PTS*2:extra_hw_frames=1','asetpts=threads=auto:expr=N','asetpts=PTS*2:extra_hw_frames=-1:threads=0:thread_type=0'])
+   expect(parseAudioSetPts(text).expression,text).toBe(text.includes('expr=N')?'N':'PTS*2');
+  expect(()=>parseAudioSetPts('asetpts=PTS:threads=1+1')).toThrow(AudioTimestampRefusal);
+  expect(()=>parseAudioSetPts('asetpts=PTS:thread_type=+slice')).toThrow("asetpts generic option thread_type value '+slice' is not implemented");
+  for(const [text,message]of [['asetpts=PTS:enable=1',"Timeline ('enable' option) is not supported with filter asetpts"],['asetpts=PTS:threads=-1','Value -1 for asetpts option threads out of range [0 - 2147483647]'],['asetpts=PTS:extra_hw_frames=-2','Value -2 for asetpts option extra_hw_frames out of range [-1 - 2147483647]']] as const){
+   expect(()=>parseAudioSetPts(text),text).toThrow(new AudioFilterError(message));
+  }
  });
  it('fails invalid syntax and refuses unimplemented expressions with explicit messages',()=>{
   const invalid:[string,string][]=[['asetpts=PTS:N',"No asetpts option name near 'N'"],['asetpts=foo=1','Unsupported asetpts option: foo'],['asetpts=FOO',"Undefined constant or unknown function 'FOO' in asetpts expression 'FOO'"],['asetpts=PTS+',"Invalid asetpts expression 'PTS+'"],['asetpts=(PTS',"Invalid asetpts expression '(PTS'"],['asetptsx','Unsupported audio filter: asetptsx']];
@@ -88,8 +98,8 @@ describe('asetpts chains',()=>{
 });
 describe('retimed output',()=>{
  it('classifies how each output format uses packet timestamps',()=>{
-  expect([retimedOutputMode('framecrc','pcm_s16le'),retimedOutputMode('s16le','pcm_s16le'),retimedOutputMode('f32le','pcm_f32le'),retimedOutputMode('wav','pcm_s16le'),retimedOutputMode('wav','pcm_u8'),retimedOutputMode('wav','pcm_f32le'),retimedOutputMode('wav','pcm_mulaw'),retimedOutputMode('aiff','pcm_s16be'),retimedOutputMode('au','pcm_s16be')])
-   .toEqual(['framecrc','samples','samples','samples','samples','contiguous','contiguous','contiguous','contiguous']);
+  expect([retimedOutputMode('framecrc','pcm_s16le'),retimedOutputMode('s16le','pcm_s16le'),retimedOutputMode('f32le','pcm_f32le'),retimedOutputMode('wav','pcm_s16le'),retimedOutputMode('wav','pcm_u8'),retimedOutputMode('wav','pcm_f32le'),retimedOutputMode('wav','pcm_mulaw'),retimedOutputMode('aiff','pcm_s16be'),retimedOutputMode('au','pcm_s16be'),...['md5','crc','hash','streamhash'].map(format=>retimedOutputMode(format,'pcm_s16le'))])
+   .toEqual(['framecrc','samples','samples','samples','samples','contiguous','contiguous','contiguous','contiguous','samples','samples','samples','samples']);
  });
  it('applies the AVFMT_TS_NONSTRICT DTS fix-up for framecrc and restamps sample-position muxers from zero',async()=>{
   const packet=(pts:bigint,duration:bigint):MediaPacket=>({streamIndex:0,data:new Uint8Array(Number(duration)*2),pts,dts:pts,duration,timeBase:{num:1n,den:8000n},flags:1});
@@ -97,6 +107,18 @@ describe('retimed output',()=>{
   const collect=async(mode:'framecrc'|'samples')=>{const result:[bigint|null,bigint|null][]=[];for await(const item of retimedPackets(packets(),mode))result.push([item.pts,item.dts]);return result;};
   expect(await collect('framecrc')).toEqual([[100n,100n],[100n,100n],[100n,100n],[300n,300n],[300n,300n]]);
   expect(await collect('samples')).toEqual([[0n,0n],[4n,4n],[8n,8n],[12n,12n],[14n,14n]]);
+ });
+ it('keeps frames whose recording-time rescale overflows int64, as av_compare_ts does',()=>{
+  // floor(pts*1e6/rate) > INT64_MAX makes av_rescale_rnd return INT64_MIN, which compares before every end.
+  const limit=(1n<<63n)-1n,edge=limit*8000n/1000000n;
+  expect([reachesRecordingTime(1600n,8000n,200000n),reachesRecordingTime(1599n,8000n,200000n),reachesRecordingTime(-5n,8000n,0n)]).toEqual([true,false,false]);
+  expect([reachesRecordingTime(edge,8000n,200000n),reachesRecordingTime(edge+1n,8000n,200000n),reachesRecordingTime(800000000000000000n,44100n,500000n)]).toEqual([true,false,false]);
+ });
+ it('refuses timestamps whose aresample rescale overflows only before an automatic conversion',async()=>{
+  const big=((1n<<63n)-1n)/8000n;
+  expect(await timestamps(refuseConvertedTimestampOverflow(frames(frame(4,big),frame(4,-big)),true))).toEqual([big,-big]);
+  expect(await timestamps(refuseConvertedTimestampOverflow(frames(frame(4,big+1n)),false))).toEqual([big+1n]);
+  await expect(timestamps(refuseConvertedTimestampOverflow(frames(frame(4,0n),frame(4,-big-1n)),true))).rejects.toMatchObject({code:'unsupported-filter'});
  });
  it('refuses gaps, overlaps and reordering only where the container writes timestamps',async()=>{
   const gapped=()=>frames(frame(4,10n),frame(4,20n));

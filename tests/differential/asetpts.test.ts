@@ -17,6 +17,11 @@ beforeAll(()=>{
     execFileSync(native,['-v','error','-y','-f','s16le','-ar','8000','-ac','2','-i',join(root,'source.raw'),'-c:a',codec,'-bitexact','-f',format,join(root,`input.${name}`)]);
     inputs.set(name,readFileSync(join(root,`input.${name}`)));
   }
+  // 44100 Hz stereo PCM WAV (4096-sample packets): the recording-time rescale overflows above pts 4.07e17 here, above 7.38e16 at 8000 Hz.
+  const wide=Buffer.alloc(26460*4);for(let i=0;i<26460;i++){wide.writeInt16LE((i*211%65536)-32768,i*4);wide.writeInt16LE((i*97%65536)-32768,i*4+2);}
+  writeFileSync(join(root,'source44.raw'),wide);
+  execFileSync(native,['-v','error','-y','-f','s16le','-ar','44100','-ac','2','-i',join(root,'source44.raw'),'-c:a','pcm_s16le','-bitexact','-f','wav',join(root,'input.a44')]);
+  inputs.set('a44',readFileSync(join(root,'input.a44')));
 });
 afterAll(()=>{if(root)rmSync(root,{recursive:true,force:true});});
 async function run(input:Uint8Array,args:readonly string[]){
@@ -96,4 +101,63 @@ it.each(['wav','raw','flac','ima'])('refuses unproven asetpts combinations on %s
     const args=['-cpuflags','0',...declared(name),'-i','/in','-af',chain,'-c:a','pcm_s16le','-f','s16le','/out'],expected=reference(name,args),actual=await run(input,args);
     expect(expected.status,chain).not.toBe(0);expect(actual.result.exitCode,chain).not.toBe(0);expect(actual.opens,chain).toBe(0);
   }
+},300000);
+it.each(['wav','raw','flac','a44'])('matches Native -t/-to on retimed timestamps whose microsecond rescale overflows int64 on %s input',async name=>{
+  // ffmpeg_enc.c check_recording_time uses av_compare_ts, whose av_rescale_rnd returns INT64_MIN on overflow: such frames are kept
+  // and only the output atrim limits the stream. The 7.378e16 offsets straddle the 8000 Hz threshold frame by frame.
+  const input=inputs.get(name)!,failures:string[]=[];let checked=0;
+  for(const chain of ['asetpts=PTS+4e17','asetpts=PTS+8e17','asetpts=PTS+9.2e17','asetpts=PTS+1e18','asetpts=PTS+4e18','asetpts=PTS+9e18','asetpts=73786976294839000-PTS','asetpts=PTS+73786976294837000'])
+  for(const after of [['-t','0.2'],['-to','0.2'],['-ss','0.05','-t','0.1'],['-frames:a','2','-t','0.2']])for(const output of [['-c:a','pcm_s16le','-f','framecrc'],['-c:a','pcm_s16le','-f','s16le']]){
+    const args=['-cpuflags','0',...declared(name),'-i','/in','-af',chain,...after,'-bitexact',...output,'/out'],expected=reference(name,args),actual=await run(input,args),id=`${name} ${args.join(' ')}`;
+    checked++;
+    if(expected.status!==0){failures.push(`${id}: native failed ${expected.stderr}`);continue;}
+    if(actual.result.exitCode!==0){failures.push(`${id}: ${JSON.stringify(actual.result.diagnostics)}`);continue;}
+    if(!actual.bytes.equals(expected.bytes!))failures.push(`${id}: output differs (${expected.bytes!.length} vs ${actual.bytes.length} bytes)`);
+  }
+  expect(failures.slice(0,8).join('\n'),String(failures.length)).toBe('');
+  expect(checked).toBe(64);
+},600000);
+it.each(['wav','raw','flac','ima'])('refuses retimed timestamps whose aresample rescale overflows int64 before an automatic conversion on %s input',async name=>{
+  // Native inserts aresample between asetpts and the encoder aformat; af_aresample.c av_rescale(pts, rate*rate, rate) yields INT64_MIN
+  // beyond int64 and the output timestamps (and the output trim) then follow swr state. IMA decodes to s16p, so it always converts.
+  const input=inputs.get(name)!,conversions=name==='ima'?[[]]:[['-ac','1'],['-c:a','pcm_f32le']];
+  for(const chain of ['asetpts=PTS+8e17','asetpts=PTS+4e16','asetpts=-PTS-2e15'])for(const conversion of conversions)for(const after of [[],['-t','0.2']]){
+    const args=['-cpuflags','0',...declared(name),'-i','/in','-af',chain,...after,...conversion,'-bitexact','-f','framecrc','/out'],expected=reference(name,args),actual=await run(input,args),id=`${name} ${args.join(' ')}`;
+    expect(expected.status,`${id}: ${expected.stderr}`).toBe(0);
+    expect(actual.result.exitCode,id).not.toBe(0);expect(actual.opens,id).toBe(0);
+    expect(actual.result.diagnostics[0],id).toMatchObject({code:'unsupported-filter',message:expect.stringContaining('sample-rate rescale overflows int64')});
+  }
+  // Just inside the int64 range at 8000 Hz (1.1e15*8000 < 2^63) the converted timestamps stay exact and match.
+  for(const after of [[],['-t','0.2']]){
+    const args=['-cpuflags','0',...declared(name),'-i','/in','-af','asetpts=PTS+1.1e15',...after,...conversions[0]!,'-bitexact','-f','framecrc','/out'],expected=reference(name,args),actual=await run(input,args),id=`${name} ${args.join(' ')}`;
+    expect(expected.status,id).toBe(0);expect(actual.result.diagnostics,id).toEqual([]);expect(actual.bytes.equals(expected.bytes!),id).toBe(true);
+  }
+},300000);
+it.each(['wav','flac'])('accepts the generic AVFilterContext options Native accepts for asetpts on %s input',async name=>{
+  const input=inputs.get(name)!;
+  // threads, thread_type and extra_hw_frames are set on the filter context through AV_OPT_SEARCH_CHILDREN and change nothing here.
+  for(const chain of ['asetpts=PTS*2:threads=1','asetpts=PTS*2:thread_type=slice','asetpts=PTS*2:extra_hw_frames=1','asetpts=threads=auto:expr=PTS-STARTPTS','asetpts=PTS+64:extra_hw_frames=-1:threads=0:thread_type=0','asetpts= PTS-1000 : threads = 4 '])for(const output of [['-f','framecrc'],['-f','s16le']]){
+    const args=['-cpuflags','0','-i','/in','-af',chain,'-t','0.2','-bitexact','-c:a','pcm_s16le',...output,'/out'],expected=reference(name,args),actual=await run(input,args),id=`${name} ${args.join(' ')}`;
+    expect(expected.status,`${id}: ${expected.stderr}`).toBe(0);expect(actual.result.diagnostics,id).toEqual([]);expect(actual.bytes.equals(expected.bytes!),id).toBe(true);
+  }
+  // Native also evaluates option expressions; those stay explicit refusals before output.
+  for(const [chain,message]of [['asetpts=PTS:threads=1+1',"asetpts generic option threads value '1+1' is not implemented"],['asetpts=PTS:thread_type=+slice',"asetpts generic option thread_type value '+slice' is not implemented"]] as const){
+    const args=['-cpuflags','0','-i','/in','-af',chain,'-c:a','pcm_s16le','-f','s16le','/out'],expected=reference(name,args),actual=await run(input,args);
+    expect(expected.status,`${chain}: ${expected.stderr}`).toBe(0);expect(actual.opens,chain).toBe(0);
+    expect(actual.result.diagnostics[0],chain).toMatchObject({code:'unsupported-filter'});expect(JSON.stringify(actual.result.diagnostics),chain).toContain(message);
+  }
+  // The timeline option and out-of-range values fail in both builds.
+  for(const chain of ['asetpts=PTS*2:enable=1','asetpts=PTS:threads=-1','asetpts=PTS:extra_hw_frames=-2','asetpts=PTS:threads=2147483648']){
+    const args=['-cpuflags','0','-i','/in','-af',chain,'-c:a','pcm_s16le','-f','s16le','/out'],expected=reference(name,args),actual=await run(input,args);
+    expect(expected.status,chain).not.toBe(0);expect(actual.result.exitCode,chain).not.toBe(0);expect(actual.opens,chain).toBe(0);
+  }
+},300000);
+it.each(['wav','raw'])('matches Native gapped and reordered asetpts on data-hash outputs from %s input',async name=>{
+  // md5, hash, streamhash (hashenc.c) and crc (crcenc.c) hash packet data only, so gaps, overlaps and reordering do not change the bytes.
+  const input=inputs.get(name)!;let checked=0;
+  for(const chain of ['asetpts=-PTS','asetpts=PTS*2','asetpts=(PTS-STARTPTS)/2',"asetpts='if(gte(N,1024),PTS+64,PTS)'"])for(const format of ['md5','crc','streamhash','hash'])for(const after of [[],['-t','0.1']]){
+    const args=['-cpuflags','0',...declared(name),'-i','/in','-af',chain,...after,'-bitexact','-c:a','pcm_s16le','-f',format,'/out'],expected=reference(name,args),actual=await run(input,args),id=`${name} ${args.join(' ')}`;
+    expect(expected.status,`${id}: ${expected.stderr}`).toBe(0);expect(actual.result.diagnostics,id).toEqual([]);expect(actual.bytes.equals(expected.bytes!),id).toBe(true);checked++;
+  }
+  expect(checked).toBe(32);
 },300000);

@@ -38,7 +38,7 @@ import { planPcmMemory } from './memory-plan.js';
 import {pcmFilterMemory} from './pcm-filter-memory.js';
 import type { AudioFrameData, AudioPacketSection, PcmCodec } from '@edge-ffmpeg/avutil';
 import {planClockedOutput,selectClockedOutput} from './clocked-output.js';
-import {checkRetimedFrames,limitAudioFrames,retimedOutputMode,retimedPackets} from './retimed-output.js';
+import {checkRetimedFrames,limitAudioFrames,refuseConvertedTimestampOverflow,retimedOutputMode,retimedPackets} from './retimed-output.js';
 import { parseFrameLimit } from '@edge-ffmpeg/cli';
 import { compileAudioFilterChain } from '@edge-ffmpeg/avfilter';
 import type { AudioFilterChain } from '@edge-ffmpeg/avfilter';
@@ -356,7 +356,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Native frames through the whole retimed chain, output -ss/-t/-to on their timestamps (output atrim, encoder recording time, -ss shift), then -frames.
       const retimedFrames=(frames:AsyncIterable<AudioFrameData>):AsyncIterable<AudioFrameData>=>{
         const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal};
-        const filtered=filters!.process(frames,{...options,inputFormat:filterInputFormat});
+        const filtered=refuseConvertedTimestampOverflow(filters!.process(frames,{...options,inputFormat:filterInputFormat}),remixing||resampling||mixSource!==targetSampleFormat);
         const selected=selectClockedOutput(filtered,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},{...options,resources:new ResourceContext(context.budget,context.signal)});
         return checkRetimedFrames(limitAudioFrames(selected,maxFrames),retimedMode!,outputFormat!);
       };

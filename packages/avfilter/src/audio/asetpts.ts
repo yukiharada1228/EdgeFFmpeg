@@ -26,6 +26,24 @@ export function nativeToken(text:string,at:number,terms:string):{readonly token:
 }
 /** libavutil/opt.c is_key_char. */
 const keyChar=(c:string|undefined)=>c!==undefined&&/^[A-Za-z0-9\-_/.]$/.test(c);
+const INT_MAX=2147483647n;
+/**
+ * The AVFilterContext options (avfilter.c avfilter_options) that av_opt_set_dict2 with AV_OPT_SEARCH_CHILDREN accepts beside `expr`.
+ * asetpts has no slice threading or hardware frames, so threads, thread_type and extra_hw_frames change nothing; values are accepted
+ * in their plain forms (decimal integers in the option range, and the `auto`/`slice` constants). Expression or flag-arithmetic values
+ * that av_opt_set would also accept are refused, and `enable` fails as in Native (asetpts has no timeline support).
+ */
+function genericOption(key:string,value:string):void {
+  const range:Readonly<Record<string,readonly [bigint,string|null]>>={threads:[0n,'auto'],thread_type:[0n,'slice'],extra_hw_frames:[-1n,null]};
+  if(key==='enable')throw new AudioFilterError('Timeline (\'enable\' option) is not supported with filter asetpts');
+  const option=range[key];
+  if(!option)throw new AudioFilterError(`Unsupported asetpts option: ${key}`);
+  const [min,constant]=option;
+  if(value===constant)return;
+  if(!/^-?\d{1,20}$/.test(value))throw new AudioTimestampRefusal(`asetpts generic option ${key} value '${value}' is not implemented (plain decimal integers${constant?` or ${constant}`:''} only)`);
+  const number=BigInt(value);
+  if(number<min||number>INT_MAX)throw new AudioFilterError(`Value ${value} for asetpts option ${key} out of range [${min} - ${INT_MAX}]`);
+}
 /**
  * ff_filter_opt_parse with the single asetpts option: the first value may omit `expr=`; every later one needs it, and the last wins.
  * Each pair is read like av_opt_get_key_value (get_key, then av_get_token up to ':').
@@ -41,8 +59,8 @@ function optionExpression(args:string):string {
     else if(!shorthand)throw new AudioFilterError(`No asetpts option name near '${args.slice(at)}'`);
     const {token,end}=nativeToken(args,valueStart,':');
     at=end<args.length?end+1:end;shorthand=false;
-    if(key!==null&&key!=='expr')throw new AudioFilterError(`Unsupported asetpts option: ${key}`);
-    expression=token;
+    if(key===null||key==='expr')expression=token;
+    else genericOption(key,token);
   }
   return expression;
 }

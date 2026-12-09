@@ -17,6 +17,16 @@ export interface ClockedOutputPlan {
 }
 const near=(time:bigint,rate:bigint)=>time<0n?-((-time*rate+500000n)/1000000n):(time*rate+500000n)/1000000n;
 const ceil=(time:bigint,rate:bigint)=>time<=0n?-((-time*rate)/1000000n):(time*rate+999999n)/1000000n;
+const INT64_MAX=(1n<<63n)-1n;
+/**
+ * check_recording_time: av_compare_ts(pts, 1/rate, end, AV_TIME_BASE_Q) >= 0. The comparison is exact except that
+ * av_rescale_rnd(pts, 1000000, rate, AV_ROUND_DOWN) returns INT64_MIN when floor(pts*1e6/rate) exceeds INT64_MAX, so such a
+ * frame compares before every end and is kept (a negative pts rescales through -INT64_MIN, also INT64_MIN, which is exact).
+ */
+export function reachesRecordingTime(pts:bigint,rate:bigint,end:bigint):boolean {
+  if(pts>0n&&pts*1000000n/rate>INT64_MAX)return false;
+  return pts*1000000n>=end*rate;
+}
 function selection(time:ClockedOutputTime):AudioTrimOptions {
   if(time.seek!==null&&typeof time.seek!=='bigint'||time.duration!==null&&(typeof time.duration!=='bigint'||time.duration<0n))throw new ExecutionError('invalid-arguments','Invalid clocked output time');
   return {...(time.seek!==null?{start:time.seek}:{}),...(time.duration!==null?{duration:time.duration}:{})};
@@ -64,7 +74,8 @@ export function selectClockedOutput(frames:AsyncIterable<AudioFrameData>,time:Cl
       const {value,timeBase:{num,den}}=frame.pts,ticks=value*num*rate;
       if(ticks%den!==0n)throw new ExecutionError('unsupported-command','Output time selection on a non-sample timestamp is not implemented');
       const pts=ticks/den-shift;
-      if(duration!==null&&pts*1000000n>=duration*rate)return;
+      if(pts< -INT64_MAX-1n)throw new ExecutionError('unsupported-filter','Output -ss shifting a timestamp below the signed 64-bit range is not implemented');
+      if(duration!==null&&reachesRecordingTime(pts,rate,duration))return;
       yield {...frame,pts:{value:pts,timeBase:{num:1n,den:rate}}};
     }
   })();

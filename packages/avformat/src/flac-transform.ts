@@ -22,7 +22,7 @@ import {compileFlacAudioFilters,processFlacAudioFilters} from './flac-wave-filte
 import type {CompiledFlacAudioFilters} from './flac-wave-filters.js';
 import {countFlacAudio,encodeFlacAudio} from './flac-wave-encode.js';
 import {muxFlacOutput,validateFlacOutput} from './flac-output.js';
-import {checkRetimedFrames,retimedOutputMode,retimedPackets} from './retimed-output.js';
+import {checkRetimedFrames,refuseConvertedTimestampOverflow,retimedOutputMode,retimedPackets} from './retimed-output.js';
 import type {FlacOutputConfiguration} from './flac-output.js';
 import type {FlacBackendConfiguration} from './flac-decode.js';
 import {assertOutputPolicy} from './output-policy.js';
@@ -134,8 +134,11 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   }
   if(plan.filters){
    const filterOptions={...limits,inputTrimNegotiation,inputFormat:{sampleRate:info.sampleRate,channels:info.channels,channelLayout:info.channelLayout,sampleFormat:info.sampleFormat,pts:{value:0n,timeBase:info.timeBase}}};
-   if(timedBuffered)result=processTimedBufferedFlac(result,plan.filters,timePolicy,filterOptions.inputFormat,totalSamples,limits,origin);
-   else result=insertedRate?processFlacFilterRate(result,plan.filters,info.sampleFormat,info.sampleRate,plan.rate!,filterOptions,inputTrimAfterRate?deferredInputTrim??resolveFlacTimePolicy({input:timePolicy.input,output:{seek:0n,duration:null,stop:null}},plan.rate!,null,scaledOrigin()):undefined):processFlacAudioFilters(result,plan.filters,filterOptions);
+   // Retimed chains: Native's automatic conversion after asetpts (s16p IMA, s32 FLAC, -ac, codec format) rescales the timestamps first.
+   const converted=(plan.filters.resolvedSampleFormat(info.sampleFormat)??info.sampleFormat)!==getPcmFormat(output.codec).sampleFormat||plan.channels!==null&&plan.channels!==info.channels||plan.rate!==null&&plan.rate!==filteredRate;
+   const checkFiltered=(frames:AsyncIterable<AudioFrameData>)=>plan.filters?.retimes?refuseConvertedTimestampOverflow(frames,converted):frames;
+   if(timedBuffered)result=processTimedBufferedFlac(result,plan.filters,timePolicy,filterOptions.inputFormat,totalSamples,limits,origin,checkFiltered);
+   else result=insertedRate?processFlacFilterRate(result,plan.filters,info.sampleFormat,info.sampleRate,plan.rate!,filterOptions,inputTrimAfterRate?deferredInputTrim??resolveFlacTimePolicy({input:timePolicy.input,output:{seek:0n,duration:null,stop:null}},plan.rate!,null,scaledOrigin()):undefined):checkFiltered(processFlacAudioFilters(result,plan.filters,filterOptions));
   }
   const target=getPcmFormat(output.codec).sampleFormat;
   const inputFormat=plan.filters?.resolvedSampleFormat(info.sampleFormat)??info.sampleFormat;
