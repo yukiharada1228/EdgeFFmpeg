@@ -28,7 +28,7 @@ export type {VideoTransposeOptions} from './video-transpose.js';
 
 export {compileFrameGraph as compileVideoFilterGraph} from './video-filter-graph.js';
 export type {GraphFrameBudget as VideoGraphFrameBudget} from './video-filter-graph.js';
-export {parseFilterTopology,filterTopologyOrder,FilterTopologyError} from './filter-topology.js';
+export {parseFilterTopology,filterTopologyOrder,filterTopologyNames,FilterTopologyError} from './filter-topology.js';
 export type {FilterTopology,FilterPads,FilterToken,FilterMediaType,TopologyNode,TopologyEndpoint,TopologyEdge,ExternalPad} from './filter-topology.js';
 
 export {stackVideoFrames,VideoStackError} from './video-stack.js';
@@ -80,7 +80,11 @@ export type {AudioPadState,AudioPadCheckpoint,AudioPadCheckpointDescriptor,Audio
 export {paddingDurationSamples} from './pad-checkpoint.js';
 export {videoOperators,videoOperator,supportsVideoPath,requireVideoPath} from './video-ops/registry.js';
 export type {StaticVideoStep,TimedVideoStep,VideoOperatorName} from './video-ops/registry.js';
-export {videoExecutionPaths} from './video-ops/descriptor.js';
-export type {VideoOperatorDescriptor,VideoExecutionPath,VideoOperatorRole,VideoStep,VideoJoinStep,VideoRetimeStep,VideoShape,VideoFrameOptions,ActorFrameContext,TimedGeometryContext} from './video-ops/descriptor.js';
+export {videoExecutionPaths,VideoFilterParseError} from './video-ops/descriptor.js';
+export type {VideoOperatorDescriptor,VideoExecutionPath,VideoOperatorRole,VideoStep,VideoJoinStep,VideoRetimeStep,VideoFrameSelector,VideoShape,VideoFrameOptions,ActorFrameContext,TimedGeometryContext} from './video-ops/descriptor.js';
+export {configureVideoTrim,createVideoTrimSelector,rescaleMicroseconds,VideoTrimError} from './frame-trim.js';
+export type {VideoTrimOptions,VideoTrimConfiguration,VideoTrimDecision} from './frame-trim.js';
+export {parseVideoTrimOptions} from './video-ops/trim.js';
+export type {TrimStep} from './video-ops/trim.js';
 export {trimAudio,planAudioTrim,AudioTrimError} from './audio-trim.js';
 export type {AudioTrimOptions,AudioTrimPlan} from './audio-trim.js';

@@ -1,0 +1,20 @@
+trim video filter descriptor (src/video-ops/trim.ts), frame selection
+(src/frame-trim.ts), the shared trim/atrim option scanner (src/trim-options.ts)
+and the select role of the activation actors (src/activation/actors.ts) and
+the timed executor (packages/avformat/src/actor-video/execute.ts)
+
+Adapts FFmpeg libavfilter/trim.c (trim_options, COMMON_OPTS, init,
+config_input, trim_filter_frame, activate), av_rescale_rnd/av_rescale_q of
+libavutil/mathematics.c, the av_opt_get_key_value/is_key_char rules of
+libavutil/opt.c and the option shorthand rules of libavfilter/avfilter.c
+ff_filter_opt_parse at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+These upstream files carry the LGPL-2.1-or-later header. Copyright (c) the
+FFmpeg developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation keeps Native's int64 state (AV_NOPTS_VALUE as INT64_MIN,
+INT64_MAX option sentinels, av_rescale_q NEAR_INF rounding and its INT64_MIN
+overflow result) in bigint arithmetic. It parses literal option values only
+(time durations and integer literals within 2^53); expressions, a second
+quoting level and the generic enable/threads options are refused. Frames are
+never copied or modified.

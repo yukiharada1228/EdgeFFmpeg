@@ -31,7 +31,7 @@ const legacy:Readonly<Record<string,readonly VideoExecutionPath[]>>={
  setdar:['actor'],
  setpts:['actor','timed'],
 };
-const unknown=['bogus','constructor','__proto__','source','sink','trim'],operators=videoOperators as readonly VideoOperatorDescriptor[];
+const unknown=['bogus','constructor','__proto__','source','sink','ptsfloor'],operators=videoOperators as readonly VideoOperatorDescriptor[];
 const unflagged=(path:VideoExecutionPath)=>operators.filter(op=>!op.paths.includes(path));
 const shape={format:'gray',width:8,height:8},time={num:1n,den:25n},rate={num:25n,den:1n},source={geometry:shape,timeBase:time,frameRate:rate},EOF=-541478725;
 const budget={maxFrameBytes:1<<18,maxStateBytes:1<<22,maxResidentBytes:1<<24};
@@ -83,6 +83,9 @@ it('rejects descriptors that flag a path without the members its role needs',()=
   [{role:'join',paths:['graph'],parse,combine},'no join functions for graph'],
   [{role:'resize',paths:['linear'],parse},'no resize geometry for linear'],
   [{role:'retime',paths:['linear'],parse},'role retime is not executable on linear'],
+  [{role:'select',paths:['graph'],parse},'role select is not executable on graph'],
+  [{role:'select',paths:['actor'],parse},'no selector for actor'],
+  [{role:'frame',paths:['graph'],parse,frame,selector:()=>({stateBytes:0,frame:()=>'keep' as const})},'selector needs role select'],
   [{role:'fanout',paths:['linear'],parse},'role fanout is not executable on linear'],
   [{role:'identity',paths:['actor']},'no parser for actor'],
   [{role:'identity',paths:['stream'],parse},'stream requires graph'],
@@ -98,7 +101,7 @@ it('rejects descriptors that flag a path without the members its role needs',()=
   [{role:'identity',paths:['gpu' as VideoExecutionPath],parse},'paths'],
   [{role:'magic' as 'frame',paths:[],parse},'role'],
   [{name:'source',role:'identity',paths:[],parse},'name'],
-  [{name:'trim',role:'identity',paths:[],parse},'name'],
+  [{name:'#ptsfloor',role:'identity',paths:[],parse},'name'],
   [{name:'a=b',role:'identity',paths:[],parse},'name'],
   [{role:'identity',paths:['graph'],parse,examples:[]},'examples'],
   [{role:'identity',paths:['graph'],parse,examples:['']},'examples'],

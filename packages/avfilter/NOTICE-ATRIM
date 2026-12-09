@@ -1,5 +1,6 @@
 atrim audio filter descriptor (src/audio/atrim.ts) and clocked output time
-(packages/avformat/src/clocked-output.ts)
+(packages/avformat/src/clocked-output.ts). Option scanning is shared with trim
+in src/trim-options.ts (see NOTICE-TRIM).
 
 Adapts FFmpeg libavfilter/trim.c (atrim_options, COMMON_OPTS, config_input),
 the option shorthand rules of libavfilter/avfilter.c ff_filter_opt_parse, and

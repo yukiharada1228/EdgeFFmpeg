@@ -29812,6 +29812,140 @@
         ],
         "scope": "Gapped, overlapping and reordered asetpts timestamps into md5, crc, streamhash and hash output (packet-data hashes) match pinned Native bytes with and without -t: 32 comparisons per input."
       }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/trim.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "CLI -vf/-filter_complex trim through createTimedVideoBackend against pinned Native: declared rawvideo yuv420p 8x6 at 1/25 and rgb24 6x4 at 1/7, twenty chains (start/end, positional, pts, duration, frame numbers, aliases, negative start, greedy min/max, empty and past-EOF selections, setpts on either side, chained trim, scale/format/hflip/vflip neighbours) under eleven input/output -ss/-t/-to/-frames:v/-r profiles, complete framecrc and rawvideo bytes; 880 commands on this scheduler with exit status 0. Does not establish trim on image pipes or the media backend, split/join/multi-input graphs, -copyts or cross-platform certification."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/trim.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Thirteen trim option spellings (trailing separators, whitespace around keys and values, signed durations, aliases and overrides, positional values, empty options) on the pull and producer schedulers; complete framecrc equals pinned Native."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/trim.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Thirteen invalid trim options fail in both builds with the same exit status (8 option not found, 222 out of range, 234 invalid argument or missing option name) and an invalid-arguments diagnostic before any output opens; enable= and a later syntax error fail in both builds."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/trim.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Explicit unsupported-filter refusals before output opens where Native succeeds: non-literal and beyond-2^53 integers, a second quoting level, split and join graphs on the timed backend, and every trim on the media backend (rawvideo, -filter_complex, BMP/PBM/QOI image pipes and PNG pipes with the pinned PNG CLI profile). Messages are pinned; refusal exit codes are not Native."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/integration/trim-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "160 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: two rawvideo sources, eight trim chains, five time profiles, -vf and -filter_complex, framecrc and rawvideo, pull and producer schedulers; output hashes equal pinned Native and no spool object remains. Local Miniflare only; no production deployment claim."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/integration/trim-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "A join graph, a non-literal value and the media backend are refused on workerd before any R2 output or staging object is created."
+      }
     }
   ],
   "contracts": [
@@ -212754,6 +212888,17 @@
     [1699,"asetpts.cli-generic-options-wav","accepts the generic AVFilterContext options Native accepts for asetpts on wav input"],
     [1699,"asetpts.cli-generic-options-flac","accepts the generic AVFilterContext options Native accepts for asetpts on flac input"],
     [1700,"asetpts.cli-data-hash-wav","matches Native gapped and reordered asetpts on data-hash outputs from wav input"],
-    [1700,"asetpts.cli-data-hash-raw","matches Native gapped and reordered asetpts on data-hash outputs from raw input"]
+    [1700,"asetpts.cli-data-hash-raw","matches Native gapped and reordered asetpts on data-hash outputs from raw input"],
+    [1701,"trim.cli-native-pull","matches Native trim through -vf and -filter_complex on the pull scheduler"],
+    [1701,"trim.cli-native-producer","matches Native trim through -vf and -filter_complex on the producer scheduler"],
+    [1701,"trim.cli-native-activation","matches Native trim through -vf and -filter_complex on the activation scheduler"],
+    [1701,"trim.cli-native-read-frames","matches Native trim through -vf and -filter_complex on the read-frames scheduler"],
+    [1701,"trim.cli-native-queued","matches Native trim through -vf and -filter_complex on the queued scheduler"],
+    [1701,"trim.cli-native-scheduled","matches Native trim through -vf and -filter_complex on the scheduled scheduler"],
+    [1702,"trim.cli-syntax","matches Native trailing separators, option whitespace and positional values"],
+    [1703,"trim.cli-invalid","fails invalid trim options in both builds with the Native exit code before opening output"],
+    [1704,"trim.cli-refusal","refuses unproven trim combinations before opening output while Native succeeds"],
+    [1705,"trim.cli-r2","matches Native trim CLI output on workerd with R2 input, spool stores and output"],
+    [1706,"trim.cli-r2-refusal","refuses unproven trim combinations on workerd without creating an R2 output object"]
   ]
 }

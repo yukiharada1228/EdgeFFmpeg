@@ -11,7 +11,7 @@ import {videoOperator} from "../video-ops/registry.js";
 import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,packedFrameStorageFormat,requireExecutableFormat,declaredFormats,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from "../video-ops/formats.js";
 import type {FormatGroup as Group} from "../video-ops/formats.js";
 export interface Geometry{readonly sampleAspectRatio?:Rational;readonly format:string;readonly width:number;readonly height:number}
-export type NegotiatedStep=GraphVideoStep|{readonly name:'source';readonly geometry:Geometry}|{readonly name:'sink'|'trim'};
+export type NegotiatedStep=GraphVideoStep|{readonly name:'source';readonly geometry:Geometry}|{readonly name:'sink'|'#ptsfloor'};
 interface Node {step:NegotiatedStep;inputs:Link[];outputs:Link[];inputGroups:Group[];outputGroups:Group[]}
 interface Link{from:Node;fromPad:number;to:Node;toPad:number;selected:string|null;geometry:Geometry|null}
 export interface RegisteredVideoNode {readonly index:number;readonly step:NegotiatedStep;readonly originalIndex:number|null;readonly sourceIndex:number|null;readonly sinkIndex:number|null;readonly automatic:boolean;readonly inputs:readonly Geometry[];readonly outputs:readonly Geometry[]}
@@ -23,13 +23,13 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
  const sources:readonly Geometry[]=Object.freeze(descriptions.map((geometry:Geometry)=>{const layout=pixelLayout(geometry.format,geometry.width,geometry.height);if(geometry.sampleAspectRatio)scaledSampleAspectRatio(geometry.sampleAspectRatio,1,1,1,1);return Object.freeze({format:layout.pixelFormat,width:geometry.width,height:geometry.height,...(geometry.sampleAspectRatio?{sampleAspectRatio:Object.freeze({...geometry.sampleAspectRatio})}:{})});}));
  const inputOrder=options.inputRegistrationOrder??sources.map((_,index)=>index);if(inputOrder.length!==sources.length||new Set(inputOrder).size!==sources.length||inputOrder.some(index=>!Number.isInteger(index)||index<0||index>=sources.length))throw new Error('Invalid input registration order');
  const trims=Array.isArray(options.inputTrim)?options.inputTrim:sources.map(()=>options.inputTrim===true);if(trims.length!==sources.length||trims.some(value=>typeof value!=='boolean'))throw new Error('Invalid input trim bindings');
- // Pseudo nodes (source, trim, sink) are never registered operators and accept every format.
+ // Pseudo nodes (source, #ptsfloor, sink) are never registered operators and accept every format. #ptsfloor is the input -ss/-t/-to stage that drops frames before timestamp zero.
  const make=(step:NegotiatedStep,inputs:number,outputs:number):Node=>{const op=videoOperator(step.name),resize=op?.role==='resize',common=group(declaredFormats(op?.formats?.(step),op?.jpegSiblings,resize?scaleInputFormats:order));return {step,inputs:[],outputs:[],inputGroups:Array.from({length:inputs},()=>common),outputGroups:Array.from({length:outputs},()=>resize?group(scaleOutputFormats):common)};};
  const nodes=topology.nodes.map(node=>make(node.configuration,node.inputs,node.outputs)),registration=[...nodes],sourceBindings=new Map<Node,number>(),automaticNodes=new Set<Node>();
  const connect=(from:Node,fromPad:number,to:Node,toPad:number):Link=>{const link:Link={from,fromPad,to,toPad,selected:null,geometry:null};from.outputs[fromPad]=link;to.inputs[toPad]=link;return link;};
  for(const edge of topology.edges)connect(nodes[edge.from.node]!,edge.from.pad,nodes[edge.to.node]!,edge.to.pad);
  for(const index of inputOrder){const geometry=sources[index]!,pad=topology.inputs[index]!,input=make({name:'source',geometry},0,1);input.outputGroups=[group([geometry.format])];registration.push(input);sourceBindings.set(input,index);let last=input;
-  if(trims[index]){last=make({name:'trim'},1,1);registration.push(last);connect(input,0,last,0);}
+  if(trims[index]){last=make({name:'#ptsfloor'},1,1);registration.push(last);connect(input,0,last,0);}
   connect(last,0,nodes[pad.node]!,pad.pad);
  }
  if(options.outputSizes&&options.outputSizes.length!==targets.length)throw new Error('Output size binding count mismatch');

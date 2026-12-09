@@ -57,3 +57,15 @@ export function filterTopologyOrder<T>(graph:FilterTopology<T>):readonly number[
  for(let cursor=0;cursor<ready.length;cursor++)for(const target of successors[ready[cursor]!]!){counts[target]=counts[target]!-1;if(counts[target]===0)ready.push(target);}
  if(ready.length!==graph.nodes.length)throw new FilterTopologyError('Cyclic execution graph');return Object.freeze(ready);
 }
+/** Filter names in graph order, lexed like parseFilterTopology without resolving options or pads. */
+export function filterTopologyNames(description:string):readonly string[]{
+ if(!description||description.length>4096||description.includes('\0'))throw new FilterTopologyError('Invalid graph description length or NUL');
+ const names:string[]=[];let position=0;
+ const labels=()=>{while(whitespace(description[position]))position++;while(description[position]==='['){const token=filterToken(description,position+1,']');if(description[token.next]!==']')throw new FilterTopologyError('Invalid graph label');position=token.next+1;while(whitespace(description[position]))position++;}};
+ while(position<description.length&&names.length<=32){
+  labels();const token=filterToken(description,position,'=,;[');position=token.next;const at=token.value.indexOf('@');names.push(at<0?token.value:token.value.slice(0,at));
+  if(description[position]==='=')position=filterToken(description,position+1,'[],;').next;
+  labels();if(position>=description.length)break;if(description[position]!==','&&description[position]!==';')throw new FilterTopologyError('Trailing graph data');position++;
+ }
+ return Object.freeze(names);
+}

@@ -18,6 +18,7 @@ import {probeFlacInput,executeFlacCopy} from './flac-copy.js';
 import {executeFlacRemux} from './flac-wave-remux.js';
 import {channelLayoutName,defaultChannelLayout} from '@edge-ffmpeg/avutil';
 import {executeSimpleMultiVideo} from './simple-multi-video.js';
+import {refuseMediaFrameSelection} from './frame-selection-refusal.js';
 import {probeRawRead} from './raw-read-probe.js';
 import {assertOutputPolicy} from './output-policy.js';
 import {createMp4H264Backend,wantsMp4H264Decode} from './mp4-h264.js';
@@ -81,6 +82,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Provider callbacks must not change the request or VFS capabilities after probing.
       command={global:command.global.map(option=>({...option})),inputs:command.inputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))})),outputs:command.outputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))}))};
       rejectNativeNumericOptions(command,numericProfile);
+      refuseMediaFrameSelection(command);
       for(const option of command.global)if(option.name==='-max_error_rate')parseNativeFloatOption(option.value??'',option.name,numericProfile);
       const filesystem=context.filesystem;
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};

@@ -51,6 +51,7 @@ The step types come from the registry. `StaticVideoStep` is the union of every d
 | crop | frame | – | – | – | yes | – |
 | setsar, setdar | frame | – | – | – | yes | – |
 | setpts | retime | – | – | – | yes | yes |
+| trim | select | – | – | – | yes | yes |
 
 These flags reproduce the former name allowlists exactly, and the registry test pins them. The timed executor still refuses inline `enable=` and expression-sized `scale` before it checks flags (`Inline dynamic filter expressions currently require activation execution`). Operators added in later waves get their rows here when the coordinator merges them; operator branches do not edit this table.
 
@@ -67,6 +68,7 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `frame` | operation stage (`frame`, `bypass`, `validate`, `stageFields`) | `frame` unless `bypass` | `actorFrame`, or `frame` unless `bypass` | `frame` unless `bypass` |
 | `join` | not allowed | timestamp sync, then `combine` | sync engine, then `combine` | timed synchronization, then `combine` |
 | `retime` | not allowed | not allowed | PTS transform (`VideoRetimeStep`) | setpts stream |
+| `select` | not allowed | not allowed | `selector` decision per consumed frame; the end decision closes the input and sets the output EOF status to that frame's timestamp | the same decisions on the pull stream; the end decision returns the input stream and yields an `eof` end with that timestamp |
 
 ## Descriptor contract
 
@@ -94,18 +96,20 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 
 `registry.ts` validates every descriptor when the module loads. A violation throws `Invalid video operator descriptor <name>: <reason>`. A bad descriptor therefore makes every import of `@edge-ffmpeg/avfilter` fail, and every test with it. The rules are:
 
-- **Names.** A name matches `[A-Za-z0-9_]{1,64}`, is unique, and is not one of the timed planner's pseudo nodes (`source`, `sink`, `trim`). Lookups use a `Map`, so `constructor` or `__proto__` never resolve to an operator.
+- **Names.** A name matches `[A-Za-z0-9_]{1,64}`, is unique, and is not one of the timed planner's pseudo nodes (`source`, `sink`; the input `-ss`/`-t`/`-to` stage is `#ptsfloor`, which the name pattern already excludes). Lookups use a `Map`, so `constructor` or `__proto__` never resolve to an operator.
 - **Paths.** The paths are distinct members of `videoExecutionPaths` and allowed for the role (see [Roles](#roles)).
 - **Parsers.** Scoped paths need `parse`; `actor` and `timed` need `parseTimed` or `parse`.
 - **Role members.**
   - A `frame` flag needs `frame`, or `actorFrame` on `actor` only.
   - A `join` needs `combine` and `geometry`.
   - A `resize` needs `geometry`.
+  - A `select` needs `selector`.
 - **Stream needs graph.** `stream` also requires `graph`, because replay streams compile with the frame-graph planner.
 - **Members outside their role.** These would run on some paths and not on others, so they are rejected:
   - `geometry` and `timedGeometry` need role `resize`, `frame` or `join`.
   - `validate`, `bypass`, `frame`, `stageFields` and `actorFrame` need role `frame`.
   - `combine` needs role `join`.
+  - `selector` needs role `select`.
 - **Examples.** `examples` is a non-empty array of non-empty strings.
 
 ## Registry test
@@ -114,7 +118,7 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 
 - **Registration.** Names are unique and compared without regard to order. Each descriptor is frozen, passes `validateVideoOperator`, has examples, and answers `supportsVideoPath` and `requireVideoPath` for every path. A `legacy` table, one line per operator, pins the flags of the fifteen operators that predate the registry; later operators are never added to it.
 - **Flagged paths.** Every example runs on every flagged path through that path's public entry point, with two frames from an 8x8 gray source and scalar arithmetic. Each path's output must equal the first flagged path's output: tight rows, format, size and timestamps in seconds. This catches a path that silently passes a step through. The test also checks that `formats(step)` satisfies the contract for every parsed example step.
-- **Unflagged paths.** Every registered operator that does not flag a path is rejected on it with the message derived in [Execution paths](#execution-paths). On `linear` the test uses the bare name, `null,<name>` and `<name>,null`; elsewhere it uses the examples. Unknown names (`bogus`, `constructor`, `__proto__`, `source`, `sink`, `trim`) are rejected on every path. A forged timed plan reaches the timed executor's own check.
+- **Unflagged paths.** Every registered operator that does not flag a path is rejected on it with the message derived in [Execution paths](#execution-paths). On `linear` the test uses the bare name, `null,<name>` and `<name>,null`; elsewhere it uses the examples. Unknown names (`bogus`, `constructor`, `__proto__`, `source`, `sink`, `ptsfloor`) are rejected on every path. A forged timed plan reaches the timed executor's own check.
 - **Helper filters in examples.** In the rejection checks, the expected error must come from the operator under test, so an example may combine it only with filters flagged on every path except `linear`: `null`, `format`, `scale`, `hflip`, `vflip`, `transpose`, `split`, `nullsink`, `hstack` and `vstack`.
 
 Mutating any executor to pass frame operators through, removing the timed negotiator's `validate` call, or making the timed executor check the wrong flag makes this test fail.
