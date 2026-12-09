@@ -21,6 +21,13 @@ describe('atrim descriptor',()=>{
   expect(parseAudioTrim('atrim=start=0.1:starti=0.2').selection).toEqual({start:200000n});
   expect(parseAudioTrim('atrim=endi=1500ms:durationi=20us:end=-1').selection).toEqual({end:-1000000n,duration:20n});
   expect(parseAudioTrim('atrim=start_sample=-1:end_sample=0:start_pts=-9:end_pts=+9').selection).toEqual({startSample:-1n,endSample:0n,startPts:-9n,endPts:9n});
+  // ff_filter_opt_parse stops at a trailing ':'; get_key and av_get_token trim whitespace around keys and values.
+  expect(parseAudioTrim('atrim=0.1:').selection).toEqual({start:100000n});expect(parseAudioTrim('atrim=start=0.1:').selection).toEqual({start:100000n});
+  expect(parseAudioTrim('atrim=0.1:0.3:').selection).toEqual({start:100000n,end:300000n});
+  expect(parseAudioTrim('atrim=0.1 :0.2').selection).toEqual({start:100000n,end:200000n});
+  expect(parseAudioTrim('atrim=start=0.1:end =0.2').selection).toEqual({start:100000n,end:200000n});
+  expect(parseAudioTrim('atrim=start_sample= 5000').selection).toEqual({startSample:5000n});
+  expect(parseAudioTrim('atrim=start=- 0.1').selection).toEqual({start:-100000n});
   expect(Object.isFrozen(parseAudioTrim('atrim=end=1'))&&Object.isFrozen(parseAudioTrim('atrim=end=1').selection)).toBe(true);
  });
  it('refuses invalid and unimplemented syntax with exact messages',()=>{

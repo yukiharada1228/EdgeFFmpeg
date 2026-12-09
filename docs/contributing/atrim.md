@@ -24,6 +24,11 @@ Positional values follow the shorthand order `start, end, start_pts, end_pts,
 duration, start_sample, end_sample`: an alias that shares its field with the
 previous option is skipped, so `atrim=0.1:0.2` is `start=0.1:end=0.2`. After the
 first `key=value`, a positional value fails (`No atrim option name near …`).
+As in `av_opt_get_key_value`, whitespace around a key and around a value is
+ignored (`atrim=0.1 :0.2`, `end =0.2`, `start_sample= 500`), and a trailing `:`
+ends the options without adding an empty one (`atrim=0.1:`). Durations follow
+`av_parse_time`: only a leading `-` negates the total, and the seconds part may
+then carry its own whitespace and sign (`- 0.1` is -0.1 s; `--1.95` is 0.05 s).
 A repeated option or alias overrides the earlier one. Several start
 constraints choose the earliest; several end constraints choose the latest; a
 duration that rounds to zero ticks is disabled.
@@ -80,7 +85,8 @@ the first one starting at or after 0.15 s.
   other stateless steps are accepted on either side, and several atrim steps
   may be chained.
 - Automatic sample-rate conversion (`-ar` that changes the rate):
-  `atrim with sample rate conversion is not implemented`. The resampler's
+  `atrim with sample rate conversion is not implemented` (also
+  `unsupported-filter`, on PCM, FLAC and IMA ADPCM input). The resampler's
   timestamp handling after a shifted clock has no evidence.
 - `asetpts` remains unregistered (`Unsupported audio filter: asetpts=…`).
 - Output time selection on frames without timestamps, or with timestamps that

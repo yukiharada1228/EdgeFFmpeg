@@ -70,3 +70,21 @@ it.each(['wav','flac','ima'])('refuses unproven atrim combinations on %s input b
     expect(expected.status,chain).not.toBe(0);expect(actual.result.exitCode,chain).not.toBe(0);expect(actual.opens,chain).toBe(0);
   }
 },120000);
+/** Native ff_filter_opt_parse ends at a trailing ':' and av_opt_get_key_value/av_get_token trim whitespace around keys and values. */
+export const syntax=['atrim=0.1:','atrim=start=0.1:','atrim=0.1:0.3:,volume=0.5','atrim=0.1 :0.2','atrim=start=0.1:end =0.2','atrim=start_sample= 500','atrim= 0.05 : 0.2 :end_sample = 900 ','atrim=start=- 0.1:end=0.2','atrim=start=--1.95:end=0.2','atrim=start=- -0.1:end=-+0.3','atrim=end_sample = 900 :start = 0.05'];
+it.each(['wav','flac','ima'])('matches Native trailing separators and option whitespace on %s input',async name=>{
+  const input=inputs.get(name)!;
+  for(const chain of syntax){
+    const args=['-cpuflags','0','-i','/in','-af',chain,'-bitexact','-c:a','pcm_s16le','-f','framecrc','/out'],expected=reference(name,args),actual=await run(input,args),id=`${name} ${chain}`;
+    expect(expected.status,id).toBe(0);
+    expect(actual.result.exitCode,`${id}: ${JSON.stringify(actual.result.diagnostics)}`).toBe(0);
+    expect(actual.bytes.toString(),id).toBe(expected.bytes!.toString());
+  }
+},120000);
+it.each(['wav','flac','ima'])('refuses atrim with rate conversion as an unsupported filter on %s input',async name=>{
+  const args=['-cpuflags','0','-i','/in','-af','atrim=start=0.03:end=0.09','-ar','22050','-bitexact','-c:a','pcm_s16le','-f','s16le','/out'];
+  expect(reference(name,args).status).toBe(0);
+  const actual=await run(inputs.get(name)!,args);
+  expect(actual.result.exitCode).not.toBe(0);expect(actual.opens).toBe(0);
+  expect(actual.result.diagnostics.at(-1)).toMatchObject({code:'unsupported-filter',message:'atrim with sample rate conversion is not implemented'});
+},120000);

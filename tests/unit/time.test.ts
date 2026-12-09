@@ -13,3 +13,10 @@ it('parses output frame limits with bigint and native negative-as-unlimited sema
   expect(parseFrameLimit('-1')).toBeNull();expect(parseFrameLimit('-9223372036854775808')).toBeNull();
   for(const value of ['','1.5','1e3','NaN',' 1','1 ','9223372036854775808','-9223372036854775809','0'.repeat(129)])expect(()=>parseFrameLimit(value)).toThrow();
 });
+
+it('follows av_parse_time sign and whitespace handling for durations',()=>{
+  // Only a leading '-' negates the total; strtoll then reads its own whitespace and sign before the
+  // fraction is added (pinned Native: -ss --1.95 starts at 0.05 s; -ss 12345:00:00 is rejected).
+  for (const [value, expected] of [['--1.95',50000n],[' -1.5',-500000n],['- 0.1',-100000n],['- -0.1',-100000n],['-+0.3',-300000n],['1234:00:00',4442400000000n]] as const) expect(parseTimeDuration(value)).toBe(expected);
+  for (const value of ['12345:00:00','- 1:30','-','- ']) expect(()=>parseTimeDuration(value)).toThrow();
+});

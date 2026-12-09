@@ -1,5 +1,6 @@
 import {fenceFlacSource} from './flac-source-fence.js';
 import {ExecutionError} from '@edge-ffmpeg/core';
+import {negotiateFilterRate} from './filter-rate-refusal.js';
 import type {BackendContext,ReadHandle,ResourceContext} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import type {AudioFrameData,MediaPacket} from '@edge-ffmpeg/avutil';
@@ -98,7 +99,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   const filteredRate=plan.filters?.outputSampleRate(info.sampleRate)??info.sampleRate;
   const timedRate=plan.timed&&plan.rate!==null&&plan.rate!==filteredRate;
   const insertedRate=plan.rate!==null&&plan.rate!==filteredRate&&plan.filters?.has('formatConstraint');
-  const rateBoundary=insertedRate?plan.filters!.rateBoundary(info.sampleFormat,info.sampleRate,plan.rate!,inputTrimNegotiation):null;
+  const rateBoundary=insertedRate?negotiateFilterRate(()=>plan.filters!.rateBoundary(info.sampleFormat,info.sampleRate,plan.rate!,inputTrimNegotiation)):null;
   const inputTrimAfterRate=plan.timed&&rateBoundary?.beforeStep===0;
   const near=(value:bigint,num:bigint,den:bigint)=>value<0n?-((-value*num+den/2n)/den):(value*num+den/2n)/den;
   let selectedIterator:AsyncIterator<AudioFrameData>|undefined;
@@ -180,7 +181,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   // Raw/container output can concatenate it; framecrc and frame limits cannot.
   if(changingRate&&options.frameLimit!==0n&&(output.format==='framecrc'||options.frameLimit!==null))unsupported('FLAC resampled framecrc/frame limits require Native packet scheduling');
   if(changingRate&&plan.filters){
-   const boundary=plan.filters.rateBoundary(initial.sampleFormat,initial.sampleRate,plan.rate!,inputTrimNegotiation);
+   const filters=plan.filters,boundary=negotiateFilterRate(()=>filters.rateBoundary(initial.sampleFormat,initial.sampleRate,plan.rate!,inputTrimNegotiation));
    const hasFormat=plan.filters.has('formatConstraint');
    if(hasFormat){
     if(boundary&&resampleInternalFormat(boundary.inputFormat,boundary.outputFormat)==='dbl'&&['dbl','dblp'].includes(getPcmFormat(output.codec).sampleFormat))unsupported('FLAC aformat rate conversion requires reproducible double-precision FIR coefficients');
@@ -190,7 +191,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   if(plan.filters){
    // Frame limit zero bypasses the transformation iterator entirely. Validate
    // metadata constraints here too, before counting or opening any output.
-   const boundary=changingRate&&plan.filters.has('formatConstraint')?plan.filters.rateBoundary(initial.sampleFormat,initial.sampleRate,plan.rate!,inputTrimNegotiation):null;
+   const boundary=changingRate&&plan.filters.has('formatConstraint')?negotiateFilterRate(()=>plan.filters!.rateBoundary(initial.sampleFormat,initial.sampleRate,plan.rate!,inputTrimNegotiation)):null;
    plan.filters.validateInputFormat(initial,...(boundary?[{beforeStep:boundary.beforeStep,transform:(frames:AsyncIterable<AudioFrameData>)=>frames,outputFormat:{sampleRate:plan.rate!,channels:initial.channels,channelLayout:initial.channelLayout,sampleFormat:boundary.outputFormat,pts:null}}]:[]));
   }
   const scalarRequired=changingRate||plan.channels!==null&&plan.channels!==initial.channels&&remixInternalFormat(mixSource,getPcmFormat(output.codec).sampleFormat)!=='s16'||(plan.filters?.requiresScalarRounding(initial.sampleFormat)??false);

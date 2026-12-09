@@ -45,6 +45,7 @@ import { timeOptions, setTimeOption, resolveDuration, pcmTimeRange, pcmPacketSpa
 import type { MediaPacket } from '@edge-ffmpeg/core';
 import { decodePcm, encodePcm, isIntegerPcm, getPcmFormat, isPcmCodec as isPcm } from '@edge-ffmpeg/avcodec';
 import { ExecutionError } from '@edge-ffmpeg/core';
+import { negotiateFilterRate } from './filter-rate-refusal.js';
 import type { ReadHandle, ExecutionBackend } from '@edge-ffmpeg/core';
 import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,outputContainerFor} from '@edge-ffmpeg/containers';
 import type {ContainerOption,ContainerOutputStream} from '@edge-ffmpeg/containers';
@@ -257,7 +258,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(rawProbe.failure){if(exitOnError)throw rawProbe.failure;context.reportDiagnostic?.({code:rawProbe.failure.code,message:rawProbe.failure.message});}
       const sourceSampleFormat=getPcmFormat(pcmCodec).sampleFormat,targetSampleFormat=getPcmFormat(outputCodec).sampleFormat;
       const mixSource=filters?.resolvedSampleFormat(sourceSampleFormat)??sourceSampleFormat,mixInternal=remixInternalFormat(mixSource,targetSampleFormat);
-      const rateBoundary=resampling?filters?.rateBoundary(sourceSampleFormat,audio.info.sampleRate,resultRate):null;
+      const rateBoundary=resampling&&filters?negotiateFilterRate(()=>filters!.rateBoundary(sourceSampleFormat,audio.info.sampleRate,resultRate)):null;
       const resampleFormat=resampleInternalFormat(rateBoundary?.inputFormat??mixSource,rateBoundary?.outputFormat??targetSampleFormat),resampleWidth=resampleFormat==='dbl'?8:resampleFormat==='flt'?4:2;
       if(resampling){
         if(codec==='copy'||remixing)unsupported('Rate conversion currently requires unchanged channels and encoding');
