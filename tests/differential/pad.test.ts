@@ -102,7 +102,7 @@ it.each(schedulers)('matches Native pad through -vf and -filter_complex on the %
  expect(checked).toBe(scheduler==='pull'?total/chains.length*timedChains:Math.ceil(total/stride));expect(nativeFailures).toBeLessThan(checked/10);
 },1800000);
 /** Native ff_filter_opt_parse whitespace, trailing separators, aliases, shorthand and overrides. */
-export const syntax=['pad=12:10:','pad=w=12:h=10:','pad=12 :10',' pad = w = iw+2 : h = ih+2 :','pad=width= 12:height=10','pad=w=iw+2:width=iw+4:h=ih:height=ih+2','pad=12:10:2:2:black:init:0','pad=12:10:2:2:0x123456:eval=init:aspect=0','pad=x=2:y=1:w=12:h=10','pad=12:10:x=1:x=3','pad=12:10:0:0:#AbCdEf','pad=12:10:0:0:0xff000000@0x40','pad=iw+2:ih:1:0:black@.25','pad=12:10:2:2:black:0','pad=','pad'];
+export const syntax=['pad=12:10:','pad=w=12:h=10:','pad=12 :10',' pad = w = iw+2 : h = ih+2 :','pad=width= 12:height=10','pad=w=iw+2:width=iw+4:h=ih:height=ih+2','pad=12:10:2:2:black:init:0','pad=12:10:2:2:0x123456:eval=init:aspect=0','pad=x=2:y=1:w=12:h=10','pad=12:10:x=1:x=3','pad=12:10:0:0:#AbCdEf','pad=12:10:0:0:0xff000000@0x40','pad=iw+2:ih:1:0:black@.25','pad=12:10:2:2:black:0','pad=12:10:2:2:eval=-0','pad=12:10:2:2:eval=-00','pad=12:10:2:2:eval=+0','pad=','pad'];
 it('matches Native trailing separators, option whitespace, aliases and last-wins overrides',async()=>{
  const source=sources.find(source=>source.name==='yuv420p-8x6')!;
  for(const chain of syntax)for(const scheduler of ['activation','pull'] as const){
@@ -151,6 +151,11 @@ it('refuses unproven pad combinations before opening output while Native succeed
  const timed:readonly [typeof raw|typeof gbrp,readonly string[],string][]=[
   [raw,['-vf','pad=12:10:2:2:eval=frame'],'pad eval=frame is not implemented'],
   [raw,['-vf','pad=12:10:2:2:eval=1'],'pad eval=frame is not implemented'],
+  // Native reads the uninitialized var_values slot of x (first x evaluation) or y (the y evaluation) and succeeds.
+  [raw,['-vf','pad=12:10:x=x+2'],"pad x expressions reading x are not implemented: 'x+2'"],
+  [raw,['-vf','pad=12:10:y=y+2'],"pad y expressions reading y are not implemented: 'y+2'"],
+  [raw,['-vf','pad=12:10:x=x*0+2:y=y*0+2'],"pad x expressions reading x are not implemented: 'x*0+2'"],
+  [raw,['-vf','pad=12:10:x=2:y=y*0+2'],"pad y expressions reading y are not implemented: 'y*0+2'"],
   [raw,['-vf','pad=12:10:2:2:red'],'Only black, 0xRRGGBB[AA] and #RRGGBB[AA] pad colors with an optional @alpha are implemented'],
   [raw,['-vf','pad=12:10:2:2:random'],'Only black, 0xRRGGBB[AA] and #RRGGBB[AA] pad colors with an optional @alpha are implemented'],
   [raw,['-vf','pad=12:10:2:2:ff0000'],'Only black, 0xRRGGBB[AA] and #RRGGBB[AA] pad colors with an optional @alpha are implemented'],

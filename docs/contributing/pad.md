@@ -26,7 +26,7 @@ Options follow Native's `pad_options` and `ff_filter_opt_parse`:
 | `x` | | expression | `0` |
 | `y` | | expression | `0` |
 | `color` | | colour | `black` |
-| `eval` | | `init` or `0` | `init` |
+| `eval` | | `init` or `0` (signed zeros such as `-0` included) | `init` |
 | `aspect` | | rational | `0` (off) |
 
 - Positional values follow the shorthand order `width:height:x:y:color:eval:aspect`
@@ -119,8 +119,9 @@ Refused with `unsupported-filter` before any input or output opens:
 - colour names other than `black`, `random`, bare hex and unparsable alpha;
 - non-integer `aspect` values, quoting or escaping, generic options
   (`enable`, `threads`, ...);
-- `w`/`h` expressions that read `x` or `y`, and `x`/`y` expressions that read
-  each other (Native reads uninitialized values there);
+- `w`/`h` expressions that read `x` or `y`, `x`/`y` expressions that read
+  each other, and an `x` reading `x` or a `y` reading `y` (Native reads
+  uninitialized values there and still succeeds);
 - uncertified pixel formats and the in-place case above;
 - graphs with several inputs, outputs, split or join filters on the timed
   backend (`pad in graphs with several inputs, outputs, split or join filters is

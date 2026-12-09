@@ -54,7 +54,7 @@ function evaluator(text:string,profile:ExpressionNumericProfile,constants:readon
   return null;
  }
 }
-/** Validates expression syntax at parse time with the pinned profile: w and h are evaluated before x and y exist, which native reads uninitialized. */
+/** Validates expression syntax at parse time with the pinned profile: w and h are evaluated before x and y exist, and x and y before their own first assignment, which native reads uninitialized. */
 export function checkPadExpressions(settings:Pick<VideoPadSettings,'width'|'height'|'x'|'y'>,profile:ExpressionNumericProfile):void{
  for(const text of [settings.width,settings.height,settings.x,settings.y])evaluator(text,profile);
  const early=padVariables.filter(name=>name!=='x'&&name!=='y');
@@ -62,6 +62,9 @@ export function checkPadExpressions(settings:Pick<VideoPadSettings,'width'|'heig
  // The first x evaluation reads y before y exists; its result matters only when y reads x back.
  const reads=(text:string,name:string)=>evaluator(text,profile)!==null&&evaluator(text,profile,padVariables.filter(variable=>variable!==name))===null;
  if(reads(settings.x,'y')&&reads(settings.y,'x'))throw refusal('pad x and y expressions reading each other are not implemented');
+ // The first x evaluation reads x, and the only y evaluation reads y, before either is assigned.
+ if(reads(settings.x,'x'))throw refusal(`pad x expressions reading x are not implemented: '${settings.x}'`);
+ if(reads(settings.y,'y'))throw refusal(`pad y expressions reading y are not implemented: '${settings.y}'`);
 }
 export function padDrawFormat(format:string):DrawFormat{const draw=draws[format];if(!draw)throw refusal(`pad pixel format ${format} is not implemented`);return draw;}
 /** ff_draw_color for the negotiated link colour properties: BT.601 (SMPTE 170M) luma with MPEG range for YUV and full range for gray, identity and full range for RGB. */
@@ -87,7 +90,7 @@ export function configurePad(settings:VideoPadSettings,input:{readonly format:st
  const draw=padDrawFormat(input.format),iw=input.width,ih=input.height,sar=input.sampleAspectRatio??{num:0n,den:1n};
  const values=new Float64Array(padVariables.length);
  values[0]=values[1]=iw;values[2]=values[3]=ih;values[4]=values[5]=values[6]=values[7]=NaN;
- // var_values x and y are uninitialized until evaluated; checkPadExpressions refuses w/h expressions that read them.
+ // var_values x and y are uninitialized until evaluated; checkPadExpressions refuses expressions that read them before then.
  values[X]=values[Y]=NaN;
  values[10]=iw/ih;values[11]=sar.num?Number(sar.num)/Number(sar.den):1;values[12]=values[10]!*values[11]!;values[13]=1<<draw.hsub;values[14]=1<<draw.vsub;
  const evaluate=(text:string)=>{const compiled=evaluator(text,profile);return compiled?compiled(values):NaN;};

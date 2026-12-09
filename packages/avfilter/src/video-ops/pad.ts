@@ -59,7 +59,8 @@ export function parsePadOptions(args:string|null):VideoPadSettings{
     case 'color':fill=color(name,value);break;
     case 'aspect':ratio=aspect(name,value);break;
     case 'eval':
-     if(value==='init'||/^[+]?0+$/.test(value))break;
+     // The INT range check compares -0.0 against min 0, so signed zeros are init.
+     if(value==='init'||/^[+-]?0+$/.test(value))break;
      if(value==='frame'||/^[+]?0*1$/.test(value))throw refusal('pad eval=frame is not implemented');
      if(/^[+-]?\d+$/.test(value))throw range(name);
      throw refusal('Only init and frame pad eval values are implemented');

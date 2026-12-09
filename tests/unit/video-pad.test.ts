@@ -17,6 +17,8 @@ it('parses Native shorthand order, aliases, whitespace, trailing separators and 
  expect(parsePadOptions('color=black@0.5').color).toEqual([0,0,0,127]);
  expect(parsePadOptions('color=0x102030@0x40').color).toEqual([16,32,48,64]);
  expect(parsePadOptions('eval=0:aspect=3').aspect).toEqual({num:3,den:1});
+ // Native's INT range check passes -0.0 against min 0, so signed zero spellings are eval=init.
+ for(const value of ['-0','-00','+0'])expect(parsePadOptions(`12:10:2:2:eval=${value}`).x,value).toBe('2');
  expect(parsePadOptions('aspect=0').aspect).toEqual({num:0,den:1});
  expect(parsePadOptions('aspect=-16/-8').aspect).toEqual({num:2,den:1});
 });
@@ -36,6 +38,7 @@ it('fails invalid options with the Native status and message, and refuses unimpl
  refused('aspect=1.5','Only integer and N/D pad aspect values are implemented');refused('aspect=3/2*2','Only integer and N/D pad aspect values are implemented');
  refused('enable=1','pad generic option enable is not implemented');refused("w='iw'",'Quoted or escaped pad options are not implemented');
  refused('w=x+10',"pad width and height expressions reading x or y are not implemented: 'x+10'");refused('x=y*2:y=x','pad x and y expressions reading each other are not implemented');
+ refused('12:10:x=x+2',"pad x expressions reading x are not implemented: 'x+2'");refused('12:10:y=y+2',"pad y expressions reading y are not implemented: 'y+2'");refused('12:10:x=x*0+2:y=y*0+2',"pad x expressions reading x are not implemented: 'x*0+2'");
  refused('w=max(iw\\,ih)','Quoted or escaped pad options are not implemented');refused('w=bessel(iw)',"pad expression 'bessel(iw)' uses a function that is not implemented");
 });
 const settings=(options:string)=>parsePadOptions(options);
