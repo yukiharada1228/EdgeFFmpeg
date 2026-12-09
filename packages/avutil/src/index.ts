@@ -55,3 +55,5 @@ export {videoPixelFormatNames,resolveVideoPixelFormatName} from './pixel-format-
 
 export {clipPacketSections as clipAudioPacketSections,packetSectionSamplesForFrames as audioPacketSectionSamplesForFrames} from './audio-packet-sections.js';
 export type {AudioPacketSection} from './audio-packet-sections.js';
+
+export {rescaleRounding,rescaleQRounding,AV_ROUND_ZERO,AV_ROUND_INF,AV_ROUND_DOWN,AV_ROUND_UP,AV_ROUND_NEAR_INF,AV_ROUND_PASS_MINMAX} from './mathematics.js';

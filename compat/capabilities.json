@@ -31298,9 +31298,14 @@
       "id": "filter.fps",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-fps.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/fps.test.ts",
+        "tests/integration/fps-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31308,7 +31313,8 @@
       "reference": {
         "name": "fps",
         "flags": ".."
-      }
+      },
+      "notes": "Registered video operator with the new rate role on the activation actors and the timed executor (chainOnly, refusesCommands) through the descriptor members rateClock(step, inputClock, instance) and rateConverter(step, inputClock, options): Native fps_options with shorthand order (fps, start_time, round, eof_action), last-wins overrides and av_opt_get_key_value whitespace and trailing separators; round and eof_action unit constants, decimal values range checked as doubles and rounded with llrint, the default/max/min/none/all words and the strtod inf/nan spellings; start_time as a double. config_props evaluates fps with source_fps (av_q2d of the input link rate), ntsc, pal, film, ntsc_film and the eval constants over the IEEE subset of eval.c (decimal, inf and nan literals, parentheses, unary signs, + - * /), then av_d2q(res, INT_MAX) and av_inv_q for the output link; the planner and actors propagate that clock downstream, so -fps_mode auto/cfr/vfr/passthrough, -r and the encoder time base follow rawVideoOutputClock. The converter (packages/avfilter/src/frame-rate.ts) ports read_frame, write_frame, shift_frame and update_eof_pts: at most two frames (96 scalar bytes plus their payload), pts through av_rescale_q_rnd with AV_ROUND_PASS_MINMAX (new avutil rescaleRounding, the upstream 32-bit and 128-bit branches), in_pts_off/out_pts_off from (int64_t)(start_time * AV_TIME_BASE), next_pts++ with duration 1, discarded initial NOPTS frames, the EOF timestamp rounded with the round option or up for eof_action=pass, and next_pts as output status; duplicates reference the buffered frame and are yielded lazily, one write_frame at a time. Native statuses and messages: 8 unknown options, 222 out-of-range values, 234 invalid values, positional overflow, av_expr_parse errors, NaN results ('Failed to configure output pad on Parsed_fps_N'), unrepresentable start_time and non-positive or infinite rates ('The encoder timebase is not set.'), 176 for enable=. createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains: 1680 Node CLI comparisons on each of the activation and pull schedulers and 420 on each other scheduler (gray, yuv420p and rgb24 at 25, 30000/1001 and 7/3 fps with 0, 1, 2 and 12 frames, twenty-eight chains with setpts/trim/select/scale/pad/fade neighbours, fifteen time, -frames:v, -r and -fps_mode profiles), 25 syntax spellings, 49 option and configuration errors on two sources, and 72 workerd/R2 runs plus an R2 publication-fault rollback control match pinned Native. Refused before any output opens (unsupported-filter, exit 1): negative or expression start_time, non-literal round/eof_action, fps expressions outside the IEEE subset (functions, ^, ';', SI/dB postfixes, hex), generic threads/thread_type/extra_hw_frames, quoting, option files, fps after an invalid clock, runtime commands, graphs with several inputs, outputs, split or join filters on the timed backend, and every fps on createMediaBackend (linear, frame-graph and replay paths). See docs/contributing/fps.md."
     },
     {
       "id": "filter.framepack",

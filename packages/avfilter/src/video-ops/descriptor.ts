@@ -16,7 +16,9 @@ export const videoExecutionPaths:readonly VideoExecutionPath[]=Object.freeze(['l
 /** Each path maps a role to one executor branch; a path never infers behaviour from a name.
  * select: metadata-only frame selection (trim, select): frames pass unchanged or are dropped, and the operator may end its
  * output early with an EOF status carrying the deciding frame's timestamp. */
-export type VideoOperatorRole='identity'|'fanout'|'sink'|'resize'|'frame'|'join'|'retime'|'select';
+/** rate: frame-rate conversion (fps): frames are buffered, repeated or dropped and restamped in a new output clock, and
+ * the operator sets its own EOF status timestamp. */
+export type VideoOperatorRole='identity'|'fanout'|'sink'|'resize'|'frame'|'join'|'retime'|'select'|'rate';
 export interface VideoStep {readonly name:string}
 /** Role contracts: join steps carry shortest; retime steps carry a setpts expression. */
 export interface VideoJoinStep extends VideoStep {readonly shortest:boolean}
@@ -27,6 +29,27 @@ export interface VideoFrameSelector {readonly stateBytes:number;frame(pts:bigint
 /** Per-instance frame processor of a frame operator: one instance per opened stream, holding constant state across frames
  * (frame counters, latched start points). frame may return its input unchanged or a modified copy; it never mutates its input. */
 export interface VideoFrameInstance {readonly stateBytes:number;frame(frame:VideoFrameData,options:VideoFrameOptions):VideoFrameData}
+/** A link clock: time base and frame rate (1/0 or 0/0 when unknown). */
+export interface VideoRateClock {readonly timeBase:Rational;readonly frameRate:Rational}
+export interface VideoRateOutput<F> {readonly frame:F;readonly pts:bigint}
+export interface VideoRateConverterOptions<F> {
+ /** Payload bytes of a retained frame, added to stateBytes while held. */
+ bytes?(frame:F):number;
+ /** Called once for every frame the converter stops holding. */
+ release?(frame:F):void;
+ readonly signal?:AbortSignal;readonly maxStateBytes?:number;
+ /** Filter instance name for configuration messages (Parsed_fps_0). */
+ readonly instance?:string;
+}
+/** Per-instance converter of a rate operator. push takes a frame with its input-clock pts (null is AV_NOPTS_VALUE) and
+ * yields the outputs lazily, pts in outputClock; end takes the input status timestamp, yields the remaining outputs and then
+ * gives the output status timestamp. Frames are never copied: outputs reference the frames pushed. */
+export interface VideoRateConverter<F> {
+ readonly outputClock:VideoRateClock;readonly stateBytes:number;readonly retainedFrames:number;
+ push(frame:F,pts:bigint|null):Iterable<VideoRateOutput<F>>;
+ end(statusPts:bigint|null):{readonly frames:Iterable<VideoRateOutput<F>>;readonly statusPts:bigint|null};
+ dispose():void;
+}
 export interface VideoShape {readonly format:string;readonly width:number;readonly height:number;readonly sampleAspectRatio?:Rational}
 export interface VideoSize {readonly width:number;readonly height:number}
 export interface VideoFrameOptions {readonly filterThreads?:number;readonly maxFrameBytes:number;readonly maxStateBytes?:number;readonly arithmetic?:PixelArithmetic;readonly signal?:AbortSignal}
@@ -87,6 +110,13 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  /** Role frame, actor and timed paths only: a fresh per-instance processor for one instance whose input link has this time
   * base. Both executors call it instead of frame and bypass; descriptors with instance declare no other path. */
  instance?(step:T,timeBase:Rational):VideoFrameInstance;
+ /** Role rate: the output clock for an input clock, at plan time. Configuration failures throw VideoFilterParseError
+  * with the Native message (instance names the filter, as in 'Failed to configure output pad on Parsed_fps_0'). The
+  * clock may be invalid (zero, negative or infinite rate); planners refuse or report it. */
+ rateClock?(step:T,input:VideoRateClock,instance:string):VideoRateClock;
+ /** Role rate, actor and timed paths only: a fresh converter for one instance; its outputClock is rateClock's. Rate
+  * operators always behave as chainOnly. */
+ rateConverter?<F>(step:T,input:VideoRateClock,options?:VideoRateConverterOptions<F>):VideoRateConverter<F>;
  /** Proven only on single-input, single-output chains of the timed backend with declared rawvideo input: createTimedVideoBackend
   * refuses the operator in graphs with several inputs, outputs, split or join filters, and createMediaBackend refuses it on
   * every path. Select operators always behave this way. Allowed only with the actor and timed paths. */

@@ -12,7 +12,7 @@ This is a structural refactor. Accepted syntax, outputs, error classes and messa
 |---|---|
 | `packages/avfilter/src/video-ops/descriptor.ts` | The `VideoOperatorDescriptor` contract and its supporting types: `VideoExecutionPath`, `VideoOperatorRole`, the role step contracts (`VideoJoinStep`, `VideoRetimeStep`) and `ActorFrameContext`. Also `VideoFilterParseError`, `defineVideoOperator` and `singlePad`. |
 | `packages/avfilter/src/video-ops/formats.ts` | The single negotiation table: `negotiationOrder`, the pixel-format traits, loss scoring, `chooseFormat` and the union-find merge. The linear, frame-graph and timed negotiators used to keep three copies of it. |
-| `packages/avfilter/src/video-ops/<name>.ts` | One descriptor per operator: `null`, `format`, `scale`, `hflip`, `vflip`, `transpose`, `negate`, `split`, `nullsink`, `hstack`, `vstack`, `crop`, `setsar`, `setdar`, `setpts`, `trim`, `pad`, `select`, `fade` and the later operators. |
+| `packages/avfilter/src/video-ops/<name>.ts` | One descriptor per operator: `null`, `format`, `scale`, `hflip`, `vflip`, `transpose`, `negate`, `split`, `nullsink`, `hstack`, `vstack`, `crop`, `setsar`, `setdar`, `setpts`, `trim`, `pad`, `select`, `fade`, `fps` and the later operators. |
 | `packages/avfilter/src/video-ops/options.ts`, `stack-options.ts`, `aspect-options.ts` | Option parsers shared by several descriptors: `bareStep` for option-free filters, `timelinePads` for the activation `enable=` timeline, `filterBoolean`, hstack/vstack, and setsar/setdar. |
 | `packages/avfilter/src/video-ops/registry.ts` | `videoOperators` (one import line and one array line per operator), `videoOperator`, `supportsVideoPath`, `requireVideoPath` and `validateVideoOperator`. |
 | `packages/avfilter/NOTICE-VIDEO-OPS` | Provenance of the code that moved into `video-ops/`. Each later operator adds its own `packages/avfilter/NOTICE-<NAME>`. |
@@ -55,6 +55,7 @@ The step types come from the registry. `StaticVideoStep` is the union of every d
 | pad | frame (`chainOnly`) | – | – | – | yes | yes |
 | select | select (`refusesCommands`) | – | – | – | yes | yes |
 | fade | frame (`instance`, `chainOnly`, `refusesCommands`) | – | – | – | yes | yes |
+| fps | rate (`chainOnly`, `refusesCommands`) | – | – | – | yes | yes |
 
 These flags reproduce the former name allowlists exactly, and the registry test pins them. The timed executor still refuses inline `enable=` and expression-sized `scale` before it checks flags (`Inline dynamic filter expressions currently require activation execution`). Operators added in later waves get their rows here when the coordinator merges them; operator branches do not edit this table.
 
@@ -72,6 +73,7 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `join` | not allowed | timestamp sync, then `combine` | sync engine, then `combine` | timed synchronization, then `combine` |
 | `retime` | not allowed | not allowed | PTS transform (`VideoRetimeStep`) | setpts stream |
 | `select` | not allowed | not allowed | `selector` decision per consumed frame, given the timestamp and the frame information (`intraFrameInfo`: key, picture type, interlacing, size); the end decision closes the input and sets the output EOF status to that frame's timestamp | the same decisions on the pull stream; the end decision returns the input stream and yields an `eof` end with that timestamp |
+| `rate` | not allowed | not allowed | `rateConverter` per node, built with the input link clock: frames are pushed while fewer than two are buffered, one output (repeated or next frame, restamped in the output clock with duration 1) per activation, and the acknowledged input status flushes the buffer and sets the output status to the converter's next timestamp; a closed output closes the input | the same converter per opened stream on the pull stream: outputs are yielded lazily, and the input end flushes the buffer and yields an end with the converter's next timestamp |
 
 ## Descriptor contract
 
@@ -96,6 +98,8 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `stripsFrameRate(step)` | the timed planner and actor clocks (setpts `strip_fps`) | `false` |
 | `stateful(step)` | `planTimedVideoGraph().statefulNodes` | `false`; `enable=` always marks the node |
 | `refusesCommands` | the activation command API, which throws `<name> runtime commands are not implemented` for any non-`ping` command addressed to the operator (select) | `false` |
+| `rateClock(step, inputClock, instance)` | the timed planner and the actor clocks: the output link clock of a `rate` node (fps `config_props`). Configuration failures throw `VideoFilterParseError` with Native's message; the clock may be invalid (a zero, negative or infinite rate), which the planner reports with the encoder's EINVAL when it reaches an output and refuses before another `rate` node. | – |
+| `rateConverter(step, inputClock, options)` | the activation actors (one per node) and the timed executor (one per opened stream). It returns `outputClock`, `stateBytes`, `retainedFrames`, `push(frame, pts)` and `end(statusPts)`, whose outputs are yielded lazily and reference the pushed frames, and `dispose()`. `options` accounts payload bytes, releases frames it stops holding and observes an abort signal. Allowed only with role `rate`. | – |
 | `chainOnly` | `createTimedVideoBackend`, which refuses the operator in graphs with several inputs, outputs, split or join filters, and `createMediaBackend`, which refuses it on every path before any input opens (pad). `select` operators always behave this way. Allowed only with the `actor` and `timed` paths. | `false` |
 
 ## Registry validation
@@ -110,12 +114,14 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
   - A `join` needs `combine` and `geometry`.
   - A `resize` needs `geometry`.
   - A `select` needs `selector`.
+  - A `rate` needs `rateClock` and `rateConverter`, and must set `chainOnly` and `refusesCommands`.
 - **Stream needs graph.** `stream` also requires `graph`, because replay streams compile with the frame-graph planner.
 - **Members outside their role.** These would run on some paths and not on others, so they are rejected:
   - `geometry` and `timedGeometry` need role `resize`, `frame` or `join`.
   - `validate`, `bypass`, `frame`, `stageFields`, `actorFrame` and `instance` need role `frame`.
   - `combine` needs role `join`.
   - `selector` needs role `select`.
+  - `rateClock` and `rateConverter` need role `rate`.
   - `chainOnly` and `instance` need the `actor` or `timed` paths only.
 - **Examples.** `examples` is a non-empty array of non-empty strings.
 

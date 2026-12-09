@@ -1,0 +1,26 @@
+fps video filter descriptor (src/video-ops/fps.ts), the frame-rate converter
+(src/frame-rate.ts), and the rate role (rateClock and rateConverter in
+src/video-ops/descriptor.ts, src/video-ops/registry.ts, src/activation/plan.ts,
+src/activation/actors.ts, packages/avformat/src/actor-video/execute.ts)
+
+Adapts FFmpeg libavfilter/vf_fps.c (fps_options, var_names, the ntsc, pal,
+film and ntsc_film rates, init, shift_frame, config_props, read_frame,
+write_frame, update_eof_pts and activate), the AV_OPT_TYPE_STRING, DOUBLE and
+INT rules of libavutil/opt.c (set_string_number, write_number), the
+parse_subexpr, parse_term, parse_factor, parse_pow, parse_dB and parse_primary
+grammar and av_expr_parse_and_eval of libavutil/eval.c, av_d2q of
+libavutil/rational.c and the option shorthand rules of libavfilter/avfilter.c
+ff_filter_opt_parse at pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+These upstream files carry the LGPL-2.1-or-later header. Copyright 2007 Bobby
+Bingham, Copyright 2012 Robert Nagy, Copyright 2012 Anton Khirnov, Copyright
+2018 Calvin Walton, Copyright (c) 2002-2006 Michael Niedermayer, Copyright (c)
+2006 Oded Shimon and the FFmpeg developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation keeps at most two frames per instance, as Native does, and
+yields duplicated outputs lazily instead of queueing copies. The closed
+caption FIFO (ccfifo) is not ported: rawvideo frames carry no A53 side data.
+int64 arithmetic and av_rescale_q_rnd (packages/avutil/src/mathematics.ts) are
+reproduced with BigInt. fps expressions are limited to the IEEE subset of
+eval.c (no libm functions), negative start_time values are refused because
+the timed output stages do not reproduce negative timestamps, and the
+generic threads, thread_type and extra_hw_frames options are refused.

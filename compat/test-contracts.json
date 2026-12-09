@@ -30418,6 +30418,118 @@
         ],
         "scope": "54 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: yuv420p 7x5, bgra 8x6 and yuva420p 8x6 rawvideo, six fade chains (frame, time, mixed, alpha, after trim/setpts/pad), three time profiles, -vf and -filter_complex, framecrc and rawvideo, four schedulers; a publication fault rolls back and keeps the earlier object; refusals and Native option errors open no output and leave the published object unchanged."
       }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/fps.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "CLI -vf/-filter_complex fps through createTimedVideoBackend against pinned Native: declared rawvideo gray, yuv420p and rgb24 8x6 at 25, 30000/1001 and 7/3 fps with 0, 1, 2 and 12 frames, twenty-eight chains (fps=1/10/24/50, 30000/1001, ntsc, source_fps*2, round=zero/inf/down/up/near, eof_action=pass/round, start_time with round=down and pal/2, round=4, setpts=2*PTS and 0.5*PTS before fps, trim and select before and after fps, scale, pad and fade after fps, two chained fps), fifteen time profiles (input -ss/-t/-to, output -ss/-t/-to, -frames:v, output -r 30/7, -fps_mode auto/cfr/vfr/passthrough, -r 15 with cfr), four rotating sources per chain and profile (1680 rows), alternating framecrc/rawvideo and -vf/-filter_complex; output bytes, pts, durations and frame counts match on the activation and pull schedulers and every fourth row on the producer, read-frames, queued and scheduled schedulers."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/fps.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Twenty-five fps option spellings (bare fps, empty arguments, trailing separators, whitespace, positional start_time/round/eof_action, last-wins overrides, fractional round and eof_action values rounded with llrint, max/min/default/none words, start_time defaults and 1e-7, expressions over the rate constants, signs, parentheses and decimal forms) on yuv420p 8x6 on the activation and pull schedulers."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/fps.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Forty-nine invalid fps options and configurations fail in both builds with the same exit status and message, on a 12-frame and an empty source, through -vf and -filter_complex on the activation and pull schedulers, before any output opens: 8 option not found, 222 out of range (round, eof_action, start_time inf/1e400), 234 invalid values and positional overflow, av_expr_parse errors (undefined constant, missing ')'), NaN results and unknown source_fps (Failed to configure output pad), unrepresentable start_time, zero, negative, tiny and infinite rates (The encoder timebase is not set.), and 176 for enable=."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/fps.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Explicit unsupported-filter refusals (exit 1, no output opened) where Native succeeds: threads, quoting, negative and expression start_time, non-literal round, functions, ^, postfixed numbers and st/ld in fps, fps after an invalid clock, split and join graphs on the timed backend (two schedulers); every fps on createMediaBackend (-vf, -filter_complex, after hflip) before any input is read."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/integration/fps-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "72 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: yuv420p 7x5 at 25 fps, rgb24 8x6 at 30000/1001 and gray 8x6 at 7/3, eight fps chains (decimation, duplication, ntsc with round=up, source_fps with eof_action=pass, start_time, fps between setpts/pad, trim/select and fade), three time profiles, -vf and -filter_complex, framecrc and rawvideo, four schedulers; a publication fault rolls back and keeps the earlier object; refusals and Native option and configuration errors open no output and leave the published object unchanged."
+      }
     }
   ],
   "contracts": [
@@ -213418,6 +213530,18 @@
     [1726,"fade.cli-refusal","refuses unproven fade combinations before opening output while Native succeeds"],
     [1727,"fade.integration-r2","publishes Native fade output on workerd with R2 input, spool stores and output"],
     [1727,"fade.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
-    [1727,"fade.integration-r2-refusal","refuses unproven fade combinations and Native option errors without touching the published R2 object"]
+    [1727,"fade.integration-r2-refusal","refuses unproven fade combinations and Native option errors without touching the published R2 object"],
+    [1728,"fps.cli-native-activation","matches Native fps through -vf and -filter_complex on the activation scheduler"],
+    [1728,"fps.cli-native-pull","matches Native fps through -vf and -filter_complex on the pull scheduler"],
+    [1728,"fps.cli-native-producer","matches Native fps through -vf and -filter_complex on the producer scheduler"],
+    [1728,"fps.cli-native-read-frames","matches Native fps through -vf and -filter_complex on the read-frames scheduler"],
+    [1728,"fps.cli-native-queued","matches Native fps through -vf and -filter_complex on the queued scheduler"],
+    [1728,"fps.cli-native-scheduled","matches Native fps through -vf and -filter_complex on the scheduled scheduler"],
+    [1729,"fps.cli-syntax","matches Native fps option syntax, shorthand and last-wins overrides"],
+    [1730,"fps.cli-invalid","fails invalid fps options and configurations in both builds with the Native status and message before opening output"],
+    [1731,"fps.cli-refusal","refuses unproven fps combinations before opening output while Native succeeds"],
+    [1732,"fps.integration-r2","publishes Native fps output on workerd with R2 input, spool stores and output"],
+    [1732,"fps.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
+    [1732,"fps.integration-r2-refusal","refuses unproven fps combinations and Native option errors without touching the published R2 object"]
   ]
 }

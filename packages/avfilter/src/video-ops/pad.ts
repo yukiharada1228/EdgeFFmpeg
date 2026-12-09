@@ -71,8 +71,8 @@ export function parsePadOptions(args:string|null):VideoPadSettings{
  checkPadExpressions(settings,'linux-x64');
  return settings;
 }
-/** Nodes that hand pad the frame they received; a frame reaching pad only through them is the decoder's own buffer, which pad copies. */
-const forwarding=new Set(['null','setsar','setdar','setpts','trim','select','format','#ptsfloor']);
+/** Nodes that hand pad the frame they received (fps a reference to it); a frame reaching pad only through them is the decoder's own buffer, which pad copies. */
+const forwarding=new Set(['null','setsar','setdar','setpts','trim','select','fps','format','#ptsfloor']);
 /**
  * Actor and timed paths of single-input chains only. The frame is copied as filter_frame does when frame_needs_copy is set.
  * Native pads in place instead when the upstream filter allocated the frame; the two differ only in the last row of an
