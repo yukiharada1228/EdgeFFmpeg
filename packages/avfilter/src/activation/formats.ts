@@ -63,7 +63,7 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
  const remaining=new Set(registration);for(let round=0;remaining.size&&round<=registration.length;round++){
   let progressed=false;for(const node of remaining){if(node.inputs.some(link=>link.geometry===null))continue;const input=node.inputs[0]?.geometry??(node.step.name==='source'?node.step.geometry:sources[0]!);let width=input.width,height=input.height,aspect=input.sampleAspectRatio;
    const op=videoOperator(node.step.name),inputs=node.inputs.map(link=>link.geometry!);op?.validate?.(input.format,node.step);
-   if(op?.timedGeometry){const shape=op.timedGeometry(node.step,{input,inputs,outputFormat:node.outputs[0]?.selected??null,numericProfile:options.numericProfile??'darwin-arm64'});width=shape.width;height=shape.height;aspect=shape.sampleAspectRatio;if(shape.step)node.step=shape.step as NegotiatedStep;}
+   if(op?.timedGeometry){const upstream:string[]=[];for(let link=node.inputs[0];link&&upstream.length<=registration.length;link=link.from.inputs[0])upstream.push(link.from.step.name);const shape=op.timedGeometry(node.step,{input,inputs,outputFormat:node.outputs[0]?.selected??null,numericProfile:options.numericProfile??'darwin-arm64',upstream});width=shape.width;height=shape.height;aspect=shape.sampleAspectRatio;if(shape.step)node.step=shape.step as NegotiatedStep;}
    else if(op?.geometry)({width,height}=op.geometry(node.step,inputs));
    for(const link of node.outputs){pixelLayout(link.selected!,width,height);link.geometry=Object.freeze({format:link.selected!,width,height,...(aspect?{sampleAspectRatio:aspect}:{})});}
    remaining.delete(node);progressed=true;

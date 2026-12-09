@@ -32,6 +32,7 @@ import {deflateOperator} from './deflate.js';
 import {inflateOperator} from './inflate.js';
 import {fillbordersOperator} from './fillborders.js';
 import {trimOperator} from './trim.js';
+import {padOperator} from './pad.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -65,6 +66,7 @@ export const videoOperators=Object.freeze([
  inflateOperator,
  fillbordersOperator,
  trimOperator,
+ padOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;
@@ -98,6 +100,7 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
  for(const member of frameMembers)if(op[member]&&op.role!=='frame')invalid(`${member} needs role frame`);
  if(op.combine&&op.role!=='join')invalid('combine needs role join');
  if(op.selector&&op.role!=='select')invalid('selector needs role select');
+ if(op.chainOnly!==undefined&&(typeof op.chainOnly!=='boolean'||op.chainOnly&&op.paths.some(path=>path!=='actor'&&path!=='timed')))invalid('chainOnly needs the actor or timed paths only');
  if(!Array.isArray(op.examples)||!op.examples.length||op.examples.some(example=>typeof example!=='string'||!example))invalid('examples');
 }
 const table=new Map<string,VideoOperatorDescriptor>();
@@ -109,3 +112,5 @@ export function supportsVideoPath(name:string,path:VideoExecutionPath):boolean{r
 export function requireVideoPath(name:string,path:VideoExecutionPath,failure?:(name:string)=>Error):VideoOperatorDescriptor{
  const op=table.get(name);if(!op?.paths.includes(path))throw failure?failure(name):new Error(`Video filter ${name} is not implemented for ${path} execution`);return op;
 }
+/** Operators proven only on single-input, single-output timed chains: select operators and chainOnly descriptors. */
+export function chainOnlyVideoOperator(name:string):boolean{const op=table.get(name);return op!==undefined&&(op.role==='select'||op.chainOnly===true);}

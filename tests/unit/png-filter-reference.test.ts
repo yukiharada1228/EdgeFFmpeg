@@ -1,4 +1,4 @@
-import {videoOperators} from '@edge-ffmpeg/avfilter';
+import {videoOperators,chainOnlyVideoOperator} from '@edge-ffmpeg/avfilter';
 import {it,expect} from 'vitest';
 import {pngFilterFlags,pngFilterNames,validatePngFilterMetadata} from '../../tools/png-reference/filter.mjs';
 const commit='946fcce07b6dcd0331c8cc609192aeff5e1924f8',host={platform:'darwin',arch:'arm64'},darwinProfile=()=>({schemaVersion:1,purpose:'Auxiliary PNG filter oracle; existing references are unchanged',platform:'darwin',arch:'arm64',commit,flags:[...pngFilterFlags],artifacts:{ffmpeg:'a'.repeat(64),ffprobe:'b'.repeat(64),'zlib-version':'c'.repeat(64)},sdkZlib:{path:'/reviewed-sdk/libz.tbd',sha256:'d'.repeat(64)},zlib:['1.2.12','1.2.12'],osBuild:'reviewed-build',compiler:'reviewed-compiler',version:'ffmpeg version reviewed',reproducibleToolchainPinned:false});
@@ -6,8 +6,8 @@ it('requires the actual image_png_pipe demuxer and file transport in the filter 
 it('resolves exact reviewed PNG filter metadata without a platform fallback',()=>{const pin=darwinProfile();expect(()=>validatePngFilterMetadata(pin,structuredClone(pin),commit,host)).not.toThrow();for(const other of [{platform:'linux',arch:'x64'},{platform:'darwin',arch:'x64'}])expect(()=>validatePngFilterMetadata(pin,pin,commit,other)).toThrow('platform');expect(()=>validatePngFilterMetadata(undefined,pin,commit,host)).toThrow('platform');});
 it('rejects changed PNG filter source flags metadata and artifact declarations',()=>{const pin=darwinProfile();for(const changed of [{...pin,commit:'0'.repeat(40)},{...pin,flags:pin.flags.filter(flag=>!flag.endsWith('=file'))},{...pin,artifacts:{...pin.artifacts,other:'e'.repeat(64)}},{...pin,artifacts:{...pin.artifacts,ffmpeg:'unverified'}},{...pin,sdkZlib:null},{...pin,zlib:['1.2.12','1.3']},{...pin,compiler:null},{...pin,version:'unverified'},{...pin,reproducibleToolchainPinned:true}])expect(()=>validatePngFilterMetadata(changed,changed,commit,host)).toThrow();expect(()=>validatePngFilterMetadata(pin,{...pin,osBuild:'changed'},commit,host)).toThrow('metadata');});
 
-it('declares every scoped video operator and the Native negate LUT dependency',()=>{// Frame-selecting operators (trim) run only on the timed rawvideo backend and are refused for PNG input; the pinned oracle recipe predates them.
- expect([...pngFilterNames].sort()).toEqual([...videoOperators.filter(op=>op.role!=='select').map(op=>op.name),'lut'].sort());expect(new Set(pngFilterNames).size).toBe(pngFilterNames.length);for(const name of ['copy','negate','lut','setsar','setdar','transpose'])expect(pngFilterFlags).toContain('--enable-filter='+name);});
+it('declares every scoped video operator and the Native negate LUT dependency',()=>{// Frame-selecting (trim) and chain-only (pad) operators run only on the timed rawvideo backend and are refused for PNG input; the pinned oracle recipe predates them.
+ expect([...pngFilterNames].sort()).toEqual([...videoOperators.filter(op=>!chainOnlyVideoOperator(op.name)).map(op=>op.name),'lut'].sort());expect(new Set(pngFilterNames).size).toBe(pngFilterNames.length);for(const name of ['copy','negate','lut','setsar','setdar','transpose'])expect(pngFilterFlags).toContain('--enable-filter='+name);});
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';

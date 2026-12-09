@@ -24,7 +24,8 @@ export interface VideoFrameSelector {readonly stateBytes:number;frame(pts:bigint
 export interface VideoShape {readonly format:string;readonly width:number;readonly height:number;readonly sampleAspectRatio?:Rational}
 export interface VideoSize {readonly width:number;readonly height:number}
 export interface VideoFrameOptions {readonly filterThreads?:number;readonly maxFrameBytes:number;readonly maxStateBytes?:number;readonly arithmetic?:PixelArithmetic;readonly signal?:AbortSignal}
-export interface TimedGeometryContext {readonly input:VideoShape;readonly inputs:readonly VideoShape[];readonly outputFormat:string|null;readonly numericProfile:ExpressionNumericProfile}
+/** upstream: the node names feeding input 0, nearest first, following each node's first input up to the source ('source', '#ptsfloor' and operator names). */
+export interface TimedGeometryContext {readonly input:VideoShape;readonly inputs:readonly VideoShape[];readonly outputFormat:string|null;readonly numericProfile:ExpressionNumericProfile;readonly upstream:readonly string[]}
 export interface TimedGeometry {readonly width:number;readonly height:number;readonly sampleAspectRatio:Rational|undefined;readonly step?:VideoStep}
 /** Activation node services for one consumed frame. */
 export interface ActorFrameContext {
@@ -77,6 +78,10 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  stripsFrameRate?(step:T):boolean;
  /** Role select: a fresh selector for one instance whose input link has this time base. */
  selector?(step:T,timeBase:Rational):VideoFrameSelector;
+ /** Proven only on single-input, single-output chains of the timed backend with declared rawvideo input: createTimedVideoBackend
+  * refuses the operator in graphs with several inputs, outputs, split or join filters, and createMediaBackend refuses it on
+  * every path. Select operators always behave this way. Allowed only with the actor and timed paths. */
+ readonly chainOnly?:boolean;
  /** Timed plan marks the node as carrying per-frame state. */
  stateful?(step:T):boolean;
 }

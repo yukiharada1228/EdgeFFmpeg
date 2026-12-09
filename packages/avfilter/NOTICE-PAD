@@ -1,0 +1,28 @@
+pad video filter descriptor (src/video-ops/pad.ts), pad geometry, colour and
+fill kernel (src/video-pad.ts), the chainOnly descriptor flag and the upstream
+chain of the timed negotiation context (src/video-ops/descriptor.ts,
+src/video-ops/registry.ts, src/activation/formats.ts)
+
+Adapts FFmpeg libavfilter/vf_pad.c (pad_options, query_formats, config_input,
+config_output, filter_frame with eval=init), libavfilter/drawutils.c
+(ff_draw_init2, ff_draw_color, ff_fill_rectangle, ff_copy_rectangle2,
+ff_draw_round_to_sub, ff_draw_supported_pixel_formats), libavfilter/colorspace.c
+(ff_fill_rgb2yuv_table, ff_matrix_mul_3x3_vec), libavutil/csp.c (the SMPTE 170M
+luma coefficients), libavutil/mathematics.c (av_rescale_rnd), libavutil/opt.c
+(the AV_OPT_TYPE_INT, RATIONAL and COLOR option rules, write_number) and
+libavutil/parseutils.c (av_parse_color) at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+These upstream files carry the LGPL-2.1-or-later header. vf_pad.c: Copyright
+(c) 2008 vmrsss, (c) 2009 Stefano Sabatini; drawutils.c: Copyright 2011
+Stefano Sabatini, 2012 Nicolas George; colorspace.c: Copyright (c) 2016 Ronald
+S. Bultje; the libavutil files: their listed authors and the FFmpeg developers.
+See LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation evaluates expressions with the shared avutil evaluator in
+Native's order and pins the double-to-int conversions per numeric profile. It
+reuses the fillborders av_parse_color subset (black, 0xRRGGBB[AA],
+#RRGGBB[AA], @alpha) and draws only the eight-bit gray, yuv420p, yuv422p,
+yuv444p, yuva420p, nv12, rgb24, bgr24, rgba and bgra layouts, always through
+the copying branch of filter_frame. eval=frame, named colours, other formats
+and frames Native would pad in place where the two branches differ are
+refused.

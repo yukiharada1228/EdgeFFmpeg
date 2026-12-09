@@ -32890,9 +32890,15 @@
       "id": "filter.pad",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-pad.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/pad.test.ts",
+        "tests/workers/pad-r2.test.ts",
+        "tests/integration/pad-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32900,7 +32906,8 @@
       "reference": {
         "name": "pad",
         "flags": ".."
-      }
+      },
+      "notes": "Registered video operator with the frame role on the activation actors and the timed executor (chainOnly): Native pad_options with shorthand order (width, height, x, y, color, eval, aspect), the w/h aliases, last-wins overrides and av_opt_get_key_value whitespace and trailing separators; Native statuses and messages for unknown options (8), out-of-range eval/aspect (222), malformed colours, aspect values and positional options (234). config_input with eval=init: w, h, w again, the w=0/h=0 fallbacks, the aspect adjustment (av_div_q by the link SAR and av_rescale, so an unset SAR fails as in Native), x, y, x again, the x/y centring fallback, (int) conversions pinned per numeric profile, ff_draw_round_to_sub, and the 'Padded dimensions cannot be smaller than input dimensions.' and 'Input area ... not within the padded area' errors (234) before any output opens. filter_frame on a copied frame (top, bottom, left, input copy, right) with ff_draw_color's double math: BT.601 MPEG range for YUV, full range for gray, identity for RGB. formats() is ff_draw_supported_pixel_formats(0) of the pinned build (97 formats); frames run only in gray, yuv420p, yuv422p, yuv444p, yuva420p, nv12, rgb24, bgr24, rgba and bgra, and any other negotiated format is refused at plan time. createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains: 3360 Node CLI comparisons on the activation scheduler (twenty sources, fourteen chains, six time profiles, framecrc and rawvideo), 2880 on the timed executor, 840 on each other scheduler, and 80 workerd/R2 runs plus an R2 publication-fault rollback control match pinned Native. Refused before any output opens: eval=frame, colour names other than black, random, bare hex, non-integer aspect, quoting, generic options (enable, threads), w/h expressions reading x or y and x/y expressions reading each other (uninitialized in Native), odd-height vertically subsampled frames produced by a filter (Native pads those in place), graphs with several inputs, outputs, split or join filters on the timed backend, and every pad on createMediaBackend (linear, frame-graph and replay paths, rawvideo and PNG/BMP/PBM/QOI image pipes). See docs/contributing/pad.md."
     },
     {
       "id": "filter.pal100bars",

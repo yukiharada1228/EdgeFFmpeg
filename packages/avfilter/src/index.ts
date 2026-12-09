@@ -78,7 +78,7 @@ export type {AudioReframeState,AudioReframeCheckpoint,AudioReframeFormat} from '
 export {createAudioPadState,serializeAudioPadCheckpoint,deserializeAudioPadCheckpoint} from './pad-checkpoint.js';
 export type {AudioPadState,AudioPadCheckpoint,AudioPadCheckpointDescriptor,AudioPadStateFormat,AudioPadMode} from './pad-checkpoint.js';
 export {paddingDurationSamples} from './pad-checkpoint.js';
-export {videoOperators,videoOperator,supportsVideoPath,requireVideoPath} from './video-ops/registry.js';
+export {videoOperators,videoOperator,supportsVideoPath,requireVideoPath,chainOnlyVideoOperator} from './video-ops/registry.js';
 export type {StaticVideoStep,TimedVideoStep,VideoOperatorName} from './video-ops/registry.js';
 export {videoExecutionPaths,VideoFilterParseError} from './video-ops/descriptor.js';
 export type {VideoOperatorDescriptor,VideoExecutionPath,VideoOperatorRole,VideoStep,VideoJoinStep,VideoRetimeStep,VideoFrameSelector,VideoShape,VideoFrameOptions,ActorFrameContext,TimedGeometryContext} from './video-ops/descriptor.js';
@@ -86,5 +86,9 @@ export {configureVideoTrim,createVideoTrimSelector,rescaleMicroseconds,VideoTrim
 export type {VideoTrimOptions,VideoTrimConfiguration,VideoTrimDecision} from './frame-trim.js';
 export {parseVideoTrimOptions} from './video-ops/trim.js';
 export type {TrimStep} from './video-ops/trim.js';
+export {configurePad,padVideoFrame,padColorBytes,padIntConversion,padPixelFormats,padNativePixelFormats,padVariables} from './video-pad.js';
+export type {VideoPadSettings,VideoPadGeometry,VideoPadOptions} from './video-pad.js';
+export {parsePadOptions} from './video-ops/pad.js';
+export type {PadStep} from './video-ops/pad.js';
 export {trimAudio,planAudioTrim,AudioTrimError} from './audio-trim.js';
 export type {AudioTrimOptions,AudioTrimPlan} from './audio-trim.js';

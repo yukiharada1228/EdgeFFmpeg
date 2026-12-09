@@ -11,7 +11,7 @@ import type {Rational} from '@edge-ffmpeg/avutil';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import {timeOptions,setVideoTimeOption as setTimeOption,resolveDuration} from "../time-range.js";
 import {parseFilterTopology} from "@edge-ffmpeg/avfilter";
-import {resolveVideoFilter,videoOperator} from "@edge-ffmpeg/avfilter";
+import {resolveVideoFilter,chainOnlyVideoOperator} from "@edge-ffmpeg/avfilter";
 import {planTimedVideoGraph} from "@edge-ffmpeg/avfilter";
 import {parseArgv} from '@edge-ffmpeg/cli';
 import {parseVideoOutputOptions} from "../video-output/output-options.js";
@@ -33,9 +33,9 @@ export function planTimedCommand(command:ParsedCommand,budget:Readonly<ResourceB
  if(format!=='rawvideo')unsupported('Complex video input requires declared rawvideo');resolveDuration(inputTime);const source=pixelLayout(pixelFormat,width,height),rates=inputVideoRates(input,frameRate,numericProfile);frameRate=rates.frameRate;return Object.freeze({path:inputPath,copyTs:videoTimestampOptions(command.global).copyTs,demuxFrameRate:rates.demuxFrameRate,forcedFrameRate:rates.forced,time:Object.freeze({...inputTime}),inputSeekSet:input.options.some(option=>option.name==='-ss'),inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),parameters:Object.freeze({width,height,pixelFormat:source.pixelFormat,frameRate:Object.freeze({...frameRate})}),geometry:Object.freeze({format:source.pixelFormat,width,height}),frameBytes:source.bytes});});
  const graph={graph:parseFilterTopology(description!,resolveVideoFilter)},used=new Set<number>(),bindings=graph.graph.inputs.map(pad=>{let index:number;if(pad.label===null){index=sources.findIndex((_,index)=>!used.has(index));if(index<0)invalid('No unused rawvideo input for unlabeled pad');}else{if(!/^(?:0|[1-9][0-9]*)(?::(?:0|v(?::0)?))?$/.test(pad.label))unsupported('Unsupported rawvideo stream binding');index=Number(pad.label.split(':')[0]);if(!Number.isSafeInteger(index)||index>=sources.length)invalid('Input file index out of range');}used.add(index);return index;});
 
- // Frame selection (trim) is proven on single-input, single-output chains only: split, join and sink graphs and several
- // input files would close one branch while others continue, which no Native comparison covers yet.
- const selecting=graph.graph.nodes.find(node=>videoOperator(node.configuration.name)?.role==='select');
+ // Frame selection (trim) and chain-only operators (pad) are proven on single-input, single-output chains only: split, join and
+ // sink graphs and several input files would close one branch while others continue, which no Native comparison covers yet.
+ const selecting=graph.graph.nodes.find(node=>chainOnlyVideoOperator(node.configuration.name));
  if(selecting&&(command.inputs.length!==1||graph.graph.inputs.length!==1||graph.graph.outputs.length!==1||graph.graph.nodes.some(node=>node.inputs!==1||node.outputs!==1)))throw new ExecutionError('unsupported-filter',`${selecting.configuration.name} in graphs with several inputs, outputs, split or join filters is not implemented`);
  const bound=new Set<number>(),destinations=new Set<string>();
  const outputs=command.outputs.map(file=>{

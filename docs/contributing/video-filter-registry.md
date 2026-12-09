@@ -12,7 +12,7 @@ This is a structural refactor. Accepted syntax, outputs, error classes and messa
 |---|---|
 | `packages/avfilter/src/video-ops/descriptor.ts` | The `VideoOperatorDescriptor` contract and its supporting types: `VideoExecutionPath`, `VideoOperatorRole`, the role step contracts (`VideoJoinStep`, `VideoRetimeStep`) and `ActorFrameContext`. Also `VideoFilterParseError`, `defineVideoOperator` and `singlePad`. |
 | `packages/avfilter/src/video-ops/formats.ts` | The single negotiation table: `negotiationOrder`, the pixel-format traits, loss scoring, `chooseFormat` and the union-find merge. The linear, frame-graph and timed negotiators used to keep three copies of it. |
-| `packages/avfilter/src/video-ops/<name>.ts` | One descriptor per operator: `null`, `format`, `scale`, `hflip`, `vflip`, `transpose`, `negate`, `split`, `nullsink`, `hstack`, `vstack`, `crop`, `setsar`, `setdar`, `setpts`. |
+| `packages/avfilter/src/video-ops/<name>.ts` | One descriptor per operator: `null`, `format`, `scale`, `hflip`, `vflip`, `transpose`, `negate`, `split`, `nullsink`, `hstack`, `vstack`, `crop`, `setsar`, `setdar`, `setpts`, `trim`, `pad` and the later operators. |
 | `packages/avfilter/src/video-ops/options.ts`, `stack-options.ts`, `aspect-options.ts` | Option parsers shared by several descriptors: `bareStep` for option-free filters, `timelinePads` for the activation `enable=` timeline, `filterBoolean`, hstack/vstack, and setsar/setdar. |
 | `packages/avfilter/src/video-ops/registry.ts` | `videoOperators` (one import line and one array line per operator), `videoOperator`, `supportsVideoPath`, `requireVideoPath` and `validateVideoOperator`. |
 | `packages/avfilter/NOTICE-VIDEO-OPS` | Provenance of the code that moved into `video-ops/`. Each later operator adds its own `packages/avfilter/NOTICE-<NAME>`. |
@@ -52,6 +52,7 @@ The step types come from the registry. `StaticVideoStep` is the union of every d
 | setsar, setdar | frame | – | – | – | yes | – |
 | setpts | retime | – | – | – | yes | yes |
 | trim | select | – | – | – | yes | yes |
+| pad | frame (`chainOnly`) | – | – | – | yes | yes |
 
 These flags reproduce the former name allowlists exactly, and the registry test pins them. The timed executor still refuses inline `enable=` and expression-sized `scale` before it checks flags (`Inline dynamic filter expressions currently require activation execution`). Operators added in later waves get their rows here when the coordinator merges them; operator branches do not edit this table.
 
@@ -80,7 +81,7 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `parseTimed(token)` | the activation resolver (`enable=`, expressions, crop/aspect/setpts options) | `parse` |
 | `formats(step)` | all three negotiators. It returns the candidates shared by every pad, in preference order: a non-empty, duplicate-free list of `negotiationOrder` entries. It may depend on the step. | every negotiable format |
 | `geometry(step, inputs)` | linear stage size, frame-graph negotiation and timed negotiation, always with the negotiated input shapes (format, width, height). Size-dependent refusals throw here. On the linear path they are wrapped in `VideoFilterError`. | input size |
-| `timedGeometry(step, context)` | timed negotiation: the size, the sample aspect ratio and an optional replacement step (setdar stores the frame aspect it resolved) | `geometry`, keeping the input aspect |
+| `timedGeometry(step, context)` | timed negotiation: the size, the sample aspect ratio and an optional replacement step (setdar stores the frame aspect it resolved; pad stores its configured link). `context.upstream` names the nodes feeding input 0, nearest first, up to the source. The timed executor passes the replacement step to `frame` for `frame` roles, as the actors do. | `geometry`, keeping the input aspect |
 | `validate(format, step)` | linear plan (wrapped in `VideoFilterError`), frame-graph accounting and timed negotiation, so every path, with the negotiated input format | no check |
 | `bypass(step, width, height)` | every frame path (transpose `passthrough`) | never bypassed |
 | `frame(frame, step, options)` | linear, graph, stream, timed, and actor when there is no `actorFrame`. It must return owned tight planes within `options.maxFrameBytes`, observe `options.signal`, and repeat any size check made in `geometry`. | – |
@@ -91,6 +92,7 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `geometryCommands` | the activation `w`/`h`/`x`/`y` commands. `resize` nodes use dynamic scale and other nodes use crop state. | `false` |
 | `stripsFrameRate(step)` | the timed planner and actor clocks (setpts `strip_fps`) | `false` |
 | `stateful(step)` | `planTimedVideoGraph().statefulNodes` | `false`; `enable=` always marks the node |
+| `chainOnly` | `createTimedVideoBackend`, which refuses the operator in graphs with several inputs, outputs, split or join filters, and `createMediaBackend`, which refuses it on every path before any input opens (pad). `select` operators always behave this way. Allowed only with the `actor` and `timed` paths. | `false` |
 
 ## Registry validation
 
@@ -110,6 +112,7 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
   - `validate`, `bypass`, `frame`, `stageFields` and `actorFrame` need role `frame`.
   - `combine` needs role `join`.
   - `selector` needs role `select`.
+  - `chainOnly` needs the `actor` or `timed` paths only.
 - **Examples.** `examples` is a non-empty array of non-empty strings.
 
 ## Registry test

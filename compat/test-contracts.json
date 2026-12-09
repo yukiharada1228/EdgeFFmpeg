@@ -29946,6 +29946,186 @@
         ],
         "scope": "A join graph, a non-literal value and the media backend are refused on workerd before any R2 output or staging object is created."
       }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/pad.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "CLI -vf/-filter_complex pad through createTimedVideoBackend against pinned Native: declared rawvideo sources in all ten certified formats (gray, yuv420p, yuv422p, yuv444p, yuva420p, nv12, rgb24, bgr24, rgba, bgra) at 8x6/25 fps and odd 7x5/7 fps, fourteen chains (fixed sizes, centring expressions, w=0 and h=0 fallbacks, aspect=16/9 after setsar, x/y=-1 centring, aliases, black/0xRRGGBB/#RRGGBBAA/@0.5 colours, scale letterbox, crop,pad and a frame operator after pad) under six input/output -ss/-t/-r/-frames:v profiles, complete framecrc (including #sar) and rawvideo bytes. 3360 commands on the activation scheduler, the 2880 whose operators all run on the timed executor on pull, every fourth row on producer, read-frames, queued and scheduled; Native's configuration failures in the matrix (odd subsampled sizes rounding below the input) match in status and message. Does not establish pad on the media backend or image pipes, eval=frame, other pixel formats, split/join/multi-input graphs or cross-platform certification."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/pad.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Sixteen pad option spellings (trailing separators, whitespace around keys and values, width/height aliases, last-wins overrides, keyed and positional options, eval=init and 0, aspect=0, #RRGGBB, @0xHH and @.25 alpha, empty options) on the activation and pull schedulers; complete framecrc equals pinned Native."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/pad.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Twenty-two invalid pad options and configurations fail in both builds with the same exit status (8 option not found, 222 out of range, 234 invalid argument, missing option name, expression evaluation, padded size smaller than the input, input area outside the padded area) and the Native message as an invalid-arguments diagnostic, before any output opens; enable=, a colour name outside the table and a width reading x are refused."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/pad.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Explicit unsupported-filter refusals before output opens where Native succeeds: eval=frame, named and bare-hex colours, non-integer aspect, quoting, generic options, gbrp/nv21/argb links, odd-height vertically subsampled frames from a filter, split and join graphs on the timed backend, and every pad on the media backend (rawvideo, -filter_complex, BMP/PBM/QOI image pipes and, candidate-only, PNG pipes). Messages are pinned; refusal exit codes are not Native."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/workers/pad-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "80 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: odd 7x5 yuv420p and 8x6 rgba sources, five pad chains (centring, x/y=-1 with #RRGGBBAA, scale letterbox, @0.5 then hflip, aliases), four time profiles, -vf and -filter_complex, framecrc and rawvideo, activation/producer/queued/pull schedulers; output hashes equal pinned Native and no spool or staging object remains. Local Miniflare only; no production deployment claim."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/workers/pad-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "An injected R2 publication fault (staged object unreadable at commit) fails the pad command on the activation and pull schedulers, keeps the previously published object and leaves no staging object; the same command without the fault publishes Native's bytes."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/workers/pad-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "A join graph, eval=frame, a named colour, an odd-height frame from a filter and the media backend are refused on workerd, and a Native input-area error keeps status 234 and its message, all before any R2 output or staging object is created."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/integration/pad-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Eight workerd CLI runs through R2: rgb24 scale letterbox, odd yuv420p centring, nv12 x/y=-1 and gray @0.5 on the producer, activation, queued and pull schedulers, framecrc and rawvideo hashes equal pinned Native; the media backend refuses each before any R2 object is created. Local Miniflare only."
+      }
     }
   ],
   "contracts": [
@@ -212899,6 +213079,19 @@
     [1703,"trim.cli-invalid","fails invalid trim options in both builds with the Native exit code before opening output"],
     [1704,"trim.cli-refusal","refuses unproven trim combinations before opening output while Native succeeds"],
     [1705,"trim.cli-r2","matches Native trim CLI output on workerd with R2 input, spool stores and output"],
-    [1706,"trim.cli-r2-refusal","refuses unproven trim combinations on workerd without creating an R2 output object"]
+    [1706,"trim.cli-r2-refusal","refuses unproven trim combinations on workerd without creating an R2 output object"],
+    [1707,"pad.cli-native-activation","matches Native pad through -vf and -filter_complex on the activation scheduler"],
+    [1707,"pad.cli-native-pull","matches Native pad through -vf and -filter_complex on the pull scheduler"],
+    [1707,"pad.cli-native-producer","matches Native pad through -vf and -filter_complex on the producer scheduler"],
+    [1707,"pad.cli-native-read-frames","matches Native pad through -vf and -filter_complex on the read-frames scheduler"],
+    [1707,"pad.cli-native-queued","matches Native pad through -vf and -filter_complex on the queued scheduler"],
+    [1707,"pad.cli-native-scheduled","matches Native pad through -vf and -filter_complex on the scheduled scheduler"],
+    [1708,"pad.cli-syntax","matches Native trailing separators, option whitespace, aliases and last-wins overrides"],
+    [1709,"pad.cli-invalid","fails invalid pad options and configurations in both builds with the Native status and message before opening output"],
+    [1710,"pad.cli-refusal","refuses unproven pad combinations before opening output while Native succeeds"],
+    [1711,"pad.cli-r2","matches Native pad CLI output on workerd with R2 input, spool stores and output"],
+    [1712,"pad.cli-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
+    [1713,"pad.cli-r2-refusal","refuses unproven pad combinations on workerd without creating an R2 output object"],
+    [1714,"pad.integration-r2","pads R2 rawvideo to the Native bytes and refuses the media backend without an output object"]
   ]
 }

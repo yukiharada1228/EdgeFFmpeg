@@ -29,7 +29,7 @@ export async function publishTimedGraphPull(plan:Execution[0],sources:Execution[
      }if(queue){queue.send(0,null);for(;;){const result=queue.receive();if(result.code===-541478725||result.code==='again')break;if(!result.frame)throw new Error('Encoder drain frame missing');try{if(result.frame.pts===null)throw new Error('Unknown encoder drain timestamp');yield encode(result.frame.payload,result.frame.pts,result.frame.duration);}finally{result.frame.release();}}}}finally{queue?.dispose();}
     }
 
-    await muxTimedRawVideo(group!.writers[index]!,packets(),{width:link.width,height:link.height,pixelFormat:link.format,timeBase:clock.timeBase,framecrc:output.framecrc,bitexact:output.bitexact??true,maxWriteBytes:settings.maxWriteBytes,signal:controller.signal});
+    await muxTimedRawVideo(group!.writers[index]!,packets(),{width:link.width,height:link.height,pixelFormat:link.format,timeBase:clock.timeBase,...(link.sampleAspectRatio?{sampleAspectRatio:link.sampleAspectRatio}:{}),framecrc:output.framecrc,bitexact:output.bitexact??true,maxWriteBytes:settings.maxWriteBytes,signal:controller.signal});
    }catch(error){muxFailed=true;execution!.fail(error);throw error;}finally{try{await initialized.close();}catch(error){cleanupErrors.push(error);if(!muxFailed)throw error;}}
    })().catch(error=>{execution!.fail(error);throw error;}));
   }
