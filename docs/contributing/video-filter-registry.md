@@ -12,7 +12,7 @@ This is a structural refactor. Accepted syntax, outputs, error classes and messa
 |---|---|
 | `packages/avfilter/src/video-ops/descriptor.ts` | The `VideoOperatorDescriptor` contract and its supporting types: `VideoExecutionPath`, `VideoOperatorRole`, the role step contracts (`VideoJoinStep`, `VideoRetimeStep`) and `ActorFrameContext`. Also `VideoFilterParseError`, `defineVideoOperator` and `singlePad`. |
 | `packages/avfilter/src/video-ops/formats.ts` | The single negotiation table: `negotiationOrder`, the pixel-format traits, loss scoring, `chooseFormat` and the union-find merge. The linear, frame-graph and timed negotiators used to keep three copies of it. |
-| `packages/avfilter/src/video-ops/<name>.ts` | One descriptor per operator: `null`, `format`, `scale`, `hflip`, `vflip`, `transpose`, `negate`, `split`, `nullsink`, `hstack`, `vstack`, `crop`, `setsar`, `setdar`, `setpts`, `trim`, `pad` and the later operators. |
+| `packages/avfilter/src/video-ops/<name>.ts` | One descriptor per operator: `null`, `format`, `scale`, `hflip`, `vflip`, `transpose`, `negate`, `split`, `nullsink`, `hstack`, `vstack`, `crop`, `setsar`, `setdar`, `setpts`, `trim`, `pad`, `select` and the later operators. |
 | `packages/avfilter/src/video-ops/options.ts`, `stack-options.ts`, `aspect-options.ts` | Option parsers shared by several descriptors: `bareStep` for option-free filters, `timelinePads` for the activation `enable=` timeline, `filterBoolean`, hstack/vstack, and setsar/setdar. |
 | `packages/avfilter/src/video-ops/registry.ts` | `videoOperators` (one import line and one array line per operator), `videoOperator`, `supportsVideoPath`, `requireVideoPath` and `validateVideoOperator`. |
 | `packages/avfilter/NOTICE-VIDEO-OPS` | Provenance of the code that moved into `video-ops/`. Each later operator adds its own `packages/avfilter/NOTICE-<NAME>`. |
@@ -53,6 +53,7 @@ The step types come from the registry. `StaticVideoStep` is the union of every d
 | setpts | retime | – | – | – | yes | yes |
 | trim | select | – | – | – | yes | yes |
 | pad | frame (`chainOnly`) | – | – | – | yes | yes |
+| select | select (`refusesCommands`) | – | – | – | yes | yes |
 
 These flags reproduce the former name allowlists exactly, and the registry test pins them. The timed executor still refuses inline `enable=` and expression-sized `scale` before it checks flags (`Inline dynamic filter expressions currently require activation execution`). Operators added in later waves get their rows here when the coordinator merges them; operator branches do not edit this table.
 
@@ -69,7 +70,7 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `frame` | operation stage (`frame`, `bypass`, `validate`, `stageFields`) | `frame` unless `bypass` | `actorFrame`, or `frame` unless `bypass` | `frame` unless `bypass` |
 | `join` | not allowed | timestamp sync, then `combine` | sync engine, then `combine` | timed synchronization, then `combine` |
 | `retime` | not allowed | not allowed | PTS transform (`VideoRetimeStep`) | setpts stream |
-| `select` | not allowed | not allowed | `selector` decision per consumed frame; the end decision closes the input and sets the output EOF status to that frame's timestamp | the same decisions on the pull stream; the end decision returns the input stream and yields an `eof` end with that timestamp |
+| `select` | not allowed | not allowed | `selector` decision per consumed frame, given the timestamp and the frame information (`intraFrameInfo`: key, picture type, interlacing, size); the end decision closes the input and sets the output EOF status to that frame's timestamp | the same decisions on the pull stream; the end decision returns the input stream and yields an `eof` end with that timestamp |
 
 ## Descriptor contract
 
@@ -92,6 +93,7 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `geometryCommands` | the activation `w`/`h`/`x`/`y` commands. `resize` nodes use dynamic scale and other nodes use crop state. | `false` |
 | `stripsFrameRate(step)` | the timed planner and actor clocks (setpts `strip_fps`) | `false` |
 | `stateful(step)` | `planTimedVideoGraph().statefulNodes` | `false`; `enable=` always marks the node |
+| `refusesCommands` | the activation command API, which throws `<name> runtime commands are not implemented` for any non-`ping` command addressed to the operator (select) | `false` |
 | `chainOnly` | `createTimedVideoBackend`, which refuses the operator in graphs with several inputs, outputs, split or join filters, and `createMediaBackend`, which refuses it on every path before any input opens (pad). `select` operators always behave this way. Allowed only with the `actor` and `timed` paths. | `false` |
 
 ## Registry validation

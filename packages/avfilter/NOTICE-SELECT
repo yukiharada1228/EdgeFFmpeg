@@ -1,0 +1,22 @@
+select video filter descriptor (src/video-ops/select.ts), frame selection
+(src/frame-select.ts), the frame-information argument of the select role and
+the refusesCommands descriptor flag (src/video-ops/descriptor.ts,
+src/activation/actors.ts, packages/avformat/src/actor-video/execute.ts)
+
+Adapts FFmpeg libavfilter/f_select.c (var_names, select_options, init,
+config_input, select_frame, activate), the TS2D macro of
+libavfilter/filters.h, the intra-only frame properties of
+libavcodec/decode.c and libavcodec/rawdec.c, the av_opt_get_key_value,
+is_key_char and AV_OPT_TYPE_INT range rules of libavutil/opt.c and the option
+shorthand rules of libavfilter/avfilter.c ff_filter_opt_parse at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+These upstream files carry the LGPL-2.1-or-later header. Copyright (c) 2011
+Stefano Sabatini and the FFmpeg developers. See
+LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation keeps Native's var_values layout and double arithmetic in a
+Float64Array (VAR_S and VAR_PICT_TYPE_S stay 0 as config_input leaves them)
+and evaluates the expression with the repository AVExpr port
+(@edge-ffmpeg/avutil compileExpression). It implements one output only;
+scene detection, concat demuxer selection, several outputs, generic options
+and runtime commands are refused. Frames are never copied or modified.

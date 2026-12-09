@@ -5,6 +5,8 @@ import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {FilterToken,FilterPads} from '../filter-topology.js';
 import type {FrameEvent} from '../setpts/stream.js';
 import type {createCrop} from '../activation/crop.js';
+import type {VideoFrameInfo} from '../frame-select.js';
+export type {VideoFrameInfo} from '../frame-select.js';
 /** diagnostic, when set, is the CLI diagnostic code a command layer reports with exitCode (Native option errors and explicit refusals). */
 export class VideoFilterParseError extends Error {constructor(message:string,readonly exitCode=234,readonly diagnostic?:'invalid-arguments'|'unsupported-filter'){super(message);}}
 /** linear: compileVideoFilterChain; graph: compileVideoFilterGraph/compileMultiInputVideoFilterGraph;
@@ -12,15 +14,16 @@ export class VideoFilterParseError extends Error {constructor(message:string,rea
 export type VideoExecutionPath='linear'|'graph'|'stream'|'actor'|'timed';
 export const videoExecutionPaths:readonly VideoExecutionPath[]=Object.freeze(['linear','graph','stream','actor','timed']);
 /** Each path maps a role to one executor branch; a path never infers behaviour from a name.
- * select: metadata-only frame selection (trim): frames pass unchanged or are dropped, and the operator may end its
+ * select: metadata-only frame selection (trim, select): frames pass unchanged or are dropped, and the operator may end its
  * output early with an EOF status carrying the deciding frame's timestamp. */
 export type VideoOperatorRole='identity'|'fanout'|'sink'|'resize'|'frame'|'join'|'retime'|'select';
 export interface VideoStep {readonly name:string}
 /** Role contracts: join steps carry shortest; retime steps carry a setpts expression. */
 export interface VideoJoinStep extends VideoStep {readonly shortest:boolean}
 export interface VideoRetimeStep extends VideoStep {readonly expression:string;readonly stripFps:boolean}
-/** Per-instance frame selector of a select operator: one decision per arriving frame, constant state. */
-export interface VideoFrameSelector {readonly stateBytes:number;frame(pts:bigint|null):'keep'|'drop'|'eof'}
+/** Per-instance frame selector of a select operator: one decision per arriving frame, constant state. info carries the
+ * decoded frame properties (key flag, picture type, interlacing, size); selectors that read only timestamps ignore it. */
+export interface VideoFrameSelector {readonly stateBytes:number;frame(pts:bigint|null,info:VideoFrameInfo):'keep'|'drop'|'eof'}
 export interface VideoShape {readonly format:string;readonly width:number;readonly height:number;readonly sampleAspectRatio?:Rational}
 export interface VideoSize {readonly width:number;readonly height:number}
 export interface VideoFrameOptions {readonly filterThreads?:number;readonly maxFrameBytes:number;readonly maxStateBytes?:number;readonly arithmetic?:PixelArithmetic;readonly signal?:AbortSignal}
@@ -76,12 +79,15 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  /** Answers w/h/x/y geometry commands. */
  readonly geometryCommands?:boolean;
  stripsFrameRate?(step:T):boolean;
- /** Role select: a fresh selector for one instance whose input link has this time base. */
- selector?(step:T,timeBase:Rational):VideoFrameSelector;
+ /** Role select: a fresh selector for one instance whose input link has this time base; expression selectors require numericProfile, which both executors pass. */
+ selector?(step:T,timeBase:Rational,numericProfile?:ExpressionNumericProfile):VideoFrameSelector;
  /** Proven only on single-input, single-output chains of the timed backend with declared rawvideo input: createTimedVideoBackend
   * refuses the operator in graphs with several inputs, outputs, split or join filters, and createMediaBackend refuses it on
   * every path. Select operators always behave this way. Allowed only with the actor and timed paths. */
  readonly chainOnly?:boolean;
+ /** Runtime commands (enable, expr, geometry and other filter commands; ping excepted) addressed to the operator are refused
+  * on the actor command API instead of answering with Native's ENOSYS or timeline behaviour, which is not established. */
+ readonly refusesCommands?:boolean;
  /** Timed plan marks the node as carrying per-frame state. */
  stateful?(step:T):boolean;
 }

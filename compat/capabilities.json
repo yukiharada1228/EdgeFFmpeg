@@ -33665,9 +33665,14 @@
       "id": "filter.select",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-select.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/select.test.ts",
+        "tests/integration/select-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -33675,7 +33680,8 @@
       "reference": {
         "name": "select",
         "flags": ".."
-      }
+      },
+      "notes": "Registered video operator with the select role on the activation actors and the timed executor: Native select_options (expr/e default 1, outputs/n default 1) with shorthand order expr, outputs, aliases, last-wins overrides, av_opt_get_key_value whitespace, trailing separators and the second av_get_token unquoting (escaped commas reach the expression); Native statuses and messages for unknown options (8), outputs out of [1, INT_MAX] (222), unparsable outputs values, missing option names and av_expr_parse failures (234). frame-select.ts ports config_input and select_frame with f_select.c var_names order in a Float64Array: TS2D (AV_NOPTS as NaN), T as the double product of TS2D(pts) and av_q2d(tb), start_pts/start_t set while NaN, n from consumed frames, selected_n and prev_selected_* updated when the result is nonzero, prev_pts/prev_t always; S and PICT_TYPE_S stay 0 as in Native; key, pict_type I and progressive interlace_type from the intra-only rawvideo decoder; scene, view, concatdec_select and audio variables NaN. A zero result drops the frame; NaN, negative and positive results keep it. The expression runs on the repository AVExpr engine with the darwin-arm64 or linux-x64 numeric profile; state is constant (var_values, ten st/ld slots and ten generator states). createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains, setpts on either side, trim on either side, chained selects and frame/identity/resize neighbours, with -ss/-t/-frames:v and -fps_mode auto/cfr/vfr/passthrough/-r from the existing video-sync pipeline: 2,592 expression and 2,160 combination Node CLI comparisons across six schedulers, 78 syntax comparisons on three schedulers (Node) and 60 workerd/R2 runs match pinned Native. Refused before any output opens (unsupported-filter, exit 1): expressions containing scene, concatdec_select, outputs other than 1, generic enable/threads/thread_type/extra_hw_frames options, runtime commands on the actor command API, graphs with several inputs, outputs, split or join filters, and every select on createMediaBackend (linear, frame-graph and replay paths, PNG/BMP/PBM/QOI image pipes and the MP4/H.264 path, whose pict_type and key flags are not certified). See docs/contributing/select.md."
     },
     {
       "id": "filter.selectivecolor",

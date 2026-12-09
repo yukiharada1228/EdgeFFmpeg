@@ -30126,6 +30126,141 @@
         ],
         "scope": "Eight workerd CLI runs through R2: rgb24 scale letterbox, odd yuv420p centring, nv12 x/y=-1 and gray @0.5 on the producer, activation, queued and pull schedulers, framecrc and rawvideo hashes equal pinned Native; the media backend refuses each before any R2 object is created. Local Miniflare only."
       }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/select.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "CLI -vf/-filter_complex select through createTimedVideoBackend against pinned Native: declared rawvideo gray 8x6 at 25 fps, yuv420p 8x6 at 30000/1001 and rgb24 6x4 at 7/3 with 0, 1 and 12 frames, twenty-four expressions (constants 1/0/-1/nan, n, t, selected_n, prev_selected_pts/_t/_n, start_pts/start_t, key, pict_type with I and PICT_TYPE_I, S/PICT_TYPE_S as 0, interlace_type, iw/ih, NaN view/sample_rate/samples_n, between, st/ld state, random(0), single-quoted forms), framecrc and rawvideo output: 432 comparisons per scheduler; output bytes and exit status match."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/select.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Ten select chains (setpts=N/FRAME_RATE/TB after select, setpts before, select before and after trim, chained selects, hflip/scale/format/null neighbours, select=0) on the three sources with twelve time profiles (-ss/-t on input, -ss/-t/-frames:v on output, -fps_mode cfr/vfr/passthrough/auto, -r 50, combined -ss with CFR and -frames:v): 360 comparisons per scheduler; CFR duplication over gaps and VFR/passthrough come from the existing video-sync pipeline."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/select.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Thirteen select option spellings (trailing separators, whitespace around keys and values, e/n aliases, last-wins overrides, outputs=1.4 and 1e0, positional outputs, single-quoted expressions and values, the second escaping level) on the pull, producer and activation schedulers."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/select.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Twenty invalid select options and expressions fail in both builds with the same exit status (8 option not found, 222 outputs out of range, 234 invalid outputs value, missing option name, expression parse error) and message, through -vf and -filter_complex on the pull and producer schedulers, before any output opens; enable=, n=2 on a simple graph, n=1.5 and n=max fail in Native and are candidate refusals."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/select.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Explicit unsupported-filter refusals before output opens where Native succeeds: scene expressions, concatdec_select, threads/thread_type/extra_hw_frames, several outputs, split and join graphs on the timed backend (three schedulers); every select on createMediaBackend (rawvideo -vf and -filter_complex, BMP/PBM/QOI/PNG image pipes, MP4/H.264) before any input is read."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/integration/select-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "60 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: three rawvideo sources (25, 30000/1001, 7/3 fps), five select chains (gaps, setpts, trim, hflip, select=0), four time profiles (CFR auto, -fps_mode vfr and passthrough, -ss with -frames:v), -vf and -filter_complex, framecrc and rawvideo, four schedulers; a publication fault rolls back and keeps the earlier object; refusals and Native option errors open no output and leave the published object unchanged."
+      }
     }
   ],
   "contracts": [
@@ -213092,6 +213227,26 @@
     [1711,"pad.cli-r2","matches Native pad CLI output on workerd with R2 input, spool stores and output"],
     [1712,"pad.cli-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
     [1713,"pad.cli-r2-refusal","refuses unproven pad combinations on workerd without creating an R2 output object"],
-    [1714,"pad.integration-r2","pads R2 rawvideo to the Native bytes and refuses the media backend without an output object"]
+    [1714,"pad.integration-r2","pads R2 rawvideo to the Native bytes and refuses the media backend without an output object"],
+    [1715,"select.cli-native-pull","matches Native select expressions through -vf and -filter_complex on the pull scheduler"],
+    [1715,"select.cli-native-producer","matches Native select expressions through -vf and -filter_complex on the producer scheduler"],
+    [1715,"select.cli-native-activation","matches Native select expressions through -vf and -filter_complex on the activation scheduler"],
+    [1715,"select.cli-native-read-frames","matches Native select expressions through -vf and -filter_complex on the read-frames scheduler"],
+    [1715,"select.cli-native-queued","matches Native select expressions through -vf and -filter_complex on the queued scheduler"],
+    [1715,"select.cli-native-scheduled","matches Native select expressions through -vf and -filter_complex on the scheduled scheduler"],
+    [1716,"select.cli-combinations-pull","matches Native select combinations with setpts, trim, time options and sync modes on the pull scheduler"],
+    [1716,"select.cli-combinations-producer","matches Native select combinations with setpts, trim, time options and sync modes on the producer scheduler"],
+    [1716,"select.cli-combinations-activation","matches Native select combinations with setpts, trim, time options and sync modes on the activation scheduler"],
+    [1716,"select.cli-combinations-read-frames","matches Native select combinations with setpts, trim, time options and sync modes on the read-frames scheduler"],
+    [1716,"select.cli-combinations-queued","matches Native select combinations with setpts, trim, time options and sync modes on the queued scheduler"],
+    [1716,"select.cli-combinations-scheduled","matches Native select combinations with setpts, trim, time options and sync modes on the scheduled scheduler"],
+    [1717,"select.cli-syntax-pull","matches Native select option syntax on the pull scheduler"],
+    [1717,"select.cli-syntax-producer","matches Native select option syntax on the producer scheduler"],
+    [1717,"select.cli-syntax-activation","matches Native select option syntax on the activation scheduler"],
+    [1718,"select.cli-invalid","fails invalid select options and expressions in both builds with the Native status and message before opening output"],
+    [1719,"select.cli-refusal","refuses unproven select combinations before opening output while Native succeeds"],
+    [1720,"select.integration-r2","publishes Native select output on workerd with R2 input, spool stores and output"],
+    [1720,"select.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
+    [1720,"select.integration-r2-refusal","refuses unproven select combinations and Native option errors without touching the published R2 object"]
   ]
 }

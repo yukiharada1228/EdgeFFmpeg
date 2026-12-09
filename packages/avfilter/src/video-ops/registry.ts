@@ -33,6 +33,7 @@ import {inflateOperator} from './inflate.js';
 import {fillbordersOperator} from './fillborders.js';
 import {trimOperator} from './trim.js';
 import {padOperator} from './pad.js';
+import {selectOperator} from './select.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -67,6 +68,7 @@ export const videoOperators=Object.freeze([
  fillbordersOperator,
  trimOperator,
  padOperator,
+ selectOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;
@@ -101,6 +103,7 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
  if(op.combine&&op.role!=='join')invalid('combine needs role join');
  if(op.selector&&op.role!=='select')invalid('selector needs role select');
  if(op.chainOnly!==undefined&&(typeof op.chainOnly!=='boolean'||op.chainOnly&&op.paths.some(path=>path!=='actor'&&path!=='timed')))invalid('chainOnly needs the actor or timed paths only');
+ if(op.refusesCommands!==undefined&&typeof op.refusesCommands!=='boolean')invalid('refusesCommands');
  if(!Array.isArray(op.examples)||!op.examples.length||op.examples.some(example=>typeof example!=='string'||!example))invalid('examples');
 }
 const table=new Map<string,VideoOperatorDescriptor>();

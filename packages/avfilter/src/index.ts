@@ -86,6 +86,10 @@ export {configureVideoTrim,createVideoTrimSelector,rescaleMicroseconds,VideoTrim
 export type {VideoTrimOptions,VideoTrimConfiguration,VideoTrimDecision} from './frame-trim.js';
 export {parseVideoTrimOptions} from './video-ops/trim.js';
 export type {TrimStep} from './video-ops/trim.js';
+export {createVideoSelectSelector,intraFrameInfo,selectVariables,selectStateBytes,VideoSelectError} from './frame-select.js';
+export type {VideoFrameInfo} from './frame-select.js';
+export {parseVideoSelectOptions} from './video-ops/select.js';
+export type {SelectStep,VideoSelectOptions} from './video-ops/select.js';
 export {configurePad,padVideoFrame,padColorBytes,padIntConversion,padPixelFormats,padNativePixelFormats,padVariables} from './video-pad.js';
 export type {VideoPadSettings,VideoPadGeometry,VideoPadOptions} from './video-pad.js';
 export {parsePadOptions} from './video-ops/pad.js';
