@@ -61,11 +61,13 @@ it('rejects malformed direct backend values before even opening the source',asyn
   expect(effects).toBe(0);
  }
 });
-for(const format of ['aiff','au'])it(`validates unrepresentable ${format} headers before opening a transaction`,async()=>{
+// Pinned Native ignores a nominal STREAMINFO total of 2^36-1 and writes the
+// header from the decoded samples: exit 0 with the unmodified row's bytes.
+for(const format of ['aiff','au'])it(`sizes ${format} headers from decoded samples despite an unrepresentable nominal total`,async()=>{
  const entry=row('16-2-ramp-5/'+format),bytes=Buffer.from(entry.input,'base64');
  bytes.writeBigUInt64BE((bytes.readBigUInt64BE(18)&~((1n<<36n)-1n))|0xfffffffffn,18);
  const run=setup(bytes.toString('base64')),result=await run.ffmpeg.exec(entry.args);
- expect(result.exitCode).not.toBe(0);expect(run.opens).toBe(0);expect(run.commits).toBe(0);
+ expect(result.diagnostics).toEqual([]);expect(result.exitCode).toBe(0);expect(run.published.get('/out')).toEqual(Buffer.from(entry.output,'base64'));expect(run.commits).toBe(1);expect(run.reads).toBe(1);
 });
 for(const format of ['aiff','au'])it(`rolls back ${format} failures/cancellation and releases all Core/Wasm reservations`,async()=>{
  const contexts=new Set<ResourceContext>(),reserve=ResourceContext.prototype.reserveExternalMemory;
@@ -84,7 +86,10 @@ for(const format of ['aiff','au'])it(`supports zero frames and unknown-length ${
  expect((await zero.ffmpeg.exec([...entry.args.slice(0,-1),'-frames:a','0','/out'])).diagnostics).toEqual([]);expect(zero.published.get('/out')).toEqual(Buffer.from(empty.output,'base64'));
  const bytes=Buffer.from(entry.input,'base64');bytes.writeBigUInt64BE(bytes.readBigUInt64BE(18)&~((1n<<36n)-1n),18);
  const unknown=setup(bytes.toString('base64'));expect((await unknown.ffmpeg.exec(entry.args)).diagnostics).toEqual([]);expect(unknown.published.get('/out')).toEqual(Buffer.from(entry.output,'base64'));expect(unknown.reads).toBe(1);
- const prefix=setup(entry.input);expect((await prefix.ffmpeg.exec([...entry.args.slice(0,-1),'-frames:a','2','/out'])).diagnostics).toEqual([]);expect(prefix.published.get('/out')).toEqual(Buffer.from(entry.output,'base64'));expect(prefix.reads).toBe(1);
+ // Frame limits count Native frames, so they need unsplit decoded frames within the buffer budget.
+ const prefix=setup(entry.input,{buffer:4096});expect((await prefix.ffmpeg.exec([...entry.args.slice(0,-1),'-frames:a','2','/out'])).diagnostics).toEqual([]);expect(prefix.published.get('/out')).toEqual(Buffer.from(entry.output,'base64'));expect(prefix.reads).toBe(1);
+ const split=setup(entry.input),refused=await split.ffmpeg.exec([...entry.args.slice(0,-1),'-frames:a','2','/out']);
+ expect(refused.exitCode).not.toBe(0);expect(refused.diagnostics).toEqual([{code:'unsupported-command',message:'FLAC frame boundary exceeds buffer budget'}]);expect(split.opens).toBe(0);expect(split.published.get('/out')).toEqual(split.original);
 });
 for(const format of ['aiff','au'])for(const late of ['resolve','reject'] as const)it(`cancels a stalled ${format} transaction and observes late ${late}`,async()=>{
  const entry=row('32-2-extremes-5/'+format),bytes=Buffer.from(entry.input,'base64'),controller=new AbortController();

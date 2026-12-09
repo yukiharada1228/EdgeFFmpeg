@@ -216,7 +216,10 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
  validateFlacOutput(output,audio,counted.samples,{metadataProfile:'ffmpeg-9.0.2',bitexact:options.bitexact});
  let group:Awaited<ReturnType<typeof openOutputGroup>>|undefined;
  try{
-  stream=open();const second=await stream.prepare();
+  // A zero frame limit never pulls decoded audio, so the first pass's validated
+  // metadata is sufficient; do not allocate a second decoder only to discard it.
+  let second=initial;
+  if(options.frameLimit!==0n){stream=open();second=await stream.prepare();}
   if(second.sourceStartUs!==initial.sourceStartUs||second.sampleRate!==initial.sampleRate||second.channels!==initial.channels||second.bitsPerSample!==initial.bitsPerSample||second.totalSamples!==initial.totalSamples||second.channelLayout!==initial.channelLayout||second.channelMask!==initial.channelMask)unsupported('FLAC metadata changed between transformation passes');
   await wait(assertOutputPolicy(context,paths.output,options.overwrite,options.noOverwrite),signal);
   const opening=openOutputGroup(context.filesystem,[paths.output],options.overwrite,signal);

@@ -10,6 +10,8 @@ backend's zero-origin and declared-total checks.
 
 All decoded CLI outputs now use the existing bounded count/encode pipeline.
 Two decoder passes run sequentially, never sharing two live Wasm reservations.
+An explicit zero frame limit never pulls decoded audio, so it reuses the first
+pass's validated metadata and allocates only one decoder.
 Finite output headers use the actual selected sample count instead of assuming
 that STREAMINFO's nominal total equals the available decoded samples. Original
 metadata remains available and is compared between passes; it is not rewritten

@@ -32,11 +32,15 @@ function trackReservations(){
  return {contexts,restore:()=>spy.mockRestore(),get allocations(){return allocations;},get releases(){return releases;},get active(){return active;},get peakActive(){return peakActive;},get peak(){return peak;}};
 }
 const budget={maxResidentBytes:16842752,maxBufferBytes:4096,maxPendingPackets:8,maxCpuTimeMs:10000};
+// Every decoded output counts actual samples first (pinned Native ignores the
+// nominal STREAMINFO total in finite headers), then encodes in a second pass.
+// Framecrc also validates the transformed stream before any output effect.
+// Only a zero frame limit, which never pulls decoded audio, needs one decoder.
 it.each([
- ['1000/known/wav/-frames:a/all',1],['1000/unknown/wav/-frames:a/all',2],
+ ['1000/known/wav/-frames:a/all',2],['1000/unknown/wav/-frames:a/all',2],
  ['1000/known/wav/-frames:a/0',1],['1000/unknown/wav/-frames:a/0',1],
  ['1000/known/wav/-frames:a/1',2],['1000/unknown/wav/-frames:a/2',2],
- ['1000/unknown/s16le/-frames:a/all',2],['1000/unknown/framecrc/-frames:a/2',1],
+ ['1000/unknown/s16le/-frames:a/all',2],['1000/unknown/framecrc/-frames:a/2',2],
  ['0/unknown/wav/-frames:a/all',2],['257/known/wav/-frames:a/99',2],
 ] as const)('keeps one real decoder alive per pass under a single-instance budget: %s',async(id,passes)=>{
  const account=trackReservations();
@@ -79,26 +83,27 @@ it.each(['prepass','output-pass'] as const)('cancels a stalled real decoder %s a
  const account=trackReservations(),abort=new AbortController(),reason=Error('cancel stalled '+phase);let rejectRead!:(error:Error)=>void,entered!:()=>void;
  const started=new Promise<void>(resolve=>{entered=resolve;});
  try{
-  const row=corpus.rows.find(row=>row.id==='1000/unknown/wav/-frames:a/2')!,input=Buffer.from(row.input,'base64');let outputOpens=0,commits=0;
+  const row=corpus.rows.find(row=>row.id==='1000/unknown/wav/-frames:a/2')!,input=Buffer.from(row.input,'base64');let outputOpens=0,outputAborts=0,commits=0;
   const pass=phase==='prepass'?1:2;
   const ffmpeg=new FFmpeg({backend:{execute:(command,context)=>executeFlacDecode(command,context,{module,maxReadBytes:31})},budget,filesystem:{async openRead(){return {size:BigInt(input.length),readAt(at,len){
    if(account.allocations===pass&&at>42n){entered();return new Promise<Uint8Array>((_resolve,reject)=>{rejectRead=reject;});}
    return Promise.resolve(input.subarray(Number(at),Number(at)+Math.min(7,len)));
-  }};},async openWrite(){outputOpens++;return {async write(){},async commit(){commits++;},async abort(){}};}}});
+  }};},async openWrite(){outputOpens++;return {async write(){},async commit(){commits++;},async abort(){outputAborts++;}};}}});
   const pending=ffmpeg.exec(row.args,{signal:abort.signal});await started;abort.abort(reason);
-  expect((await pending).exitCode).not.toBe(0);expect(outputOpens).toBe(0);expect(commits).toBe(0);expect(account.allocations).toBe(pass);expect(account.releases).toBe(pass);expect(account.active).toBe(0);
+  // The output pass opens the atomic output group after re-validating metadata; cancellation must abort it.
+  expect((await pending).exitCode).not.toBe(0);expect(outputOpens).toBe(pass-1);expect(outputAborts).toBe(outputOpens);expect(commits).toBe(0);expect(account.allocations).toBe(pass);expect(account.releases).toBe(pass);expect(account.active).toBe(0);
   rejectRead(Error('late provider rejection'));await new Promise<void>(resolve=>setTimeout(resolve,0));for(const context of account.contexts)expect(context.allocatedBytes).toBe(0);
  }finally{account.restore();}
 });
 it.each([1,2])('cleans the real decoder after a synchronous input failure in pass %s',async pass=>{
  const account=trackReservations();
  try{
-  const row=corpus.rows.find(row=>row.id==='1000/unknown/wav/-frames:a/2')!,input=Buffer.from(row.input,'base64');let outputs=0,failures=0;
+  const row=corpus.rows.find(row=>row.id==='1000/unknown/wav/-frames:a/2')!,input=Buffer.from(row.input,'base64');let outputs=0,outputAborts=0,failures=0;
   const ffmpeg=new FFmpeg({backend:{execute:(command,context)=>executeFlacDecode(command,context,{module,maxReadBytes:31})},budget,filesystem:{async openRead(){return {size:BigInt(input.length),readAt(at,len){
    if(account.allocations===pass&&at>42n){failures++;throw Error('synchronous prepass read failure');}
    return Promise.resolve(input.subarray(Number(at),Number(at)+Math.min(7,len)));
-  }};},async openWrite(){outputs++;throw Error('must not open output');}}});
-  expect((await ffmpeg.exec(row.args)).exitCode).not.toBe(0);expect(failures).toBe(1);expect(outputs).toBe(0);expect(account.allocations).toBe(pass);expect(account.releases).toBe(pass);expect(account.active).toBe(0);for(const context of account.contexts)expect(context.allocatedBytes).toBe(0);
+  }};},async openWrite(){outputs++;if(pass===1)throw Error('must not open output');return {async write(){},async commit(){throw Error('must not commit');},async abort(){outputAborts++;}};}}});
+  expect((await ffmpeg.exec(row.args)).exitCode).not.toBe(0);expect(failures).toBe(1);expect(outputs).toBe(pass-1);expect(outputAborts).toBe(outputs);expect(account.allocations).toBe(pass);expect(account.releases).toBe(pass);expect(account.active).toBe(0);for(const context of account.contexts)expect(context.allocatedBytes).toBe(0);
  }finally{account.restore();}
 });
 it('cleans the prepass decoder when the real decoded frame exceeds the configured frame bound',async()=>{
