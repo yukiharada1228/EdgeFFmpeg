@@ -106,7 +106,7 @@ describe('real Wasm FLAC → bounded trim → independent Native evidence',()=>{
 });
 
 describe('public Node FLAC trim against immutable Native arguments',()=>{
- const gapReason=(row:Row)=>row.variant==='planar-framecrc'?'Unsupported FLAC PCM codec: pcm_s32le_planar':row.exitCode===0&&['t-half-sample','to-half-sample'].includes(row.boundary)?'Positive FLAC output duration rounding to zero requires decoded frame boundaries':null;
+ const gapReason=(row:Row)=>row.variant==='planar-framecrc'?'Unsupported FLAC PCM codec: pcm_s32le_planar':null;
  for(const row of corpus.rows.filter(row=>row.exitCode===0&&gapReason(row)===null))it(`publishes exact Native ${row.id}`,()=>{
   const root=mkdtempSync(join(tmpdir(),'edge-flac-max-trim-'));
   try{

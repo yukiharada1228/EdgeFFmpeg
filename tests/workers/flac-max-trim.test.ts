@@ -86,7 +86,7 @@ it('trims real FLAC on local R2/workerd: Native bytes, all packed/planar formats
   for(const row of corpus.rows)await checked('public/'+row.id,async()=>{
    await bucket!.put('source/input.flac',Buffer.from(row.input,'base64'));await bucket!.put('output/result.raw',sentinel);
    const result=await publicInvoke(row);
-   const gap=row.variant==='planar-framecrc'?'Unsupported FLAC PCM codec: pcm_s32le_planar':row.exitCode===0&&['t-half-sample','to-half-sample'].includes(row.boundary)?'Positive FLAC output duration rounding to zero requires decoded frame boundaries':null;
+   const gap=row.variant==='planar-framecrc'?'Unsupported FLAC PCM codec: pcm_s32le_planar':null;
    if(gap){
     // These Native successes remain unsupported, not parity-certified or skipped.
     expect(result.exitCode).not.toBe(0);expect(result.diagnostics).toContainEqual({code:'unsupported-command',message:gap});expect(result.outputs).toEqual([]);expect(result.sha256).toBe(sha(sentinel));expect(result.size).toBe(sentinel.length);expect(result.writes).toBe(0);expect(result.multipartCreated).toBe(0);publicExplicitGap++;
@@ -100,7 +100,7 @@ it('trims real FLAC on local R2/workerd: Native bytes, all packed/planar formats
    }
    publicClean(result);
   });
-  expect({publicPositive,publicNativeNegative,publicExplicitGap}).toEqual({publicPositive:28,publicNativeNegative:16,publicExplicitGap:20});
+  expect({publicPositive,publicNativeNegative,publicExplicitGap}).toEqual({publicPositive:32,publicNativeNegative:16,publicExplicitGap:16});
   await bucket.put('source/input.flac',Buffer.from(control.input,'base64'));
   for(const mode of ['cancel-write','write-failure','output-budget'])await checked('public/'+mode,async()=>{
    await bucket!.put('output/result.raw',sentinel);const result=await publicInvoke(control,mode);expect(result.exitCode,JSON.stringify(result)).not.toBe(0);expect(result.outputs).toEqual([]);expect(result.sha256).toBe(sha(sentinel));expect(result.size).toBe(sentinel.length);expect(result.multipartCreated).toBeGreaterThan(0);expect(result.multipartAborted).toBe(result.multipartCreated);publicClean(result);
