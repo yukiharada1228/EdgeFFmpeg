@@ -29856,7 +29856,7 @@
           "0",
           "-bitexact"
         ],
-        "scope": "Thirteen trim option spellings (trailing separators, whitespace around keys and values, signed durations, aliases and overrides, positional values, empty options) on the pull and producer schedulers; complete framecrc equals pinned Native."
+        "scope": "Sixteen trim option spellings (trailing separators, whitespace around keys and values, signed durations, durations just inside int64 microseconds, aliases and overrides, positional values, empty options) on the pull and producer schedulers; complete framecrc equals pinned Native."
       }
     },
     {
@@ -29877,7 +29877,7 @@
           "-cpuflags",
           "0"
         ],
-        "scope": "Thirteen invalid trim options fail in both builds with the same exit status (8 option not found, 222 out of range, 234 invalid argument or missing option name) and an invalid-arguments diagnostic before any output opens; enable= and a later syntax error fail in both builds."
+        "scope": "Twenty-one invalid trim options fail in both builds with the same exit status (8 option not found, 222 out of range or av_parse_time int64-microsecond overflow, 234 invalid argument or missing option name) and an invalid-arguments diagnostic before any output opens; enable= and a later syntax error fail in both builds."
       }
     },
     {

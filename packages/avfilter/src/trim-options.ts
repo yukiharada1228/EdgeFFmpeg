@@ -2,7 +2,7 @@
 // Option scanning for trim and atrim, adapted from pinned FFmpeg libavfilter/avfilter.c
 // ff_filter_opt_parse, libavutil/opt.c av_opt_get_key_value and libavfilter/trim.c COMMON_OPTS.
 // See ../NOTICE-ATRIM and ../NOTICE-TRIM.
-import {parseTimeDuration} from '@edge-ffmpeg/avutil';
+import {parseTimeDuration,TimeRangeError} from '@edge-ffmpeg/avutil';
 export type TrimOptionKind='duration'|'integer';
 /** One AVOption of a trim filter: name, target field and kind, in AVOption order. */
 export type TrimOptionSpec<F extends string>=readonly [name:string,field:F,kind:TrimOptionKind];
@@ -11,7 +11,7 @@ export interface TrimOptionPair {readonly name:string;readonly value:string}
 export interface TrimOptionFailures {
  /** A positional value after the shorthand options or after a key. */
  noName(rest:string):Error;
- /** av_parse_time rejected a duration. */
+ /** av_parse_time rejected a duration with EINVAL; its ERANGE goes to range. */
  duration(name:string,text:string):Error;
  /** An empty integer value (av_expr_parse_and_eval fails on it). */
  emptyInteger(name:string):Error;
@@ -19,7 +19,7 @@ export interface TrimOptionFailures {
  nonLiteral(name:string):Error;
  /** An integer literal beyond 2^53, which native's double evaluation does not keep exactly. */
  inexact(name:string):Error;
- /** A value outside the AVOption range. */
+ /** A value outside the AVOption range, or a duration overflowing int64 microseconds (av_parse_time ERANGE). */
  range(name:string):Error;
 }
 const WHITESPACE=' \n\t\r',MIN=-(1n<<63n),MAX=(1n<<63n)-1n,EXACT=1n<<53n;
@@ -57,7 +57,7 @@ export function scanTrimOptions(args:string,shorthand:readonly string[],failures
 export function trimOptionValue(name:string,kind:TrimOptionKind,text:string,minimum:bigint|undefined,failures:Omit<TrimOptionFailures,'noName'>):bigint{
  let parsed:bigint;
  if(kind==='duration'){
-  try{parsed=parseTimeDuration(text);}catch{throw failures.duration(name,text);}
+  try{parsed=parseTimeDuration(text);}catch(error){throw error instanceof TimeRangeError?failures.range(name):failures.duration(name,text);}
  }else{
   if(text==='')throw failures.emptyInteger(name);
   if(!/^[+-]?\d+$/.test(text))throw failures.nonLiteral(name);

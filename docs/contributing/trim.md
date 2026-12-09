@@ -52,7 +52,7 @@ and values are applied in order:
 | Input | Message | Exit |
 |---|---|---|
 | unknown option (`foo=1`) | `Error applying option 'foo' to filter 'trim': Option not found` | 8 |
-| out of range (`end_frame=-1`, `start_frame=-2`, `duration=-1`) | `Error applying option '<name>' to filter 'trim': Result too large` | 222 |
+| out of range (`end_frame=-1`, `start_frame=-2`, `duration=-1`), or a duration overflowing int64 microseconds (`start=9999999999999`, `end=99999999999999999999`; av_parse_time's ERANGE) | `Error applying option '<name>' to filter 'trim': Result too large` | 222 |
 | unparsable duration (`duration=abc`, `start=`) or empty integer (`start_pts=`) | `Error applying option '<name>' to filter 'trim': Invalid argument` | 234 |
 | positional value after a key or after the seventh value | `No option name near '<rest>'` | 234 |
 
@@ -187,10 +187,11 @@ paths (`Unsupported video filter`).
     rows use `-vf` and half use `-filter_complex`. That is 880 commands per
     scheduler on each of the six schedulers, 5,280 comparisons in all. Every
     byte and every exit status matches.
-  - **Syntax.** 13 whitespace, separator and positional forms on `pull` and
-    `producer`.
-  - **Invalid options.** 13 invalid forms, with matching exit codes (8, 222,
-    234) and no output opened. Two more forms fail in both builds.
+  - **Syntax.** 16 whitespace, separator, positional and near-int64 duration
+    forms on `pull` and `producer`.
+  - **Invalid options.** 21 invalid forms, eight of them durations overflowing
+    int64 microseconds, with matching exit codes (8, 222, 234) and no output
+    opened. Two more forms fail in both builds.
   - **Refusals.** The refusals above, while Native succeeds: six on the timed
     backend on both schedulers, and eight on the media backend (rawvideo,
     `-filter_complex`, BMP, PBM, QOI and PNG pipes). The PNG rows use the

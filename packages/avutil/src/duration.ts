@@ -1,4 +1,6 @@
 export class TimeSyntaxError extends Error {}
+/** av_parse_time's AVERROR(ERANGE): the value does not fit signed 64-bit microseconds. */
+export class TimeRangeError extends TimeSyntaxError {}
 const INT64_MIN = -(1n << 63n), INT64_MAX = (1n << 63n) - 1n;
 const isDigit = (c: string | undefined) => c !== undefined && c >= '0' && c <= '9';
 const isSpace = (c: string | undefined) => c !== undefined && ' \t\n\v\f\r'.includes(c);
@@ -36,7 +38,7 @@ export function parseTimeDuration(text: string): bigint {
     while (isDigit(text[p])) p++;
     if (p === digits) throw invalid();
     t = BigInt(sign + text.slice(digits, p));
-    if (t < INT64_MIN || t > INT64_MAX) throw new TimeSyntaxError('Time duration exceeds signed 64-bit microseconds');
+    if (t < INT64_MIN || t > INT64_MAX) throw new TimeRangeError('Time duration exceeds signed 64-bit microseconds');
     q = p;
   }
   let microseconds = 0n, suffix = 1000000n;
@@ -49,10 +51,10 @@ export function parseTimeDuration(text: string): bigint {
   else if (text.startsWith('us', q)) { suffix = 1n; microseconds = 0n; q += 2; }
   else if (text[q] === 's') q++;
   if (q !== text.length) throw invalid();
-  if (INT64_MAX / suffix < t || t < INT64_MIN / suffix) throw new TimeSyntaxError('Time duration exceeds signed 64-bit microseconds');
+  if (INT64_MAX / suffix < t || t < INT64_MIN / suffix) throw new TimeRangeError('Time duration exceeds signed 64-bit microseconds');
   t *= suffix;
-  if (INT64_MAX - microseconds < t) throw new TimeSyntaxError('Time duration exceeds signed 64-bit microseconds');
+  if (INT64_MAX - microseconds < t) throw new TimeRangeError('Time duration exceeds signed 64-bit microseconds');
   t += microseconds;
-  if (t === INT64_MIN && negative) throw new TimeSyntaxError('Time duration exceeds signed 64-bit microseconds');
+  if (t === INT64_MIN && negative) throw new TimeRangeError('Time duration exceeds signed 64-bit microseconds');
   return negative ? -t : t;
 }

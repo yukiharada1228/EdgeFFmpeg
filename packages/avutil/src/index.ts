@@ -15,7 +15,7 @@ export interface AudioFrameData {
 }
 export type PcmCodec = 'pcm_u8' | 'pcm_s16le' | 'pcm_s24le' | 'pcm_s32le' | 'pcm_f32le' | 'pcm_f64le' | 'pcm_alaw' | 'pcm_mulaw' | 'pcm_s8' | 'pcm_s16be' | 'pcm_s24be' | 'pcm_s32be' | 'pcm_f32be' | 'pcm_f64be' | 'pcm_u16le' | 'pcm_u16be' | 'pcm_u24le' | 'pcm_u24be' | 'pcm_u32le' | 'pcm_u32be';
 
-export {parseTimeDuration,TimeSyntaxError} from './duration.js';
+export {parseTimeDuration,TimeRangeError,TimeSyntaxError} from './duration.js';
 
 /** Finite semantic packet boundaries; cumulative queries must be deterministic. */
 export interface AudioPacketSchedule {

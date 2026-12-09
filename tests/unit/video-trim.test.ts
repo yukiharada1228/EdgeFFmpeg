@@ -36,6 +36,15 @@ describe('trim options',()=>{
    ['start=',"Error applying option 'start' to filter 'trim': Invalid argument",234,'invalid-arguments'],
    [':1',"Error applying option 'start' to filter 'trim': Invalid argument",234,'invalid-arguments'],
    ['start_pts=',"Error applying option 'start_pts' to filter 'trim': Invalid argument",234,'invalid-arguments'],
+   // av_parse_time overflow is AVERROR(ERANGE), before the trailing-text check for a strtoll overflow.
+   ['start=9999999999999',"Error applying option 'start' to filter 'trim': Result too large",222,'invalid-arguments'],
+   ['end=99999999999999999999',"Error applying option 'end' to filter 'trim': Result too large",222,'invalid-arguments'],
+   ['end=99999999999999999999x',"Error applying option 'end' to filter 'trim': Result too large",222,'invalid-arguments'],
+   ['start=-9999999999999:end_frame=3',"Error applying option 'start' to filter 'trim': Result too large",222,'invalid-arguments'],
+   ['duration=9223372036854.775808',"Error applying option 'duration' to filter 'trim': Result too large",222,'invalid-arguments'],
+   ['durationi=9223372036854775808us',"Error applying option 'durationi' to filter 'trim': Result too large",222,'invalid-arguments'],
+   ['start=-9223372036854.775808',"Error applying option 'start' to filter 'trim': Result too large",222,'invalid-arguments'],
+   ['start=9999999999999:foo=1',"Error applying option 'start' to filter 'trim': Result too large",222,'invalid-arguments'],
    ['1:2:3:4:5:6:7:8',"No option name near '8'",234,'invalid-arguments'],
    ['start=1::end=2',"No option name near ':end=2'",234,'invalid-arguments'],
    // Syntax errors win over earlier value errors, as the graph parser runs before options are applied.
@@ -57,6 +66,11 @@ describe('trim options',()=>{
   expect(parseAudioTrim('atrim=0.1:0.2:3:4:0.5:6:7').selection).toEqual({start:100000n,end:200000n,startPts:3n,endPts:4n,duration:500000n,startSample:6n,endSample:7n});
   expect(()=>parseAudioTrim('atrim=start_sample=-2:1')).toThrow("No atrim option name near '1'");
   expect(()=>parseAudioTrim('atrim=start_pts=1.5')).toThrow('Only integer atrim start_pts values are implemented');
+  // av_parse_time ERANGE takes atrim's range wording, not its invalid-duration wording.
+  expect(()=>parseAudioTrim('atrim=start=9999999999999')).toThrow('atrim start is out of range');
+  expect(()=>parseAudioTrim('atrim=end=99999999999999999999')).toThrow('atrim end is out of range');
+  expect(()=>parseAudioTrim('atrim=duration=abc')).toThrow('Invalid atrim duration duration: abc');
+  expect(parsed('start=9223372036854:endi=9223372036855ms')).toEqual({start:9223372036854000000n,end:9223372036855000n});
  });
 });
 describe('trim configuration',()=>{

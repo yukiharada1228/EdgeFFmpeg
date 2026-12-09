@@ -70,7 +70,7 @@ it.each(['pull','producer','activation','read-frames','queued','scheduled'] as c
  expect([checked,nativeFailures]).toEqual([sources.length*chains.length*times.length*outputs.length,0]);
 },900000);
 /** Native ff_filter_opt_parse whitespace, trailing separators, aliases and overrides. */
-export const syntax=['trim=0.08:','trim=start=0.08:','trim=0.08:0.3:,hflip','trim=0.08 :0.3',' trim = start = 0.1 : end_frame = 6 :','trim=start_frame= 2','trim=start=- 0.1:end=0.3','trim=start=--1.95:end=0.3','trim=end_frame = 5 :start = 0.05','trim=start=0.1:start=0.2:starti=0.04','trim=0.04:0.2:0:0:0:1:3','trim=','trim'];
+export const syntax=['trim=start=-9223372036854:end_frame=3','trim=end=9223372036854','trim=endi=9223372036855ms','trim=0.08:','trim=start=0.08:','trim=0.08:0.3:,hflip','trim=0.08 :0.3',' trim = start = 0.1 : end_frame = 6 :','trim=start_frame= 2','trim=start=- 0.1:end=0.3','trim=start=--1.95:end=0.3','trim=end_frame = 5 :start = 0.05','trim=start=0.1:start=0.2:starti=0.04','trim=0.04:0.2:0:0:0:1:3','trim=','trim'];
 it('matches Native trailing separators, option whitespace and positional values',async()=>{
  const source=sources[0];
  for(const chain of syntax)for(const scheduler of ['pull','producer'] as const){
@@ -80,7 +80,9 @@ it('matches Native trailing separators, option whitespace and positional values'
 },120000);
 it('fails invalid trim options in both builds with the Native exit code before opening output',async()=>{
  const source=sources[0];
- const rows:readonly [string,number][]=[['trim=foo=1',8],['trim=end_frame=-1',222],['trim=start_frame=-2',222],['trim=duration=-1',222],['trim=duration=abc',234],['trim=start=',234],['trim=:1',234],['trim=start_pts=',234],['trim=1:2:3:4:5:6:7:8',234],['trim=start=1::end=2',234],['trim=end_frame=-1:1',234],['trim=foo=1:end_frame=-1',8],['trim=end_frame=-1:end_frame=5',222]];
+ const rows:readonly [string,number][]=[['trim=foo=1',8],['trim=end_frame=-1',222],['trim=start_frame=-2',222],['trim=duration=-1',222],['trim=duration=abc',234],['trim=start=',234],['trim=:1',234],['trim=start_pts=',234],['trim=1:2:3:4:5:6:7:8',234],['trim=start=1::end=2',234],['trim=end_frame=-1:1',234],['trim=foo=1:end_frame=-1',8],['trim=end_frame=-1:end_frame=5',222],
+  // av_parse_time overflow is ERANGE (222), not EINVAL; values just inside int64 microseconds run in both builds.
+  ['trim=start=9999999999999',222],['trim=end=99999999999999999999',222],['trim=end=99999999999999999999x',222],['trim=start=-9999999999999:end_frame=3',222],['trim=duration=9223372036854.775808',222],['trim=durationi=9223372036854775808us',222],['trim=start=-9223372036854.775808',222],['trim=start=9999999999999:foo=1',222]];
  for(const [chain,status]of rows)for(const scheduler of ['pull','producer'] as const){
   const args=['-cpuflags','0',...declared(source),'-i','/in','-vf',chain,'-c:v','rawvideo','-f','rawvideo','/out'],expected=reference(native,source.name,args),actual=await candidate(inputs.get(source.name)!,args,scheduler);
   expect(expected.status,chain).toBe(status);expect(actual.result.exitCode,`${chain}: ${JSON.stringify(actual.result.diagnostics)}`).toBe(status);expect(actual.opens,chain).toBe(0);expect(actual.result.diagnostics.at(-1)?.code,chain).toBe('invalid-arguments');
