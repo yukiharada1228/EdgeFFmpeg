@@ -24,6 +24,9 @@ export interface VideoRetimeStep extends VideoStep {readonly expression:string;r
 /** Per-instance frame selector of a select operator: one decision per arriving frame, constant state. info carries the
  * decoded frame properties (key flag, picture type, interlacing, size); selectors that read only timestamps ignore it. */
 export interface VideoFrameSelector {readonly stateBytes:number;frame(pts:bigint|null,info:VideoFrameInfo):'keep'|'drop'|'eof'}
+/** Per-instance frame processor of a frame operator: one instance per opened stream, holding constant state across frames
+ * (frame counters, latched start points). frame may return its input unchanged or a modified copy; it never mutates its input. */
+export interface VideoFrameInstance {readonly stateBytes:number;frame(frame:VideoFrameData,options:VideoFrameOptions):VideoFrameData}
 export interface VideoShape {readonly format:string;readonly width:number;readonly height:number;readonly sampleAspectRatio?:Rational}
 export interface VideoSize {readonly width:number;readonly height:number}
 export interface VideoFrameOptions {readonly filterThreads?:number;readonly maxFrameBytes:number;readonly maxStateBytes?:number;readonly arithmetic?:PixelArithmetic;readonly signal?:AbortSignal}
@@ -81,6 +84,9 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  stripsFrameRate?(step:T):boolean;
  /** Role select: a fresh selector for one instance whose input link has this time base; expression selectors require numericProfile, which both executors pass. */
  selector?(step:T,timeBase:Rational,numericProfile?:ExpressionNumericProfile):VideoFrameSelector;
+ /** Role frame, actor and timed paths only: a fresh per-instance processor for one instance whose input link has this time
+  * base. Both executors call it instead of frame and bypass; descriptors with instance declare no other path. */
+ instance?(step:T,timeBase:Rational):VideoFrameInstance;
  /** Proven only on single-input, single-output chains of the timed backend with declared rawvideo input: createTimedVideoBackend
   * refuses the operator in graphs with several inputs, outputs, split or join filters, and createMediaBackend refuses it on
   * every path. Select operators always behave this way. Allowed only with the actor and timed paths. */

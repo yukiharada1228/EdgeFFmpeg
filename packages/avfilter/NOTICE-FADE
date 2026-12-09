@@ -1,0 +1,22 @@
+fade video filter descriptor (src/video-ops/fade.ts), the fade state and
+kernels (src/video-fade.ts), and the per-instance frame processor of the frame
+role (instance in src/video-ops/descriptor.ts, src/activation/actors.ts,
+packages/avformat/src/actor-video/execute.ts)
+
+Adapts FFmpeg libavfilter/vf_fade.c (fade_options, init, query_formats,
+studio_level_pix_fmts, config_input, filter_slice_luma, filter_slice_chroma,
+filter_slice_alpha and filter_frame), the frame_count_out timing of
+libavfilter/avfilter.c ff_filter_frame_to_filter and filter_frame_framed, the
+AV_OPT_TYPE_INT, BOOL, DURATION and COLOR rules of libavutil/opt.c
+(set_string_number, set_string_bool), libavutil/avstring.c av_match_name and
+the option shorthand rules of libavfilter/avfilter.c ff_filter_opt_parse at
+pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+These upstream files carry the LGPL-2.1-or-later header. Copyright (c) 2010
+Brandon Mintern, Copyright (c) 2007 Bobby Bingham and the FFmpeg developers.
+See LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation implements the black fade on eight-bit formats only: the
+filter_slice_rgb path for other colours, the 16-bit kernels and the formats
+without frame storage here are refused. Unsigned and int64 C arithmetic is
+reproduced with BigInt and Math.imul. Frames are copied once when a kernel
+runs and passed unchanged when the factor is 65535.

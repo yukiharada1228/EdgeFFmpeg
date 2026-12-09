@@ -12,7 +12,7 @@ This is a structural refactor. Accepted syntax, outputs, error classes and messa
 |---|---|
 | `packages/avfilter/src/video-ops/descriptor.ts` | The `VideoOperatorDescriptor` contract and its supporting types: `VideoExecutionPath`, `VideoOperatorRole`, the role step contracts (`VideoJoinStep`, `VideoRetimeStep`) and `ActorFrameContext`. Also `VideoFilterParseError`, `defineVideoOperator` and `singlePad`. |
 | `packages/avfilter/src/video-ops/formats.ts` | The single negotiation table: `negotiationOrder`, the pixel-format traits, loss scoring, `chooseFormat` and the union-find merge. The linear, frame-graph and timed negotiators used to keep three copies of it. |
-| `packages/avfilter/src/video-ops/<name>.ts` | One descriptor per operator: `null`, `format`, `scale`, `hflip`, `vflip`, `transpose`, `negate`, `split`, `nullsink`, `hstack`, `vstack`, `crop`, `setsar`, `setdar`, `setpts`, `trim`, `pad`, `select` and the later operators. |
+| `packages/avfilter/src/video-ops/<name>.ts` | One descriptor per operator: `null`, `format`, `scale`, `hflip`, `vflip`, `transpose`, `negate`, `split`, `nullsink`, `hstack`, `vstack`, `crop`, `setsar`, `setdar`, `setpts`, `trim`, `pad`, `select`, `fade` and the later operators. |
 | `packages/avfilter/src/video-ops/options.ts`, `stack-options.ts`, `aspect-options.ts` | Option parsers shared by several descriptors: `bareStep` for option-free filters, `timelinePads` for the activation `enable=` timeline, `filterBoolean`, hstack/vstack, and setsar/setdar. |
 | `packages/avfilter/src/video-ops/registry.ts` | `videoOperators` (one import line and one array line per operator), `videoOperator`, `supportsVideoPath`, `requireVideoPath` and `validateVideoOperator`. |
 | `packages/avfilter/NOTICE-VIDEO-OPS` | Provenance of the code that moved into `video-ops/`. Each later operator adds its own `packages/avfilter/NOTICE-<NAME>`. |
@@ -54,6 +54,7 @@ The step types come from the registry. `StaticVideoStep` is the union of every d
 | trim | select | – | – | – | yes | yes |
 | pad | frame (`chainOnly`) | – | – | – | yes | yes |
 | select | select (`refusesCommands`) | – | – | – | yes | yes |
+| fade | frame (`instance`, `chainOnly`, `refusesCommands`) | – | – | – | yes | yes |
 
 These flags reproduce the former name allowlists exactly, and the registry test pins them. The timed executor still refuses inline `enable=` and expression-sized `scale` before it checks flags (`Inline dynamic filter expressions currently require activation execution`). Operators added in later waves get their rows here when the coordinator merges them; operator branches do not edit this table.
 
@@ -67,7 +68,7 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `fanout` | not allowed | input forwarded to every output | split callback | spool readers per output |
 | `sink` | not allowed | no output | nullsink callback | drained |
 | `resize` | resize stage (`geometry`) | converter (`geometry`) | dynamic scale | converter |
-| `frame` | operation stage (`frame`, `bypass`, `validate`, `stageFields`) | `frame` unless `bypass` | `actorFrame`, or `frame` unless `bypass` | `frame` unless `bypass` |
+| `frame` | operation stage (`frame`, `bypass`, `validate`, `stageFields`) | `frame` unless `bypass` | `instance`, else `actorFrame`, or `frame` unless `bypass` | `instance`, else `frame` unless `bypass` |
 | `join` | not allowed | timestamp sync, then `combine` | sync engine, then `combine` | timed synchronization, then `combine` |
 | `retime` | not allowed | not allowed | PTS transform (`VideoRetimeStep`) | setpts stream |
 | `select` | not allowed | not allowed | `selector` decision per consumed frame, given the timestamp and the frame information (`intraFrameInfo`: key, picture type, interlacing, size); the end decision closes the input and sets the output EOF status to that frame's timestamp | the same decisions on the pull stream; the end decision returns the input stream and yields an `eof` end with that timestamp |
@@ -83,11 +84,12 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `formats(step)` | all three negotiators. It returns the candidates shared by every pad, in preference order: a non-empty, duplicate-free list of `negotiationOrder` entries. It may depend on the step. | every negotiable format |
 | `geometry(step, inputs)` | linear stage size, frame-graph negotiation and timed negotiation, always with the negotiated input shapes (format, width, height). Size-dependent refusals throw here. On the linear path they are wrapped in `VideoFilterError`. | input size |
 | `timedGeometry(step, context)` | timed negotiation: the size, the sample aspect ratio and an optional replacement step (setdar stores the frame aspect it resolved; pad stores its configured link). `context.upstream` names the nodes feeding input 0, nearest first, up to the source. The timed executor passes the replacement step to `frame` for `frame` roles, as the actors do. | `geometry`, keeping the input aspect |
-| `validate(format, step)` | linear plan (wrapped in `VideoFilterError`), frame-graph accounting and timed negotiation, so every path, with the negotiated input format | no check |
+| `validate(format, step)` | linear plan (wrapped in `VideoFilterError`), frame-graph accounting and timed negotiation, so every path, with the negotiated input format. On the timed negotiator a `VideoFilterParseError` it throws for a format without storage here is reported before the generic `negotiates <format>, which is not implemented` error (pad, fade). | no check |
 | `bypass(step, width, height)` | every frame path (transpose `passthrough`) | never bypassed |
 | `frame(frame, step, options)` | linear, graph, stream, timed, and actor when there is no `actorFrame`. It must return owned tight planes within `options.maxFrameBytes`, observe `options.signal`, and repeat any size check made in `geometry`. | – |
 | `combine(frames, step, options)` | join roles | – |
 | `stageFields(step)` | extra public fields of `VideoFilterStage` (transpose `direction`, negate `negate`) | none |
+| `instance(step, timeBase)` | the activation actors (one per node, built with its input link time base) and the timed executor (one per opened stream), which call its `frame(frame, options)` instead of `frame` and `bypass`. It holds constant per-instance state such as fade's frame counter and latched start, and reports `stateBytes`. Allowed only with role `frame` on the `actor` and `timed` paths. | `frame` and `bypass` |
 | `actorFrame(frame, step, context)` | the activation callback, with node services: the consumed event, the configured output, the current link geometries, timeline re-evaluation and crop state | `frame` and `bypass` |
 | `timeline` | the activation `enable=` timeline accepts commands | `false` |
 | `geometryCommands` | the activation `w`/`h`/`x`/`y` commands. `resize` nodes use dynamic scale and other nodes use crop state. | `false` |
@@ -104,17 +106,17 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 - **Paths.** The paths are distinct members of `videoExecutionPaths` and allowed for the role (see [Roles](#roles)).
 - **Parsers.** Scoped paths need `parse`; `actor` and `timed` need `parseTimed` or `parse`.
 - **Role members.**
-  - A `frame` flag needs `frame`, or `actorFrame` on `actor` only.
+  - A `frame` flag needs `frame`, or `instance` on `actor` and `timed`, or `actorFrame` on `actor` only.
   - A `join` needs `combine` and `geometry`.
   - A `resize` needs `geometry`.
   - A `select` needs `selector`.
 - **Stream needs graph.** `stream` also requires `graph`, because replay streams compile with the frame-graph planner.
 - **Members outside their role.** These would run on some paths and not on others, so they are rejected:
   - `geometry` and `timedGeometry` need role `resize`, `frame` or `join`.
-  - `validate`, `bypass`, `frame`, `stageFields` and `actorFrame` need role `frame`.
+  - `validate`, `bypass`, `frame`, `stageFields`, `actorFrame` and `instance` need role `frame`.
   - `combine` needs role `join`.
   - `selector` needs role `select`.
-  - `chainOnly` needs the `actor` or `timed` paths only.
+  - `chainOnly` and `instance` need the `actor` or `timed` paths only.
 - **Examples.** `examples` is a non-empty array of non-empty strings.
 
 ## Registry test

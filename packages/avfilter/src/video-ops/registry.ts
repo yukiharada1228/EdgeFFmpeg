@@ -34,6 +34,7 @@ import {fillbordersOperator} from './fillborders.js';
 import {trimOperator} from './trim.js';
 import {padOperator} from './pad.js';
 import {selectOperator} from './select.js';
+import {fadeOperator} from './fade.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -69,6 +70,7 @@ export const videoOperators=Object.freeze([
  trimOperator,
  padOperator,
  selectOperator,
+ fadeOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;
@@ -78,7 +80,7 @@ export type StaticVideoStep=Steps['scoped'];
 export type TimedVideoStep=Steps['timed'];
 export type VideoOperatorName=Operator['name'];
 /** Runtime pseudo nodes of the timed planner ('source', 'sink'; '#ptsfloor' cannot match the name pattern); never operator names. */
-const reserved=new Set(['source','sink']),roles:readonly VideoOperatorRole[]=['identity','fanout','sink','resize','frame','join','retime','select'],sized:readonly VideoOperatorRole[]=['resize','frame','join'],frameMembers=['validate','bypass','frame','stageFields','actorFrame'] as const;
+const reserved=new Set(['source','sink']),roles:readonly VideoOperatorRole[]=['identity','fanout','sink','resize','frame','join','retime','select'],sized:readonly VideoOperatorRole[]=['resize','frame','join'],frameMembers=['validate','bypass','frame','stageFields','actorFrame','instance'] as const;
 const roleRules:Readonly<Record<VideoOperatorRole,readonly VideoExecutionPath[]>>={identity:videoExecutionPaths,fanout:['graph','stream','actor','timed'],sink:['graph','stream','actor','timed'],resize:videoExecutionPaths,frame:videoExecutionPaths,join:['graph','stream','actor','timed'],retime:['actor','timed'],select:['actor','timed']};
 /** Every flag must have the members its role needs on that path; failures name the descriptor. */
 export function validateVideoOperator(op:VideoOperatorDescriptor):void{
@@ -90,7 +92,7 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
   if(!roleRules[op.role].includes(path))invalid(`role ${op.role} is not executable on ${path}`);
   const scoped=path==='linear'||path==='graph'||path==='stream';
   if(scoped?!op.parse:!op.parse&&!op.parseTimed)invalid(`no parser for ${path}`);
-  if(op.role==='frame'&&!op.frame&&(path!=='actor'||!op.actorFrame))invalid(`no frame function for ${path}`);
+  if(op.role==='frame'&&!op.frame&&!(op.instance&&(path==='actor'||path==='timed'))&&(path!=='actor'||!op.actorFrame))invalid(`no frame function for ${path}`);
   if(op.role==='join'&&(!op.combine||!op.geometry))invalid(`no join functions for ${path}`);
   if(op.role==='resize'&&!op.geometry)invalid(`no resize geometry for ${path}`);
   if(op.role==='select'&&!op.selector)invalid(`no selector for ${path}`);
@@ -103,6 +105,7 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
  if(op.combine&&op.role!=='join')invalid('combine needs role join');
  if(op.selector&&op.role!=='select')invalid('selector needs role select');
  if(op.chainOnly!==undefined&&(typeof op.chainOnly!=='boolean'||op.chainOnly&&op.paths.some(path=>path!=='actor'&&path!=='timed')))invalid('chainOnly needs the actor or timed paths only');
+ if(op.instance&&op.paths.some(path=>path!=='actor'&&path!=='timed'))invalid('instance needs the actor or timed paths only');
  if(op.refusesCommands!==undefined&&typeof op.refusesCommands!=='boolean')invalid('refusesCommands');
  if(!Array.isArray(op.examples)||!op.examples.length||op.examples.some(example=>typeof example!=='string'||!example))invalid('examples');
 }

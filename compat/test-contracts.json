@@ -30283,6 +30283,141 @@
         ],
         "scope": "60 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: three rawvideo sources (25, 30000/1001, 7/3 fps), five select chains (gaps, setpts, trim, hflip, select=0), four time profiles (CFR auto, -fps_mode vfr and passthrough, -ss with -frames:v), -vf and -filter_complex, framecrc and rawvideo, four schedulers; a publication fault rolls back and keeps the earlier object; refusals and Native option errors open no output and leave the published object unchanged."
       }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/fade.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "CLI -vf/-filter_complex fade through createTimedVideoBackend against pinned Native: declared rawvideo gray, yuv420p, yuv422p, yuv444p, yuva420p, rgb24, bgr24, argb, abgr, rgba, bgra and gbrp at 8x6/25 fps and 7x5/7 fps (40 frames), sixteen chains (frame, time and mixed fades, nb_frames=1, starts beyond the end, start time and duration rounding to 0 ticks, n=INT_MAX after a time start, alpha=1, fade after trim/setpts/pad, before hflip, chained fades), five time profiles (input -ss, output -ss/-t, input -t, -frames:v), alternating framecrc/rawvideo and -vf/-filter_complex; output bytes match, alpha=1 on yuv422p/yuv444p (Native negotiates yuva422p/yuva444p) is the only refusal."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/fade.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Five time and mixed fades (st=0.2:d=0.4, out st=1:d=0.5, st=0.5:n=5, s=2:d=0.3, a 1 us duration that rounds to 0) after setpts=N*3600 on a 90000 fps rawvideo source with -fps_mode vfr, on the activation, pull and producer schedulers, framecrc and rawvideo."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/fade.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Twenty-one fade option spellings (trailing separators, whitespace, aliases, last-wins overrides, positional alpha/start_time/duration/color, black colour forms, max/min/default/none words, signed and zero-padded integers, ms durations, boolean words, empty alpha, bare fade) on yuva420p 8x6 on the activation and pull schedulers."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/fade.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Twenty-seven invalid fade options fail in both builds with the same exit status (8 option not found, 222 out of range, 234 invalid value or missing option name) and message through -vf and -filter_complex on the activation and pull schedulers, before any output opens."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/fade.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Explicit unsupported-filter refusals (exit 1, no output opened) where Native succeeds: non-black colours, enable= and threads, quoting, non-literal integers, a 16-bit negotiated format (gray16be source), yuva422p/yuva444p negotiated by alpha=1, split and join graphs on the timed backend (two schedulers); every fade on createMediaBackend (rawvideo -vf and -filter_complex, BMP/QOI image pipes) before any input is read."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/integration/fade-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "54 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: yuv420p 7x5, bgra 8x6 and yuva420p 8x6 rawvideo, six fade chains (frame, time, mixed, alpha, after trim/setpts/pad), three time profiles, -vf and -filter_complex, framecrc and rawvideo, four schedulers; a publication fault rolls back and keeps the earlier object; refusals and Native option errors open no output and leave the published object unchanged."
+      }
     }
   ],
   "contracts": [
@@ -213270,6 +213405,19 @@
     [1720,"select.cli-float-zero","fails positive results that are 0 as a float, where the pinned build crashes, and matches Native just above them"],
     [1721,"select.integration-r2","publishes Native select output on workerd with R2 input, spool stores and output"],
     [1721,"select.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
-    [1721,"select.integration-r2-refusal","refuses unproven select combinations and Native option errors without touching the published R2 object"]
+    [1721,"select.integration-r2-refusal","refuses unproven select combinations and Native option errors without touching the published R2 object"],
+    [1722,"fade.cli-native-activation","matches Native fade through -vf and -filter_complex on the activation scheduler"],
+    [1722,"fade.cli-native-pull","matches Native fade through -vf and -filter_complex on the pull scheduler"],
+    [1722,"fade.cli-native-producer","matches Native fade through -vf and -filter_complex on the producer scheduler"],
+    [1722,"fade.cli-native-read-frames","matches Native fade through -vf and -filter_complex on the read-frames scheduler"],
+    [1722,"fade.cli-native-queued","matches Native fade through -vf and -filter_complex on the queued scheduler"],
+    [1722,"fade.cli-native-scheduled","matches Native fade through -vf and -filter_complex on the scheduled scheduler"],
+    [1723,"fade.cli-timebase","matches Native time fades on a 1/90000 link time base"],
+    [1724,"fade.cli-syntax","matches Native fade option syntax, aliases and last-wins overrides"],
+    [1725,"fade.cli-invalid","fails invalid fade options in both builds with the Native status and message before opening output"],
+    [1726,"fade.cli-refusal","refuses unproven fade combinations before opening output while Native succeeds"],
+    [1727,"fade.integration-r2","publishes Native fade output on workerd with R2 input, spool stores and output"],
+    [1727,"fade.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
+    [1727,"fade.integration-r2-refusal","refuses unproven fade combinations and Native option errors without touching the published R2 object"]
   ]
 }

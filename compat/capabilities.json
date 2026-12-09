@@ -30993,9 +30993,14 @@
       "id": "filter.fade",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-fade.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/fade.test.ts",
+        "tests/integration/fade-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31003,7 +31008,8 @@
       "reference": {
         "name": "fade",
         "flags": "TS"
-      }
+      },
+      "notes": "Registered video operator with the frame role on the activation actors and the timed executor (chainOnly, refusesCommands) through the new per-instance descriptor member instance(step, timeBase): Native fade_options with shorthand order (type, start_frame, nb_frames, alpha, start_time, duration, color), the t/s/n/st/d/c aliases, last-wins overrides and av_opt_get_key_value whitespace and trailing separators; integer literals, the in/out constants and the default/max/min/none/all words, set_string_bool booleans and av_parse_time durations; Native statuses and messages for unknown options (8), out-of-range values (222), unknown names, bad booleans and durations, malformed colours and positional options (234). init/config_input: fade_per_frame before a nonzero duration zeroes nb_frames, start_time_pts and duration_pts through av_rescale_q to the link time base (a duration that rounds to 0 falls back to the frame path), black_level 16 on studio-level yuv420p/yuv422p/yuv444p without alpha. Per-instance state (32 bytes): fade_state, frame_count_out of the fade's own input link, the start frame and start time latches, the uint64 time factor and int64 frame factor, av_clip_uint16 and fade-out inversion; factor 65535 passes the frame unchanged. Black-fade kernels on one frame copy: filter_slice_luma on Y, every packed RGB byte or every gbrp plane, filter_slice_chroma on U/V, filter_slice_alpha only with alpha=1. formats() is query_formats' pix_fmts or pix_fmts_alpha; frames run in yuv420p, yuv422p, yuv444p, yuva420p, rgb24, bgr24, argb, abgr, rgba, bgra and gbrp (gray input negotiates as Native does). createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains: 1890 Node CLI comparisons on each of the activation and pull schedulers and 473 on each other scheduler (twelve sources, sixteen chains including trim/setpts/pad neighbours, five time profiles with -ss/-t/-frames:v, framecrc and rawvideo), the time fades on a 1/90000 link, 21 syntax spellings, 27 option errors and 54 workerd/R2 runs plus an R2 publication-fault rollback control match pinned Native. Refused before any output opens (unsupported-filter, exit 1): colours other than black, non-literal integer expressions, quoting, generic options (enable, threads, thread_type, extra_hw_frames), runtime commands, negotiated formats outside the executable set (depths above 8, yuv411p/410p/440p, yuvj*, gbrap, yuva422p/444p), graphs with several inputs, outputs, split or join filters on the timed backend, and every fade on createMediaBackend. See docs/contributing/fade.md."
     },
     {
       "id": "filter.feedback",
