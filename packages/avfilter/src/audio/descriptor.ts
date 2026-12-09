@@ -102,6 +102,10 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
    * and the chain refuses every other step that is not stateless or that changes the rate (AudioFilterChain.clocked).
    */
   readonly clock?:true;
+  /** stream() rewrites timestamps frame by frame (asetpts), so its result depends on Native frame boundaries: callers feed Native frames,
+   * select output time and mux on the actual frame timestamps, and never plan the clock from count() (AudioFilterChain.retimes). Requires clock.
+   */
+  readonly retime?:true;
   /** Output samples are input samples (copied, permuted, delayed or padded with silence), so the working sample format never changes values and the native merge model does not compare it. Implied by formats 'all'. */
   readonly transparent?:boolean;
   /** Pre-registry only (volume): output format from the negotiated input. The chain's own pick is the default: for an array, the native pick (the input when listed,

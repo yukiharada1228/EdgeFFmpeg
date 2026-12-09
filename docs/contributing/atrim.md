@@ -88,7 +88,9 @@ the first one starting at or after 0.15 s.
   `atrim with sample rate conversion is not implemented` (also
   `unsupported-filter`, on PCM, FLAC and IMA ADPCM input). The resampler's
   timestamp handling after a shifted clock has no evidence.
-- `asetpts` remains unregistered (`Unsupported audio filter: asetpts=…`).
+- `asetpts` is registered as a separate clocked step; atrim and asetpts may be
+  chained in either order. Its own rules and refusals are in
+  [asetpts](asetpts.md).
 - Output time selection on frames without timestamps, or with timestamps that
   are not whole sample ticks, fails explicitly in the decoded path.
 

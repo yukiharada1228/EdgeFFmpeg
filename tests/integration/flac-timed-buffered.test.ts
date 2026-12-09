@@ -32,7 +32,7 @@ const rejected=[
 for(const [index,args] of rejected.entries())it(`rejects unsupported timed buffered filter scheduling before publication: ${index}`,async()=>{
  let opens=0;const input=Buffer.from(corpus.rows[0]!.input,'base64');
  const ffmpeg=new FFmpeg({backend:createMediaBackend({flac:{module}}),filesystem:{async openRead(){return {size:BigInt(input.length),async readAt(offset,length){return input.subarray(Number(offset),Number(offset)+length);}};},async openWrite(){opens++;throw Error('Unsupported plan must fail before output');}}});
- const result=await ffmpeg.exec(args);expect(result.exitCode).not.toBe(0);expect(result.diagnostics[0]?.code,JSON.stringify(result.diagnostics)).toBe(args.includes('apad')?'execution-failed':'unsupported-command');expect(result.diagnostics[0]?.message).toMatch(/scheduling|scalar|cpuflags|apad|bounded|finite/i);expect(opens).toBe(0);
+ const result=await ffmpeg.exec(args);expect(result.exitCode).not.toBe(0);expect(result.diagnostics[0]?.code,JSON.stringify(result.diagnostics)).toBe(args.includes('apad')?'unsupported-filter':'unsupported-command');expect(result.diagnostics[0]?.message).toMatch(/scheduling|scalar|cpuflags|apad|bounded|finite/i);expect(opens).toBe(0);
 });
 it('actual Node launcher matches Native timed FLAC buffered filters',()=>{
  const row=corpus.rows.find(row=>row.args.includes('wav'))??corpus.rows[0]!;

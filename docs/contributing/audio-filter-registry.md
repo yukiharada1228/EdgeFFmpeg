@@ -171,12 +171,13 @@ For the seven pre-registry filters the PCM translation adds nothing. Their decla
 The recipe covers filters within these limits. A filter outside them needs a contract change in `descriptor.ts`/`chain.ts` first. That is a separate task, not a one-file addition.
 
 - **One input, one output, constant channels and layout.** Reservations and counts pass the chain's input channel count to every step, and frames keep their layout. Channel-preserving remaps are expressible (above). `pan`, `amerge`, channelmap forms that change the count or layout, and anything that rewrites `channelLayout` are not.
-- **Dropped samples only as one selected interval.** `AudioPacketChange` can select one interval (`selection`), regroup, prepend and append. Timestamp rewriting (`asetpts`-style edits) is not expressible. `packetSections` and `filteredPacketSchedule` fail explicitly on an undeclared count change.
-- **Timestamp selection beside stateless steps only.** A descriptor declaring `clock: true` (atrim) makes the chain `clocked`: callers pass the input clock origin and select output time on the filtered timestamps. The chain refuses every other step that is not stateless or that changes the rate (`atrim with the <name> filter is not implemented`).
+- **Dropped samples only as one selected interval.** `AudioPacketChange` can select one interval (`selection`), regroup, prepend and append. Timestamp rewriting is not expressible as a count change: a retiming step declares `retime` instead (below). `packetSections` and `filteredPacketSchedule` fail explicitly on an undeclared count change.
+- **Timestamp selection beside stateless steps only.** A descriptor declaring `clock: true` (atrim, asetpts) makes the chain `clocked`: callers pass the input clock origin and select output time on the filtered timestamps. The chain refuses every other step that is not stateless or that changes the rate (`<first clock step> with the <name> filter is not implemented`, for example `asetpts with the asetnsamples filter is not implemented`).
+- **Retiming runs on Native frames.** A descriptor declaring `retime: true` (asetpts; it must also declare `clock`) rewrites each frame's timestamp, so its result depends on Native frame boundaries and cannot be planned from counts. The chain reports `retimes`; consumers then feed Native frame boundaries through `process()`, select output time with `selectClockedOutput` on the actual frame timestamps, and mux with `retimed-output.ts` (see [asetpts](asetpts.md)). Its `count()` keeps the sample count and does not model the clock origin.
 - **No rate conversion with native lists.** A step with an array `formats()` refuses automatic sample-rate conversion. `rateConversion` is derived false whatever it declares.
 - **Layout-independent arithmetic.** Planar and packed forms of one sample type must give identical samples, because the negotiation guard compares sample types.
 - **Unmasked names.** A default or absent mask keeps the names `unspecified` (three or more channels) and `<n> channels`. Native would say `2.1`, `5.1` and so on, so a constraint cannot require a named multichannel layout; see [Constraints](#constraints).
-- **Constant options.** No expressions, timeline `enable`, or runtime commands.
+- **Constant options.** No timeline `enable` or runtime commands. The only expressions are asetpts's, evaluated per frame through a gated subset of the shared `libavutil/eval.c` engine ([asetpts](asetpts.md)).
 
 ## Intentional corrections
 
@@ -329,7 +330,8 @@ cause a walk over media frames. Nonuniform resampled schedules continue to use
 cumulative queries and explicitly reject unsupported repeated resampling.
 
 This planning support is what the registered `atrim` uses (see
-[atrim](atrim.md)). `asetpts` remains unregistered.
+[atrim](atrim.md)). The registered `asetpts` does not use it: retiming chains
+run on Native frames instead (see [asetpts](asetpts.md)).
 
 ### Audio trim stream engine
 
@@ -356,6 +358,7 @@ all ten packed/planar sample widths, greedy constraints, null timestamps,
 rounding, source closure, cancellation, invalid layouts and option snapshots.
 The attribution is in `NOTICE-AUDIO-TRIM`. `atrim` is now registered on top of
 this engine; its syntax, CLI time selection, refusals and evidence are in
-[atrim](atrim.md). The registry still refuses `asetpts` (`Unsupported audio
-filter: asetpts=…`): rebase expressions and checkpointing of a trim remain to be
-completed.
+[atrim](atrim.md). `asetpts` (including `PTS-STARTPTS` rebasing after a trim)
+is registered too; its expression subset, output-format rules and refusals are
+in [asetpts](asetpts.md). Checkpointing of a trim or retimed stream remains to
+be completed.

@@ -29346,9 +29346,10 @@
       "values": {
         "file": "tests/integration/ima-wav-transform.test.ts",
         "modes": [
-          "semantic"
+          "semantic",
+          "bit-exact-audio"
         ],
-        "scope": "Fresh pinned Native atrim/asetpts command is valid; Edge explicitly refuses the unimplemented filter pair before output open and preserves an empty publication state. Semantic supported-scope boundary only, not Native output parity."
+        "scope": "Fresh pinned Native complete PCM/WAV bytes for finite mono/stereo IMA WAV 2/3/4/5-bit sources through atrim=start_sample=3:end_sample=73,asetpts=PTS-STARTPTS (formerly an explicit refusal control for the unregistered pair), with signed input seek, as named; Node rows publish and R2 rows commit exactly the Native bytes. No arbitrary expression, filter/ratio, encoding, production or cross-platform certification."
       }
     },
     {
@@ -29556,7 +29557,7 @@
           "-cpuflags",
           "0"
         ],
-        "scope": "Explicit refusals before output opens where Native succeeds: automatic rate conversion, asetnsamples/apad/adelay/asetrate neighbours, non-literal and beyond-2^53 integer values, escaped values and asetpts; six invalid syntaxes fail in both builds. Messages are pinned; Native exit codes are not reproduced."
+        "scope": "Explicit refusals before output opens where Native succeeds: automatic rate conversion, asetnsamples/apad/adelay/asetrate neighbours, non-literal and beyond-2^53 integer values, escaped values and a nondeterministic asetpts expression after atrim; six invalid syntaxes fail in both builds. Messages are pinned; Native exit codes are not reproduced."
       }
     },
     {
@@ -29604,6 +29605,120 @@
           "-bitexact"
         ],
         "scope": "Rate conversion with atrim is refused on workerd before any R2 output or staging object is created."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/asetpts.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "CLI -af asetpts against pinned Native: twenty-one chains (PTS-STARTPTS, N/SR/TB with D2TS truncation, NB_CONSUMED_SAMPLES, shifts to negative timestamps, T*SR, gaps, overlaps, a reordering, quoted and escaped multi-argument functions, PREV_* variables, two asetpts, atrim before and after, stateless neighbours) under twelve input/output -ss/-t/-to/-frames:a profiles, -copyts on decoded inputs, complete framecrc (timestamps after the NONSTRICT DTS fix-up, frame boundaries), s16le and pcm_s16le WAV bytes, plus -ac 1 framecrc on PCM WAV; 1,008 PCM WAV, 756 raw s16le, 945 FLAC and 945 IMA WAV comparisons with exit status 0. Does not establish NaN results, gapped timestamps in timestamp-writing containers, runtime commands, checkpoints or cross-platform certification."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/asetpts.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Gapless retimed timestamps (PTS-STARTPTS, PTS+800, atrim then PTS-STARTPTS, with and without -t) into WAV pcm_f32le and pcm_alaw (fact chunk), AIFF and AU match pinned Native bytes: 24 comparisons per input."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/differential/asetpts.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Explicit unsupported-filter refusals before output opens where Native succeeds: RTCTIME/RTCSTART, NaN literal and NaN result, results beyond int64, sin()/ld() functions, ^, hexadecimal and dB numbers, asetnsamples/apad neighbours, automatic rate conversion, and gaps/reordering/overlaps into WAV float/G.711 and AIFF; eight invalid syntaxes fail in both builds. Messages are pinned; Native exit codes are not reproduced."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/integration/asetpts-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic",
+          "bit-exact-audio"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "480 workerd CLI runs with R2 input and output: PCM WAV, raw s16le and IMA WAV, ten asetpts chains (rebases, N/SR/TB, shifts, gaps, reordering, quoted functions, atrim on either side), seven input/output time profiles, -copyts on IMA, framecrc and s16le output hashes equal pinned Native. Local Miniflare only; no production deployment claim."
+      }
+    },
+    {
+      "keys": [
+        "file",
+        "modes",
+        "referenceOptions",
+        "scope",
+        "id",
+        "name"
+      ],
+      "values": {
+        "file": "tests/integration/asetpts-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Gapped timestamps into WAV pcm_f32le, a NaN result and RTCTIME are refused on workerd with unsupported-filter before any R2 output or staging object is created; the committed output is unchanged."
       }
     }
   ],
@@ -212521,6 +212636,20 @@
     [1689,"atrim.cli-refusal-flac","refuses unproven atrim combinations on flac input before opening output"],
     [1689,"atrim.cli-refusal-ima","refuses unproven atrim combinations on ima input before opening output"],
     [1690,"atrim.cli-r2","matches Native atrim CLI output on workerd with R2 input and output"],
-    [1691,"atrim.cli-r2-refusal","refuses atrim rate conversion on workerd before opening R2 output"]
+    [1691,"atrim.cli-r2-refusal","refuses atrim rate conversion on workerd before opening R2 output"],
+    [1692,"asetpts.cli-native-wav","matches Native asetpts output, timestamps and frame boundaries on wav input"],
+    [1692,"asetpts.cli-native-raw","matches Native asetpts output, timestamps and frame boundaries on raw input"],
+    [1692,"asetpts.cli-native-flac","matches Native asetpts output, timestamps and frame boundaries on flac input"],
+    [1692,"asetpts.cli-native-ima","matches Native asetpts output, timestamps and frame boundaries on ima input"],
+    [1693,"asetpts.cli-containers-wav","matches Native gapless asetpts on timestamp-writing containers from wav input"],
+    [1693,"asetpts.cli-containers-raw","matches Native gapless asetpts on timestamp-writing containers from raw input"],
+    [1693,"asetpts.cli-containers-flac","matches Native gapless asetpts on timestamp-writing containers from flac input"],
+    [1693,"asetpts.cli-containers-ima","matches Native gapless asetpts on timestamp-writing containers from ima input"],
+    [1694,"asetpts.cli-refusal-wav","refuses unproven asetpts combinations on wav input before opening output"],
+    [1694,"asetpts.cli-refusal-raw","refuses unproven asetpts combinations on raw input before opening output"],
+    [1694,"asetpts.cli-refusal-flac","refuses unproven asetpts combinations on flac input before opening output"],
+    [1694,"asetpts.cli-refusal-ima","refuses unproven asetpts combinations on ima input before opening output"],
+    [1695,"asetpts.cli-r2","matches Native asetpts CLI output on workerd with R2 input and output"],
+    [1696,"asetpts.cli-r2-refusal","refuses unproven asetpts output on workerd before opening R2 output"]
   ]
 }

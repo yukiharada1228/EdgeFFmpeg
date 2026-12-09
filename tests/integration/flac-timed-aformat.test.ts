@@ -33,7 +33,7 @@ const rejected=[
 for(const [index,args] of rejected.entries())it(`rejects unsupported timed aformat scheduling before publication: ${index}`,async()=>{
  let opens=0;const input=Buffer.from(corpus.rows[0]!.input,'base64');
  const ffmpeg=new FFmpeg({backend:createMediaBackend({flac:{module}}),filesystem:{async openRead(){return {size:BigInt(input.length),async readAt(offset,length){return input.subarray(Number(offset),Number(offset)+length);}};},async openWrite(){opens++;throw Error('Unsupported plan must fail before output');}}});
- const result=await ffmpeg.exec(args);expect(result.exitCode).not.toBe(0);expect(result.diagnostics[0]?.code,JSON.stringify(result.diagnostics)).toBe(args.some(arg=>arg==='aformat=sample_fmts=s16|flt'||arg.includes('sample_rates=16000')||arg.includes('channel_layouts=mono'))?'execution-failed':'unsupported-command');expect(result.diagnostics[0]?.message).toMatch(/scheduling|scalar|cpuflags|sample format|constraint|rate|layout/i);expect(opens).toBe(0);
+ const result=await ffmpeg.exec(args);expect(result.exitCode).not.toBe(0);expect(result.diagnostics[0]?.code,JSON.stringify(result.diagnostics)).toBe(args.includes('aformat=sample_fmts=s16|flt')?'unsupported-filter':args.some(arg=>arg.includes('sample_rates=16000')||arg.includes('channel_layouts=mono'))?'execution-failed':'unsupported-command');expect(result.diagnostics[0]?.message).toMatch(/scheduling|scalar|cpuflags|sample format|constraint|rate|layout/i);expect(opens).toBe(0);
 });
 it('actual Node launcher matches Native timed FLAC aformat',()=>{
  const row=corpus.rows.find(row=>row.args.includes('wav'))??corpus.rows[0]!;

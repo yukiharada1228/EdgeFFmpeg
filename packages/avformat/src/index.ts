@@ -37,14 +37,15 @@ import type {RemixArithmetic} from '@edge-ffmpeg/swresample';
 import { planPcmMemory } from './memory-plan.js';
 import {pcmFilterMemory} from './pcm-filter-memory.js';
 import type { AudioFrameData, AudioPacketSection, PcmCodec } from '@edge-ffmpeg/avutil';
-import {planClockedOutput} from './clocked-output.js';
+import {planClockedOutput,selectClockedOutput} from './clocked-output.js';
+import {checkRetimedFrames,limitAudioFrames,retimedOutputMode,retimedPackets} from './retimed-output.js';
 import { parseFrameLimit } from '@edge-ffmpeg/cli';
 import { compileAudioFilterChain } from '@edge-ffmpeg/avfilter';
 import type { AudioFilterChain } from '@edge-ffmpeg/avfilter';
 import { timeOptions, setTimeOption, resolveDuration, pcmTimeRange, pcmPacketSpan } from './time-range.js';
 import type { MediaPacket } from '@edge-ffmpeg/core';
 import { decodePcm, encodePcm, isIntegerPcm, getPcmFormat, isPcmCodec as isPcm } from '@edge-ffmpeg/avcodec';
-import { ExecutionError } from '@edge-ffmpeg/core';
+import { ExecutionError, ResourceContext } from '@edge-ffmpeg/core';
 import { negotiateFilterRate } from './filter-rate-refusal.js';
 import type { ReadHandle, ExecutionBackend } from '@edge-ffmpeg/core';
 import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,outputContainerFor} from '@edge-ffmpeg/containers';
@@ -274,6 +275,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const inputRange = pcmTimeRange(audio.info.durationSamples,audio.info.sampleRate,inputTime,timeOptions(),false,null,audio.info.sampleRate,inputSpan);
       // Decoded PCM timestamps start at zero after input selection (no -copyts on this path).
       const clocked=filters?.clocked??false;
+      // A retiming step (asetpts) evaluates per Native frame: this path then feeds input packets at the Native span and selects output time,
+      // frame limits and mux timestamps on the actual filtered frames after a planning pass over the same frames.
+      const retimed=filters?.retimes??false,retimedMode=retimed?retimedOutputMode(outputFormat!,outputCodec):null;
       const filterCount={...(rateBoundary?{rateBoundary}:{}),configuredInput:true,channels:audio.info.channels,...(clocked?{origin:0n}:{})},filterSamplePlan=filters?.planSamples(inputRange.samples,audio.info.sampleRate,filterCount);
       const filterBuffers=filterSamplePlan?.buffers??[],filterBufferSamples=Math.max(0,...filterBuffers);
       if(filterBufferSamples*Math.max(audio.info.channels,channels)*sampleBytes>context.budget.maxBufferBytes)throw new ExecutionError('resource-budget','Reframed audio exceeds the configured buffer budget');
@@ -281,7 +285,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         ? filterSamplePlan?.samples??resampledSampleCount(inputRange.samples,filteredRate,resultRate)
         : inputRange.samples;
       let clockedSections:readonly AudioPacketSection[]|undefined;
-      let range = clocked && !resampling
+      let range = retimed
+        ? {start:0n,samples:inputRange.samples,span:inputSpan,firstPacketSamples:inputSpan,pts:0n}
+        : clocked && !resampling
         ? (()=>{const plan=planClockedOutput(filters!.packetSections(inputRange.samples,inputSpan,audio.info.sampleRate,true,audio.info.channels,0n),filterSamplePlan!.samples,filterSamplePlan!.origin??null,filteredRate,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},maxFrames);clockedSections=plan.sections;return {start:plan.start,samples:plan.samples,span:filters!.outputPacketSamples(inputRange.span),firstPacketSamples:plan.sections[0]?.firstPacketSamples??filters!.outputPacketSamples(inputRange.span),pts:plan.pts};})()
         : resampling
         ? pcmTimeRange(transformedSamples,resultRate,timeOptions(),packetTime,false,null,resultRate)
@@ -315,7 +321,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const inputMask=audio.info.channelMask?BigInt(audio.info.channelMask):null,maskLayout=inputMask!==null&&inputMask!==defaultChannelLayout(audio.info.channels)?.mask?channelLayoutName(inputMask):null;
       async function* selectedPackets(): AsyncIterable<MediaPacket> {
         if (readRange.samples === 0n) return;
-        const packets = audio.packets(readRange.start, Math.max(1,memoryPlan.packetSamples) * audio.info.blockAlign);
+        const packets = audio.packets(readRange.start, (retimed ? Number(inputSpan) : Math.max(1,memoryPlan.packetSamples)) * audio.info.blockAlign);
         let emitted = 0n;
         for await (const packet of packets) {
           const remaining = readRange.samples - emitted;
@@ -347,8 +353,39 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const filterInputFormat={sampleRate:audio.info.sampleRate,channels:audio.info.channels,channelLayout:maskLayout??(!guessLayout&&!audio.info.channelMask?`${audio.info.channels} channels`:audio.info.channels===1?'mono':audio.info.channels===2?'stereo':'unspecified'),sampleFormat:sourceSampleFormat,pts:{value:0n,timeBase:{num:1n,den:BigInt(audio.info.sampleRate)}}};
       // Validate even when an empty output never pulls the encoded generator.
       filters?.validateInputFormat(filterInputFormat,...(resampling?[{beforeStep:rateBoundary!.beforeStep,transform:(frames:AsyncIterable<AudioFrameData>)=>frames,outputFormat:{...filterInputFormat,sampleRate:resultRate,sampleFormat:rateBoundary!.outputFormat}}]:[]));
+      // Native frames through the whole retimed chain, output -ss/-t/-to on their timestamps (output atrim, encoder recording time, -ss shift), then -frames.
+      const retimedFrames=(frames:AsyncIterable<AudioFrameData>):AsyncIterable<AudioFrameData>=>{
+        const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal};
+        const filtered=filters!.process(frames,{...options,inputFormat:filterInputFormat});
+        const selected=selectClockedOutput(filtered,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},{...options,resources:new ResourceContext(context.budget,context.signal)});
+        return checkRetimedFrames(limitAudioFrames(selected,maxFrames),retimedMode!,outputFormat!);
+      };
+      let retimedPlan:{readonly samples:bigint;readonly frames:bigint}|undefined;
+      if(retimed){
+        if(BigInt(memoryPlan.packetSamples)<(inputSpan<readRange.samples?inputSpan:readRange.samples)||inputSpan*BigInt(audio.info.blockAlign)>BigInt(context.budget.maxBufferBytes))throw new ExecutionError('resource-budget','asetpts requires Native input frames within the PCM memory plan');
+        // Planning pass: the same frame boundaries and timestamps with silent payloads, so refusals and the output count precede the output.
+        const silence=new Uint8Array(Number(inputSpan)*audio.info.channels*Math.max(1,getPcmFormat(pcmCodec).frameBytesPerSample));
+        const layout=filterInputFormat.channelLayout;
+        async function* silent():AsyncIterable<AudioFrameData>{
+          for(let emitted=0n;emitted<readRange.samples;){
+            context.signal.throwIfAborted();
+            const count=readRange.samples-emitted<inputSpan?readRange.samples-emitted:inputSpan,bytes=Number(count)*audio.info.channels*getPcmFormat(pcmCodec).frameBytesPerSample;
+            yield {sampleRate:audio.info.sampleRate,channels:audio.info.channels,channelLayout:layout,sampleFormat:sourceSampleFormat,samples:Number(count),planes:[silence.subarray(0,bytes)],pts:{value:emitted,timeBase:{num:1n,den:BigInt(audio.info.sampleRate)}}};
+            emitted+=count;
+          }
+        }
+        let samples=0n,frames=0n;
+        for await(const frame of retimedFrames(silent())){samples+=BigInt(frame.samples);frames++;}
+        retimedPlan={samples,frames};range={...range,samples};
+      }
       async function* encoded() {
         const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal};
+        if(retimed){
+          let samples=0n,frames=0n;
+          for await(const frame of retimedFrames(decoded())){const output=remixing?remixAudioFrame(frame,channels as 1|2,targetSampleFormat,{...options,arithmetic:remixArithmetic}):frame;samples+=BigInt(frame.samples);frames++;yield encodePcm(output,outputCodec,options);}
+          if(samples!==retimedPlan!.samples||frames!==retimedPlan!.frames)throw new ExecutionError('execution-failed','Retimed audio output differs from its planning pass');
+          return;
+        }
         const transform=(upstream:AsyncIterable<AudioFrameData>):AsyncIterable<AudioFrameData>=>{
           async function* internalFrames(){for await(const frame of upstream)yield frame.sampleFormat===resampleFormat?frame:convertAudioFrame(frame,resampleFormat,options);}
           const sampled=resampleAudio(internalFrames(),resultRate,{...options,sampleFormat:resampleFormat,maxFrameBytes:Math.max(1,memoryPlan.packetSamples,filterBufferSamples)*channels*resampleWidth,maxStateBytes:resamplePlan!.stateBytes});
@@ -365,9 +402,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       muxer.validate?.(stream);
       context.signal.throwIfAborted();
       const destination = await context.filesystem.openWrite(output.url, { overwrite });
-      const packets = codec === 'copy' ? sourcePackets : encoded();
+      const packets = codec === 'copy' ? sourcePackets : retimed ? retimedPackets(encoded(),retimedMode!) : encoded();
       await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,
-        framing:{blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:clockedSections?{sections:clockedSections}:padding?{sections:paddingSections!}:{})}});
+        ...(retimed?{}:{framing:{blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:clockedSections?{sections:clockedSections}:padding?{sections:paddingSections!}:{})}})});
       return [output.url];
     }
   };

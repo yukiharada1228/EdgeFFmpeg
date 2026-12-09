@@ -22,6 +22,7 @@ import {compileFlacAudioFilters,processFlacAudioFilters} from './flac-wave-filte
 import type {CompiledFlacAudioFilters} from './flac-wave-filters.js';
 import {countFlacAudio,encodeFlacAudio} from './flac-wave-encode.js';
 import {muxFlacOutput,validateFlacOutput} from './flac-output.js';
+import {checkRetimedFrames,retimedOutputMode,retimedPackets} from './retimed-output.js';
 import type {FlacOutputConfiguration} from './flac-output.js';
 import type {FlacBackendConfiguration} from './flac-decode.js';
 import {assertOutputPolicy} from './output-policy.js';
@@ -152,6 +153,8 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
    // Let actual resampled EOF bound output time rather than scaling STREAMINFO.
    result=trimFlacAudio(result,resolveFlacTimePolicy(time,plan.rate!,null,scaledOrigin()),limits);
   }
+  // Retimed (asetpts) output: timestamp refusals and gapless checks run in the counting pass too, before any output opens.
+  if(plan.filters?.retimes)result=checkRetimedFrames(result,retimedOutputMode(output.format,output.codec),output.format);
   yield*result;
   }finally{await selectedIterator?.return?.();}
  };
@@ -198,6 +201,8 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   if(scalarRequired&&!plan.scalar)unsupported('FLAC conversion requires -cpuflags 0 to pin scalar rounding and rematrix arithmetic');
   // The bridge can split large source frames for bounded raw output. Framecrc
   // and frame limits need original boundaries, so refuse ambiguous chunking.
+  // asetpts evaluates per Native frame wherever its output goes, so it needs the same unsplit boundaries.
+  if(plan.filters?.retimes&&initial.maxBlockSamples*initial.channels*Math.max(initial.sampleFormat==='s32'?4:2,outputWidth)>budget.maxBufferBytes)unsupported('asetpts on FLAC frames beyond the buffer budget requires unsplit Native frame boundaries');
   if(options.frameLimit!==0n&&(output.format==='framecrc'||options.frameLimit!==null)&&initial.maxBlockSamples*initial.channels*Math.max(initial.sampleFormat==='s32'?4:2,outputWidth)>budget.maxBufferBytes)unsupported('FLAC frame boundary exceeds buffer budget');
   counted=await countFlacAudio(transform(stream,initial),signal,options.frameLimit);
  }finally{await stream.close();}
@@ -216,7 +221,8 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   group=await wait(opening,signal);
   async function* packets():AsyncIterable<MediaPacket>{
    let samples=0n,frames=0n;
-   for await(const packet of encodeFlacAudio(transform(stream,second),output.codec,{...limits,frameLimit:options.frameLimit})){
+   const encoded=encodeFlacAudio(transform(stream,second),output.codec,{...limits,frameLimit:options.frameLimit});
+   for await(const packet of plan.filters?.retimes?retimedPackets(encoded,retimedOutputMode(output.format,output.codec)):encoded){
     samples+=packet.duration!;frames++;yield packet;
    }
    if(samples!==counted.samples||frames!==counted.frames)throw new Error('FLAC transformed prepass mismatch');

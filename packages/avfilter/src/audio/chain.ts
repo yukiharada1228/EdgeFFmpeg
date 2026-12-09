@@ -49,6 +49,10 @@ export interface AudioFilterChain {
   readonly reframes: boolean;
   /** A step selects by input timestamps: callers pass the input clock origin to planSamples() and select output time on the filtered timestamps. */
   readonly clocked: boolean;
+  /** A step rewrites timestamps per frame (asetpts): callers run Native frame boundaries through process() and select output time on the actual
+   * frame timestamps; planned counts keep the sample count but not the clock origin.
+   */
+  readonly retimes: boolean;
   readonly maxBufferedSamples: number;
   planSamples(inputSamples:bigint,inputRate?:number,options?:AudioCountOptions):AudioFilterCountPlan;
   outputSamples(inputSamples: bigint,inputRate?:number,options?:AudioCountOptions): bigint;
@@ -84,7 +88,7 @@ type Descriptor = AudioFilterDescriptor<AudioFilterStepBase>;
 const approximations:ReadonlySet<string>=new Set(['adelay','aformat','volume']);
 const descriptors:ReadonlyMap<string,Descriptor>=new Map(Object.entries(registry).map(([key,descriptor]):[string,Descriptor]=>{
   // Exactly one of apply and stream: process() runs stream when present, so a second hook would classify the step as stateless while it keeps state.
-  if(key!==descriptor.name||!descriptor.apply===!descriptor.stream||!descriptor.examples?.length||!approximations.has(key)&&(descriptor.negotiate!==undefined||descriptor.nativeFormats!==undefined))throw new Error(`Invalid audio filter registration: ${key}`);
+  if(key!==descriptor.name||!descriptor.apply===!descriptor.stream||descriptor.retime&&!descriptor.clock||!descriptor.examples?.length||!approximations.has(key)&&(descriptor.negotiate!==undefined||descriptor.nativeFormats!==undefined))throw new Error(`Invalid audio filter registration: ${key}`);
   return [key,descriptor];
 }));
 const capabilitiesOf=(node:Descriptor,step:AudioFilterStepBase):AudioFilterCapabilities=>{
@@ -127,14 +131,29 @@ function chooseFormat(formats:readonly AudioNativeSampleFormat[],reference:Audio
   return list.reduce((best,format)=>formatScore(format,reference)<=formatScore(best,reference)?format:best);
 }
 const frozenPackets=(packets:AudioPacketChange):AudioPacketChange=>Object.freeze({...(packets.selection?{selection:Object.freeze({...packets.selection})}:{}),...(packets.reframe!==undefined?{reframe:packets.reframe}:{}),...(packets.leading?{leading:Object.freeze({...packets.leading})}:{}),...(packets.trailing?{trailing:Object.freeze({...packets.trailing})}:{})});
-/** Compiles a bounded single-input audio chain from the registered descriptors. No expression evaluation or graph labels. */
+/**
+ * Splits a chain at the commas libavfilter's graph parser treats as filter separators: av_get_token keeps '\\'-escaped characters and
+ * '...'-quoted runs inside one filter's name or arguments. Tokens stay raw; each descriptor interprets (or refuses) escapes and quotes.
+ */
+export function splitAudioFilterChain(description:string):string[] {
+  const tokens:string[]=[];let start=0;
+  for(let at=0;at<description.length;at++){
+    const c=description[at];
+    if(c==='\\')at++;
+    else if(c==='\''){const close=description.indexOf('\'',at+1);at=close<0?description.length:close;}
+    else if(c===','){tokens.push(description.slice(start,at));start=at+1;}
+  }
+  tokens.push(description.slice(start));
+  return tokens;
+}
+/** Compiles a bounded single-input audio chain from the registered descriptors. No graph labels or multiple chains. */
 export function compileAudioFilterChain(description: string, negotiation: { readonly outputSampleFormat?: AudioSampleFormat; readonly outputConversion?: boolean; readonly rateOutputSampleFormat?:AudioSampleFormat } = {}): AudioFilterChain {
   // outputConversion blocks the encoder merge across a channel converter.
   // rateOutputSampleFormat retains the encoder constraint when outputHint names its floating matrix intermediate.
   const outputHint = negotiation.outputSampleFormat ?? 's32',outputConversion=negotiation.outputConversion===true,rateOutputHint=negotiation.rateOutputSampleFormat??outputHint;
   if (!sampleFormats.includes(outputHint)||!sampleFormats.includes(rateOutputHint)) throw new AudioFilterError('Unsupported output sample format hint');
   if (!description || description.length > 4096) throw new AudioFilterError('Invalid audio filter description length');
-  const tokens = description.split(',');
+  const tokens = splitAudioFilterChain(description);
   if (tokens.length > 32) throw new AudioFilterError('Audio filter chain exceeds node limit');
   const steps: AudioFilterStep[] = [],nodes:Descriptor[]=[];
   for (const token of tokens) {
@@ -283,7 +302,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   };
   return Object.freeze({
     steps: Object.freeze(steps), maxBytesPerSample, outputSampleFormat, nativeFormatLists:listedChain,
-    validateInputFormat:validateConstraints,clocked,
+    validateInputFormat:validateConstraints,clocked,retimes:nodes.some(node=>node.retime===true),
     reframes:capabilities.some(capability=>capability.reframes),
     maxBufferedSamples:Math.max(0,...steps.map((step,index)=>nodes[index]!.bufferedSamples?.(step)??0)),
     planSamples:planCounts,

@@ -30,6 +30,6 @@ it('rejects invalid filter syntax rather than treating timed filtering as a no-o
  expect(()=>compile(['-t','0.002','-af','volume=not-a-number'])).toThrow();
 });
 
-it.each(['atrim=start_sample=0,asetpts=PTS','asetpts=PTS'])('retains unsupported filter syntax rejection with time selection: %s',description=>{
+it.each(['atrim=start_sample=0,ashowinfo','asetpts=PTS,ashowinfo'])('retains unsupported filter syntax rejection with time selection: %s',description=>{
  expect(()=>compile(['-t','0.002','-af',description])).toThrow(/Unsupported audio filter/);
 });

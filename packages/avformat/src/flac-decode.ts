@@ -56,7 +56,9 @@ export async function executeFlacDecode(command:ParsedCommand,context:BackendCon
   else if(!['-sn','-dn'].includes(option.name))unsupported('Unsupported FLAC output option: '+option.name);
  }
  const outputConfiguration=resolveFlacOutput(format,codec,outputPath);
- let transform=compileFlacTransform(command,outputConfiguration)??compileFlacTransform(command,outputConfiguration,true)!;
+ // Filter syntax and unproven filter combinations are unsupported-filter refusals, as on the IMA WAV path.
+ const filterRefusal=<T,>(compile:()=>T):T=>{try{return compile();}catch(error){if(error instanceof ExecutionError)throw error;throw new ExecutionError('unsupported-filter',error instanceof Error?error.message:String(error));}};
+ let transform=filterRefusal(()=>compileFlacTransform(command,outputConfiguration)??compileFlacTransform(command,outputConfiguration,true)!);
  format=outputConfiguration.format;
  const selectionPolicy=snapshotFlacSelection({maps,audio,video,defaults:{audio:true,picture:format==='framecrc'||format==='aiff'?'first':'none'}});
  const source=probed??await wait(openRead(inputPath),signal),size=source.size,readAt=source.readAt.bind(source);
@@ -69,7 +71,7 @@ export async function executeFlacDecode(command:ParsedCommand,context:BackendCon
  try{
   const metadata=demux.metadata;
   if(metadata.kind!=='flac-streaminfo'||!metadata.channelLayout)unsupported('FLAC decoding requires validated STREAMINFO');
-  transform=bindDecodedAudioTransform(transform,outputConfiguration,metadata.channelLayout!.channels);
+  const unbound=transform;transform=filterRefusal(()=>bindDecodedAudioTransform(unbound,outputConfiguration,metadata.channelLayout!.channels));
   const selection=selectFlacStreams(selectionPolicy,flacStreamIdentities(demux));
   if(selection.pictureStreamIds.length)unsupported('Selected FLAC attached pictures cannot be preserved; select audio or use -vn');
   if(selection.audioStreamIds.length!==1)unsupported('FLAC decode requires exactly one selected audio stream');

@@ -1,0 +1,22 @@
+asetpts audio filter descriptor (src/audio/asetpts.ts) and retimed output
+(packages/avformat/src/retimed-output.ts)
+
+Adapts FFmpeg libavfilter/setpts.c (asetpts_options, var_names, init,
+config_input, eval_pts, filter_frame for audio), the D2TS/TS2D/TS2T macros of
+libavfilter/filters.h, av_get_token of libavutil/avstring.c, the
+av_opt_get_key_value/is_key_char rules of libavutil/opt.c, the option
+shorthand rules of libavfilter/avfilter.c ff_filter_opt_parse, the
+monotonic-DTS fix-up of fftools/ffmpeg_mux.c write_packet and the NOPTS
+handling of fftools/ffmpeg_filter.c fg_output_frame at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+These upstream files carry the LGPL-2.1-or-later header. Copyright (c) 2010
+Stefano Sabatini, (c) 2008 Victor Paesa and the FFmpeg developers. See
+LICENSES/LGPL-2.1-or-later.txt.
+
+Expressions use the shared libavutil/eval.c adaptation in
+packages/avutil/src/expression (see its own attribution), restricted by a
+lexical gate to variables, named constants and exactly computed functions;
+RTCTIME/RTCSTART, transcendental, stateful, random, looping and integer
+conversion functions, '^', hexadecimal, dB and non-finite literals are
+refused. Results that are NaN or beyond the signed 64-bit range are refused
+instead of becoming AV_NOPTS_VALUE or saturating.

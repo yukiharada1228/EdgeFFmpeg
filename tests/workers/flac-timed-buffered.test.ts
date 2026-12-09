@@ -31,7 +31,7 @@ it('runs timed FLAC buffered filters through actual R2/workerd without Node comp
    ['-cpuflags','0','-i','/input/input.flac','-t','0.001','-af','apad','-f','s16le','/output/result.raw'],
   ];
   for(const args of rejected){
-   await bucket.put('output/result.raw',sentinel);const result=await invoke(['-y',...args]);expect(result.exitCode).not.toBe(0);expect(result.diagnostics[0]?.code,JSON.stringify(result.diagnostics)).toBe(args.includes('apad')?'execution-failed':'unsupported-command');expect(result.diagnostics[0]?.message).toMatch(/scheduling|scalar|cpuflags|apad|bounded|finite/i);expect(result.opens).toBe(0);expect(result.sha256).toBe(hash(sentinel));expect(result.outputs).toEqual([]);expect(result.stages).toBe(0);expect(result.multipartLive).toBe(0);
+   await bucket.put('output/result.raw',sentinel);const result=await invoke(['-y',...args]);expect(result.exitCode).not.toBe(0);expect(result.diagnostics[0]?.code,JSON.stringify(result.diagnostics)).toBe(args.includes('apad')?'unsupported-filter':'unsupported-command');expect(result.diagnostics[0]?.message).toMatch(/scheduling|scalar|cpuflags|apad|bounded|finite/i);expect(result.opens).toBe(0);expect(result.sha256).toBe(hash(sentinel));expect(result.outputs).toEqual([]);expect(result.stages).toBe(0);expect(result.multipartLive).toBe(0);
   }
   const row=corpus.rows.find(row=>row.args.includes('wav')&&!row.id.includes('past-eof'))!;
   await bucket.put('source/input.flac',Buffer.from(row.input,'base64'));

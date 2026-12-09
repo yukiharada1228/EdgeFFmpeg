@@ -56,7 +56,7 @@ it.each(['wav','flac','ima'])('refuses unproven atrim combinations on %s input b
     [['-af','atrim=start_pts=1.5'],'Only integer atrim start_pts values are implemented'],
     [['-af','atrim=end_sample=9007199254740993'],'atrim end_sample beyond 2^53 is not implemented'],
     [['-af','atrim=start=\\\'0.1\\\''],'Quoted or escaped atrim options are not implemented'],
-    [['-af','atrim=start_sample=3,asetpts=PTS-STARTPTS'],'Unsupported audio filter: asetpts=PTS-STARTPTS']
+    [['-af','atrim=start_sample=3,asetpts=RTCTIME'],'The nondeterministic asetpts variable RTCTIME is not implemented']
   ];
   for(const [options,message]of refusals){
     const args=['-cpuflags','0','-i','/in',...options,'-c:a','pcm_s16le','-f','s16le','/out'],expected=reference(name,args),actual=await run(input,args),id=`${name} ${args.join(' ')}`;

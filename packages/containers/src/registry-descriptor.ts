@@ -58,8 +58,8 @@ export interface ContainerOutputStream {
   readonly options:readonly ContainerOption[];
 }
 export interface ContainerMuxOptions {readonly maxWriteBytes:number;readonly signal:AbortSignal;
-  /** Packet boundaries of the selected range, for per-packet muxers (framecrc). */
-  readonly framing:ContainerFraming}
+  /** Packet boundaries of the selected range, for per-packet muxers (framecrc); absent, each packet is one Native packet with its own timestamps. */
+  readonly framing?:ContainerFraming}
 export interface ContainerMuxer {
   /** Name in `<label> muxer does not support <codec>` and in the supported-output listing. */
   readonly label:string;

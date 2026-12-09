@@ -5,8 +5,10 @@ finite existing `anull`, constant `volume` (float/fixed/double), `aformat`,
 `apad` and `asetnsamples` subset. Mono/stereo output conversion and scalar
 sample-rate conversion are connected to raw PCM, WAV, AIFF and AU output;
 unchanged-rate framecrc/frame limits retain the existing scheduling guards.
-Rate-changing framecrc/positive frame limits, general filter graphs and the
-unimplemented `atrim`/`asetpts` filter pair remain refused. CLI seek/duration
+Rate-changing framecrc/positive frame limits and general filter graphs remain
+refused. The `atrim`/`asetpts` pair, refused when this document was written, is
+now registered (see [atrim](atrim.md) and [asetpts](asetpts.md)); its rows in
+`tests/integration/ima-wav-transform.test.ts` now compare Native output bytes. CLI seek/duration
 options already provide separately tested trimming. Arithmetic-sensitive
 conversion requires `-cpuflags 0`.
 
@@ -70,7 +72,8 @@ configured codec implementations.
 
 The expanded acceptance passes 2,388 cases with zero failures/skips. It adds
 2,352 exact contracts: 2,078 full audio-file byte comparisons, 160 semantic
-framecrc comparisons, 104 explicit `atrim`/`asetpts` refusal controls, four R2
+framecrc comparisons, 104 `atrim`/`asetpts` controls (originally refusals, now
+Native byte comparisons), four R2
 rollback controls and six owned channel-envelope/accepted-metadata controls.
 Three existing blanket-refusal contracts retain their IDs and become fresh Native PCM-byte
 comparisons; their names/modes/scope migration is recorded explicitly. The
