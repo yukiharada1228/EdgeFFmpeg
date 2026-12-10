@@ -30530,6 +30530,159 @@
         ],
         "scope": "72 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: yuv420p 7x5 at 25 fps, rgb24 8x6 at 30000/1001 and gray 8x6 at 7/3, eight fps chains (decimation, duplication, ntsc with round=up, source_fps with eof_action=pass, start_time, fps between setpts/pad, trim/select and fade), three time profiles, -vf and -filter_complex, framecrc and rawvideo, four schedulers; a publication fault rolls back and keeps the earlier object; refusals and Native option and configuration errors open no output and leave the published object unchanged."
       }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/tpad.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "CLI -vf/-filter_complex tpad through createTimedVideoBackend against pinned Native: declared rawvideo gray, yuv420p and rgb24 8x6 and 7x5 at 25, 30000/1001 and 7/3 fps with 0, 1, 2 and 12 frames, thirty chains (bare tpad, start/stop add and clone, start_duration 0.5 and 1.04 and stop_duration 1.04 and 0.5 with av_rescale_q rounding, explicit colours with alpha, positional options, counts overridden by durations, both ends cloned, tpad before and after fps, trim, setpts, select, pad, fade and format), fifteen time profiles (input -ss/-t/-to, output -ss/-t/-to, -frames:v, output -r 30/7, -fps_mode auto/cfr/vfr/passthrough, -r 15 with cfr), four rotating sources per chain and profile (1791 rows), alternating framecrc/rawvideo and -vf/-filter_complex; output bytes, pts, durations and frame counts match on the activation and pull schedulers and every fourth row on the producer, read-frames, queued and scheduled schedulers. Rows whose input decodes no frame (counted with Native) expect the add-mode refusal before output, and rows whose start add padding receives no frame expect the run-time refusal without a commit."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/tpad.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Add mode in yuva420p, nv12 and bgra at 8x6 and 7x5 with 2 and 12 frames, four chains (both ends, colour with alpha, duration, start clone with stop add), on the activation and pull schedulers (96 runs), and endless stop=-1 add and clone under -frames:v, -t and -to (with -fps_mode cfr, -r 10 and fps after tpad) on yuv420p, gray 7x5 at 7/3 and an empty rgb24 source on all six schedulers (126 runs)."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/tpad.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Twenty-two tpad option spellings (empty arguments, trailing separators, whitespace, positional start/stop/start_mode/stop_mode/start_duration/stop_duration/color, last-wins overrides, fractional counts rounded with llrint, default/max/none/all words, unit constants and numeric modes, duration forms 40ms and 0.2s, zero duration keeping the count, black@0.5 and full hex colours) on yuv420p 8x6 on the activation and pull schedulers."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/tpad.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Thirty-three invalid tpad options fail in both builds with the same exit status and message, on a 12-frame and an empty source, through -vf and -filter_complex on the activation and pull schedulers, before any output opens: 8 option not found (before later range errors), 222 out of range (start/stop/modes, negative durations, durations overflowing int64 microseconds, positional modes), 234 invalid values, malformed durations and colours and positional overflow, 176 for enable=."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/tpad.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "Explicit unsupported-filter refusals (exit 1, no output opened) where Native succeeds: threads, quoting, named colours other than black, expression counts and modes, stripped (unknown) link frame rates, durations beyond INT_MAX frames, add mode in gbrp and nv21, stop=-1 without an output bound (not run in Native, which never ends), pad after tpad on odd-height yuv420p, split and join graphs on the timed backend (two schedulers); every tpad on createMediaBackend (-vf, -filter_complex, after hflip) before any input is read."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/unit/video-tpad.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [],
+        "scope": "tpad options, counts (av_rescale_q rounding at 25, 30000/1001 and 7/3 fps), clock refusals, hand-derived activate traces for add and clone at both ends, EOF forwarding, the frame_wanted activate call, Native fill bytes, registration, format refusals, command refusals and the two-frame retention bound of an endless stop through 1000 outputs and through the actors."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/integration/tpad-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "72 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: yuv420p 7x5 at 25 fps, rgb24 8x6 at 30000/1001 and gray 8x6 at 7/3, eight tpad chains (add and clone at both ends, durations with a colour, tpad after and before fps, after trim with setpts, after select with fade, an endless clone stop under -frames:v before format), three time profiles, -vf and -filter_complex, framecrc and rawvideo, four schedulers; a publication fault rolls back and keeps the earlier object; refusals and Native option errors open no output and leave the published object unchanged."
+      }
     }
   ],
   "contracts": [
@@ -213542,6 +213695,22 @@
     [1731,"fps.cli-refusal","refuses unproven fps combinations before opening output while Native succeeds"],
     [1732,"fps.integration-r2","publishes Native fps output on workerd with R2 input, spool stores and output"],
     [1732,"fps.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
-    [1732,"fps.integration-r2-refusal","refuses unproven fps combinations and Native option errors without touching the published R2 object"]
+    [1732,"fps.integration-r2-refusal","refuses unproven fps combinations and Native option errors without touching the published R2 object"],
+    [1733,"tpad.cli-native-activation","matches Native tpad through -vf and -filter_complex on the activation scheduler"],
+    [1733,"tpad.cli-native-pull","matches Native tpad through -vf and -filter_complex on the pull scheduler"],
+    [1733,"tpad.cli-native-producer","matches Native tpad through -vf and -filter_complex on the producer scheduler"],
+    [1733,"tpad.cli-native-read-frames","matches Native tpad through -vf and -filter_complex on the read-frames scheduler"],
+    [1733,"tpad.cli-native-queued","matches Native tpad through -vf and -filter_complex on the queued scheduler"],
+    [1733,"tpad.cli-native-scheduled","matches Native tpad through -vf and -filter_complex on the scheduled scheduler"],
+    [1734,"tpad.cli-draw-formats","matches Native tpad add mode in yuva420p, nv12 and bgra"],
+    [1734,"tpad.cli-endless","matches Native endless tpad under -frames:v, -t and -to on every scheduler"],
+    [1735,"tpad.cli-syntax","matches Native tpad option syntax, shorthand and last-wins overrides"],
+    [1736,"tpad.cli-invalid","fails invalid tpad options in both builds with the Native status and message before opening output"],
+    [1737,"tpad.cli-refusal","refuses unproven tpad combinations before opening output while Native succeeds"],
+    [1738,"tpad.unit-endless-bound","bounds an endless stop to two retained frames and yields lazily until the consumer stops"],
+    [1738,"tpad.unit-actors-endless","emits an endless clone stop from the actors until the reader stops, with bounded retention"],
+    [1739,"tpad.integration-r2","publishes Native tpad output on workerd with R2 input, spool stores and output"],
+    [1739,"tpad.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
+    [1739,"tpad.integration-r2-refusal","refuses unproven tpad combinations and Native option errors without touching the published R2 object"]
   ]
 }

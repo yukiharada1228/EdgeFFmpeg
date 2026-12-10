@@ -3,8 +3,8 @@ import {createPixelResizeContext,pixelResizeStateBytes} from '@edge-ffmpeg/swsca
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import type {Geometry} from "@edge-ffmpeg/avfilter";
-import {createSetptsStream,createTimedSynchronization,requireVideoPath,intraFrameInfo} from '@edge-ffmpeg/avfilter';
-import type {VideoJoinStep,VideoRetimeStep} from '@edge-ffmpeg/avfilter';
+import {createSetptsStream,createTimedSynchronization,requireVideoPath,intraFrameInfo,rateOutputEvent} from '@edge-ffmpeg/avfilter';
+import type {VideoJoinStep,VideoRetimeStep,VideoRateOutput} from '@edge-ffmpeg/avfilter';
 import type {TimedVideoOutputEvent,TimedVideoSourceEvent,TimedVideoFrameEvent,TimedVideoOutputEnd} from '@edge-ffmpeg/avfilter';
 import type {ExpressionNumericProfile,ExpressionPrint} from '@edge-ffmpeg/avutil';
 import {filterTopologyOrder} from "@edge-ffmpeg/avfilter";
@@ -59,8 +59,8 @@ export async function createTimedGraphExecution(plan:Plan,sources:readonly Facto
    // pts next_pts++ in the output clock and duration 1. The input end (EOF or error) flushes the buffer and ends the
    // output with next_pts as status timestamp.
    if(op.role==='rate'){const input=plan.nodes[index]!.inputs[0]!,timeBase=plan.nodes[index]!.outputs[0]!.timeBase,instance=node.instanceName===null?`Parsed_${node.name}_${index}`:`${node.name}@${node.instanceName}`;output=signal=>({async *[Symbol.asyncIterator](){
-    const converter=op.rateConverter!<TimedVideoFrameEvent>(step,{timeBase:input.timeBase,frameRate:input.frameRate},{instance,signal,maxStateBytes:options.maxStateBytes,bytes:event=>event.frame.planes.reduce((sum,plane)=>sum+plane.byteLength,0)});
-    const restamp=(out:{frame:TimedVideoFrameEvent;pts:bigint}):TimedVideoOutputEvent=>({...out.frame,duration:1n,frame:{...out.frame.frame,pts:{value:out.pts,timeBase}}});
+    const converter=op.rateConverter!<TimedVideoFrameEvent>(step,{timeBase:input.timeBase,frameRate:input.frameRate},{instance,signal,maxStateBytes:options.maxStateBytes,bytes:event=>event.frame.planes.reduce((sum,plane)=>sum+plane.byteLength,0),geometry:plan.nodes[index]!.outputs[0]!,maxFrameBytes:options.maxFrameBytes});
+    const restamp=(out:VideoRateOutput<TimedVideoFrameEvent>):TimedVideoOutputEvent=>rateOutputEvent(out,timeBase,event=>event);
     const iterator=prepared(signal)[Symbol.asyncIterator]();let done=false,last:bigint|null=null;
     try{for(;;){const next=await iterator.next();if(next.done){done=true;return;}signal.throwIfAborted();const event=next.value;
      if(event.kind!=='frame'){done=true;const end=converter.end(event.pts);for(const out of end.frames){last=out.pts;yield restamp(out);}const pts=end.statusPts;yield {...event,pts:pts??last,rawPts:pts};return;}

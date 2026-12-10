@@ -11,7 +11,7 @@ import {publishScheduledGraph} from "./publish-scheduled.js";
 import {spoolSource} from "./spool-source.js";
 import {createActorGraphExecution,createReadFramesActorGraphExecution,createQueuedReadFramesActorGraphExecution} from "./actor-execution.js";
 import type {ExpressionNumericProfile,ExpressionPrint} from '@edge-ffmpeg/avutil';
-import type {VirtualFileSystem,ResourceBudget} from '@edge-ffmpeg/core';import type {TimedVideoOutputEvent} from '@edge-ffmpeg/avfilter';import {openRawVideo} from '@edge-ffmpeg/containers';import {decodeRawVideo} from '@edge-ffmpeg/avcodec';import {resolveDuration} from "../time-range.js";import {planTimedCommand} from "./command-plan.js";import {publishTimedGraphPull} from "./publish-pull.js";import {createSharedSpool} from "./spool/index.js";import type {Store} from "./spool/index.js";
+import type {VirtualFileSystem,ResourceBudget} from '@edge-ffmpeg/core';import type {TimedVideoOutputEvent} from '@edge-ffmpeg/avfilter';import {openRawVideo} from '@edge-ffmpeg/containers';import {decodeRawVideo} from '@edge-ffmpeg/avcodec';import {resolveDuration} from "../time-range.js";import {videoOperator} from '@edge-ffmpeg/avfilter';import {ExecutionError} from '@edge-ffmpeg/core';import {planTimedCommand} from "./command-plan.js";import {publishTimedGraphPull} from "./publish-pull.js";import {createSharedSpool} from "./spool/index.js";import type {Store} from "./spool/index.js";
 /** Explicit timed rawvideo CLI path selected through createTimedVideoBackend. */
 export async function executeParsedTimedVideoCommand(command:ParsedCommand,filesystem:VirtualFileSystem,budget:Readonly<ResourceBudget>,storage:(kind:'input'|'graph'|'output',index:number)=>Store<TimedVideoOutputEvent>,limits:{scheduler?:'pull'|'activation'|'read-frames'|'queued'|'scheduled'|'producer';numericProfile:ExpressionNumericProfile;onPrint?(node:number,entry:ExpressionPrint):void;logLevel?:number;maxEvents:number;signal?:AbortSignal;reportDiagnostic?:(diagnostic:ExecutionDiagnostic)=>void}){
  command=resolveVideoCommandOptions(command);
@@ -34,11 +34,15 @@ export async function executeParsedTimedVideoCommand(command:ParsedCommand,files
  }
  const decodedInputs:boolean[]=[],plan=planTimedCommand(command,budget,limits.numericProfile==='linux-x64'?'x86_64':'aarch64',limits.numericProfile),spools:ReturnType<typeof createSharedSpool<TimedVideoOutputEvent>>[]=[],factories=Array<((signal:AbortSignal)=>AsyncIterable<TimedVideoOutputEvent>)>(plan.bindings.length);let disposed=false;
  const dispose=async()=>{if(disposed)return;disposed=true;const results=await Promise.allSettled(spools.map(spool=>spool.close()));const failures=results.flatMap(result=>result.status==='rejected'?[result.reason]:[]);for(const spool of spools){const outcome=await spool.closed;if(outcome.status==='error')failures.push(outcome.error,...outcome.secondaryErrors);}if(failures.length)throw new AggregateError([...new Set(failures)],'Physical input spool cleanup failed');};
+ const generating=plan.graphPlan.graph.nodes.find(node=>videoOperator(node.configuration.name)?.generates?.(node.configuration as never)===true)?.configuration.name;
  try{
   const policyContext={filesystem,budget,signal:probeSignal,...(limits.reportDiagnostic?{reportDiagnostic:limits.reportDiagnostic}:{})};
   for(const [index,source]of plan.sources.entries()){
    policyContext.signal.throwIfAborted();const accepted=probedHandles.get(index)??await filesystem.openRead(source.path),probe=await probeRawRead(accepted,policyContext.signal),handle=probe.input;if(probe.failure)readFailures.set(index,probe.failure);probedHandles.set(index,handle);policyContext.signal.throwIfAborted();
-   await openRawVideo(handle,{...source.parameters,frameRate:source.demuxFrameRate,maxReadBytes:budget.maxBufferBytes,maxFrameBytes:budget.maxBufferBytes,signal:policyContext.signal});
+   const opened=await openRawVideo(handle,{...source.parameters,frameRate:source.demuxFrameRate,maxReadBytes:budget.maxBufferBytes,maxFrameBytes:budget.maxBufferBytes,signal:policyContext.signal});
+   // A source that decodes no frame makes the CLI configure the graph at EOF, where padding operators that generate
+   // frames (tpad add mode) see an activation order and EOF timestamp this runtime does not reproduce: refused before output.
+   if(generating&&plan.bindings.includes(index)&&decodedRawVideoTimeRange(opened.info.frameCount,source.demuxFrameRate,source.parameters.frameRate,source.forcedFrameRate,source.time,{seek:0n,duration:null,stop:null},{copyTs:source.copyTs,frameBytes:source.frameBytes,inputSeekSet:source.inputSeekSet,copy:false,outputSeekSet:false,maxFrames:null}).frames===0n)throw new ExecutionError('unsupported-filter',`${generating} generating frames for an input without decoded frames is not implemented`);
   }
   for(const output of plan.outputs)await assertOutputPolicy(policyContext,output.path,plan.overwrite,plan.noOverwrite);
   finishRawProbes(command,policyContext,Array.from(readFailures).filter(([index])=>plan.bindings.includes(index)).map(([,failure])=>failure));

@@ -19,14 +19,17 @@ const refusal=(message:string)=>new VideoFilterParseError(message,1,'unsupported
 const applying=(name:string,reason:string)=>`Error applying option '${name}' to filter 'pad': ${reason}`;
 const invalid=(name:string)=>native(applying(name,'Invalid argument'),234);
 const range=(name:string)=>native(applying(name,'Result too large'),222);
-/** av_parse_color on the fillborders subset. Malformed hex strings and alpha values Native rejects keep its status; names other than black and random are refused. */
-function color(name:string,text:string):readonly [number,number,number,number]{
+/** av_parse_color on the fillborders subset for an AV_OPT_TYPE_COLOR option of filter. Malformed hex strings and alpha values
+ * Native rejects keep its status (EINVAL); names other than black and random are refused. */
+export function filterColorOption(filter:string,name:string,text:string):readonly [number,number,number,number]{
+ const invalid=(name:string)=>native(`Error applying option '${name}' to filter '${filter}': Invalid argument`,234);
  try{return parseFillbordersColor(text);}catch{/* classified below */}
  const at=text.indexOf('@'),prefix=text.startsWith('#')?1:text.startsWith('0x')?2:0,body=(at<0?text:text.slice(0,at)).slice(prefix),alpha=at<0?null:text.slice(at+1);
  if(prefix&&!/^[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(body)&&!/^(random|bikeshed)$/i.test(body))throw invalid(name);
  if(alpha!==null&&(body==='black'||/^[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(body))&&/^[+-]?(\d+\.?\d*|\.\d+)$/.test(alpha)&&(Number(alpha)<0||Number(alpha)>1))throw invalid(name);
- throw refusal('Only black, 0xRRGGBB[AA] and #RRGGBB[AA] pad colors with an optional @alpha are implemented');
+ throw refusal(`Only black, 0xRRGGBB[AA] and #RRGGBB[AA] ${filter} colors with an optional @alpha are implemented`);
 }
+const color=(name:string,text:string)=>filterColorOption('pad',name,text);
 /** AV_OPT_TYPE_RATIONAL from integer literals: N/D through sscanf, N through the expression path; negative literals are out of range. */
 function aspect(name:string,text:string):{readonly num:number;readonly den:number}{
  const fraction=/^([+-]?\d+)\/([+-]?\d+)$/.exec(text),integer=/^[+-]?\d+$/.test(text);

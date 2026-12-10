@@ -1,6 +1,9 @@
 import {ExecutionError} from '@edge-ffmpeg/core';
 import type {OutputEffect} from './output-group.js';
+import {VideoFilterParseError} from '@edge-ffmpeg/avfilter';
+/** A filter's explicit refusal raised while frames run (tpad start padding of an input without frames) keeps its diagnostic. */
+const refusal=(cause:unknown):cause is VideoFilterParseError&{readonly diagnostic:'unsupported-filter'}=>cause instanceof VideoFilterParseError&&cause.diagnostic==='unsupported-filter';
 export class ComplexVideoFailure extends ExecutionError{
  readonly publishedOutputs:readonly string[];
- constructor(cause:unknown,readonly effects:readonly OutputEffect[],readonly cleanupErrors:readonly unknown[]){super(cause instanceof ExecutionError?cause.code:'execution-failed',cause instanceof Error?cause.message:String(cause),{exitCode:cleanupErrors.length===0&&cause instanceof ExecutionError?cause.exitCode:1});this.cause=cause;this.publishedOutputs=Object.freeze(effects.filter(effect=>effect.status==='published').map(effect=>effect.path));}
+ constructor(cause:unknown,readonly effects:readonly OutputEffect[],readonly cleanupErrors:readonly unknown[]){super(cause instanceof ExecutionError?cause.code:refusal(cause)?cause.diagnostic:'execution-failed',cause instanceof Error?cause.message:String(cause),{exitCode:cleanupErrors.length===0&&cause instanceof ExecutionError?cause.exitCode:refusal(cause)?cause.exitCode:1});this.cause=cause;this.publishedOutputs=Object.freeze(effects.filter(effect=>effect.status==='published').map(effect=>effect.path));}
 }

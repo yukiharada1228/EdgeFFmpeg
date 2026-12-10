@@ -80,7 +80,7 @@ export type {AudioPadState,AudioPadCheckpoint,AudioPadCheckpointDescriptor,Audio
 export {paddingDurationSamples} from './pad-checkpoint.js';
 export {videoOperators,videoOperator,supportsVideoPath,requireVideoPath,chainOnlyVideoOperator} from './video-ops/registry.js';
 export type {StaticVideoStep,TimedVideoStep,VideoOperatorName} from './video-ops/registry.js';
-export {videoExecutionPaths,VideoFilterParseError} from './video-ops/descriptor.js';
+export {videoExecutionPaths,VideoFilterParseError,rateOutputEvent} from './video-ops/descriptor.js';
 export type {VideoOperatorDescriptor,VideoExecutionPath,VideoOperatorRole,VideoStep,VideoJoinStep,VideoRetimeStep,VideoFrameSelector,VideoFrameInstance,VideoRateClock,VideoRateConverter,VideoRateConverterOptions,VideoRateOutput,VideoShape,VideoFrameOptions,ActorFrameContext,TimedGeometryContext} from './video-ops/descriptor.js';
 export {configureVideoTrim,createVideoTrimSelector,rescaleMicroseconds,VideoTrimError} from './frame-trim.js';
 export type {VideoTrimOptions,VideoTrimConfiguration,VideoTrimDecision} from './frame-trim.js';
@@ -90,7 +90,7 @@ export {createVideoSelectSelector,intraFrameInfo,selectVariables,selectStateByte
 export type {VideoFrameInfo} from './frame-select.js';
 export {parseVideoSelectOptions} from './video-ops/select.js';
 export type {SelectStep,VideoSelectOptions} from './video-ops/select.js';
-export {configurePad,padVideoFrame,padColorBytes,padIntConversion,padPixelFormats,padNativePixelFormats,padVariables} from './video-pad.js';
+export {configurePad,padVideoFrame,padFilledFrame,padColorBytes,padIntConversion,padPixelFormats,padNativePixelFormats,padVariables} from './video-pad.js';
 export type {VideoPadSettings,VideoPadGeometry,VideoPadOptions} from './video-pad.js';
 export {parsePadOptions} from './video-ops/pad.js';
 export {configureFade,createFadeState,fadeVideoFrame,fadePixelFormats,fadeAlphaPixelFormats,fadeExecutableFormats,fadeStateBytes} from './video-fade.js';
@@ -100,6 +100,10 @@ export type {FadeStep} from './video-ops/fade.js';
 export {createFrameRateConverter,frameRateScalarBytes} from './frame-rate.js';
 export type {FrameRateSettings,FrameRateOptions,FrameRateOutput,FrameRateStatistics,FrameRateEofAction,FrameRateConverter} from './frame-rate.js';
 export {parseFpsOptions,fpsClock,fpsFirstPts,fpsVariables} from './video-ops/fps.js';
+export {parseTpadOptions,tpadClock,tpadUnbounded} from './video-ops/tpad.js';
+export type {TpadStep} from './video-ops/tpad.js';
+export {createTpadConverter,tpadCounts,tpadFrameDuration,tpadNeedsDrawing,tpadScalarBytes} from './video-tpad.js';
+export type {TpadSettings,TpadMode,TpadConverter,TpadConverterOptions,TpadOutput} from './video-tpad.js';
 export type {FpsStep,FpsSettings} from './video-ops/fps.js';
 export type {PadStep} from './video-ops/pad.js';
 export {trimAudio,planAudioTrim,AudioTrimError} from './audio-trim.js';

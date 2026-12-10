@@ -1,0 +1,27 @@
+tpad video filter descriptor (src/video-ops/tpad.ts), the temporal padding
+converter (src/video-tpad.ts), the whole-frame fill (padFilledFrame in
+src/video-pad.ts), and the rate-role extensions it needs (generated outputs,
+per-output durations and the frame_wanted activate call in
+src/video-ops/descriptor.ts, src/activation/actors.ts and
+packages/avformat/src/actor-video/execute.ts)
+
+Adapts FFmpeg libavfilter/vf_tpad.c (tpad_options, needs_drawing,
+query_formats, activate, config_input and uninit), the AV_OPT_TYPE_INT,
+DURATION and COLOR rules of libavutil/opt.c (set_string_number,
+write_number, set_string_color), av_parse_color of libavutil/parseutils.c,
+ff_draw_init_from_link, ff_draw_color and ff_fill_rectangle of
+libavfilter/drawutils.c, av_rescale_q of libavutil/mathematics.c and the
+option shorthand rules of libavfilter/avfilter.c ff_filter_opt_parse at pinned
+commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream files carry
+the LGPL-2.1-or-later header. Copyright (c) 2018 Paul B Mahol, Copyright (c)
+2002-2006 Michael Niedermayer and the FFmpeg developers. See
+LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation keeps the peeked first frame (cache_start) and cache_stop, at
+most two frames per instance, and yields padded outputs lazily so an endless
+stop (stop=-1) never queues frames. int64 timestamps and av_rescale_q are
+reproduced with BigInt. Named colours other than black, expression values,
+the generic threads, thread_type and extra_hw_frames options, an endless stop
+without an output bound, add mode outside the certified eight-bit formats and
+inputs whose start padding depends on the CLI activation order around EOF are
+refused.

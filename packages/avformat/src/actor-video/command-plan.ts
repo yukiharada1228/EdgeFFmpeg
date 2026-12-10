@@ -11,7 +11,7 @@ import type {Rational} from '@edge-ffmpeg/avutil';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import {timeOptions,setVideoTimeOption as setTimeOption,resolveDuration} from "../time-range.js";
 import {parseFilterTopology} from "@edge-ffmpeg/avfilter";
-import {resolveVideoFilter,chainOnlyVideoOperator} from "@edge-ffmpeg/avfilter";
+import {resolveVideoFilter,chainOnlyVideoOperator,videoOperator} from "@edge-ffmpeg/avfilter";
 import {planTimedVideoGraph} from "@edge-ffmpeg/avfilter";
 import {parseArgv} from '@edge-ffmpeg/cli';
 import {parseVideoOutputOptions} from "../video-output/output-options.js";
@@ -56,6 +56,9 @@ export function planTimedCommand(command:ParsedCommand,budget:Readonly<ResourceB
   return Object.freeze({...timing,path:outputPath,pad,format:format as 'rawvideo'|'framecrc',pixelFormat,size:size?Object.freeze({...size}):null,time:Object.freeze({...time}),frames,bitexact,outputSeekSet:file.options.some(option=>option.name==='-ss')});
  });
  if(bound.size!==graph.graph.outputs.length)invalid('Every external graph output must be mapped');
+ // An endless operator (tpad stop=-1) finishes only through an output bound; without one the job never ends.
+ const endless=graph.graph.nodes.find(node=>videoOperator(node.configuration.name)?.unbounded?.(node.configuration as never)===true);
+ if(endless&&outputs.some(output=>output.frames===null&&output.time.duration===null&&output.time.stop===null))throw new ExecutionError('unsupported-filter',`${endless.configuration.name} without end (stop=-1) is implemented only with an output -frames:v, -t or -to bound`);
  const targets=graph.graph.outputs.map((_,pad)=>outputs.find(output=>output.pad===pad)!.pixelFormat),sizes=graph.graph.outputs.map((_,pad)=>outputs.find(output=>output.pad===pad)!.size),ordered=bindings.map(index=>sources[index]!),plan=planTimedVideoGraph(description!,ordered.map(source=>({geometry:source.geometry,timeBase:{num:source.parameters.frameRate.den,den:source.parameters.frameRate.num},frameRate:source.parameters.frameRate})),targets,{numericProfile,inputTrim:ordered.map(source=>source.inputTrim),outputSizes:sizes});
  const encodedBytes=outputs.reduce((sum,output)=>{const geometry=plan.sinks[output.pad]!;return sum+BigInt(pixelLayout(geometry.format,geometry.width,geometry.height).bytes);},0n),reserved=4n*encodedBytes+512n*BigInt(outputs.filter(output=>output.format==='framecrc').length);
  if(outputs.length>budget.maxPendingPackets||reserved>=BigInt(budget.maxResidentBytes))throw new ExecutionError('resource-budget','Aggregate output queues exceed budget');

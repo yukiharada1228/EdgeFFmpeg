@@ -122,6 +122,30 @@ export function configurePad(settings:VideoPadSettings,input:{readonly format:st
 }
 export interface VideoPadOptions {readonly maxFrameBytes:number;readonly signal?:AbortSignal}
 const ceilShift=(value:number,shift:number)=>-(-value>>shift);
+type Layout=ReturnType<typeof pixelLayout>;
+const planeOffset=(output:Layout,draw:DrawFormat,index:number,x:number,y:number)=>output.planes[index]!.offset+(y>>draw.planes[index]!.vsub)*output.planes[index]!.rowBytes+(x>>draw.planes[index]!.hsub)*draw.planes[index]!.step;
+/** ff_fill_rectangle on packed plane storage: a plane with no rows ends the whole fill, as in Native. */
+function fillRectangle(data:Uint8Array,output:Layout,draw:DrawFormat,colors:readonly (readonly number[])[],x0:number,y0:number,w:number,h:number,signal?:AbortSignal):void{
+ for(const [index,p]of draw.planes.entries()){
+  const hp=ceilShift(h,p.vsub),wp=ceilShift(w,p.hsub);if(!hp)return;
+  const color=colors[index]!,start=planeOffset(output,draw,index,x0,y0),stride=output.planes[index]!.rowBytes;
+  for(let x=0;x<wp;x++)for(let c=0;c<p.step;c++)data[start+x*p.step+c]=color[c]!;
+  for(let y=1;y<hp;y++){if((y&255)===0)signal?.throwIfAborted();data.copyWithin(start+y*stride,start,start+wp*p.step);}
+ }
+}
+/**
+ * ff_get_video_buffer and ff_fill_rectangle(0, 0, w, h) over the whole frame (vf_tpad.c add mode): a new frame of the
+ * certified format with every plane in the ff_draw_color bytes of padColorBytes. pts is unset; the caller stamps it.
+ */
+export function padFilledFrame(format:string,width:number,height:number,fill:readonly (readonly number[])[],options:VideoPadOptions):VideoFrameData{
+ const {maxFrameBytes,signal}=options;signal?.throwIfAborted();
+ const draw=padDrawFormat(format),output=pixelLayout(format,width,height);
+ if(!Number.isSafeInteger(maxFrameBytes)||maxFrameBytes<1||output.bytes>maxFrameBytes)throw new Error('Filled frame exceeds allocation limit');
+ if(fill.length!==draw.planes.length||output.planes.length!==draw.planes.length)throw new Error('Invalid fill plane count');
+ const data=new Uint8Array(output.bytes);
+ fillRectangle(data,output,draw,fill,0,0,width,height,signal);
+ return {width,height,pixelFormat:output.pixelFormat,planes:output.planes.map(p=>data.subarray(p.offset,p.offset+p.bytes)),linesizes:output.planes.map(p=>p.rowBytes),pts:null,metadata:{}};
+}
 /** filter_frame on a copied frame: top bar, bottom bar, left border, the input copy, then the right border. One owned output frame per input frame. */
 export function padVideoFrame(frame:VideoFrameData,geometry:VideoPadGeometry,options:VideoPadOptions):VideoFrameData{
  const {maxFrameBytes,signal}=options;signal?.throwIfAborted();
@@ -134,16 +158,8 @@ export function padVideoFrame(frame:VideoFrameData,geometry:VideoPadGeometry,opt
   if(!(storage instanceof Uint8Array)||!Number.isSafeInteger(stride)||stride!<layout.rowBytes||BigInt(storage.length)<BigInt(stride!)*BigInt(layout.height-1)+BigInt(layout.rowBytes))throw new Error('Invalid pad plane stride or storage');
  }
  const data=new Uint8Array(output.bytes),strides=output.planes.map(p=>p.rowBytes);
- const at=(index:number,x:number,y:number)=>output.planes[index]!.offset+(y>>draw.planes[index]!.vsub)*strides[index]!+(x>>draw.planes[index]!.hsub)*draw.planes[index]!.step;
- // ff_fill_rectangle: a plane with no rows ends the whole fill, as in Native.
- const fill=(x0:number,y0:number,w:number,h:number)=>{
-  for(const [index,p]of draw.planes.entries()){
-   const hp=ceilShift(h,p.vsub),wp=ceilShift(w,p.hsub);if(!hp)return;
-   const color=geometry.fill[index]!,start=at(index,x0,y0);
-   for(let x=0;x<wp;x++)for(let c=0;c<p.step;c++)data[start+x*p.step+c]=color[c]!;
-   for(let y=1;y<hp;y++){if((y&255)===0)signal?.throwIfAborted();data.copyWithin(start+y*strides[index]!,start,start+wp*p.step);}
-  }
- };
+ const at=(index:number,x:number,y:number)=>planeOffset(output,draw,index,x,y);
+ const fill=(x0:number,y0:number,w:number,h:number)=>fillRectangle(data,output,draw,geometry.fill,x0,y0,w,h,signal);
  const {x,y,width:w,height:h,inWidth,inHeight}=geometry;
  if(y)fill(0,0,w,y);
  if(h>y+inHeight)fill(0,y+inHeight,w,h-y-inHeight);

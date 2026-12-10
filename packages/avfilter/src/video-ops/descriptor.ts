@@ -31,7 +31,10 @@ export interface VideoFrameSelector {readonly stateBytes:number;frame(pts:bigint
 export interface VideoFrameInstance {readonly stateBytes:number;frame(frame:VideoFrameData,options:VideoFrameOptions):VideoFrameData}
 /** A link clock: time base and frame rate (1/0 or 0/0 when unknown). */
 export interface VideoRateClock {readonly timeBase:Rational;readonly frameRate:Rational}
-export interface VideoRateOutput<F> {readonly frame:F;readonly pts:bigint}
+/** An output of a rate converter: a pushed frame (forwarded, repeated or cloned), or a frame the converter generated
+ * (tpad's solid-colour frames) with no pushed frame behind it. pts is in outputClock. duration is the output frame
+ * duration in outputClock: absent is 1 (fps), null keeps the pushed frame's own duration. */
+export type VideoRateOutput<F>={readonly frame:F;readonly generated?:undefined;readonly pts:bigint;readonly duration?:bigint|null}|{readonly frame?:undefined;readonly generated:VideoFrameData;readonly pts:bigint;readonly duration:bigint};
 export interface VideoRateConverterOptions<F> {
  /** Payload bytes of a retained frame, added to stateBytes while held. */
  bytes?(frame:F):number;
@@ -40,12 +43,23 @@ export interface VideoRateConverterOptions<F> {
  readonly signal?:AbortSignal;readonly maxStateBytes?:number;
  /** Filter instance name for configuration messages (Parsed_fps_0). */
  readonly instance?:string;
+ /** The negotiated output link shape and the frame allocation bound; converters that generate frames require them. */
+ readonly geometry?:VideoShape;readonly maxFrameBytes?:number;
 }
 /** Per-instance converter of a rate operator. push takes a frame with its input-clock pts (null is AV_NOPTS_VALUE) and
  * yields the outputs lazily, pts in outputClock; end takes the input status timestamp, yields the remaining outputs and then
  * gives the output status timestamp. Frames are never copied: outputs reference the frames pushed. */
+/** The input side of one activate call: ff_inlink_consume_frame (null when no frame is queued) and
+ * ff_inlink_acknowledge_status (null when a frame is queued or no status is set; status is the AVERROR code). */
+export interface VideoRateInputPort<F> {consume():{readonly frame:F;readonly pts:bigint|null}|null;acknowledge():{readonly status:number;readonly pts:bigint|null}|null}
+/** One activate call: a frame for ff_filter_frame, an output status, an input request (FF_FILTER_FORWARD_WANTED) or FFERROR_NOT_READY. */
+export type VideoRateActivation<F>={readonly kind:'frame';readonly output:VideoRateOutput<F>}|{readonly kind:'status';readonly status:number;readonly pts:bigint|null}|{readonly kind:'request'}|{readonly kind:'not-ready'};
 export interface VideoRateConverter<F> {
  readonly outputClock:VideoRateClock;readonly stateBytes:number;readonly retainedFrames:number;
+ /** One Native activate call with the output's frame_wanted state, for converters whose output depends on it (tpad add
+  * mode at start). The activation actors use it instead of push and end when present; frames taken from the port are
+  * owned by the converter. */
+ activate?(port:VideoRateInputPort<F>,wanted:boolean):VideoRateActivation<F>;
  push(frame:F,pts:bigint|null):Iterable<VideoRateOutput<F>>;
  end(statusPts:bigint|null):{readonly frames:Iterable<VideoRateOutput<F>>;readonly statusPts:bigint|null};
  dispose():void;
@@ -81,8 +95,8 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  parseTimed?(token:FilterToken):FilterPads<T>;
  /** Candidate formats shared by every pad, in preference order: a non-empty list of negotiableFormats
   * entries without duplicates, as native query_formats declares them. A negotiated format outside
-  * the executable-format table is refused before output. Absent means every negotiable format. */
- formats?(step:S|T):readonly string[];
+  * the executable-format table is refused before output. Absent, or undefined for a step, means every negotiable format. */
+ formats?(step:S|T):readonly string[]|undefined;
  /** formats() leaves out the yuvj420p, yuvj422p and yuvj444p siblings that native lists beside the yuv420p,
   * yuv422p and yuv444p it names; every negotiator adds them back. Absent means formats() is the native list. */
  readonly jpegSiblings?:boolean;
@@ -124,9 +138,23 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  /** Runtime commands (enable, expr, geometry and other filter commands; ping excepted) addressed to the operator are refused
   * on the actor command API instead of answering with Native's ENOSYS or timeline behaviour, which is not established. */
  readonly refusesCommands?:boolean;
+ /** The operator may produce frames without end (tpad stop=-1): command planners refuse it unless every output carries
+  * a -frames, -t or -to bound. */
+ unbounded?(step:T):boolean;
+ /** The operator generates frames of its own (tpad add mode): command planners refuse it on inputs that decode no frame,
+  * where the CLI configures the graph at EOF with an activation order this runtime does not reproduce. */
+ generates?(step:T):boolean;
  /** Timed plan marks the node as carrying per-frame state. */
  stateful?(step:T):boolean;
 }
 /** Freezes a descriptor, its path list and its examples; explicit type arguments type every hook. */
+/** The frame event of a rate output in an output link of this time base: a pushed event restamped (duration 1 when
+ * absent, its own when null) or a generated frame as a new event. unwrap reads the event a pushed frame carries. */
+export function rateOutputEvent<F>(output:VideoRateOutput<F>,timeBase:Rational,unwrap:(frame:F)=>FrameEvent):FrameEvent{
+ const pts={value:output.pts,timeBase};
+ if(output.generated)return {kind:'frame',frame:{...output.generated,pts},duration:output.duration};
+ const event=unwrap(output.frame as F);
+ return {...event,duration:output.duration===undefined?1n:output.duration===null?event.duration:output.duration,frame:{...event.frame,pts}};
+}
 export function defineVideoOperator<S extends VideoStep,T extends VideoStep=S>(descriptor:VideoOperatorDescriptor<S,T>):VideoOperatorDescriptor<S,T>{return Object.freeze({...descriptor,paths:Object.freeze([...descriptor.paths]),examples:Object.freeze([...descriptor.examples])});}
 export const singlePad=<S>(configuration:S):FilterPads<S>=>({inputs:1,outputs:1,configuration});
