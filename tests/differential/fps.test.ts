@@ -17,12 +17,13 @@ export const rates=['25','30000/1001','7/3'] as const;
 export const counts=[0,1,2,12] as const;
 export const sources=formats.flatMap(format=>rates.flatMap(rate=>counts.map(frames=>({name:`${format}-${rate.replace('/','_')}-${frames}`,format,size:'8x6',rate,frames}))));
 /** Target rates (decimation, duplication, NTSC, source_fps), every rounding, both eof actions, start_time, and fps between
- * setpts, trim and select neighbours and before scale, pad and fade. */
+ * setpts, trim and select neighbours and before scale, pad and fade, including after a stripped (1/0) input frame rate. */
 export const chains=[
  'fps=1','fps=10','fps=24','fps=50','fps=30000/1001','fps=ntsc','fps=source_fps*2','fps=fps=12:round=zero','fps=fps=12:round=inf','fps=fps=12:round=down','fps=fps=12:round=up','fps=fps=12:round=near',
  'fps=10:eof_action=pass','fps=10:eof_action=round','fps=7:round=up:eof_action=pass','fps=pal/2:start_time=0.1','fps=24:start_time=0.05:round=down','fps=film:round=4',
  'setpts=2*PTS,fps=10','setpts=0.5*PTS,fps=24','trim=start_frame=2,fps=10','fps=50,trim=start_frame=3:end_frame=9','select=not(mod(n\\,3)),fps=12','fps=30,select=not(mod(n\\,2))',
- 'fps=12,scale=4:4','fps=50,pad=iw+2:ih+2:1:1','fps=10,fade=in:0:3','fps=source_fps/2,fps=source_fps*3'
+ 'fps=12,scale=4:4','fps=50,pad=iw+2:ih+2:1:1','fps=10,fade=in:0:3','fps=source_fps/2,fps=source_fps*3',
+ 'setpts=PTS:strip_fps=1,fps=10','setpts=PTS:strip_fps=1,fps=10:start_time=0'
 ] as const;
 /** Input and output time options, frame limits, output rates and every -fps_mode. */
 export const times:readonly (readonly [readonly string[],readonly string[]])[]=[

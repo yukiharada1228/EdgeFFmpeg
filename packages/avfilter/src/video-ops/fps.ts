@@ -188,7 +188,8 @@ export const fpsOperator=defineVideoOperator<never,FpsStep>({name:'fps',role:'ra
  rateClock:(step,input,instance)=>fpsClock(step.settings,input,instance),
  rateConverter<F>(step:FpsStep,input:VideoRateClock,options:FrameRateOptions<F>&{readonly instance?:string}={}){
   const instance=options.instance??'Parsed_fps',outputClock=fpsClock(step.settings,input,instance);
-  if(!validRateClock(input)||!validRateClock(outputClock))throw new Error('fps converter needs positive input and output clocks');
+  // vf_fps reads the input frame rate only for source_fps; a stripped 1/0 input rate converts normally.
+  if(!(input.timeBase.num>0n&&input.timeBase.den>0n)||!validRateClock(outputClock))throw new Error('fps converter needs a positive input time base and output clock');
   const converter=createFrameRateConverter<F>({inputTimeBase:input.timeBase,outputTimeBase:outputClock.timeBase,rounding:step.settings.rounding,eofAction:step.settings.eofAction,firstPts:fpsFirstPts(step.settings)},options);
   return Object.assign(converter,{outputClock});
  },

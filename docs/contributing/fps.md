@@ -92,6 +92,10 @@ The last row is raised by the planner when the invalid time base reaches an
 output: Native fails when the encoder opens. Native creates an empty output
 file there; the candidate opens none.
 
+A stripped input frame rate alone is not an error: `vf_fps` reads the input
+frame rate only for `source_fps`, so `setpts=PTS:strip_fps=1,fps=10` converts
+normally from the input time base, as in Native.
+
 ## Conversion
 
 `read_frame`, `write_frame`, `shift_frame` and `update_eof_pts` are ported
