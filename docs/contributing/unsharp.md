@@ -99,7 +99,8 @@ way, and `validate` refuses an executable format outside the certified four.
 - `enable=` (the filter has `AVFILTER_FLAG_SUPPORT_TIMELINE_GENERIC`, which is
   not reproduced here), and the generic `threads`, `thread_type` and
   `extra_hw_frames` options. These are refused only after the options Native
-  would fail on, so a Native error keeps its status.
+  would fail on (including `config_input`'s even luma/chroma size check, which
+  depends only on the options), so a Native error keeps its status.
 - Runtime commands (`refusesCommands`: vf_unsharp has no `process_command`, and
   `enable` commands would need the timeline).
 - Quoted or escaped values and `/option` file values.

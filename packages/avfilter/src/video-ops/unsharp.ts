@@ -40,16 +40,17 @@ function number(name:string,text:string,minimum:number,maximum:number,fallback:n
  return value;
 }
 /** ff_filter_opt_parse syntax first (syntax errors win), then each option in order with later values overriding earlier ones, then
- * init's set_filter_param for luma, chroma and alpha. Generic options (enable among them) are refused after Native's own errors. */
+ * init's set_filter_param for luma, chroma and alpha. Generic options (enable among them) are refused after Native's own errors,
+ * including config_input's even-size check, which depends only on the options. */
 export function parseUnsharpOptions(args:string|null):UnsharpSettings{
- const sizes:Record<Field,number>={lx:5,ly:5,la:1,cx:5,cy:5,ca:0,ax:5,ay:5,aa:0};let refused:VideoFilterParseError|null=null;
+ const sizes:Record<Field,number>={lx:5,ly:5,la:1,cx:5,cy:5,ca:0,ax:5,ay:5,aa:0};let refused:VideoFilterParseError|null=null,fromFile=false;
  if(args!==null){
   // The graph parser has already removed one quoting level; a second level would need av_get_token again.
   if(/['\\]/.test(args))throw refusal('Quoted or escaped unsharp options are not implemented');
   for(const {name,value}of scanTrimOptions(args,shorthand,{noName:rest=>native(`No option name near '${rest}'`)})){
    const option=options.find(([candidate])=>candidate===name);
    // fftools filter_opt_apply loads '/<option>' values from files, which is not implemented.
-   if(!option&&name.startsWith('/')&&(options.some(([candidate])=>candidate===name.slice(1))||generic.includes(name.slice(1)))){refused??=refusal(`unsharp option ${name} (loading the value from a file) is not implemented`);continue;}
+   if(!option&&name.startsWith('/')&&(options.some(([candidate])=>candidate===name.slice(1))||generic.includes(name.slice(1)))){refused??=refusal(`unsharp option ${name} (loading the value from a file) is not implemented`);fromFile=true;continue;}
    if(!option){if(generic.includes(name)){refused??=refusal(name==='enable'?'unsharp timeline (enable) is not implemented':`unsharp generic option ${name} is not implemented`);continue;}throw native(applying(name,'Option not found'),8);}
    const field=option[1];
    // AV_OPT_TYPE_INT stores llrint of the checked double; AV_OPT_TYPE_FLOAT stores the checked double as a float.
@@ -62,7 +63,12 @@ export function parseUnsharpOptions(args:string|null):UnsharpSettings{
   return result;
  };
  const settings=Object.freeze({luma:param('luma','l',sizes.lx,sizes.ly,sizes.la),chroma:param('chroma','c',sizes.cx,sizes.cy,sizes.ca),alpha:param('alpha','a',sizes.ax,sizes.ay,sizes.aa)});
- if(refused)throw refused;
+ if(refused){
+  // config_input's init_filter_param fails on an even luma, then chroma, size whatever the format; a value loaded from a file
+  // could still change the sizes, so that refusal stays.
+  if(!fromFile)for(const [type,param]of [['luma',settings.luma],['chroma',settings.chroma]] as const)if(!(param.msizeX&param.msizeY&1))throw native(`Invalid even size for ${type} matrix size ${param.msizeX}x${param.msizeY}`);
+  throw refused;
+ }
  return settings;
 }
 const failures={native:(message:string)=>native(message),refusal};

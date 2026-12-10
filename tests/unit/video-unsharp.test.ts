@@ -53,10 +53,11 @@ it('fails with native statuses and messages and refuses unproven options after n
   for(const [options,status,message]of [['foo=1',8,applying('foo','Option not found')],['la=6',222,applying('la','Result too large')],['lx=2',222,applying('lx','Result too large')],['lx=24',222,applying('lx','Result too large')],['2',222,applying('luma_msize_x','Result too large')],
    ['la=inf',222,applying('la','Result too large')],['ay=-inf',222,applying('ay','Result too large')],['la=1/0',222,applying('la','Result too large')],['la=5.0000001',222,applying('la','Result too large')],['la=',234,applying('la','Invalid argument')],['la=nan',234,applying('la','Invalid argument')],['ca=0/0',234,applying('ca','Invalid argument')],['aa=foo',234,applying('aa','Invalid argument')],
    ['lx=23:ly=23',234,'luma matrix size (lx/2+ly/2)*2=44 greater than maximum value 25'],['lx=max',234,'luma matrix size (lx/2+ly/2)*2=26 greater than maximum value 25'],['cx=21:cy=7',234,'chroma matrix size (cx/2+cy/2)*2=26 greater than maximum value 25'],['ax=23:ay=5:aa=0',234,'alpha matrix size (ax/2+ay/2)*2=26 greater than maximum value 25'],
-   ['3:3:1:3:3:0:3:3:0:1',234,"No option name near '1'"],['lx=3:4',234,"No option name near '4'"],['enable=1:la=9',222,applying('la','Result too large')],['threads=2:lx=23:ly=23',234,'luma matrix size (lx/2+ly/2)*2=44 greater than maximum value 25'],['foo=1:enable=1',8,applying('foo','Option not found')]] as const)
+   ['3:3:1:3:3:0:3:3:0:1',234,"No option name near '1'"],['lx=3:4',234,"No option name near '4'"],['enable=1:la=9',222,applying('la','Result too large')],['threads=2:lx=23:ly=23',234,'luma matrix size (lx/2+ly/2)*2=44 greater than maximum value 25'],['foo=1:enable=1',8,applying('foo','Option not found')],
+   ['enable=1:lx=4',234,'Invalid even size for luma matrix size 4x5'],['threads=1:cy=6',234,'Invalid even size for chroma matrix size 5x6'],['thread_type=slice:cy=4:ly=6',234,'Invalid even size for luma matrix size 5x6'],['extra_hw_frames=1:cx=4',234,'Invalid even size for chroma matrix size 4x5']] as const)
    expect(failure(options),options).toEqual([status,'invalid-arguments',message]);
   for(const [options,message]of [['enable=1','unsharp timeline (enable) is not implemented'],['threads=2','unsharp generic option threads is not implemented'],['thread_type=slice','unsharp generic option thread_type is not implemented'],['extra_hw_frames=1','unsharp generic option extra_hw_frames is not implemented'],
-   ['/lx=3','unsharp option /lx (loading the value from a file) is not implemented'],["la='1'",'Quoted or escaped unsharp options are not implemented'],['la=1\\:2','Quoted or escaped unsharp options are not implemented'],['la=sin(1)+','unsharp la value "sin(1)+" is not implemented']] as const)
+   ['/lx=3','unsharp option /lx (loading the value from a file) is not implemented'],['/lx=3:lx=4','unsharp option /lx (loading the value from a file) is not implemented'],["la='1'",'Quoted or escaped unsharp options are not implemented'],['la=1\\:2','Quoted or escaped unsharp options are not implemented'],['la=sin(1)+','unsharp la value "sin(1)+" is not implemented']] as const)
    expect(failure(options),options).toEqual([1,'unsupported-filter',message]);
 });
 it('computes the int64 multiply exactly at its edges',()=>{
@@ -123,5 +124,7 @@ it('declares the native pix_fmts in declared order and plans every path with its
   // The planners keep the configuration error's Native status, and the refusals their diagnostic.
   const caught=(run:()=>unknown)=>{try{run();}catch(error){return error;}throw new Error('planned');};
   expect(caught(()=>timed('unsharp=lx=4'))).toMatchObject({exitCode:234,diagnostic:'invalid-arguments',message:'Invalid even size for luma matrix size 4x5'});
+  expect(caught(()=>timed('unsharp=enable=1:lx=4'))).toMatchObject({exitCode:234,diagnostic:'invalid-arguments',message:'Invalid even size for luma matrix size 4x5'});
+  expect(caught(()=>compileVideoFilterChain('unsharp=threads=1:cy=6').plan('yuv420p',8,8))).toMatchObject({exitCode:234,message:'Invalid even size for chroma matrix size 5x6'});
   expect(caught(()=>timed('unsharp','yuv420p',7))).toMatchObject({exitCode:1,diagnostic:'unsupported-filter'});
 });

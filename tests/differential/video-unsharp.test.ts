@@ -152,7 +152,12 @@ it('fails like native for unknown options, ranges, scalebits, positional values,
    ['unsharp=threads=2:lx=23:ly=23',234,'luma matrix size (lx/2+ly/2)*2=44 greater than maximum value 25'],
    ['unsharp=lx=4',234,'Invalid even size for luma matrix size 4x5'],
    ['unsharp=lx=3.5',234,'Invalid even size for luma matrix size 4x5'],
-   ['unsharp=cy=6',234,'Invalid even size for chroma matrix size 5x6']];
+   ['unsharp=cy=6',234,'Invalid even size for chroma matrix size 5x6'],
+   // config_input's even-size check also wins over the generic-option refusals.
+   ['unsharp=enable=1:lx=4',234,'Invalid even size for luma matrix size 4x5'],
+   ['unsharp=threads=1:cy=6',234,'Invalid even size for chroma matrix size 5x6'],
+   ['unsharp=thread_type=slice:cy=4:ly=6',234,'Invalid even size for luma matrix size 5x6'],
+   ['unsharp=extra_hw_frames=1:cx=4',234,'Invalid even size for chroma matrix size 4x5']];
   for(const [description,status,message]of rows)for(const path of cliPaths){
    const expected=native(['-y',...argv(path,'yuv420p',8,8,description,'rawvideo',()=>file,'-')]);expect(expected.status,description).toBe(status);expect(expected.stdout.length,description).toBe(0);expect(expected.stderr.toString(),description).toContain(message);
    let opened=0;const result=await frontend(input,backendFor(path),()=>{opened++;return collectingOutput().output;}).exec(['-y',...argv(path,'yuv420p',8,8,description,'rawvideo',()=>'/in','/out')]);
@@ -162,7 +167,7 @@ it('fails like native for unknown options, ranges, scalebits, positional values,
    else{expect(result.exitCode,label).not.toBe(0);expect(JSON.stringify(result.diagnostics),label).toContain(JSON.stringify(message).slice(1,-1));}
    count++;
   }
-  expect(count).toBe(138);
+  expect(count).toBe(162);
  }finally{rmSync(root,{recursive:true,force:true});}
 },240000);
 it('refuses a nonzero alpha amount, short inputs, uncertified formats, timeline, generic options, file values and quoting before opening outputs',async()=>{
