@@ -30683,6 +30683,198 @@
         ],
         "scope": "72 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: yuv420p 7x5 at 25 fps, rgb24 8x6 at 30000/1001 and gray 8x6 at 7/3, eight tpad chains (add and clone at both ends, durations with a colour, tpad after and before fps, after trim with setpts, after select with fade, an endless clone stop under -frames:v before format), three time profiles, -vf and -filter_complex, framecrc and rawvideo, four schedulers; a publication fault rolls back and keeps the earlier object; refusals and Native option errors open no output and leave the published object unchanged."
       }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-unsharp.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "unsharp through compileVideoFilterChain, compileVideoFilterGraph and createReplayVideoExecution against pinned Native -vf rawvideo: yuv420p, yuv422p, yuv444p and yuva420p at 8x6, 7x5, 3x3, 9x4, 7x12, 16x24 and 5x26 with gradient, noise and flat patterns, rotating 1, 4 and 0 frames, ten option sets (default 5x5, 3:3:-2, 23:3:5, 7:7:2.5:5:5:-1.5, fround amounts 0.1, 1e-5 and -0.00001, lx=13:ly=13 at scalebits 24, every long and short spelling with last-wins overrides, max/min/default/expression/dB values); 564 byte-exact, 276 inputs shorter than 4*(ly/2) rows refused at plan time on all three APIs."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-unsharp.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "CLI -vf and -filter_complex rawvideo and framecrc through createMediaBackend (linear, graph, stream with a second nullsink input) and createTimedVideoBackend (producer, activation and pull schedulers) against pinned Native: the four certified formats at 8x6, 7x5 and 7x12, ten option sets, 0/1/4 frames; 1008 byte-exact, 432 short-input refusals with no output opened."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-unsharp.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Native -filter_threads 1 and 4 and -filter_complex_threads 1 and 4 give identical unsharp bytes at heights with several Native slices (yuv420p 9x32, yuv444p 8x24, yuva420p 7x40, yuv422p 6x48); every CLI path matches them (media paths with both thread options, timed paths without). 36 runs."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-unsharp.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "unsharp after hflip, before vflip,hflip, before and after scale, and before and after pad (actor/timed only) in yuv420p, yuva420p and yuv444p 8x8, rawvideo and framecrc on every flagged CLI path. 180 runs."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-unsharp.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [],
+        "scope": "23 option and configuration errors (unknown key 8; out of range, inf, -inf 222; empty, nan, 0/0, undefined name, scalebits above 25 for luma/chroma/alpha, positional tenth value, even sizes 234; Native errors win over enable=/threads= refusals) on six CLI paths: Native status, message and empty output; no output opened here, Native status and message on the timed backend."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-unsharp.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [],
+        "scope": "Refusals before output on six CLI paths while Native succeeds (or crashes for a nonzero alpha amount): nonzero alpha amount on yuva420p, inputs shorter than 4*(ly/2) rows, gray (yuvj444p) and packed-alpha (yuva444p) sources, enable=, threads=, thread_type=, /option file values and quoting; plus runtime commands on the actor command API."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-unsharp.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0"
+        ],
+        "scope": "unsharp=3:3:1.5:3:3:-0.5 from 17 sources, Native pick read from showinfo: 12 run byte-exact on linear/graph/stream/actor/timed (rgb24/bgr24/gbrp to yuv444p, nv12/nv21 to yuv420p, yuvj sources on linear only); gray (yuvj444p) and argb/rgba/abgr/bgra (yuva444p) are refused naming the format on every path and CLI backend with no output opened. 93 checks."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/unit/video-unsharp.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [],
+        "scope": "Unit test, no native comparison: option parsing (defaults, positional order, aliases, last-wins, expressions, llrint sizes, fround amounts), set_filter_param at scalebits 24, Native statuses and deferred refusals, the int64 step against BigInt at src 0/255, amounts -2..5 and scalebits 4..24, the accumulator port against a direct-form binomial reference with clamped edges on every plane, frame and workspace bounds, the per-row abort signal, owned tight planes, settings validation, Native pix_fmts order and plan-time refusals on the linear, graph and timed planners."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/integration/unsharp-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "72 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: yuv420p 8x8 at 25 fps, rgb24 8x12 at 30000/1001 (negotiated yuv444p) and yuva420p 7x9 at 7/3, eight unsharp chains (default, blur/sharpen at the amount limits, 23x3 at scalebits 24, after hflip, after pad, between trim and setpts, before fps, after scale), three time profiles, -vf and -filter_complex, framecrc and rawvideo, four schedulers; a publication fault rolls back and keeps the earlier object; refusals and Native option and configuration errors open no output and leave the published object unchanged."
+      }
     }
   ],
   "contracts": [
@@ -213711,6 +213903,25 @@
     [1738,"tpad.unit-actors-endless","emits an endless clone stop from the actors until the reader stops, with bounded retention"],
     [1739,"tpad.integration-r2","publishes Native tpad output on workerd with R2 input, spool stores and output"],
     [1739,"tpad.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
-    [1739,"tpad.integration-r2-refusal","refuses unproven tpad combinations and Native option errors without touching the published R2 object"]
+    [1739,"tpad.integration-r2-refusal","refuses unproven tpad combinations and Native option errors without touching the published R2 object"],
+    [1740,"unsharp.api","matches native unsharp through the linear, frame graph and replay APIs across formats, options, sizes, patterns and frame counts"],
+    [1741,"unsharp.cli","matches native unsharp rawvideo and framecrc bytes on every flagged CLI path and scheduler"],
+    [1742,"unsharp.threads","gives identical native bytes with one and four filter threads and matches them on every CLI path"],
+    [1743,"unsharp.chains","matches native unsharp combined with hflip, scale and pad"],
+    [1744,"unsharp.cli-invalid","fails like native for unknown options, ranges, scalebits, positional values, empty and nan amounts and even sizes before opening outputs on every path"],
+    [1745,"unsharp.cli-refusal","refuses a nonzero alpha amount, short inputs, uncertified formats, timeline, generic options, file values and quoting before opening outputs"],
+    [1745,"unsharp.commands","refuses runtime commands addressed to unsharp on the actor command API"],
+    [1746,"unsharp.negotiation","negotiates every accepted source as native does and refuses the yuvj444p and yuva444p picks before output on every path"],
+    [1747,"unsharp.unit-options","parses unsharp_options with native defaults, shorthand order, aliases, expressions, llrint sizes and fround amounts"],
+    [1747,"unsharp.unit-params","derives set_filter_param fields at the scalebits limit"],
+    [1747,"unsharp.unit-errors","fails with native statuses and messages and refuses unproven options after native errors"],
+    [1747,"unsharp.unit-int64","computes the int64 multiply exactly at its edges"],
+    [1747,"unsharp.unit-kernel","matches the direct-form slice on every plane, edge clamp and size into owned tight planes"],
+    [1747,"unsharp.unit-memory","bounds the frame and the sc/sr workspace by maxFrameBytes and observes the abort signal per row"],
+    [1747,"unsharp.unit-refusals","rejects uncertified layouts, short inputs, alpha amounts, malformed storage and settings explicitly"],
+    [1747,"unsharp.unit-registration","declares the native pix_fmts in declared order and plans every path with its refusals before output"],
+    [1748,"unsharp.integration-r2","publishes Native unsharp output on workerd with R2 input, spool stores and output"],
+    [1748,"unsharp.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
+    [1748,"unsharp.integration-r2-refusal","refuses unproven unsharp combinations and Native option errors without touching the published R2 object"]
   ]
 }

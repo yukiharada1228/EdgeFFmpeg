@@ -12,7 +12,7 @@ This is a structural refactor. Accepted syntax, outputs, error classes and messa
 |---|---|
 | `packages/avfilter/src/video-ops/descriptor.ts` | The `VideoOperatorDescriptor` contract and its supporting types: `VideoExecutionPath`, `VideoOperatorRole`, the role step contracts (`VideoJoinStep`, `VideoRetimeStep`) and `ActorFrameContext`. Also `VideoFilterParseError`, `defineVideoOperator` and `singlePad`. |
 | `packages/avfilter/src/video-ops/formats.ts` | The single negotiation table: `negotiationOrder`, the pixel-format traits, loss scoring, `chooseFormat` and the union-find merge. The linear, frame-graph and timed negotiators used to keep three copies of it. |
-| `packages/avfilter/src/video-ops/<name>.ts` | One descriptor per operator: `null`, `format`, `scale`, `hflip`, `vflip`, `transpose`, `negate`, `split`, `nullsink`, `hstack`, `vstack`, `crop`, `setsar`, `setdar`, `setpts`, `trim`, `pad`, `select`, `fade`, `fps`, `tpad` and the later operators. |
+| `packages/avfilter/src/video-ops/<name>.ts` | One descriptor per operator: `null`, `format`, `scale`, `hflip`, `vflip`, `transpose`, `negate`, `split`, `nullsink`, `hstack`, `vstack`, `crop`, `setsar`, `setdar`, `setpts`, `trim`, `pad`, `select`, `fade`, `fps`, `tpad`, `unsharp` and the later operators. |
 | `packages/avfilter/src/video-ops/options.ts`, `stack-options.ts`, `aspect-options.ts` | Option parsers shared by several descriptors: `bareStep` for option-free filters, `timelinePads` for the activation `enable=` timeline, `filterBoolean`, hstack/vstack, and setsar/setdar. |
 | `packages/avfilter/src/video-ops/registry.ts` | `videoOperators` (one import line and one array line per operator), `videoOperator`, `supportsVideoPath`, `requireVideoPath` and `validateVideoOperator`. |
 | `packages/avfilter/NOTICE-VIDEO-OPS` | Provenance of the code that moved into `video-ops/`. Each later operator adds its own `packages/avfilter/NOTICE-<NAME>`. |
@@ -57,6 +57,7 @@ The step types come from the registry. `StaticVideoStep` is the union of every d
 | fade | frame (`instance`, `chainOnly`, `refusesCommands`) | – | – | – | yes | yes |
 | fps | rate (`chainOnly`, `refusesCommands`) | – | – | – | yes | yes |
 | tpad | rate (`chainOnly`, `refusesCommands`) | – | – | – | yes | yes |
+| unsharp | frame (`refusesCommands`) | yes | yes | yes | yes | yes |
 
 These flags reproduce the former name allowlists exactly, and the registry test pins them. The timed executor still refuses inline `enable=` and expression-sized `scale` before it checks flags (`Inline dynamic filter expressions currently require activation execution`). Operators added in later waves get their rows here when the coordinator merges them; operator branches do not edit this table.
 

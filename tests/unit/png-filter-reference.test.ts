@@ -7,7 +7,9 @@ it('resolves exact reviewed PNG filter metadata without a platform fallback',()=
 it('rejects changed PNG filter source flags metadata and artifact declarations',()=>{const pin=darwinProfile();for(const changed of [{...pin,commit:'0'.repeat(40)},{...pin,flags:pin.flags.filter(flag=>!flag.endsWith('=file'))},{...pin,artifacts:{...pin.artifacts,other:'e'.repeat(64)}},{...pin,artifacts:{...pin.artifacts,ffmpeg:'unverified'}},{...pin,sdkZlib:null},{...pin,zlib:['1.2.12','1.3']},{...pin,compiler:null},{...pin,version:'unverified'},{...pin,reproducibleToolchainPinned:true}])expect(()=>validatePngFilterMetadata(changed,changed,commit,host)).toThrow();expect(()=>validatePngFilterMetadata(pin,{...pin,osBuild:'changed'},commit,host)).toThrow('metadata');});
 
 it('declares every scoped video operator and the Native negate LUT dependency',()=>{// Frame-selecting (trim) and chain-only (pad) operators run only on the timed rawvideo backend and are refused for PNG input; the pinned oracle recipe predates them.
- expect([...pngFilterNames].sort()).toEqual([...videoOperators.filter(op=>!chainOnlyVideoOperator(op.name)).map(op=>op.name),'lut'].sort());expect(new Set(pngFilterNames).size).toBe(pngFilterNames.length);for(const name of ['copy','negate','lut','setsar','setdar','transpose'])expect(pngFilterFlags).toContain('--enable-filter='+name);});
+ // Operators registered after the pinned oracle was built are not in its recipe (changing it would change the pinned identity); their PNG input is not compared.
+ const afterOracle=['unsharp'];
+ expect([...pngFilterNames].sort()).toEqual([...videoOperators.filter(op=>!chainOnlyVideoOperator(op.name)&&!afterOracle.includes(op.name)).map(op=>op.name),'lut'].sort());expect(new Set(pngFilterNames).size).toBe(pngFilterNames.length);for(const name of ['copy','negate','lut','setsar','setdar','transpose'])expect(pngFilterFlags).toContain('--enable-filter='+name);});
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';

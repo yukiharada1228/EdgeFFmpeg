@@ -34918,9 +34918,14 @@
       "id": "filter.unsharp",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-unsharp.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/video-unsharp.test.ts",
+        "tests/integration/unsharp-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34928,7 +34933,8 @@
       "reference": {
         "name": "unsharp",
         "flags": "TS"
-      }
+      },
+      "notes": "Registered video operator with the frame role on all five paths (linear, graph, stream, actor, timed; refusesCommands), stateless: each frame is filtered into owned tight planes. Native unsharp_options with shorthand order lx, ly, la, cx, cy, ca, ax, ay, aa (long names luma_msize_x ... alpha_amount), last-wins overrides, set_string_number expressions with default/max/min/none/all, llrint sizes in 3..23 and float amounts in -2..5 stored with fround; set_filter_param amount = (int)(fround(a) * 65536.0), steps = msize >> 1, scalebits = (steps_x + steps_y) * 2, halfscale = 1 << (scalebits - 1); Native statuses and messages for unknown options (8), out-of-range values including inf (222), empty/nan/undefined values, scalebits above 25, positional overflow and even sizes (234). unsharp_slice_8 ported literally as one slice (two uint32 accumulator chains, clamped edges, the int64 step exact through Math.imul), amount 0 copies, chroma at AV_CEIL_RSHIFT sizes; Native gives identical bytes with -filter_threads 1 and 4. formats() is Native's pix_fmts list in declared order (38); frames run in yuv420p, yuv422p, yuv444p and yuva420p (and legacy yuvj sources on linear chains); nv12/nv21/rgb24/bgr24/gbrp sources convert as Native does. Byte-exact against pinned Native: 564 API rows, 1008 CLI rows on linear/graph/stream/producer/activation/pull, 36 thread rows, 180 hflip/vflip/scale/pad chain rows, 93 negotiation checks and 72 workerd/R2 runs plus a publication-fault rollback; 23 option errors match Native's status and message. Refused before any output opens: inputs shorter than 4*(ly/2) rows (Native runs no slice and leaves the output buffer unwritten), a nonzero alpha amount on a format with alpha (Native never allocates the alpha workspace), negotiated formats without frame storage here (gray to yuvj444p, packed RGB with alpha to yuva444p, depths above 8, yuv410p/411p/440p, yuva422p/444p), enable= timeline, the generic threads/thread_type/extra_hw_frames options, runtime commands, quoting and /option file values. Not compared: image (PNG/BMP/QOI/PBM) and H.264/MP4 inputs (the pinned auxiliary PNG filter oracle predates unsharp). Evidence on macOS arm64 against the pinned reference only. See docs/contributing/unsharp.md."
     },
     {
       "id": "filter.untile",
