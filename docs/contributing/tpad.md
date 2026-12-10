@@ -25,7 +25,9 @@ name:
 - A converter may implement `activate(port, wanted)`: one Native `activate`
   call with the output's `frame_wanted` state, consuming input frames and
   acknowledging the input status through the port. The activation actors use
-  it instead of `push`/`end` when present.
+  it instead of `push`/`end` when present. A converter whose `activate`
+  ignores a non-EOF input status sets `ignoresInputErrors`; the timed
+  executor then passes an error end through without calling `end`.
 - `validate` is allowed on rate operators (the add-mode format refusal), and
   two new descriptor members inform the command planner: `unbounded(step)`
   (`stop=-1`) and `generates(step)` (add mode).
@@ -93,13 +95,18 @@ timed paths already carry.
 
 ## activate
 
-`activate` is ported literally (`src/video-tpad.ts`):
+`activate` is ported as written (`src/video-tpad.ts`):
 
 1. A closed output closes the input (`FF_FILTER_FORWARD_STATUS_BACK`, in the
    executors).
 2. While no input frame is queued (the peeked first frame counts), the input
    EOF is acknowledged: without any padding the output gets EOF at once with
-   the input timestamp; otherwise `s->pts += eof_pts`.
+   the input timestamp; otherwise `s->pts += eof_pts`. Any other status is
+   acknowledged and ignored, as Native's `if (status == AVERROR_EOF)` is the
+   only branch: it is not forwarded, `s->pts` is unchanged, and `activate`
+   carries on. The timed executor passes an input error end through without
+   stop padding; on the actors the output gets no status (the request after
+   it reaches no source) and the job fails on the source error.
 3. Start add frames are emitted only while the output wants a frame: filled,
    `pts = s->pts`, `duration = av_rescale_q(1, 1/frame_rate, time_base)`, and
    `s->pts` advances by that duration.
@@ -151,7 +158,7 @@ simple `-filter_complex` chains on every scheduler, with the existing `-ss`,
 `-t`, `-to`, `-frames:v`, `-r` and `-fps_mode auto/cfr/vfr/passthrough`
 handling: padded frames carry their durations to the sink clock.
 
-Refused with `unsupported-filter` (exit 1) before any input or output opens:
+Refused with `unsupported-filter` (exit 1) before any output opens:
 
 - named colours other than `black`, expression counts and modes, quoting or
   escaping, option files (`/start=...`) and the generic `threads`,
@@ -161,7 +168,8 @@ Refused with `unsupported-filter` (exit 1) before any input or output opens:
 - `stop=-1` (or `stop=all`) without an output `-frames:v`, `-t` or `-to`
   bound: the command could never finish (`tpad without end (stop=-1) is
   implemented only with an output -frames:v, -t or -to bound`);
-- add mode on an input that decodes no frame (above);
+- add mode on an input that decodes no frame (above): decided after the input
+  is opened and probed for its decoded frame count;
 - `pad` after `tpad` on odd-height vertically subsampled frames, which Native
   pads in place in `tpad`'s own buffers;
 - runtime commands addressed to `tpad` on the actor command API;
@@ -177,7 +185,10 @@ Refused with `unsupported-filter` (exit 1) before any input or output opens:
   7/3 fps, padded durations, clock refusals, hand-derived `vf_tpad` traces
   (start add and clone, stop add and clone, both ends, immediate EOF without
   padding, start clone and stop clone without input), the `frame_wanted`
-  activate call, the start-padding refusal, Native fill bytes, registration,
+  activate call, a non-EOF input status acknowledged and ignored as
+  `vf_tpad.c` does (no forwarding, no stop padding, `s->pts` unchanged) on the
+  converter, the actors and the timed executor, the start-padding refusal,
+  Native fill bytes, registration,
   format and command refusals, and the two-frame retention bound of an
   endless stop through 1000 outputs and through the actors.
 - `tests/differential/tpad.test.ts`: `gray`, `yuv420p` and `rgb24` 8x6 and

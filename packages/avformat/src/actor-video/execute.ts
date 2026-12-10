@@ -57,13 +57,14 @@ export async function createTimedGraphExecution(plan:Plan,sources:readonly Facto
    if(op.role==='select'){const timeBase=plan.nodes[index]!.inputs[0]!.timeBase;output=signal=>({async *[Symbol.asyncIterator](){const selector=op.selector!(step,timeBase,options.numericProfile),iterator=prepared(signal)[Symbol.asyncIterator]();let done=false,last:bigint|null=null;try{for(;;){const next=await iterator.next();if(next.done){done=true;return;}signal.throwIfAborted();const event=next.value;if(event.kind!=='frame'){done=true;yield {...event,rawPts:event.pts,pts:event.pts??last};return;}const value=event.frame.pts?.value,pts=value===undefined||value===-(1n<<63n)?null:value,decision=selector.frame(pts,intraFrameInfo(event.frame,event.interlaced));if(decision==='keep'){if(pts!==null)last=pts;yield event;continue;}if(decision==='eof'){done=true;const secondaryErrors:unknown[]=[];try{await iterator.return?.();}catch(error){secondaryErrors.push(error);}yield {kind:'end' as const,status:'eof' as const,pts:pts??last,rawPts:pts,inputPts:pts,secondaryErrors};return;}}}finally{if(!done)await iterator.return?.();}}});}
    // vf_fps.c on a pull stream: one converter per opened stream holds at most two frames; outputs reference them with
    // pts next_pts++ in the output clock and duration 1. The input end (EOF or error) flushes the buffer and ends the
-   // output with next_pts as status timestamp.
+   // output with next_pts as status timestamp. vf_tpad.c ignores a non-EOF input status, so its error end passes through
+   // without stop padding.
    if(op.role==='rate'){const input=plan.nodes[index]!.inputs[0]!,timeBase=plan.nodes[index]!.outputs[0]!.timeBase,instance=node.instanceName===null?`Parsed_${node.name}_${index}`:`${node.name}@${node.instanceName}`;output=signal=>({async *[Symbol.asyncIterator](){
     const converter=op.rateConverter!<TimedVideoFrameEvent>(step,{timeBase:input.timeBase,frameRate:input.frameRate},{instance,signal,maxStateBytes:options.maxStateBytes,bytes:event=>event.frame.planes.reduce((sum,plane)=>sum+plane.byteLength,0),geometry:plan.nodes[index]!.outputs[0]!,maxFrameBytes:options.maxFrameBytes});
     const restamp=(out:VideoRateOutput<TimedVideoFrameEvent>):TimedVideoOutputEvent=>rateOutputEvent(out,timeBase,event=>event);
     const iterator=prepared(signal)[Symbol.asyncIterator]();let done=false,last:bigint|null=null;
     try{for(;;){const next=await iterator.next();if(next.done){done=true;return;}signal.throwIfAborted();const event=next.value;
-     if(event.kind!=='frame'){done=true;const end=converter.end(event.pts);for(const out of end.frames){last=out.pts;yield restamp(out);}const pts=end.statusPts;yield {...event,pts:pts??last,rawPts:pts};return;}
+     if(event.kind!=='frame'){done=true;if(event.status!=='eof'&&converter.ignoresInputErrors){yield {...event,pts:event.pts??last,rawPts:event.pts};return;}const end=converter.end(event.pts);for(const out of end.frames){last=out.pts;yield restamp(out);}const pts=end.statusPts;yield {...event,pts:pts??last,rawPts:pts};return;}
      const value=event.frame.pts?.value;for(const out of converter.push(event,value===undefined?null:value)){last=out.pts;yield restamp(out);}
     }}finally{try{converter.dispose();}finally{if(!done)await iterator.return?.();}}}});}
    if(!node.outputs){drains.push(output);continue;}

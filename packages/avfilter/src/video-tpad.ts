@@ -55,7 +55,8 @@ export type TpadInputPort<F>=VideoRateInputPort<F>;
 export type TpadActivation<F>={readonly kind:'frame';readonly output:TpadOutput<F>}|Exclude<VideoRateActivation<F>,{readonly kind:'frame'}>;
 const AVERROR_EOF=-541478725;
 /**
- * One vf_tpad instance on a link whose input and output clocks are equal. activate is ported as written: activate runs one
+ * One vf_tpad instance on a link whose input and output clocks are equal. activate is ported as written (a non-EOF input
+ * status is acknowledged and ignored, as Native does): activate runs one
  * Native activate call with the output's frame_wanted state for the activation actors; push and end drive the same call
  * with an always-wanting output for pull executors and yield their outputs lazily, so an endless stop (pad_stop -1) or a
  * long start produces frames only as fast as they are consumed. The converter holds the peeked input frame (cache_start)
@@ -97,8 +98,9 @@ export function createTpadConverter<F>(settings:TpadSettings,clock:TpadClock,opt
   // ff_inlink_acknowledge_status succeeds only while no input frame is queued (the peeked one included).
   if(!eof&&!queued){
    const acknowledged=port.acknowledge();
-   if(acknowledged){
-    if(acknowledged.status!==AVERROR_EOF)return status(acknowledged.status,acknowledged.pts);
+   // Native acts only on AVERROR_EOF: any other status is acknowledged and ignored (not forwarded, s->pts unchanged), and
+   // activate carries on to the start, consume and FF_FILTER_FORWARD_WANTED branches.
+   if(acknowledged&&acknowledged.status===AVERROR_EOF){
     // When the input ends before its first frame, the number of start frames emitted depends on how many activations
     // found the output wanting a frame before the EOF arrived, which follows the CLI's activation order around EOF.
     // That order is not established, so such runs fail; with at least one input frame, all start frames always precede it.
@@ -156,6 +158,8 @@ export function createTpadConverter<F>(settings:TpadSettings,clock:TpadClock,opt
   }}finally{busy=false;}
  }
  return {
+  /** activate ignores a non-EOF input status, so pull executors pass an error end through without calling end. */
+  ignoresInputErrors:true as const,
   get stateBytes(){return tpadScalarBytes+retainedBytes;},
   get retainedFrames(){return held();},get peakRetainedFrames(){return peakFrames;},
   get statistics(){return Object.freeze({framesIn,framesOut:outputs});},
@@ -171,7 +175,7 @@ export function createTpadConverter<F>(settings:TpadSettings,clock:TpadClock,opt
    pushed.push({frame,pts:framePts});
    return run(false);
   },
-  /** Sets the input EOF status (timestamp in the link time base, null is AV_NOPTS_VALUE); frames yields the remaining
+  /** Sets the input EOF status, the only status activate acts on (timestamp in the link time base, null is AV_NOPTS_VALUE); frames yields the remaining
    * outputs, and statusPts is the timestamp ff_outlink_set_status forwards once they are consumed. */
   end(inputStatusPts:bigint|null){
    active();if(pushedStatus)throw new Error('tpad converter already ended');

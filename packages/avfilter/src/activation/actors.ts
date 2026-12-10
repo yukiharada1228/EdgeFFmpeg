@@ -75,7 +75,8 @@ export function createFrameActors(description:string,options:{filterThreads?:num
     const result=state.converter.activate({consume:()=>{const held=consume(input,index);return held?{frame:held,pts:held.value.frame.pts?.value??null}:null;},acknowledge:()=>{const status=input.acknowledge();return status.result?{status:status.status,pts:status.pts}:null;}},output.snapshot().wanted);
     if(result.kind==='frame'){enqueue(output,rateOutputEvent(result.output,timeBases.get(index)!,held=>held.value),result.output.pts);return 0;}
     if(result.kind==='status'){output.setSourceStatus(result.status,result.pts);state.ended=true;releaseRate(index);return 0;}
-    if(result.kind==='request'){input.request();return 0;}
+    // After a non-EOF input status, which tpad acknowledges and ignores, ff_inlink_request_frame reaches no source.
+    if(result.kind==='request'){if(input.snapshot().statusOut)return 'not-ready';input.request();return 0;}
     return 'not-ready';
    }
    for(;;){

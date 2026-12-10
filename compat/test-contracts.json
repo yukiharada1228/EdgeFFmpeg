@@ -30657,7 +30657,7 @@
           "semantic"
         ],
         "referenceOptions": [],
-        "scope": "tpad options, counts (av_rescale_q rounding at 25, 30000/1001 and 7/3 fps), clock refusals, hand-derived activate traces for add and clone at both ends, EOF forwarding, the frame_wanted activate call, Native fill bytes, registration, format refusals, command refusals and the two-frame retention bound of an endless stop through 1000 outputs and through the actors."
+        "scope": "tpad options, counts (av_rescale_q rounding at 25, 30000/1001 and 7/3 fps), clock refusals, hand-derived activate traces for add and clone at both ends, EOF forwarding, the frame_wanted activate call, a non-EOF input status acknowledged and ignored as vf_tpad.c activate does (no forwarding, no stop padding, s->pts unchanged) on the converter, the actors and the timed executor, Native fill bytes, registration, format refusals, command refusals and the two-frame retention bound of an endless stop through 1000 outputs and through the actors."
       }
     },
     {

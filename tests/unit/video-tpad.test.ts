@@ -2,6 +2,9 @@ import {describe,expect,it} from 'vitest';
 import {createTpadConverter,parseTpadOptions,tpadClock,tpadCounts,tpadFrameDuration,tpadNeedsDrawing,tpadUnbounded,tpadScalarBytes,videoOperator,chainOnlyVideoOperator,supportsVideoPath,planTimedVideoGraph,compileVideoFilterChain,VideoFilterParseError,VideoFilterError} from '@edge-ffmpeg/avfilter';
 import type {TpadSettings,TpadOutput} from '@edge-ffmpeg/avfilter';
 import {createFrameActors} from '../../packages/avfilter/src/activation/actors.js';
+import {executeTimedGraph} from '../../packages/avformat/src/actor-video/execute.js';
+import type {Store} from '../../packages/avformat/src/actor-video/spool/index.js';
+import type {TimedVideoOutputEvent} from '@edge-ffmpeg/avfilter';
 const tb25={num:1n,den:25n},fr25={num:25n,den:1n},EOF=-541478725;
 const failure=(args:string)=>{try{parseTpadOptions(args);}catch(error){if(error instanceof VideoFilterParseError)return {message:error.message,exitCode:error.exitCode,diagnostic:error.diagnostic};throw error;}throw new Error('parsed '+args);};
 type Frame={readonly id:string;readonly bytes:number};
@@ -76,7 +79,7 @@ describe('tpad converter',()=>{
   expect(converter.activate({consume:()=>null,acknowledge:()=>null},true)).toMatchObject({kind:'frame',output:{pts:0n,duration:1n}});
   expect(()=>converter.activate({consume:()=>null,acknowledge:()=>({status:EOF,pts:0n})},false)).toThrow('tpad start padding of an input that ends before its first frame is not implemented');
  });
- it('runs activate with frame_wanted: requests input only when wanted, forwards non-EOF statuses',()=>{
+ it('runs activate with frame_wanted: requests input only when wanted',()=>{
   const converter=createTpadConverter<Frame>(parseTpadOptions('stop=1:stop_mode=clone'),{timeBase:tb25,frameRate:fr25});
   const queue=[{frame:frame('a'),pts:0n}];const port={consume:()=>queue.shift()??null,acknowledge:()=>queue.length?null:status};let status:{status:number;pts:bigint}|null=null;
   expect(converter.activate(port,true)).toMatchObject({kind:'frame',output:{frame:{id:'a'},pts:0n,duration:null}});
@@ -84,8 +87,25 @@ describe('tpad converter',()=>{
   status={status:EOF,pts:1n};
   expect(converter.activate(port,false)).toMatchObject({kind:'frame',output:{frame:{id:'a'},pts:1n,duration:1n}});
   expect(converter.activate(port,false)).toEqual({kind:'status',status:EOF,pts:2n});
-  const failing=createTpadConverter<Frame>(parseTpadOptions('stop=1:stop_mode=clone'),{timeBase:tb25,frameRate:fr25});
-  expect(failing.activate({consume:()=>null,acknowledge:()=>({status:-5,pts:3n})},true)).toEqual({kind:'status',status:-5,pts:3n});
+ });
+ it('acknowledges a non-EOF input status and ignores it, as vf_tpad.c activate does',()=>{
+  // vf_tpad.c activate: under ff_inlink_acknowledge_status the only branch is `if (status == AVERROR_EOF)`; any other
+  // status is neither forwarded nor flagged as eof, s->pts is unchanged, and activate carries on to the start, consume
+  // and FF_FILTER_FORWARD_WANTED branches. ff_inlink_acknowledge_status keeps returning status_out on later calls.
+  const error={status:-5,pts:3n},stop=createTpadConverter<Frame>(parseTpadOptions('stop=1:stop_mode=clone'),{timeBase:tb25,frameRate:fr25});
+  const queue=[{frame:frame('a'),pts:0n}],port={consume:()=>queue.shift()??null,acknowledge:()=>queue.length?null:error};
+  expect(stop.activate(port,true)).toMatchObject({kind:'frame',output:{frame:{id:'a'},pts:0n,duration:null}});
+  // No stop clone and no status: FF_FILTER_FORWARD_WANTED requests input while wanted, else FFERROR_NOT_READY.
+  expect(stop.activate(port,true)).toEqual({kind:'request'});expect(stop.activate(port,false)).toEqual({kind:'not-ready'});
+  expect(stop.activate(port,true)).toEqual({kind:'request'});expect(stop.retainedFrames).toBe(1);
+  // Start add frames still follow ff_outlink_frame_wanted and stamp s->pts from 0, which the status did not advance.
+  const start=createTpadConverter<Frame>(parseTpadOptions('start=2:stop=3'),{timeBase:tb25,frameRate:fr25},{geometry,maxFrameBytes:1<<16});
+  const failed={consume:()=>null,acknowledge:()=>error};
+  expect(start.activate(failed,false)).toEqual({kind:'not-ready'});
+  expect(start.activate(failed,true)).toMatchObject({kind:'frame',output:{pts:0n,duration:1n}});
+  expect(start.activate(failed,true)).toMatchObject({kind:'frame',output:{pts:1n,duration:1n}});
+  expect(start.activate(failed,true)).toEqual({kind:'request'});
+  expect(stop.ignoresInputErrors).toBe(true);
  });
  it('bounds an endless stop to two retained frames and yields lazily until the consumer stops',()=>{
   const released:string[]=[],converter=createTpadConverter<Frame>(parseTpadOptions('stop=-1:stop_mode=clone'),{timeBase:tb25,frameRate:fr25},{bytes:value=>value.bytes,release:value=>{released.push(value.id);}});
@@ -125,6 +145,28 @@ describe('tpad registration and refusals',()=>{
    expect(()=>actors.sendFilterCommand('tpad','start','5')).toThrow('tpad runtime commands are not implemented');
    expect(()=>actors.sendEnableCommand('all','1')).toThrow('tpad runtime commands are not implemented');
   }finally{actors.dispose();}
+ });
+ it('passes an input error through without stop padding on the actor and timed paths',async()=>{
+  // vf_tpad.c ignores a non-EOF input status: no stop add or clone frame is generated and the error is not turned into
+  // an EOF flush. The actor output therefore never receives a status (the job fails on the source error, which the
+  // executors observe separately); the timed path passes the error end through.
+  const actors=createFrameActors('tpad=stop=2:stop_mode=clone',{maxSteps:4096,maxQueuedFrames:4,maxQueuedBytes:1<<16,numericProfile:'darwin-arm64'});
+  try{
+   for(let n=0;n<2;n++)actors.send(BigInt(n),n*10);actors.end(-5,2n);
+   const values:number[]=[];for(let n=0;n<2;n++){const result=await actors.read(0);expect(result.code).toBe(0);values.push(result.frame!.value);}
+   expect(values).toEqual([0,10]);
+   // No status reaches the sink: the request finds no source (FF_FILTER_FORWARD_WANTED after the status) and the read stalls.
+   await expect(actors.read(0)).rejects.toThrow('Actor sink request budget exceeded');
+  }finally{actors.dispose();}
+  const shape={format:'gray',width:2,height:2},error=new Error('input failed');
+  const store=():Store<TimedVideoOutputEvent>=>{const values=new Map<number,TimedVideoOutputEvent>();return {async append(index,value){values.set(index,value);},async read(index){return values.get(index)!;},async discardBefore(index){for(const key of values.keys())if(key<index)values.delete(key);},async close(){values.clear();}};};
+  const input=(n:number)=>({width:2,height:2,pixelFormat:'gray',planes:[Uint8Array.of(n,n,n,n)],linesizes:[2],pts:{value:BigInt(n),timeBase:tb25},metadata:{}});
+  for(const args of ['stop=2:stop_mode=clone','stop=2','start=1:stop=-1']){
+   const pts:(bigint|null)[]=[],ends:TimedVideoOutputEvent[]=[];
+   const source=()=>({async *[Symbol.asyncIterator]():AsyncGenerator<TimedVideoOutputEvent>{for(let n=0;n<2;n++)yield {kind:'frame',frame:input(n),duration:1n};yield {kind:'end',status:'error',error,pts:2n,rawPts:2n,inputPts:null,secondaryErrors:[]};}});
+   await executeTimedGraph(planTimedVideoGraph('tpad='+args,[{geometry:shape,timeBase:tb25,frameRate:fr25}],[null]),[source],store,{numericProfile:'darwin-arm64',maxFrameBytes:1<<12,maxStateBytes:1<<20,arithmetic:'scalar',maxEvents:64,maxSyncResidentBytes:1<<16,maxOperatorSteps:4096,async frame(_output,event){pts.push(event.frame.pts?.value??null);},async terminal(_output,event){ends.push(event);}}).catch(()=>undefined);
+   expect(pts).toEqual(args.startsWith('start=1')?[0n,1n,2n]:[0n,1n]);expect(ends).toHaveLength(1);expect(ends[0]).toMatchObject({kind:'end',status:'error',error});
+  }
  });
  it('emits an endless clone stop from the actors until the reader stops, with bounded retention',async()=>{
   const actors=createFrameActors('tpad=start=1:start_mode=clone:stop=-1:stop_mode=clone',{maxSteps:1<<16,maxQueuedFrames:4,maxQueuedBytes:1<<16,numericProfile:'darwin-arm64'});

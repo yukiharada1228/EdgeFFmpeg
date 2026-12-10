@@ -60,6 +60,9 @@ export interface VideoRateConverter<F> {
   * mode at start). The activation actors use it instead of push and end when present; frames taken from the port are
   * owned by the converter. */
  activate?(port:VideoRateInputPort<F>,wanted:boolean):VideoRateActivation<F>;
+ /** True when activate acknowledges a non-EOF input status without acting on it (vf_tpad.c): pull executors pass an error
+  * end through unchanged instead of calling end, which is the EOF flush. */
+ readonly ignoresInputErrors?:boolean;
  push(frame:F,pts:bigint|null):Iterable<VideoRateOutput<F>>;
  end(statusPts:bigint|null):{readonly frames:Iterable<VideoRateOutput<F>>;readonly statusPts:bigint|null};
  dispose():void;
