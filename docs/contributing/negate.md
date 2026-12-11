@@ -6,13 +6,14 @@ tight positive-stride planes, preserves bigint PTS and metadata and checks frame
 storage, time-base and cancellation limits like the reflection operators.
 
 The linear chain (`compileVideoFilterChain`, rawvideo `-vf`), the branch graph
-(`compileVideoFilterGraph`, rawvideo `-filter_complex`) and the replay executor
-accept `negate`. MP4/H264 processing shares the linear chain but has no negate
-comparison yet. Negotiation restricts it to the twelve
-declared layouts in the native list: gray, YUV420P/422P/444P, YUVA420P, the six
-packed RGB layouts and GBRP. NV12/NV21 input receives an automatic conversion, as
-in native negotiation. The timed actor executors reject `negate` explicitly with
-`Actor operators not implemented`; `planTimedVideoGraph` does not restrict it.
+(`compileVideoFilterGraph`, rawvideo `-filter_complex`), the replay executor
+and the timed actor executors (producer, activation and pull schedulers)
+accept `negate` as a stateless frame operator on all five paths; runtime
+commands addressed to it are refused. MP4/H264 processing shares the linear
+chain but has no negate comparison yet. Negotiation restricts it to the
+twelve declared layouts in the native list: gray, YUV420P/422P/444P,
+YUVA420P, the six packed RGB layouts and GBRP. NV12/NV21 input receives an
+automatic conversion, as in native negotiation.
 
 ## Options
 
@@ -63,8 +64,17 @@ All comparisons run the pinned `.build/reference/ffmpeg` built from
   with time and size options, 96 `-filter_complex` branch outputs and seven
   rejections before any output is opened.
 - `tests/differential/video-negate-stream.test.ts`: 16 replayed graph outputs.
+- `tests/differential/video-negate-timed.test.ts`: 1,536 CLI outputs on all six
+  paths (linear, graph, stream, producer, activation, pull schedulers) across
+  ten certified layouts, component subsets, `negate_alpha`, chains with
+  hflip/vflip/scale and four geometries, plus 36 pre-output rejections of
+  unavailable components and unknown options.
 - `tests/integration/video-negate.test.ts`: 16 actual Node launcher outputs.
+- `tests/integration/negate-r2.test.ts`: 54 workerd/R2 runs on the timed
+  schedulers with byte-identical Native output, a publication-fault rollback
+  and refusals that leave the published object untouched.
 
-Workers runtime, Linux x86_64 reference and production behavior remain unverified
-for this filter. The arithmetic of inserted conversions follows the existing
+Workers runtime evidence is limited to the local workerd/R2 fixture; Linux
+x86_64 reference and production behavior remain unverified for this filter.
+The arithmetic of inserted conversions follows the existing
 profile selection in `tests/helpers/reference-pixel-profile.ts`.

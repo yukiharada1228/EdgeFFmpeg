@@ -21,7 +21,7 @@ const legacy:Readonly<Record<string,readonly VideoExecutionPath[]>>={
  hflip:all,
  vflip:all,
  transpose:all,
- negate:['linear','graph','stream'],
+ negate:all,
  split:scoped,
  nullsink:scoped,
  hstack:scoped,
@@ -71,8 +71,9 @@ it('registers each video operator once with frozen flags and examples, keeping t
  }
  for(const name of unknown){expect(videoOperator(name),name).toBeUndefined();for(const path of all)expect(()=>requireVideoPath(name,path),name).toThrow('is not implemented');}
  expect(()=>requireVideoPath('bogus','actor',name=>new RangeError('custom '+name))).toThrow(RangeError);
- // Every path keeps at least one legacy operator it rejects, so the rejection tests below never run empty.
- for(const path of all)expect(unflagged(path).filter(op=>Object.hasOwn(legacy,op.name)).length,path).toBeGreaterThan(0);
+ // Every path keeps at least one legacy operator it rejects, so the rejection tests below never run empty,
+ // unless every registered operator now flags the path (actor: negate was the last holdout).
+ for(const path of all){const rejected=unflagged(path).filter(op=>Object.hasOwn(legacy,op.name));expect(rejected.length>0||unflagged(path).length===0,path).toBe(true);}
 });
 it('rejects descriptors that flag a path without the members its role needs',()=>{
  const parse=()=>({inputs:1,outputs:1,configuration:{name:'probe'}}),frame=<T>(value:T)=>value,combine=(frames:readonly VideoFrameData[])=>frames[0]!,geometry=()=>({width:1,height:1}),examples=['probe'];
@@ -142,8 +143,6 @@ it('rejects unregistered and unflagged operators on the frame graph and replay p
  for(const name of unknown){const description=graphDescription(name);for(const compile of [compileVideoFilterGraph,compileMultiInputVideoFilterGraph,replay])expect(()=>compile(description),name).toThrow('Unsupported video filter');}
 });
 it('rejects unregistered and unflagged operators in the timed planner and activation actors',()=>{
- // Intentional correction: planTimedVideoGraph previously planned negate with every format although no timed executor runs it.
- for(const description of ['negate','negate=y','split[a][b];[a]negate;[b]null','hflip,negate'])expect(()=>planTimedVideoGraph(description,[source],description.includes(';')?[null,null]:[null]),description).toThrow('Actor operators not implemented');
  for(const op of unflagged('actor'))for(const example of op.examples){
   expect(()=>createFrameActors(example,{maxSteps:8,maxQueuedFrames:2,maxQueuedBytes:1<<16}),`${op.name} ${example}`).toThrow(rejection(op,'actor'));
   if(!op.paths.includes('timed'))expect(()=>planTimedVideoGraph(example,[source],[null]),`${op.name} ${example}`).toThrow(rejection(op,'timed'));

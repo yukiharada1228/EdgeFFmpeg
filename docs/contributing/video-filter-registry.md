@@ -44,7 +44,7 @@ The step types come from the registry. `StaticVideoStep` is the union of every d
 | scale | resize | yes | yes | yes | yes (`eval`, expressions) | yes (constant sizes) |
 | hflip, vflip | frame | yes | yes | yes | yes (`enable=`) | yes |
 | transpose | frame | yes | yes | yes | yes | yes |
-| negate | frame | yes | yes | yes | – | – |
+| negate | frame | yes | yes | yes | yes | yes |
 | split | fanout | – | yes | yes | yes | yes |
 | nullsink | sink | – | yes | yes | yes | yes |
 | hstack, vstack | join | – | yes | yes | yes | yes |
@@ -143,9 +143,9 @@ Mutating any executor to pass frame operators through, removing the timed negoti
 
 ## Intentional corrections
 
-1. **negate in the timed planner.** `planTimedVideoGraph` rejects operators flagged for neither `actor` nor `timed` with `Actor operators not implemented`, before any output is opened. Today that is only `negate`. Before, it returned a plan for `negate` that no timed executor could run. That plan also negotiated every format, including nv12, because the timed negotiator's private table did not restrict negate. The timed backend still reports the same `Actor operators not implemented` diagnostic.
+1. **Operators the timed planner cannot run.** `planTimedVideoGraph` rejects operators flagged for neither `actor` nor `timed` with `Actor operators not implemented`, before any output is opened. No registered operator is in that state today; `negate` was the last one until it gained the `actor` and `timed` flags. Before the registry, the timed planner had returned a plan for `negate` that no timed executor could run. That plan also negotiated every format, including nv12, because the timed negotiator's private table did not restrict negate.
 2. **One format table.** The timed negotiator uses the shared table, so `negate` candidates are restricted there too, as they already were in the linear and frame-graph negotiators.
-3. **Validation in the timed negotiator.** The timed negotiator now runs `validate` with the negotiated input format, as the linear and frame-graph planners already did. No registered operator that reaches it today has `validate`, so no result changes.
+3. **Validation in the timed negotiator.** The timed negotiator runs `validate` with the negotiated input format, as the linear and frame-graph planners already did. `negate` is the registered operator that reaches it: `negate=components=r` on a format without red is refused there before any output opens, on every path.
 4. **No silent pass-through.** Executors and planners reject steps their path does not flag, and the frame-graph negotiator rejects them too. With today's registry, parsing already rejects every such step on the linear, graph and stream paths, so these checks change no observable result. They replace the former silent pass-through of steps that had no branch.
 
 ## Evidence

@@ -5,6 +5,7 @@ import {FFmpeg} from '@edge-ffmpeg/core';
 import {createTimedVideoBackend} from '@edge-ffmpeg/avformat';
 import type {TimedVideoStoreFactory} from '@edge-ffmpeg/avformat';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
+import {collectingOutput} from '../helpers/output.js';
 const gray=(data:Uint8Array,width:number,height:number,stride=width):VideoFrameData=>({width,height,pixelFormat:'gray',planes:[data],linesizes:[stride],pts:{value:9007199254740993n,timeBase:{num:1n,den:25n}},metadata:{colorRange:2}});
 it('parses declared defaults, shorthand, flag folding and boolean narrowing into frozen settings',()=>{
  expect(parseNegateOptions(null)).toEqual({components:0x77,negateAlpha:false});expect(Object.isFrozen(parseNegateOptions(''))).toBe(true);
@@ -30,12 +31,18 @@ it('rejects unsupported layouts, unavailable components, budgets, malformed stor
  expect(()=>negateVideoFrame({...gray(new Uint8Array(6),3,2),pts:{value:0n,timeBase:{num:0n,den:1n}}},settings,{maxFrameBytes:64})).toThrow('time base');expect(()=>negateVideoFrame(gray(new Uint8Array(6),3,2),{components:0.5,negateAlpha:false},{maxFrameBytes:64})).toThrow('Invalid negate settings');
  const controller=new AbortController();controller.abort(new Error('stop'));expect(()=>negateVideoFrame(gray(new Uint8Array(6),3,2),settings,{maxFrameBytes:64,signal:controller.signal})).toThrow('stop');
 });
-it('preflights negate through linear and branch planners and rejects the timed actor executors',async()=>{
+it('preflights negate through linear, branch, actor and timed planners and refuses its commands',async()=>{
  const plan=compileVideoFilterChain('negate,hflip,negate=y').plan('gray',5,3);expect(plan.stages.map(stage=>stage.operation)).toEqual(['negate','hflip','negate']);expect(plan.stateBytes).toBe(0);expect(plan.intermediateBytes).toBe(45);
  const frame=gray(Uint8Array.from({length:15},(_,i)=>i),5,3),output=plan.apply(frame,{maxFrameBytes:15,maxStateBytes:0});expect([...output.planes[0]!]).toEqual([4,3,2,1,0,9,8,7,6,5,14,13,12,11,10]);expect(()=>plan.apply(frame,{maxFrameBytes:14,maxStateBytes:0})).toThrow('budget');
  const graph=compileVideoFilterGraph('[0:v]split[a][b];[a]negate[x];[b]null[y]').plan({format:'nv12',width:5,height:3},['nv12','gray']);expect(graph.negotiated.nodes[1]!.inputs[0]!.format).toBe('yuv420p');expect(()=>compileVideoFilterGraph('[0:v]negate=a[out]').plan({format:'rgb24',width:5,height:3},[null])).toThrow('Requested components not available');
- expect(()=>createFrameActors('negate',{maxSteps:8,maxQueuedFrames:2,maxQueuedBytes:64})).toThrow('Actor operators not implemented');
- const factory:TimedVideoStoreFactory=()=>({async append(){},async read(){throw new Error('Unexpected read');},async discardBefore(){},async close(){}});let writes=0;
- const ffmpeg=new FFmpeg({filesystem:{async openRead(){return {size:6n,async readAt(){return new Uint8Array(6);}};},async openWrite(){writes++;throw new Error('Unexpected write');}},backend:createTimedVideoBackend({storage:factory,limits:{numericProfile:'darwin-arm64',maxEvents:32}}),budget:{maxResidentBytes:1<<20,maxBufferBytes:4096,maxCpuTimeMs:10000,maxPendingPackets:32}});
- const result=await ffmpeg.exec(['-y','-f','rawvideo','-pixel_format','gray','-video_size','3x2','-framerate','25','-i','/input0','-vf','negate','-fps_mode','passthrough','-enc_time_base','filter','-c:v','rawvideo','-bitexact','-f','framecrc','/out']);expect(result.exitCode).toBe(1);expect(result.diagnostics.map(entry=>entry.message)).toEqual(['Actor operators not implemented']);expect(result.outputs).toEqual([]);expect(writes).toBe(0);
+ const actors=createFrameActors('negate',{maxSteps:8,maxQueuedFrames:2,maxQueuedBytes:64,numericProfile:'darwin-arm64',inputs:[{timeBase:{num:1n,den:25n},frameRate:{num:25n,den:1n},geometry:{format:'gray',width:3,height:2}}]});
+ try{
+  expect(()=>actors.sendFilterCommand('negate','components','y')).toThrow('negate runtime commands are not implemented');
+  expect(()=>actors.sendEnableCommand('all','0')).toThrow('negate runtime commands are not implemented');
+ }finally{actors.dispose();}
+ const events=new Map<number,{kind:string;frame:VideoFrameData;duration:bigint;status?:string;pts?:bigint}>();
+ const factory:TimedVideoStoreFactory=()=>({async append(index,value){events.set(index,value as never);},async read(index){const value=events.get(index);if(!value)throw new Error('Missing spool event');return value as never;},async discardBefore(index){for(const key of events.keys())if(key<index)events.delete(key);},async close(){events.clear();}});
+ const sink=collectingOutput();
+ const ffmpeg=new FFmpeg({filesystem:{async openRead(){return {size:6n,async readAt(){return new Uint8Array(6);}};},async openWrite(){return sink.output;}},backend:createTimedVideoBackend({storage:factory,limits:{numericProfile:'darwin-arm64',maxEvents:32}}),budget:{maxResidentBytes:1<<20,maxBufferBytes:4096,maxCpuTimeMs:10000,maxPendingPackets:32}});
+ const result=await ffmpeg.exec(['-y','-f','rawvideo','-pixel_format','gray','-video_size','3x2','-framerate','25','-i','/input0','-vf','negate','-fps_mode','passthrough','-enc_time_base','filter','-c:v','rawvideo','-bitexact','-f','framecrc','/out']);expect(result.exitCode,JSON.stringify(result.diagnostics)).toBe(0);expect(sink.committed).toBe(true);expect(sink.bytes().length).toBeGreaterThan(0);
 });

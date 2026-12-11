@@ -4,8 +4,9 @@ import {singlePad,defineVideoOperator} from './descriptor.js';
 import {negotiationOrder} from './formats.js';
 export type NegateStep={readonly name:'negate';readonly components:number;readonly negateAlpha:boolean};
 const formats=Object.freeze(negotiationOrder.filter(format=>negatePixelFormats.includes(format)));
-/** Timed actor and DAG execution remain unimplemented; their planners reject negate explicitly. */
-export const negateOperator=defineVideoOperator<NegateStep>({name:'negate',role:'frame',paths:['linear','graph','stream'],examples:['negate','negate=components=y'],
+/** A stateless frame operator on every path: each frame is negated into owned tight planes. Runtime commands
+ * (sendcmd) are refused on the actor command API; timeline expressions are refused at parse time. */
+export const negateOperator=defineVideoOperator<NegateStep>({name:'negate',role:'frame',paths:['linear','graph','stream','actor','timed'],refusesCommands:true,examples:['negate','negate=components=y'],
  parse:token=>singlePad(Object.freeze({name:'negate',...parseNegateOptions(token.options)})),
  formats:()=>formats,jpegSiblings:true,validate:(pixelFormat,step)=>{negateMasks(pixelFormat,step);},
  frame:(frame,step,options)=>negateVideoFrame(frame,step,options),

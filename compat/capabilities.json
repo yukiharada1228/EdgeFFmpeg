@@ -32700,7 +32700,10 @@
         "tests/integration/video-negate.test.ts",
         "tests/differential/pbm-filters.test.ts",
         "tests/unit/pbm-filters.test.ts",
-        "tests/workers/pbm-filters.test.ts"
+        "tests/workers/pbm-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/video-negate-timed.test.ts",
+        "tests/integration/negate-r2.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -32710,7 +32713,7 @@
         "name": "negate",
         "flags": "TS"
       },
-      "notes": "Pinned vf_negate semantics for the twelve declared 8-bit layouts (gray, yuv420p/422p/444p, yuva420p, six packed RGB, gbrp) in the linear chain, branch graph and replay executors, with automatic NV12/NV21 conversion. components and negate_alpha follow native flag folding, the 0x77 default exception, packed rgba-map byte selection and component availability errors. Native evidence on the macOS arm64 reference: 1440 helper runs (726 byte matches, 714 matching rejections), 248 option cases with identical acceptance (116 byte matches) and 28 explicit refusals, 10080 negotiated linear cases (8936 byte matches, 1144 matching rejections), 384 CLI outputs, 96 outputs of 48 complex commands, 7 CLI rejections before output, 16 replay and 16 Node launcher outputs. Timeline enable, the generic threads option, av_expr flag terms, undeclared formats (including nv12/nv21 frames without conversion) and malformed storage fail explicitly; timed actor executors reject negate. MP4/H264 processing has no negate comparison. No workerd, Linux reference or production evidence. Explicit bounded static PBM filter chains, raw-input PBM encoding and per-frame dimension reconfiguration with fixed first-output geometry. 736 complete Native commands per Node/workerd-R2 runtime (480 decode,160 raw encode,96 changing size), scalar/host-default; eight R2 fault commands prevent output publication. Four units check syntax/copy preflight, resources, packed operations and negotiation. Automatic mono hflip bgr4_byte output, actor/temporal graphs, general color profiles and full conformance remain open."
+      "notes": "Pinned vf_negate semantics for the twelve declared 8-bit layouts (gray, yuv420p/422p/444p, yuva420p, six packed RGB, gbrp) in the linear chain, branch graph and replay executors, with automatic NV12/NV21 conversion. components and negate_alpha follow native flag folding, the 0x77 default exception, packed rgba-map byte selection and component availability errors. Native evidence on the macOS arm64 reference: 1440 helper runs (726 byte matches, 714 matching rejections), 248 option cases with identical acceptance (116 byte matches) and 28 explicit refusals, 10080 negotiated linear cases (8936 byte matches, 1144 matching rejections), 384 CLI outputs, 96 outputs of 48 complex commands, 7 CLI rejections before output, 16 replay and 16 Node launcher outputs. Timeline enable, the generic threads option, av_expr flag terms, undeclared formats (including nv12/nv21 frames without conversion) and malformed storage fail explicitly; the actor command API refuses runtime commands addressed to it. MP4/H264 processing has no negate comparison. Timed actor executors (producer, activation, pull) run it as a stateless frame operator: 1536 byte-exact CLI outputs across six paths, ten layouts, component subsets and chains, 36 pre-output rejections, and 54 workerd/R2 runs with a publication-fault rollback on local workerd. Linux reference and production evidence remain absent. Explicit bounded static PBM filter chains, raw-input PBM encoding and per-frame dimension reconfiguration with fixed first-output geometry. 736 complete Native commands per Node/workerd-R2 runtime (480 decode,160 raw encode,96 changing size), scalar/host-default; eight R2 fault commands prevent output publication. Four units check syntax/copy preflight, resources, packed operations and negotiation. Automatic mono hflip bgr4_byte output, actor/temporal graphs, general color profiles and full conformance remain open."
     },
     {
       "id": "filter.nlmeans",
