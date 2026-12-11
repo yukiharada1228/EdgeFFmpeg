@@ -40,16 +40,22 @@ it('raises Native option errors with their statuses and refuses what the scoped 
  expect(failure('threads=2')).toEqual([1,'unsupported-filter','crop generic option threads is not implemented']);
  expect(failure('w=1+')).toEqual([1,'unsupported-filter',"crop expression '1+' is not implemented"]);
  // Per-frame state is parsed and refused by geometry after Native's configuration errors.
- for(const [options,reason]of [['4:4:x=n','n or t'],['4:4:y=t*10','n or t'],['4:4:x=st(0\\,1)','st, ld'],['4:4:x=random(0)','st, ld'],['4:4:x=x+1','feed back'],['4:4:y=y','feed back'],['4:4:x=y:y=x','feed back']] as const)
+ for(const [options,reason]of [['4:4:x=n','n or t'],['4:4:y=t*10','n or t'],['4:4:x=st(0\\,1)','st, ld'],['4:4:x=random(0)','st, ld'],['4:4:x=time(0)','st, ld'],['4:4:x=x+1','feed back'],['4:4:y=y','feed back'],['4:4:x=y:y=x','feed back'],
+  ["w=mod(time(0)*1000000\\,16)+1:h=2",'time()'],['h=time(0):w=4','time()']] as const)
   expect(parseCropOptions(options).cropRefusal,options).toContain(reason);
- for(const options of ['4:4:x=y:y=1','4:4:x=1:y=x+1','4:4:x=ow/2:y=dar*2','w=n+4:h=4'])expect(parseCropOptions(options).cropRefusal,options).toBeUndefined();
+ for(const options of ['4:4:x=y:y=1','4:4:x=1:y=x+1','4:4:x=ow/2:y=dar*2','w=n+4:h=4','w=4+random(0)*4:h=2','w=st(0\\,5)+ld(0):h=2'])expect(parseCropOptions(options).cropRefusal,options).toBeUndefined();
 });
 it('names the first undefined constant or unknown function as eval.c parse_primary does',()=>{
  expect(cropUndefinedName('pos+1',cropVariables)?.message).toBe("Undefined constant or missing '(' in 'pos+1'");
  expect(cropUndefinedName('1+pos',cropVariables)?.message).toBe("Undefined constant or missing '(' in 'pos'");
  expect(cropUndefinedName('foo(1)+pos',cropVariables)?.message).toBe("Unknown function in 'foo(1)+pos'");
  expect(cropUndefinedName('pos+mod(1,2)',cropVariables)?.message).toBe("Unknown function in 'pos+mod(1,2)'");
- for(const known of ['iw*2','mod(n,2)+PI','1e5+0x10+2k','trunc(dar*4)'])expect(cropUndefinedName(known,cropVariables),known).toBeNull();
+ for(const known of ['iw*2','mod(n,2)+PI','1e5+0x10+2k','trunc(dar*4)','1dB+1kiB+2B'])expect(cropUndefinedName(known,cropVariables),known).toBeNull();
+ // av_strtod postfixes consume the first letter of what looks like a name: '2pos' is 2 pico + 'os'.
+ expect(cropUndefinedName('2pos',cropVariables)?.message).toBe("Undefined constant or missing '(' in 'os'");
+ expect(cropUndefinedName('1.5foo',cropVariables)?.message).toBe("Undefined constant or missing '(' in 'oo'");
+ expect(cropUndefinedName('0xg',cropVariables)?.message).toBe("Undefined constant or missing '(' in 'xg'");
+ expect(cropUndefinedName('3nan',cropVariables)?.message).toBe("Undefined constant or missing '(' in 'an'");
 });
 it('reports config_input failures with Native messages from geometry and repeats them per frame',()=>{
  const geometry=(options:string,format:string,width:number,height:number,aspect?:{num:bigint;den:bigint})=>{try{return cropOperator.geometry!(parseCropOptions(options),[{format,width,height,...(aspect?{sampleAspectRatio:aspect}:{})}]);}catch(error){return (error as Error).message;}};
@@ -58,6 +64,8 @@ it('reports config_input failures with Native messages from geometry and repeats
  expect(geometry('1:1','yuv420p',8,8)).toBe("Invalid too big or non positive size for width '0' or height '0'");
  expect(geometry('3:3','yuv420p',8,8)).toEqual({width:2,height:2});expect(geometry('3:3:exact=1','yuv420p',8,8)).toEqual({width:3,height:3});expect(geometry('3:3','yuv422p',8,8)).toEqual({width:2,height:3});
  expect(geometry('w=nan','gray',8,8)).toBe("Error when evaluating the expression 'nan'");
+ expect(geometry('w=2pos:h=2','gray',8,8)).toBe("Error when evaluating the expression '2pos'");
+ expect(geometry('w=1.5foo:h=2','gray',8,8)).toBe("Error when evaluating the expression '1.5foo'");
  expect(geometry('h=0/0','gray',8,8)).toBe("Error when evaluating the expression '0/0'");
  expect(geometry('w=1/0','gray',8,8)).toBe("Too big value or invalid expression for out_w/ow or out_h/oh. Maybe the expression for out_w:'1/0' or for out_h:'ih' is self-referencing.");
  expect(geometry('w=oh:h=ow','gray',8,8)).toBe("Error when evaluating the expression 'ow'");

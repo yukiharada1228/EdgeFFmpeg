@@ -79,20 +79,42 @@ const evalConstants=['E','PI','PHI','QP2LAMBDA'];
 const evalFunctions=['sinh','cosh','tanh','sin','cos','tan','atan','asin','acos','exp','log','abs','time','squish','gauss','mod','max','min','eq','gte','gt','lte','lt',
  'ld','isnan','isinf','st','while','taylor','root','floor','ceil','trunc','round','sqrt','not','pow','print','random','randomi','hypot','gcd','if','ifnot','bitand','bitor',
  'between','clip','atan2','lerp','sgn'];
+/** av_strtod's SI postfix letters with a nonzero exponent (plus the separate 'B' and 'dB' forms handled below). */
+const siPostfix=new Set('yzafpnumcdhkKMGTPEZY');
+const isDigit=(c:string|undefined)=>c!==undefined&&c>='0'&&c<='9';
+const isIdentStart=(c:string|undefined)=>c!==undefined&&/[A-Za-z_]/.test(c);
+const isIdentChar=(c:string|undefined)=>c!==undefined&&/[A-Za-z0-9_]/.test(c);
+const numberEnd=/^(?:0[xX][0-9a-fA-F]+|(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)/;
+/** av_strtod: the numeric literal plus its postfixes — 'dB', one SI letter with an optional 'i', then an optional 'B'. */
+function scanNumber(text:string,pos:number):number{
+ const match=numberEnd.exec(text.slice(pos));if(!match)return pos;
+ let end=pos+match[0].length;
+ if(text.startsWith('dB',end))end+=2;
+ else if(siPostfix.has(text[end]!)){end++;if(text[end]==='i')end++;}
+ if(text[end]==='B')end++;
+ return end;
+}
 /**
- * parse_primary's failure on the first name that is neither a crop variable nor an eval.c constant nor a known function call
- * (s0 is the rest of the expression from that name): "Undefined constant or missing '(' in '<s0>'" when no '(' follows, else
- * strchr finds one and the name up to it is an "Unknown function in '<s0>'". Returns null when every name is known.
+ * parse_primary's failure on the first name that is neither a crop variable nor an eval.c constant nor a known function.
+ * eval.c tries av_strtod first (hex, decimal, exponent, SI/dB/B postfixes), then strmatch's the constants as prefixes,
+ * then strchr's the rest for '(': without one the name is an "Undefined constant or missing '('" error, with one the
+ * leading name must be a known function or it is an "Unknown function" error. Returns null when every name is known.
  */
 export function cropUndefinedName(text:string,variables:readonly string[]):{readonly names:readonly string[];readonly message:string}|null{
- const names:string[]=[];let first=-1;
- for(const match of text.matchAll(/[A-Za-z_][A-Za-z0-9_]*/g)){
-  const before=text[match.index-1]??'',call=text.slice(match.index+match[0].length).trimStart().startsWith('(');
-  // Digits, a decimal point or an SI/dB postfix glued to a number belong to the number.
-  if(/[0-9.]/.test(before)||(call?evalFunctions.includes(match[0]):variables.includes(match[0])||evalConstants.includes(match[0])))continue;
-  if(first<0)first=match.index;names.push(match[0]);
+ const known=[...variables,...evalConstants];
+ for(let i=0;i<text.length;){
+  const c=text[i]!;
+  if(isDigit(c)||(c==='.'&&isDigit(text[i+1]))){i=scanNumber(text,i);continue;}
+  if(isIdentStart(c)){
+   const matched=known.find(name=>text.startsWith(name,i)&&!isIdentChar(text[i+name.length]));
+   if(matched){i+=matched.length;continue;}
+   const start=i;while(isIdentChar(text[i]))i++;
+   const name=text.slice(start,i),rest=text.slice(start);
+   if(!text.includes('(',i))return {names:[name],message:`Undefined constant or missing '(' in '${rest}'`};
+   if(!evalFunctions.includes(name))return {names:[name],message:`Unknown function in '${rest}'`};
+   continue;
+  }
+  i++;
  }
- if(first<0)return null;
- const rest=text.slice(first);
- return {names,message:rest.includes('(')?`Unknown function in '${rest}'`:`Undefined constant or missing '(' in '${rest}'`};
+ return null;
 }

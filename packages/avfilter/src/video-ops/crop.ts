@@ -44,6 +44,8 @@ const compiles=(text:string,constants:readonly string[])=>{try{compileExpression
 const references=(text:string,name:string)=>!compiles(text,cropVariables.filter(variable=>variable!==name));
 /** eval.c functions whose result depends on the AVExpr's registers or the clock, which persist across Native's per-frame evaluations. */
 const statefulCall=/(^|[^A-Za-z0-9_])(st|ld|random|randomi|gauss|time)\s*\(/;
+/** time() is the only stateful call whose value differs between Native's single config_input evaluation and a per-frame one. */
+const clockCall=/(^|[^A-Za-z0-9_])time\s*\(/;
 /**
  * The scoped parser: Native's option errors (status and message) first, then the timeline error, then expressions this evaluator
  * cannot compile are refused (names Native does not define stay for config_input's EINVAL in geometry). x and y must be
@@ -57,13 +59,15 @@ export function parseCropOptions(options:string|null):CropStep{
   if(text.length>4096||text.includes('\0'))throw refusal('crop expression is too long');
   if(compiles(text,cropVariables))continue;
   const undefinedNames=cropUndefinedName(text,cropVariables);
-  // An unknown function or name fails av_expr_parse in Native whatever follows it: config_input's EINVAL, raised by geometry.
-  if(!undefinedNames||!undefinedNames.message.startsWith('Unknown function')&&!compiles(text,[...cropVariables,...undefinedNames.names]))throw refusal(`crop expression '${text}' is not implemented`);
+  // A name Native does not define fails av_expr_parse whatever follows it: config_input's EINVAL, raised by geometry.
+  // Only a fully-known expression that still fails to compile is an evaluator gap this path refuses.
+  if(!undefinedNames)throw refusal(`crop expression '${text}' is not implemented`);
  }
  let refused:string|undefined;
- const x=step.cropX,y=step.cropY;
- if(compiles(x,cropVariables)&&compiles(y,cropVariables)){
-  if([x,y].some(text=>references(text,'n')||references(text,'t')))refused='crop x/y expressions of n or t need per-frame state, which is implemented on the actor and timed paths only';
+ const x=step.cropX,y=step.cropY,wh=[step.cropWidth,step.cropHeight];
+ if(wh.every(text=>compiles(text,cropVariables))&&compiles(x,cropVariables)&&compiles(y,cropVariables)){
+  if(wh.some(text=>clockCall.test(text)))refused='crop out_w/out_h expressions with time() are implemented on the actor and timed paths only';
+  else if([x,y].some(text=>references(text,'n')||references(text,'t')))refused='crop x/y expressions of n or t need per-frame state, which is implemented on the actor and timed paths only';
   else if([x,y].some(text=>statefulCall.test(text)))refused='crop x/y expressions with st, ld, random, randomi, gauss or time are implemented on the actor and timed paths only';
   else if(references(x,'x')||references(y,'y')||references(x,'y')&&references(y,'x'))refused='crop x/y expressions that feed back across frames are implemented on the actor and timed paths only';
  }
