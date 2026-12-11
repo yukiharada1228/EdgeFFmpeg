@@ -22,7 +22,8 @@ export function filterToken(text:string,start:number,terminators:string):Token {
 export interface LinearFilterToken {readonly name:string;readonly options:string|null}
 export interface FilterOption {readonly key:string;readonly value:string}
 const keyCharacter=(character:string|undefined)=>character!==undefined&&/^[A-Za-z0-9._/-]$/.test(character);
-export function filterOptions(options:string|null,shorthand:readonly string[]):readonly FilterOption[] {
+/** missing, when given, builds the error for a positional value with no shorthand name left, from the remaining options text. */
+export function filterOptions(options:string|null,shorthand:readonly string[],missing?:(rest:string)=>Error):readonly FilterOption[] {
  if(options===null)return [];
  const result:FilterOption[]=[];let position=0,ordinal=0,implicit=true;
  while(position<options.length){
@@ -30,7 +31,7 @@ export function filterOptions(options:string|null,shorthand:readonly string[]):r
   while(keyCharacter(options[scan]))scan++;const end=scan;while(whitespace(options[scan]))scan++;
   let key:string;
   if(options[scan]==='='){key=options.slice(begin,end);position=scan+1;implicit=false;}
-  else{const candidate=implicit?shorthand[ordinal]:undefined;if(candidate===undefined)throw new VideoFilterSyntaxError('Missing filter option name');key=candidate;}
+  else{const candidate=implicit?shorthand[ordinal]:undefined;if(candidate===undefined)throw missing?missing(options.slice(begin)):new VideoFilterSyntaxError('Missing filter option name');key=candidate;}
   const value=filterToken(options,position,':');position=value.next;result.push({key,value:value.value});ordinal++;
   if(position<options.length)position++;
  }

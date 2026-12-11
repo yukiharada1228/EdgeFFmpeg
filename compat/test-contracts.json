@@ -30875,6 +30875,222 @@
         ],
         "scope": "72 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: yuv420p 8x8 at 25 fps, rgb24 8x12 at 30000/1001 (negotiated yuv444p) and yuva420p 7x9 at 7/3, eight unsharp chains (default, blur/sharpen at the amount limits, 23x3 at scalebits 24, after hflip, after pad, between trim and setpts, before fps, after scale), three time profiles, -vf and -filter_complex, framecrc and rawvideo, four schedulers; a publication fault rolls back and keeps the earlier object; refusals and Native option and configuration errors open no output and leave the published object unchanged."
       }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-crop.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "crop through compileVideoFilterChain, compileVideoFilterGraph and createReplayVideoExecution against pinned Native -vf rawvideo: yuv420p, yuv422p, yuv444p, yuva420p, gray, nv12, nv21, rgb24, bgr24, argb, rgba, abgr, bgra, gbrp and pal8 at 8x6, 7x5, 9x10 and 16x12, gradient and noise, 1 and 3 frames, seventeen option sets (odd/even sizes and offsets, exact, keep_aspect, default centering, out-of-range x/y clipping, iw/ih/ow/oh/a/dar/hsub/vsub, shorthand and named options, last-wins, x from y and y from x); 939 byte-exact, 75 Native config_input EINVAL rows with Native message on all three APIs, 6 nv12/nv21 line-padding refusals; pal8 frame graphs refuse negotiation."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-crop.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "CLI -vf and -filter_complex rawvideo and framecrc through createMediaBackend (linear, graph, stream with a second nullsink input) and createTimedVideoBackend (producer, activation and pull) against pinned Native: fifteen formats, eight option sets, 0/1/4 frames; 1360 byte-exact, pal8 refused before output on the five non-linear paths."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-crop.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "crop before and after scale, format, hflip and vflip in yuv420p, nv12, rgba and gray 8x8, rawvideo and framecrc on six CLI paths with -cpuflags 0. 288 runs."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-crop.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Two crop branches after split joined by hstack (one with hflip, one beside scale) in yuv420p, rgb24 and gray, rawvideo and framecrc on graph, stream, producer, activation and pull. 60 runs."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-crop.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Per-frame x=mod(n*2,iw-ow):y=t*10, n/mod/if/gt positions, st/ld registers and x/y feedback over 9 frames in yuv420p, gray, nv12 and bgra framecrc on producer, activation and pull; setsar keep_aspect and dar rows on producer. 68 runs."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-crop.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [],
+        "scope": "22 Native errors (w>iw, h<=0, yuv420p/yuv422p truncation to 0, NaN and 0/0 sizes, t in w, 1/0, pos and unknown functions, unknown option 8, positional overflow, boolean values, enable= 176) with Native status and message on linear, graph and stream; every row opens no output on six CLI paths. 132 runs."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-crop.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [],
+        "scope": "Explicit refusals while Native succeeds: n, t, st/ld/random and x/y feedback positions and the threads option on linear, graph and stream; yuv410p, yuv411p, gray16le, rgb0 and yuvj420p sources on scoped and timed paths. 53 runs."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-crop.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Three self-owned H.264 MP4 inputs, four frames, three crop chains (positioned, exact odd, crop then hflip), rawvideo and framecrc through createMediaBackend. 18 runs."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/unit/video-crop.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [],
+        "scope": "Unit test, no native comparison: option parsing (defaults, shorthand, aliases, last-wins), Native option statuses (8, 234, 176) and refusals, eval.c undefined-name and unknown-function messages, config_input messages from geometry and per frame, SAR and keep_aspect refusals, the nv12 padding refusal, the plane copy against a direct offset reference for fifteen formats with the input untouched, maxFrameBytes, malformed strides and planes, the per-row abort signal, the timed instance n/t positions and the registry rule for instance beside frame."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/integration/crop-r2.test.ts",
+        "modes": [
+          "runtime",
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "72 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: yuv420p 8x8 at 25 fps, rgb24 8x12 at 30000/1001 and nv12 10x8 at 7/3, eight crop chains (positioned, exact, centred, clipped after hflip, after scale, between trim and setpts, before fps, per-frame n/t), three time profiles, -vf and -filter_complex, framecrc and rawvideo, on media, activation, producer and pull; a publication fault rolls back and keeps the earlier object; refusals and Native errors open no output and leave the published object unchanged."
+      }
     }
   ],
   "contracts": [
@@ -213922,6 +214138,25 @@
     [1747,"unsharp.unit-registration","declares the native pix_fmts in declared order and plans every path with its refusals before output"],
     [1748,"unsharp.integration-r2","publishes Native unsharp output on workerd with R2 input, spool stores and output"],
     [1748,"unsharp.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
-    [1748,"unsharp.integration-r2-refusal","refuses unproven unsharp combinations and Native option errors without touching the published R2 object"]
+    [1748,"unsharp.integration-r2-refusal","refuses unproven unsharp combinations and Native option errors without touching the published R2 object"],
+    [1749,"crop.api","matches native crop through the linear, frame graph and replay APIs across formats, options, sizes and patterns"],
+    [1750,"crop.cli","matches native crop rawvideo and framecrc bytes on every CLI path and scheduler"],
+    [1751,"crop.chains","matches native crop with scale, format and hflip on either side on every CLI path"],
+    [1752,"crop.split-hstack","matches native crop branches after split joined by hstack on the graph, replay, actor and timed paths"],
+    [1753,"crop.timed-dynamic","matches native framecrc for per-frame n and t positions, eval registers, x/y feedback and keep_aspect on the timed pull scheduler and the actor schedulers"],
+    [1754,"crop.cli-invalid","fails like native for configuration and option errors before opening outputs on the scoped paths, and opens nothing on the timed paths"],
+    [1755,"crop.cli-refusal","refuses per-frame state, generic options, padding reads and formats without crop storage before opening outputs"],
+    [1756,"crop.h264","matches native crop on H.264 MP4 input through the linear path in rawvideo and framecrc"],
+    [1757,"crop.unit-options","parses Native shorthand and named options with later values winning, and keeps the defaults"],
+    [1757,"crop.unit-errors","raises Native option errors with their statuses and refuses what the scoped paths cannot reproduce"],
+    [1757,"crop.unit-names","names the first undefined constant or unknown function as eval.c parse_primary does"],
+    [1757,"crop.unit-config","reports config_input failures with Native messages from geometry and repeats them per frame"],
+    [1757,"crop.unit-kernel","copies the vf_crop rectangles into owned tight planes for every executable format without touching the input"],
+    [1757,"crop.unit-memory","bounds crop frames by maxFrameBytes, rejects malformed planes and strides and observes the abort signal per row"],
+    [1757,"crop.unit-instance","runs one timed instance per stream with n counting its frames and t in the link time base"],
+    [1757,"crop.unit-registration","flags crop on every path, keeps actorFrame for actors and allows instance beside frame only"],
+    [1758,"crop.integration-r2","publishes Native crop output on workerd with R2 input, spool stores and output"],
+    [1758,"crop.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
+    [1758,"crop.integration-r2-refusal","refuses unproven crop combinations and Native option errors without touching the published R2 object"]
   ]
 }

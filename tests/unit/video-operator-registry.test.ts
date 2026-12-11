@@ -26,7 +26,7 @@ const legacy:Readonly<Record<string,readonly VideoExecutionPath[]>>={
  nullsink:scoped,
  hstack:scoped,
  vstack:scoped,
- crop:['actor'],
+ crop:all,
  setsar:['actor'],
  setdar:['actor'],
  setpts:['actor','timed'],

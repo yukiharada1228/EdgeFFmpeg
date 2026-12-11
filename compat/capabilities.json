@@ -908,19 +908,7 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/integration/ima-wav-native.test.ts",
-        "tests/unit/ima-wav.test.ts",
-        "tests/integration/ima-wav-backend.test.ts",
-        "tests/unit/ima-wav-frames.test.ts",
-        "tests/unit/ima-wav-dispatch.test.ts",
-        "tests/unit/ima-wav-probe.test.ts",
-        "tests/integration/ima-wav-transform.test.ts",
-        "tests/integration/flac-remix-rate-order.test.ts",
-        "tests/unit/flac-max-resample.test.ts",
-        "tests/unit/decoded-audio-negotiation.test.ts",
-        "tests/differential/atrim.test.ts",
-        "tests/integration/atrim-r2.test.ts",
-        "tests/differential/asetpts.test.ts",
-        "tests/integration/asetpts-r2.test.ts"
+        "tests/unit/ima-wav.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -930,7 +918,7 @@
         "name": "adpcm_ima_wav",
         "flags": "DEAIL."
       },
-      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback plus fresh WAV CLI bytes compared on finite Node/workerd cases. Finite RIFF/WAV tag 17 now connects by retained-source probing to bounded raw PCM/WAV/AIFF/AU/framecrc CLI output, actual decoded counts, scoped signed seeks/time flags and R2 transactional rollback. Source factory injects borrowed decoded frames into shared count/encode passes. Ancillary metadata requires -map_metadata -1; encoding/copy, general recovery and production/cross-platform conformance remain unfinished. RSO refusal remains pinned Native behavior. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; general filter/ratio/production/platform behavior remains unfinished. See docs/contributing/audio-remix-rate-order.md. Scoped atrim (stateless neighbours, unchanged rate) now runs on IMA input with Native output time; see docs/contributing/atrim.md. Scoped asetpts (expression subset, Native frame boundaries, stateless neighbours, unchanged rate) now runs on IMA input with Native output time and mux timestamps; see docs/contributing/asetpts.md."
+      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback and fresh WAV CLI bytes compared on finite Node/workerd cases; budget/cancellation/ownership controls separate. WAV/RSO demux, public CLI compressed routing, encoding, general recovery and production/cross-platform conformance remain unfinished. See docs/contributing/ima-wav.md."
     },
     {
       "id": "codec.adpcm_ima_ws",
@@ -2119,8 +2107,7 @@
         "tests/unit/raw-partial.test.ts",
         "tests/workers/empty-source-fence.test.ts",
         "tests/integration/empty-source-fence.test.ts",
-        "tests/unit/empty-source-fence.test.ts",
-        "tests/integration/packed-rgb-endian.test.ts"
+        "tests/unit/empty-source-fence.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -2130,7 +2117,7 @@
         "name": "bmp",
         "flags": "DEVI.S"
       },
-      "notes": "Scoped finite BMP decoding/encoding and explicitly declared BMP image2pipe only. RLE padding semantics have explicit8/16/32/64 profiles (default16 local reference). Twelve BMP encoder pixel formats and selected32-bit encoder negotiation match Native fixtures. Parser resynchronization, BMP file/image2 patterns/probing, unusual RLE/depth/error cases, general filters/pixel conversion/time/maps and measured resource/production runtime certification remain unfinished. No native runtime fallback. Public BMP CLI conversion now covers the five named source families and fourteen requested RGB/gray/YUV formats, with BMP encoder fallback negotiation, default/scalar Native comparisons and local workerd/R2 zero/two-frame publication. Direct pal8 conversion includes palette alpha, eight-bit pre-filter YUV rounding and ramp/random evidence. Public RLE capacity defaults follow the selected numeric reference (16 darwin-arm64, 64 linux-x64), with explicit 8/16/32/64 overrides. Conversion to packed RGB16 output, general filters/time/maps/errors, production resources and full format conformance remain open; status stays partial. Little-endian RGB555/565/444 input conversion is now checked across fourteen RGB/gray/YUV targets, odd/even widths, all 65536 source words and default/scalar dispatch, with public BMP CLI and local workerd/R2 checks. Interleaved 555/565 expansion and generic planar/444 expansion intentionally differ as Native does. No packed RGB16 output quantization, resizing, general color metadata or production certification claim. BMP image2pipe now connects to framecrc with default/rawvideo/BMP re-encode and packet copy. Complete live Native outputs cover 12096 valid commands per Node/R2 path, eight source families, widths 1/3, three rates, default/scalar, zero/two frames and bitexact on/off. Dimension-only fresh decoder probing preserves copy metadata even when pixels fail; twelve single-packet mutations have 432 outputs per Node/R2 path, plus 384 valid-copy regression outputs each. Header budget preflight and cancellation/write/generation cleanup are covered. General multi-packet probe scheduling, diagnostics, filters/time/maps and production resources remain incomplete. Bounded multi-packet BMP copy stream-info now preserves/resets dimensions and stops on pixel-format establishment or default 5MB/5s limits; Node and R2 each compare 15552 prefix, 612 format and 54 limit outputs. Configurable probing, general malformed recovery and full diagnostics remain open. Signed32 colon video-rate ratios now follow Native integer reduction, signed normalization, whitespace and zero/infinity retry; 166 parser cases and scoped rawvideo/BMP CLI outputs pass in Node/workerd. Out-of-range C integer and unrestricted expression/resource semantics remain open. Bounded video-rate expressions now use the existing profiled evaluator with fresh state on INT_MAX retry; 109 pinned Native parses and 288 rawvideo/216 BMP outputs per Node/R2 match. Input, forced and output rate paths forward the selected numeric profile; unit/R2 profile routing is distinct from new Linux Native evidence. Arbitrary expression resources, diagnostics and graph/container cadence inference remain open. PNG/BMP command output performs a final bounded input generation check before publication, including zero-frame output; observed changes, read failures and cancellation abort publication. See docs/contributing/image-source-fence.md. This does not make input read and output commit atomic. Scoped image codec input/output thread_type AVOptions now follow Native flags expressions, exact-key +/- dictionary append and video stream selection, with serial execution. PNG/QOI disable private frame-thread slots before budgeting when the frame bit is absent; the 64-thread encoder initialization limit applies to PNG/QOI/rawvideo only with frame threading enabled. Invalid decoder options during PNG/QOI streamcopy distinguish thread-count probe overrides from thread-type stream-info failure. Exact Native status/bytes, actual workerd/R2 publication and real Node launcher cases are in the referenced image-thread-types suites. This is scoped Darwin evidence; source-bound Linux and production certification remain pending. See docs/contributing/image-encoder-threads.md. Scoped output -aspect now selects the last matching single-video option before parsing, follows pinned av_parse_ratio display reduction to255 and av_mul_q sample geometry, validates encoder scaled dimensions and retains streamcopy ratios (including unknown-dimension0/0). Arithmetic/decimal/functions, integer scanner bounds, selectors/replacements, filtered dimensions, raw/image encoding/copy, empty output and timing have exact Native Node/workerd/R2 and real launcher comparisons. BMP/rawvideo raw packet output to image2pipe is connected. Source-bound Linux and full production certification remain pending; see docs/contributing/image-aspect.md. Coupled invalid count/type options now follow Native codec dictionary error precedence. PNG decoder color/thread evaluation preserves that ordering; invalid BMP decoder thread type leaves copy dimensions unknown while invalid count probing can retain them. New cases extend the existing image-thread-types suites; see docs/contributing/raw-video-threads.md. Finite plus-prefixed pixel requests and bare-plus preservation use linear conversion control, including explicit scalers, encoder fallback, raw PNG/QOI input and copy-ignore semantics; scoped Native/R2/launcher comparisons, not full format conformance. Finite changing decoded dimensions and BGR24/BGRA/gray/PAL8/BGR0 formats rebuild bounded linear plans while retaining first output size/format; scoped time/seek/strict-pixel/copy controls. Full malformed/error and graph conformance unfinished. After a valid initial probe, finite malformed decoder-packet recovery supports last xerror/noxerror and float max_error_rate, Native partial/empty output publication, default frame synchronization and bounded frame-limit decoder credits (boundary tests sample Native scheduler outcomes rather than asserting deterministic per-run exits); initial/demux/general error parity remains unfinished. Initially malformed decoder packets now advance to the first usable frame for negotiation, all-invalid/fatal initial streams publish empty output with Native status ordering, and forced input rate uses successful-frame PTS/DTS. Scoped time/empty/R2 publication controls; arbitrary malformed headers/demux parity remain unfinished. Finite BMP native parser mode resynchronizes declared-size/DIB candidates with 4096-byte semantic input, negative overread, junk preservation and EOF flush; range-backed whole-file post-seek parsing stays paged. Scoped exact packet/CLI comparisons and publication faults, not full parser/decoder/I/O certification. Scoped little-endian packed RGB555/565/444 output, default bicubic RGB resizing and ordered dithering now compose with linear storage/negotiation; Native default/scalar odd/even/scale/operator and R2/launcher checks. BMP ignored-mask depths and unknown-mask EINVAL recovery follow Native. Other pixel/interpolation/color/error/runtime conformance remains unfinished. Packed RGB/BGR555/565/444 in both byte orders now negotiate RGB24 for PNG/QOI image encoding and same-depth RGB little-endian for BMP output after decoded/filter format selection. Scoped Native default/explicit/strict/scale/filter Node/workerd/R2 and real-launcher comparisons cover exact status/bytes and rollback; general image codec/graph/error/production conformance remain unfinished. Declared rawvideo-to-BMP encoding now uses bounded encoded-packet preflight, clock/trim/strict/filter negotiation and accepted-source fencing. Packed RGB outputs also admit fused gray/wide RGB/monochrome/palette/YUV ingestion with independent chroma axes and explicit direct-conversion filter thread profiles. Native Node/workerd/R2/launcher comparisons plus rollback/resource controls are finite evidence. Aligned aarch64 NV12/NV21 default byte/555/565 RGB paths remain explicit nondeterministic-reference refusals; scalar/444 paths retained. Automatic thread and general graph/color/error/production certification remain unfinished. Explicit filter thread numeric profiles now propagate through raw -vf chains and linear/batch/replay/actor/dynamic APIs, with immutable plan configuration and nondefault checkpoint binding. Established packed layouts are admitted at batch/actor storage gates; Native controlled 1/2/4/16 profiles, Node/workerd/R2/launcher and branched packed copying provide finite evidence. General automatic profiles, other image/complex command adapters and full graph/color/error/parallel/production conformance remain unfinished. PNG/QOI/BMP/PBM image paths now propagate explicit filter thread profiles through conversion/filter/reconfiguration. Shared final-string resolution ignores overwritten values and streamcopy values, with graph-default expression/range/rounding semantics. Native Node/workerd/R2/launcher and option-order/rollback controls provide finite evidence. BGR24 aarch64 paired-row YUV420 prefix retains 2x2 sums before truncation; C remainder separate. Automatic profiles, odd-height SIMD/padding, general graph/color/errors and production certification remain unfinished. Raw partial-final-frame CLI recovery now preserves short corrupt copy packets/flags, recovers complete decoded frames, and retains published output on scoped EOF xerror/decode-error-rate exits. Explicit container/mux policies preserve strict defaults and budgets; raw PBM uses the shared path. Native Node/workerd/R2/launcher and rollback controls are finite evidence. Native early-stop read-ahead error status is scheduler-dependent and not certified; complex/checkpoint/general malformed/production parity remains unfinished. See docs/contributing/raw-partial-frames.md. Empty and EOF ranged reads now validate Node/R2 accepted generations without payload reads; image/PBM/raw/complex publication fences include empty sources. Actual Node/R2 controls cover deletion/growth/same-content replacement, stable Native empty headers and cancellation, with bounded metadata queries. Deferred raw read-failure policy is retained; cross-object mutation after the check and general production/concurrency certification remain incomplete. See docs/contributing/empty-source-generation.md. Explicit x86_64 RGB555LE/RGB565LE output now models inline MMXEXT Q3 multiply-high arithmetic, saturated-byte dithering and final-row C fallback. Frozen source-bound Linux Native framecrc strings are compared on Node/workerd/R2; broad Darwin Native and diagnostic x86 output matrices are scoped separately. Fresh full Linux normal-manifest execution and production certification remain pending. See docs/contributing/packed-rgb-x86.md."
+      "notes": "Scoped finite BMP decoding/encoding and explicitly declared BMP image2pipe only. RLE padding semantics have explicit8/16/32/64 profiles (default16 local reference). Twelve BMP encoder pixel formats and selected32-bit encoder negotiation match Native fixtures. Parser resynchronization, BMP file/image2 patterns/probing, unusual RLE/depth/error cases, general filters/pixel conversion/time/maps and measured resource/production runtime certification remain unfinished. No native runtime fallback. Public BMP CLI conversion now covers the five named source families and fourteen requested RGB/gray/YUV formats, with BMP encoder fallback negotiation, default/scalar Native comparisons and local workerd/R2 zero/two-frame publication. Direct pal8 conversion includes palette alpha, eight-bit pre-filter YUV rounding and ramp/random evidence. Public RLE capacity defaults follow the selected numeric reference (16 darwin-arm64, 64 linux-x64), with explicit 8/16/32/64 overrides. Conversion to packed RGB16 output, general filters/time/maps/errors, production resources and full format conformance remain open; status stays partial. Little-endian RGB555/565/444 input conversion is now checked across fourteen RGB/gray/YUV targets, odd/even widths, all 65536 source words and default/scalar dispatch, with public BMP CLI and local workerd/R2 checks. Interleaved 555/565 expansion and generic planar/444 expansion intentionally differ as Native does. No packed RGB16 output quantization, resizing, general color metadata or production certification claim. BMP image2pipe now connects to framecrc with default/rawvideo/BMP re-encode and packet copy. Complete live Native outputs cover 12096 valid commands per Node/R2 path, eight source families, widths 1/3, three rates, default/scalar, zero/two frames and bitexact on/off. Dimension-only fresh decoder probing preserves copy metadata even when pixels fail; twelve single-packet mutations have 432 outputs per Node/R2 path, plus 384 valid-copy regression outputs each. Header budget preflight and cancellation/write/generation cleanup are covered. General multi-packet probe scheduling, diagnostics, filters/time/maps and production resources remain incomplete. Bounded multi-packet BMP copy stream-info now preserves/resets dimensions and stops on pixel-format establishment or default 5MB/5s limits; Node and R2 each compare 15552 prefix, 612 format and 54 limit outputs. Configurable probing, general malformed recovery and full diagnostics remain open. Signed32 colon video-rate ratios now follow Native integer reduction, signed normalization, whitespace and zero/infinity retry; 166 parser cases and scoped rawvideo/BMP CLI outputs pass in Node/workerd. Out-of-range C integer and unrestricted expression/resource semantics remain open. Bounded video-rate expressions now use the existing profiled evaluator with fresh state on INT_MAX retry; 109 pinned Native parses and 288 rawvideo/216 BMP outputs per Node/R2 match. Input, forced and output rate paths forward the selected numeric profile; unit/R2 profile routing is distinct from new Linux Native evidence. Arbitrary expression resources, diagnostics and graph/container cadence inference remain open. PNG/BMP command output performs a final bounded input generation check before publication, including zero-frame output; observed changes, read failures and cancellation abort publication. See docs/contributing/image-source-fence.md. This does not make input read and output commit atomic. Scoped image codec input/output thread_type AVOptions now follow Native flags expressions, exact-key +/- dictionary append and video stream selection, with serial execution. PNG/QOI disable private frame-thread slots before budgeting when the frame bit is absent; the 64-thread encoder initialization limit applies to PNG/QOI/rawvideo only with frame threading enabled. Invalid decoder options during PNG/QOI streamcopy distinguish thread-count probe overrides from thread-type stream-info failure. Exact Native status/bytes, actual workerd/R2 publication and real Node launcher cases are in the referenced image-thread-types suites. This is scoped Darwin evidence; source-bound Linux and production certification remain pending. See docs/contributing/image-encoder-threads.md. Scoped output -aspect now selects the last matching single-video option before parsing, follows pinned av_parse_ratio display reduction to255 and av_mul_q sample geometry, validates encoder scaled dimensions and retains streamcopy ratios (including unknown-dimension0/0). Arithmetic/decimal/functions, integer scanner bounds, selectors/replacements, filtered dimensions, raw/image encoding/copy, empty output and timing have exact Native Node/workerd/R2 and real launcher comparisons. BMP/rawvideo raw packet output to image2pipe is connected. Source-bound Linux and full production certification remain pending; see docs/contributing/image-aspect.md. Coupled invalid count/type options now follow Native codec dictionary error precedence. PNG decoder color/thread evaluation preserves that ordering; invalid BMP decoder thread type leaves copy dimensions unknown while invalid count probing can retain them. New cases extend the existing image-thread-types suites; see docs/contributing/raw-video-threads.md. Finite plus-prefixed pixel requests and bare-plus preservation use linear conversion control, including explicit scalers, encoder fallback, raw PNG/QOI input and copy-ignore semantics; scoped Native/R2/launcher comparisons, not full format conformance. Finite changing decoded dimensions and BGR24/BGRA/gray/PAL8/BGR0 formats rebuild bounded linear plans while retaining first output size/format; scoped time/seek/strict-pixel/copy controls. Full malformed/error and graph conformance unfinished. After a valid initial probe, finite malformed decoder-packet recovery supports last xerror/noxerror and float max_error_rate, Native partial/empty output publication, default frame synchronization and bounded frame-limit decoder credits (boundary tests sample Native scheduler outcomes rather than asserting deterministic per-run exits); initial/demux/general error parity remains unfinished. Initially malformed decoder packets now advance to the first usable frame for negotiation, all-invalid/fatal initial streams publish empty output with Native status ordering, and forced input rate uses successful-frame PTS/DTS. Scoped time/empty/R2 publication controls; arbitrary malformed headers/demux parity remain unfinished. Finite BMP native parser mode resynchronizes declared-size/DIB candidates with 4096-byte semantic input, negative overread, junk preservation and EOF flush; range-backed whole-file post-seek parsing stays paged. Scoped exact packet/CLI comparisons and publication faults, not full parser/decoder/I/O certification. Scoped little-endian packed RGB555/565/444 output, default bicubic RGB resizing and ordered dithering now compose with linear storage/negotiation; Native default/scalar odd/even/scale/operator and R2/launcher checks. BMP ignored-mask depths and unknown-mask EINVAL recovery follow Native. Other pixel/interpolation/color/error/runtime conformance remains unfinished. Packed RGB/BGR555/565/444 in both byte orders now negotiate RGB24 for PNG/QOI image encoding and same-depth RGB little-endian for BMP output after decoded/filter format selection. Scoped Native default/explicit/strict/scale/filter Node/workerd/R2 and real-launcher comparisons cover exact status/bytes and rollback; general image codec/graph/error/production conformance remain unfinished. Declared rawvideo-to-BMP encoding now uses bounded encoded-packet preflight, clock/trim/strict/filter negotiation and accepted-source fencing. Packed RGB outputs also admit fused gray/wide RGB/monochrome/palette/YUV ingestion with independent chroma axes and explicit direct-conversion filter thread profiles. Native Node/workerd/R2/launcher comparisons plus rollback/resource controls are finite evidence. Aligned aarch64 NV12/NV21 default byte/555/565 RGB paths remain explicit nondeterministic-reference refusals; scalar/444 paths retained. Automatic thread and general graph/color/error/production certification remain unfinished. Explicit filter thread numeric profiles now propagate through raw -vf chains and linear/batch/replay/actor/dynamic APIs, with immutable plan configuration and nondefault checkpoint binding. Established packed layouts are admitted at batch/actor storage gates; Native controlled 1/2/4/16 profiles, Node/workerd/R2/launcher and branched packed copying provide finite evidence. General automatic profiles, other image/complex command adapters and full graph/color/error/parallel/production conformance remain unfinished. PNG/QOI/BMP/PBM image paths now propagate explicit filter thread profiles through conversion/filter/reconfiguration. Shared final-string resolution ignores overwritten values and streamcopy values, with graph-default expression/range/rounding semantics. Native Node/workerd/R2/launcher and option-order/rollback controls provide finite evidence. BGR24 aarch64 paired-row YUV420 prefix retains 2x2 sums before truncation; C remainder separate. Automatic profiles, odd-height SIMD/padding, general graph/color/errors and production certification remain unfinished. Raw partial-final-frame CLI recovery now preserves short corrupt copy packets/flags, recovers complete decoded frames, and retains published output on scoped EOF xerror/decode-error-rate exits. Explicit container/mux policies preserve strict defaults and budgets; raw PBM uses the shared path. Native Node/workerd/R2/launcher and rollback controls are finite evidence. Native early-stop read-ahead error status is scheduler-dependent and not certified; complex/checkpoint/general malformed/production parity remains unfinished. See docs/contributing/raw-partial-frames.md. Empty and EOF ranged reads now validate Node/R2 accepted generations without payload reads; image/PBM/raw/complex publication fences include empty sources. Actual Node/R2 controls cover deletion/growth/same-content replacement, stable Native empty headers and cancellation, with bounded metadata queries. Deferred raw read-failure policy is retained; cross-object mutation after the check and general production/concurrency certification remain incomplete. See docs/contributing/empty-source-generation.md."
     },
     {
       "id": "codec.bmv_audio",
@@ -10126,19 +10113,7 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/integration/ima-wav-native.test.ts",
-        "tests/unit/ima-wav.test.ts",
-        "tests/integration/ima-wav-backend.test.ts",
-        "tests/unit/ima-wav-frames.test.ts",
-        "tests/unit/ima-wav-dispatch.test.ts",
-        "tests/unit/ima-wav-probe.test.ts",
-        "tests/integration/ima-wav-transform.test.ts",
-        "tests/integration/flac-remix-rate-order.test.ts",
-        "tests/unit/flac-max-resample.test.ts",
-        "tests/unit/decoded-audio-negotiation.test.ts",
-        "tests/differential/atrim.test.ts",
-        "tests/integration/atrim-r2.test.ts",
-        "tests/differential/asetpts.test.ts",
-        "tests/integration/asetpts-r2.test.ts"
+        "tests/unit/ima-wav.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -10148,7 +10123,7 @@
         "name": "adpcm_ima_wav",
         "flags": "A....D"
       },
-      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback plus fresh WAV CLI bytes compared on finite Node/workerd cases. Finite RIFF/WAV tag 17 now connects by retained-source probing to bounded raw PCM/WAV/AIFF/AU/framecrc CLI output, actual decoded counts, scoped signed seeks/time flags and R2 transactional rollback. Source factory injects borrowed decoded frames into shared count/encode passes. Ancillary metadata requires -map_metadata -1; encoding/copy, general recovery and production/cross-platform conformance remain unfinished. RSO refusal remains pinned Native behavior. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; general filter/ratio/production/platform behavior remains unfinished. See docs/contributing/audio-remix-rate-order.md. Scoped atrim (stateless neighbours, unchanged rate) now runs on IMA input with Native output time; see docs/contributing/atrim.md. Scoped asetpts (expression subset, Native frame boundaries, stateless neighbours, unchanged rate) now runs on IMA input with Native output time and mux timestamps; see docs/contributing/asetpts.md."
+      "notes": "Bounded independent-block IMA WAV ADPCM decoder API, mono/stereo 2/3/4/5-bit codes, owned s16p output and Native consumed-byte rules. Pinned actual decoder callback and fresh WAV CLI bytes compared on finite Node/workerd cases; budget/cancellation/ownership controls separate. WAV/RSO demux, public CLI compressed routing, encoding, general recovery and production/cross-platform conformance remain unfinished. See docs/contributing/ima-wav.md."
     },
     {
       "id": "decoder.adpcm_ima_ws",
@@ -23885,19 +23860,7 @@
         "tests/workers/runtime.test.ts",
         "tests/unit/time.test.ts",
         "tests/differential/time-trim.test.ts",
-        "tests/integration/ffmpeg.test.ts",
-        "tests/integration/ima-wav-backend.test.ts",
-        "tests/unit/ima-wav-frames.test.ts",
-        "tests/unit/ima-wav-dispatch.test.ts",
-        "tests/unit/ima-wav-probe.test.ts",
-        "tests/integration/ima-wav-transform.test.ts",
-        "tests/integration/flac-remix-rate-order.test.ts",
-        "tests/unit/flac-max-resample.test.ts",
-        "tests/unit/decoded-audio-negotiation.test.ts",
-        "tests/differential/atrim.test.ts",
-        "tests/integration/atrim-r2.test.ts",
-        "tests/differential/asetpts.test.ts",
-        "tests/integration/asetpts-r2.test.ts"
+        "tests/integration/ffmpeg.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -23908,7 +23871,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM and scoped mono/stereo IMA WAV 2/3/4/5-bit compressed metadata/packet ranges. IMA Native default packet byte grouping, nominal fact duration and bounded compressed CLI connection have finite pinned Native Node/workerd/R2 evidence. PCM packet boundaries remain budget-dependent. RF64/BW64/RIFX, streaming unknown sizes, multiple data chunks, arbitrary metadata preservation and other compressed audio remain unimplemented. IMA ancillary metadata requires stripping; encoding/copy remains refused. Strict malformed-input checks can differ from Native. PCM seeking at/beyond EOF retains its explicit unsupported fallback; IMA byte-rate block seeking has separate scoped evidence. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; general filter/ratio/production/platform behavior remains unfinished. See docs/contributing/audio-remix-rate-order.md. Scoped atrim (stateless neighbours, unchanged rate) now runs on IMA input with Native output time; see docs/contributing/atrim.md. Scoped asetpts (expression subset, Native frame boundaries, stateless neighbours, unchanged rate) now runs on PCM/G.711 WAV and IMA input with Native output time and mux timestamps; see docs/contributing/asetpts.md."
+      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM only. Packet boundaries are budget-dependent; RF64/BW64/RIFX, other compressed audio, streaming unknown sizes, multiple data chunks and metadata extraction are unimplemented. Strict malformed-input checks can differ from native FFmpeg. Scoped CLI timing follows pinned default PCM packet boundaries; input seeking at/beyond EOF is explicitly unsupported pending native I/O fallback compatibility."
     },
     {
       "id": "demuxer.wavarc",
@@ -28182,11 +28145,7 @@
         "tests/workers/runtime.test.ts",
         "tests/unit/planar-filters.test.ts",
         "tests/differential/planar-filters.test.ts",
-        "tests/differential/planar-cli.test.ts",
-        "tests/integration/ima-wav-transform.test.ts",
-        "tests/integration/flac-remix-rate-order.test.ts",
-        "tests/unit/flac-max-resample.test.ts",
-        "tests/unit/decoded-audio-negotiation.test.ts"
+        "tests/differential/planar-cli.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -28196,7 +28155,7 @@
         "name": "aformat",
         "flags": ".."
       },
-      "notes": "Bounded linear aformat with no constraints or a singleton packed u8/s16/s32/flt/dbl format, sample_fmts/f/positional syntax. Integrates with fixed volume precision negotiation, automatic resampling placement, FIFO/timing and static buffer reservations. Native numerical and whole-framecrc comparisons plus local workerd exercise the scoped path. Preference lists, planar data, rate/layout constraints, complex graphs and full error/numeric/production conformance remain incomplete. Linear filter library input now accepts planar frames; metadata/FIFO retain layout and volume/packed aformat convert to packed processing, with 90 strict native chain comparisons and local workerd. Global planar negotiation and CLI planar constraints remain incomplete. CLI singleton planar aformat negotiation now integrates with linear filters, FIFO, PCM/G.711 output and scoped automatic rate conversion; timed selection slices all planes. Native 168 numerical/50 exact framecrc cases and a packing-dependent workerd count fixture verify this scope. Lists, complex graphs and unrestricted negotiation remain incomplete. Finite IMA WAV decoded input now connects through the existing bounded audio pipeline, including scoped sample-rate/channel composition, input/output trimming and unchanged-rate frame scheduling. Fresh Native Node/workerd/R2/launcher byte comparisons are finite current-host evidence; general combinations, rate-changing packet scheduling and cross-platform certification remain unfinished. See docs/contributing/audio-remix-rate-order.md."
+      "notes": "Bounded linear aformat with no constraints or a singleton packed u8/s16/s32/flt/dbl format, sample_fmts/f/positional syntax. Integrates with fixed volume precision negotiation, automatic resampling placement, FIFO/timing and static buffer reservations. Native numerical and whole-framecrc comparisons plus local workerd exercise the scoped path. Preference lists, planar data, rate/layout constraints, complex graphs and full error/numeric/production conformance remain incomplete. Linear filter library input now accepts planar frames; metadata/FIFO retain layout and volume/packed aformat convert to packed processing, with 90 strict native chain comparisons and local workerd. Global planar negotiation and CLI planar constraints remain incomplete. CLI singleton planar aformat negotiation now integrates with linear filters, FIFO, PCM/G.711 output and scoped automatic rate conversion; timed selection slices all planes. Native 168 numerical/50 exact framecrc cases and a packing-dependent workerd count fixture verify this scope. Lists, complex graphs and unrestricted negotiation remain incomplete."
     },
     {
       "id": "filter.afreqshift",
@@ -28646,11 +28605,7 @@
         "tests/integration/ffmpeg.test.ts",
         "tests/workers/runtime.test.ts",
         "tests/unit/planar-filters.test.ts",
-        "tests/differential/planar-filters.test.ts",
-        "tests/integration/ima-wav-transform.test.ts",
-        "tests/integration/flac-remix-rate-order.test.ts",
-        "tests/unit/flac-max-resample.test.ts",
-        "tests/unit/decoded-audio-negotiation.test.ts"
+        "tests/differential/planar-filters.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -28660,7 +28615,7 @@
         "name": "anull",
         "flags": ".."
       },
-      "notes": "Packed single-input audio chains only. anull and constant numeric/dB volume support fixed/float/double precision. Fixed gain is Q8 with negative gains muted and supported nonnegative gain <=65535; larger-gain overflow profiles remain unsupported. Scalar flags are required for float-to-integer conversions including those inside mixed chains. Expressions, timeline control, ReplayGain, commands, branching and non-finite inputs remain unsupported. dB comparison is numerical, not libm bit-exact certification. Linear filter library input now accepts planar frames; metadata/FIFO retain layout and volume/packed aformat convert to packed processing, with 90 strict native chain comparisons and local workerd. Global planar negotiation and CLI planar constraints remain incomplete. Finite IMA WAV decoded input now connects through the existing bounded audio pipeline, including scoped sample-rate/channel composition, input/output trimming and unchanged-rate frame scheduling. Fresh Native Node/workerd/R2/launcher byte comparisons are finite current-host evidence; general combinations, rate-changing packet scheduling and cross-platform certification remain unfinished. See docs/contributing/audio-remix-rate-order.md."
+      "notes": "Packed single-input audio chains only. anull and constant numeric/dB volume support fixed/float/double precision. Fixed gain is Q8 with negative gains muted and supported nonnegative gain <=65535; larger-gain overflow profiles remain unsupported. Scalar flags are required for float-to-integer conversions including those inside mixed chains. Expressions, timeline control, ReplayGain, commands, branching and non-finite inputs remain unsupported. dB comparison is numerical, not libm bit-exact certification. Linear filter library input now accepts planar frames; metadata/FIFO retain layout and volume/packed aformat convert to packed processing, with 90 strict native chain comparisons and local workerd. Global planar negotiation and CLI planar constraints remain incomplete."
     },
     {
       "id": "filter.anullsink",
@@ -28715,11 +28670,7 @@
         "tests/differential/resample-packet-plan.test.ts",
         "tests/differential/resample-frame-limit.test.ts",
         "tests/differential/apad-frame-limit.test.ts",
-        "tests/differential/apad-resample.test.ts",
-        "tests/integration/ima-wav-transform.test.ts",
-        "tests/integration/flac-remix-rate-order.test.ts",
-        "tests/unit/flac-max-resample.test.ts",
-        "tests/unit/decoded-audio-negotiation.test.ts"
+        "tests/differential/apad-resample.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -28729,7 +28680,7 @@
         "name": "apad",
         "flags": "T."
       },
-      "notes": "Finite pad_len/whole_len/pad_dur/whole_dur and positive packet_size with bounded packed/planar silence, contiguous bigint timing, CLI filter integration and constant-memory framecrc packet sections. Sixty native full-framecrc CLI cases, standalone packet/checksum comparisons, workerd and the original reviewed fate-filter-apad target are tested. Infinite padding/timeline, full malformed-input/production conformance remain incomplete. Minimum-total whole_len has 96 exact native CLI cases, actual-deficit reservations, eight-byte budget tests and workerd evidence. Duration modes have 240 exact native framecrc cases and workerd evidence; bigint duration rounding and per-operator rate propagation drive counts and resource preflight. Output -ss/-t/-to selection now preserves clipped packet sections with native 128 whole-framecrc/36 container-decode cases and workerd evidence. Output frame limits and positive sub-sample durations have 208 short-fixture and 80 multi-packet raw/AIFF native whole-framecrc cases plus bigint packet-count and local workerd evidence. Finite automatic FIR composition now has 1800 native numerical/count cases and 288 container/timing cases. Shared count/buffer planning propagates stage rates and actual converted deficits; configured empty-stream descriptors support downstream padding after a zero-sample drain. Another 72 empty-input framecrc cases plus local workerd verify EOF padding. Simultaneous remix and complex graphs remain unsupported. Finite FIR semantic packet schedules now cover output frame limits, seek-clipped first frames, positive sub-sample output duration and framecrc independently of physical I/O chunks. Bounded bigint cumulative queries represent startup allocation overflow, zero-output packets and 4096-sample drains. Native evidence: 248 count-plan scenarios, 1152 numerical limit/timing cases, 384 silent framecrc scenarios under two budgets, 144 nonzero fixed-point framecrc cases and 144 container-input cases, plus local workerd. General floating checksum identity and extreme bounded-rational approximation remain unverified. Finite IMA WAV decoded input now connects through the existing bounded audio pipeline, including scoped sample-rate/channel composition, input/output trimming and unchanged-rate frame scheduling. Fresh Native Node/workerd/R2/launcher byte comparisons are finite current-host evidence; general combinations, rate-changing packet scheduling and cross-platform certification remain unfinished. See docs/contributing/audio-remix-rate-order.md."
+      "notes": "Finite pad_len/whole_len/pad_dur/whole_dur and positive packet_size with bounded packed/planar silence, contiguous bigint timing, CLI filter integration and constant-memory framecrc packet sections. Sixty native full-framecrc CLI cases, standalone packet/checksum comparisons, workerd and the original reviewed fate-filter-apad target are tested. Infinite padding/timeline, full malformed-input/production conformance remain incomplete. Minimum-total whole_len has 96 exact native CLI cases, actual-deficit reservations, eight-byte budget tests and workerd evidence. Duration modes have 240 exact native framecrc cases and workerd evidence; bigint duration rounding and per-operator rate propagation drive counts and resource preflight. Output -ss/-t/-to selection now preserves clipped packet sections with native 128 whole-framecrc/36 container-decode cases and workerd evidence. Output frame limits and positive sub-sample durations have 208 short-fixture and 80 multi-packet raw/AIFF native whole-framecrc cases plus bigint packet-count and local workerd evidence. Finite automatic FIR composition now has 1800 native numerical/count cases and 288 container/timing cases. Shared count/buffer planning propagates stage rates and actual converted deficits; configured empty-stream descriptors support downstream padding after a zero-sample drain. Another 72 empty-input framecrc cases plus local workerd verify EOF padding. Simultaneous remix and complex graphs remain unsupported. Finite FIR semantic packet schedules now cover output frame limits, seek-clipped first frames, positive sub-sample output duration and framecrc independently of physical I/O chunks. Bounded bigint cumulative queries represent startup allocation overflow, zero-output packets and 4096-sample drains. Native evidence: 248 count-plan scenarios, 1152 numerical limit/timing cases, 384 silent framecrc scenarios under two budgets, 144 nonzero fixed-point framecrc cases and 144 container-input cases, plus local workerd. General floating checksum identity and extreme bounded-rational approximation remain unverified."
     },
     {
       "id": "filter.aperms",
@@ -29004,11 +28955,7 @@
         "tests/workers/runtime.test.ts",
         "tests/differential/resample-mixed.test.ts",
         "tests/unit/planar-reframe.test.ts",
-        "tests/differential/planar-reframe.test.ts",
-        "tests/integration/ima-wav-transform.test.ts",
-        "tests/integration/flac-remix-rate-order.test.ts",
-        "tests/unit/flac-max-resample.test.ts",
-        "tests/unit/decoded-audio-negotiation.test.ts"
+        "tests/differential/planar-reframe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -29018,19 +28965,15 @@
         "name": "asetnsamples",
         "flags": "T."
       },
-      "notes": "Bounded packed single-stream asetnsamples with positive integer counts, pad/nopad silence, contiguous bigint PTS, owned output buffers and per-execution FIFO state. CLI output timing/frame limits apply after reframing; original pad/nopad FATE text compares exactly. Required frames must fit the buffer budget. Arbitrary timestamp gaps, changing formats, aggregate resident-memory measurement, checkpointing and general stateful graphs remain incomplete. Supported linear mixed-precision volume/FIFO/asetrate rate conversion now executes at the negotiated format boundary with numerical differential evidence; complex graphs and combined rematrix remain incomplete. Standalone planar FIFO reframing supports aggregate budgets, exact channel padding and sample-aligned bigint timing, with 90 native partition variants and local workerd evidence. General planar graph/CLI negotiation remains incomplete. Finite IMA WAV decoded input now connects through the existing bounded audio pipeline, including scoped sample-rate/channel composition, input/output trimming and unchanged-rate frame scheduling. Fresh Native Node/workerd/R2/launcher byte comparisons are finite current-host evidence; general combinations, rate-changing packet scheduling and cross-platform certification remain unfinished. See docs/contributing/audio-remix-rate-order.md."
+      "notes": "Bounded packed single-stream asetnsamples with positive integer counts, pad/nopad silence, contiguous bigint PTS, owned output buffers and per-execution FIFO state. CLI output timing/frame limits apply after reframing; original pad/nopad FATE text compares exactly. Required frames must fit the buffer budget. Arbitrary timestamp gaps, changing formats, aggregate resident-memory measurement, checkpointing and general stateful graphs remain incomplete. Supported linear mixed-precision volume/FIFO/asetrate rate conversion now executes at the negotiated format boundary with numerical differential evidence; complex graphs and combined rematrix remain incomplete. Standalone planar FIFO reframing supports aggregate budgets, exact channel padding and sample-aligned bigint timing, with 90 native partition variants and local workerd evidence. General planar graph/CLI negotiation remains incomplete."
     },
     {
       "id": "filter.asetpts",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "partial",
+      "implementation": "unimplemented",
       "runtime": "cloudflare",
-      "testCases": [
-        "tests/unit/asetpts.test.ts",
-        "tests/differential/asetpts.test.ts",
-        "tests/integration/asetpts-r2.test.ts"
-      ],
+      "testCases": [],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29038,8 +28981,7 @@
       "reference": {
         "name": "asetpts",
         "flags": ".."
-      },
-      "notes": "Registered single-input asetpts with Native expr option parsing (shorthand, last-wins, both av_get_token quoting levels) and the generic threads/thread_type/extra_hw_frames context options in plain form (expression forms refused). Expressions use the shared libavutil/eval.c engine behind a lexical gate: all setpts audio variables (PTS, STARTPTS, STARTT, T, T_CHANGE, N, NB_CONSUMED_SAMPLES, S, NB_SAMPLES, SR, SAMPLE_RATE, TB, PREV_INPTS/INT/OUTPTS/OUTT, INTERLACED=0, FRAME_RATE/FR=NaN), + - * / ; and exactly computed functions (if/ifnot/between/clip/min/max/comparisons/not/isnan/isinf/floor/ceil/trunc/round/abs/sqrt/sgn), with D2TS truncation. RTCTIME/RTCSTART, libm/stateful/random/loop functions, ^, hex/dB/non-finite literals, NaN results and results beyond int64 are explicit unsupported-filter refusals. Retiming chains run on Native frame boundaries (PCM/G.711 WAV and raw read at the Native span with a planning pass; FLAC/IMA decoded frames unsplit) and select output -ss/-t/-to/-frames on the actual timestamps, including av_compare_ts keeping frames whose recording-time rescale overflows int64; timestamps whose |pts|*rate overflows before Native's automatic aresample (IMA s16p, -ac, codec sample format) are refused. framecrc gets the AVFMT_TS_NONSTRICT DTS fix-up; raw PCM, integer PCM WAV and the md5/crc/hash/streamhash data hashes ignore timestamps; other containers are only verified with gapless timestamps (gaps/overlaps/reordering refused). 3,654 Node CLI comparisons (PCM WAV, raw, FLAC, IMA; framecrc, s16le, WAV) plus 96 gapless WAV float/G.711, AIFF and AU comparisons, 256 recording-time overflow, 8 near-int64 conversion, 24 generic-option and 64 data-hash comparisons and 480 workerd/R2 runs match pinned Native. Neighbours that are not stateless, rate conversion, runtime commands and checkpointing are refused or unestablished. See docs/contributing/asetpts.md."
+      }
     },
     {
       "id": "filter.asetrate",
@@ -29345,18 +29287,9 @@
       "id": "filter.atrim",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "partial",
+      "implementation": "unimplemented",
       "runtime": "cloudflare",
-      "testCases": [
-        "tests/unit/atrim.test.ts",
-        "tests/unit/audio-trim.test.ts",
-        "tests/differential/atrim.test.ts",
-        "tests/integration/atrim-r2.test.ts",
-        "tests/differential/resample-packet-plan.test.ts",
-        "tests/workers/audio-trim.test.ts",
-        "tests/differential/asetpts.test.ts",
-        "tests/integration/asetpts-r2.test.ts"
-      ],
+      "testCases": [],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29364,8 +29297,7 @@
       "reference": {
         "name": "atrim",
         "flags": ".."
-      },
-      "notes": "Registered single-input atrim with Native option names, aliases, shorthand order and last-wins overrides (literal durations and integers within 2^53; expressions and escaping refused). Count plans use the input clock origin and keep partial first packets; the stream keeps original timestamps with borrowed views and no sample allocation. PCM/G.711 WAV/raw (origin zero), FLAC and IMA WAV decoded paths (including -copyts) apply Native output -ss/-t/-to/-frames on the filtered timestamps. 1,920 Node CLI comparisons (framecrc timestamps/frame boundaries and s16le) and 340 workerd/R2 runs match pinned Native. atrim beside non-stateless or rate-changing filters, automatic resampling, checkpointing and timestamp discontinuities inside a source are refused or unestablished. asetpts may stand on either side (atrim=...,asetpts=PTS-STARTPTS is covered by tests/differential/asetpts.test.ts); see docs/contributing/asetpts.md. See docs/contributing/atrim.md."
+      }
     },
     {
       "id": "filter.avectorscope",
@@ -30993,14 +30925,9 @@
       "id": "filter.fade",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "partial",
+      "implementation": "unimplemented",
       "runtime": "cloudflare",
-      "testCases": [
-        "tests/unit/video-fade.test.ts",
-        "tests/unit/video-operator-registry.test.ts",
-        "tests/differential/fade.test.ts",
-        "tests/integration/fade-r2.test.ts"
-      ],
+      "testCases": [],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31008,8 +30935,7 @@
       "reference": {
         "name": "fade",
         "flags": "TS"
-      },
-      "notes": "Registered video operator with the frame role on the activation actors and the timed executor (chainOnly, refusesCommands) through the new per-instance descriptor member instance(step, timeBase): Native fade_options with shorthand order (type, start_frame, nb_frames, alpha, start_time, duration, color), the t/s/n/st/d/c aliases, last-wins overrides and av_opt_get_key_value whitespace and trailing separators; integer literals, the in/out constants and the default/max/min/none/all words, set_string_bool booleans and av_parse_time durations; Native statuses and messages for unknown options (8), out-of-range values (222), unknown names, bad booleans and durations, malformed colours and positional options (234). init/config_input: fade_per_frame before a nonzero duration zeroes nb_frames, start_time_pts and duration_pts through av_rescale_q to the link time base (a duration that rounds to 0 falls back to the frame path), black_level 16 on studio-level yuv420p/yuv422p/yuv444p without alpha. Per-instance state (32 bytes): fade_state, frame_count_out of the fade's own input link, the start frame and start time latches, the uint64 time factor and int64 frame factor, av_clip_uint16 and fade-out inversion; factor 65535 passes the frame unchanged. Black-fade kernels on one frame copy: filter_slice_luma on Y, every packed RGB byte or every gbrp plane, filter_slice_chroma on U/V, filter_slice_alpha only with alpha=1. formats() is query_formats' pix_fmts or pix_fmts_alpha; frames run in yuv420p, yuv422p, yuv444p, yuva420p, rgb24, bgr24, argb, abgr, rgba, bgra and gbrp (gray input negotiates as Native does). createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains: 1890 Node CLI comparisons on each of the activation and pull schedulers and 473 on each other scheduler (twelve sources, sixteen chains including trim/setpts/pad neighbours, five time profiles with -ss/-t/-frames:v, framecrc and rawvideo), the time fades on a 1/90000 link, 21 syntax spellings, 27 option errors and 54 workerd/R2 runs plus an R2 publication-fault rollback control match pinned Native. Refused before any output opens (unsupported-filter, exit 1): colours other than black, non-literal integer expressions, quoting, generic options (enable, threads, thread_type, extra_hw_frames), runtime commands, negotiated formats outside the executable set (depths above 8, yuv411p/410p/440p, yuvj*, gbrap, yuva422p/444p), graphs with several inputs, outputs, split or join filters on the timed backend, and every fade on createMediaBackend. See docs/contributing/fade.md."
+      }
     },
     {
       "id": "filter.feedback",
@@ -31298,14 +31224,9 @@
       "id": "filter.fps",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "partial",
+      "implementation": "unimplemented",
       "runtime": "cloudflare",
-      "testCases": [
-        "tests/unit/video-fps.test.ts",
-        "tests/unit/video-operator-registry.test.ts",
-        "tests/differential/fps.test.ts",
-        "tests/integration/fps-r2.test.ts"
-      ],
+      "testCases": [],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31313,8 +31234,7 @@
       "reference": {
         "name": "fps",
         "flags": ".."
-      },
-      "notes": "Registered video operator with the new rate role on the activation actors and the timed executor (chainOnly, refusesCommands) through the descriptor members rateClock(step, inputClock, instance) and rateConverter(step, inputClock, options): Native fps_options with shorthand order (fps, start_time, round, eof_action), last-wins overrides and av_opt_get_key_value whitespace and trailing separators; round and eof_action unit constants, decimal values range checked as doubles and rounded with llrint, the default/max/min/none/all words and the strtod inf/nan spellings; start_time as a double. config_props evaluates fps with source_fps (av_q2d of the input link rate), ntsc, pal, film, ntsc_film and the eval constants over the IEEE subset of eval.c (decimal, inf and nan literals, parentheses, unary signs, + - * /), then av_d2q(res, INT_MAX) and av_inv_q for the output link; the planner and actors propagate that clock downstream, so -fps_mode auto/cfr/vfr/passthrough, -r and the encoder time base follow rawVideoOutputClock. The converter (packages/avfilter/src/frame-rate.ts) ports read_frame, write_frame, shift_frame and update_eof_pts: at most two frames (96 scalar bytes plus their payload), pts through av_rescale_q_rnd with AV_ROUND_PASS_MINMAX (new avutil rescaleRounding, the upstream 32-bit and 128-bit branches), in_pts_off/out_pts_off from (int64_t)(start_time * AV_TIME_BASE), next_pts++ with duration 1, discarded initial NOPTS frames, the EOF timestamp rounded with the round option or up for eof_action=pass, and next_pts as output status; duplicates reference the buffered frame and are yielded lazily, one write_frame at a time. Native statuses and messages: 8 unknown options, 222 out-of-range values, 234 invalid values, positional overflow, av_expr_parse errors, NaN results ('Failed to configure output pad on Parsed_fps_N'), unrepresentable start_time and non-positive or infinite rates ('The encoder timebase is not set.'), 176 for enable=. createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains: 1680 Node CLI comparisons on each of the activation and pull schedulers and 420 on each other scheduler (gray, yuv420p and rgb24 at 25, 30000/1001 and 7/3 fps with 0, 1, 2 and 12 frames, twenty-eight chains with setpts/trim/select/scale/pad/fade neighbours, fifteen time, -frames:v, -r and -fps_mode profiles), 25 syntax spellings, 49 option and configuration errors on two sources, and 72 workerd/R2 runs plus an R2 publication-fault rollback control match pinned Native. Refused before any output opens (unsupported-filter, exit 1): negative or expression start_time, non-literal round/eof_action, fps expressions outside the IEEE subset (functions, ^, ';', SI/dB postfixes, hex), generic threads/thread_type/extra_hw_frames, quoting, option files, fps after an invalid clock, runtime commands, graphs with several inputs, outputs, split or join filters on the timed backend, and every fps on createMediaBackend (linear, frame-graph and replay paths). See docs/contributing/fps.md."
+      }
     },
     {
       "id": "filter.framepack",
@@ -32902,15 +32822,9 @@
       "id": "filter.pad",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "partial",
+      "implementation": "unimplemented",
       "runtime": "cloudflare",
-      "testCases": [
-        "tests/unit/video-pad.test.ts",
-        "tests/unit/video-operator-registry.test.ts",
-        "tests/differential/pad.test.ts",
-        "tests/workers/pad-r2.test.ts",
-        "tests/integration/pad-r2.test.ts"
-      ],
+      "testCases": [],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32918,8 +32832,7 @@
       "reference": {
         "name": "pad",
         "flags": ".."
-      },
-      "notes": "Registered video operator with the frame role on the activation actors and the timed executor (chainOnly): Native pad_options with shorthand order (width, height, x, y, color, eval, aspect), the w/h aliases, last-wins overrides and av_opt_get_key_value whitespace and trailing separators; Native statuses and messages for unknown options (8), out-of-range eval/aspect (222), malformed colours, aspect values and positional options (234). config_input with eval=init: w, h, w again, the w=0/h=0 fallbacks, the aspect adjustment (av_div_q by the link SAR and av_rescale, so an unset SAR fails as in Native), x, y, x again, the x/y centring fallback, (int) conversions pinned per numeric profile, ff_draw_round_to_sub, and the 'Padded dimensions cannot be smaller than input dimensions.' and 'Input area ... not within the padded area' errors (234) before any output opens. filter_frame on a copied frame (top, bottom, left, input copy, right) with ff_draw_color's double math: BT.601 MPEG range for YUV, full range for gray, identity for RGB. formats() is ff_draw_supported_pixel_formats(0) of the pinned build (97 formats); frames run only in gray, yuv420p, yuv422p, yuv444p, yuva420p, nv12, rgb24, bgr24, rgba and bgra, and any other negotiated format is refused at plan time. createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains: 3360 Node CLI comparisons on the activation scheduler (twenty sources, fourteen chains, six time profiles, framecrc and rawvideo), 2880 on the timed executor, 840 on each other scheduler, and 80 workerd/R2 runs plus an R2 publication-fault rollback control match pinned Native. Refused before any output opens: eval=frame, colour names other than black, random, bare hex, non-integer aspect, quoting, generic options (enable, threads), w/h expressions reading x or y and x/y expressions reading each other (uninitialized in Native), odd-height vertically subsampled frames produced by a filter (Native pads those in place), graphs with several inputs, outputs, split or join filters on the timed backend, and every pad on createMediaBackend (linear, frame-graph and replay paths, rawvideo and PNG/BMP/PBM/QOI image pipes). See docs/contributing/pad.md."
+      }
     },
     {
       "id": "filter.pal100bars",
@@ -33677,14 +33590,9 @@
       "id": "filter.select",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "partial",
+      "implementation": "unimplemented",
       "runtime": "cloudflare",
-      "testCases": [
-        "tests/unit/video-select.test.ts",
-        "tests/unit/video-operator-registry.test.ts",
-        "tests/differential/select.test.ts",
-        "tests/integration/select-r2.test.ts"
-      ],
+      "testCases": [],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -33692,8 +33600,7 @@
       "reference": {
         "name": "select",
         "flags": ".."
-      },
-      "notes": "Registered video operator with the select role on the activation actors and the timed executor: Native select_options (expr/e default 1, outputs/n default 1) with shorthand order expr, outputs, aliases, last-wins overrides, av_opt_get_key_value whitespace, trailing separators and the second av_get_token unquoting (escaped commas reach the expression); Native statuses and messages for unknown options (8), outputs out of [1, INT_MAX] (222), unparsable outputs values, missing option names and av_expr_parse failures (234). frame-select.ts ports config_input and select_frame with f_select.c var_names order in a Float64Array: TS2D (AV_NOPTS as NaN), T as the double product of TS2D(pts) and av_q2d(tb), start_pts/start_t set while NaN, n from consumed frames, selected_n and prev_selected_* updated when the result is nonzero, prev_pts/prev_t always; S and PICT_TYPE_S stay 0 as in Native; key, pict_type I and progressive interlace_type from the intra-only rawvideo decoder; scene, view, concatdec_select and audio variables NaN. A zero result drops the frame; NaN, negative and positive results keep it. The expression runs on the repository AVExpr engine with the darwin-arm64 or linux-x64 numeric profile; state is constant (var_values, ten st/ld slots and ten generator states). createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains, setpts on either side, trim on either side, chained selects and frame/identity/resize neighbours, with -ss/-t/-frames:v and -fps_mode auto/cfr/vfr/passthrough/-r from the existing video-sync pipeline: 2,592 expression and 2,160 combination Node CLI comparisons across six schedulers, 78 syntax comparisons on three schedulers (Node) and 60 workerd/R2 runs match pinned Native. Refused before any output opens (unsupported-filter, exit 1): expressions containing scene, concatdec_select, outputs other than 1, generic enable/threads/thread_type/extra_hw_frames options, runtime commands on the actor command API, graphs with several inputs, outputs, split or join filters, and every select on createMediaBackend (linear, frame-graph and replay paths, PNG/BMP/PBM/QOI image pipes and the MP4/H.264 path, whose pict_type and key flags are not certified). See docs/contributing/select.md."
+      }
     },
     {
       "id": "filter.selectivecolor",
@@ -34791,14 +34698,9 @@
       "id": "filter.tpad",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "partial",
+      "implementation": "unimplemented",
       "runtime": "cloudflare",
-      "testCases": [
-        "tests/unit/video-tpad.test.ts",
-        "tests/unit/video-operator-registry.test.ts",
-        "tests/differential/tpad.test.ts",
-        "tests/integration/tpad-r2.test.ts"
-      ],
+      "testCases": [],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34806,8 +34708,7 @@
       "reference": {
         "name": "tpad",
         "flags": ".."
-      },
-      "notes": "Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands): Native tpad_options with the positional order start, stop, start_mode, stop_mode, start_duration, stop_duration, color (confirmed with the pinned binary), last-wins overrides and av_opt_get_key_value whitespace and trailing separators; start and stop as AV_OPT_TYPE_INT through set_string_number (decimal values range checked as doubles and rounded with llrint, the default/max/min/none/all words, stop=all is -1), the add/clone unit constants, start_duration and stop_duration through av_parse_time, and color through the av_parse_color subset of pad (black, 0xRRGGBB[AA], #RRGGBB[AA], @alpha). query_formats negotiates ff_draw_supported_pixel_formats(0) when needs_drawing and every format otherwise; config_input keeps the input clock, replaces a count by av_rescale_q(duration, frame_rate, 1/AV_TIME_BASE) when the duration is nonzero and computes ff_draw_color with pad's padColorBytes; padded frames are filled with pad's ff_fill_rectangle code (padFilledFrame). The converter (packages/avfilter/src/video-tpad.ts) ports activate as written: a non-EOF input status is acknowledged and ignored (not forwarded, s->pts unchanged; the timed executor passes an input error end through without stop padding), start add frames while the output wants a frame, start clone of the peeked first frame, input frames offset by s->pts, the EOF timestamp added to s->pts (or forwarded at once without padding), stop add and clone frames with duration av_rescale_q(1, 1/frame_rate, time_base), EOF 0 for start clone without input and s->pts otherwise. The actors call it once per activation with the output's frame_wanted state (a new optional rate-converter activate member); the timed executor drives it with an always-wanting output and yields outputs lazily. Rate outputs now carry an optional duration (null keeps the frame's own) and may be generated frames. It holds at most two frames (the peeked first frame and cache_stop). Native statuses and messages: 8 unknown options, 222 out-of-range values, 234 malformed values and positional overflow, 176 for enable=. createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains: 1791 Node CLI rows on each of the activation and pull schedulers and 448 on each other scheduler (gray, yuv420p and rgb24 8x6 and 7x5 at 25, 30000/1001 and 7/3 fps with 0, 1, 2 and 12 frames, thirty chains with fps/trim/setpts/select/pad/fade/format neighbours before and after, fifteen time, -frames:v, -r and -fps_mode profiles), 96 add-mode runs in yuva420p, nv12 and bgra, 126 endless-stop runs under -frames:v, -t and -to on six schedulers, 22 syntax spellings, 33 option errors on two sources, and 72 workerd/R2 runs plus an R2 publication-fault rollback control match pinned Native. Refused before any output opens (unsupported-filter, exit 1): named colours other than black, expression values, generic threads/thread_type/extra_hw_frames, quoting, option files, unknown or invalid link frame rates, durations beyond INT_MAX frames, add mode in formats outside gray, yuv420p, yuv422p, yuv444p, yuva420p, nv12, rgb24, bgr24, rgba and bgra, stop=-1 without an output -frames:v, -t or -to bound, add mode on an input that decodes no frame (decided after the input is opened and probed), runtime commands, graphs with several inputs, outputs, split or join filters on the timed backend, pad after tpad on odd-height vertically subsampled frames, and every tpad on createMediaBackend. Start add padding whose input delivers no frame to tpad (an upstream filter dropped them all) fails at run time with unsupported-filter before anything is published. See docs/contributing/tpad.md."
+      }
     },
     {
       "id": "filter.transpose",
@@ -34880,14 +34781,9 @@
       "id": "filter.trim",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "partial",
+      "implementation": "unimplemented",
       "runtime": "cloudflare",
-      "testCases": [
-        "tests/unit/video-trim.test.ts",
-        "tests/unit/video-operator-registry.test.ts",
-        "tests/differential/trim.test.ts",
-        "tests/integration/trim-r2.test.ts"
-      ],
+      "testCases": [],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34895,8 +34791,7 @@
       "reference": {
         "name": "trim",
         "flags": ".."
-      },
-      "notes": "Registered video operator with the select role on the activation actors and the timed executor: Native trim_options with shorthand order (start, end, start_pts, end_pts, duration, start_frame, end_frame), aliases, last-wins overrides, av_opt_get_key_value whitespace and trailing separators, literal durations and integers within 2^53; Native statuses for unknown options (8), out-of-range values and durations overflowing int64 microseconds (222, av_parse_time ERANGE) and unparsable durations or positional values (234). config_input rescales time options into the input link time base with av_rescale_q (INT64_MIN overflow leaves the window unset); trim_filter_frame counts dropped frames, sets first_pts from the first kept timestamp, passes AV_NOPTS frames through pts checks, and on the end decision closes the input and ends the output with that frame's timestamp as EOF status. createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains, setpts on either side, chained trims and stateless frame/identity/resize neighbours: 5,280 Node CLI comparisons (two sources at 1/25 and 1/7, twenty chains, eleven time profiles including -ss/-t/-to/-frames:v/-r, framecrc and rawvideo, six schedulers) and 160 workerd/R2 runs match pinned Native. Non-literal integers, beyond-2^53 values, a second quoting level and generic options are refused; graphs with several inputs, outputs, split or join filters are refused on the timed backend; every trim on createMediaBackend (linear, frame-graph and replay paths, rawvideo and PNG/BMP/PBM/QOI image pipes) is an unsupported-filter refusal before any input opens. See docs/contributing/trim.md."
+      }
     },
     {
       "id": "filter.unpremultiply",
@@ -34918,14 +34813,9 @@
       "id": "filter.unsharp",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "partial",
+      "implementation": "unimplemented",
       "runtime": "cloudflare",
-      "testCases": [
-        "tests/unit/video-unsharp.test.ts",
-        "tests/unit/video-operator-registry.test.ts",
-        "tests/differential/video-unsharp.test.ts",
-        "tests/integration/unsharp-r2.test.ts"
-      ],
+      "testCases": [],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34933,8 +34823,7 @@
       "reference": {
         "name": "unsharp",
         "flags": "TS"
-      },
-      "notes": "Registered video operator with the frame role on all five paths (linear, graph, stream, actor, timed; refusesCommands), stateless: each frame is filtered into owned tight planes. Native unsharp_options with shorthand order lx, ly, la, cx, cy, ca, ax, ay, aa (long names luma_msize_x ... alpha_amount), last-wins overrides, set_string_number expressions with default/max/min/none/all, llrint sizes in 3..23 and float amounts in -2..5 stored with fround; set_filter_param amount = (int)(fround(a) * 65536.0), steps = msize >> 1, scalebits = (steps_x + steps_y) * 2, halfscale = 1 << (scalebits - 1); Native statuses and messages for unknown options (8), out-of-range values including inf (222), empty/nan/undefined values, scalebits above 25, positional overflow and even sizes (234). unsharp_slice_8 ported literally as one slice (two uint32 accumulator chains, clamped edges, the int64 step exact through Math.imul), amount 0 copies, chroma at AV_CEIL_RSHIFT sizes; Native gives identical bytes with -filter_threads 1 and 4. formats() is Native's pix_fmts list in declared order (38); frames run in yuv420p, yuv422p, yuv444p and yuva420p (and legacy yuvj sources on linear chains); nv12/nv21/rgb24/bgr24/gbrp sources convert as Native does. Byte-exact against pinned Native: 564 API rows, 1008 CLI rows on linear/graph/stream/producer/activation/pull, 36 thread rows, 180 hflip/vflip/scale/pad chain rows, 93 negotiation checks and 72 workerd/R2 runs plus a publication-fault rollback; 23 option errors match Native's status and message. Refused before any output opens: inputs shorter than 4*(ly/2) rows (Native runs no slice and leaves the output buffer unwritten), a nonzero alpha amount on a format with alpha (Native never allocates the alpha workspace), negotiated formats without frame storage here (gray to yuvj444p, packed RGB with alpha to yuva444p, depths above 8, yuv410p/411p/440p, yuva422p/444p), enable= timeline, the generic threads/thread_type/extra_hw_frames options, runtime commands, quoting and /option file values. Not compared: image (PNG/BMP/QOI/PBM) and H.264/MP4 inputs (the pinned auxiliary PNG filter oracle predates unsharp). Evidence on macOS arm64 against the pinned reference only. See docs/contributing/unsharp.md."
+      }
     },
     {
       "id": "filter.untile",
@@ -35176,11 +35065,7 @@
         "tests/workers/runtime.test.ts",
         "tests/differential/resample-mixed.test.ts",
         "tests/unit/planar-filters.test.ts",
-        "tests/differential/planar-filters.test.ts",
-        "tests/integration/ima-wav-transform.test.ts",
-        "tests/integration/flac-remix-rate-order.test.ts",
-        "tests/unit/flac-max-resample.test.ts",
-        "tests/unit/decoded-audio-negotiation.test.ts"
+        "tests/differential/planar-filters.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -35190,7 +35075,7 @@
         "name": "volume",
         "flags": "T."
       },
-      "notes": "Packed single-input audio chains only. anull and constant numeric/dB volume support fixed/float/double precision. Fixed gain is Q8 with negative gains muted and supported nonnegative gain <=65535; larger-gain overflow profiles remain unsupported. Scalar flags are required for float-to-integer conversions including those inside mixed chains. Expressions, timeline control, ReplayGain, commands, branching and non-finite inputs remain unsupported. dB comparison is numerical, not libm bit-exact certification. Supported linear mixed-precision volume/FIFO/asetrate rate conversion now executes at the negotiated format boundary with numerical differential evidence; complex graphs and combined rematrix remain incomplete. Linear filter library input now accepts planar frames; metadata/FIFO retain layout and volume/packed aformat convert to packed processing, with 90 strict native chain comparisons and local workerd. Global planar negotiation and CLI planar constraints remain incomplete. Finite IMA WAV decoded input now connects through the existing bounded audio pipeline, including scoped sample-rate/channel composition, input/output trimming and unchanged-rate frame scheduling. Fresh Native Node/workerd/R2/launcher byte comparisons are finite current-host evidence; general combinations, rate-changing packet scheduling and cross-platform certification remain unfinished. See docs/contributing/audio-remix-rate-order.md."
+      "notes": "Packed single-input audio chains only. anull and constant numeric/dB volume support fixed/float/double precision. Fixed gain is Q8 with negative gains muted and supported nonnegative gain <=65535; larger-gain overflow profiles remain unsupported. Scalar flags are required for float-to-integer conversions including those inside mixed chains. Expressions, timeline control, ReplayGain, commands, branching and non-finite inputs remain unsupported. dB comparison is numerical, not libm bit-exact certification. Supported linear mixed-precision volume/FIFO/asetrate rate conversion now executes at the negotiated format boundary with numerical differential evidence; complex graphs and combined rematrix remain incomplete. Linear filter library input now accepts planar frames; metadata/FIFO retain layout and volume/packed aformat convert to packed processing, with 90 strict native chain comparisons and local workerd. Global planar negotiation and CLI planar constraints remain incomplete."
     },
     {
       "id": "filter.volumedetect",
@@ -42300,7 +42185,7 @@
         "name": "rgb555le",
         "flags": "IO..."
       },
-      "notes": "Finite little-endian packed storage and input conversion to fourteen eight-bit RGB/gray/YUV formats. Default/scalar Native checks include all 65536 source words and local workerd/R2. Interleaved 555/565 outputs replicate bits; planar RGB and 444 paths shift without replication. Non-RGB fused paths, big-endian counterparts, nondefault interpolation, general color metadata and production resource certification remain unfinished; scoped default RGB output and resizing evidence is recorded below. Finite rawvideo pal8/RGB555le/RGB565le/RGB444le input conversion now has 3360 live Native Node comparisons and the same 3360 local workerd/public R2 comparisons, including complete framecrc bytes and four distinct frames at 30000/1001. Fourteen output formats, widths 3/8/17, all/two/zero frames and scoped input/output time selections are covered under default/scalar dispatch. Cancellation/write failure and changed/same-content replacement remove staged output. No general filter, clock, metadata, packed output quantization or production resource claim. Scoped little-endian packed RGB555/565/444 output, default bicubic RGB resizing and ordered dithering now compose with linear storage/negotiation; Native default/scalar odd/even/scale/operator and R2/launcher checks. BMP ignored-mask depths and unknown-mask EINVAL recovery follow Native. Other pixel/interpolation/color/error/runtime conformance remains unfinished. RGB555BE/RGB565BE/RGB444BE tight storage, endian-preserving same-depth swaps, unscaled conversion and default bicubic RGB resizing now have scoped Native Node/workerd/R2 and real launcher evidence; exhaustive 65536-word conversion and state/ownership guards included. General interpolation/color/codec/error/production conformance remains unfinished. Packed BGR555/BGR565/BGR444 in both byte orders now share bounded storage, RGB conversion and default bicubic resizing; Native direct-converter selection and RGB444 high-bit channel-exchange semantics retained. Node/workerd full-word cross conversions, R2/real-launcher comparisons and ownership/budget controls provide finite evidence, not general color/interpolation/codec or production certification. Declared rawvideo-to-BMP encoding now uses bounded encoded-packet preflight, clock/trim/strict/filter negotiation and accepted-source fencing. Packed RGB outputs also admit fused gray/wide RGB/monochrome/palette/YUV ingestion with independent chroma axes and explicit direct-conversion filter thread profiles. Native Node/workerd/R2/launcher comparisons plus rollback/resource controls are finite evidence. Aligned aarch64 NV12/NV21 default byte/555/565 RGB paths remain explicit nondeterministic-reference refusals; scalar/444 paths retained. Automatic thread and general graph/color/error/production certification remain unfinished. Explicit x86_64 RGB555LE/RGB565LE output now models inline MMXEXT Q3 multiply-high arithmetic, saturated-byte dithering and final-row C fallback. Frozen source-bound Linux Native framecrc strings are compared on Node/workerd/R2; broad Darwin Native and diagnostic x86 output matrices are scoped separately. Fresh full Linux normal-manifest execution and production certification remain pending. See docs/contributing/packed-rgb-x86.md."
+      "notes": "Finite little-endian packed storage and input conversion to fourteen eight-bit RGB/gray/YUV formats. Default/scalar Native checks include all 65536 source words and local workerd/R2. Interleaved 555/565 outputs replicate bits; planar RGB and 444 paths shift without replication. Non-RGB fused paths, big-endian counterparts, nondefault interpolation, general color metadata and production resource certification remain unfinished; scoped default RGB output and resizing evidence is recorded below. Finite rawvideo pal8/RGB555le/RGB565le/RGB444le input conversion now has 3360 live Native Node comparisons and the same 3360 local workerd/public R2 comparisons, including complete framecrc bytes and four distinct frames at 30000/1001. Fourteen output formats, widths 3/8/17, all/two/zero frames and scoped input/output time selections are covered under default/scalar dispatch. Cancellation/write failure and changed/same-content replacement remove staged output. No general filter, clock, metadata, packed output quantization or production resource claim. Scoped little-endian packed RGB555/565/444 output, default bicubic RGB resizing and ordered dithering now compose with linear storage/negotiation; Native default/scalar odd/even/scale/operator and R2/launcher checks. BMP ignored-mask depths and unknown-mask EINVAL recovery follow Native. Other pixel/interpolation/color/error/runtime conformance remains unfinished. RGB555BE/RGB565BE/RGB444BE tight storage, endian-preserving same-depth swaps, unscaled conversion and default bicubic RGB resizing now have scoped Native Node/workerd/R2 and real launcher evidence; exhaustive 65536-word conversion and state/ownership guards included. General interpolation/color/codec/error/production conformance remains unfinished. Packed BGR555/BGR565/BGR444 in both byte orders now share bounded storage, RGB conversion and default bicubic resizing; Native direct-converter selection and RGB444 high-bit channel-exchange semantics retained. Node/workerd full-word cross conversions, R2/real-launcher comparisons and ownership/budget controls provide finite evidence, not general color/interpolation/codec or production certification. Declared rawvideo-to-BMP encoding now uses bounded encoded-packet preflight, clock/trim/strict/filter negotiation and accepted-source fencing. Packed RGB outputs also admit fused gray/wide RGB/monochrome/palette/YUV ingestion with independent chroma axes and explicit direct-conversion filter thread profiles. Native Node/workerd/R2/launcher comparisons plus rollback/resource controls are finite evidence. Aligned aarch64 NV12/NV21 default byte/555/565 RGB paths remain explicit nondeterministic-reference refusals; scalar/444 paths retained. Automatic thread and general graph/color/error/production certification remain unfinished."
     },
     {
       "id": "pixelFormat.rgb565be",
@@ -42391,7 +42276,7 @@
         "name": "rgb565le",
         "flags": "IO..."
       },
-      "notes": "Finite little-endian packed storage and input conversion to fourteen eight-bit RGB/gray/YUV formats. Default/scalar Native checks include all 65536 source words and local workerd/R2. Interleaved 555/565 outputs replicate bits; planar RGB and 444 paths shift without replication. Non-RGB fused paths, big-endian counterparts, nondefault interpolation, general color metadata and production resource certification remain unfinished; scoped default RGB output and resizing evidence is recorded below. Finite rawvideo pal8/RGB555le/RGB565le/RGB444le input conversion now has 3360 live Native Node comparisons and the same 3360 local workerd/public R2 comparisons, including complete framecrc bytes and four distinct frames at 30000/1001. Fourteen output formats, widths 3/8/17, all/two/zero frames and scoped input/output time selections are covered under default/scalar dispatch. Cancellation/write failure and changed/same-content replacement remove staged output. No general filter, clock, metadata, packed output quantization or production resource claim. Scoped little-endian packed RGB555/565/444 output, default bicubic RGB resizing and ordered dithering now compose with linear storage/negotiation; Native default/scalar odd/even/scale/operator and R2/launcher checks. BMP ignored-mask depths and unknown-mask EINVAL recovery follow Native. Other pixel/interpolation/color/error/runtime conformance remains unfinished. RGB555BE/RGB565BE/RGB444BE tight storage, endian-preserving same-depth swaps, unscaled conversion and default bicubic RGB resizing now have scoped Native Node/workerd/R2 and real launcher evidence; exhaustive 65536-word conversion and state/ownership guards included. General interpolation/color/codec/error/production conformance remains unfinished. Packed BGR555/BGR565/BGR444 in both byte orders now share bounded storage, RGB conversion and default bicubic resizing; Native direct-converter selection and RGB444 high-bit channel-exchange semantics retained. Node/workerd full-word cross conversions, R2/real-launcher comparisons and ownership/budget controls provide finite evidence, not general color/interpolation/codec or production certification. Declared rawvideo-to-BMP encoding now uses bounded encoded-packet preflight, clock/trim/strict/filter negotiation and accepted-source fencing. Packed RGB outputs also admit fused gray/wide RGB/monochrome/palette/YUV ingestion with independent chroma axes and explicit direct-conversion filter thread profiles. Native Node/workerd/R2/launcher comparisons plus rollback/resource controls are finite evidence. Aligned aarch64 NV12/NV21 default byte/555/565 RGB paths remain explicit nondeterministic-reference refusals; scalar/444 paths retained. Automatic thread and general graph/color/error/production certification remain unfinished. Explicit x86_64 RGB555LE/RGB565LE output now models inline MMXEXT Q3 multiply-high arithmetic, saturated-byte dithering and final-row C fallback. Frozen source-bound Linux Native framecrc strings are compared on Node/workerd/R2; broad Darwin Native and diagnostic x86 output matrices are scoped separately. Fresh full Linux normal-manifest execution and production certification remain pending. See docs/contributing/packed-rgb-x86.md."
+      "notes": "Finite little-endian packed storage and input conversion to fourteen eight-bit RGB/gray/YUV formats. Default/scalar Native checks include all 65536 source words and local workerd/R2. Interleaved 555/565 outputs replicate bits; planar RGB and 444 paths shift without replication. Non-RGB fused paths, big-endian counterparts, nondefault interpolation, general color metadata and production resource certification remain unfinished; scoped default RGB output and resizing evidence is recorded below. Finite rawvideo pal8/RGB555le/RGB565le/RGB444le input conversion now has 3360 live Native Node comparisons and the same 3360 local workerd/public R2 comparisons, including complete framecrc bytes and four distinct frames at 30000/1001. Fourteen output formats, widths 3/8/17, all/two/zero frames and scoped input/output time selections are covered under default/scalar dispatch. Cancellation/write failure and changed/same-content replacement remove staged output. No general filter, clock, metadata, packed output quantization or production resource claim. Scoped little-endian packed RGB555/565/444 output, default bicubic RGB resizing and ordered dithering now compose with linear storage/negotiation; Native default/scalar odd/even/scale/operator and R2/launcher checks. BMP ignored-mask depths and unknown-mask EINVAL recovery follow Native. Other pixel/interpolation/color/error/runtime conformance remains unfinished. RGB555BE/RGB565BE/RGB444BE tight storage, endian-preserving same-depth swaps, unscaled conversion and default bicubic RGB resizing now have scoped Native Node/workerd/R2 and real launcher evidence; exhaustive 65536-word conversion and state/ownership guards included. General interpolation/color/codec/error/production conformance remains unfinished. Packed BGR555/BGR565/BGR444 in both byte orders now share bounded storage, RGB conversion and default bicubic resizing; Native direct-converter selection and RGB444 high-bit channel-exchange semantics retained. Node/workerd full-word cross conversions, R2/real-launcher comparisons and ownership/budget controls provide finite evidence, not general color/interpolation/codec or production certification. Declared rawvideo-to-BMP encoding now uses bounded encoded-packet preflight, clock/trim/strict/filter negotiation and accepted-source fencing. Packed RGB outputs also admit fused gray/wide RGB/monochrome/palette/YUV ingestion with independent chroma axes and explicit direct-conversion filter thread profiles. Native Node/workerd/R2/launcher comparisons plus rollback/resource controls are finite evidence. Aligned aarch64 NV12/NV21 default byte/555/565 RGB paths remain explicit nondeterministic-reference refusals; scalar/444 paths retained. Automatic thread and general graph/color/error/production certification remain unfinished."
     },
     {
       "id": "pixelFormat.rgb8",

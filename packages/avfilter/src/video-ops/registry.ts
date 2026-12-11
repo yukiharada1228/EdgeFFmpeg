@@ -119,7 +119,8 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
  // Rate operators change the clock of everything downstream; they are proven on single chains only and answer no command.
  if(op.role==='rate'&&(op.chainOnly!==true||op.refusesCommands!==true))invalid('role rate needs chainOnly and refusesCommands');
  if(op.chainOnly!==undefined&&(typeof op.chainOnly!=='boolean'||op.chainOnly&&op.paths.some(path=>path!=='actor'&&path!=='timed')))invalid('chainOnly needs the actor or timed paths only');
- if(op.instance&&op.paths.some(path=>path!=='actor'&&path!=='timed'))invalid('instance needs the actor or timed paths only');
+ // The scoped paths keep no per-node state: a descriptor with instance runs frame there.
+ if(op.instance&&!op.frame&&op.paths.some(path=>path!=='actor'&&path!=='timed'))invalid('instance needs the actor or timed paths only');
  if(op.refusesCommands!==undefined&&typeof op.refusesCommands!=='boolean')invalid('refusesCommands');
  if(!Array.isArray(op.examples)||!op.examples.length||op.examples.some(example=>typeof example!=='string'||!example))invalid('examples');
 }

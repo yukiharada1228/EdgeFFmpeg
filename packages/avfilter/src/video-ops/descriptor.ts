@@ -124,8 +124,9 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  stripsFrameRate?(step:T):boolean;
  /** Role select: a fresh selector for one instance whose input link has this time base; expression selectors require numericProfile, which both executors pass. */
  selector?(step:T,timeBase:Rational,numericProfile?:ExpressionNumericProfile):VideoFrameSelector;
- /** Role frame, actor and timed paths only: a fresh per-instance processor for one instance whose input link has this time
-  * base. Both executors call it instead of frame and bypass; descriptors with instance declare no other path. */
+ /** Role frame: a fresh per-instance processor for one instance whose input link has this time base. The timed executor calls
+  * it instead of frame and bypass, and so do the actors unless actorFrame is present. Descriptors with instance declare only
+  * the actor and timed paths, or also provide frame, which the stateless scoped paths run. */
  instance?(step:T,timeBase:Rational):VideoFrameInstance;
  /** Role rate: the output clock for an input clock, at plan time. Configuration failures throw VideoFilterParseError
   * with the Native message (instance names the filter, as in 'Failed to configure output pad on Parsed_fps_0'). The

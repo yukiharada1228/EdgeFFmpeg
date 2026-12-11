@@ -65,6 +65,9 @@ export const negotiableFormats:readonly string[]=Object.freeze([...table.keys()]
 export const negotiationOrder=['yuv420p','rgb24','bgr24','yuv422p','yuv444p','gray','nv12','nv21','argb','rgba','abgr','bgra','yuva420p','gbrp'] as const;
 /** vf_hflip rejects bitstreams and non-planar unequal chroma subsampling. */
 export const horizontalFlipFormats:readonly string[]=Object.freeze([...table.values()].filter(d=>!(d.flags&4)&&!(d.w!==d.h&&!(d.flags&16))).map(d=>d.name));
+/** vf_crop query_formats: ff_formats_pixdesc_filter(0, AV_PIX_FMT_FLAG_BITSTREAM | FF_PIX_FMT_FLAG_SW_FLAT_SUB), which drops
+ * bitstream formats and non-planar formats with chroma subsampling (yuyv422, uyvy422, ...), in AVPixelFormat order. */
+export const cropFormats:readonly string[]=Object.freeze([...table.values()].filter(d=>!(d.flags&4)&&!(!(d.flags&16)&&(d.w||d.h))).map(d=>d.name));
 /** vf_transpose query_formats: non-paletted, non-bitstream, equal chroma subsampling. */
 export const transposeFormats:readonly string[]=Object.freeze([...table.values()].filter(d=>!(d.flags&6)&&d.w===d.h).map(d=>d.name));
 /** vf_scale query_formats lists for automatic and explicit scale pads. */

@@ -1,0 +1,22 @@
+crop video filter descriptor (src/video-ops/crop.ts), kernel (src/video-crop.ts)
+and the shared crop state (src/activation/crop.ts)
+
+Adapts FFmpeg libavfilter/vf_crop.c (var_names, crop_options, query_formats,
+normalize_double, config_input, config_output, filter_frame and
+process_command), the ff_formats_pixdesc_filter rule of
+libavfilter/formats.c, the parse_primary error messages of libavutil/eval.c
+and the option shorthand rules of libavfilter/avfilter.c ff_filter_opt_parse
+at pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream
+files carry the LGPL-2.1-or-later header. Original copyright (c) 2007 Bobby
+Bingham; copyright the FFmpeg developers. See LICENSES/LGPL-2.1-or-later.txt
+and COPYING.LGPLv2.1. The original source and full notices remain in the
+pinned upstream submodule.
+
+This is a scoped TypeScript adaptation: frames run in yuv420p, yuv422p,
+yuv444p, yuva420p, gray, nv12, nv21, rgb24, bgr24, argb, rgba, abgr, bgra,
+gbrp and pal8, and the crop rectangle is copied into owned tight planes
+(Native moves the data pointers). The linear, frame-graph and replay paths are
+stateless: x/y expressions of n, t, the eval registers or x/y feedback across
+frames, sar/dar expressions on a non-square aspect, keep_aspect changes of a
+known aspect, the generic threads options, chroma rows that reach into the
+line padding and other formats are refused before any output opens.
