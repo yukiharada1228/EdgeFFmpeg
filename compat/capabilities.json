@@ -33745,9 +33745,13 @@
       "id": "filter.selectivecolor",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-selectivecolor.test.ts",
+        "tests/differential/video-selectivecolor.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -33755,7 +33759,8 @@
       "reference": {
         "name": "selectivecolor",
         "flags": "TS"
-      }
+      },
+      "notes": "selectivecolor: adjusts colors in selectable ranges (reds/yellows/greens/cyans/blues/magentas/whites/neutrals/blacks) with CMYK-style adjustments. formats() is native's pix_fmts list in declared order (the vf_selectivecolor list (14): packed rgb24/bgr24/rgba/bgra/argb/abgr, padded 0rgb/0bgr/rgb0/bgr0, and rgb48/bgr48/rgba64/bgra64; no YUV, no gray, no GBRP); frames run only in the six eight-bit packed layouts with frame storage here. correction_method is AV_OPT_TYPE_INT through filterIntegerOption (absolute/relative consts first, expression eval, half-to-even); the nine range options are AV_OPT_TYPE_STRING parsed with sscanf '%f' semantics - a strtof subject-sequence scanner per conversion (whitespace skip, decimal/hex-float/inf/nan, first failure stops, rest stay 0), each nonzero range range-checked in [-1,1]. Per pixel the kernel computes min/max per channel and the range_flag bitmask (r/g/b == max/min per channel, is_white all>128, is_neutral nonzero-and-not-all-max, is_black all<128), normalizes channels by float32 1/255, and for each registered range with a positive get_scale weight (max-mid_pred / mid_pred-min / whites / neutrals / blacks eight-bit variants) accumulates comp_adjust per channel: res=(-1-adjust)*k-adjust float32 (x(1-value) when relative), av_clipf to [-value,1-value], *weight float32, lrintf half-to-even, summed and av_clip_uint8 saturated; alpha passes through. Negotiation matches native on every accepted source with zero refusals (YUV/gray/nv -> rgb24, yuva420p -> argb, packed sources keep format). Explicitly refused or not compared: psfile curve loading (no filesystem), enable= timeline and runtime commands (native has TIMELINE_GENERIC but no process_command; refused with the unsupported code), and all formats outside the six eight-bit packed layouts including the 16/64-bit kernels. NaN adjustment components pass the range check as in native and take the kernel's undefined lrintf path (modeled as 0); sscanf decimal literals round through binary64 before float32 (crafted midpoint decimals may differ by one ulp). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.sendcmd",

@@ -1,0 +1,23 @@
+Scoped selectivecolor video filter
+
+The option table, sscanf-based CMYK string parsing, range registration,
+the eight-bit kernels, comp_adjust and the pix_fmts list in
+src/video-ops/selectivecolor.ts follow libavfilter/vf_selectivecolor.c
+(selectivecolor_options, config_input, register_range, filter_frame,
+SelectiveColorContext, DECLARE_SELECTIVE_COLOR_FUNC(8), pixel_fmts).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_selectivecolor.c was added by Paul B Mahol (avfilter: add selectivecolor
+filter, 2013). LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete selectivecolor filter:
+only the eight-bit packed formats with frame storage here (rgb24, bgr24,
+rgba, bgra, argb, abgr), no timeline and no runtime commands, and the
+psfile option is refused because there is no filesystem access. The
+0rgb/0bgr/rgb0/bgr0 and the 16/64-bit formats are refused at plan time.
+
+Divergences from native: the sscanf "%f" conversions are re-implemented as
+a strtof subject-sequence scanner; decimal literals round through binary64
+before float32, which differs from direct strtof rounding only for crafted
+midpoint decimals. NaN adjustment components pass the [-1,1] check (as in
+native) and take the kernel's undefined lrintf path, modeled as 0 here.

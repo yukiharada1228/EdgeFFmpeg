@@ -278,6 +278,7 @@ Each planned operator fits the contract as one module plus the two registry line
 | colorbalance | frame (`refusesCommands`) | `formats`, `frame`. Nine FLOAT gains [-1,1] plus BOOL `pl`; the shadows/midtones/highlights ramps and optional HSL preserve round every C float op to float32. |
 | colorlevels | frame (`refusesCommands`) | `formats`, `frame`. Sixteen DOUBLE in/out bounds per channel plus INT `preserve` with preserve-unit consts; per-frame lrint level tables with auto min/max scans, float32 level kernel and the shared preserve_color path. |
 | colorize | frame (`refusesCommands`) | `formats`, `frame`. Four FLOAT options (hue/saturation/lightness/mix); float32 hsl2rgb/hue2rgb, double rgb2yuv constants, float32 luma lerp and constant chroma fill. |
+| selectivecolor | frame (`refusesCommands`) | `formats`, `frame`. INT `correction_method` (absolute/relative) plus nine sscanf-parsed CMYK string ranges; per-pixel range classification, five get_scale variants, float32 comp_adjust and av_clip_uint8 saturation. |
 | pixelize | frame | `formats`, `frame` |
 | shuffleplanes | frame | `formats(step)` computed from the maps (throw if none qualifies), `frame` |
 | chromashift | frame | `formats`, `validate` (refuses yuva420p), `frame` (repeats the check) |

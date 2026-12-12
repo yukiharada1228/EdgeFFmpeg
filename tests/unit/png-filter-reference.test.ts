@@ -8,7 +8,7 @@ it('rejects changed PNG filter source flags metadata and artifact declarations',
 
 it('declares every scoped video operator and the Native negate LUT dependency',()=>{// Frame-selecting (trim) and chain-only (pad) operators run only on the timed rawvideo backend and are refused for PNG input; the pinned oracle recipe predates them.
  // Operators registered after the pinned oracle was built are not in its recipe (changing it would change the pinned identity); their PNG input is not compared.
- const afterOracle=['unsharp','avgblur','bitplanenoise','monochrome','dblur','colorchannelmixer','colorbalance','colorlevels','colorize'];
+ const afterOracle=['unsharp','avgblur','bitplanenoise','monochrome','dblur','colorchannelmixer','colorbalance','colorlevels','colorize','selectivecolor'];
  expect([...pngFilterNames].sort()).toEqual([...videoOperators.filter(op=>!chainOnlyVideoOperator(op.name)&&!afterOracle.includes(op.name)).map(op=>op.name),'lut'].sort());expect(new Set(pngFilterNames).size).toBe(pngFilterNames.length);for(const name of ['copy','negate','lut','setsar','setdar','transpose'])expect(pngFilterFlags).toContain('--enable-filter='+name);});
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
