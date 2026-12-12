@@ -271,6 +271,7 @@ Each planned operator fits the contract as one module plus the two registry line
 | swapuv | frame | `formats` (planar YUV in table order), `frame` |
 | limiter | frame | `formats`, `frame`. `parse` throws for min > max, before any output. |
 | avgblur | frame (`refusesCommands`) | `formats`, `frame`. Radius clamps live in `frame` (config_input's chroma-dimension bounds). |
+| bitplanenoise | frame (`refusesCommands`) | `formats`, `frame`. Writes `lavfi.bitplanenoise.<plane>.<bitplane>` metadata; height-1 planes collapse the vertical stride like native, width-1 planes take the defined left-edge vote (native reads out of bounds). |
 | pixelize | frame | `formats`, `frame` |
 | shuffleplanes | frame | `formats(step)` computed from the maps (throw if none qualifies), `frame` |
 | chromashift | frame | `formats`, `validate` (refuses yuva420p), `frame` (repeats the check) |

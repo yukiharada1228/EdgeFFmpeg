@@ -29568,9 +29568,13 @@
       "id": "filter.bitplanenoise",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-bitplanenoise.test.ts",
+        "tests/differential/video-bitplanenoise.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29578,7 +29582,8 @@
       "reference": {
         "name": "bitplanenoise",
         "flags": "T."
-      }
+      },
+      "notes": "bitplanenoise: bit-plane noise measurement. formats() is native's pix_fmts list in declared order (the vf_bitplanenoise list (39): planar YUV with yuvj, GBRP and gray at every depth, no YUVA or packed formats); frames run only in formats with frame storage here (yuv420p, yuv422p, yuv444p, gray, gbrp, plus yuvj siblings on linear chains). Every source negotiates to a stored format natively, so no pick is refused for this operator; high bit depth, yuv440p, yuv411p, gbrap-family and be picks arising from other operators or targets are refused at plan time by name before output. lavfi.bitplanenoise.<plane>.<bitplane> frame metadata is written as native's float-stats %f formula (float32-rounded fraction). Height-1 planes collapse the vertical stride exactly like native; width-1 planes use a defined left-edge vote where native reads out of bounds. Explicitly refused or not compared: enable= timeline (refused explicitly); runtime commands bitplane/filter/enable (refused with the unsupported code). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.blackdetect",

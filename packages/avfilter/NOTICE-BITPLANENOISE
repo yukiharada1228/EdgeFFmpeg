@@ -1,0 +1,14 @@
+Scoped bitplanenoise video filter
+
+The option table, CHECK_BIT three-neighbor masked-bit vote, stats metadata
+formula and pix_fmts list in src/video-ops/bitplanenoise.ts follow
+libavfilter/vf_bitplanenoise.c (bitplanenoise_options, config_input,
+filter_frame, FILTER_PIXFMTS_ARRAY).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_bitplanenoise.c is copyright (c) 2016 Paul B Mahol. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete bitplanenoise filter:
+only eight-bit formats with frame storage here, no timeline and no runtime
+commands. Native's out-of-bounds read for one-pixel-wide planes (undefined
+behaviour) is replaced by a single left-edge vote per pixel.
