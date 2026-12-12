@@ -30162,9 +30162,13 @@
       "id": "filter.colortemperature",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-colortemperature.test.ts",
+        "tests/differential/video-colortemperature.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30172,7 +30176,8 @@
       "reference": {
         "name": "colortemperature",
         "flags": "TS"
-      }
+      },
+      "notes": "colortemperature: adjusts colors to a target color temperature with mix and lightness preservation. formats() is native's pix_fmts list in declared order (the vf_colortemperature list (26): packed rgb24/bgr24/rgba/bgra/argb/abgr, padded 0rgb/0bgr/rgb0/bgr0, the GBRP/GBRAP family gbrp/gbrap/gbrp9le/gbrp10le/gbrp12le/gbrp14le/gbrp16le/gbrap10le/gbrap12le/gbrap16le/gbrpf32le/gbrapf32le, and rgb48le/bgr48le/rgba64le/bgra64le; no YUV, no gray); frames run only in the seven eight-bit layouts with frame storage here (rgb24, bgr24, rgba, bgra, argb, abgr, gbrp) - packed via ff_fill_rgba_map byte offsets, gbrp as G,B,R planes. temperature/mix/pl are AV_OPT_TYPE_FLOAT through filterFloatOption (expression eval with min/max/default consts, range check, float32 storage): temperature [1000,40000] def 6500, mix [0,1] def 1, pl [0,1] def 0. kelvin2rgb computes the tint once per frame in float32 (kelvin=k/100; kelvin<=66 uses 0.3900816f*logf(kelvin)-0.6318414f saturated, kelvin>66 uses powf curves with t=fmaxf(kelvin-60,0); blue is 1/0/0.5432068f*logf(kelvin-10)-1.1962541f by the kelvin>=66/<=19 branches). Per pixel PROCESS runs float32: tint multiply, lerpf mix lerp, l0/l1 max+min+FLT_EPSILON lightness ratio rescale, preserve lerp, av_clip_uint8 with x86 cvttss2si semantics (NaN/out-of-range -> 0). The C multiply-subtract pairs in kelvin2rgb and lerpf's multiply-add are fmadd sites in the reference build (verified in vf_colortemperature.o) and are modelled with fusedMultiplyAdd. Negotiation matches native on every accepted source with zero refusals (YUV/gray/nv -> rgb24, yuva420p -> argb, gbrp -> gbrp, packed sources keep format). Explicitly refused or not compared: enable= timeline and runtime commands (refusesCommands; native declares TIMELINE_GENERIC), all formats outside the seven eight-bit executable layouts including the 16-bit/float32/padded-RGB kernels, and enable-style per-frame expressions. logf/powf run as double libm rounded to float32 (platform-libm-identical except crafted inputs); l=l0/l1 rounds through binary64 before float32 (one-ulp difference possible on crafted midpoints). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.compand",

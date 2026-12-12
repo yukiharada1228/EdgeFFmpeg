@@ -1,0 +1,23 @@
+Scoped colortemperature video filter
+
+The option table, kelvin2rgb, the PROCESS macro, the slice kernels and the
+pix_fmts list in src/video-ops/colortemperature.ts follow
+libavfilter/vf_colortemperature.c (kelvin2rgb, lerpf, PROCESS,
+temperature_slice8/8p/16/32, ColorTemperatureContext, pixel_fmts).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_colortemperature.c was added by Paul B Mahol (avfilter: add
+colortemperature filter, 2014). LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete colortemperature
+filter: only the eight-bit packed and GBRP formats with frame storage here
+(rgb24, bgr24, rgba, bgra, argb, abgr, gbrp), no timeline and no runtime
+commands. The 16-bit, float and padded-RGB formats are refused at plan time.
+
+Divergences from native: logf/powf run as double libm then round to float32,
+which differs from the platform libm only for crafted inputs. The C
+multiply-subtract pairs in kelvin2rgb and lerpf's multiply-add are fmadd
+sites in the reference build (verified in vf_colortemperature.o); they are
+modelled with fusedMultiplyAdd. l=l0/l1 uses double-then-float32 rounding,
+which can differ from a true float32 division by one ulp on crafted
+midpoints.

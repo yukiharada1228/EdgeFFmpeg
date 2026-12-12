@@ -6,3 +6,4 @@ export { resampleAudio, resampleInternalFormat, planAudioResample, resampledSamp
 export type { AudioResampleOptions, AudioResamplePlan, ResampleSampleFormat } from './resample.js';
 export { createAudioResampleState, serializeAudioResampleCheckpoint, deserializeAudioResampleCheckpoint } from './resample-state.js';
 export type { AudioResampleState, AudioResampleCheckpoint, AudioResampleCheckpointPlan, AudioResampleCheckpointFormat, AudioResampleCheckpointLimits } from './resample-state.js';
+export { fusedMultiplyAdd } from './fma.js';
