@@ -16,6 +16,7 @@ import {dblurOperator} from './dblur.js';
 import {colorchannelmixerOperator} from './colorchannelmixer.js';
 import {colorbalanceOperator} from './colorbalance.js';
 import {colorlevelsOperator} from './colorlevels.js';
+import {colorizeOperator} from './colorize.js';
 import {splitOperator} from './split.js';
 import {nullsinkOperator} from './nullsink.js';
 import {hstackOperator} from './hstack.js';
@@ -62,6 +63,7 @@ export const videoOperators=Object.freeze([
  colorchannelmixerOperator,
  colorbalanceOperator,
  colorlevelsOperator,
+ colorizeOperator,
  splitOperator,
  nullsinkOperator,
  hstackOperator,

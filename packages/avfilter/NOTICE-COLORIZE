@@ -1,0 +1,23 @@
+Scoped colorize video filter
+
+The option table, hsl2rgb/hue2rgb/rgb2yuv conversion, the slice kernels
+and the pix_fmts list in src/video-ops/colorize.ts follow
+libavfilter/vf_colorize.c (colorize_options, config_input, filter_frame,
+colorizey_slice8, colorize_slice8, do_slice, hue2rgb, hsl2rgb, rgb2yuv,
+pixel_fmts).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_colorize.c was added by Paul B Mahol (avfilter: add colorize filter,
+2021). LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete colorize filter:
+only eight-bit planar formats with frame storage here (yuv420p, yuv422p,
+yuv444p, yuva420p, plus the yuvj linear-chain siblings), no timeline and
+no runtime commands. The 9-16 bit and yuva422p/yuva444p negotiated
+formats are refused at plan time.
+
+Divergences from native: none known. The kernel is per-pixel
+order-independent, native's slice threads only partition rows, and the
+float32 rounding points of hsl2rgb/hue2rgb and the double math of
+rgb2yuv are reproduced exactly; the float-to-uint8 conversions truncate
+toward zero like the C casts.
