@@ -29387,9 +29387,13 @@
       "id": "filter.avgblur",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-avgblur.test.ts",
+        "tests/differential/video-avgblur.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29397,7 +29401,8 @@
       "reference": {
         "name": "avgblur",
         "flags": "T."
-      }
+      },
+      "notes": "avgblur: average (box) blur of the selected planes with config_input chroma-dimension radius clamps. formats() is native's pix_fmts list in declared order (the vf_avgblur list (57)); frames run only in formats with frame storage here, plus yuvj420p/422p/444p sources on linear chains, and every negotiated format without frame storage here (high bit depth, gbrap, yuva422p, yuva444p, yuv440p/411p/410p, yuvj* from non-yuvj sources and the others of the pinned build) is refused at plan time by name before output; refused this way: packed RGB with alpha (native gbrap). Explicitly refused or not compared: enable= timeline (refused explicitly); runtime commands sizeX/planes/sizeY/enable (refused with the unsupported code). LUT_DIV and SLOW_DIV both compute floor(sum/area), so one integer path covers lut8/slow8. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.avsynctest",

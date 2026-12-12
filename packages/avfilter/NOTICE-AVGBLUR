@@ -1,0 +1,13 @@
+Scoped avgblur video filter
+
+The option table, config_input radius clamps, plane mask, column-sum box
+blur, LUT/SLOW division equivalence and pix_fmts list in
+src/video-ops/avgblur.ts follow libavfilter/vf_avgblur.c (avgblur_options,
+config_input, build_lut, filter_lut8/filter_lut16/filter_slow8/filter_slow16,
+filter_frame, process_command).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_avgblur.c is copyright (c) 2016 Paul B Mahol. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete avgblur filter: only
+eight-bit formats, no timeline and no runtime commands.

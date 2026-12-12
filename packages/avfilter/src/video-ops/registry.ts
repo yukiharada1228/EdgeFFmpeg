@@ -9,6 +9,7 @@ import {hflipOperator} from './hflip.js';
 import {vflipOperator} from './vflip.js';
 import {transposeOperator} from './transpose.js';
 import {negateOperator} from './negate.js';
+import {avgblurOperator} from './avgblur.js';
 import {splitOperator} from './split.js';
 import {nullsinkOperator} from './nullsink.js';
 import {hstackOperator} from './hstack.js';
@@ -48,6 +49,7 @@ export const videoOperators=Object.freeze([
  vflipOperator,
  transposeOperator,
  negateOperator,
+ avgblurOperator,
  splitOperator,
  nullsinkOperator,
  hstackOperator,
