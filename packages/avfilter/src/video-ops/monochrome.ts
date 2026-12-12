@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Adapted from pinned FFmpeg libavfilter/vf_monochrome.c. See ../../NOTICE-MONOCHROME.
-import {compileExpression,pixelLayout} from '@edge-ffmpeg/avutil';
+import {pixelLayout} from '@edge-ffmpeg/avutil';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import {filterOptions} from '../video-syntax.js';
+import {filterFloatOption} from './options.js';
 import type {FilterToken} from '../filter-topology.js';
 import {VideoFilterParseError,defineVideoOperator,singlePad} from './descriptor.js';
 import type {VideoFrameOptions} from './descriptor.js';
@@ -12,25 +13,12 @@ export type MonochromeStep={readonly name:'monochrome';readonly cb:number;readon
 export const monochromePixelFormats:readonly string[]=Object.freeze('yuv410p yuv411p yuv420p yuv422p yuv440p yuv444p yuvj420p yuvj422p yuvj440p yuvj444p yuvj411p yuv420p9le yuv422p9le yuv444p9le yuv420p10le yuv422p10le yuv444p10le yuv440p10le yuv444p12le yuv422p12le yuv420p12le yuv440p12le yuv444p14le yuv422p14le yuv420p14le yuv420p16le yuv422p16le yuv444p16le yuva420p yuva422p yuva444p yuva444p9le yuva444p10le yuva444p12le yuva444p16le yuva422p9le yuva422p10le yuva422p12le yuva422p16le yuva420p9le yuva420p10le yuva420p16le'.split(' '));
 /** The eight-bit members with frame storage here. */
 const executable:readonly string[]=Object.freeze(monochromePixelFormats.filter(executableFormat));
-const bounds:Readonly<Record<string,{min:number;max:number;defaultValue:number}>>={cb:{min:-1,max:1,defaultValue:0},cr:{min:-1,max:1,defaultValue:0},size:{min:0.1,max:10,defaultValue:1},high:{min:0,max:1,defaultValue:0}};
-/** AV_OPT_TYPE_FLOAT: the expression evaluates as a double with default/max/min/none/all constants, the double is
- * range-checked against [min,max] (NaN slips through both comparisons, as in native), then stored as float32. */
-const floatOption=(expression:string,key:string)=>{
- const {min,max,defaultValue}=bounds[key]!,constants={default:defaultValue,max,min,none:0,all:-1},names=Object.keys(constants);
- let value:number;
- try{value=compileExpression(expression,{numericProfile:'linux-x64',constants:names})(Float64Array.from(Object.values(constants)));}
- catch(error){throw new VideoFilterParseError(`Invalid monochrome ${key}: ${(error as Error).message}`);}
- if(value<min||value>max)throw new VideoFilterParseError(`Invalid monochrome ${key}: value out of range`);
- return Math.fround(value);
-};
-/** cb, cr, size and high in AVOption (shorthand) order. */
+const bounds={cb:{min:-1,max:1,defaultValue:0},cr:{min:-1,max:1,defaultValue:0},size:{min:0.1,max:10,defaultValue:1},high:{min:0,max:1,defaultValue:0}} as const;
+/** AV_OPT_TYPE_FLOAT options applied in declaration order, which is also the shorthand order. */
 export function parseMonochromeOptions(options:string|null):MonochromeStep{
  const values={cb:0,cr:0,size:1,high:0};
  for(const option of filterOptions(options,['cb','cr','size','high'])){
-  if(option.key==='cb')values.cb=floatOption(option.value,'cb');
-  else if(option.key==='cr')values.cr=floatOption(option.value,'cr');
-  else if(option.key==='size')values.size=floatOption(option.value,'size');
-  else if(option.key==='high')values.high=floatOption(option.value,'high');
+  if(option.key==='cb'||option.key==='cr'||option.key==='size'||option.key==='high')values[option.key]=filterFloatOption(option.value,bounds[option.key],`monochrome ${option.key}`);
   else if(option.key==='enable')throw new VideoFilterParseError('Monochrome timeline expressions are not implemented');
   else throw new VideoFilterParseError('Unsupported monochrome option');
  }

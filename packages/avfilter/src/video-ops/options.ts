@@ -18,3 +18,14 @@ export function filterBoolean(value:string):boolean{
  const lower=value.toLowerCase();if(['true','y','yes','enable','enabled','on'].includes(lower))return true;if(['false','n','no','disable','disabled','off'].includes(lower))return false;
  if(value==='')return false;if(!/^[ \t\n\r\v\f]*[+-]?\d+$/.test(value))throw new Error('Invalid boolean');let n=BigInt(value.trim());n=n<-(1n<<63n)?-(1n<<63n):n>(1n<<63n)-1n?(1n<<63n)-1n:n;const narrowed=BigInt.asIntN(32,n);if(narrowed!==0n&&narrowed!==1n)throw new Error('Boolean outside range');return narrowed===1n;
 }
+/** AV_OPT_TYPE_FLOAT: the expression evaluates as a double with default/max/min/none/all constants, a NaN result is a
+ * parse failure (av_expr_parse_and_eval returns EINVAL on isnan), the double is range-checked against [min,max], then
+ * stored as float32. `label` is the operator and option name used in error messages. */
+export function filterFloatOption(value:string,range:{readonly min:number;readonly max:number;readonly defaultValue:number},label:string):number{
+ const constants={default:range.defaultValue,max:range.max,min:range.min,none:0,all:-1},names=Object.keys(constants);
+ let result:number;
+ try{result=compileExpression(value,{numericProfile:'linux-x64',constants:names})(Float64Array.from(Object.values(constants)));if(Number.isNaN(result))throw new Error('nan result');}
+ catch(error){throw new VideoFilterParseError(`Invalid ${label}: ${(error as Error).message}`);}
+ if(result<range.min||result>range.max)throw new VideoFilterParseError(`Invalid ${label}: value out of range`);
+ return Math.fround(result);
+}
