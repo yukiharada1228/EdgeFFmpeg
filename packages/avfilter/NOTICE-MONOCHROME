@@ -1,0 +1,14 @@
+Scoped monochrome video filter
+
+The option table, chromaFilter/envelope kernel, float32 rounding points and
+pix_fmts list in src/video-ops/monochrome.ts follow libavfilter/vf_monochrome.c
+(monochrome_options, config_input, monochrome_slice8/16, filter_frame,
+pixel_fmts).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_monochrome.c is copyright (c) 2021 Paul B Mahol. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete monochrome filter:
+only eight-bit planar formats with frame storage here (yuv420p, yuv422p,
+yuv444p, yuva420p, plus the yuvj linear-chain siblings), no timeline and no
+runtime commands.

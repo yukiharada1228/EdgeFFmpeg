@@ -11,6 +11,7 @@ import {transposeOperator} from './transpose.js';
 import {negateOperator} from './negate.js';
 import {avgblurOperator} from './avgblur.js';
 import {bitplanenoiseOperator} from './bitplanenoise.js';
+import {monochromeOperator} from './monochrome.js';
 import {splitOperator} from './split.js';
 import {nullsinkOperator} from './nullsink.js';
 import {hstackOperator} from './hstack.js';
@@ -52,6 +53,7 @@ export const videoOperators=Object.freeze([
  negateOperator,
  avgblurOperator,
  bitplanenoiseOperator,
+ monochromeOperator,
  splitOperator,
  nullsinkOperator,
  hstackOperator,

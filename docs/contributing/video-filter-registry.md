@@ -272,6 +272,7 @@ Each planned operator fits the contract as one module plus the two registry line
 | limiter | frame | `formats`, `frame`. `parse` throws for min > max, before any output. |
 | avgblur | frame (`refusesCommands`) | `formats`, `frame`. Radius clamps live in `frame` (config_input's chroma-dimension bounds). |
 | bitplanenoise | frame (`refusesCommands`) | `formats`, `frame`. Writes `lavfi.bitplanenoise.<plane>.<bitplane>` metadata; height-1 planes collapse the vertical stride like native, width-1 planes take the defined left-edge vote (native reads out of bounds). |
+| monochrome | frame (`refusesCommands`) | `formats`, `frame`. Float options are range-checked as doubles then stored float32; the kernel rounds every C float op to float32. |
 | pixelize | frame | `formats`, `frame` |
 | shuffleplanes | frame | `formats(step)` computed from the maps (throw if none qualifies), `frame` |
 | chromashift | frame | `formats`, `validate` (refuses yuva420p), `frame` (repeats the check) |
