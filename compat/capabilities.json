@@ -29950,9 +29950,13 @@
       "id": "filter.colorchannelmixer",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-colorchannelmixer.test.ts",
+        "tests/differential/video-colorchannelmixer.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29960,7 +29964,8 @@
       "reference": {
         "name": "colorchannelmixer",
         "flags": "TS"
-      }
+      },
+      "notes": "colorchannelmixer: 4x4 channel-mixing gain matrix with optional preserve-color metric. formats() is native's pix_fmts list in declared order (the vf_colorchannelmixer list (27): packed rgb24/bgr24/rgba/bgra/argb/abgr/0rgb/0bgr/rgb0/bgr0, rgb48/bgr48, rgba64/bgra64, the gbrp/gbrap family at 8-16 bits and the two f32le layouts; no YUV, no gray); frames run only in the seven eight-bit layouts with frame storage here (rgb24, bgr24, rgba, bgra, argb, abgr, gbrp). The sixteen gains and pa are AV_OPT_TYPE_DOUBLE: expressions evaluate as doubles with default/max/min/none/all constants, the double is range-checked and stored unrounded. pc is AV_OPT_TYPE_INT with unit preserve: exact CONST names none/lum/max/avg/sum/nrm/pwr resolve first (pc=max is P_MAX=2, not the range max), other values are expressions whose constants keep the unit consts ahead of default/max/min/none/all with duplicates preserved; the result range-checks 0..6 then rounds half to even. config_output builds sixteen 256-entry LUTs of lrint(i*gain); the kernel sums LUT lookups per channel and clips via av_clip_uintp2. The pc>0 path clips to [0,255] as float, runs preserve_color (lum=max+min, max, avg=(sum+1)/3, sum, nrm=sqrt of normalized squares, pwr=cbrt of cubes) and preservel (lout<=0 -> 1/(2*max)), blends lerpf(raw,preserved,pa) and rounds lrintf - every C float op is rounded to float32 (Math.fround). Packed formats use ff_fill_rgba_map byte offsets; gbrp reads/writes planes in native G,B,R order. Negotiation matches native on every accepted source with zero refusals (YUV/gray/nv12/nv21 -> rgb24, yuva420p -> argb, packed RGBA sources keep their format, gbrp stays gbrp). Explicitly refused or not compared: enable= timeline and runtime commands rr..aa/pc/pa/enable (native's process_command rebuilds the LUTs via config_output; refused with the unsupported code). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.colorchart",

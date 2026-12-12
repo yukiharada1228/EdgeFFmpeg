@@ -29,3 +29,12 @@ export function filterFloatOption(value:string,range:{readonly min:number;readon
  if(result<range.min||result>range.max)throw new VideoFilterParseError(`Invalid ${label}: value out of range`);
  return Math.fround(result);
 }
+/** AV_OPT_TYPE_DOUBLE: identical to filterFloatOption up to the range check, but the double is stored unrounded. */
+export function filterDoubleOption(value:string,range:{readonly min:number;readonly max:number;readonly defaultValue:number},label:string):number{
+ const constants={default:range.defaultValue,max:range.max,min:range.min,none:0,all:-1},names=Object.keys(constants);
+ let result:number;
+ try{result=compileExpression(value,{numericProfile:'linux-x64',constants:names})(Float64Array.from(Object.values(constants)));if(Number.isNaN(result))throw new Error('nan result');}
+ catch(error){throw new VideoFilterParseError(`Invalid ${label}: ${(error as Error).message}`);}
+ if(result<range.min||result>range.max)throw new VideoFilterParseError(`Invalid ${label}: value out of range`);
+ return result;
+}

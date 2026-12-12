@@ -1,0 +1,19 @@
+Scoped colorchannelmixer video filter
+
+The option table, config_output LUT build, the depth-8 branches of
+colorchannelmixer_template.c, preserve_color.h and the pix_fmts list in
+src/video-ops/colorchannelmixer.ts follow libavfilter/vf_colorchannelmixer.c,
+libavfilter/colorchannelmixer_template.c and libavfilter/preserve_color.h
+(colorchannelmixer_options, config_output, filter_frame,
+filter_slice_rgba_packed_8, filter_slice_rgba_planar_8, lerpf, preservel,
+preserve_color, normalize, power, pix_fmts).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_colorchannelmixer.c, colorchannelmixer_template.c and preserve_color.h are
+copyright (c) 2013 Paul B Mahol. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete colorchannelmixer
+filter: only eight-bit formats with frame storage here (rgb24, bgr24, rgba,
+bgra, argb, abgr, gbrp), no timeline and no runtime commands. The 9-16 bit,
+64-bit, f32, alpha-planar and packed-with-padding negotiated formats are
+refused at plan time.

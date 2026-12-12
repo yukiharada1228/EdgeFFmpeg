@@ -274,6 +274,7 @@ Each planned operator fits the contract as one module plus the two registry line
 | bitplanenoise | frame (`refusesCommands`) | `formats`, `frame`. Writes `lavfi.bitplanenoise.<plane>.<bitplane>` metadata; height-1 planes collapse the vertical stride like native, width-1 planes take the defined left-edge vote (native reads out of bounds). |
 | monochrome | frame (`refusesCommands`) | `formats`, `frame`. Float options are range-checked as doubles then stored float32; the kernel rounds every C float op to float32. |
 | dblur | frame (`refusesCommands`) | `formats`, `frame`. angle/radius are float options like monochrome's; planes is INT; the Deriche IIR rounds every C float op to float32. |
+| colorchannelmixer | frame (`refusesCommands`) | `formats`, `frame`. Sixteen DOUBLE gains, INT `pc` with preserve-unit consts, DOUBLE `pa`; the 16×256 LUT and preserve-color path round every C float op to float32. |
 | pixelize | frame | `formats`, `frame` |
 | shuffleplanes | frame | `formats(step)` computed from the maps (throw if none qualifies), `frame` |
 | chromashift | frame | `formats`, `validate` (refuses yuva420p), `frame` (repeats the check) |
