@@ -1,0 +1,15 @@
+Scoped dblur video filter
+
+The option table, set_params coefficients, filter_horizontally recursive IIR
+kernel and pix_fmts list in src/video-ops/dblur.ts follow libavfilter/vf_dblur.c
+(dblur_options, config_input, set_params, filter_horizontally, diriir2d,
+filter_frame, pix_fmts).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_dblur.c is copyright (c) 2020 Paul B Mahol. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete dblur filter:
+only eight-bit planar formats with frame storage here (yuv420p, yuv422p,
+yuv444p, yuva420p, gbrp, gray, plus the yuvj linear-chain siblings), no
+timeline and no runtime commands. The 9-16 bit, f32 and non-stored
+negotiated formats are refused at plan time.
