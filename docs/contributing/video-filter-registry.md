@@ -276,6 +276,7 @@ Each planned operator fits the contract as one module plus the two registry line
 | dblur | frame (`refusesCommands`) | `formats`, `frame`. angle/radius are float options like monochrome's; planes is INT; the Deriche IIR rounds every C float op to float32. |
 | colorchannelmixer | frame (`refusesCommands`) | `formats`, `frame`. Sixteen DOUBLE gains, INT `pc` with preserve-unit consts, DOUBLE `pa`; the 16×256 LUT and preserve-color path round every C float op to float32. |
 | colorbalance | frame (`refusesCommands`) | `formats`, `frame`. Nine FLOAT gains [-1,1] plus BOOL `pl`; the shadows/midtones/highlights ramps and optional HSL preserve round every C float op to float32. |
+| colorlevels | frame (`refusesCommands`) | `formats`, `frame`. Sixteen DOUBLE in/out bounds per channel plus INT `preserve` with preserve-unit consts; per-frame lrint level tables with auto min/max scans, float32 level kernel and the shared preserve_color path. |
 | pixelize | frame | `formats`, `frame` |
 | shuffleplanes | frame | `formats(step)` computed from the maps (throw if none qualifies), `frame` |
 | chromashift | frame | `formats`, `validate` (refuses yuva420p), `frame` (repeats the check) |

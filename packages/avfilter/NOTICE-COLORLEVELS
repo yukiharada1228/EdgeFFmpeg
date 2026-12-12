@@ -1,0 +1,39 @@
+Scoped colorlevels video filter
+
+The option table, filter_frame level-table computation and the
+colorlevels_slice_* kernel variants of src/video-ops/colorlevels.ts
+follow libavfilter/vf_colorlevels.c (colorlevels_options, config_input,
+filter_frame, DO_COMMON and the bpp=1 scan) and preserve_color.h
+(preserve_color).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_colorlevels.c is copyright (c) 2003 Kevin Stone and
+(c) 2012 Jeremy Tran. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete colorlevels
+filter: only eight-bit formats with frame storage here (rgb24, bgr24,
+rgba, bgra, argb, abgr, gbrp), no timeline and no runtime commands. The
+9-16 bit, 64-bit, padded-RGB and alpha-planar negotiated formats are
+refused at plan time.
+
+Divergences from native, all in undefined-behavior territory:
+
+- On planar gbrp, native's auto min/max scan (negative rimin/gimin/
+  bimin/aimin or rimax/gimax/bimax/aimax after lrint) reads plane 0 at
+  the rgba_map plane-index byte offset, so the R and B scans read G-plane
+  bytes shifted by two and one — including stride padding or the next
+  row. The padding content is heap-dependent, so those combinations are
+  not byte-comparable; this port performs the same literal index math
+  over the stored plane and skips reads past its end (matching
+  FFMIN/FFMAX ignoring NaN). Only gimin/gimax (offset 0) and the unused
+  alpha range are byte-exact on gbrp.
+- Native's DO_COMMON seeds each slice's dst pointers with
+  src_linesize*slice_start instead of dst_linesize*slice_start, so with
+  several filter threads and a non-writable input whose stride differs
+  from the output buffer's, whole rows land at wrong offsets. Our
+  operators are single-slice and always produce the single-threaded
+  (correct) result; the differential suite pins native to one filter
+  thread.
+- The float-to-int conversions in the kernel follow x86 cvttss2si
+  semantics: NaN, infinities and out-of-int32-range values produce
+  INT_MIN, which av_clip_uint8 maps to 0.

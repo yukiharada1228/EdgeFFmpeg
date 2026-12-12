@@ -30088,9 +30088,13 @@
       "id": "filter.colorlevels",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-colorlevels.test.ts",
+        "tests/differential/video-colorlevels.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30098,7 +30102,8 @@
       "reference": {
         "name": "colorlevels",
         "flags": "TS"
-      }
+      },
+      "notes": "colorlevels: per-channel input/output level adjustment with optional preserve-color mode. formats() is native's pix_fmts list in declared order (the vf_colorlevels list (26): padded 0rgb/0bgr/rgb0/bgr0, packed argb/abgr/rgb24/bgr24, rgb48/bgr48, rgba64/bgra64, rgba/bgra, and the gbrp/gbrap family at 8-16 bits plus gbrpf32/gbrapf32; no YUV, no gray); frames run only in the seven eight-bit layouts with frame storage here (rgb24, bgr24, rgba, bgra, argb, abgr, gbrp). The sixteen in/out bounds rimin..aomax are AV_OPT_TYPE_DOUBLE: r/g/b in_min/in_max [-1,1] default 0/1, out_min/out_max [0,1] default 0/1, through filterDoubleOption (expression eval with per-option default/max/min/none/all, double range check, unrounded store); preserve is AV_OPT_TYPE_INT with unit preserve via preserveColorOption (exact CONST names none/lum/max/avg/sum/nrm/pwr first, unit consts ahead of default/max/min/none/all, half-to-even). filter_frame builds per-frame lrint(in_* / out_* * 255) tables (negative in_* triggers the auto min/max scan over the frame) and coeff=(omax-omin)/(imax-imin) float32. The kernel computes (v-imin)*coeff+omin with each op float32, truncates with x86 cvttss2si semantics (NaN/inf/out-of-range -> INT_MIN -> clip 0) and clips to 0..255; preserve>0 rescales the truncated RGB outputs by icolor/ocolor from the shared preserve_color port when ocolor>0; alpha uses its own range and is never preserved. Packed formats use ff_fill_rgba_map byte offsets; gbrp maps R->plane2,G->plane0,B->plane1. Negotiation matches native on every accepted source with zero refusals (same as colorchannelmixer). Explicitly refused or not compared: enable= timeline and runtime commands (native's process_command; refused with the unsupported code); gbrp auto min/max on r/b channels reads plane 0 at plane-index byte offsets into stride padding (heap-dependent UB, literal index math with out-of-plane reads skipped, only gimin/gimax and the alpha range byte-exact); native's DO_COMMON slice bug (dst pointers seeded with src_linesize*slice_start) corrupts multi-threaded non-writable frames with mismatched strides - this port is single-slice and the differential suite pins native to one filter thread. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.colormap",

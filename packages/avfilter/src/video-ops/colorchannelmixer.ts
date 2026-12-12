@@ -22,14 +22,14 @@ const preserveConstValues=[0,1,2,3,4,5,6] as const;
 /** pc is AV_OPT_TYPE_INT [0,6]: an exact CONST-unit name resolves first (av_opt_find), otherwise the value is an
  * expression whose constants list keeps the unit consts ahead of default/max/min/none/all — duplicates included,
  * so 'max' still means P_MAX=2 while 'all' is ~0 and fails the range check. */
-export function preserveColorOption(value:string):number{
+export function preserveColorOption(value:string,label='colorchannelmixer pc'):number{
  const named=preserveConstNames.indexOf(value as (typeof preserveConstNames)[number]);
  if(named>=0)return preserveConstValues[named]!;
  const names=[...preserveConstNames,'default','max','min','none','all'],values=[...preserveConstValues,0,6,0,0,-1];
  let result:number;
  try{result=compileExpression(value,{numericProfile:'linux-x64',constants:names})(values);if(!Number.isFinite(result))throw new Error('non-finite result');}
- catch(error){throw new VideoFilterParseError(`Invalid colorchannelmixer pc: ${(error as Error).message}`);}
- if(result<0||result>6)throw new VideoFilterParseError('Invalid colorchannelmixer pc: value out of range');
+ catch(error){throw new VideoFilterParseError(`Invalid ${label}: ${(error as Error).message}`);}
+ if(result<0||result>6)throw new VideoFilterParseError(`Invalid ${label}: value out of range`);
  const lower=Math.floor(result),fraction=result-lower;return fraction<0.5?lower:fraction>0.5?lower+1:lower%2===0?lower:lower+1;
 }
 /** All options are applied in declaration order, which is also the shorthand order (CONST options take no slot). */
@@ -52,8 +52,9 @@ const clip8=(value:number)=>value<0?0:value>255?255:value;
 /** ff_fill_rgba_map for the six packed eight-bit layouts: component byte offsets, alpha last or first. */
 const packedMaps:Readonly<Record<string,readonly [number,number,number,number]>>=Object.freeze({rgb24:[0,1,2,-1],bgr24:[2,1,0,-1],rgba:[0,1,2,3],bgra:[2,1,0,3],argb:[1,2,3,0],abgr:[3,2,1,0]});
 const MAX=255;
-/** preserve_color() of preserve_color.h with every C float operation rounded to float32; returns [lin,lout]. */
-const preserveColor=(pc:number,ir:number,ig:number,ib:number,r:number,g:number,b:number):readonly [number,number]=>{
+/** preserve_color() of preserve_color.h with every C float operation rounded to float32; returns [lin,lout].
+ * Shared with colorlevels, whose eight-bit path uses the same max=255 normalization. */
+export const preserveColor=(pc:number,ir:number,ig:number,ib:number,r:number,g:number,b:number):readonly [number,number]=>{
  switch(pc){
   case 1:return [f(Math.max(ir,Math.max(ig,ib))+Math.min(ir,Math.min(ig,ib))),f(Math.max(r,Math.max(g,b))+Math.min(r,Math.min(g,b)))];
   case 2:return [Math.max(ir,Math.max(ig,ib)),Math.max(r,Math.max(g,b))];
