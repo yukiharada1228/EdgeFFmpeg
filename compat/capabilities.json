@@ -29934,9 +29934,13 @@
       "id": "filter.colorbalance",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-colorbalance.test.ts",
+        "tests/differential/video-colorbalance.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29944,7 +29948,8 @@
       "reference": {
         "name": "colorbalance",
         "flags": "TS"
-      }
+      },
+      "notes": "colorbalance: shadows/midtones/highlights color-balance adjustment with optional lightness preservation. formats() is native's pix_fmts list in declared order (the vf_colorbalance list (24): packed rgb24/bgr24/rgba/bgra/argb/abgr/0bgr/0rgb/rgb0/bgr0, rgb48/bgr48, rgba64/bgra64, the gbrp/gbrap family at 8-16 bits; no YUV, no gray, no f32); frames run only in the seven eight-bit layouts with frame storage here (rgb24, bgr24, rgba, bgra, argb, abgr, gbrp). The nine gains rs/gs/bs/rm/gm/bm/rh/gh/bh are AV_OPT_TYPE_FLOAT in [-1,1] default 0 and pl is AV_OPT_TYPE_BOOL: expressions evaluate as doubles with default/max/min/none/all constants, the double is range-checked then stored float32; pl accepts the boolean words through filterBoolean. Per pixel the samples normalize by /255 in float32, l=max+min feeds get_component's three clipped ramps (shadows below 1/3, midtones band, highlights above 2/3, all scaled by 0.7), and pl=1 routes the result through preservel's HSL round-trip (hue branches, fmodf triangular hfun). Every C float op is rounded to float32 (Math.fround); fmodf is exact. Packed formats use ff_fill_rgba_map byte offsets with alpha passthrough; gbrp reads/writes planes in native G,B,R order. Negotiation matches native on every accepted source with zero refusals (YUV/gray/nv12/nv21 -> rgb24, yuva420p -> argb, packed RGBA sources keep their format, gbrp stays gbrp). Explicitly refused or not compared: enable= timeline and runtime commands rs..bh/pl/enable (native's process_command reconfigures; refused with the unsupported code). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.colorchannelmixer",

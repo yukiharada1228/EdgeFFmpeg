@@ -1,0 +1,17 @@
+Scoped colorbalance video filter
+
+The option table, config_output and the four kernel variants of
+src/video-ops/colorbalance.ts follow libavfilter/vf_colorbalance.c
+(colorbalance_options, config_output, color_balance8, color_balance16,
+color_balance8_p, color_balance16_p, get_component, hfun, preservel,
+pix_fmts).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_colorbalance.c is copyright (c) 2003 Michael Niedermayer and
+(c) 2012 Jeremy Tran. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete colorbalance
+filter: only eight-bit formats with frame storage here (rgb24, bgr24,
+rgba, bgra, argb, abgr, gbrp), no timeline and no runtime commands. The
+9-16 bit, 64-bit, packed-with-padding and alpha-planar negotiated
+formats are refused at plan time.
