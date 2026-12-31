@@ -9,8 +9,10 @@ import {nullsrcPixelFormats,createNullsrcRenderer} from './nullsrc.js';
 import {testsrcOptions,createTestsrcRenderer} from './testsrc.js';
 import {rgbtestsrcOptions,rgbtestsrcPixelFormats,rgbtestsrcNativePixelFormats,rgbtestsrcAbortingPixelFormats,createRgbtestsrcRenderer} from './rgbtestsrc.js';
 import {commonVideoSourceOptions} from './options.js';
+import {barsPixelFormats,createBarsRenderer} from './bars.js';
+import type {BarsSourceName} from './bars.js';
 
-export type VideoSourceName='color'|'nullsrc'|'testsrc'|'rgbtestsrc';
+export type VideoSourceName='color'|'nullsrc'|'testsrc'|'rgbtestsrc'|BarsSourceName;
 /** Writes frame `index` (the source's nb_frame, its pts in timeBase units) into a tight pixelLayout buffer of the negotiated format. */
 export type VideoSourceRenderer=(index:bigint,output:Uint8Array)=>void;
 export interface VideoSourceDefinition {
@@ -25,7 +27,7 @@ export interface VideoSourceDefinition {
  readonly sampleAspectRatio:VideoSourceRational;
  /** The duration option in microseconds, or null for an endless source (negative). */
  readonly durationUs:bigint|null;
- /** query_formats in AVPixelFormat order, or null when the source accepts every format (nullsrc). */
+ /** The query_formats set (in its upstream order), or null when the source accepts every format (nullsrc). */
  readonly nativeFormats:readonly string[]|null;
  /** The members of the negotiable set this port renders. */
  readonly formats:readonly string[];
@@ -40,9 +42,9 @@ export interface VideoSourceDefinition {
  /** Parsed option values, for diagnostics and tests. */
  readonly values:VideoSourceValues;
 }
-export const videoSourceFilterNames:readonly VideoSourceName[]=Object.freeze(['color','nullsrc','testsrc','rgbtestsrc']);
+export const videoSourceFilterNames:readonly VideoSourceName[]=Object.freeze(['color','nullsrc','testsrc','rgbtestsrc','smptebars','smptehdbars','pal75bars','pal100bars']);
 /** Video sources of the pinned build that are not ported here; named in the refusal instead of a generic unknown-filter error. */
-export const unportedVideoSourceNames:readonly string[]=Object.freeze(['allrgb','allyuv','cellauto','colorchart','colorspectrum','gradients','haldclutsrc','life','mandelbrot','pal75bars','pal100bars','sierpinski','smptebars','smptehdbars','testsrc2','yuvtestsrc','zoneplate']);
+export const unportedVideoSourceNames:readonly string[]=Object.freeze(['allrgb','allyuv','cellauto','colorchart','colorspectrum','gradients','haldclutsrc','life','mandelbrot','sierpinski','testsrc2','yuvtestsrc','zoneplate']);
 export function isVideoSource(name:string):name is VideoSourceName {return (videoSourceFilterNames as readonly string[]).includes(name);}
 const INT_MAX=2147483647;
 /**
@@ -90,6 +92,12 @@ export function parseVideoSource(name:string,args:string|null,numericProfile:Exp
      if(rgbtestsrcAbortingPixelFormats.includes(format))throw new VideoSourceError('unsupported',`rgbtestsrc output in ${format} is not implemented: rgbtest_config_props aborts the pinned Native reference (ff_fill_rgba_map assertion)`);
      return rgbtestsrcPixelFormats.includes(format)?createRgbtestsrcRenderer(format,base.width,base.height,complement!==0):refuseFormat(name,format,rgbtestsrcPixelFormats);
     }});
+  }
+  case 'smptebars':case 'smptehdbars':case 'pal75bars':case 'pal100bars':{
+   // The palbars and smptebars classes carry the shared options only; query_formats is smptebars_query_formats for all four.
+   const base=definition(name,commonVideoSourceOptions,args,numericProfile);
+   return freeze({...base,name,nativeFormats:barsPixelFormats,formats:barsPixelFormats,defaultFormat:'yuv420p',drawOnce:true,
+    renderer:(format:string)=>barsPixelFormats.includes(format)?createBarsRenderer(name,format,base.width,base.height):refuseFormat(name,format,barsPixelFormats)});
   }
   default:
    if(unportedVideoSourceNames.includes(name))throw new VideoSourceError('unsupported',`Video source filter ${name} is not implemented (implemented: ${videoSourceFilterNames.join(', ')})`);

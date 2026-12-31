@@ -133,7 +133,7 @@ it('reports native statuses before any output for invalid descriptions, and refu
   [['-filter_complex','color=s=8x8:d=0.08,split[a][b]','-map','[a]'],234],[['-filter_complex','color=s=8x8:d=0.08,split[a][b]'],234],[['-filter_complex','color=s=8x8:d=0.08,split[a]'],234],[['-filter_complex','color=s=8x8:d=0.08,null[a]'],234],[['-filter_complex','color=s=8x8:d=0.08[a];testsrc=s=8x8:d=0.08[b]','-map','[a]'],234]
  ];
  const unported:readonly (readonly string[])[]=[
-  ['-f','lavfi','-i','testsrc2=d=0.04'],['-f','lavfi','-i','yuvtestsrc=d=0.04'],['-f','lavfi','-i','smptebars=d=0.04'],['-filter_complex','smptehdbars=d=0.04'],['-filter_complex','testsrc2=d=0.04'],['-f','lavfi','-i','color=c=random:d=0.04'],
+  ['-f','lavfi','-i','testsrc2=d=0.04'],['-f','lavfi','-i','yuvtestsrc=d=0.04'],['-f','lavfi','-i','zoneplate=d=0.04'],['-filter_complex','allyuv=d=0.04'],['-filter_complex','testsrc2=d=0.04'],['-f','lavfi','-i','color=c=random:d=0.04'],
   ['-f','lavfi','-i','color=d=0.04,format=rgba'],['-filter_complex','testsrc=d=0.04,negate'],['-filter_complex','color=d=0.04;testsrc=d=0.04'],['-f','lavfi','-i','color=d=0.04:threads=2'],
   ['-f','lavfi','-i','color=d=0.04','-vf','negate'],['-f','lavfi','-i','color=d=0.04','-s','64x48'],['-f','lavfi','-i','color=d=0.04','-r','10'],['-f','lavfi','-i','color=d=0.04','-ss','0.01'],['-f','lavfi','-t','1','-i','color'],
   ['-filter_complex','color=d=0.04','-pix_fmt','argb'],['-filter_complex','testsrc=d=0.04','-pix_fmt','yuv420p'],['-filter_complex','rgbtestsrc=d=0.04','-pix_fmt','rgb48le'],['-f','lavfi','-i','color=d=0.04','-pix_fmt','yuyv422'],['-filter_complex','color=d=0.04','-pix_fmt','+argb'],

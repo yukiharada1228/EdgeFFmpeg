@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// Video source filters (color, nullsrc, testsrc, rgbtestsrc) read through the lavfi input device (libavdevice/lavfi.c:
+// Video source filters (color, nullsrc, testsrc, rgbtestsrc, smptebars, smptehdbars, pal75bars, pal100bars) read through the lavfi input device (libavdevice/lavfi.c:
 // a buffersink accepting every format, WRAPPED_AVFRAME packets) or a zero-input -filter_complex graph, with the fftools
 // output stages adapted from pinned FFmpeg fftools/ffmpeg_filter.c (configure_output_video_filter: the encoder format
 // negotiation and insert_trim), fftools/ffmpeg_enc.c (check_recording_time) and fftools/ffmpeg_mux_init.c (map_manual,
@@ -8,7 +8,7 @@ import {ExecutionError} from '@edge-ffmpeg/core';
 import type {BackendContext} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {parseFrameLimit} from '@edge-ffmpeg/cli';
-import {FilterTopologyError,filterTopologyNames,isVideoSource,parseFilterTopology,parseVideoSource,resolveVideoFilter,unportedVideoSourceNames,videoSourceNames,VideoSourceError} from '@edge-ffmpeg/avfilter';
+import {FilterTopologyError,filterTopologyNames,isVideoSource,parseFilterTopology,parseVideoSource,resolveVideoFilter,unportedVideoSourceNames,videoSourceFilterNames,videoSourceNames,videoSourcePictureBytes,VideoSourceError} from '@edge-ffmpeg/avfilter';
 import type {FilterToken,VideoSourceDefinition} from '@edge-ffmpeg/avfilter';
 import {pixelLayout} from '@edge-ffmpeg/avutil';
 import type {ExpressionNumericProfile,MediaPacket,PixelLayout,VideoFrameData} from '@edge-ffmpeg/avutil';
@@ -107,7 +107,7 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
  try{
   graph=parseFilterTopology<FilterToken>(description!,token=>{
    if(isVideoSource(token.name))return {inputs:0,outputs:1,outputTypes:['video'],configuration:token};
-   if(unportedVideoSourceNames.includes(token.name)||videoSourceNames.includes(token.name))throw new ExecutionError('unsupported-filter',`Video source filter ${token.name} is not implemented (implemented: color, nullsrc, testsrc, rgbtestsrc)`);
+   if(unportedVideoSourceNames.includes(token.name)||videoSourceNames.includes(token.name))throw new ExecutionError('unsupported-filter',`Video source filter ${token.name} is not implemented (implemented: ${videoSourceFilterNames.join(', ')})`);
    // In -filter_complex a known filter's pad count is resolved so that Native's binding errors (EINVAL) are reported with its
    // status; running the chained filter is still refused below.
    if(!lavfi){let pads;try{pads=resolveVideoFilter(token);}catch{pads=null;}if(pads)return {inputs:pads.inputs,outputs:pads.outputs,...(pads.inputTypes?{inputTypes:pads.inputTypes}:{}),...(pads.outputTypes?{outputTypes:pads.outputTypes}:{}),configuration:token};}
@@ -201,9 +201,15 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
   sourceFormat=requested;
  }
  const outputFormat=requested??sourceFormat,conversion=outputFormat!==sourceFormat;
- let sourceLayout:PixelLayout,outputLayout:PixelLayout;
- try{sourceLayout=pixelLayout(sourceFormat,source.width,source.height);outputLayout=pixelLayout(outputFormat,source.width,source.height);}
+ let sourceLayout:PixelLayout|null=null,outputLayout:PixelLayout|null=null,sourceBytes:number;
+ try{
+  // Formats only the bar sources draw (yuv440p, yuv410p, yuv411p) have no shared wire layout; they are only ever written as drawn.
+  const drawnBytes=conversion?null:videoSourcePictureBytes(sourceFormat,source.width,source.height);
+  if(drawnBytes!==null)sourceBytes=drawnBytes;
+  else{sourceLayout=pixelLayout(sourceFormat,source.width,source.height);outputLayout=pixelLayout(outputFormat,source.width,source.height);sourceBytes=sourceLayout.bytes;}
+ }
  catch(error){return unsupported(error instanceof Error?error.message:String(error));}
+ const outputBytes=conversion?outputLayout!.bytes:sourceBytes;
  let stateBytes=0;
  if(conversion){
   if(!canConvertPixelFormat(sourceFormat,outputFormat))unsupported(`Conversion of ${source.name} output from ${sourceFormat} to ${outputFormat} is not implemented`);
@@ -213,23 +219,26 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
  const frames=videoSourceOutputFrames(source.frameCount,source.timeBase,recording,maxFrames);
  if(frames===null)unsupported(`${source.name} without a duration needs an output -t, -to or -frames limit: Native would run without end`);
  const budget=context.budget;
- if(sourceLayout.bytes>budget.maxBufferBytes||outputLayout.bytes>budget.maxBufferBytes)throw new ExecutionError('resource-budget',`${source.name} frames of ${source.width}x${source.height} exceed the configured buffer budget`);
- const resident=BigInt(stateBytes)+3n*BigInt(sourceLayout.bytes)+(conversion?2n*BigInt(outputLayout.bytes):0n)+1024n;
+ if(sourceBytes>budget.maxBufferBytes||outputBytes>budget.maxBufferBytes)throw new ExecutionError('resource-budget',`${source.name} frames of ${source.width}x${source.height} exceed the configured buffer budget`);
+ const resident=BigInt(stateBytes)+3n*BigInt(sourceBytes)+(conversion?2n*BigInt(outputBytes):0n)+1024n;
  if(resident>BigInt(budget.maxResidentBytes))throw new ExecutionError('resource-budget',`${source.name} frame buffers exceed the configured payload budget`);
- const render=source.renderer(sourceFormat);
+ // Draw-once sources draw here, so a refused geometry fails before the output opens.
+ const render=(()=>{try{return source.renderer(sourceFormat);}catch(error){return sourceFailure(error);}})();
  // avcodec_open2's av_image_check_sar: the rawvideo encoder resets a SAR whose scaled dimension truncates to zero to 0/1.
  const checkedSar=videoSampleAspect(undefined,source.width,source.height,false,{num:BigInt(source.sampleAspectRatio.num),den:BigInt(source.sampleAspectRatio.den)});
  const sampleAspectRatio={num:Number(checkedSar.num),den:Number(checkedSar.den)};
  if(muxer!=='null')await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
  context.signal.throwIfAborted();
  const signal=context.signal,timeBase={num:BigInt(source.timeBase.num),den:BigInt(source.timeBase.den)};
+ const layouts=conversion?{from:sourceLayout!,to:outputLayout!}:null;
  async function* packets():AsyncIterable<MediaPacket> {
   let picture:Uint8Array|null=null,encoded:Uint8Array|null=null;
   for(let index=0n;index<frames!;index++){
    signal.throwIfAborted();
-   if(!source.drawOnce||!picture){picture=new Uint8Array(sourceLayout.bytes);render(index,picture);encoded=null;}
+   if(!source.drawOnce||!picture){picture=new Uint8Array(sourceBytes);render(index,picture);encoded=null;}
    if(!encoded||!source.drawOnce){
-    if(conversion){
+    if(layouts){
+     const sourceLayout=layouts.from,outputLayout=layouts.to;
      const view:VideoFrameData={width:source.width,height:source.height,pixelFormat:sourceLayout.pixelFormat,planes:sourceLayout.planes.map(plane=>picture!.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:sourceLayout.planes.map(plane=>plane.rowBytes),pts:{value:index,timeBase},metadata:{}};
      const converted=convertVideoFrame(view,outputFormat,{maxFrameBytes:budget.maxBufferBytes,maxStateBytes:stateBytes,arithmetic:pixelArithmetic,signal});
      const data=new Uint8Array(outputLayout.bytes);
