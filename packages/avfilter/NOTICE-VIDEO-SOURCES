@@ -1,0 +1,45 @@
+Video source filters color, nullsrc, testsrc and rgbtestsrc (src/video-source/color.ts,
+src/video-source/nullsrc.ts, src/video-source/testsrc.ts, src/video-source/rgbtestsrc.ts,
+src/video-source/options.ts, src/video-source/source.ts) and the -f lavfi / zero-input
+-filter_complex output path (packages/avformat/src/video-source-output.ts).
+
+Adapts, at pinned FFmpeg 9.0.2 commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavfilter/vsrc_testsrc.c (Copyright (c) 2007 Nicolas George, Copyright (c)
+  2011 Stefano Sabatini, Copyright (c) 2012 Paul B Mahol): the TestSourceContext
+  options (SIZE_OPTIONS, COMMON_OPTIONS_NOSIZE), init, config_props and activate
+  (the duration check through av_rescale_q, draw_once); color_options,
+  color_init, color_query_formats, color_config_props and color_fill_picture;
+  nullsrc_init and nullsrc_fill_picture; testsrc_options, draw_rectangle,
+  draw_digit and test_fill_picture (based on the test pattern generator by
+  Nicolas George); rgbtestsrc_options, rgbtest_put_pixel, rgbtest_fill_picture,
+  rgbtest_fill_picture_complement, rgbtest_pix_fmts and rgbtest_config_props
+  (ported from MPlayer libmpcodecs/vf_rgbtest.c by Michael Niedermayer).
+- libavfilter/drawutils.c ff_draw_supported_pixel_formats, ff_draw_color,
+  ff_fill_rectangle and ff_fill_rgba_map, through the existing pad port
+  (src/video-pad.js, see NOTICE-PAD).
+- libavutil/opt.c: set_string_number, write_number (range check, message,
+  llrint), double_to_rational, set_string_image_size, set_string_video_rate,
+  set_string_color, set_string_bool and the AV_OPT_TYPE_DURATION setter;
+  libavutil/avstring.c av_match_name; libavutil/parseutils.c
+  av_parse_video_size, av_parse_video_rate and av_parse_color through the
+  existing ports.
+- libavfilter/avfilter.c process_options: shorthand order with aliases skipped,
+  the generic context options and the timeline refusal.
+- libavdevice/lavfi.c: the device's buffersink accepting every pixel format and
+  its WRAPPED_AVFRAME stream.
+- fftools/ffmpeg_filter.c configure_output_video_filter and insert_trim;
+  fftools/ffmpeg_enc.c check_recording_time; fftools/ffmpeg_mux_init.c
+  map_manual and the -t/-to checks; libavformat/framehash.c
+  ff_framehash_write_header, crcenc.c and hashenc.c for the listings.
+
+These upstream files carry the LGPL-2.1-or-later header. Copyright (c) the
+FFmpeg developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation renders into tight frame buffers instead of padded pool frames,
+keeps testsrc's unsigned int nb_frame arithmetic with Math.imul and >>> 0 and its
+av_rescale_rnd in BigInt, emits zero bytes for nullsrc (Native leaves pool
+memory untouched; the pinned reference hands out zero pages), refuses the
+rgbtestsrc formats whose config_props aborts the reference, and plans the output
+frame count before the output opens instead of streaming an unknown length.

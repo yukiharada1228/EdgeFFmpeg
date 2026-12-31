@@ -116,3 +116,11 @@ export {sineTable,sineSampling} from './audio-source/sine.js';
 export type {SineSampling} from './audio-source/sine.js';
 /** pick_format / choose_pixel_fmt over an encoder's pix_fmts list (av_find_best_pix_fmt_of_2 scoring). */
 export {chooseFormat as chooseVideoPixelFormat} from './video-ops/formats.js';
+export {parseVideoSource,isVideoSource,videoSourceFilterNames,unportedVideoSourceNames,videoSourceFrameCount} from './video-source/source.js';
+export type {VideoSourceDefinition,VideoSourceName,VideoSourceRenderer} from './video-source/source.js';
+export {VideoSourceError,parseVideoSourceOptions} from './video-source/options.js';
+export type {VideoSourceFailure,VideoSourceRational} from './video-source/options.js';
+export {createTestsrcRenderer} from './video-source/testsrc.js';
+export {createRgbtestsrcRenderer,rgbtestsrcNativePixelFormats,rgbtestsrcPixelFormats} from './video-source/rgbtestsrc.js';
+export {colorNativePixelFormats,colorPixelFormats} from './video-source/color.js';
+export {nullsrcPixelFormats} from './video-source/nullsrc.js';
