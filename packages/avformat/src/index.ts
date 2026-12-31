@@ -27,6 +27,7 @@ import {createBmpBackend} from './bmp-stream.js';
 import type {BmpOptions} from '@edge-ffmpeg/avcodec';
 import {wantsMp4Copy,executeMp4Copy,preflightMp4Copy} from './mp4-copy.js';
 import {executeComplexVideo} from './complex-video.js';
+import {executeAudioSourceGraph,wantsAudioSourceGraph} from './audio-source-output.js';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {rejectNativeNumericOptions} from './native-numeric.js';
@@ -101,6 +102,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const filesystem=context.filesystem;
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
+      // The lavfi input device (libavdevice) is not ported; zero-input -filter_complex graphs carry the audio sources instead.
+      if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='lavfi'))unsupported('The lavfi input device (-f lavfi) is not implemented; use -filter_complex with the sine or anullsrc source and no input file');
+      if(wantsAudioSourceGraph(command))return executeAudioSourceGraph(command,context,numericProfile);
       // yuv4mpegpipe rides the rawvideo muxer paths; the attached filesystem frames its output.
       const yuv4mpeg=prepareYuv4mpegOutput(command,numericProfile);
       if(yuv4mpeg){command=yuv4mpeg.command;context=attachYuv4mpegOutput(context,yuv4mpeg.request);}

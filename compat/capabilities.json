@@ -28692,9 +28692,12 @@
       "id": "filter.anullsrc",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/audio-sources.test.ts",
+        "tests/differential/audio-sources.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28702,7 +28705,8 @@
       "reference": {
         "name": "anullsrc",
         "flags": ".."
-      }
+      },
+      "notes": "anullsrc: asrc_anullsrc.c ported in packages/avfilter/src/audio-source/anullsrc.ts: silence frames of nb_samples (1..65535) at sample_rate, the last frame cut at the rescaled duration (-1 and negative av_rescale results are endless, 0 is an empty output), pts in 1/sample_rate. The source accepts any sample format, so frames are emitted directly in the encoder's sample format (0x80 for u8, zero otherwise; G.711 encodes s16 zero). channel_layout accepts the av_channel_layout_from_string forms that give a native order: channel_layout_map names, ascending '+' lists of channel_names entries and nonzero strtoull masks (decimal, 0x hex, leading-zero octal); 'Nc', 'NC', 'N channels', custom orders, '@' names, ambisonic and USR/AMBI ids are refused, unparseable strings fail with EINVAL. The framecrc/hash channel_layout_name header uses av_channel_layout_describe; WAV/W64 write the mask (64-bit masks in WAVEFORMATEXTENSIBLE); AIFF other than mono/stereo is refused because the AIFF muxer here writes a channel bitmap where Native writes a layout tag. Zero-input -filter_complex graphs (no -i) holding exactly one audio source chain, written to one PCM output (WAV, W64, AU, AIFF mono/stereo, raw PCM, framecrc/framemd5/framehash, md5/crc/hash, null) through packages/avformat/src/audio-source-output.ts; an unlabeled output maps automatically, a labeled one needs -map [label] (native map_manual errors and EINVAL status otherwise). The fftools output stages are reproduced on the source frames: the encoder aformat (PCM codecs only; s16 sources convert to the codec's sample format), insert_trim atrim for output -ss/-t/-to, the -ss ts_offset shift, check_recording_time (a positive -t rounding to zero samples lets the first frame through) and -frames; a planning pass over the same frame sizes fixes the output sample count and every refusal before the output opens. AVOption parsing follows opt.c (av_expr with default/max/min/none/all for doubles and ints, llrint half-to-even, write_number ranges and its message, NaN as EINVAL, av_parse_time durations with microsecond truncation, shorthand order with aliases skipped, last key wins) and native statuses (ERANGE 222, EINVAL 234, option not found 8, enable= ENOSYS 176). Explicitly refused before output (status 1): -f lavfi inputs, video sources (testsrc, color, nullsrc, ...) and other audio sources, filters chained after or beside the source, several sources or graphs, instance names, quoted/escaped options, generic context options (threads, ...), sample-rate or channel conversion (-ar/-ac other than the source's own), stream copy, non-PCM codecs, more than one output, endless sources without -t/-to/-frames (Native never ends), and frames beyond the buffer budget. The timed/actor video backend refuses these graphs (it requires rawvideo inputs); the graph and stream checkpoint paths take input-fed audio only. Evidence: tests/differential/audio-sources.test.ts compares byte-for-byte against the pinned darwin-arm64 Native (framecrc, framemd5, WAV, every PCM codec, raw/W64/AU/AIFF/md5/crc, output time selection on bounded and endless sources, the CLI launcher) and checks native statuses for the rejected forms; tests/unit/audio-sources.test.ts restates make_sin_table, the phase accumulator in closed form, the beep schedule and the frame sizing independently. See docs/contributing/audio-sources.md."
     },
     {
       "id": "filter.apad",
@@ -34413,9 +34417,12 @@
       "id": "filter.sine",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/audio-sources.test.ts",
+        "tests/differential/audio-sources.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34423,7 +34430,8 @@
       "reference": {
         "name": "sine",
         "flags": ".."
-      }
+      },
+      "notes": "sine: asrc_sine.c ported in packages/avfilter/src/audio-source/sine.ts. make_sin_table (LOG_PERIOD 15, amplitude 4095, Newton normalisation in uint64) and sampling_init/sampling_advance (fmod, av_d2q of the fractional frequency bounded by INT_MAX/sample_rate, uint32 dphi, C round of the remainder, phi_rem = (-den-1)/2) are integer/binary64 exact; the beep adds twice the table value for sample_rate/25 samples of every second at beep_factor*frequency. Output is s16 mono at sample_rate with pts in 1/sample_rate. samples_per_frame is an av_expr over n (frame_count_in), pts, t (pts*av_q2d(TB)) and TB evaluated on every activation (the EOF activation too, so the <= 0 warning repeats like Native), lrint half-to-even, the int assignment's low 32 bits (beyond int64: darwin-arm64 saturates to -1, linux-x64 gives 0), the 1024 fallback with its warning reported as a diagnostic, and the duration cut; the duration rescales with av_rescale to the nearest sample and zero is endless. Not ported: samples_per_frame using st()/random()/randomi() (Native evaluates it once per activation, not per frame), durations whose sample count overflows int64. Zero-input -filter_complex graphs (no -i) holding exactly one audio source chain, written to one PCM output (WAV, W64, AU, AIFF mono/stereo, raw PCM, framecrc/framemd5/framehash, md5/crc/hash, null) through packages/avformat/src/audio-source-output.ts; an unlabeled output maps automatically, a labeled one needs -map [label] (native map_manual errors and EINVAL status otherwise). The fftools output stages are reproduced on the source frames: the encoder aformat (PCM codecs only; s16 sources convert to the codec's sample format), insert_trim atrim for output -ss/-t/-to, the -ss ts_offset shift, check_recording_time (a positive -t rounding to zero samples lets the first frame through) and -frames; a planning pass over the same frame sizes fixes the output sample count and every refusal before the output opens. AVOption parsing follows opt.c (av_expr with default/max/min/none/all for doubles and ints, llrint half-to-even, write_number ranges and its message, NaN as EINVAL, av_parse_time durations with microsecond truncation, shorthand order with aliases skipped, last key wins) and native statuses (ERANGE 222, EINVAL 234, option not found 8, enable= ENOSYS 176). Explicitly refused before output (status 1): -f lavfi inputs, video sources (testsrc, color, nullsrc, ...) and other audio sources, filters chained after or beside the source, several sources or graphs, instance names, quoted/escaped options, generic context options (threads, ...), sample-rate or channel conversion (-ar/-ac other than the source's own), stream copy, non-PCM codecs, more than one output, endless sources without -t/-to/-frames (Native never ends), and frames beyond the buffer budget. The timed/actor video backend refuses these graphs (it requires rawvideo inputs); the graph and stream checkpoint paths take input-fed audio only. Evidence: tests/differential/audio-sources.test.ts compares byte-for-byte against the pinned darwin-arm64 Native (framecrc, framemd5, WAV, every PCM codec, raw/W64/AU/AIFF/md5/crc, output time selection on bounded and endless sources, the CLI launcher) and checks native statuses for the rejected forms; tests/unit/audio-sources.test.ts restates make_sin_table, the phase accumulator in closed form, the beep schedule and the frame sizing independently. See docs/contributing/audio-sources.md."
     },
     {
       "id": "filter.siti",
