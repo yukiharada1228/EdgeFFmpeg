@@ -197,3 +197,37 @@ it('claims -f lavfi and zero-input -filter_complex video source commands, and re
  const cancelled=await ffmpeg.exec(['-f','lavfi','-i','testsrc=d=1','-f','rawvideo','/o'],{signal:controller.signal});
  expect(cancelled.exitCode).not.toBe(0);expect(opened).toBe(0);
 });
+it('writes the #sar header through the rawvideo encoder SAR check and reports native binding errors with status 234',async()=>{
+ // Independent restatement of av_image_check_sar as used by avcodec_open2: a SAR whose scaled width (num < den) or height
+ // (num > den) truncates to zero is replaced by 0/1; 0/x and n/n pass unchanged.
+ const naive=(width:number,height:number,num:number,den:number)=>{
+  if(num===0||num===den)return `${num}/${den}`;
+  const scaled=num<den?Math.floor(width*num/den):Math.floor(height*den/num);
+  return scaled>0?`${num}/${den}`:'0/1';
+ };
+ const files=new Map<string,Uint8Array[]>();let opened=0;
+ const filesystem:VirtualFileSystem={async openRead(){throw new Error('unused');},async openWrite(path){opened++;const chunks:Uint8Array[]=[];return {async write(data:Uint8Array){chunks.push(data.slice());},async commit(){files.set(path,chunks);},async abort(){}};}};
+ const ffmpeg=new FFmpeg({filesystem,backend:createMediaBackend(),budget:{maxResidentBytes:1<<24,maxBufferBytes:1<<20,maxPendingPackets:4,maxCpuTimeMs:10000}});
+ const cases:readonly (readonly [string,number,number,number,number])[]=[['8x8',100,1,8,8],['8x8',9,1,8,8],['8x8',8,1,8,8],['8x8',1,9,8,8],['8x8',1,8,8,8],['8x8',1000,1001,8,8],['8x8',2147483647,1,8,8],['320x240',100,1,320,240],['3x5',6,1,3,5],['3x5',5,1,3,5],['3x5',1,3,3,5],['3x5',1,4,3,5],['8x8',0,1,8,8],['8x8',7,7,8,8]];
+ for(const [size,num,den,width,height]of cases)for(const [path,graph]of [['-f','lavfi'],['-filter_complex','']] as const){
+  const description=`nullsrc=s=${size}:sar=${num}/${den}:d=0.04`,name=`/sar-${files.size}.md5`;
+  const args=path==='-f'?['-f','lavfi','-i',description,'-f','framemd5',name]:['-filter_complex',description+graph,'-f','framemd5',name];
+  const result=await ffmpeg.exec(args);
+  expect(result.exitCode,args.join(' ')).toBe(0);
+  const text=new TextDecoder().decode(Buffer.concat(files.get(name)!));
+  expect(/#sar 0: (\S+)/.exec(text)?.[1],args.join(' ')).toBe(naive(width,height,num,den));
+ }
+ const before=opened;
+ for(const args of [['-f','lavfi','-i','color=s=8x8:d=0.08','-vn','-f','framemd5','/x'],['-f','lavfi','-i','color=s=8x8:d=0.08','-map','0','-vn','-f','framemd5','/x'],['-f','lavfi','-i','color=s=8x8:d=0.08','-map','1','-f','framemd5','/x'],['-f','lavfi','-i','color=s=8x8:d=0.08','-map','0:a','-f','framemd5','/x'],
+  ['-filter_complex','color=s=8x8:d=0.08[a]','-map','[a]','-map','[a]','-f','framecrc','/x'],['-filter_complex','color=s=8x8:d=0.08','-map','[a]','-f','framecrc','/x'],['-filter_complex','color=s=8x8:d=0.08,split[a][b]','-map','[a]','-f','framecrc','/x'],['-filter_complex','color=s=8x8:d=0.08,split[a][b]','-f','framecrc','/x'],['-filter_complex','color[a];testsrc[b]','-map','[a]','-f','framecrc','/x']]){
+  const result=await ffmpeg.exec(args);
+  expect(result.exitCode,`${args.join(' ')}: ${JSON.stringify(result.diagnostics)}`).toBe(234);
+ }
+ expect(opened).toBe(before);
+ // Native-valid forms beyond one source stream stay refused with status 1.
+ for(const args of [['-filter_complex','color=s=8x8:d=0.08,split[a][b]','-map','[b]','-map','[a]','-f','framecrc','/x'],['-f','lavfi','-i','color=s=8x8:d=0.08','-map','0','-map','0','-f','framecrc','/x'],['-filter_complex','color=d=0.08;testsrc=d=0.08','-f','framecrc','/x']]){
+  const result=await ffmpeg.exec(args);
+  expect(result.exitCode,args.join(' ')).toBe(1);
+ }
+ expect(opened).toBe(before);
+});

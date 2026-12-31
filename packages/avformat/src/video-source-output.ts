@@ -8,8 +8,8 @@ import {ExecutionError} from '@edge-ffmpeg/core';
 import type {BackendContext} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {parseFrameLimit} from '@edge-ffmpeg/cli';
-import {FilterTopologyError,filterTopologyNames,isVideoSource,parseFilterTopology,parseVideoSource,unportedVideoSourceNames,videoSourceNames,VideoSourceError} from '@edge-ffmpeg/avfilter';
-import type {VideoSourceDefinition} from '@edge-ffmpeg/avfilter';
+import {FilterTopologyError,filterTopologyNames,isVideoSource,parseFilterTopology,parseVideoSource,resolveVideoFilter,unportedVideoSourceNames,videoSourceNames,VideoSourceError} from '@edge-ffmpeg/avfilter';
+import type {FilterToken,VideoSourceDefinition} from '@edge-ffmpeg/avfilter';
 import {pixelLayout} from '@edge-ffmpeg/avutil';
 import type {ExpressionNumericProfile,MediaPacket,PixelLayout,VideoFrameData} from '@edge-ffmpeg/avutil';
 import {canConvertPixelFormat,convertVideoFrame,pixelConversionStateBytes,UnstablePixelReferenceError} from '@edge-ffmpeg/swscale';
@@ -20,6 +20,7 @@ import {assertOutputPolicy} from './output-policy.js';
 import {timeOptions,setTimeOption,resolveDuration} from './time-range.js';
 import {parseVideoOutputPixelFormat} from './video-output/pixel-format.js';
 import {videoFilterThreads,complexFilterThreadCount} from './video-filter-thread-options.js';
+import {videoSampleAspect} from './video-output/aspect.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const graphOption=(name:string)=>name==='-filter_complex'||name==='-lavfi';
@@ -48,6 +49,9 @@ const codecOptions=new Set(['-c','-codec','-c:v','-codec:v','-c:v:0','-codec:v:0
 const frameOptions=new Set(['-frames','-frames:v','-frames:v:0','-frames:0','-vframes']);
 const pixelOptions=new Set(['-pix_fmt','-pix_fmt:v','-pix_fmt:v:0','-pix_fmt:0']);
 const lavfiMaps=new Set(['0','0:0','0:v','0:v:0']);
+/** Stream specifiers of input 0 that match nothing in a one-video-stream lavfi input (opt_map: "matches no streams", EINVAL). */
+const emptyLavfiMap=/^0:(?:[asdt](?::\d+)?|[1-9]\d*|v:[1-9]\d*)$/;
+const invalid=(message:string):never=>{throw new ExecutionError('invalid-arguments',message,{exitCode:234});};
 type OutputFormat='rawvideo'|'framecrc'|'framemd5'|'framehash'|'md5'|'null';
 const outputFormats:readonly OutputFormat[]=['rawvideo','framecrc','framemd5','framehash','md5','null'];
 /**
@@ -101,25 +105,30 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
  // Graph: exactly one node, a ported video source, with one external output.
  let graph;
  try{
-  graph=parseFilterTopology(description!,token=>{
+  graph=parseFilterTopology<FilterToken>(description!,token=>{
    if(isVideoSource(token.name))return {inputs:0,outputs:1,outputTypes:['video'],configuration:token};
    if(unportedVideoSourceNames.includes(token.name)||videoSourceNames.includes(token.name))throw new ExecutionError('unsupported-filter',`Video source filter ${token.name} is not implemented (implemented: color, nullsrc, testsrc, rgbtestsrc)`);
+   // In -filter_complex a known filter's pad count is resolved so that Native's binding errors (EINVAL) are reported with its
+   // status; running the chained filter is still refused below.
+   if(!lavfi){let pads;try{pads=resolveVideoFilter(token);}catch{pads=null;}if(pads)return {inputs:pads.inputs,outputs:pads.outputs,...(pads.inputTypes?{inputTypes:pads.inputTypes}:{}),...(pads.outputTypes?{outputTypes:pads.outputTypes}:{}),configuration:token};}
    throw new ExecutionError('unsupported-filter',`Filters after or beside a video source in ${where} are not implemented: ${token.name}`);
   });
  }catch(error){
   if(error instanceof FilterTopologyError)throw new ExecutionError('unsupported-filter',`Unsupported video source graph: ${error.message}`);
   throw error;
  }
- if(graph.nodes.length!==1||graph.outputs.length!==1)unsupported(`Exactly one video source filter in ${where} is implemented`);
- const node=graph.nodes[0]!,label=graph.outputs[0]!.label;
- if(node.instanceName!==null)unsupported('Filter instance names on video sources are not implemented');
+ if(lavfi&&(graph.nodes.length!==1||graph.outputs.length!==1))unsupported(`Exactly one video source filter in ${where} is implemented`);
+ if(graph.inputs.length)unsupported(`Filters with unconnected inputs in ${where} are not implemented`);
+ // fg_create parses every filter of the graph before any output is opened.
+ const sources:VideoSourceDefinition[]=[];
+ for(const node of graph.nodes)if(isVideoSource(node.name)){try{sources.push(parseVideoSource(node.configuration.name,node.configuration.options,numericProfile));}catch(error){sourceFailure(error);}}
+ const node=graph.nodes[0]!,label=graph.outputs[0]?.label??null;
  if(lavfi&&label!==null&&label!=='out0')unsupported(`lavfi output pad labels other than out0 are not implemented: ${label}`);
- let source:VideoSourceDefinition;
- try{source=parseVideoSource(node.configuration.name,node.configuration.options,numericProfile);}catch(error){sourceFailure(error);}
  if(command.outputs.length!==1)unsupported('Video source graphs require exactly one output file');
  const output=command.outputs[0]!;
  const time=timeOptions();
- let codec='rawvideo',format:string|null=null,maxFrames:bigint|null=null,bitexact=false,map:string|null=null,maps=0,pixelText:string|null=null;
+ let codec='rawvideo',format:string|null=null,maxFrames:bigint|null=null,bitexact=false,videoDisabled=false,pixelText:string|null=null;
+ const maps:string[]=[];
  const hashOptions:ContainerOption[]=[];
  for(const option of output.options){
   if(setTimeOption(time,option.name,option.value))continue;
@@ -128,18 +137,42 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
   else if(option.name==='-f')format=option.value;
   else if(pixelOptions.has(option.name))pixelText=option.value;
   else if(option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??''))bitexact=true;
-  else if(option.name==='-map'){maps++;map=option.value;}
+  else if(option.name==='-map')maps.push(option.value??'');
   else if(option.name==='-hash')hashOptions.push({name:option.name,value:option.value});
+  else if(option.name==='-vn')videoDisabled=true;
   else if(!['-an','-sn','-dn'].includes(option.name))unsupported(`Unsupported output option for video source graphs: ${option.name}`);
  }
- // map_manual: a labeled graph output needs a matching -map; an unlabeled one is mapped automatically to the only output.
- if(maps>1)unsupported('One mapped video source stream per output is implemented');
- if(lavfi){if(map!==null&&!lavfiMaps.has(map))unsupported(`Unsupported -map value for a lavfi video source: ${map}`);}
- else if(map!==null){
-  if(!/^\[[^\]]+\]$/.test(map))throw new ExecutionError('invalid-arguments',`Invalid -map value for a video source graph without input files: ${map}`,{exitCode:234});
-  if(label===null)unsupported('Mapping an unlabeled video source output is not implemented');
-  if(map.slice(1,-1)!==label)throw new ExecutionError('invalid-arguments',`Output with label '${map.slice(1,-1)}' does not exist in any defined filter graph, or was already used elsewhere.`,{exitCode:234});
- }else if(label!==null)throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
+ if(lavfi){
+  // opt_map rejects a file index or specifier matching nothing while parsing options; map_manual and map_auto_video then skip
+  // the video stream under -vn, leaving no stream (EINVAL).
+  for(const value of maps){
+   const index=/^(\d+)(?::|$)/.exec(value);
+   if(index&&index[1]!=='0')invalid(`Invalid input file index: ${index[1]}.`);
+   if(emptyLavfiMap.test(value))invalid("Stream map '' matches no streams.");
+  }
+  if(videoDisabled)invalid('Output file does not contain any stream');
+  for(const value of maps)if(!lavfiMaps.has(value))unsupported(`Unsupported -map value for a lavfi video source: ${value}`);
+  if(maps.length>1)unsupported('One mapped video source stream per output is implemented');
+ }else{
+  // create_streams: every unlabeled graph output becomes a stream (-vn does not apply to filter outputs); map_manual then binds
+  // each [label] to an unused labeled output; fg_finalise_bindings rejects labeled outputs left unbound.
+  for(const value of maps)if(!/^\[[^\]]+\]$/.test(value))invalid(`Invalid -map value for a video source graph without input files: ${value}`);
+  const bound=new Set<number>();let streams=graph.outputs.filter(pad=>pad.label===null).length;
+  for(const value of maps){
+   const wanted=value.slice(1,-1),at=graph.outputs.findIndex((pad,index)=>pad.label===wanted&&!bound.has(index));
+   if(at<0)invalid(`Output with label '${wanted}' does not exist in any defined filter graph, or was already used elsewhere.`);
+   bound.add(at);streams++;
+  }
+  if(streams===0)invalid('Output file does not contain any stream');
+  for(const [index,pad]of graph.outputs.entries())if(pad.label!==null&&!bound.has(index)){
+   const owner=graph.nodes[pad.node]!;
+   invalid(`Filter '${owner.outputs>1?owner.name:`${owner.name}:default`}' has output ${index} (${pad.label}) unconnected`);
+  }
+  if(graph.nodes.length!==1)unsupported(`Filters after or beside a video source in ${where} are not implemented: ${graph.nodes.filter(node=>!isVideoSource(node.name)).map(node=>node.name).join(', ')||'multiple sources'}`);
+  if(streams>1)unsupported('One mapped video source stream per output is implemented');
+ }
+ if(node.instanceName!==null)unsupported('Filter instance names on video sources are not implemented');
+ const source=sources[0]!;
  if(format===null||!outputFormats.includes(format as OutputFormat))return unsupported(`Video source output requires -f ${outputFormats.join(', ')}`);
  const muxer=format as OutputFormat;
  if(hashOptions.length&&!['framemd5','framehash','md5'].includes(muxer))unsupported('Unsupported output option: -hash');
@@ -184,6 +217,9 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
  const resident=BigInt(stateBytes)+3n*BigInt(sourceLayout.bytes)+(conversion?2n*BigInt(outputLayout.bytes):0n)+1024n;
  if(resident>BigInt(budget.maxResidentBytes))throw new ExecutionError('resource-budget',`${source.name} frame buffers exceed the configured payload budget`);
  const render=source.renderer(sourceFormat);
+ // avcodec_open2's av_image_check_sar: the rawvideo encoder resets a SAR whose scaled dimension truncates to zero to 0/1.
+ const checkedSar=videoSampleAspect(undefined,source.width,source.height,false,{num:BigInt(source.sampleAspectRatio.num),den:BigInt(source.sampleAspectRatio.den)});
+ const sampleAspectRatio={num:Number(checkedSar.num),den:Number(checkedSar.den)};
  if(muxer!=='null')await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
  context.signal.throwIfAborted();
  const signal=context.signal,timeBase={num:BigInt(source.timeBase.num),den:BigInt(source.timeBase.den)};
@@ -208,7 +244,7 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
  const opened=await context.filesystem.openWrite(output.url,{overwrite});
  const destination:Destination={write:opened.write.bind(opened),commit:opened.commit.bind(opened),abort:opened.abort.bind(opened)};
  if(muxer==='md5'){await muxHash(destination,'md5',packets(),{maxWriteBytes:budget.maxBufferBytes,signal,algorithm:algorithm!});return [output.url];}
- await writeVideoListing(destination,muxer,packets(),{width:source.width,height:source.height,timeBase:source.timeBase,sampleAspectRatio:source.sampleAspectRatio,bitexact,algorithm,maxWriteBytes:budget.maxBufferBytes,signal});
+ await writeVideoListing(destination,muxer,packets(),{width:source.width,height:source.height,timeBase:source.timeBase,sampleAspectRatio,bitexact,algorithm,maxWriteBytes:budget.maxBufferBytes,signal});
  return [output.url];
 }
 /**

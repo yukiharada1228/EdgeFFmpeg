@@ -46,6 +46,18 @@ it('matches native framemd5, framecrc and rawvideo for color, testsrc, rgbtestsr
  expect(failures.slice(0,6).join('\n'),String(failures.length)).toBe('');
  expect(runs).toBe((colors.length+testsrcs.length+rgbs.length+nulls.length)*6);
 },900000);
+it('resets SARs that av_image_check_sar rejects at rawvideo encoder open to 0/1 in the listing headers like native',async()=>{
+ const ffmpeg=await frontend(),failures:string[]=[];let runs=0;
+ // Small frames make the scaled dimension truncate to zero for large or small SARs; 320x240 and 1000/1001 are controls that keep the SAR.
+ const sars=['100','max','1e9','65535','300/7','1/300','1e-7','1/2147483647','9','1/9','8','1/8','1000/1001','2/17'];
+ const graphs=[...sars.map(sar=>`color=s=8x8:sar=${sar}:d=0.04`),'testsrc=s=8x8:sar=9:d=0.04','rgbtestsrc=s=8x8:sar=1/9:d=0.04','nullsrc=s=3x5:sar=1/3:d=0.04','nullsrc=s=3x5:sar=6:d=0.04','nullsrc=s=3x5:sar=5:d=0.04','color=s=320x240:sar=100:d=0.04','testsrc=s=8x400:sar=1/9:r=5:d=0.4'];
+ const outputs=[[['-f','framemd5'],'md5'],[['-f','framecrc'],'crc'],[['-f','framehash'],'hash']] as const;
+ for(const graph of graphs)for(const input of both(graph))for(const [output,extension]of outputs){await compare(ffmpeg,[...input,...output],extension,failures);runs++;}
+ // The lavfi output scaler path keeps the same encoder check.
+ for(const sar of ['100','1/300']){await compare(ffmpeg,['-f','lavfi','-i',`color=s=8x8:sar=${sar}:d=0.04`,'-pix_fmt','rgb24','-f','framemd5'],'md5',failures);runs++;}
+ expect(failures.slice(0,6).join('\n'),String(failures.length)).toBe('');
+ expect(runs).toBe(graphs.length*6+2);
+},600000);
 it('negotiates every implemented pixel format directly after the source in -filter_complex like native',async()=>{
  const ffmpeg=await frontend(),failures:string[]=[];let runs=0;
  const cases:readonly (readonly [string,readonly string[]])[]=[
@@ -112,7 +124,13 @@ it('reports native statuses before any output for invalid descriptions, and refu
   [['-f','lavfi','-i','color=d=-2','-t','1'],222],[['-f','lavfi','-i','color=d=abc'],234],[['-f','lavfi','-i','color=bogus=1'],8],[['-filter_complex','testsrc=bogus=1','-t','1'],8],[['-f','lavfi','-i','color=enable=1'],176],[['-filter_complex','color=enable=1','-t','1'],176],
   [['-f','lavfi','-i','rgbtestsrc=co=maybe','-t','1'],234],[['-f','lavfi','-i','rgbtestsrc=co=2','-t','1'],234],[['-f','lavfi','-i','color=red:320x240:25:1:1:extra'],234],[['-f','lavfi','-i','color=d=1:red'],234],
   [['-filter_complex','color=d=0.04[a]'],234],[['-filter_complex','color=d=0.04[a]','-map','[b]'],234],[['-filter_complex','color=d=0.04','-map','0'],234],[['-filter_complex','color=d=0.04','-c:v','copy','-f','rawvideo'],234],
-  [['-filter_complex','color=d=0.1','-ss','0.05','-to','0.02'],234],[['-f','lavfi','-i','color=d=0.04','-pix_fmt','nosuchfmt'],234],[['-f','lavfi','-i','testsrc=d=0.04','-f','framemd5','-hash','nosuchhash'],234],[['-f','lavfi','-i','color=c=red\\,:d=0.04'],234],[['-f','lavfi','-i','color=d=0.04','-pix_fmt','+rgba'],234],[['-filter_complex','testsrc=d=0.04','-pix_fmt','+yuv420p'],234]
+  [['-filter_complex','color=d=0.1','-ss','0.05','-to','0.02'],234],[['-f','lavfi','-i','color=d=0.04','-pix_fmt','nosuchfmt'],234],[['-f','lavfi','-i','testsrc=d=0.04','-f','framemd5','-hash','nosuchhash'],234],[['-f','lavfi','-i','color=c=red\\,:d=0.04'],234],[['-f','lavfi','-i','color=d=0.04','-pix_fmt','+rgba'],234],[['-filter_complex','testsrc=d=0.04','-pix_fmt','+yuv420p'],234],
+  // -vn leaves a lavfi output without its only stream; opt_map rejects missing files and specifiers; map_manual rejects reused or
+  // missing labels; fg_finalise_bindings rejects labeled outputs left unmapped.
+  [['-f','lavfi','-i','color=red:s=8x8:d=0.08','-vn'],234],[['-f','lavfi','-i','color=s=8x8:d=0.08','-map','0','-vn'],234],[['-f','lavfi','-i','color=s=8x8:d=0.08','-vn','-c:v','png'],234],[['-f','lavfi','-i','color=s=8x8:d=0.08','-map','1'],234],[['-f','lavfi','-i','color=s=8x8:d=0.08','-map','0:a'],234],
+  [['-f','lavfi','-i','color=s=8x8:d=0.08','-map','0:v:1'],234],[['-f','lavfi','-i','color=s=8x8:d=0.08','-map','0:1'],234],[['-f','lavfi','-i','color=s=8x8:d=0.08','-map','0:s'],234],[['-f','lavfi','-i','color=s=8x8:d=0.08','-map','0:d:0'],234],
+  [['-filter_complex','color=s=8x8:d=0.08[a]','-map','[a]','-map','[a]'],234],[['-filter_complex','color=s=8x8:d=0.08[a]','-map','[a]','-map','[b]'],234],[['-filter_complex','color=s=8x8:d=0.08','-map','[a]'],234],
+  [['-filter_complex','color=s=8x8:d=0.08,split[a][b]','-map','[a]'],234],[['-filter_complex','color=s=8x8:d=0.08,split[a][b]'],234],[['-filter_complex','color=s=8x8:d=0.08,split[a]'],234],[['-filter_complex','color=s=8x8:d=0.08,null[a]'],234],[['-filter_complex','color=s=8x8:d=0.08[a];testsrc=s=8x8:d=0.08[b]','-map','[a]'],234]
  ];
  const unported:readonly (readonly string[])[]=[
   ['-f','lavfi','-i','testsrc2=d=0.04'],['-f','lavfi','-i','yuvtestsrc=d=0.04'],['-f','lavfi','-i','smptebars=d=0.04'],['-filter_complex','smptehdbars=d=0.04'],['-filter_complex','testsrc2=d=0.04'],['-f','lavfi','-i','color=c=random:d=0.04'],
@@ -121,7 +139,9 @@ it('reports native statuses before any output for invalid descriptions, and refu
   ['-filter_complex','color=d=0.04','-pix_fmt','argb'],['-filter_complex','testsrc=d=0.04','-pix_fmt','yuv420p'],['-filter_complex','rgbtestsrc=d=0.04','-pix_fmt','rgb48le'],['-f','lavfi','-i','color=d=0.04','-pix_fmt','yuyv422'],['-filter_complex','color=d=0.04','-pix_fmt','+argb'],
   ['-f','lavfi','-i','testsrc=d=0.04','-c:v','png','-f','rawvideo'],['-f','lavfi','-i','color=c=red'],['-filter_complex','testsrc'],['-filter_complex','nullsrc=d=0.04','-pix_fmt','pal8'],
   // rgbtest_config_props aborts the pinned reference (ff_fill_rgba_map assertion) for the packed 16-bit members: not run natively.
-  ['-filter_complex','rgbtestsrc=d=0.04','-pix_fmt','rgb565le'],['-filter_complex','rgbtestsrc=d=0.04','-pix_fmt','bgr444'],['-filter_complex','rgbtestsrc=d=0.04','-pix_fmt','rgb555le'],['-f','lavfi','-i','sendcmd=c=0 color c red,color=d=0.04']
+  ['-filter_complex','rgbtestsrc=d=0.04','-pix_fmt','rgb565le'],['-filter_complex','rgbtestsrc=d=0.04','-pix_fmt','bgr444'],['-filter_complex','rgbtestsrc=d=0.04','-pix_fmt','rgb555le'],['-f','lavfi','-i','sendcmd=c=0 color c red,color=d=0.04'],
+  // Native-valid forms with a chained filter or more than one stream.
+  ['-filter_complex','color=s=8x8:d=0.08,split[a][b]','-map','[b]','-map','[a]'],['-filter_complex','color=s=8x8:d=0.08,split'],['-filter_complex','color=s=8x8:d=0.08,null[a]','-map','[a]'],['-f','lavfi','-i','color=s=8x8:d=0.08','-map','0','-map','0'],['-filter_complex','color=s=8x8:d=0.08;testsrc=s=8x8:d=0.08']
  ];
  for(const [args,status]of invalid){
   const run=spawnSync(native,['-hide_banner','-nostdin','-v','error','-y',...args,...(args.slice(2).includes('-f')?[]:['-f','framemd5']),join(root,`native-${counter++}.txt`)],{encoding:'utf8',timeout:60000});
@@ -150,6 +170,15 @@ it('reports native statuses before any output for invalid descriptions, and refu
  const small=await frontend(4096),budget=await candidate(small,['-f','lavfi','-i','testsrc=s=64x64:d=0.1','-f','rawvideo'],'raw');
  expect(budget.result.exitCode).toBe(1);expect(budget.result.diagnostics.at(-1)?.code).toBe('resource-budget');expect(budget.exists).toBe(false);
 },600000);
+it('ignores -vn for -filter_complex outputs like native',async()=>{
+ const ffmpeg=await frontend(),failures:string[]=[];
+ for(const args of [['-filter_complex','color=s=8x8:d=0.08','-vn','-f','framemd5'],['-filter_complex','color=s=8x8:d=0.08[a]','-map','[a]','-vn','-an','-f','framemd5']]){await compare(ffmpeg,args,'md5',failures);}
+ expect(failures.join('\n')).toBe('');
+ const message=await candidate(ffmpeg,['-filter_complex','color=s=8x8:d=0.08,split[a][b]','-map','[a]','-f','framecrc'],'crc');
+ expect(message.result.diagnostics.at(-1)?.message).toBe("Filter 'split' has output 1 (b) unconnected");
+ const source=await candidate(ffmpeg,['-filter_complex','color=s=8x8:d=0.08[a];testsrc=s=8x8:d=0.08[b]','-map','[a]','-f','framecrc'],'crc');
+ expect(source.result.diagnostics.at(-1)?.message).toBe("Filter 'testsrc:default' has output 1 (b) unconnected");
+},120000);
 it('refuses video sources on the timed video backend and on the linear and graph planners before any output',async()=>{
  const filesystem=await createNodeFileSystem({root,maxReadBytes:65536,maxWriteBytes:65536});
  const storage=()=>({async append(){throw new Error('unused');},async read(){throw new Error('unused');},async close(){}});

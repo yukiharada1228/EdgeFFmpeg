@@ -27,7 +27,7 @@ Every source has `size`/`s` (image size, default `320x240`), `rate`/`r` (video r
 - `size` goes through `av_parse_video_size` (abbreviations such as `qcif`, `vga`, `hd720`, or `WxH`). `none` (0x0) is accepted by `opt.c` but every source then fails configuration with EINVAL, so it is refused with status 234. Sizes failing `av_image_check_size` (`(w+128)*(h+128) >= INT_MAX/8`) fail with EINVAL. Sizes are not expressions upstream, and they are not here.
 - `rate` goes through `av_parse_video_rate` (abbreviations, `N/D`, `N:D`, decimals, expressions; `av_d2q` bounds 1001000 then INT_MAX), so the result is reduced: `r=60/2` gives the time base `1/30`. Non-positive rates fail with EINVAL.
 - The time base is `av_inv_q(rate)`, pts count frames from zero, and every frame has duration 1. `activate` ends the stream at the first pts whose `av_rescale_q(pts, time_base, AV_TIME_BASE_Q)` reaches the duration. This is the least `i` with `i·tb.num·10^6 + ⌊tb.den/2⌋ >= duration·tb.den`, so `d=0` gives no frames and `d=0.1` at `30000/1001` gives 3.
-- `sar` follows `set_string_number`: a `%d/%d` (or `%d:%d`) pair that `write_number` accepts is stored unreduced (`sar=2/4` prints `#sar 0: 2/4`). Anything else is evaluated as an expression and stored as `{d, 1}` for integral results and through `double_to_rational` (`av_d2q` at 2^24, then INT_MAX) otherwise. `1/0` is out of range (ERANGE 222) and `0/0` is NaN (EINVAL 234). The SAR reaches the framecrc/framemd5 `#sar` line.
+- `sar` follows `set_string_number`: a `%d/%d` (or `%d:%d`) pair that `write_number` accepts is stored unreduced (`sar=2/4` prints `#sar 0: 2/4`). Anything else is evaluated as an expression and stored as `{d, 1}` for integral results and through `double_to_rational` (`av_d2q` at 2^24, then INT_MAX) otherwise. `1/0` is out of range (ERANGE 222) and `0/0` is NaN (EINVAL 234). The SAR reaches the framecrc/framemd5/framehash `#sar` line after the rawvideo encoder's `av_image_check_sar` (`avcodec_open2`): a SAR whose scaled width (num < den) or height (num > den) truncates to zero is reset to `0/1`, so `color=s=8x8:sar=100` lists `#sar 0: 0/1` while `s=320x240:sar=100` keeps `100/1`.
 
 Option errors keep the Native statuses: ERANGE 222, EINVAL 234, option not found 8, `enable=` ENOSYS 176. The messages follow `write_number` (`Value 18.000000 for parameter 'n' out of range [0 - 17]`). Generic context options (`threads`, `thread_type`, `extra_hw_frames`) and `color=random`/`bikeshed` (drawn from a random seed) are refused with status 1.
 
@@ -59,12 +59,15 @@ Option errors keep the Native statuses: ERANGE 222, EINVAL 234, option not found
 - `-t`/`-to` add `insert_trim`'s trim, whose duration is rounded to the time base and disabled when it rounds to zero, plus `check_recording_time` (`pts·tb >= recording time` stops). Together with `-frames`, these fix the output frame count before the output opens. A positive `-t` shorter than half a frame lets the first frame through. Endless sources without `-t`, `-to` or `-frames` are refused, because Native never ends.
 - `-filter_threads`, `-filter_complex_threads` and `-cpuflags 0` are accepted. The sources are not sliced, and the scalar conversion profile follows `-cpuflags 0`.
 
+Command forms Native rejects keep its EINVAL status 234 before any output: `-vn` on a lavfi output (its only stream is skipped, `Output file does not contain any stream`), `-map` with another file index or a specifier matching nothing (`0:a`, `0:1`, `0:v:1`), a reused or missing `[label]`, a graph without an unlabeled output or `-map`, and labeled outputs left unmapped (`Filter 'split' has output 1 (b) unconnected`; known filters after the source are resolved for their pad count only). `-vn` does not apply to `-filter_complex` outputs and is ignored there.
+
 Refused before any output with status 1: `testsrc2`, `yuvtestsrc`, `smptebars`, `smptehdbars` and the other unported sources (named in the message); filters chained after or beside a source (`color,format=rgba`, `sendcmd`, ...); several sources or graphs; instance names; input options on the lavfi input; output `-ss`, `-r`, `-s`, `-vf`, `-aspect` and other output options; encoders other than rawvideo; stream copy (in `-filter_complex` it is Native's EINVAL); conversions `convertVideoFrame` does not implement (for example `yuyv422`); and frames beyond the buffer or resident budget. The timed/actor video backend refuses these commands (it requires rawvideo inputs). The linear and graph planners (`compileVideoFilterChain`, `compileVideoFilterGraph`) take input-fed graphs only and reject a source name.
 
 ## Evidence
 
 `tests/differential/video-sources.test.ts` compares byte-for-byte against the pinned darwin-arm64 Native:
 
+- framemd5, framecrc and framehash `#sar` headers for 21 descriptions whose SAR the encoder check keeps or resets, on both paths and through the lavfi scaler;
 - framemd5, framecrc and rawvideo for 42 source descriptions through both paths, covering sizes from 1x1 to 640x480, odd sizes, NTSC and fractional rates, sub-frame durations, SAR forms, decimals and complement;
 - direct negotiation of every rendered format in `-filter_complex`;
 - lavfi conversions to 15 output formats, including `pal8`, `rgb8` and `monow`;
@@ -72,7 +75,7 @@ Refused before any output with status 1: `testsrc2`, `yuvtestsrc`, `smptebars`, 
 - md5, framehash and `-hash` digests, bitexact listings, labels and maps, and quoted graph options;
 - testsrc counters with an unsigned-wrapping `nb_frame·tb.num`, and the null muxer;
 - the CLI launcher;
-- Native exit statuses for 39 rejected descriptions, and status 1 with no output for the unported forms.
+- Native exit statuses for 56 rejected descriptions, including the `-vn`, `-map` and unconnected-label forms, and status 1 with no output for the unported forms.
 
 `tests/unit/video-sources.test.ts` restates the following independently:
 
