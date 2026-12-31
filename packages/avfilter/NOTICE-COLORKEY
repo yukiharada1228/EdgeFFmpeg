@@ -1,0 +1,26 @@
+Scoped colorkey and colorhold video filters
+
+The option tables, do_colorkey_pixel, the COLORKEY_SLICE/COLORHOLD_SLICE
+kernels and the pix_fmts list in src/video-ops/colorkey.ts follow
+libavfilter/vf_colorkey.c (colorkey_options, colorhold_options,
+do_colorkey_pixel, do_colorkey_slice8, do_colorhold_slice8, config_output,
+ColorkeyContext, pixel_fmts). The AV_OPT_TYPE_COLOR parsing and the
+140-entry color table come from libavutil/parseutils.c (see NOTICE-COLORS).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_colorkey.c was added by Timo Rothenpieler (avfilter/vf_colorkey: Add
+colorkey video filter, 2015); colorhold was added by Paul B Mahol
+(avfilter: add colorhold filter, 2019). LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete colorkey/colorhold
+filters: only the four packed eight-bit formats with frame storage here
+(argb, rgba, abgr, bgra), no timeline and no runtime commands. enable=
+timelines and color=random/bikeshed are refused, and the 16-bit
+rgba64le/bgra64le formats are refused at plan time.
+
+Numeric notes: similarity and blend are AV_OPT_TYPE_FLOAT stored as float32;
+the per-pixel distance runs in binary64 like native, with the blend
+reciprocal computed as float32 1.f/blend and the clipped double truncated to
+int. colorhold uses the int (r+g+b)/3 average and the (a*t+c*rt+127)>>8
+blend. With 8-bit input every intermediate is exact, so no FMA contraction
+can change the result.

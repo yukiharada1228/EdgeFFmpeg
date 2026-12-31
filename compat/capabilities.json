@@ -30040,9 +30040,13 @@
       "id": "filter.colorhold",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-colorkey.test.ts",
+        "tests/differential/video-colorkey.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30050,7 +30054,8 @@
       "reference": {
         "name": "colorhold",
         "flags": "TS"
-      }
+      },
+      "notes": "colorhold: turns pixels away from the key color toward gray: when t>0 each channel becomes (a*t+c*(255-t)+127)>>8 with a=(r+g+b)/3 in int; alpha passes through. formats() is native's pix_fmts list in declared order (the vf_colorkey list (6): argb, rgba, abgr, bgra, rgba64le, bgra64le); frames run only in the four eight-bit packed layouts with frame storage here (argb, rgba, abgr, bgra) via ff_fill_rgba_map byte offsets. color is AV_OPT_TYPE_COLOR through a full av_parse_color port: '#' or '0x' hex prefixes, bare six/eight-digit hex (strtoul base 16 including a sign, narrowed to unsigned int), the 140-entry case-insensitive color name table, and an '@' alpha suffix ('0x' strtoul or strtod in [0,1] including hex floats and nan -> 0); malformed strings fail like native. similarity [0.00001,1] def 0.01 and blend [0,1] def 0 are AV_OPT_TYPE_FLOAT through filterFloatOption (expression eval with min/max/default consts, range check, float32 storage). do_colorkey_pixel runs in double: distance sqrt((dr^2+dg^2+db^2)/195075) against the float32 similarity; blend>0 uses the float32 iblend=1.f/blend with av_clipd and int truncation, blend=0 a hard threshold. Negotiation matches native on every accepted source with zero refusals (YUV/gray/nv/rgb24/bgr24/gbrp/yuva420p -> argb, packed RGBA sources keep their format). Explicitly refused or not compared: color=random/bikeshed (native draws from av_get_random_seed, no byte-exact output), enable= timeline and runtime commands (refusesCommands; native declares TIMELINE_GENERIC and process_command), the 16-bit rgba64le/bgra64le kernels (refused at plan time). The kernel is per-pixel so native slice threading does not affect output. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.colorize",
@@ -30077,9 +30082,13 @@
       "id": "filter.colorkey",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-colorkey.test.ts",
+        "tests/differential/video-colorkey.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30087,7 +30096,8 @@
       "reference": {
         "name": "colorkey",
         "flags": "TS"
-      }
+      },
+      "notes": "colorkey: turns pixels near the key color transparent by writing the computed alpha into the alpha byte; RGB bytes pass through. formats() is native's pix_fmts list in declared order (the vf_colorkey list (6): argb, rgba, abgr, bgra, rgba64le, bgra64le); frames run only in the four eight-bit packed layouts with frame storage here (argb, rgba, abgr, bgra) via ff_fill_rgba_map byte offsets. color is AV_OPT_TYPE_COLOR through a full av_parse_color port: '#' or '0x' hex prefixes, bare six/eight-digit hex (strtoul base 16 including a sign, narrowed to unsigned int), the 140-entry case-insensitive color name table, and an '@' alpha suffix ('0x' strtoul or strtod in [0,1] including hex floats and nan -> 0); malformed strings fail like native. similarity [0.00001,1] def 0.01 and blend [0,1] def 0 are AV_OPT_TYPE_FLOAT through filterFloatOption (expression eval with min/max/default consts, range check, float32 storage). do_colorkey_pixel runs in double: distance sqrt((dr^2+dg^2+db^2)/195075) against the float32 similarity; blend>0 uses the float32 iblend=1.f/blend with av_clipd and int truncation, blend=0 a hard threshold. Negotiation matches native on every accepted source with zero refusals (YUV/gray/nv/rgb24/bgr24/gbrp/yuva420p -> argb, packed RGBA sources keep their format). Explicitly refused or not compared: color=random/bikeshed (native draws from av_get_random_seed, no byte-exact output), enable= timeline and runtime commands (refusesCommands; native declares TIMELINE_GENERIC and process_command), the 16-bit rgba64le/bgra64le kernels (refused at plan time). The kernel is per-pixel so native slice threading does not affect output. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.colorlevels",

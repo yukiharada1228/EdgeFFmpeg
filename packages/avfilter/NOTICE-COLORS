@@ -1,0 +1,22 @@
+Scoped av_parse_color color name table and parser helpers
+
+The colorNameTable in src/video-ops/color-table.ts and the strtod/strtoul
+subject-sequence scanners inside parseAvColor in src/video-ops/colorkey.ts
+follow the color-name table and av_parse_color in
+libavutil/parseutils.c at fixed FFmpeg commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8 (color_table, av_parse_color,
+ff_hex_to_data, av_small_strptime-adjacent helpers not ported).
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation used by the colorkey/colorhold color
+options, not the complete parseutils color machinery.
+
+Divergences from native: the table is transcribed verbatim (140 names in
+native order, ASCII case-insensitive lookup like av_strcasecmp). strtod is
+re-implemented as a subject-sequence scanner covering whitespace, sign,
+infinity/inf, nan(n-char-sequence), hexadecimal floats via hexFloatLiteral
+(linux-x64 rounding) and decimal floats; strtoul base 16 covers the optional
+sign and 0x prefix. The 128-character body truncation and the '@' alpha
+separator (0x hex or strtod in [0,1]) match native. The 'random' and
+'bikeshed' pseudo-colors are refused because native draws from the random
+generator, so no byte-exact output exists.
