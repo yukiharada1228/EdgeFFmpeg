@@ -1,0 +1,21 @@
+Reference-host exp() and log() (src/audio/darwin-libm.ts)
+
+src/audio/darwin-libm.ts reproduces the results of exp() and log() of
+libsystem_m on the pinned darwin-arm64 Native reference host (macOS 26.5,
+Darwin 25.5.0, arm64), which the Native filters acompressor and agate call.
+It contains no FFmpeg code.
+
+The operation sequences, eleven polynomial coefficients and the split
+constants of 128/ln2 and ln2 were observed in that host's libsystem_m so that
+every result matches bit for bit. The lookup tables were not copied: they are
+the values of the defining formulas documented in the module (2^(j/128)
+rounded down with its 128*log2 correction; 1/(1+j/128) and its logarithm at 21
+significant bits with a double tail), regenerated with 400-bit arithmetic and
+compared with the host's tables. The fma fast path follows S. Boldo and
+G. Melquiond, "Emulation of FMA and correctly rounded sums: proved algorithms
+using rounding to odd", IEEE Transactions on Computers 57(4), 2008, with
+Dekker/Veltkamp exact products; other operands use the exact BigInt
+fusedMultiplyAdd from @edge-ffmpeg/swresample.
+
+The reference values in tests/fixtures/darwin-libm/exp-log.json were recorded
+on the same host (see its README).

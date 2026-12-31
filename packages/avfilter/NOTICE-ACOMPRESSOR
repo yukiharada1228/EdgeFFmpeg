@@ -1,0 +1,23 @@
+acompressor audio compressor (src/audio/acompressor.ts, src/audio/dynamics.ts)
+
+src/audio/acompressor.ts and the compressor half of src/audio/dynamics.ts adapt
+FFmpeg libavfilter/af_sidechaincompress.c: the shared
+acompressor/sidechaincompress AVOption table (names, declaration order,
+defaults, ranges and the mode/link/detection constants), output_gain,
+compressor_config_output, compressor() as acompressor_filter_frame calls it
+(sidechain = main input, level_sc = level_in) and FILTER_SINGLE_SAMPLEFMT(dbl);
+hermiteInterpolation adapts libavfilter/hermite.h hermite_interpolation.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (C) 2001-2010 Krzysztof Foltman, Markus Schmidt, Thor Harald Johansen and others
+Copyright (c) 2015 Paul B Mahol
+LGPL-2.1-or-later. See LICENSES/LGPL-2.1-or-later.txt.
+This is a scoped TypeScript adaptation, not the complete filter: the
+two-input sidechaincompress filter, process_command, av_expr expressions,
+SI/dB suffixes and option constants, fractional integer options, quoting and
+escaping, generic filter options, non-finite samples and non-finite gains are
+refused. The multiply-adds that the pinned darwin-arm64 build contracts to
+fmadd (verified in af_sidechaincompress.o) are fused, and log/exp reproduce
+the reference host's libsystem_m (src/audio/darwin-libm.ts,
+NOTICE-DARWIN-LIBM). The original source and full notices remain in the
+pinned upstream submodule.

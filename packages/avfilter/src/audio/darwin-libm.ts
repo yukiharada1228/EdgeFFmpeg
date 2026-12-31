@@ -1,0 +1,174 @@
+import {fusedMultiplyAdd} from '@edge-ffmpeg/swresample';
+/** exp() and log() of the pinned darwin-arm64 Native (libsystem_m), reproduced operation for operation.
+ * V8's Math.exp/Math.log (fdlibm) differ from it in the last bit for a few percent of arguments, and it is not
+ * correctly rounded either, so neither replaces it where Native feeds a libm result into double output.
+ *
+ * Provenance: the instruction sequences, the polynomial coefficients and the split constants were read from the
+ * reference platform's libsystem_m (macOS 26.5, arm64). The tables are not copied: they are the values of the
+ * defining formulas below, generated with 400-bit arithmetic and checked bit for bit against the reference.
+ * - exp: T[j] = RD(2^(j/128)) to double, D[j] = RN(128*log2(2^(j/128)/T[j])), j = 0..127.
+ * - log: c[j] = 1 + j/128, inv[j] = RN(1/c[j]) to 21 significant bits, L[j] = -ln(inv[j]) (- ln 2 when j >= 64),
+ *   hi[j] = RN(L[j]) to 21 significant bits, lo[j] = RN(L[j] - hi[j]), j = 0..128.
+ * Every fused operation of the reference is a fused operation here (fma below); every other one is one IEEE double operation.
+ */
+const view=new DataView(new ArrayBuffer(8));
+function fromHex(hex:string):number {view.setUint32(0,Number.parseInt(hex.slice(0,8),16));view.setUint32(4,Number.parseInt(hex.slice(8,16),16));return view.getFloat64(0);}
+function hexTable(lines:readonly string[]):Float64Array {
+  const words=lines.join(' ').split(' '),values:number[]=[];
+  for(const word of words)for(let at=0;at<word.length;at+=16)values.push(fromHex(word.slice(at,at+16)));
+  return Float64Array.from(values);
+}
+const SPLIT=134217729,FAST_HIGH=2**900,FAST_LOW=2**-900,SPLIT_LIMIT=2**995;
+/** Round-to-nearest a*b+c with one rounding. Fast path: Boldo-Melquiond emulation (exact product, TwoSum, round-to-odd), proved for
+ * binary64 without underflow or overflow; operands outside its safe exponent range take the exact BigInt path.
+ */
+export function fma(a:number,b:number,c:number):number {
+  const p=a*b;
+  if(!Number.isFinite(a)||!Number.isFinite(b)||!Number.isFinite(c))return p+c;
+  if(p===0&&(a===0||b===0))return p+c;
+  const ap=Math.abs(p),ac=Math.abs(c);
+  if(!(ap>=FAST_LOW&&ap<=FAST_HIGH&&(c===0||(ac>=FAST_LOW&&ac<=FAST_HIGH))&&Math.abs(a)<SPLIT_LIMIT&&Math.abs(b)<SPLIT_LIMIT))return fusedMultiplyAdd(a,b,c,53);
+  let t=SPLIT*a;const ah=t-(t-a),al=a-ah;t=SPLIT*b;const bh=t-(t-b),bl=b-bh;
+  const pe=((ah*bh-p)+ah*bl+al*bh)+al*bl;
+  const th=c+p,tb=th-c,tl=(c-(th-tb))+(p-tb);
+  let s=tl+pe;const sb=s-tl,error=(tl-(s-sb))+(pe-sb);
+  if(error!==0){
+    view.setFloat64(0,s);let high=view.getUint32(0),low=view.getUint32(4);
+    if((low&1)===0){
+      // Round to odd: the bracketing neighbour toward the discarded error has the odd significand.
+      if((error>0)===(s>0)){low=(low+1)>>>0;if(low===0)high=(high+1)>>>0;}
+      else{if(low===0)high=(high-1)>>>0;low=(low-1)>>>0;}
+      view.setUint32(0,high);view.setUint32(4,low);s=view.getFloat64(0);
+    }
+  }
+  return th+s;
+}
+const EXP_INV_LN2_128=fromHex('40671547652b82fe'),EXP_INV_LN2_128_LO=fromHex('3ce777d0ffda0d24');
+const EXP_P0=fromHex('408ef1584af17ecd'),EXP_P1=fromHex('c0513b4d4879e55e'),EXP_P2=fromHex('4114ffde7cc02cf4'),EXP_P3=fromHex('4118b31b87eb8904'),EXP_P4=fromHex('3d25e52272e0eaec');
+const EXP_HIGH=fromHex('40862e42fefa39f0'),EXP_LOW=-745.25,DBL_MAX=Number.MAX_VALUE,DBL_MIN=2**-1022;
+/** libsystem_m exp(): x*128/ln2 split into floor k and a fraction corrected by the low constant and D[k&127],
+ * a factored degree-5 polynomial, T[k&127]*(1+p) by fma and 2^(k>>7); results below 2^-1022 take the subnormal tail.
+ */
+export function darwinExp(x:number):number {
+  if(!(x>EXP_LOW&&x<EXP_HIGH))return x<0?0:x*DBL_MAX;
+  const t=x*EXP_INV_LN2_128,k=Math.floor(t),fraction=t-k;
+  const error=fma(-x,EXP_INV_LN2_128,t),low=fma(x,EXP_INV_LN2_128_LO,-error);
+  const j=k&127,scale=k>>7,table=EXP_TABLE[j*2]!;
+  const r=fraction+(EXP_TABLE[j*2+1]!+low);
+  // The additive factors use the uncorrected fraction: the reference adds before folding in D[j] and the low term.
+  const a=fma(r,fraction+EXP_P0,EXP_P2),b=fma(r,fraction+EXP_P1,EXP_P3);
+  const p=r*EXP_P4*a*b;
+  if(scale+1022>=0){
+    // The reference adds scale to the exponent field; t can round up to 2^17 just below the overflow bound, giving scale 1024 on a value below 1.
+    const value=fma(p,table,table);
+    return scale>1023?value*2**(scale-1)*2:value*2**scale;
+  }
+  const scaled=table*2**(scale+1022),sum=scaled+1,tail=fma(scaled,p,scaled-(sum-1));
+  return (sum+tail-1)*DBL_MIN;
+}
+const LOG_C0=fromHex('bfc7b47c30037039'),LOG_C1=fromHex('3fc249449239443d'),LOG_C2=fromHex('3ff9de61616cdf2b'),LOG_C3=fromHex('3ff609d14c7ee9be'),LOG_C4=fromHex('3ffab7d4f0547db7'),LOG_C5=fromHex('bff3f6ab6ec10818');
+const LN2_HI=fromHex('3fe62e42f0000000'),LN2_LO=fromHex('3e5df473de6af279');
+/** libsystem_m log(): x = 2^k * m/c with the table entry nearest m (k counts from 0.7480 so that |r| stays small), r = fma(m, inv, -1),
+ * a factored polynomial in r, and k*ln2 split in two fma; k == 0 rebuilds r from an exact product with a 26-bit head.
+ */
+export function darwinLog(x:number):number {
+  let high:number,low:number;
+  if(x>=DBL_MIN&&x<Infinity){view.setFloat64(0,x);high=view.getUint32(0);low=view.getUint32(4);}
+  else{
+    if(Number.isNaN(x)||x===Infinity)return x;
+    if(x===0)return -Infinity;
+    if(x<0)return Number.NaN;
+    // Positive subnormal: (bits | 1.0) - 1.0 = x*2^1022, then 1022 is taken back off the exponent field as an integer.
+    view.setFloat64(0,x*2**1022);high=(view.getUint32(0)-0x3fe00000)|0;low=view.getUint32(4);
+  }
+  const k=((high+0xc0181000)|0)>>20,mantissa=high&0xfffff,index=(mantissa+4096)>>13;
+  view.setUint32(0,mantissa|0x3ff00000);view.setUint32(4,low);const m=view.getFloat64(0);
+  const inv=LOG_TABLE[index*3]!,head=LOG_TABLE[index*3+1]!,tail=LOG_TABLE[index*3+2]!;
+  const r=fma(m,inv,-1);
+  const p=r*r*fma(r,LOG_C1,LOG_C0)*fma(r,r+LOG_C3,LOG_C2)*fma(r,r+LOG_C5,LOG_C4);
+  if(k!==0)return fma(k,LN2_HI,head)+(r+(fma(k,LN2_LO,tail)+p));
+  const product=inv*m,error=fma(inv,m,-product),shifted=product-1;
+  view.setFloat64(0,shifted);view.setUint32(4,view.getUint32(4)&0xf8000000);const top=view.getFloat64(0);
+  return (top+head)+(((error+(shifted-top))+tail)+p);
+}
+/** T[j], D[j] pairs (see the module comment). */
+const EXP_TABLE=hexTable([
+  '3ff00000000000000000000000000000 3ff0163da9fb33353d13a4bc88ab6f0b 3ff02c9a3e7780603d25448c4f3a3faa 3ff04315e86e7f843d20cea8d139df85',
+  '3ff059b0d31585743d04ca556a1b2fa8 3ff0706b29ddf6dd3d2173b2871f2217 3ff0874518759bc83cd87a10f84f53b7 3ff09e3ecac6f3833d0801b99f4f5b18',
+  '3ff0b5586cf9890f3d1106d9ba253401 3ff0cc922b7247f73d06269675ff4e35 3ff0e3ec32d3d1a23cb62d2d983e6844 3ff0fb66affed31a3d24935522e05558',
+  '3ff11301d0125b503d1bdebf5fb67959 3ff12abdc06c31cb3d25245852cc8960 3ff1429aaea92ddf3d1df748a567f8da 3ff15a98c8a58e513cf846f8d141b1d0',
+  '3ff172b83c7d517a3d224349c9dfc205 3ff18af9388c8de93d1ee14f25e66832 3ff1a35beb6fcb753d03dd2c819e0908 3ff1bbe084045cd33d192b6b9f4c306a',
+  '3ff1d4873168b9aa3d136c3949dfc34e 3ff1ed5022fcd91c3d1db25aa6565c95 3ff2063b88628cd63d03118ae698d206 3ff21f49917ddc963cf7c551db68456f',
+  '3ff2387a6e7562383d1045c6a6d3eecb 3ff251ce4fb2a63f3d00db2bd14acf32 3ff26b4565e27cdd3cf77bf4b6a48214 3ff284dfe1f563803d177f3dc394bd27',
+  '3ff29e9df51fdee13cfb5d8e0885ab1b 3ff2b87fd0dad98f3d2390730108bc38 3ff2d285a6e4030b3d03a1fee8c9225c 3ff2ecafa93e2f563ce5b2c9eff60911',
+  '3ff306fe0a31b7153cfbd9046b69ea24 3ff32170fc4cd8313d000e3e54fb7d75 3ff33c08b26416ff3d06fc3180aac683 3ff356c55f929ff03d1e07c0017dfc4a',
+  '3ff371a7373aa9ca3d18cb357ddac301 3ff38cae6d05d8653d13ba556658c94d 3ff3a7db34e59ff63d212ee4dbdbae86 3ff3c32dc313a8e43d1345c8212d2278',
+  '3ff3dea64c1234223cff31b9fb32e2e4 3ff3fa4504ac801b3d17378cb7144a8a 3ff4160a21f72e293d21d4e28014ce07 3ff431f5d950a8963d1f7ec78b0a541a',
+  '3ff44e086061892d3cbbf96ee8afb9fb 3ff46a41ed1d00573d10283b91b051a3 3ff486a2b5c13cd03ce637bd8150db7d 3ff4a32af0d7d3de3d0cd9f521d33a36',
+  '3ff4bfdad5362a273cf04715f70da237 3ff4dcb299fddd0d3d0b942d586961a7 3ff4f9b2769d2ca63d17d36cccde36a5 3ff516daa2cf66413d1a6a7e10f26745',
+  '3ff5342b569d4f813d1e59e8ae6a99de 3ff551a4ca5d920e3d1ab0010b956f3f 3ff56f4736b527da3d0bb5c29f573dd8 3ff58d12d497c7fd3cf3e81d7478cc39',
+  '3ff5ab07dd4854293d07a560f05eeddb 3ff5c9268a5946b73cadfa723ae1bf17 3ff5e76f15ad21483d0d2407ce0f6433 3ff605e1b976dc083d171eb321c101b5',
+  '3ff6247eb03a55843d172ffea320da87 3ff6434634ccc31f3d19d919a952ca95 3ff66238825522243d12b620c0998aac 3ff68155d44ca9733cd0a350f225390e',
+  '3ff6a09e667f3bcc3d126e8d1ea7de88 3ff6c012750bdabe3d1e1e012931967d 3ff6dfb23c651a2e3d1e8b028d2e51bb 3ff6ff7df95194833d1a098f71bcc9b0',
+  '3ff71f75e8ec5f733d1b984227e443e3 3ff73f9a48a581733d17807bd5e512c0 3ff75feb564267c83d17a16a40378bdb 3ff780694fde5d3f3d07f77c42eaf147',
+  '3ff7a11473eb01863d1a5b034b27b244 3ff7c1ed0130c1323d0e308095c8fab2 3ff7e2f336cf4e623cdfa03bd08bcda3 3ff80427543e1a113d15df63c009a845',
+  '3ff82589994cce123d10964d359847c9 3ff8471a4623c7ac3d18857d98c4418d 3ff868d99b4492ec3d0e78c3e7b184a0 3ff88ac7d98a66993d080f72957b0484',
+  '3ff8ace5422aa0db3d056f6cd720fba3 3ff8cf3216b5448b3d1bd0cf46f2f2b2 3ff8f1ae991577363cf42bc69235780f 3ff9145b0b91ffc53d0f715c3d56cd59',
+  '3ff93737b0cdc5e43d1bf4d1acf902db 3ff95a44cbc8520e3d1a991ae1b50822 3ff97d829fde4e4f3d0f9bcff58b04aa 3ff9a0f170ca07b93d14f656fe0ffb05',
+  '3ff9c49182a3f0903ce984806660caa6 3ff9e86319e323233ce582eb35cac3f3 3ffa0c667b5de5643d13c8ba7b0b1398 3ffa309bec4a2d333d038e88295250ef',
+  '3ffa5503b23e255c3d0e84e556f025f4 3ffa799e1330b3583d083bde4707301a 3ffa9e6b5579fdbf3cfd72d3f1e40a93 3ffac36bbfd3f3793d14cacf4c4b05e2',
+  '3ffae89f995ad3ad3d0445b6038d7018 3ffb0e07298db6653d0ed34583749cd0 3ffb33a2b84f15fa3d1a2c7497c16670 3ffb59728de559393d0e0244cd9df3b7',
+  '3ffb7f76f2fb5e463d189f65d4b96070 3ffba5b030a106493d0b9006b1da3a39 3ffbcc1e904bc1d23cee4bb29d39c3a3 3ffbf2c25bd71e083d0b4338a23cfc57',
+  '3ffc199bdd85529c3cec08f260a0042a 3ffc40ab5fffd07a3d0647d6355e9b74 3ffc67f12e57d14b3cfe1e92a1c04f0d 3ffc8f6d9406e7b53cdc920234dbf34d',
+  '3ffcb720dcef90693ce0e49a8304ef1f 3ffcdf0b555dc3f93d139e87e388d84e 3ffd072d4a07897b3d0c0ae7070a6c51 3ffd2f87080d89f13d0b7531d7fbf731',
+  '3ffd5818dcfba4873cedc682d68358e2 3ffd80e316c983973d1256cea656ebcd 3ffda9e603db32853d05e51917091778 3ffdd321f301b4603cfd2ec7bfc90fd9',
+  '3ffdfc97337b9b5e3d11d72cedf8d91c 3ffe264614f5a1283d0ed88162f63e73 3ffe502ee78b3ff63cede1319abb2ae2 3ffe7a51fbc74c833cfc86cfb6cd46e4',
+  '3ffea4afa2a490d93d0926f89159b0a1 3ffecf482d8e67f03d0a89ed8a4d4206 3ffefa1bee615a273d063124664aaf80 3fff252b376bba973cfd19790d732ab4',
+  '3fff50765b6e45403d0309e68da0499f 3fff7bfdad9cbe133d091ff9e4e92cf9 3fffa7c1819e90d83cf0fa4931906b80 3fffd3c22b8f71f13ccb71923d729650',
+]);
+/** inv[j], hi[j], lo[j] triples (see the module comment). */
+const LOG_TABLE=hexTable([
+  '3ff000000000000000000000000000000000000000000000 3fefc07f000000003f7fe02b000000003e1ac419e43f0dda 3fef81f8000000003f8fc0b100000000be23c0fe070c179f',
+  '3fef4466000000003f97b90f00000000be3e0a8ed755c02f 3fef07c2000000003f9f8299000000003e0cf0670099f1a3 3feecc08000000003fa39e8300000000be41804f1815c244',
+  '3fee9132000000003fa77453000000003e4d8cb9231189c5 3fee573b000000003fab42da00000000be3773457c1ebb72 3fee1e1e000000003faf0a3300000000be3ff74e2ccf4146',
+  '3fede5d7000000003fb1653600000000bdf5c84ae979dea4 3fedae60000000003fb341dc00000000be5a79098bdb544a 3fed77b6000000003fb51b0a000000003e3f061c61692f7a',
+  '3fed41d4000000003fb6f0d400000000be5d46a50d1906c4 3fed0cb6000000003fb8c34200000000be239cbaba14cd62 3fecd857000000003fba9269000000003e3a4adde564f46d',
+  '3feca4b3000000003fbc5e5500000000be50290e2e1a8a7a 3fec71c7000000003fbe2708000000003e5b8abcd97a7ab7 3fec3f8f000000003fbfec91000000003e5076faaeca8b94',
+  '3fec0e07000000003fc0d77f00000000be6ccbdc69665a24 3febdd2c000000003fc1b72900000000be62b424f6f5c1b2 3febacf9000000003fc29553000000003e6607fd51d3017c',
+  '3feb7d6c000000003fc371fd000000003e6007a42e0ef3df 3feb4e82000000003fc44d2a000000003e3996fe04cfa0c4 3feb2036000000003fc526e7000000003e43a1b5a0a2e63d',
+  '3feaf287000000003fc5ff2f000000003e5853cab1e438a4 3feac570000000003fc6d610000000003e69c67497235528 3fea98ef000000003fc7ab8b00000000be56f791d6f20a52',
+  '3fea6d02000000003fc87f9f00000000be62b7cd059bf998 3fea41a4000000003fc9525b000000003e4cf456f476415b 3fea16d4000000003fca23bc00000000bdcd4a98e6c8eefa',
+  '3fe9ec8f000000003fcaf3c7000000003e5f406219ec6157 3fe9c2d1000000003fcbc28800000000be1e93868cb00b40 3fe9999a000000003fcc8ff600000000be5c32b0ef29f269',
+  '3fe970e5000000003fcd5c21000000003e60d3eee5e6e443 3fe948b1000000003fce2707000000003e678abcb9ba7aa2 3fe920fb000000003fcef0af000000003e60f716d7a48746',
+  '3fe8f9c2000000003fcfb916000000003e56af219d46a30b 3fe8d302000000003fd04024000000003e7b2d34bb56b68f 3fe8acb9000000003fd0a325000000003e44e721dfbee7fa',
+  '3fe886e6000000003fd1058c00000000be6728da8f33b032 3fe86186000000003fd1675d00000000be545459d1fc6323 3fe83c97000000003fd1c89a000000003e35a674bc6f457a',
+  '3fe81818000000003fd22942000000003e6de7bcc2d1214d 3fe7f406000000003fd2895a000000003e47bd0d47bd6926 3fe7d05f000000003fd2e8e3000000003e7ab84788a70ba1',
+  '3fe7ad22000000003fd347de00000000be7359e0a9aa6ea6 3fe78a4d000000003fd3a64b00000000be24b5b3cdc6edd8 3fe767dd000000003fd40430000000003e6d4354086e85f7',
+  '3fe745d1000000003fd4618d000000003e20e30f13e8af2f 3fe72428000000003fd4be6100000000be4511072e494b13 3fe702e0000000003fd51aaf00000000be7e348174bd8c5b',
+  '3fe6e1f7000000003fd57678000000003e70d1574add28d3 3fe6c16c000000003fd5d1be00000000be04fec2b5ee4b93 3fe6a13d000000003fd62c82000000003e7bae720753dba9',
+  '3fe68168000000003fd686c8000000003e77a6c533b110b5 3fe661ec000000003fd6e09000000000be62ea2da539f1bf 3fe642c8000000003fd739d900000000be42885bf2c630bd',
+  '3fe623fa000000003fd792a700000000be7208ad3040f74d 3fe60581000000003fd7eaf9000000003e74e0ac89f92ea8 3fe5e75c000000003fd842d1000000003e443d18d2927070',
+  '3fe5c988000000003fd89a34000000003e3b050b6ad69f0d 3fe5ac05000000003fd8f12000000000be6e64cd1630ef47 3fe58ed2000000003fd9479500000000be74f7ba18d16c8c',
+  '3fe571ed000000003fd99d96000000003e6a8bf0c3f5d585 3fe5555500000000bfd2696100000000be5134d992783696 3fe5390900000000bfd21445000000003e7bbc5229784364',
+  '3fe51d0800000000bfd1bf9a000000003e77296522c89570 3fe5015000000000bfd16b5d000000003e7d14c12b299048 3fe4e5e100000000bfd11790000000003e7b760771887184',
+  '3fe4cab900000000bfd0c42f000000003e624f50ab07466e 3fe4afd700000000bfd0713a000000003e7decaa928322d9 3fe4953a00000000bfd01eaf000000003e74764e6ae23044',
+  '3fe47ae100000000bfcf991b000000003e64d313e5a09b79 3fe460cc00000000bfcef5af00000000be61373f8077bb84 3fe446f800000000bfce530c00000000be6ff9c2748484a3',
+  '3fe42d6600000000bfcdb13d000000003e5f95bbd0655f6f 3fe4141400000000bfcd103700000000be6c99578ed6061e 3fe3fb0100000000bfcc6ffa00000000be577806732e3237',
+  '3fe3e22d00000000bfcbd089000000003e47c42a2bf10fed 3fe3c99600000000bfcb31db000000003e66290dc716311b 3fe3b13b00000000bfca93ed000000003e60dd4997243510',
+  '3fe3991c00000000bfc9f6c3000000003e48f76adfeca7cd 3fe3813800000000bfc95a5a00000000be673dc04fc8a158 3fe3698e00000000bfc8beb000000000be5d9c7f39955aae',
+  '3fe3521d00000000bfc823c2000000003e6eab971091232d 3fe33ae400000000bfc7898b00000000be52a223679ef009 3fe323e300000000bfc6f011000000003e6922a64158e0c6',
+  '3fe30d1900000000bfc6574f000000003e625cfb3193a69e 3fe2f68500000000bfc5bf4200000000be55aa1d50fdc4dc 3fe2e02600000000bfc527e8000000003e6ad7935301700f',
+  '3fe2c9fb00000000bfc4913b00000000be6cccec47f79263 3fe2b40500000000bfc3fb48000000003e51336e105b0885 3fe29e4100000000bfc365fc000000003e6bfa9c4b741671',
+  '3fe288b000000000bfc2d161000000003e6cde5fc18a4cdd 3fe2735100000000bfc23d7300000000be4a49be40a47bad 3fe25e2200000000bfc1aa2800000000be6b88fb7238dab1',
+  '3fe2492500000000bfc11792000000003e6f760921086a1d 3fe2345600000000bfc0859500000000be69678bc3621ce2 3fe21fb800000000bfbfe89800000000be4cedde72caa542',
+  '3fe20b4700000000bfbec739000000003e467af78e5a2c07 3fe1f70400000000bfbda72000000000be58e10b8893e565 3fe1e2ef00000000bfbc8855000000003e5390ee9645ca3c',
+  '3fe1cf0700000000bfbb6acd00000000be46d6a834f00afe 3fe1bb4a00000000bfba4e73000000003e57d3929695b9c2 3fe1a7b900000000bfb93359000000003e415362cba90d0b',
+  '3fe1945400000000bfb8198500000000be5bd0326a07078d 3fe1811800000000bfb700d200000000be25d580c1e8d9ef 3fe16e0700000000bfb5e96100000000be3d977a96fd4b35',
+  '3fe15b1e00000000bfb4d30c000000003e416fc839d147d2 3fe1485f00000000bfb3bdf5000000003e441708f82856a0 3fe135c800000000bfb2aa04000000003e56ee3a36dd15e9',
+  '3fe1235900000000bfb1973d00000000be5051951794557e 3fe1111100000000bfb08598000000003e5298719e5dd716 3fe0fef000000000bfaeea30000000003e3ffca44227ca4e',
+  '3fe0ecf500000000bfaccb6700000000be1bbb144f0c5eb6 3fe0db2100000000bfaaaefd00000000be387d7b098d4926 3fe0c97100000000bfa894a1000000003e4ad818d332cbe8',
+  '3fe0b7e700000000bfa67c9700000000be44b52e7bd04186 3fe0a68100000000bfa466ae000000003e4af4871e9cdd7a 3fe0953f00000000bfa252ec00000000be43e3431b66b143',
+  '3fe0842100000000bfa0415d000000003e4d862efee3fa36 3fe0732600000000bf9c63d000000000be3b052a8a631fbb 3fe0624e00000000bf98493000000000be24645dcf45db83',
+  '3fe0519800000000bf9432ab00000000be22cc06204e64b7 3fe0410400000000bf90205200000000be3624d591d27c39 3fe0309200000000bf88246e000000003e271decb9779881',
+  '3fe0204100000000bf80105400000000be2d61f9984b78c6 3fe0101000000000bf7007f500000000be165620cd5f950e 3fe000000000000000000000000000000000000000000000',
+]);
