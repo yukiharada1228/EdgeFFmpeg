@@ -87,3 +87,12 @@ export type {FlacSeekOptions} from './flac/seek.js';
 
 export {yuv4mpegInit,yuv4mpegHeader,yuv4mpegFrameHeader,yuv4mpegFramePayload,yuv4mpegCodecRefusal,yuv4mpegPixelFormatRefusal} from './yuv4mpeg.js';
 export type {Yuv4mpegInitResult,Yuv4mpegStream,Yuv4mpegFieldOrder} from './yuv4mpeg.js';
+export {createDigest,digestHex} from './hash/digests.js';
+export {AviError,fourccText,aviRawVideoPixelFormats,aviRawVideoTag,aviRawVideoPixelFormat,aviStoredFrameBytes,aviRgbStride} from './avi/avi-header.js';
+export type {AviStream,AviVideoStream,AviAudioStream,AviStreamCounts} from './avi/avi-header.js';
+export {muxAviVideoPackets,muxAviVideoPlanned,aviVideoChunks} from './avi/avi-mux.js';
+export type {AviVideoPacket,AviChunk,AviChunkPlan} from './avi/avi-mux.js';
+export {openAviFile,isAviHead,aviAudioPacketSizes,aviAudioPacketLimit,aviStreamBitRate} from './avi/avi-demux.js';
+export type {AviFile,AviStreamInfo,AviVideoInfo,AviAudioInfo,AviChunkEntry,AviReadOptions} from './avi/avi-demux.js';
+export {openAviPcm,muxAviAudio,aviAudioStream,aviFramingGroups,supportsAviAudioCodec,validateAviAudioOutput} from './avi.js';
+export type {AviAudioCodec,AviPcmInfo} from './avi.js';

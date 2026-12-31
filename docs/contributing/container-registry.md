@@ -88,11 +88,12 @@ Steps 1 to 9 run before any output exists. Put every refusal that native would r
 | `mux.label`, `mux.order` | The name in refusals and in the supported-output listing, and its listing position. Leave `order` out: unordered muxers follow the five pre-registry ones by name. |
 | `mux.extensions` | Lower-case output extensions that select the format without `-f`. |
 | `mux.defaultCodec` | The codec when no `-c` is given. `supports(defaultCodec)` must be true. |
+| `mux.nativeDefaultCodec` | Optional. The native default codec when it is not ported (`avi`: `ac3`). A command without `-c` is then refused (`<label> default audio codec <name> is not implemented`) before the input opens, instead of silently using `defaultCodec`. |
 | `mux.supports(codec)`, `mux.refuse(codec, {channels, sampleRate})` | The encodings the muxer writes, and optionally the native-status error for others, for example `containerRefusal(message, 234)` for `EINVAL`. `codec` is a PCM codec or the compressed `adpcm_ima_wav` ([adpcm_ima_wav encoder](adpcm-ima-wav-encoder.md)); a muxer accepts the compressed codec only when `supports` returns true for it. The stream argument lets a refusal follow native's check order (RSO refuses stereo before ADPCM). |
 | `mux.options` | Output options only this format accepts, for example `['-hash']`. Their values reach `validate` and `write` as `stream.options`, in command order. |
 | `mux.scratchBytes` | Header and trailer bytes held while writing (`outputScratchBytes`). |
 | `mux.dropsMetadata` | The native muxer writes no input metadata, so inputs with `info.metadata` are accepted. Set on raw PCM, framecrc and w64, not on wav, aiff and au, which write tags. Set it only after checking the native muxer source. |
-| `mux.validate(stream)` | Every refusal that needs no output: geometry, size fields and option values. |
+| `mux.validate(stream, framing)` | Every refusal that needs no output: geometry, size fields and option values. `framing` is the same packet framing `write` receives (absent for retimed and `adpcm_ima_wav` streams), for muxers whose layout depends on packet boundaries (avi's 1 GiB RIFF limit). |
 | `mux.write(output, stream, packets, {maxWriteBytes, signal, framing})` | Writes all bytes in chunks of at most `maxWriteBytes`, then commits the output, or aborts it once on any failure. |
 
 `ContainerOutputStream` has these fields:

@@ -72,6 +72,9 @@ export interface ContainerMuxer {
   readonly extensions?:readonly string[];
   /** Codec when no -c is given. */
   readonly defaultCodec:PcmCodec;
+  /** The native default codec when it is not implemented here (avi: ac3): a command without -c is refused
+   * with `<label> default audio codec <name> is not implemented` before any output, instead of using defaultCodec. */
+  readonly nativeDefaultCodec?:string;
   /** Encodings written; checked before the output policy. A compressed codec is accepted only by muxers that name it. */
   supports(codec:AudioOutputCodec):boolean;
   /** Error for an unsupported codec (native status); default unsupported-command `<label> muxer does not support <codec>`. */
@@ -85,7 +88,7 @@ export interface ContainerMuxer {
   /** AVFMT_NOFILE (nullenc.c): the output URL is never checked, opened or published, so -y/-n and the path rules do not apply; write receives a handle that refuses every write. */
   readonly noFile?:boolean;
   /** Every refusal that needs no output (geometry, size fields, option values), after the input opens and before the output is created. */
-  validate?(stream:ContainerOutputStream):void;
+  validate?(stream:ContainerOutputStream,framing?:ContainerFraming):void;
   /** Writes the stream and commits the output, or aborts it on any failure. */
   write(output:WriteHandle,stream:ContainerOutputStream,packets:AsyncIterable<MediaPacket>,options:ContainerMuxOptions):Promise<void>;
 }

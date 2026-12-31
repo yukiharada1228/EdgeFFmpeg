@@ -1,0 +1,19 @@
+Scoped AVI (Audio Video Interleaved) muxer and demuxer for one rawvideo or PCM/adpcm_ima_wav stream
+
+src/avi.ts and src/avi/*.ts adapt, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+- libavformat/avienc.c: avi_init's master index size, avi_write_header (RIFF/AVI hdrl, avih, strl/strh/strf,
+  the JUNK-tagged OpenDML super index reservation of write_odml_master, vprp, the JUNK odml/dmlh reservation,
+  the 1016-byte JUNK padding, LIST movi), avi_write_packet_internal, write_skip_frames, avi_write_idx1,
+  avi_write_counters and avi_write_trailer for files that stay in one RIFF segment;
+- libavformat/riffenc.c: ff_start_tag, ff_end_tag, ff_put_bmp_header, ff_parse_specific_params and
+  ff_riff_write_info (ISFT); the WAVEFORMAT bytes come from the existing ff_put_wav_header port (wav-mux.ts);
+- libavformat/rawutils.c: ff_reshuffle_raw_rgb's row padding for BI_RGB;
+- libavformat/avidec.c: get_riff, avi_read_header, avi_load_index, avi_read_idx1 (data offset and key flags),
+  avi_read_packet's packet sizes and timestamps, calculate_bitrate; libavformat/riffdec.c header fields;
+- libavformat/mux.c validate_codec_tag and libavcodec/raw.c / raw_pix_fmt_tags.h tag tables for the scoped
+  pixel formats.
+Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2016 Michael Niedermayer; and the FFmpeg developers.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at runtime, and it is not the
+complete AVI muxer or demuxer (no OpenDML AVIX segments, compressed codecs or multiple streams).

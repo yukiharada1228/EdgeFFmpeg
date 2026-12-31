@@ -1,0 +1,13 @@
+Scoped AVI routing for the rawvideo and PCM backends
+
+src/avi-output.ts and src/avi-input.ts adapt, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+- libavformat/avienc.c ff_avi_muxer (name, "avi" extension, mpeg4/ac3 default codecs refused here);
+- fftools/ffmpeg_mux_init.c: VSYNC_VFR for avi without -r/-fpsmax, streamcopy codec tag selection, the
+  stream duration hint, and recording_time as the AVFormatContext duration;
+- libavcodec/rawenc.c raw_encode_init and libavcodec/utils.c ff_guess_coded_bitrate (the encoder bit rate);
+- libavformat/rawvideodec.c (the copied bit rate) and libavcodec/rawdec.c (BI_RGB row stride and the
+  "BottomUp" flip) for decoding AVI rawvideo through the rawvideo backend;
+- libavformat/hashenc.c and framecrcenc.c listing lines (#extradata, rows) for AVI video stream copy.
+Copyright (c) 2000, 2001 Fabrice Bellard and the FFmpeg developers. LGPL-2.1-or-later.
+See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the pinned
+upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.

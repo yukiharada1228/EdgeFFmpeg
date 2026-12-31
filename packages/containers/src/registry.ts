@@ -4,6 +4,7 @@
  */
 export {aiff} from './formats/aiff.js';
 export {au} from './formats/au.js';
+export {avi} from './avi.js';
 export {avr} from './avr.js';
 export {crc} from './hash/hash-mux.js';
 export {epaf} from './epaf.js';

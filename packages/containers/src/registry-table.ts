@@ -16,7 +16,7 @@ function valid(key:string,format:ContainerDescriptor):boolean{
   if(key!==format.name||!/^[a-z0-9_]{1,32}$/.test(key)||!demux&&!mux||format.headerless!==undefined&&typeof format.headerless!=='boolean')return false;
   if(demux&&(!nonnegative(demux.headerBytes)||!callable(demux.open)||!optional(demux.packetSpan)||!extensions(demux.extensions)||demux.seekBeyondEnd!==undefined&&typeof demux.seekBeyondEnd!=='boolean'||
     demux.probe&&(!Number.isFinite(demux.probe.precedence)||!callable(demux.probe.head)||!optional(demux.probe.confirm))||format.headerless&&(demux.probe||demux.extensions)))return false;
-  return !mux||typeof mux.label==='string'&&mux.label.length>0&&(mux.order===undefined||Number.isFinite(mux.order))&&extensions(mux.extensions)&&typeof mux.defaultCodec==='string'&&callable(mux.supports)&&optional(mux.refuse)&&
+  return !mux||typeof mux.label==='string'&&mux.label.length>0&&(mux.order===undefined||Number.isFinite(mux.order))&&extensions(mux.extensions)&&typeof mux.defaultCodec==='string'&&(mux.nativeDefaultCodec===undefined||typeof mux.nativeDefaultCodec==='string'&&/^[a-z0-9_]{1,32}$/.test(mux.nativeDefaultCodec))&&callable(mux.supports)&&optional(mux.refuse)&&
     (mux.options===undefined||Array.isArray(mux.options)&&mux.options.every(name=>typeof name==='string'&&/^-[a-z0-9_]{1,32}$/.test(name)))&&nonnegative(mux.scratchBytes)&&(mux.dropsMetadata===undefined||typeof mux.dropsMetadata==='boolean')&&(mux.noFile===undefined||typeof mux.noFile==='boolean')&&optional(mux.validate)&&callable(mux.write)&&mux.supports(mux.defaultCodec);
 }
 /** Module-load check of one registry export: its key is the descriptor's -f name, every hook has the right kind and the default codec is supported. */
