@@ -65,7 +65,7 @@ export function compileVideoFilterChain(description:string):{readonly steps:read
    if(frame.width!==sourceWidth||frame.height!==sourceHeight||pixelLayout(videoStoragePixelFormat(frame.pixelFormat),frame.width,frame.height).pixelFormat!==source.pixelFormat)throw new VideoFilterError('Video frame does not match configured graph input');
    const maxStateBytes=options.maxStateBytes??options.maxFrameBytes;
    if(!Number.isSafeInteger(options.maxFrameBytes)||options.maxFrameBytes<1||!Number.isSafeInteger(maxStateBytes)||maxStateBytes<0||options.maxFrameBytes<maxFrameBytes||maxStateBytes<Number(state))throw new VideoFilterError('Video graph exceeds frame or state budget');
-   return control.run(frame,()=>{let current=frame;if(frame.pixelFormat!==source.pixelFormat||legacyRange)current={...frame,pixelFormat:source.pixelFormat,metadata:{...frame.metadata,...((legacyRange||videoStoragePixelFormat(frame.pixelFormat)!==frame.pixelFormat)?{colorRange:2}:{})}};for(const run of runners)current=run(current,{...options,filterThreads});return current;},legacyRange||videoStoragePixelFormat(frame.pixelFormat)!==frame.pixelFormat?2:undefined);
+   return control.run(frame,()=>{let current=frame;if(frame.pixelFormat!==source.pixelFormat||legacyRange)current={...frame,pixelFormat:source.pixelFormat,metadata:{...frame.metadata,...((legacyRange||videoStoragePixelFormat(frame.pixelFormat)!==frame.pixelFormat)?{colorRange:2}:{})}};for(const run of runners)current=run(current,{...options,arithmetic,filterThreads});return current;},legacyRange||videoStoragePixelFormat(frame.pixelFormat)!==frame.pixelFormat?2:undefined);
   }});
  }});
 }
