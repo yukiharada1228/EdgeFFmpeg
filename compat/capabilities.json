@@ -27801,9 +27801,14 @@
       "id": "filter.acompressor",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/audio-dynamics.test.ts",
+        "tests/unit/darwin-libm.test.ts",
+        "tests/differential/audio-dynamics.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -27811,7 +27816,8 @@
       "reference": {
         "name": "acompressor",
         "flags": ".."
-      }
+      },
+      "notes": "acompressor: single-input compressor ported from af_sidechaincompress.c (acompressor_filter_frame: sidechain = main input, level_sc = level_in). Scope and refusals in docs/contributing/acompressor.md. formats() is native's ['dbl'] (FILTER_SINGLE_SAMPLEFMT); a reframing stream step with lin_slope carried across frames, frame sizes and timestamps unchanged. All 12 options (level_in, mode downward/upward, threshold, ratio, attack, release, makeup, knee, link average/maximum, detection peak/rms, level_sc parsed but unused as natively, mix) in AVOption order with native bounds; double values are plain decimals (strtod-exact), integer options take unit constants or integers. compressor_config_output and compressor() run in C order; lin_slope's update, the (gain*makeup*mix + (1-mix)) factor and the hermite_interpolation ct2/ct3/result chains are fmadd sites in the reference (verified in af_sidechaincompress.o) and fused here; log/exp reproduce libsystem_m bit for bit. Explicitly refused or not compared: sidechaincompress (two inputs); runtime commands (process_command; no command source in the audio chain, asendcmd refused); av_expr expressions, SI/dB suffixes and default/min/max constants (native accepts); fractional integer options (native rounds); quoting/escaping; generic threads/thread_type/extra_hw_frames options; enable (native refuses too); FLAC input; automatic sample-rate conversion; non-finite input samples and non-finite gains; integer outputs beyond the shared converter's range. Evidence: tests/unit/audio-dynamics.test.ts (parse/refusal messages, dbl negotiation for every input and encoder format, capabilities/reservations, bit-exact equality with an independent restatement of the C loop using the exact BigInt FMA at the object code's fmadd sites over 5 option sets x 1-3 channels x 4 frame splittings, non-finite/unstable/budget/cancellation refusals); tests/unit/darwin-libm.test.ts (libsystem_m exp/log reproduced on 2,385 exp and 1,105 log recorded reference-host values selected where V8 Math differs; generated tables checked against their defining formulas; fast fma against the BigInt FMA); tests/differential/audio-dynamics.test.ts compares with the reference binary at test time: 1,755 byte comparisons shared by acompressor and agate (405 grid comparisons per filter over u8/s16/s32/f32/f64 raw input, 1-3 channels, f64/f32/s16 framecrc; Native lavfi sine/pink-noise/speech-like aevalsrc material at 8000/44100/48000 Hz into s16 WAV files and f64 framecrc; asetnsamples splits, volume/aformat/apad/adelay neighbours, acompressor+agate in series, output -ss/-t/-to/-frames:a, input -ss/-t, 8000/22050/96000 Hz, empty input; WAV/AIFF/raw files) plus refusals with Native's exit status beside ours, all passing on macOS arm64 against the pinned reference (sha256 1b86106f...ab92); tests/differential/audio-format-negotiation.test.ts (['dbl'] in the shared cases, 21,910 total). Byte comparisons are gated to darwin-arm64: double output depends on the reference build's fmadd contraction and on the host's libsystem_m exp/log (src/audio/darwin-libm.ts, docs/contributing/darwin-libm.md), so Linux natives (glibc, no x86-64 contraction) are not claimed. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.acontrast",
@@ -28367,9 +28373,14 @@
       "id": "filter.agate",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/audio-dynamics.test.ts",
+        "tests/unit/darwin-libm.test.ts",
+        "tests/differential/audio-dynamics.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28377,7 +28388,8 @@
       "reference": {
         "name": "agate",
         "flags": "T."
-      }
+      },
+      "notes": "agate: single-input gate ported from af_agate.c (filter_frame: sidechain = main input, level_sc = level_in, no timeline). Scope and refusals in docs/contributing/agate.md. formats() is native's ['dbl'] (FILTER_SINGLE_SAMPLEFMT); a reframing stream step with lin_slope carried across frames, frame sizes and timestamps unchanged. All 12 options (level_in, mode downward/upward, range, threshold, ratio, attack, release, makeup, knee, detection peak/rms, link average/maximum - detection before link in AVOption order - and level_sc parsed but unused as natively) with native bounds. agate_config_input and gate() run in C order; lin_slope's update, gain = fma(slope - thres, ratio, thres), the knee p0 and the hermite_interpolation chains are fmadd sites in the reference (verified in af_agate.o) and fused here; FFMAX(range, exp(...)) and level_in*gain*makeup keep C order; log/exp reproduce libsystem_m bit for bit. Explicitly refused or not compared: sidechaingate (two inputs); enable= timelines (native TIMELINE_GENERIC; the audio chain has none); runtime commands (ff_filter_process_command; no command source, asendcmd refused); upward mode with threshold 0 or an rms threshold that squares to 0 (log(0) gives NaN gain natively); exp() overflow to an infinite gain (upward, large ratio) stops with an explicit error when it first occurs, possibly after output opened; av_expr expressions, SI/dB suffixes and option constants; fractional integer options; quoting/escaping; generic filter options; FLAC input; automatic sample-rate conversion; non-finite input samples. Evidence: tests/unit/audio-dynamics.test.ts (parse/refusal messages, dbl negotiation for every input and encoder format, capabilities/reservations, bit-exact equality with an independent restatement of the C loop using the exact BigInt FMA at the object code's fmadd sites over 5 option sets x 1-3 channels x 4 frame splittings, non-finite/unstable/budget/cancellation refusals); tests/unit/darwin-libm.test.ts (libsystem_m exp/log reproduced on 2,385 exp and 1,105 log recorded reference-host values selected where V8 Math differs; generated tables checked against their defining formulas; fast fma against the BigInt FMA); tests/differential/audio-dynamics.test.ts compares with the reference binary at test time: 1,755 byte comparisons shared by acompressor and agate (405 grid comparisons per filter over u8/s16/s32/f32/f64 raw input, 1-3 channels, f64/f32/s16 framecrc; Native lavfi sine/pink-noise/speech-like aevalsrc material at 8000/44100/48000 Hz into s16 WAV files and f64 framecrc; asetnsamples splits, volume/aformat/apad/adelay neighbours, acompressor+agate in series, output -ss/-t/-to/-frames:a, input -ss/-t, 8000/22050/96000 Hz, empty input; WAV/AIFF/raw files) plus refusals with Native's exit status beside ours, all passing on macOS arm64 against the pinned reference (sha256 1b86106f...ab92); tests/differential/audio-format-negotiation.test.ts (['dbl'] in the shared cases, 21,910 total). Byte comparisons are gated to darwin-arm64: double output depends on the reference build's fmadd contraction and on the host's libsystem_m exp/log (src/audio/darwin-libm.ts, docs/contributing/darwin-libm.md), so Linux natives (glibc, no x86-64 contraction) are not claimed. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.agraphmonitor",

@@ -1,0 +1,23 @@
+agate audio gate (src/audio/agate.ts, src/audio/dynamics.ts)
+
+src/audio/agate.ts and the gate half of src/audio/dynamics.ts adapt FFmpeg
+libavfilter/af_agate.c: the shared agate/sidechaingate AVOption table (names,
+declaration order with detection before link, defaults, ranges and the
+mode/detection/link constants), agate_config_input, output_gain, gate() as
+filter_frame calls it (sidechain = main input, level_sc = level_in, no
+timeline) and FILTER_SINGLE_SAMPLEFMT(dbl); the Hermite curve adapts
+libavfilter/hermite.h.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (C) 2001-2010 Krzysztof Foltman, Markus Schmidt, Thor Harald Johansen, Damien Zammit
+LGPL-2.1-or-later. See LICENSES/LGPL-2.1-or-later.txt.
+This is a scoped TypeScript adaptation, not the complete filter: the
+two-input sidechaingate filter, enable= timelines (ctx->is_disabled never
+holds), process_command, av_expr expressions, SI/dB suffixes and option
+constants, fractional integer options, quoting and escaping, generic filter
+options, upward mode with threshold 0 (NaN gain), non-finite samples and
+non-finite gains are refused. The multiply-adds that the pinned darwin-arm64
+build contracts to fmadd (verified in af_agate.o) are fused, and log/exp
+reproduce the reference host's libsystem_m (src/audio/darwin-libm.ts,
+NOTICE-DARWIN-LIBM). The original source and full notices remain in the
+pinned upstream submodule.
