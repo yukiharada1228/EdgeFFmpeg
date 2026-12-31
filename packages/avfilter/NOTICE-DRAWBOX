@@ -1,0 +1,24 @@
+Scoped drawbox and drawgrid video filters
+
+The option tables (x, y, width/w, height/h, color/c, thickness/t, replace and
+drawbox's box_source), the var_names list, init's colour handling ('invert'
+or av_parse_color, then RGB_TO_Y_CCIR/RGB_TO_U_CCIR/RGB_TO_V_CCIR), the
+pix_fmts list, config_input's NUM_EXPR_EVALS expression rounds and w/h zero
+replacement, pixel_belongs_to_box, pixel_belongs_to_grid, draw_region,
+draw_region_rgb_packed, filter_frame and drawgrid_filter_frame in
+src/video-ops/drawbox.ts follow libavfilter/vf_drawbox.c; the colour
+conversion macros follow libavutil/colorspace.h.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_drawbox.c is Copyright (c) 2008 Affine Systems, Inc (Michael Sullivan,
+Bobby Impollonia) and Copyright (c) 2013 Andrey Utkin.
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete vf_drawbox.c: frames
+run only in the formats with frame storage here (yuv444p, yuv422p, yuv420p,
+yuva420p, rgb24, bgr24, rgba, bgra, argb, abgr; legacy yuvj sources on linear
+chains as their planar sibling). box_source (detection bounding-box side
+data), random colours, expressions using time/random/randomi/gauss/print and
+int conversions whose result is platform dependent are refused. The enable=
+timeline runs on the activation schedulers only; runtime commands
+(process_command) are refused.
