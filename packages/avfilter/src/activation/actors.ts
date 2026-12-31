@@ -95,7 +95,7 @@ export function createFrameActors(description:string,options:{filterThreads?:num
     const instance=instances.get(index);
     if(instance)frame=instance.frame(frame,{maxFrameBytes:settings.maxFrameBytes??settings.maxQueuedBytes,filterThreads});
     else if(op.actorFrame)frame=op.actorFrame(frame,step,frameContext(index,held.value,input,output));
-    else if(op.role==='frame'&&!op.bypass?.(step,frame.width,frame.height))frame=op.frame!(frame,step,{maxFrameBytes:settings.maxFrameBytes??settings.maxQueuedBytes,filterThreads});
+    else if(op.role==='frame'&&!op.bypass?.(step,frame.width,frame.height))frame=op.frame!(frame,step,{maxFrameBytes:settings.maxFrameBytes??settings.maxQueuedBytes,filterThreads,...(settings.arithmetic===undefined?{}:{arithmetic:settings.arithmetic})});
     enqueue(output,{...held.value,frame},frame.pts?.value??null);scheduler.mark(index,300);
    }finally{held.release();}return 0;}
    const status=input.acknowledge();if(status.result){const edge=runtimeEdges.find(edge=>edge.to.node===index&&edge.to.pad===0)!;scheduler.mark(edge.from.node,200);if(!output.snapshot().statusIn)output.setSourceStatus(status.status,status.pts??-(1n<<63n)+1n);if(status.status===EOF){scheduler.mark(index,200);return 0;}return status.status;}

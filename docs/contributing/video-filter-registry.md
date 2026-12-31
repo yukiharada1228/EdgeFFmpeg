@@ -58,6 +58,7 @@ The step types come from the registry. `StaticVideoStep` is the union of every d
 | fps | rate (`chainOnly`, `refusesCommands`) | – | – | – | yes | yes |
 | tpad | rate (`chainOnly`, `refusesCommands`) | – | – | – | yes | yes |
 | unsharp | frame (`refusesCommands`) | yes | yes | yes | yes | yes |
+| sobel, prewitt, roberts, scharr, kirsch | frame (`refusesCommands`) | yes | yes | yes | yes | yes |
 
 These flags reproduce the former name allowlists exactly, and the registry test pins them. The one documented change is crop, flagged on all five paths by the crop extension ([crop.md](crop.md)); its `legacy` line in the registry test moved from `['actor']` to every path. The timed executor still refuses inline `enable=` and expression-sized `scale` before it checks flags (`Inline dynamic filter expressions currently require activation execution`). Operators added in later waves get their rows here when the coordinator merges them; operator branches do not edit this table.
 
@@ -281,6 +282,7 @@ Each planned operator fits the contract as one module plus the two registry line
 | selectivecolor | frame (`refusesCommands`) | `formats`, `frame`. INT `correction_method` (absolute/relative) plus nine sscanf-parsed CMYK string ranges; per-pixel range classification, five get_scale variants, float32 comp_adjust and av_clip_uint8 saturation. |
 | colortemperature | frame (`refusesCommands`) | `formats`, `frame`. Three FLOAT options (temperature/mix/pl); per-frame kelvin2rgb tint, float32 PROCESS with fmadd-modeled lerps and lightness-preserving rescale, packed + GBRP eight-bit kernels. |
 | colorkey / colorhold | frame (`refusesCommands`) | `formats`, `frame`. COLOR `color` via a full av_parse_color port (hex, 140-name table, `@` alpha) plus FLOAT similarity/blend; binary64 do_colorkey_pixel distance, alpha write (colorkey) or gray hold blend (colorhold) on the four eight-bit packed RGBA layouts. |
+| sobel / prewitt / roberts / scharr / kirsch | frame (`refusesCommands`) | `formats`, `geometry` (refuses formats without frame storage), `frame`. INT `planes` plus FLOAT `scale`/`delta`; `setup_3x3` with `avpriv_mirror` borders, cleared planes copied, contracted (aarch64/scalar) or per-operation (x86_64) float32 per the arithmetic profile ([convolution-edges.md](convolution-edges.md)). |
 | pixelize | frame | `formats`, `frame` |
 | shuffleplanes | frame | `formats(step)` computed from the maps (throw if none qualifies), `frame` |
 | chromashift | frame | `formats`, `validate` (refuses yuva420p), `frame` (repeats the check) |
