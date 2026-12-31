@@ -178,3 +178,39 @@ it('selects yuv4mpegpipe from the .y4m extension like native and honours option 
   expect(compared).toBe(7);
  }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
+it.skipIf(!hasPngCliReferencePin)('takes the bottom-first field order of Adam7 PNG frames from the frame enc_open configures from like native',async()=>{
+ const binary=pinnedPngCliReference(),counts={accepted:0,refused:0},fields={p:0,b:0};
+ // Interlace method per frame: Adam7 throughout, and mixed streams where the first encoded frame decides.
+ for(const [type,depth,methods] of [[0,8,[1,1,1]],[2,8,[1,1,1]],[6,8,[1,1,1]],[3,8,[1,1,1]],[0,16,[1,1,1]],[0,8,[1,0,0]],[2,8,[0,1,1]]] as const){
+  const input=Uint8Array.from(Buffer.concat(methods.map((method,seed)=>pngCase(5,3,depth,type,method,1,false,64,false,seed).data))),files=new Map([['/in',input]]);
+  for(const [seek,variant] of [[[],[]],[[],['-pix_fmt','yuv420p']],[[],['-pix_fmt','gray']],[[],['-pix_fmt','yuv444p','-c:v','rawvideo']],[[],['-flags','+ildct','-pix_fmt','yuv422p']],[[],['-vf','scale=4:2,format=yuv420p']],[[],['-r','10','-pix_fmt','gray']],[[],['-frames:v','0','-pix_fmt','gray']],
+   [['-ss','0.04'],['-pix_fmt','yuv420p']],[['-ss','1'],['-pix_fmt','gray']],[['-t','0'],['-pix_fmt','yuv420p']]] as const){
+   // 16-bit sources keep to the conversions the PNG path implements (see the progressive PNG case above).
+   if(depth===16&&!(seek.length===0&&(variant.length===0||variant.join(' ')==='-pix_fmt gray')))continue;
+   const label=`c${type}d${depth}/${methods.join('')}/${seek.join(' ')}/${variant.join(' ')}`,before=['-cpuflags','0',...seek,'-f','image2pipe','-c:v','png'];
+   const reference=spawnSync(binary,['-hide_banner','-v','verbose',...before,'-i','pipe:0',...variant,'-f','rawvideo','pipe:1'],{input,timeout:20000,maxBuffer:1<<26});expect(reference.status,label+String(reference.stderr)).toBe(0);
+   const oracle=pngOracle(String(reference.stderr),Uint8Array.from(reference.stdout)),edge=await runEdge(files,[...before,'-i','/in',...variant,'-f','yuv4mpegpipe','/out.y4m']),expected=oracle.expected(true);
+   if(expected.length){expect(edge.exitCode,label+JSON.stringify(edge.diagnostics)).toBe(0);expect(Buffer.from(edge.bytes!),label).toEqual(Buffer.from(expected));fields[Buffer.from(expected).toString('latin1').split('\n')[0]!.includes(' Ib ')?'b':'p']++;counts.accepted++;}
+   else{expect(edge.exitCode,label).toBe(183);expect(edge.opened,label).toBe(0);counts.refused++;}
+  }
+ }
+ expect(counts).toEqual({accepted:63,refused:5});expect(fields).toEqual({p:19,b:44});
+},600000);
+it('fails stream selection like native for audio-only inputs before opening the output',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'edge-y4m-audio-'));let checked=0;
+ try{
+  const raw=Uint8Array.from({length:1600},(_,i)=>(i*29+7)&255),rawFile=join(root,'a.raw');writeFileSync(rawFile,raw);
+  const encode=(name:string,args:readonly string[])=>{const reference=native(['-f','s16le','-ar','8000','-ac','1','-i',rawFile,...args,'-y',join(root,name)]);expect(reference.status,String(reference.stderr)).toBe(0);return Uint8Array.from(readFileSync(join(root,name)));};
+  const inputs=new Map<string,Uint8Array>([['a.wav',encode('a.wav',['-c:a','pcm_s16le'])],['f.wav',encode('f.wav',['-c:a','pcm_f32le'])],['ima.wav',encode('ima.wav',['-c:a','adpcm_ima_wav'])],['a.flac',encode('a.flac',['-c:a','flac'])],['a.raw',raw]]);
+  const files=new Map([...inputs].map(([name,data])=>['/'+name,data] as const));
+  for(const [name,before,options] of [
+   ['a.wav',[],[]],['a.wav',[],['-vn']],['a.wav',[],['-an']],['a.wav',[],['-c:v','rawvideo']],['a.wav',[],['-pix_fmt','gray','-flags','+ildct']],['a.wav',['-f','wav'],[]],['f.wav',[],[]],
+   ['ima.wav',[],[]],['ima.wav',['-f','wav'],['-vn']],['a.flac',[],[]],['a.raw',['-f','s16le','-ar','8000','-ac','1'],[]],['a.raw',['-f','s16le','-ar','8000','-ac','1'],['-strict','-1']],
+  ] as const){
+   const label=`${name}/${before.join(' ')}/${options.join(' ')}`,reference=native([...before,'-i',join(root,name),...options,'-f','yuv4mpegpipe','-']),edge=await runEdge(files,[...before,'-i','/'+name,...options,'-f','yuv4mpegpipe','/out.y4m']);
+   expect(reference.status,label).toBe(234);expect(reference.stdout.length,label).toBe(0);expect(String(reference.stderr),label).toContain('Output file does not contain any stream');
+   expect(edge.exitCode,label+JSON.stringify(edge.diagnostics)).toBe(234);expect(edge.opened,label).toBe(0);expect(edge.diagnostics.at(-1)!.message,label).toBe('Output file does not contain any stream');checked++;
+  }
+  expect(checked).toBe(12);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},120000);

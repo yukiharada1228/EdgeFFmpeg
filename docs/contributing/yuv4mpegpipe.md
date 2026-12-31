@@ -24,7 +24,7 @@ So the backends keep their rawvideo timing logic unchanged: CFR duplicate/drop, 
 ## Header fields
 
 - **F**: `av_reduce(time_base.den, time_base.num, INT_MAX)` of the backend's muxer time base. This is the clock that rawvideo mode would print in a framecrc `#tb` line.
-- **I**: `p`, or `b` when the encoder flags include `ildct` or `ilme`. `enc_open` picks `AV_FIELD_BT` because no decoded frame is top-field-first. `t` needs interlaced top-field-first frames (`setfield`), which no implemented filter produces.
+- **I**: `p`, or `b` when the encoder flags include `ildct` or `ilme`, or when the first frame reaching the encoder carries `AV_FRAME_FLAG_INTERLACED` (`ffmpeg_enc.c` `enc_open`). The PNG decoder sets that flag for Adam7-interlaced images (`pngdec.c`), so an interlaced PNG gives `Ib`; in a mixed stream the first encoded frame decides, and when no frame reaches the encoder (input `-ss` past EOF, `-t 0`) the header stays `Ip`. `enc_open` picks `AV_FIELD_BT` because no decoder here sets top-field-first. `t` needs interlaced top-field-first frames (`setfield`), which no implemented filter produces.
 - **A**: the encoder SAR (`-aspect`, or the PNG `pHYs` chunk through the decoder). `0:1` is printed as `0:0`.
 - **C / XYSCSS**: per pixel format. `yuv420p` uses `-chroma_sample_location` (`left` gives `C420mpeg2`, `topleft` gives `C420paldv`, anything else gives `C420jpeg`), because decoded frames never carry a location.
 - **XCOLORRANGE**: `pick_format` forces JPEG range on non-YUV links. Gray therefore gets `FULL` once a decoded frame has configured the graph, including with `-frames:v 0`. When no frame reaches the graph (empty input, an input `-ss` past EOF, or any positive input `-ss` on an unseekable image pipe, which discards every frame), the encoder opens from the output filter's requested range. That is the forwarded `-color_range` (PNG path) or unspecified.
@@ -76,5 +76,7 @@ No pinned PNG reference links this muxer. The PNG cases therefore compare agains
 ## Unsupported
 
 - `-filter_complex` graphs, the timed/actor backend, multiple inputs or outputs, and `-c:v copy`.
-- Inputs other than rawvideo, PNG, BMP, QOI and PBM (MP4/H264, audio). These fail with an explicit unsupported error before the destination opens.
+- MP4/H264 inputs. These fail with an explicit unsupported error before the destination opens.
+
+Audio-only inputs (WAV, raw PCM, IMA ADPCM WAV, FLAC) are not a gap: as in Native, the input is opened and then stream selection finds nothing for yuv4mpegpipe, which has no audio codec. The run fails with `Output file does not contain any stream` and exit 234, and the destination is never opened.
 - Native leaves an empty output file when `yuv4_init` refuses. Here nothing is created, by project policy.

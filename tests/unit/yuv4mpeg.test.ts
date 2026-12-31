@@ -7,7 +7,7 @@ import {ExecutionError} from '@edge-ffmpeg/core';
 import type {BackendContext,WriteHandle} from '@edge-ffmpeg/core';
 import {yuv4mpegHeader,yuv4mpegInit,yuv4mpegFramePayload,yuv4mpegFrameHeader,yuv4mpegPixelFormatRefusal} from '@edge-ffmpeg/containers';
 import type {Yuv4mpegStream} from '@edge-ffmpeg/containers';
-import {attachYuv4mpegOutput,describeVideoOutput,prepareYuv4mpegOutput} from '../../packages/avformat/src/video-output/yuv4mpeg-output.js';
+import {attachYuv4mpegOutput,describeVideoOutput,prepareYuv4mpegOutput,yuv4mpegNoStreamError} from '../../packages/avformat/src/video-output/yuv4mpeg-output.js';
 import {collectingOutput} from '../helpers/output.js';
 /** Independent restatement read straight from the pinned yuv4mpegenc.c: the
  * colorspace string of every AV_PIX_FMT_* case in yuv4_write_header and the
@@ -119,5 +119,17 @@ describe('yuv4mpegpipe output selection and framing',()=>{
   const partial=attachYuv4mpegOutput({...base,filesystem:{...base.filesystem,async openWrite(){return collectingOutput().output;}}},prepared.request),partialHandle=await partial.filesystem.openWrite('/out.y4m');describeVideoOutput(partial,'/out.y4m',{width:2,height:2,pixelFormat:'gray',timeBase:{num:1n,den:25n},sampleAspectRatio:{num:0n,den:1n}});
   await partialHandle.write(new Uint8Array(3));await expect(partialHandle.commit()).rejects.toThrow(/Partial/);
   const unopened=await attachYuv4mpegOutput(base,prepared.request).filesystem.openWrite('/out.y4m');const before=opens;await unopened.abort(new Error('stop'));expect(opens).toBe(before);
+ });
+ it('follows enc_open field order: ildct/ilme or an interlaced frame without TOP_FIELD_FIRST is AV_FIELD_BT',async()=>{
+  // Naive restatement of ffmpeg_enc.c: (flags & (ILDCT|ILME)) || (frame & INTERLACED) ? (TFF ? 't' : 'b') : 'p'; no frame here is TFF.
+  const restated=(flags:boolean,interlaced:boolean|undefined)=>flags||interlaced===true?'b':'p';
+  for(const flags of [false,true])for(const interlaced of [undefined,false,true]){
+   const request=prepareYuv4mpegOutput(command(['-f','yuv4mpegpipe',...(flags?['-flags','+ilme']:[])]),'darwin-arm64')!.request,local=collectingOutput();
+   const base:BackendContext={filesystem:{async openRead(){throw new Error('unused');},async openWrite(){return local.output;}},signal:new AbortController().signal,budget:{maxResidentBytes:1<<20,maxBufferBytes:1<<16,maxPendingPackets:4,maxCpuTimeMs:1000}};
+   const ctx=attachYuv4mpegOutput(base,request),out=await ctx.filesystem.openWrite('/out.y4m');
+   describeVideoOutput(ctx,'/out.y4m',{width:2,height:2,pixelFormat:'yuv444p',timeBase:{num:1n,den:25n},sampleAspectRatio:{num:0n,den:1n},...(interlaced===undefined?{}:{interlaced})});await out.commit();
+   expect(new TextDecoder().decode(local.bytes()),`${flags}/${interlaced}`).toBe(`YUV4MPEG2 W2 H2 F25:1 I${restated(flags,interlaced)} A0:0 C444 XYSCSS=444\n`);
+  }
+  const error=yuv4mpegNoStreamError();expect([error.code,error.exitCode,error.message]).toEqual(['invalid-arguments',234,'Output file does not contain any stream']);
  });
 });

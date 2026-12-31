@@ -28,8 +28,14 @@ export interface VideoOutputDescription {readonly width:number;readonly height:n
  readonly colorRange?:number;
  /** False when no decoded frame ever configured the filter graph: the encoder then opens from the
   * output filter's requested parameters, so pick_format's JPEG default never applies. */
- readonly configured?:boolean}
+ readonly configured?:boolean;
+ /** AV_FRAME_FLAG_INTERLACED of the frame enc_open configures from (pngdec.c sets it for Adam7 images);
+  * no decoder here sets TOP_FIELD_FIRST, so either this or ildct/ilme yields AV_FIELD_BT. */
+ readonly interlaced?:boolean}
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
+/** ffmpeg_mux_init.c create_streams: yuv4mpegpipe has no audio codec, so an input
+ * without a video stream maps nothing and of_open fails with AVERROR(EINVAL). */
+export const yuv4mpegNoStreamError=()=>new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
 const codecName=(name:string)=>name==='-vcodec'||/^-(c|codec)(?::v(?::0)?|:0)?$/.test(name);
 const formatName='yuv4mpegpipe';
 /** Implemented image encoders the reference links; probed: yuv4_init answers them with "Codec not supported". */
@@ -86,7 +92,7 @@ export function describeVideoOutput(context:BackendContext,url:string,descriptio
  if(!init.ok)throw new ExecutionError(init.exitCode===183?'invalid-data':'invalid-arguments',init.message,{exitCode:init.exitCode});
  if(init.warning)context.reportDiagnostic?.({code:'yuv4mpeg-warning',message:init.warning});
  const colorRange=description.configured!==false&&!regularYuv(pixelFormat)?2:description.colorRange??0;
- session.stream=Object.freeze({width:description.width,height:description.height,pixelFormat,timeBase:Object.freeze({...description.timeBase}),sampleAspectRatio:Object.freeze({...description.sampleAspectRatio}),fieldOrder:session.request.interlacedFlags?5:1,colorRange,chromaLocation:session.request.chromaLocation});
+ session.stream=Object.freeze({width:description.width,height:description.height,pixelFormat,timeBase:Object.freeze({...description.timeBase}),sampleAspectRatio:Object.freeze({...description.sampleAspectRatio}),fieldOrder:session.request.interlacedFlags||description.interlaced===true?5:1,colorRange,chromaLocation:session.request.chromaLocation});
  session.frameBytes=pixelLayout(pixelFormat,description.width,description.height).bytes;
 }
 /** Output handle that opens the destination only once the stream is described,
