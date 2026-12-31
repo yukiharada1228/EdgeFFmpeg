@@ -535,3 +535,5 @@ export {createVideoEncoderSync} from './video-output/sync.js';
 export type {VideoSyncMode,SyncFrame,SyncRun} from './video-output/sync.js';
 export {videoEncoderSyncCheckpointBytes} from './video-output/sync-checkpoint.js';
 export type {VideoSyncPayloadCodec,VideoSyncCheckpointOptions,VideoSyncRestoreOptions} from './video-output/sync-checkpoint.js';
+export {FFprobe,FFprobeError} from './ffprobe/ffprobe.js';
+export type {FFprobeOptions,FFprobeResult} from './ffprobe/ffprobe.js';

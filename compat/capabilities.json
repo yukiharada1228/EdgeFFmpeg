@@ -17945,7 +17945,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/differential/g711.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -17956,7 +17958,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared headerless G.711 with one code byte per channel/sample, matching default encoder, bounded range/sequential I/O and staged output. Defaults are 44100 Hz/mono. Unknown sizes, live protocols, arbitrary timestamp gaps and full malformed-input compatibility remain unsupported."
+      "notes": "Finite declared headerless G.711 with one code byte per channel/sample, matching default encoder, bounded range/sequential I/O and staged output. Defaults are 44100 Hz/mono. Unknown sizes, live protocols, arbitrary timestamp gaps and full malformed-input compatibility remain unsupported. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.alias_pix",
@@ -19340,7 +19342,9 @@
       "testCases": [
         "tests/unit/pcm-representations.test.ts",
         "tests/differential/pcm-representations.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -19351,7 +19355,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete."
+      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.f32le",
@@ -19363,7 +19367,9 @@
         "tests/unit/raw-pcm.test.ts",
         "tests/differential/raw-pcm.test.ts",
         "tests/integration/ffmpeg.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -19374,7 +19380,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared headerless packed PCM only. Known-size aligned samples, bounded sequential/range I/O, exact sample seeks and staged output are implemented. Live/unknown-size input, arbitrary layouts/timestamp gaps, malformed-tail compatibility and full extension inference remain incomplete; rate/channel conversion is unimplemented."
+      "notes": "Finite declared headerless packed PCM only. Known-size aligned samples, bounded sequential/range I/O, exact sample seeks and staged output are implemented. Live/unknown-size input, arbitrary layouts/timestamp gaps, malformed-tail compatibility and full extension inference remain incomplete; rate/channel conversion is unimplemented. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.f64be",
@@ -19385,7 +19391,9 @@
       "testCases": [
         "tests/unit/pcm-representations.test.ts",
         "tests/differential/pcm-representations.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -19396,7 +19404,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete."
+      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.f64le",
@@ -19408,7 +19416,9 @@
         "tests/unit/raw-pcm.test.ts",
         "tests/differential/raw-pcm.test.ts",
         "tests/integration/ffmpeg.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -19419,7 +19429,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared headerless packed PCM only. Known-size aligned samples, bounded sequential/range I/O, exact sample seeks and staged output are implemented. Live/unknown-size input, arbitrary layouts/timestamp gaps, malformed-tail compatibility and full extension inference remain incomplete; rate/channel conversion is unimplemented."
+      "notes": "Finite declared headerless packed PCM only. Known-size aligned samples, bounded sequential/range I/O, exact sample seeks and staged output are implemented. Live/unknown-size input, arbitrary layouts/timestamp gaps, malformed-tail compatibility and full extension inference remain incomplete; rate/channel conversion is unimplemented. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.ffmetadata",
@@ -19510,7 +19520,9 @@
         "tests/workers/flac-copy-timestamps.test.ts",
         "tests/integration/flac-decode-timestamps.test.ts",
         "tests/workers/flac-decode-timestamps.test.ts",
-        "tests/integration/flac-final-packet.test.ts"
+        "tests/integration/flac-final-packet.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -19521,7 +19533,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite trusted-libFLAC-Wasm decoded FLAC and bounded demux support. Current-host complete Native file comparisons cover signed/fractional random-access input/output seeks, actual Native seek-failure EOF, accurate sample/PTS selection, known/unknown totals, recording-time precedence/frame gates, finite filters, scalar resampling, mono remix and frame limits on Node/R2/launcher. Accepted source generation is fenced before decoded publication. General timestamp semantics beyond the documented flag scope, nonseekable input, general malformed recovery and metadata/chapter/picture preservation, arbitrary scheduling and FLAC encoding remain unfinished. No cross-platform or production certification. See docs/contributing/flac-input-seek.md and flac-output-seek.md. Scoped native-FLAC/framecrc packet-copy input/output seeking and recording limits now match complete Native files on Node/R2/launcher without decoder configuration; accepted source generation is fenced before copy publication. Fastseek/copy-preroll overrides and arbitrary damaged scheduling remain unfinished. See docs/contributing/flac-copy-seek.md. Scoped FLAC/framecrc copyts/start_at_zero and their disabling/order variants now retain the original probed format origin through input seek and recording gates; decoded timestamp flags have subsequent scoped evidence. See docs/contributing/flac-copy-timestamps.md. Scoped decoded copyts/start_at_zero and disabling/order variants now use the original pre-seek format origin and accurate sample selection, including finite time/filter/rate/frame-limit compositions; broad timestamp/error/production conformance remains unfinished. See docs/contributing/flac-decode-timestamps.md. Decoded CLI paths now share bounded sequential actual-count/encode passes. Retained final packets reconcile parser start with independent decoder coded positions; nominal STREAMINFO totals are advisory at physical EOF. Downstream sample width bounds packed conversion chunks. See docs/contributing/flac-final-packet.md for finite Native terminal-packet and declared-total evidence; general damaged/discontinuous recovery remains unfinished."
+      "notes": "Finite trusted-libFLAC-Wasm decoded FLAC and bounded demux support. Current-host complete Native file comparisons cover signed/fractional random-access input/output seeks, actual Native seek-failure EOF, accurate sample/PTS selection, known/unknown totals, recording-time precedence/frame gates, finite filters, scalar resampling, mono remix and frame limits on Node/R2/launcher. Accepted source generation is fenced before decoded publication. General timestamp semantics beyond the documented flag scope, nonseekable input, general malformed recovery and metadata/chapter/picture preservation, arbitrary scheduling and FLAC encoding remain unfinished. No cross-platform or production certification. See docs/contributing/flac-input-seek.md and flac-output-seek.md. Scoped native-FLAC/framecrc packet-copy input/output seeking and recording limits now match complete Native files on Node/R2/launcher without decoder configuration; accepted source generation is fenced before copy publication. Fastseek/copy-preroll overrides and arbitrary damaged scheduling remain unfinished. See docs/contributing/flac-copy-seek.md. Scoped FLAC/framecrc copyts/start_at_zero and their disabling/order variants now retain the original probed format origin through input seek and recording gates; decoded timestamp flags have subsequent scoped evidence. See docs/contributing/flac-copy-timestamps.md. Scoped decoded copyts/start_at_zero and disabling/order variants now use the original pre-seek format origin and accurate sample selection, including finite time/filter/rate/frame-limit compositions; broad timestamp/error/production conformance remains unfinished. See docs/contributing/flac-decode-timestamps.md. Decoded CLI paths now share bounded sequential actual-count/encode passes. Retained final packets reconcile parser start with independent decoder coded positions; nominal STREAMINFO totals are advisory at physical EOF. Downstream sample width bounds packed conversion chunks. See docs/contributing/flac-final-packet.md for finite Native terminal-packet and declared-total evidence; general damaged/discontinuous recovery remains unfinished. ffprobe: -show_streams/-show_format are byte-exact with the pinned Native ffprobe for fLaC-headed files (STREAMINFO duration/time base/extradata, Vorbis comments with append/conv/swap order, WAVEFORMATEXTENSIBLE_CHANNEL_MASK, default layouts, s16/s32 and bits_per_raw_sample, unknown totals, block-order invalid-data errors); raw frame streams, PICTURE/CUESHEET blocks, picture/chapter/ReplayGain comments and frames not starting at sample 0 are refused (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.flic",
@@ -21405,7 +21417,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/differential/g711.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -21416,7 +21430,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared headerless G.711 with one code byte per channel/sample, matching default encoder, bounded range/sequential I/O and staged output. Defaults are 44100 Hz/mono. Unknown sizes, live protocols, arbitrary timestamp gaps and full malformed-input compatibility remain unsupported."
+      "notes": "Finite declared headerless G.711 with one code byte per channel/sample, matching default encoder, bounded range/sequential I/O and staged output. Defaults are 44100 Hz/mono. Unknown sizes, live protocols, arbitrary timestamp gaps and full malformed-input compatibility remain unsupported. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.musx",
@@ -22510,7 +22524,9 @@
       "testCases": [
         "tests/unit/pcm-representations.test.ts",
         "tests/differential/pcm-representations.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -22521,7 +22537,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete."
+      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.s16le",
@@ -22533,7 +22549,9 @@
         "tests/unit/raw-pcm.test.ts",
         "tests/differential/raw-pcm.test.ts",
         "tests/integration/ffmpeg.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -22544,7 +22562,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared headerless packed PCM only. Known-size aligned samples, bounded sequential/range I/O, exact sample seeks and staged output are implemented. Live/unknown-size input, arbitrary layouts/timestamp gaps, malformed-tail compatibility and full extension inference remain incomplete; rate/channel conversion is unimplemented."
+      "notes": "Finite declared headerless packed PCM only. Known-size aligned samples, bounded sequential/range I/O, exact sample seeks and staged output are implemented. Live/unknown-size input, arbitrary layouts/timestamp gaps, malformed-tail compatibility and full extension inference remain incomplete; rate/channel conversion is unimplemented. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.s24be",
@@ -22555,7 +22573,9 @@
       "testCases": [
         "tests/unit/pcm-representations.test.ts",
         "tests/differential/pcm-representations.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -22566,7 +22586,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete."
+      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.s24le",
@@ -22578,7 +22598,9 @@
         "tests/unit/raw-pcm.test.ts",
         "tests/differential/raw-pcm.test.ts",
         "tests/integration/ffmpeg.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -22589,7 +22611,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared headerless packed PCM only. Known-size aligned samples, bounded sequential/range I/O, exact sample seeks and staged output are implemented. Live/unknown-size input, arbitrary layouts/timestamp gaps, malformed-tail compatibility and full extension inference remain incomplete; rate/channel conversion is unimplemented."
+      "notes": "Finite declared headerless packed PCM only. Known-size aligned samples, bounded sequential/range I/O, exact sample seeks and staged output are implemented. Live/unknown-size input, arbitrary layouts/timestamp gaps, malformed-tail compatibility and full extension inference remain incomplete; rate/channel conversion is unimplemented. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.s32be",
@@ -22600,7 +22622,9 @@
       "testCases": [
         "tests/unit/pcm-representations.test.ts",
         "tests/differential/pcm-representations.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -22611,7 +22635,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete."
+      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.s32le",
@@ -22623,7 +22647,9 @@
         "tests/unit/raw-pcm.test.ts",
         "tests/differential/raw-pcm.test.ts",
         "tests/integration/ffmpeg.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -22634,7 +22660,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared headerless packed PCM only. Known-size aligned samples, bounded sequential/range I/O, exact sample seeks and staged output are implemented. Live/unknown-size input, arbitrary layouts/timestamp gaps, malformed-tail compatibility and full extension inference remain incomplete; rate/channel conversion is unimplemented."
+      "notes": "Finite declared headerless packed PCM only. Known-size aligned samples, bounded sequential/range I/O, exact sample seeks and staged output are implemented. Live/unknown-size input, arbitrary layouts/timestamp gaps, malformed-tail compatibility and full extension inference remain incomplete; rate/channel conversion is unimplemented. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.s337m",
@@ -22662,7 +22688,9 @@
       "testCases": [
         "tests/unit/pcm-representations.test.ts",
         "tests/differential/pcm-representations.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -22673,7 +22701,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete."
+      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.sami",
@@ -23457,7 +23485,9 @@
       "testCases": [
         "tests/unit/pcm-representations.test.ts",
         "tests/differential/pcm-representations.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -23468,7 +23498,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete."
+      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.u16le",
@@ -23479,7 +23509,9 @@
       "testCases": [
         "tests/unit/pcm-representations.test.ts",
         "tests/differential/pcm-representations.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -23490,7 +23522,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete."
+      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.u24be",
@@ -23501,7 +23533,9 @@
       "testCases": [
         "tests/unit/pcm-representations.test.ts",
         "tests/differential/pcm-representations.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -23512,7 +23546,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete."
+      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.u24le",
@@ -23523,7 +23557,9 @@
       "testCases": [
         "tests/unit/pcm-representations.test.ts",
         "tests/differential/pcm-representations.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -23534,7 +23570,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete."
+      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.u32be",
@@ -23545,7 +23581,9 @@
       "testCases": [
         "tests/unit/pcm-representations.test.ts",
         "tests/differential/pcm-representations.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -23556,7 +23594,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete."
+      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.u32le",
@@ -23567,7 +23605,9 @@
       "testCases": [
         "tests/unit/pcm-representations.test.ts",
         "tests/differential/pcm-representations.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -23578,7 +23618,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete."
+      "notes": "Finite declared raw PCM in supported signed/unsigned/endian representation. Matching default encoders, bounded complete-frame I/O, sample seeks, scoped time/frame limits and staged output are implemented. Unknown-size/live data, arbitrary layouts/timestamps, extension inference and full malformed-input compatibility remain incomplete. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.u8",
@@ -23590,7 +23630,9 @@
         "tests/unit/raw-pcm.test.ts",
         "tests/differential/raw-pcm.test.ts",
         "tests/integration/ffmpeg.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -23601,7 +23643,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite declared headerless packed PCM only. Known-size aligned samples, bounded sequential/range I/O, exact sample seeks and staged output are implemented. Live/unknown-size input, arbitrary layouts/timestamp gaps, malformed-tail compatibility and full extension inference remain incomplete; rate/channel conversion is unimplemented."
+      "notes": "Finite declared headerless packed PCM only. Known-size aligned samples, bounded sequential/range I/O, exact sample seeks and staged output are implemented. Live/unknown-size input, arbitrary layouts/timestamp gaps, malformed-tail compatibility and full extension inference remain incomplete; rate/channel conversion is unimplemented. ffprobe: with -f this demuxer (optionally -sample_rate/-ch_layout with named layouts) gives byte-exact -show_streams/-show_format output against the pinned Native ffprobe, including the bitrate-estimated duration (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.usm",
@@ -23957,7 +23999,9 @@
         "tests/differential/asetpts.test.ts",
         "tests/integration/asetpts-r2.test.ts",
         "tests/unit/adpcm-ms.test.ts",
-        "tests/differential/adpcm-ms.test.ts"
+        "tests/differential/adpcm-ms.test.ts",
+        "tests/unit/ffprobe.test.ts",
+        "tests/differential/ffprobe.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -23968,7 +24012,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM and scoped mono/stereo IMA WAV 2/3/4/5-bit compressed metadata/packet ranges. IMA Native default packet byte grouping, nominal fact duration and bounded compressed CLI connection have finite pinned Native Node/workerd/R2 evidence. PCM packet boundaries remain budget-dependent. RF64/BW64/RIFX, streaming unknown sizes, multiple data chunks, arbitrary metadata preservation and other compressed audio remain unimplemented. IMA ancillary metadata requires stripping; encoding/copy remains refused. Strict malformed-input checks can differ from Native. PCM seeking at/beyond EOF retains its explicit unsupported fallback; IMA byte-rate block seeking has separate scoped evidence. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; general filter/ratio/production/platform behavior remains unfinished. See docs/contributing/audio-remix-rate-order.md. Scoped atrim (stateless neighbours, unchanged rate) now runs on IMA input with Native output time; see docs/contributing/atrim.md. Scoped asetpts (expression subset, Native frame boundaries, stateless neighbours, unchanged rate) now runs on PCM/G.711 WAV and IMA input with Native output time and mux timestamps; see docs/contributing/asetpts.md. WAVE_FORMAT_ADPCM (tag 2, adpcm_ms) mono/stereo input now dispatches to the shared ADPCM WAV decode path; see docs/contributing/adpcm-ms.md."
+      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM and scoped mono/stereo IMA WAV 2/3/4/5-bit compressed metadata/packet ranges. IMA Native default packet byte grouping, nominal fact duration and bounded compressed CLI connection have finite pinned Native Node/workerd/R2 evidence. PCM packet boundaries remain budget-dependent. RF64/BW64/RIFX, streaming unknown sizes, multiple data chunks, arbitrary metadata preservation and other compressed audio remain unimplemented. IMA ancillary metadata requires stripping; encoding/copy remains refused. Strict malformed-input checks can differ from Native. PCM seeking at/beyond EOF retains its explicit unsupported fallback; IMA byte-rate block seeking has separate scoped evidence. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; general filter/ratio/production/platform behavior remains unfinished. See docs/contributing/audio-remix-rate-order.md. Scoped atrim (stateless neighbours, unchanged rate) now runs on IMA input with Native output time; see docs/contributing/atrim.md. Scoped asetpts (expression subset, Native frame boundaries, stateless neighbours, unchanged rate) now runs on PCM/G.711 WAV and IMA input with Native output time and mux timestamps; see docs/contributing/asetpts.md. WAVE_FORMAT_ADPCM (tag 2, adpcm_ms) mono/stereo input now dispatches to the shared ADPCM WAV decode path; see docs/contributing/adpcm-ms.md. ffprobe: -show_streams/-show_format are byte-exact with the pinned Native ffprobe (default and json writers, Node and in-memory VFS paths) for RIFF PCM 8/16/24/32-bit, float 32/64 and G.711, plain or WAVEFORMATEXTENSIBLE (mask layouts, subformat codec_tag), cbSize extradata, nAvgBytesPerSec override, fact/truncated-data durations, LIST/INFO tags with ff_riff_info_conv, footer chunks and the Native invalid-data errors; RIFX/RF64/BW64, compressed tags, bext/ID3/cue/SMV0/XMA2, valid-bits/f16 hacks and IEC 61937 bursts are refused (docs/contributing/ffprobe.md)."
     },
     {
       "id": "demuxer.wavarc",
