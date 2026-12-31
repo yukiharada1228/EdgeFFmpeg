@@ -57,7 +57,9 @@ export type AudioFormatCheck = (format:Pick<AudioPadFormat,'sampleRate'|'channel
 /** Rate and negotiated input format at this step; channels never change inside a chain.
  * `samples` is the step's planned input count when the caller knows it (PCM plan, with `configuredInput`); absent, reserve for any input length (FLAC streaming).
  */
-export interface AudioReservationContext {readonly sampleRate:number;readonly channels:number;readonly sampleFormat:AudioSampleFormat;readonly samples?:bigint|undefined;readonly configuredInput?:boolean|undefined}
+export interface AudioReservationContext {readonly sampleRate:number;readonly channels:number;readonly sampleFormat:AudioSampleFormat;readonly samples?:bigint|undefined;readonly configuredInput?:boolean|undefined;
+  /** The format this step works in and emits (what `negotiated(sampleFormat)` returns in stream()), so a step can refuse a format-dependent configuration before output opens. */
+  readonly workingFormat?:AudioSampleFormat|undefined}
 /** Resident memory a step holds across a downstream yield; the only memory declaration both planners read.
  * The FLAC helper reserves it directly. The PCM plan gives every allocatesFrames step (or two declared frames) one frame-producing stage,
  * and reserves the buffers and state that the step's own count().buffers slots do not already hold.

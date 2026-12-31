@@ -400,14 +400,14 @@ export function compileAudioFilterChain(description: string, negotiation: { read
       const formats=targets(input.sampleFormat as AudioSampleFormat);let rate=input.sampleRate;
       for(const [index,step]of steps.entries()){
         const node=nodes[index]!;
-        yield node.reserve?.(step,{sampleRate:rate,channels:input.channels,sampleFormat:index?formats[index-1]!:input.sampleFormat as AudioSampleFormat})??noReservation;
+        yield node.reserve?.(step,{sampleRate:rate,channels:input.channels,sampleFormat:index?formats[index-1]!:input.sampleFormat as AudioSampleFormat,workingFormat:formats[index]!})??noReservation;
         rate=node.outputRate?.(step)??rate;
       }
     },
     plannedReservations(input:Pick<AudioPadFormat,'sampleRate'|'channels'|'sampleFormat'>,plan:AudioReservationPlan):readonly AudioPlannedReservation[] {
       const {samples,...options}=plan,formats=targets(input.sampleFormat as AudioSampleFormat),entries:AudioPlannedReservation[]=[];
       walkCounts(samples,input.sampleRate,options,(index,before,rate,change)=>{
-        const step=steps[index]!,reservation=nodes[index]!.reserve?.(step,{sampleRate:rate!,channels:input.channels,sampleFormat:index?formats[index-1]!:input.sampleFormat as AudioSampleFormat,samples:before,configuredInput:options.configuredInput===true})??noReservation;
+        const step=steps[index]!,reservation=nodes[index]!.reserve?.(step,{sampleRate:rate!,channels:input.channels,sampleFormat:index?formats[index-1]!:input.sampleFormat as AudioSampleFormat,workingFormat:formats[index]!,samples:before,configuredInput:options.configuredInput===true})??noReservation;
         entries.push(Object.freeze({step,reservation,countBuffers:Object.freeze([...(change?.buffers??[])])}));
       });
       return Object.freeze(entries);

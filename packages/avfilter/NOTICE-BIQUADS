@@ -1,0 +1,42 @@
+Scoped biquad EQ audio filters (src/audio/biquads.ts, src/audio/biquads-math.ts)
+
+src/audio/biquads.ts adapts FFmpeg libavfilter/af_biquads.c for the twelve
+filters it defines: biquad, equalizer, bass, treble, bandpass, bandreject,
+allpass, highpass, lowpass, lowshelf, highshelf and tiltshelf. It follows the
+AVOption tables (WIDTH_OPTION, WIDTH_TYPE_OPTION, MIX_CHANNELS_NORMALIZE_OPTION,
+TRANSFORM_OPTION, PRECISION_OPTION, BLOCKSIZE_OPTION and the per-filter
+frequency, gain, poles, csg, order and a0..b2 options), query_formats with
+precision=auto (s16p, s32p, fltp, dblp), config_filter (the bypass test, the
+width_type alpha, the per-type coefficient formulas, the division by a0, the
+normalize factor and the tiltshelf division by A), the BIQUAD_FILTER
+direct-form-I kernels for s16/s32/flt/dbl (pairs of samples, the odd tail, the
+mix blend, clipping and the float/double cache) and filter_channel's channel
+selection through the channels option.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2013 Paul B Mahol
+Copyright (c) 2006-2008 Rob Sykes <robs@users.sourceforge.net>
+2-pole filters after Robert Bristow-Johnson's Audio EQ Cookbook; 1-pole
+filters after code (c) 2000 Chris Bagwell <cbagwell@sprynet.com>.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 reference object
+(af_biquads.o, Apple clang -O3, -ffp-contract=on): the kernels' multiply-add
+chains and the fused coefficient expressions (fmadd/fmsub/fnmadd) are each
+modelled with one rounding, in float32 for s16p/fltp and binary64 for
+s32p/dblp. biquads-math.ts holds the fused multiply-add emulation (Dekker's
+product with the Boldo-Melquiond round-to-odd sum of three, checked against
+swresample's exact BigInt fusedMultiplyAdd) and double-double reference values
+of sin, cos, tan, exp, exp2 and sinh. The platform libm is not reproduced: the
+coefficients are evaluated for every result the native libm may return within
+its measured error bound, and a configuration is refused before output opens
+unless every such result gives the same coefficients in the working precision.
+
+This is a scoped adaptation, not the complete filter family: transform types
+other than di, explicit precision, blocksize, timeline enable, runtime
+commands, other generic filter options, quoted or escaped options, integer
+option expressions, channel values other than all, a standard layout name or a
+'+' list of standard channel names, non-native input layouts, non-finite
+coefficients and FLAC input are refused. NaN payloads from unstable filters
+are not compared. The linux/x64 reference (glibc libm, no contraction) is not
+modelled.
