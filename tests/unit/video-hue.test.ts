@@ -49,13 +49,17 @@ it('parses hue options: defaults, positionals, units, float32 fields, clipping, 
   const error=failure(options);expect(error.message,options).toContain(message);expect(error.exitCode,options).toBe(code);
  }
  // Refusals (exit 1) come after Native's own errors: time-varying variables and functions, platform-dependent saturation, generic options, enable= off the actors.
- for(const [options,message]of [['h=t','per-frame variable \'t\''],['s=n+1','per-frame variable \'n\''],['b=pts','per-frame variable \'pts\''],['H=r','per-frame variable \'r\''],['h=tb','per-frame variable \'tb\''],['h=random(0)',"'random'"],['s=st(0,2)',"'st'"],['s=ld(0)',"'ld'"],['h=time(0)',"'time'"],['b=print(1)',"'print'"],['h=while(0,1)',"'while'"],['s=1e20','int range'],['s=-1/0','int range'],['s=2147483648','int range'],['threads=2','generic option threads'],['enable=1','timeline']] as const){
+ for(const [options,message]of [['h=t','per-frame variable \'t\''],['s=n+1','per-frame variable \'n\''],['b=pts','per-frame variable \'pts\''],['H=r','per-frame variable \'r\''],['h=tb','per-frame variable \'tb\''],['h=random(0)',"'random'"],['s=st(0,2)',"'st'"],['s=ld(0)',"'ld'"],['h=time(0)',"'time'"],['b=print(1)',"'print'"],['h=while(0,1)',"'while'"],['s=1e20','int range'],['s=-1/0','int range'],['s=2147483648','int range'],['threads=2','generic option threads'],[`h=${Array(70).fill('1').join('+')}`,"evaluator's bounds"],[`s=${'0'.repeat(300)}1`,"evaluator's bounds"],[`b=${'('.repeat(40)}1${')'.repeat(40)}`,"evaluator's bounds"],[`H=${Array(130).fill('1').join('+')}`,"evaluator's bounds"],[`h=1:enable=${Array(70).fill('1').join('+')}`,'timeline'],['enable=1','timeline']] as const){
   const error=failure(options);expect(error.message,options).toContain(message);expect(error.exitCode,options).toBe(1);
  }
  expect(()=>parseHueOptions('1:2:3:4:5')).toThrow();expect(failure('h=t:H=1').message).toContain('incompatible');expect(failure('h=t:b=(').message).toContain("for b");
  // The activation parser keeps the validated enable expression; a malformed one fails at parse time as avfilter_init_dict does.
  expect(parseHueOptions('h=90:enable=gte(n\\,1)',true)).toEqual({name:'hue',hue:f(f(90)*Math.PI/180),saturation:1,brightness:0,enableExpression:'gte(n,1)'});
  expect(()=>parseHueOptions('enable=gte(n',true)).toThrow('enable');
+ // An enable expression beyond the evaluator's bounds is refused on the activation parser too, not reported as Native's error.
+ expect(failure(`enable=${Array(70).fill('1').join('+')}`,true).exitCode).toBe(1);expect(failure(`enable=${Array(70).fill('1').join('+')}`,true).message).toContain("evaluator's bounds");
+ // An empty or malformed expression is still Native's EINVAL, also past the bounds' length.
+ expect(failure('h=').exitCode).toBe(234);
  // The pinned vf_hue.c pix_fmts in declared order; the eight-bit members with frame storage run, the rest are refused at plan time.
  expect(huePixelFormats).toEqual(['yuv444p','yuv422p','yuv420p','yuv411p','yuv410p','yuv440p','yuva444p','yuva422p','yuva420p','yuv444p10le','yuv422p10le','yuv420p10le','yuv440p10le','yuva444p10le','yuva422p10le','yuva420p10le']);
  expect([...hueExecutableFormats]).toEqual(['yuv444p','yuv422p','yuv420p','yuva420p']);

@@ -196,6 +196,12 @@ it('fails like native for invalid options and refuses time-varying expressions, 
    // Native accepts these; they vary per frame (or per link) and are refused.
    ['hue=h=t*10',false,'yuv420p',/per-frame variable 't'/,all],['hue=s=n',false,'yuv420p',/per-frame variable 'n'/,all],['hue=b=pts/1e6',false,'yuv420p',/per-frame variable 'pts'/,all],
    ['hue=H=r/10',false,'yuv420p',/per-frame variable 'r'/,all],['hue=h=tb*1000',false,'yuv420p',/per-frame variable 'tb'/,all],['hue=h=random(0)*90',false,'yuv420p',/'random'/,all],
+   // Beyond the evaluator's own bounds (128 operations, 256 characters, 32 nesting levels) but accepted by Native: refused, not
+   // reported as Native's EINVAL. Native fails 126+ terms with ENOMEM (eval.c MAX_DEPTH) and 120 nested parentheses with
+   // EINVAL; the port refuses those too rather than claim Native's outcome.
+   [`hue=h=${Array(70).fill('1').join('+')}`,false,'yuv420p',/evaluator's bounds/,all],[`hue=s=${'0'.repeat(300)}1`,false,'yuv420p',/evaluator's bounds/,all],
+   [`hue=b=${'('.repeat(40)}1${')'.repeat(40)}`,false,'yuv420p',/evaluator's bounds/,all],[`hue=h=${Array(130).fill('1').join('+')}`,true,'yuv420p',/evaluator's bounds/,all],
+   [`hue=H=${'('.repeat(120)}1${')'.repeat(120)}`,true,'yuv420p',/evaluator's bounds/,all],
    ['hue=s=st(0\\,2)',false,'yuv420p',/'st'/,all],['hue=h=time(0)',false,'yuv420p',/'time'/,all],['hue=s=1e20',false,'yuv420p',/int range/,all],['hue=threads=2',false,'yuv420p',/generic option threads/,all],
    // enable= runs on the activation schedulers only: the scoped paths and the pull scheduler refuse it.
    ['hue=h=9:enable=gte(n\\,1)',false,'yuv420p',/timeline|Inline dynamic/,['linear','graph','stream','timed']],

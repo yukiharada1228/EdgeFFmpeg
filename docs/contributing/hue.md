@@ -13,7 +13,7 @@
 | `H` | `AV_OPT_TYPE_STRING` expression | Hue angle in radians. Unset by default. |
 | `b` | `AV_OPT_TYPE_STRING` expression | Brightness, default `"0"`. |
 
-`h` and `H` together fail with Native's message (`H and h options are incompatible and cannot be specified at the same time`, EINVAL). `init` parses the expressions in `b`, `s`, `h`, `H` order with the variables `n`, `pts`, `r`, `t`, `tb`; a parse failure is reported as `Error when evaluating the expression '...' for <option>` with EINVAL. Unknown options fail with `Option not found` (AVERROR_OPTION_NOT_FOUND).
+`h` and `H` together fail with Native's message (`H and h options are incompatible and cannot be specified at the same time`, EINVAL). `init` parses the expressions in `b`, `s`, `h`, `H` order with the variables `n`, `pts`, `r`, `t`, `tb`; a parse failure is reported as `Error when evaluating the expression '...' for <option>` with EINVAL. Expressions beyond the evaluator's own bounds (256 characters, 128 operations, 32 nesting levels) are not av_expr_parse failures: Native accepts many of them (70 `1+1+...` terms run; from 126 terms `eval.c`'s `MAX_DEPTH` fails them with ENOMEM, and 120 nested parentheses fail with EINVAL), so the port refuses all of them with exit 1 instead of reporting Native's EINVAL. The same applies to an `enable=` expression. Unknown options fail with `Option not found` (AVERROR_OPTION_NOT_FOUND).
 
 ## Constant expressions only
 
@@ -21,6 +21,7 @@ Native evaluates every expression again on every frame. Only constant expression
 
 - a reference to `n`, `pts`, `r`, `t` or `tb` (the expression compiles only with them as variables);
 - the functions `st`, `ld`, `random`, `randomi`, `time`, `print`, `while`, `root` and `taylor`. They read state kept between evaluations, read the clock or log on every frame. `while`, `root` and `taylor` reach that state only through `st`/`ld` or their own index variable, but they are refused too, to be safe;
+- an expression that compiles with the variables but not without them for another reason: the refusal reports the compile error and names a variable only when the text contains one;
 - a value that differs between the darwin-arm64 and linux-x64 evaluator profiles. Both are evaluated with the glibc `log`/`hypot` ports, as `lut` does.
 
 Identifiers inside numbers, such as the SI prefix in `1n` or hexadecimal digits, are not treated as variables.
@@ -66,7 +67,7 @@ The scoped paths (linear, graph, stream) refuse `enable=` with `Hue timeline exp
 ## Refused forms
 
 - Runtime commands (`h`, `H`, `s`, `b`, `enable`; Native's `process_command` replaces an expression): `refusesCommands` makes the activation actors reject them with `hue runtime commands are not implemented`.
-- Time-varying expressions and out-of-int-range saturation, as described above.
+- Time-varying expressions, expressions beyond the evaluator's bounds and out-of-int-range saturation, as described above.
 - The generic `threads`, `thread_type` and `extra_hw_frames` options, which Native accepts.
 - Malformed planes or strides, budgets over `maxFrameBytes`, invalid settings and invalid time bases fail explicitly. The `AbortSignal` is checked per row.
 

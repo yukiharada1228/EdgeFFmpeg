@@ -32,10 +32,17 @@ const native=(message:string)=>new VideoFilterParseError(message,234,'invalid-ar
 const refusal=(message:string)=>new VideoFilterParseError(message,1,'unsupported-filter');
 const f=Math.fround;
 const INT_LIMIT=2147483648;
+/** The evaluator's own bounds (256 characters, 128 operations, 32 nesting levels), which are not eval.c's: Native accepts
+ * many expressions beyond them (and fails others with ENOMEM through MAX_DEPTH), so they are refused rather than reported as
+ * av_expr_parse's EINVAL. The refusal is immediate: Native's own outcome for such an expression is not modelled. */
+const evaluatorBound=(error:unknown,text:string)=>text.length>256||/limit|bound/.test(error instanceof Error?error.message:'');
 /** init's av_expr_parse with var_names and no functions: a failure is Native's EINVAL with its message. */
 function parseExpression(text:string,option:string):void{
  try{compileExpression(text,{numericProfile:'darwin-arm64',constants:[...variables]});}
- catch(error){throw native(`Error when evaluating the expression '${text}' for ${option}: ${(error as Error).message}`);}
+ catch(error){
+  if(evaluatorBound(error,text))throw refusal(`hue ${option} expression '${text}' exceeds the evaluator's bounds (256 characters, 128 operations, 32 nesting levels) and is not implemented`);
+  throw native(`Error when evaluating the expression '${text}' for ${option}: ${(error as Error).message}`);
+ }
 }
 /** Identifiers that are not part of a number (SI prefixes such as 1n, exponents, hexadecimal digits). */
 const identifiers=(text:string)=>text.match(/(?<![A-Za-z0-9_.])[A-Za-z_][A-Za-z_0-9]*/g)??[];
@@ -48,7 +55,12 @@ function staticValue(text:string,option:string):number{
  const values=profiles.map(numericProfile=>{
   let compiled:()=>number;
   try{compiled=compileExpression(text,{numericProfile,glibcLibm:true,constants:[]});}
-  catch{const variable=names.find(name=>(variables as readonly string[]).includes(name))??variables.join(', ');throw refusal(`hue ${option} expressions using the per-frame variable '${variable}' (n, pts, r, t, tb) are not implemented; only constant expressions are supported`);}
+  catch(error){
+   // Only an identifier of the text that is one of the variables explains the failure; otherwise report the compile error.
+   const variable=names.find(name=>(variables as readonly string[]).includes(name));
+   if(variable===undefined)throw refusal(`hue ${option} expression '${text}' cannot be compiled without the per-frame variables on the ${numericProfile} profile: ${(error as Error).message}`);
+   throw refusal(`hue ${option} expressions using the per-frame variable '${variable}' (n, pts, r, t, tb) are not implemented; only constant expressions are supported`);
+  }
   try{return compiled();}catch(error){throw refusal(`hue ${option} expression '${text}' cannot be evaluated: ${(error as Error).message}`);}
  });
  if(!Object.is(values[0],values[1]))throw refusal(`hue ${option} expression '${text}' evaluates differently on the darwin-arm64 and linux-x64 builds and is not implemented`);
@@ -69,7 +81,7 @@ export function parseHueOptions(options:string|null,timeline=false):TimedHueStep
   if(option.key==='h'||option.key==='s'||option.key==='H'||option.key==='b')texts[option.key]=option.value;
   else if(option.key==='enable'){
    if(!timeline){refused??=refusal('Hue timeline expressions are only implemented on the activation (actor and producer) schedulers');continue;}
-   try{compileExpression(option.value,{numericProfile:'linux-x64',constants:['t','n','w','h']});}catch(error){throw native(`Invalid hue enable expression: ${(error as Error).message}`);}
+   try{compileExpression(option.value,{numericProfile:'linux-x64',constants:['t','n','w','h']});}catch(error){if(evaluatorBound(error,option.value))throw refusal(`hue enable expression '${option.value}' exceeds the evaluator's bounds and is not implemented`);throw native(`Invalid hue enable expression: ${(error as Error).message}`);}
    enableExpression=option.value;
   }else if(['threads','thread_type','extra_hw_frames'].includes(option.key))refused??=refusal(`hue generic option ${option.key} is not implemented`);
   else throw new VideoFilterParseError(`Error applying option '${option.key}' to filter 'hue': Option not found`,8,'invalid-arguments');
