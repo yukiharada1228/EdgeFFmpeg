@@ -67,7 +67,9 @@ export interface VideoRateConverter<F> {
  end(statusPts:bigint|null):{readonly frames:Iterable<VideoRateOutput<F>>;readonly statusPts:bigint|null};
  dispose():void;
 }
-export interface VideoShape {readonly format:string;readonly width:number;readonly height:number;readonly sampleAspectRatio?:Rational}
+/** negotiatedFormat, set by the linear planner only, is the negotiated link name when format is its planar storage (a legacy yuvj
+ * link); the frame-graph and activation planners already give that name as format. */
+export interface VideoShape {readonly format:string;readonly width:number;readonly height:number;readonly sampleAspectRatio?:Rational;readonly negotiatedFormat?:string}
 export interface VideoSize {readonly width:number;readonly height:number}
 export interface VideoFrameOptions {readonly filterThreads?:number;readonly maxFrameBytes:number;readonly maxStateBytes?:number;readonly arithmetic?:PixelArithmetic;readonly signal?:AbortSignal}
 /** upstream: the node names feeding input 0, nearest first, following each node's first input up to the source ('source', '#ptsfloor' and operator names). */

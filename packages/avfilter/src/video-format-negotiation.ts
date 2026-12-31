@@ -7,7 +7,8 @@ import type {FormatGroup as Group} from './video-ops/formats.js';
 /** Bounded linear negotiation over every native format; picks without storage here are refused. */
 export type NegotiationStep=StaticVideoStep;
 /** Resize and frame operators in path order; identity operators only constrain formats. */
-export interface NegotiatedVideoStage {readonly operation?:string;readonly step:NegotiationStep;readonly pixelFormat:string}
+/** negotiatedFormat is the selected link name when pixelFormat is its planar storage (a legacy yuvj link). */
+export interface NegotiatedVideoStage {readonly operation?:string;readonly step:NegotiationStep;readonly pixelFormat:string;readonly negotiatedFormat?:string}
 interface Node {step:NegotiationStep|null;input:Group|null;output:Group|null;previous:Node|null;next:Node|null}
 export function negotiateVideoFormats(source:string,steps:readonly NegotiationStep[],target?:string,registrationOrder?:readonly number[],disableAutoConvert=false):readonly NegotiatedVideoStage[] {
  if(steps.length>34)throw new Error('Video graph exceeds negotiation node limit');
@@ -46,7 +47,7 @@ export function negotiateVideoFormats(source:string,steps:readonly NegotiationSt
   const output=root(node.output!),selected=choose(current,output.values);output.values=[selected];
   if(storageFormat(selected)!==selected||!frameStorageFormat(selected))requireExecutableFormat(selected,node.next===end?'Video output':`Video filter ${node.next!.step!.name} input`,current);current=selected;
   const step=node.step!,role=requireVideoPath(step.name,'linear').role;
-  if(role==='resize'||role==='frame')result.push(Object.freeze({...(role==='frame'?{operation:step.name}:{}),step,pixelFormat:storageFormat(selected)}));
+  if(role==='resize'||role==='frame')result.push(Object.freeze({...(role==='frame'?{operation:step.name}:{}),step,pixelFormat:storageFormat(selected),...(storageFormat(selected)!==selected?{negotiatedFormat:selected}:{})}));
  }
  return Object.freeze(result);
 }

@@ -50,6 +50,7 @@ import {fpsOperator} from './fps.js';
 import {tpadOperator} from './tpad.js';
 import {unsharpOperator} from './unsharp.js';
 import {sobelOperator,prewittOperator,robertsOperator,scharrOperator,kirschOperator} from './convolution-edges.js';
+import {lutOperator,lutyuvOperator,lutrgbOperator} from './lut.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -106,6 +107,9 @@ export const videoOperators=Object.freeze([
  robertsOperator,
  scharrOperator,
  kirschOperator,
+ lutOperator,
+ lutyuvOperator,
+ lutrgbOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;

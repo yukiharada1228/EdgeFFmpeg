@@ -52,7 +52,7 @@ export function compileVideoFilterChain(description:string):{readonly steps:read
   try{operations=negotiateVideoFormats(legacyRange?requestedFormat:source.pixelFormat,negotiatedSteps,target,[...registrationOrder.map(index=>index+offset),...(negotiation.inputTrim?[0]:[]),...(negotiation.outputSize?[steps.length+offset]:[])],negotiation.disableAutoConvert??false);}catch(error){throw new VideoFilterError(error instanceof Error?error.message:'Video format negotiation failed');}
   for(const next of operations){
    const op=videoOperator(next.step.name)!;if(op.bypass?.(next.step,width,height))continue;
-   let size={width,height};if(op.geometry)try{size=op.geometry(next.step,[{format:pixelFormat,width,height}]);}catch(error){throw new VideoFilterError(error instanceof Error?error.message:`Invalid ${next.step.name} geometry`);}
+   let size={width,height};if(op.geometry)try{size=op.geometry(next.step,[{format:pixelFormat,width,height,...(op.role==='frame'&&next.negotiatedFormat!==undefined?{negotiatedFormat:next.negotiatedFormat}:{})}]);}catch(error){throw new VideoFilterError(error instanceof Error?error.message:`Invalid ${next.step.name} geometry`);}
    stage(size.width,size.height,next.pixelFormat,next.operation===undefined?undefined:next.step);
   }
   if(state>BigInt(Number.MAX_SAFE_INTEGER)||intermediate>BigInt(Number.MAX_SAFE_INTEGER))throw new VideoFilterError('Video graph payload exceeds safe size');

@@ -8,6 +8,12 @@ export interface ExpressionOptions {
  readonly nowMicroseconds?:()=>bigint;
  readonly onPrint?:(entry:ExpressionPrint)=>void;
  readonly logLevel?:number;
+ /** av_expr_parse funcs1: unary functions looked up after the built-in names. */
+ readonly functions1?:Readonly<Record<string,(value:number)=>number>>;
+ /** Use the glibc ports of log, hypot and the dB suffix's exp2 on the darwin-arm64 profile as well (linux-x64 always does). The
+  * V8 stand-ins of the darwin-arm64 profile differ from the reference's libm by an ulp on some inputs; the glibc ports matched it on
+  * the probed lut tables. Every other libm function stays V8's. */
+ readonly glibcLibm?:boolean;
 }
 export type CompiledExpression=(values?:ArrayLike<number>)=>number;
 /** Compiles once; state variables and generators persist across evaluations. */
