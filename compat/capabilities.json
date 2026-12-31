@@ -18377,9 +18377,14 @@
       "id": "demuxer.avi",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/avi.test.ts",
+        "tests/differential/avi-audio.test.ts",
+        "tests/differential/avi-video.test.ts",
+        "tests/integration/avi-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -18388,7 +18393,8 @@
         "name": "avi",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "avi demuxer: scoped avidec.c/riffdec.c port for ONE-stream AVI files (undeclared inputs detected by RIFF....AVI before the PCM path, RIFF WAVE keeps its 4-byte probe; or -f avi). Audio pcm_u8/pcm_s16le (plain or extensible): avi_read_packet packet sizes (whole chunks for 1-byte samples, at most 1024 samples otherwise) and dts, requiring equal packets but the last and a 1/sample_rate time base; every PCM-path output (WAV, raw, framemd5, framecrc, AVI, ...) with copy or decoding. Video rawvideo (I420, Y42B, Y800, NV12, NV21, RGBA, 15/24/32-bit BI_RGB): -c copy to framemd5, framecrc, rawvideo and avi (dts=pts=frame number, duration 1, every packet a keyframe whatever idx1 says (demux.c ff_is_intra_only), BottomUp extradata for bottom-up BI_RGB, calculate_bitrate for the copied AVI bit rate), and decoding through the rawvideo backend (rawdec row stride and BottomUp flip) to rawvideo, framecrc, yuv4mpegpipe and avi. Tags other than ISFT are input metadata: audio inputs are refused for tag-writing outputs (WAV/AIFF/AU/AVI) and accepted for tagless ones; video inputs are refused only for AVI output (copy or decode) and accepted for framemd5, framecrc, rawvideo and yuv4mpegpipe. Refused: several streams, OpenDML (indx/ix##/dmlh/AVIX), compressed codecs, adpcm_ima_wav audio input, palettes/extradata, empty (skipped) frames, frames of varying size, nonzero dwStart, decoding with a vprp aspect, irregular audio chunking, stream copy with time options. Evidence: byte-exact vs the pinned darwin-arm64 reference: tests/differential/avi-audio.test.ts (544 demux cases incl. own files), tests/differential/avi-video.test.ts (357 copy/decode cases + 44 scoped vprp-decode refusals, native -framerate, -flipped_raw_rgb and -aspect files; 54 idx1-keyframe-cleared cases; 24 tagged-video cases with 12 scoped AVI-output refusals), tests/integration/avi-cli.test.ts, tests/unit/avi.test.ts (idx1 offsets, raw idx1 key flags vs all-key rawvideo packets, metadata, OpenDML detection, bounded reads, packet sizing). No Workers/R2 or production certification evidence."
     },
     {
       "id": "demuxer.avr",
@@ -36300,9 +36306,14 @@
       "id": "muxer.avi",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/avi.test.ts",
+        "tests/differential/avi-audio.test.ts",
+        "tests/differential/avi-video.test.ts",
+        "tests/integration/avi-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -36311,7 +36322,8 @@
         "name": "avi",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "avi muxer: scoped avienc.c/riffenc.c port for ONE stream per file, byte-exact with the pinned darwin-arm64 reference (1b86106f) on seekable files. Video: declared rawvideo input (and AVI video input) with -c:v rawvideo or -c:v copy, -f avi or a .avi path; pixel formats yuv420p (I420), yuv422p (Y42B), gray (Y800), nv12, nv21, rgba (RGBA) and BI_RGB bgr24/bgra/rgb555le (16-bit, rows padded by ff_reshuffle_raw_rgb), the raw_pix_fmt_tags fourccs validate_codec_tag keeps; ff_guess_coded_bitrate from the encoder frame rate; VSYNC_VFR default with write_skip_frames placeholders; vprp from -aspect; filters, -pix_fmt, -s, -r, -fpsmax, -frames:v, -t, -ss and the rawvideo rate probe through the rawvideo backend. Audio: PCM path (WAV, raw PCM and other registered inputs) with -c:a pcm_s16le, pcm_u8, adpcm_ima_wav or copy; chunks follow the native packet framing after time selection, frame limits, reframing, padding, trimming, resampling and remixing. Header: avih, strh/strf (BITMAPINFOHEADER or ff_put_wav_header), the JUNK-tagged 256-entry OpenDML super index reservation, JUNK odml/dmlh, LIST INFO ISFT Lavf63.1.102 unless -fflags +bitexact/-bitexact, 1016-byte JUNK padding, idx1. Every counter is planned before the first byte (no seeking); synchronized video paths hold packets within maxResidentBytes. Refused before any output: the native default codecs (mpeg4, ac3), other codecs and pixel formats (native writes them unreadably), video plus audio or several streams, OpenDML AVIX segments beyond 1 GiB, master index reservations beyond 256 entries, >1000 fps clocks, -metadata/-metadata_header_padding/-flags/-enc_time_base/-fps_mode cfr|passthrough, muxer AVOptions (reserve_index_space, write_channel_mask, flipped_raw_rgb), -filter_complex, multiple inputs/outputs, timestamp-changing audio filters, BI_RGB rawvideo stream copy (native fails with exit 234; reproduced as exit 234 without output). Evidence: tests/differential/avi-audio.test.ts (256 mux + 36 chunking cases), tests/differential/avi-video.test.ts (246 mux + 5 refusals, 212 clock cases + 28 scoped copy refusals), tests/integration/avi-cli.test.ts (Node launcher), tests/unit/avi.test.ts (naive avienc.c restatement over 324 video and 216 audio files, tag tables derived from the pinned sources). No Workers/R2, Linux oracle or production certification evidence."
     },
     {
       "id": "muxer.avif",

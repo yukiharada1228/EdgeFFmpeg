@@ -35,6 +35,8 @@ import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {rejectNativeNumericOptions} from './native-numeric.js';
 import {executeRawVideo} from './raw-video.js';
+import {attachAviVideoOutput,prepareAviVideoOutput} from './avi-output.js';
+import {executeAviInput,probeAviInput} from './avi-input.js';
 import {attachYuv4mpegOutput,prepareYuv4mpegOutput,yuv4mpegNoStreamError} from './video-output/yuv4mpeg-output.js';
 import {filteredPacketSchedule,slicePacketSchedule} from './packet-schedule.js';
 import {clipPacketSections,packetSectionSamplesForFrames} from './packet-sections.js';
@@ -116,6 +118,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // yuv4mpegpipe rides the rawvideo muxer paths; the attached filesystem frames its output.
       const yuv4mpeg=prepareYuv4mpegOutput(command,numericProfile);
       if(yuv4mpeg){command=yuv4mpeg.command;context=attachYuv4mpegOutput(context,yuv4mpeg.request);}
+      // AVI video rides the declared rawvideo path; audio-only AVI output stays on the PCM path (the registry's avi muxer).
+      const rawVideoInput=command.inputs.length===1&&command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo';
+      const aviVideo=rawVideoInput?prepareAviVideoOutput(command):null;
+      if(aviVideo){command=aviVideo.command;context=attachAviVideoOutput(context,aviVideo.request);}
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='png_pipe'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='qoi_pipe'))return createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='pbm_pipe'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
@@ -160,6 +166,15 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')){const input=command.inputs[0]!,pnm=await probePnmInput(acceptedReader,input.url,context.signal);if(pnm)return createPnmBackend(pixelArithmetic,numericProfile).execute({...command,inputs:[{...input,options:[{name:'-f',value:pnm+'_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeBmpInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
+      // AVI: a video stream is copied or decoded here; an audio-only AVI continues to the PCM backend's avi demuxer.
+      if(!flacInput&&command.inputs.length===1){
+        const declared=command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value;
+        if(declared==='avi'||declared===undefined&&acceptedReader&&await probeAviInput(acceptedReader,context.signal)){
+          const routed=await executeAviInput(command,context,{...(acceptedReader?{accepted:acceptedReader}:{}),pixelArithmetic,numericProfile});
+          if(routed)return routed;
+          if(declared===undefined){const input=command.inputs[0]!;command={...command,inputs:[{...input,options:[{name:'-f',value:'avi'},...input.options]}]};}
+        }
+      }
       // Audio-only inputs: yuv4mpegpipe selects no stream once the input is accepted.
       if(flacInput&&yuv4mpeg)throw yuv4mpegNoStreamError();
       if(flacInput){
@@ -277,6 +292,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if (!muxer) return unsupported(`Output requires ${containerOutputListing} or an explicit raw PCM format`);
       const foreignOption = formatOptions.find(option => !muxer.options?.includes(option.name));
       if (foreignOption) unsupported(`Unsupported output option: ${foreignOption.name}`);
+      if (codec === null && muxer.nativeDefaultCodec !== undefined) unsupported(`${muxer.label} default audio codec ${muxer.nativeDefaultCodec} is not implemented; select an implemented codec with -c:a`);
       if (codec === null) codec = muxer.defaultCodec;
       // adpcm_ima_wav / adpcm_ms: the PCM chain converts to s16 exactly as for pcm_s16le (native's s16p / s16 encoder input is the
       // same samples); encodeImaWavPackets then regroups them into frame_size blocks. Paths whose native framing differs are refused below.
@@ -476,12 +492,12 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const channelLayout = filteredLayout?(filteredMask===null?`${channels} channels`:channelLayoutName(filteredMask)):remixing?(channels===1?'mono':'stereo'):audio.info.channelMask ? layouts[audio.info.channelMask] ?? (inferred?.mask===BigInt(audio.info.channelMask)?inferred.name:'') : (guessLayout ? inferred?.name : undefined) ?? `${audio.info.channels} channels`;
       if (encoder && range.pts !== 0n) unsupported(`${encoderCodec} output with a nonzero first timestamp is not implemented`);
       const stream: ContainerOutputStream = {codec:muxedCodec,...(encoder?{coded:{blockAlign:encoder.blockAlign,frameSize:encoder.frameSize,...(encoder.extradata?{extradata:encoder.extradata}:{})}}:{}),channels,sampleRate:resultRate,channelMask,layoutMask:filteredLayout?filteredMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions};
-      muxer.validate?.(stream);
+      const framing = retimed||encoder ? undefined : {blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:clockedSections?{sections:clockedSections}:padding?{sections:paddingSections!}:{})};
+      muxer.validate?.(stream,framing);
       context.signal.throwIfAborted();
       const destination = muxer.noFile ? discardedOutput() : await context.filesystem.openWrite(output.url, { overwrite });
       const packets = codec === 'copy' ? sourcePackets : retimed ? retimedPackets(encoded(),retimedMode!) : encoder ? encodeImaWavPackets(encoded(),{codec:encoderCodec!,channels,sampleRate:resultRate,blockSize:encoder.blockSize,startPts:range.pts,samples:range.samples,signal:context.signal}) : encoded();
-      await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,
-        ...(retimed||encoder?{}:{framing:{blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:clockedSections?{sections:clockedSections}:padding?{sections:paddingSections!}:{})}})});
+      await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,...(framing?{framing}:{})});
       return muxer.noFile ? [] : [output.url];
     }
   };
