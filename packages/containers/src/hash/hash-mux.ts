@@ -8,6 +8,7 @@ import {containerRefusal,defineContainer} from '../registry-descriptor.js';
 import type {ContainerMuxer,ContainerOption} from '../registry-descriptor.js';
 import {muxFrameCrc} from '../framecrc.js';
 import type {PacketListing} from '../framecrc.js';
+import type {PacketSideData} from '@edge-ffmpeg/avutil';
 import {adler32Update,classifyDigestName,createDigest,digestHex} from './digests.js';
 class HashMuxError extends Error {constructor(readonly code:'invalid-data'|'resource-limit',message:string){super(message);}}
 export type HashMuxerName='md5'|'hash'|'crc'|'streamhash';
@@ -60,15 +61,20 @@ export async function muxHash(output:WriteHandle,muxer:HashMuxerName,packets:Asy
 }
 /**
  * framehash_write_header and framehash_write_packet (format_version 2) for one audio stream: '#format', '#version', '#hash',
- * no '#extradata' (PCM has none), ff_framehash_write_header's lines, the column line, then per packet
- * 'stream, dts, pts, duration, size, <hex>' with a fresh digest each row. PCM packets carry no side data, so no ', S=' suffix.
+ * no '#extradata' (PCM and adpcm_ima_wav have none), ff_framehash_write_header's lines, the column line, then per packet
+ * 'stream, dts, pts, duration, size, <hex>' with a fresh digest each row, then ', S=%d' and per side data ', %8zu, <hex>'
+ * (a fresh digest of its bytes) when the packet has side data (adpcm_ima_wav's padded last packet).
  */
 export function frameHashListing(algorithm:string):PacketListing{
   const probe=createDigest(algorithm);
   if(!probe)throw new HashMuxError('invalid-data','Unsupported frame hash algorithm');
   return Object.freeze({preamble:`#format: frame checksums\n#version: 2\n#hash: ${probe.name}\n`,columns:'#stream#, dts,        pts, duration,     size, hash\n',row(){
     const digest=createDigest(algorithm)!;
-    return {update(data:Uint8Array,signal?:AbortSignal){digest.update(data,signal);},finish(){return digestHex(digest);}};
+    return {update(data:Uint8Array,signal?:AbortSignal){digest.update(data,signal);},finish(_flags:number,sideData?:readonly PacketSideData[]){
+      const hex=digestHex(digest);
+      if(!sideData?.length)return hex;
+      return hex+`, S=${sideData.length}`+sideData.map(entry=>{const side=createDigest(algorithm)!;side.update(entry.data);return `, ${String(entry.data.length).padStart(8)}, ${digestHex(side)}`;}).join('');
+    }};
   }});
 }
 /** Digest state (64-byte block, 32-byte state) plus the longest text line. */

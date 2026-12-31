@@ -17,4 +17,6 @@ Copyright (c)2002 Fabrice Bellard;(c)2009 Reimar Döffinger;(c)2013 Reimar Döff
 (c)1995 Mark Adler (framehash.c carries no copyright line; nullenc.c is (c)2002 Fabrice Bellard). LGPL-2.1-or-later.
 See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
 The original source and full notices remain in the pinned upstream submodule.
+The ', S=' side-data suffixes (framecrc_write_packet in framecrcenc.c, framehash_write_packet) are ported for
+AV_PKT_DATA_SKIP_SAMPLES, the only side data packets carry here (adpcm_ima_wav's padded last packet).
 This is a scoped TypeScript adaptation,not the complete hash, framehash, crc or null muxers.

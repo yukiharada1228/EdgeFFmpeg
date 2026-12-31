@@ -34,7 +34,8 @@ and alignment cases. Eight independently wrapped RIFF/WAV files also compare the
 public decoder with fresh pinned Native CLI PCM output.
 
 The codec API and the bounded WAV/CLI connection below are partial coverage.
-Encoding, general damaged-stream recovery and production or cross-platform
+Encoding is described separately in [adpcm_ima_wav encoder](adpcm-ima-wav-encoder.md).
+General damaged-stream recovery and production or cross-platform
 certification remain unfinished.
 
 ## Bounded WAV input and CLI

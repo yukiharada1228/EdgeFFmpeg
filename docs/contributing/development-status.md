@@ -6,8 +6,11 @@ An actual pinned decoder callback and fresh WAV CLI comparisons cover the finite
 Node/workerd scope. Bounded WAV input now connects to PCM/WAV/AIFF/AU/framecrc
 CLI output with scoped seeks, clocks, actual sample counts and R2 rollback.
 Finite filters/rate/channel conversion now follows Native operation ordering;
-encoding, general scheduling and broad certification remain unfinished. See
-[IMA WAV](ima-wav.md).
+general scheduling and broad certification remain unfinished. See
+[IMA WAV](ima-wav.md). The non-trellis adpcm_ima_wav encoder writes WAV
+(WAVEFORMATEX with wSamplesPerBlock, fact) and frame/hash listings byte-exact with
+Native for mono/stereo, several rates and block sizes; see
+[adpcm_ima_wav encoder](adpcm-ima-wav-encoder.md).
 
 The Linux normal image validation run
 [47546497978](https://github.com/yukiharada1228/EdgeFFmpeg/actions/runs/47546497978)

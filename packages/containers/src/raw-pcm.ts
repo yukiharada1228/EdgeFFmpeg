@@ -1,5 +1,5 @@
 import type { ReadHandle, WriteHandle } from '@edge-ffmpeg/core';
-import type { MediaPacket, PcmCodec } from '@edge-ffmpeg/avutil';
+import type { AudioOutputCodec, MediaPacket, PcmCodec } from '@edge-ffmpeg/avutil';
 const formats = {
   s8:{codec:'pcm_s8',bytes:1},
   s16be:{codec:'pcm_s16be',bytes:2},
@@ -31,7 +31,7 @@ export interface RawPcmInfo {
 }
 export interface RawPcmInput { readonly info: RawPcmInfo; packets(startSample?: bigint, maxPacketBytes?: number): AsyncIterable<MediaPacket> }
 export interface RawPcmMuxOptions { readonly sampleCount: bigint; readonly maxWriteBytes: number; readonly signal?: AbortSignal }
-function parameters(format: RawPcmParameters) {
+function parameters(format: RawPcmMuxParameters) {
   const spec = Object.values(formats).find(value => value.codec === format.codec);
   if (!spec || !Number.isInteger(format.channels) || format.channels < 1 || format.channels > 65535 || !Number.isInteger(format.sampleRate) || format.sampleRate < 1 || format.sampleRate > 2147483647) throw new RawPcmError('Invalid raw PCM parameters');
   const blockAlign = spec.bytes * format.channels;
@@ -75,7 +75,9 @@ export async function openRawPcm(input: ReadHandle, options: RawPcmOptions): Pro
   });
 }
 /** Staged finite raw PCM output with byte-count/timestamp validation and sequential backpressure. */
-export async function muxRawPcm(output: WriteHandle, format: RawPcmParameters, packets: AsyncIterable<MediaPacket>, options: RawPcmMuxOptions): Promise<void> {
+/** Mux parameters: a muxer may forward ContainerOutputStream.codec as is; a compressed codec fails parameter validation. */
+export interface RawPcmMuxParameters extends Omit<RawPcmParameters,'codec'> { readonly codec: AudioOutputCodec }
+export async function muxRawPcm(output: WriteHandle, format: RawPcmMuxParameters, packets: AsyncIterable<MediaPacket>, options: RawPcmMuxOptions): Promise<void> {
   try {
     const spec = parameters(format), rate = BigInt(format.sampleRate), { sampleCount, maxWriteBytes, signal } = options;
     signal?.throwIfAborted();

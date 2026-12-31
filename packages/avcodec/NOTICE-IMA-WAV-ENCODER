@@ -1,0 +1,30 @@
+Scoped ADPCM IMA WAV encoder, its encode framing and its block_size option
+
+The encoder in src/ima-wav-encode.ts adapts the pinned FFmpeg 9.0.2
+libavcodec/adpcmenc.c ADPCM_IMA_WAV paths: adpcm_encode_init (power-of-two
+block_size check, frame_size, block_align, bit_rate), adpcm_ima_compress_sample
+and the non-trellis adpcm_encode_frame block layout (per-channel le16 predictor,
+step index and reserved byte, then 4-byte groups of eight nibbles per channel),
+with the ff_adpcm_step_table, ff_adpcm_index_table and
+ff_adpcm_yamaha_difflookup tables of libavcodec/adpcm_data.c. The trellis
+search (-trellis) is not ported.
+
+The frame_size regrouping, silence padding of the last frame and its
+skip-samples side data in ../avformat/src/ima-wav-encode-packets.ts follow
+libavcodec/encode.c (pad_last_frame, encode_set_packet_props) and the
+fftools buffersink frame size. The -block_size parsing in
+../avformat/src/ima-wav-encode-options.ts follows libavutil/opt.c
+(set_string_number, write_number) for an AV_OPT_TYPE_INT option.
+The WAVEFORMATEX/WAVEFORMATEXTENSIBLE header with wSamplesPerBlock and the
+fact chunk written for this codec by ../containers/src/wav-mux.ts follow
+libavformat/riffenc.c (ff_put_wav_header) and wavenc.c.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c)2001-2003 The FFmpeg project (adpcmenc.c, first version by
+Francois Revol; adpcm_data.c); (c)2005 Michael Niedermayer (opt.c);
+(c)2000 Fabrice Bellard (riffenc.c); (c)2001,2002 Fabrice Bellard (wavenc.c).
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+FFmpeg is only a development reference and is not executed or linked into
+this TypeScript encoder. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation, not the
+complete ADPCM encoder family.

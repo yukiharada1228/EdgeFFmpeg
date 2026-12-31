@@ -51,11 +51,17 @@ export async function muxRso(output:WriteHandle,format:RsoOutputFormat,packets:A
     await muxRawPcm({write:chunk=>output.write(chunk),commit:()=>output.commit(),async abort(reason){abortAttempted=true;await output.abort(reason);}},stable,packets,options);
   }catch(error){if(!abortAttempted)try{await output.abort(error);}catch(abortError){throw new AggregateError([error,abortError],'RSO output and abort failed');}throw error;}
 }
+/** rso_write_header for adpcm_ima_wav (tag 0x0101): the mono and sample-rate checks precede the ADPCM PATCHWELCOME. */
+function adpcmOutputRefusal(channels:number,sampleRate:number):Error{
+  if(channels!==1)return containerRefusal('RSO only supports mono',invalidData);
+  if(sampleRate>maxCodedSize)return containerRefusal('Sample rate must be < 65536',invalidData);
+  return containerRefusal('ADPCM in RSO is not implemented',patchWelcome);
+}
 /** Native has no rso read_probe: undeclared inputs are detected only by the .rso extension. rso_write_header writes no tags. */
 export const rso=defineContainer({
   name:'rso',
   demux:{extensions:['.rso'],headerBytes,open:(source,{maxReadBytes,signal})=>openRso(source,{maxReadBytes,signal})},
-  mux:{label:'RSO',extensions:['.rso'],defaultCodec:'pcm_u8',supports:supportsRsoCodec,refuse:codec=>containerRefusal(`RSO muxer does not support ${codec}`,invalidData),scratchBytes:headerBytes,dropsMetadata:true,
-    validate:({codec,channels,sampleRate,samples})=>validateRsoOutput({codec,channels,sampleRate},samples),
-    write:(output,{codec,channels,sampleRate,samples},packets,{maxWriteBytes,signal})=>muxRso(output,{codec,channels,sampleRate},packets,{sampleCount:samples,maxWriteBytes,signal})}
+  mux:{label:'RSO',extensions:['.rso'],defaultCodec:'pcm_u8',supports:supportsRsoCodec,refuse:(codec,stream?)=>codec==='adpcm_ima_wav'?adpcmOutputRefusal(stream?.channels??0,stream?.sampleRate??0):containerRefusal(`RSO muxer does not support ${codec}`,invalidData),scratchBytes:headerBytes,dropsMetadata:true,
+    validate:({codec,channels,sampleRate,samples})=>validateRsoOutput({codec:codec as PcmCodec,channels,sampleRate},samples),
+    write:(output,{codec,channels,sampleRate,samples},packets,{maxWriteBytes,signal})=>muxRso(output,{codec:codec as PcmCodec,channels,sampleRate},packets,{sampleCount:samples,maxWriteBytes,signal})}
 });
