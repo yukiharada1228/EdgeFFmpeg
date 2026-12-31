@@ -4,8 +4,13 @@ import type { WriteHandle } from '@edge-ffmpeg/core';
 import type { MediaPacket, PcmCodec } from '@edge-ffmpeg/avutil';
 import { WavError } from './wav.js';
 export type WavPcmCodec = Extract<PcmCodec,'pcm_u8'|'pcm_s16le'|'pcm_s24le'|'pcm_s32le'|'pcm_f32le'|'pcm_f64le'|'pcm_alaw'|'pcm_mulaw'>;
-/** WAVE_FORMAT_IMA_ADPCM (0x0011): block-aligned packets of frameSize samples, wSamplesPerBlock extradata and a fact chunk. */
-export interface WavCodedGeometry { readonly blockAlign: number; readonly frameSize: number }
+/**
+ * WAVE_FORMAT_IMA_ADPCM (0x0011) and WAVE_FORMAT_ADPCM (0x0002): block-aligned packets of frameSize samples and a fact chunk.
+ * IMA writes wSamplesPerBlock as its riff extradata; MS writes the encoder's 32-byte extradata (wSamplesPerBlock, wNumCoef and
+ * the coefficient pairs), which must be supplied.
+ */
+export interface WavCodedGeometry { readonly blockAlign: number; readonly frameSize: number; readonly extradata?: Uint8Array }
+export type WavCodedCodec = 'adpcm_ima_wav' | 'adpcm_ms';
 export interface WavOutputFormat {
   readonly codec: WavPcmCodec;
   readonly channels: number;
@@ -13,8 +18,9 @@ export interface WavOutputFormat {
   /** Use bigint for masks above32bits;only the explicit Native profile accepts them. */
   readonly channelMask?: number | bigint | null;
 }
-/** adpcm_ima_wav output: block_align and frame_size of the encoder. */
-export interface WavCodedOutputFormat extends Omit<WavOutputFormat, 'codec'> { readonly codec: 'adpcm_ima_wav'; readonly coded: WavCodedGeometry }
+/** adpcm_ima_wav / adpcm_ms output: block_align, frame_size (and MS extradata) of the encoder. */
+export interface WavCodedOutputFormat extends Omit<WavOutputFormat, 'codec'> { readonly codec: WavCodedCodec; readonly coded: WavCodedGeometry }
+export const isWavCodedCodec=(codec:string):codec is WavCodedCodec=>codec==='adpcm_ima_wav'||codec==='adpcm_ms';
 type AnyWavOutputFormat = WavOutputFormat | WavCodedOutputFormat;
 export interface WavMuxOptions { readonly sampleCount: bigint; readonly metadataProfile?: ReferenceMetadataProfile; readonly bitexact?:boolean; readonly maxWriteBytes: number; readonly signal?: AbortSignal }
 const formats: Record<WavPcmCodec, { bits: number; tag: number }> = {
@@ -25,16 +31,25 @@ const formats: Record<WavPcmCodec, { bits: number; tag: number }> = {
 export function supportsWavCodec(codec:string):codec is WavPcmCodec{return Object.hasOwn(formats,codec);}
 /** Packets of a coded stream: ceil(samples / frameSize), the last one padded by the encoder. */
 const codedPackets=(samples:bigint,coded:WavCodedGeometry)=>(samples+BigInt(coded.frameSize)-1n)/BigInt(coded.frameSize);
-function codedGeometry(format: AnyWavOutputFormat): WavCodedGeometry | null {
-  if (format.codec !== 'adpcm_ima_wav') { if ((format as {coded?:unknown}).coded !== undefined) throw new WavError('invalid-data', 'PCM WAV output has no coded geometry'); return null; }
-  const coded = format.coded;
-  // Scoped to the encoder's geometry: power-of-two block_align 32..8192 and frame_size (block_align - 4 * channels) * 2 / channels + 1.
-  if (!coded || !Number.isSafeInteger(coded.blockAlign) || coded.blockAlign < 32 || coded.blockAlign > 8192 || (coded.blockAlign & (coded.blockAlign - 1)) || (format.channels !== 1 && format.channels !== 2) || coded.frameSize !== (coded.blockAlign - 4 * format.channels) * 2 / format.channels + 1) throw new WavError('invalid-data', 'Invalid adpcm_ima_wav WAV geometry');
-  return { blockAlign: coded.blockAlign, frameSize: coded.frameSize };
+function codedGeometry(format: AnyWavOutputFormat): (WavCodedGeometry & {readonly tag:number;readonly riffExtradata:Uint8Array}) | null {
+  if (!isWavCodedCodec(format.codec)) { if ((format as {coded?:unknown}).coded !== undefined) throw new WavError('invalid-data', 'PCM WAV output has no coded geometry'); return null; }
+  const coded = (format as WavCodedOutputFormat).coded, ms = format.codec === 'adpcm_ms';
+  // Scoped to the encoders' geometry: power-of-two block_align 32..8192 and frame_size, IMA (block_align - 4 * channels) * 2 / channels + 1,
+  // MS (block_align - 7 * channels) * 2 / channels + 2 (av_get_audio_frame_duration2 gives the same value).
+  if (!coded || !Number.isSafeInteger(coded.blockAlign) || coded.blockAlign < 32 || coded.blockAlign > 8192 || (coded.blockAlign & (coded.blockAlign - 1)) || (format.channels !== 1 && format.channels !== 2) || coded.frameSize !== (ms ? (coded.blockAlign - 7 * format.channels) * 2 / format.channels + 2 : (coded.blockAlign - 4 * format.channels) * 2 / format.channels + 1)) throw new WavError('invalid-data', `Invalid ${format.codec} WAV geometry`);
+  if (ms) {
+    // ff_put_wav_header copies par->extradata (adpcm_encode_init's 32 bytes) as the riff extradata.
+    const extradata = coded.extradata;
+    if (!(extradata instanceof Uint8Array) || extradata.length !== 32 || (extradata[0]! | extradata[1]! << 8) !== coded.frameSize) throw new WavError('invalid-data', 'Invalid adpcm_ms WAV extradata');
+    return { blockAlign: coded.blockAlign, frameSize: coded.frameSize, tag: 0x02, riffExtradata: extradata.slice() };
+  }
+  if (coded.extradata !== undefined) throw new WavError('invalid-data', 'adpcm_ima_wav WAV output has no codec extradata');
+  // wSamplesPerBlock (le16).
+  return { blockAlign: coded.blockAlign, frameSize: coded.frameSize, tag: 0x11, riffExtradata: Uint8Array.of(coded.frameSize & 255, coded.frameSize >> 8) };
 }
 function layout(format: AnyWavOutputFormat, samples: bigint, metadataProfile?:ReferenceMetadataProfile,bitexact=false) {
   const coded = codedGeometry(format);
-  const encoding = coded ? { bits: 4, tag: 0x11 } : Object.hasOwn(formats, format.codec) ? formats[format.codec as WavPcmCodec] : undefined;
+  const encoding = coded ? { bits: 4, tag: coded.tag } : Object.hasOwn(formats, format.codec) ? formats[format.codec as WavPcmCodec] : undefined;
   if (!encoding) throw new WavError('unsupported', 'Unsupported WAV output codec');
   const { bits, tag } = encoding;
   const { channels, sampleRate } = format;
@@ -50,8 +65,9 @@ function layout(format: AnyWavOutputFormat, samples: bigint, metadataProfile?:Re
   // Scoped reference RIFF layout fields; see NOTICE-REFERENCE-METADATA.
   const canonicalMask=channels===1?4n:channels===2?3n:0n;
   const extensible = native ? mask!==0n&&mask!==canonicalMask||sampleRate>48000||bits>16&&tag!==3 : mask !== 0n || channels > 2 || bits > 16;
-  // riff_extradata: wSamplesPerBlock (le16) for adpcm_ima_wav, after the WAVEFORMATEXTENSIBLE extension when there is one.
-  const extradataBytes = coded ? 2 : 0;
+  // riff_extradata (wSamplesPerBlock for adpcm_ima_wav, the codec extradata for adpcm_ms), after the WAVEFORMATEXTENSIBLE
+  // extension when there is one. Both are even-sized, so no pad byte follows.
+  const extradataBytes = coded ? coded.riffExtradata.length : 0;
   const fmtSize = (extensible ? 40 : tag !== 1 ? 18 : 16) + extradataBytes;
   const factSize = tag !== 1 ? 12 : 0;
   const software=muxerSoftware(metadataProfile),softwareBytes=software.length+1,paddedSoftwareBytes=softwareBytes+(softwareBytes&1),infoBodyBytes=12+paddedSoftwareBytes,infoSize=metadataProfile===undefined||bitexact?0:8+infoBodyBytes;
@@ -77,10 +93,10 @@ function header(format: AnyWavOutputFormat, samples: bigint, metadataProfile?:Re
   view.setUint16(20, extensible ? 0xfffe : tag, true); view.setUint16(22, channels, true); view.setUint32(24, sampleRate, true);
   view.setUint32(28, byteRate, true); view.setUint16(32, blockAlign, true); view.setUint16(34, bits, true);
   if (extensible) {
-    view.setUint16(36, 22 + (coded ? 2 : 0), true); view.setUint16(38, bits, true); view.setUint32(40, Number(native&&mask>=0x40000n?0n:mask), true); view.setUint32(44, tag, true);
+    view.setUint16(36, 22 + (coded ? coded.riffExtradata.length : 0), true); view.setUint16(38, bits, true); view.setUint32(40, Number(native&&mask>=0x40000n?0n:mask), true); view.setUint32(44, tag, true);
     bytes.set([0, 0, 0x10, 0, 0x80, 0, 0, 0xaa, 0, 0x38, 0x9b, 0x71], 48);
-    if (coded) view.setUint16(60, coded.frameSize, true);
-  } else if (coded) { view.setUint16(36, 2, true); view.setUint16(38, coded.frameSize, true); }
+    if (coded) bytes.set(coded.riffExtradata, 60);
+  } else if (coded) { view.setUint16(36, coded.riffExtradata.length, true); bytes.set(coded.riffExtradata, 38); }
   let offset = 20 + fmtSize;
   if (tag !== 1) { text('fact', offset); view.setUint32(offset + 4, 4, true); view.setUint32(offset + 8, placeholder?0:wavFactSamples(native,samples), true); offset += 12; }
   if(infoSize){text('LIST',offset);view.setUint32(offset+4,infoBodyBytes,true);text('INFO',offset+8);text('ISFT',offset+12);view.setUint32(offset+16,softwareBytes,true);text(software,offset+20);offset+=infoSize;}
@@ -98,12 +114,12 @@ export function checkWavPacketTiming(packet:MediaPacket,written:bigint,blockAlig
   if (packet.streamIndex !== 0 || time.num <= 0n || time.den <= 0n || !matches(packet.pts, samplePosition) || !matches(packet.dts, samplePosition) || !matches(packet.duration, duration)) throw new WavError('invalid-data', 'Discontinuous or invalid PCM packet timestamps');
 }
 /** One encoder packet per block: pts/dts at index * frameSize, duration frameSize except the last (the remaining samples). */
-function checkCodedPacket(packet:MediaPacket,index:bigint,coded:WavCodedGeometry,samples:bigint,sampleRate:number):void{
+function checkCodedPacket(packet:MediaPacket,index:bigint,coded:WavCodedGeometry,samples:bigint,sampleRate:number,codec:WavCodedCodec):void{
   const frame=BigInt(coded.frameSize),start=index*frame,remaining=samples-start,duration=remaining<frame?remaining:frame,time=packet.timeBase;
   const matches=(value:bigint|null,expected:bigint):boolean=>value!==null&&value*time.num*BigInt(sampleRate)===expected*time.den;
-  if(packet.data.byteLength!==coded.blockAlign||packet.streamIndex!==0||time.num<=0n||time.den<=0n||duration<1n||!matches(packet.pts,start)||!matches(packet.dts,start)||!matches(packet.duration,duration))throw new WavError('invalid-data','Discontinuous or invalid adpcm_ima_wav packets');
+  if(packet.data.byteLength!==coded.blockAlign||packet.streamIndex!==0||time.num<=0n||time.den<=0n||duration<1n||!matches(packet.pts,start)||!matches(packet.dts,start)||!matches(packet.duration,duration))throw new WavError('invalid-data',`Discontinuous or invalid ${codec} packets`);
 }
-/** Finite PCM (or adpcm_ima_wav) WAV mux. Owns the supplied output transaction and aborts it on any failure.
+/** Finite PCM (or adpcm_ima_wav / adpcm_ms) WAV mux. Owns the supplied output transaction and aborts it on any failure.
  * Input must be a single contiguous stream starting at sample zero. No input packets are retained.
  */
 export async function muxWav(output: WriteHandle, format: AnyWavOutputFormat, packets: AsyncIterable<MediaPacket>, options: WavMuxOptions): Promise<void> {
@@ -128,7 +144,7 @@ export async function muxWav(output: WriteHandle, format: AnyWavOutputFormat, pa
       signal?.throwIfAborted();
       const length = packet.data.byteLength;
       if (!length || length % blockAlign !== 0 || written + BigInt(length) > dataBytes) throw new WavError('invalid-data', 'Invalid PCM packet length');
-      if (coded) checkCodedPacket(packet, written / BigInt(blockAlign), coded, sampleCount, stableFormat.sampleRate);
+      if (coded) checkCodedPacket(packet, written / BigInt(blockAlign), coded, sampleCount, stableFormat.sampleRate, stableFormat.codec as WavCodedCodec);
       else checkWavPacketTiming(packet, written, blockAlign, stableFormat.sampleRate);
       await write(packet.data); written += BigInt(length);
     }

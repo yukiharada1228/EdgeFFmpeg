@@ -1,0 +1,34 @@
+Scoped Microsoft ADPCM (adpcm_ms) decoder and encoder, and their WAV integration
+
+src/adpcm-ms.ts adapts the pinned FFmpeg 9.0.2 ADPCM_MS paths of
+libavcodec/adpcm.c (get_nb_samples, adpcm_ms_expand_nibble and the mono/stereo
+adpcm_decode_frame block layout) and libavcodec/adpcmenc.c (adpcm_encode_init:
+power-of-two block_size check, frame_size, block_align, bit_rate and the
+32-byte coefficient extradata; adpcm_ms_compress_sample; the non-trellis
+adpcm_encode_frame block layout), with the ff_adpcm_AdaptationTable,
+ff_adpcm_AdaptCoeff1 and ff_adpcm_AdaptCoeff2 tables of
+libavcodec/adpcm_data.c (which FFmpeg credits to libsndfile). The trellis
+search (-trellis) and the planar decoding of more than two channels are not
+ported.
+
+The encode framing (../avformat/src/ima-wav-encode-packets.ts) and the
+-block_size parsing (../avformat/src/ima-wav-encode-options.ts) are shared with
+the adpcm_ima_wav encoder; see NOTICE-IMA-WAV-ENCODER. The WAVEFORMATEX /
+WAVEFORMATEXTENSIBLE header with the codec extradata and the fact chunk written
+by ../containers/src/wav-mux.ts follow libavformat/riffenc.c
+(ff_put_wav_header) and wavenc.c; the tag 2 reading and duration rules in
+../containers/src/wav.ts follow libavformat/riffdec.c and wavdec.c; the
+'#extradata' listing lines follow libavformat/framecrcenc.c and hashenc.c (see
+../containers/NOTICE-HASH).
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c)2001-2003 The FFmpeg project (adpcm.c, adpcmenc.c, first versions
+by Francois Revol; adpcm_data.c); (c)2000 Fabrice Bellard (riffenc.c,
+riffdec.c); (c)2001,2002 Fabrice Bellard, (c)2012 Paul B Mahol, (c)2013 Daniel
+Verkamp, (c)2014 Georg Lippitsch (wavenc.c); (c)2001,2002 Fabrice Bellard,
+(c)2009 Daniel Verkamp (wavdec.c).
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+FFmpeg is only a development reference and is not executed or linked into
+this TypeScript codec. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation, not the
+complete ADPCM decoder or encoder family.

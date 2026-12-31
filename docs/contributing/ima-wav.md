@@ -35,6 +35,8 @@ public decoder with fresh pinned Native CLI PCM output.
 
 The codec API and the bounded WAV/CLI connection below are partial coverage.
 Encoding is described separately in [adpcm_ima_wav encoder](adpcm-ima-wav-encoder.md).
+The same WAV source and command adapter also decode Microsoft ADPCM (tag 2), and both accept `-f framemd5` output;
+see [adpcm_ms](adpcm-ms.md).
 General damaged-stream recovery and production or cross-platform
 certification remain unfinished.
 

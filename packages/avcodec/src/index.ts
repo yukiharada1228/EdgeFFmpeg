@@ -149,3 +149,6 @@ export type {ImaWavFormat,ImaWavOptions,ImaWavDecodedBlock} from './ima-wav.js';
 
 export {createImaWavEncoder,imaWavEncoderGeometry,ImaWavEncodeError,IMA_WAV_BLOCK_SIZE_MIN,IMA_WAV_BLOCK_SIZE_MAX,IMA_WAV_BLOCK_SIZE_DEFAULT} from './ima-wav-encode.js';
 export type {ImaWavEncoder,ImaWavEncoderGeometry} from './ima-wav-encode.js';
+
+export {decodeAdpcmMsBlock,adpcmMsBlockSamples,createAdpcmMsEncoder,adpcmMsEncoderGeometry,AdpcmMsError,ADPCM_MS_BLOCK_SIZE_MIN,ADPCM_MS_BLOCK_SIZE_MAX,ADPCM_MS_BLOCK_SIZE_DEFAULT} from './adpcm-ms.js';
+export type {AdpcmMsFormat,AdpcmMsOptions,AdpcmMsDecodedBlock,AdpcmMsEncoder,AdpcmMsEncoderGeometry} from './adpcm-ms.js';

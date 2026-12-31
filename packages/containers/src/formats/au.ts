@@ -6,8 +6,8 @@ export const au=defineContainer({
   name:'au',
   demux:{probe:{precedence:20,head:bytes=>String.fromCharCode(...bytes)==='.snd'},headerBytes:128,open:(source,{maxReadBytes,signal})=>openAu(source,{maxReadBytes,signal}),seekBeyondEnd:true},
   mux:{label:'AU',order:3,extensions:['.au','.snd'],defaultCodec:'pcm_s16be',supports:supportsAuCodec,
-    // au_write_header: 'unsupported codec', AVERROR(EINVAL), for adpcm_ima_wav.
-    refuse:codec=>codec==='adpcm_ima_wav'?containerRefusal('AU muxer: unsupported codec adpcm_ima_wav',234):containerRefusal(`AU muxer does not support ${codec}`),scratchBytes:128,
+    // au_write_header: 'unsupported codec', AVERROR(EINVAL), for adpcm_ima_wav and adpcm_ms.
+    refuse:codec=>codec==='adpcm_ima_wav'||codec==='adpcm_ms'?containerRefusal(`AU muxer: unsupported codec ${codec}`,234):containerRefusal(`AU muxer does not support ${codec}`),scratchBytes:128,
     validate:({codec,channels,sampleRate,samples})=>validateAuOutput({codec:codec as AuCodec,channels,sampleRate},samples),
     write:(output,{codec,channels,sampleRate,channelMask,samples},packets,{maxWriteBytes,signal})=>muxAu(output,{codec:codec as AuCodec,channels,sampleRate,channelMask},packets,{sampleCount:samples,maxWriteBytes,signal})}
 });

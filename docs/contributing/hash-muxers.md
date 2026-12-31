@@ -48,6 +48,7 @@ The rows differ from framecrc's in three ways:
 - There is no `0x` prefix.
 - There is no `F=` flag suffix.
 - PCM packets carry no side data, so they have no `, S=` suffix. adpcm_ima_wav's padded last packet carries skip-samples side data: framehash then appends `, S=1` and `, %8zu, <hex>` (a fresh digest of the ten side-data bytes), and framecrc appends `, S=1, Skip Samples, 10, 0x%08x` (seed-0 Adler-32). The suffix is only written for `format_version` 2. See [adpcm_ima_wav encoder](adpcm-ima-wav-encoder.md).
+- adpcm_ms has codec extradata, so its listings carry `#extradata 0, %31d, <hex>` after `#hash` (framecrc: `#extradata 0: %8d, 0x%08x` before `#software`). See [adpcm_ms](adpcm-ms.md).
 
 Packet boundaries and timestamps come from the PCM framing plan that framecrc uses. This includes packet schedules, clocked and padding sections, and for asetpts output the AVFMT_TS_NONSTRICT handling in `retimed-output.ts`. `retimedOutputMode` maps `framemd5` and `framehash` to the framecrc mode and `null` to the timestamp-free mode.
 

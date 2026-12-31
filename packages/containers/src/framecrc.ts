@@ -6,8 +6,10 @@ import { rawPcmCodec } from './raw-pcm.js';
 
 export class FrameCrcError extends Error {}
 export interface FrameCrcAudioFormat {
-  /** A PCM codec, or adpcm_ima_wav (no extradata, so no #extradata line). */
+  /** A PCM codec, adpcm_ima_wav or adpcm_ms. */
   readonly codec: AudioOutputCodec;
+  /** Codec extradata (adpcm_ms); absent for PCM and adpcm_ima_wav, so no #extradata line. */
+  readonly extradata?: Uint8Array;
   readonly sampleRate: number;
   /** FFmpeg channel-layout description supplied by the stream planner. */
   readonly channelLayout: string;
@@ -38,11 +40,14 @@ export interface PacketRowChecksum {update(data:Uint8Array,signal?:AbortSignal):
  * The muxer-specific parts of a per-packet listing: lines before ff_framehash_write_header (#software and the stream lines),
  * lines after it, and the row checksum. Row ordering, timestamps and regrouping are shared.
  */
-export interface PacketListing {readonly preamble:string;readonly columns:string;row():PacketRowChecksum}
+export interface PacketListing {readonly preamble:string;readonly columns:string;row():PacketRowChecksum;
+  /** The '#extradata' line for a stream with extradata, written after the preamble and before #software. */
+  extradata(data:Uint8Array):string}
 /** av_packet_side_data_name for the side data types packets here can carry. */
 export const packetSideDataName:Readonly<Record<PacketSideData['type'],string>>=Object.freeze({skip_samples:'Skip Samples'});
 /** framecrc: seed-0 Adler-32 as 0x%08x, then F=0x%X for non-key flags, then ', S=%d' and per side data ', name, %8zu, 0x%08x' (seed-0 Adler-32). */
-const frameCrcListing:PacketListing=Object.freeze({preamble:'',columns:'',row(){
+/** framecrc_write_header: '#extradata 0: %8d, 0x%08x' (seed-0 Adler-32) before ff_framehash_write_header. */
+const frameCrcListing:PacketListing=Object.freeze({preamble:'',columns:'',extradata(data:Uint8Array){return `#extradata 0: ${String(data.length).padStart(8)}, 0x${updateChecksum(data,0).toString(16).padStart(8,'0')}\n`;},row(){
   let crc=0;
   return {update(data:Uint8Array,signal?:AbortSignal){crc=updateChecksum(data,crc,signal);},finish(flags:number,sideData?:readonly PacketSideData[]){
     const side=sideData?.length?`, S=${sideData.length}`+sideData.map(entry=>`, ${packetSideDataName[entry.type]}, ${String(entry.data.length).padStart(8)}, 0x${updateChecksum(entry.data,0).toString(16).padStart(8,'0')}`).join(''):'';
@@ -73,7 +78,7 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
     const { maxWriteBytes, signal } = options;
     signal?.throwIfAborted();
     const software=muxerSoftware(options.metadataProfile);
-    if (!Number.isSafeInteger(maxWriteBytes) || maxWriteBytes < 1 || !Number.isInteger(format.sampleRate) || format.sampleRate < 1 || format.sampleRate > 2147483647 || (format.codec !== 'adpcm_ima_wav' && rawPcmCodec(format.codec.slice(4)) !== format.codec) || !/^[a-zA-Z0-9 .()+_-]{1,128}$/.test(format.channelLayout)) throw new FrameCrcError('Invalid framecrc audio parameters');
+    if (!Number.isSafeInteger(maxWriteBytes) || maxWriteBytes < 1 || !Number.isInteger(format.sampleRate) || format.sampleRate < 1 || format.sampleRate > 2147483647 || (format.codec !== 'adpcm_ima_wav' && format.codec !== 'adpcm_ms' && rawPcmCodec(format.codec.slice(4)) !== format.codec) || (format.extradata !== undefined && (!(format.extradata instanceof Uint8Array) || format.extradata.length < 1 || format.extradata.length > 65536)) || !/^[a-zA-Z0-9 .()+_-]{1,128}$/.test(format.channelLayout)) throw new FrameCrcError('Invalid framecrc audio parameters');
     const framing = options.framing;
     if (framing && (!Number.isSafeInteger(framing.blockAlign) || framing.blockAlign < 1 || framing.samplesPerPacket < 1n || framing.sampleCount < 0n || (framing.firstPacketSamples ?? framing.samplesPerPacket) < 1n || (framing.firstPacketSamples ?? framing.samplesPerPacket) > framing.samplesPerPacket || !framing.packetSchedule && framing.samplesPerPacket * BigInt(framing.blockAlign) > 2147483647n)) throw new FrameCrcError('Invalid framecrc framing');
     const sections=framing?.sections?Array.from(framing.sections,section=>section?{...section}:section):undefined;
@@ -91,6 +96,7 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
     };
     const listing = options.listing ?? frameCrcListing;
     await write(listing.preamble);
+    if (format.extradata) await write(listing.extradata(format.extradata));
     if (!options.bitexact) await write('#software: '+software+'\n');
     await write(`#tb 0: 1/${format.sampleRate}\n#media_type 0: audio\n#codec_id 0: ${format.codec}\n#sample_rate 0: ${format.sampleRate}\n#channel_layout_name 0: ${format.channelLayout}\n`);
     await write(listing.columns);
