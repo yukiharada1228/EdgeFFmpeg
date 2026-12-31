@@ -5,16 +5,17 @@ import type {AudioFrameData,MediaPacket,PcmCodec} from '@edge-ffmpeg/avutil';
 
 /**
  * How Native output bytes of a retimed (asetpts) stream depend on packet timestamps:
- * 'framecrc' prints them after the ffmpeg_mux monotonic-DTS fix-up (AVFMT_TS_NONSTRICT); 'samples' ignores them
+ * 'framecrc' prints them after the ffmpeg_mux monotonic-DTS fix-up (AVFMT_TS_NONSTRICT; also framemd5 and framehash, whose hashenc.c
+ * rows print the same dts and pts); 'samples' ignores them
  * (raw PCM is AVFMT_NOTIMESTAMPS, WAV writes no fact chunk for codec tag 1, and the md5/hash/streamhash (hashenc.c) and crc
- * (crcenc.c) muxers hash only packet data); 'contiguous' covers every other muxer, which may use timestamps (the WAV fact count
+ * (crcenc.c) muxers hash only packet data, and null (nullenc.c, AVFMT_NOTIMESTAMPS) discards packets); 'contiguous' covers every other muxer, which may use timestamps (the WAV fact count
  * from maxpts-minpts+last_duration, ...) and is only reproduced for gapless timestamps.
  */
 export type RetimedOutputMode = 'framecrc'|'samples'|'contiguous';
 const integerWav:ReadonlySet<string>=new Set(['pcm_u8','pcm_s16le','pcm_s24le','pcm_s32le']);
-const dataHash:ReadonlySet<string>=new Set(['md5','hash','streamhash','crc']);
+const dataHash:ReadonlySet<string>=new Set(['md5','hash','streamhash','crc','null']),frameListing:ReadonlySet<string>=new Set(['framecrc','framemd5','framehash']);
 export function retimedOutputMode(format:string,codec:PcmCodec):RetimedOutputMode {
-  if(format==='framecrc')return 'framecrc';
+  if(frameListing.has(format))return 'framecrc';
   if(rawPcmCodec(format)===codec||format==='wav'&&integerWav.has(codec)||dataHash.has(format))return 'samples';
   return 'contiguous';
 }
@@ -52,7 +53,7 @@ export async function* checkRetimedFrames(frames:AsyncIterable<AudioFrameData>,m
       const {value,timeBase:{num,den}}=frame.pts,ticks=value*num*BigInt(frame.sampleRate);
       if(den<1n||ticks%den!==0n)throw new ExecutionError('unsupported-filter',`asetpts timestamps that are not whole samples are not implemented for ${format} output`);
       const pts=ticks/den;
-      if(next!==undefined&&pts!==next)throw new ExecutionError('unsupported-filter',`asetpts timestamps with gaps, overlaps or reordering are not implemented for ${format} output (not verified against how this muxer uses timestamps); use framecrc, raw PCM, integer PCM WAV or a data hash (md5, crc, hash, streamhash) output`);
+      if(next!==undefined&&pts!==next)throw new ExecutionError('unsupported-filter',`asetpts timestamps with gaps, overlaps or reordering are not implemented for ${format} output (not verified against how this muxer uses timestamps); use framecrc, framemd5, framehash, raw PCM, integer PCM WAV, null or a data hash (md5, crc, hash, streamhash) output`);
       next=pts+BigInt(frame.samples);
     }
     yield frame;

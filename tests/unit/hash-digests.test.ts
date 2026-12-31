@@ -85,8 +85,15 @@ describe('hash muxers',()=>{
     const broken={async write(){throw new Error('w');},async commit(){},async abort(){throw new Error('a');}};
     await expect(muxHash(broken,'md5',packetsOf([]),{maxWriteBytes:128})).rejects.toThrow('Hash muxer output and abort failed');
   });
-  it('refuses any -hash value before output since only the default algorithm is implemented',()=>{
-    for(const name of ['md5','hash','streamhash'] as const)for(const value of ['md5','sha256','murmur3'])expect(()=>validateHashOutput(name,[{name:'-hash',value}]),`${name}/${value}`).toThrow(`The ${name} muxer -hash option is not implemented`);
+  it('resolves -hash to the implemented digests and refuses unported or unknown names before output',()=>{
+    for(const name of ['md5','hash','streamhash'] as const){
+      for(const value of ['md5','SHA160','sha224','Sha256','crc32','ADLER32'])expect(()=>validateHashOutput(name,[{name:'-hash',value}]),`${name}/${value}`).not.toThrow();
+      for(const value of ['murmur3','RIPEMD160','sha384','sha512/256'])expect(()=>validateHashOutput(name,[{name:'-hash',value}]),`${name}/${value}`).toThrow(expect.objectContaining({code:'unsupported-command',exitCode:1}));
+      for(const value of ['foo','','md5 ','sha-256'])expect(()=>validateHashOutput(name,[{name:'-hash',value}]),`${name}/${value}`).toThrow(expect.objectContaining({code:'invalid-arguments',exitCode:234}));
+      // The AVOption table keeps the last value.
+      expect(()=>validateHashOutput(name,[{name:'-hash',value:'foo'},{name:'-hash',value:'md5'}])).not.toThrow();
+    }
+    expect(()=>validateHashOutput('crc',[{name:'-hash',value:'md5'}])).toThrow('Unsupported output option: -hash');
     expect(()=>md5.mux.validate!({codec:'pcm_s16le',channels:1,sampleRate:8000,channelMask:null,layoutMask:null,channelLayout:'',samples:0n,bitexact:false,options:[]})).not.toThrow();
   });
 });

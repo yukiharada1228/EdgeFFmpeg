@@ -7,7 +7,7 @@ export type { WavMuxState, WavMuxStateOptions, WavMuxSnapshot, WavMuxPatch, WavM
 export { openRawPcm, muxRawPcm, rawPcmCodec, RawPcmError } from './raw-pcm.js';
 export type { RawPcmFormat, RawPcmParameters, RawPcmOptions, RawPcmInfo, RawPcmInput, RawPcmMuxOptions } from './raw-pcm.js';
 export { muxFrameCrc, frameCrcChecksum, FrameCrcError } from './framecrc.js';
-export type { FrameCrcAudioFormat, FrameCrcOptions } from './framecrc.js';
+export type { FrameCrcAudioFormat, FrameCrcOptions, PacketListing, PacketRowChecksum } from './framecrc.js';
 export { openAiff, muxAiff, supportsAiffCodec, validateAiffOutput, AiffError } from './aiff.js';
 export type { AiffCodec, AiffOptions, AiffInfo, AiffInput, AiffOutputFormat, AiffMuxOptions } from './aiff.js';
 export { detectAudioContainer } from './detect.js';

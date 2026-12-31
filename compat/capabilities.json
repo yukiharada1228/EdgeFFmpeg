@@ -36172,7 +36172,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "Whole-stream hash muxers: md5, hash, crc, streamhash (also muxer.hash, muxer.crc, muxer.streamhash). Wave 1 cloud branch wave1/fmt-hash-muxers (c659302, status complete); scope, refusals and evidence in docs/contributing/hash-muxers.md. Explicitly refused or not compared: -hash option (CLI parser refuses it; packages/cli not editable in wave 1); validate also refuses any -hash value; framemd5, framehash (deferred); rawvideo input to hash muxers (raw-video.ts outside the registry); FLAC input (FLAC output dispatcher does not iterate the registry); multiple streams. Native evidence: the branch's tests compare with the reference binary at test time; the agent recorded 1496 native comparisons on its Linux x86_64 reference (sha256 ac302e4d...); all of the branch's unit and differential tests passed in GitHub Actions run 45402980700 on Linux x86_64 (at b829893, before the integration fixes); none of the branch's tests are platform-gated. No workerd, production Cloudflare or compatibility certification evidence."
+      "notes": "Whole-stream hash muxers: md5, hash, crc, streamhash (also muxer.hash, muxer.crc, muxer.streamhash). Wave 1 cloud branch wave1/fmt-hash-muxers (c659302, status complete); scope, refusals and evidence in docs/contributing/hash-muxers.md. -hash now selects md5, sha160, sha224, sha256, crc32 or adler32 on md5, hash and streamhash (av_strcasecmp ASCII folding, last value wins), compared byte for byte with native in tests/differential/frame-hash-muxers.test.ts and through R2 on workerd in tests/workers/frame-hash-r2.test.ts; framemd5, framehash and null are muxer.framemd5, muxer.framehash and muxer.null. Explicitly refused or not compared: -hash murmur3, ripemd*, sha384 and sha512* (CLI parser, invalid-arguments, exit 1; native accepts them); unknown -hash names (exit 234 like native, but no empty output file); -hash on crc (native ignores it); rawvideo input to hash muxers (raw-video.ts outside the registry); FLAC input (FLAC output dispatcher does not iterate the registry); multiple streams. Native evidence: the branch's tests compare with the reference binary at test time; the agent recorded 1496 native comparisons on its Linux x86_64 reference (sha256 ac302e4d...); all of the branch's unit and differential tests passed in GitHub Actions run 45402980700 on Linux x86_64 (at b829893, before the integration fixes); none of the branch's tests are platform-gated. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "muxer.dash",
@@ -36763,9 +36763,13 @@
       "id": "muxer.framehash",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/frame-hash-muxers.test.ts",
+        "tests/differential/frame-hash-muxers.test.ts",
+        "tests/workers/frame-hash-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -36774,15 +36778,20 @@
         "name": "framehash",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "framemd5 and framehash (hashenc.c framehash_init/framehash_write_header/framehash_write_packet with framehash.c ff_framehash_write_header; also muxer.framemd5, muxer.framehash): one PCM audio stream on the PCM output path, every implemented PCM codec (20) and -c copy, default pcm_s16le. Output is '#format: frame checksums', '#version: 2', '#hash: <av_hash_get_name>', the '#software: Lavf63.1.102' line unless -bitexact/-fflags +bitexact, '#tb', '#media_type', '#codec_id', '#sample_rate', '#channel_layout_name', the '#stream#, dts,        pts, duration,     size, hash' column line, then one '%d, %10d, %10d, %8d, %8d, <hex>' row per Native packet with a fresh digest; rows reuse framecrc's packet regrouping and timestamps (framing plan, packet schedules, clocked/padding sections, the retimed asetpts timestamp handling framecrc uses, AVFMT_TS_NONSTRICT). -hash selects md5, sha160, sha224, sha256, crc32 or adler32 (av_strcasecmp ASCII folding, last value wins); defaults md5 (framemd5) and sha256 (framehash). Explicitly refused or not compared: -hash murmur3/ripemd128/160/256/320/sha384/sha512/sha512/224/sha512/256 (CLI parser, invalid-arguments, exit 1; native accepts them); unknown -hash names (invalid-arguments, exit 234 like native's write_header EINVAL, but no empty output file is created); -format_version (unsupported option; native accepts 1..2); unknown channel masks (as framecrc); '#extradata' and ', S=' side-data suffixes (PCM has neither); video (rawvideo, image and H.264 paths) and FLAC, IMA WAV and MP4 inputs (their dispatchers refuse these formats); multiple streams. Differential: 720 matrix files (20 codecs x {1,2,6} channels x {8000,44100} Hz x {0,1,4097} samples x 2 muxers, alternating -bitexact), 30 profile files (volume, fixed volume to pcm_f32be, -t, -frames:a, -ss/-t, two asetpts chains, WAV copy/decode, raw -c copy of five codecs), 100 -hash files over md5/hash/streamhash/framemd5/framehash with case variants, 40 refusal checks. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92), and inside workerd (Miniflare) with R2 input and staged R2 output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "muxer.framemd5",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/frame-hash-muxers.test.ts",
+        "tests/differential/frame-hash-muxers.test.ts",
+        "tests/workers/frame-hash-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -36791,7 +36800,8 @@
         "name": "framemd5",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "framemd5 and framehash (hashenc.c framehash_init/framehash_write_header/framehash_write_packet with framehash.c ff_framehash_write_header; also muxer.framemd5, muxer.framehash): one PCM audio stream on the PCM output path, every implemented PCM codec (20) and -c copy, default pcm_s16le. Output is '#format: frame checksums', '#version: 2', '#hash: <av_hash_get_name>', the '#software: Lavf63.1.102' line unless -bitexact/-fflags +bitexact, '#tb', '#media_type', '#codec_id', '#sample_rate', '#channel_layout_name', the '#stream#, dts,        pts, duration,     size, hash' column line, then one '%d, %10d, %10d, %8d, %8d, <hex>' row per Native packet with a fresh digest; rows reuse framecrc's packet regrouping and timestamps (framing plan, packet schedules, clocked/padding sections, the retimed asetpts timestamp handling framecrc uses, AVFMT_TS_NONSTRICT). -hash selects md5, sha160, sha224, sha256, crc32 or adler32 (av_strcasecmp ASCII folding, last value wins); defaults md5 (framemd5) and sha256 (framehash). Explicitly refused or not compared: -hash murmur3/ripemd128/160/256/320/sha384/sha512/sha512/224/sha512/256 (CLI parser, invalid-arguments, exit 1; native accepts them); unknown -hash names (invalid-arguments, exit 234 like native's write_header EINVAL, but no empty output file is created); -format_version (unsupported option; native accepts 1..2); unknown channel masks (as framecrc); '#extradata' and ', S=' side-data suffixes (PCM has neither); video (rawvideo, image and H.264 paths) and FLAC, IMA WAV and MP4 inputs (their dispatchers refuse these formats); multiple streams. Differential: 720 matrix files (20 codecs x {1,2,6} channels x {8000,44100} Hz x {0,1,4097} samples x 2 muxers, alternating -bitexact), 30 profile files (volume, fixed volume to pcm_f32be, -t, -frames:a, -ss/-t, two asetpts chains, WAV copy/decode, raw -c copy of five codecs), 100 -hash files over md5/hash/streamhash/framemd5/framehash with case variants, 40 refusal checks. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92), and inside workerd (Miniflare) with R2 input and staged R2 output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "muxer.g722",
@@ -36971,7 +36981,10 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/hash-digests.test.ts",
-        "tests/differential/hash-muxers.test.ts"
+        "tests/differential/hash-muxers.test.ts",
+        "tests/unit/frame-hash-muxers.test.ts",
+        "tests/differential/frame-hash-muxers.test.ts",
+        "tests/workers/frame-hash-r2.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -36982,7 +36995,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "Whole-stream hash muxers: md5, hash, crc, streamhash (also muxer.hash, muxer.crc, muxer.streamhash). Wave 1 cloud branch wave1/fmt-hash-muxers (c659302, status complete); scope, refusals and evidence in docs/contributing/hash-muxers.md. Explicitly refused or not compared: -hash option (CLI parser refuses it; packages/cli not editable in wave 1); validate also refuses any -hash value; framemd5, framehash (deferred); rawvideo input to hash muxers (raw-video.ts outside the registry); FLAC input (FLAC output dispatcher does not iterate the registry); multiple streams. Native evidence: the branch's tests compare with the reference binary at test time; the agent recorded 1496 native comparisons on its Linux x86_64 reference (sha256 ac302e4d...); all of the branch's unit and differential tests passed in GitHub Actions run 45402980700 on Linux x86_64 (at b829893, before the integration fixes); none of the branch's tests are platform-gated. No workerd, production Cloudflare or compatibility certification evidence."
+      "notes": "Whole-stream hash muxers: md5, hash, crc, streamhash (also muxer.hash, muxer.crc, muxer.streamhash). Wave 1 cloud branch wave1/fmt-hash-muxers (c659302, status complete); scope, refusals and evidence in docs/contributing/hash-muxers.md. -hash now selects md5, sha160, sha224, sha256, crc32 or adler32 on md5, hash and streamhash (av_strcasecmp ASCII folding, last value wins), compared byte for byte with native in tests/differential/frame-hash-muxers.test.ts and through R2 on workerd in tests/workers/frame-hash-r2.test.ts; framemd5, framehash and null are muxer.framemd5, muxer.framehash and muxer.null. Explicitly refused or not compared: -hash murmur3, ripemd*, sha384 and sha512* (CLI parser, invalid-arguments, exit 1; native accepts them); unknown -hash names (exit 234 like native, but no empty output file); -hash on crc (native ignores it); rawvideo input to hash muxers (raw-video.ts outside the registry); FLAC input (FLAC output dispatcher does not iterate the registry); multiple streams. Native evidence: the branch's tests compare with the reference binary at test time; the agent recorded 1496 native comparisons on its Linux x86_64 reference (sha256 ac302e4d...); all of the branch's unit and differential tests passed in GitHub Actions run 45402980700 on Linux x86_64 (at b829893, before the integration fixes); none of the branch's tests are platform-gated. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "muxer.hds",
@@ -37455,7 +37468,10 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/hash-digests.test.ts",
-        "tests/differential/hash-muxers.test.ts"
+        "tests/differential/hash-muxers.test.ts",
+        "tests/unit/frame-hash-muxers.test.ts",
+        "tests/differential/frame-hash-muxers.test.ts",
+        "tests/workers/frame-hash-r2.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -37466,7 +37482,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "Whole-stream hash muxers: md5, hash, crc, streamhash (also muxer.hash, muxer.crc, muxer.streamhash). Wave 1 cloud branch wave1/fmt-hash-muxers (c659302, status complete); scope, refusals and evidence in docs/contributing/hash-muxers.md. Explicitly refused or not compared: -hash option (CLI parser refuses it; packages/cli not editable in wave 1); validate also refuses any -hash value; framemd5, framehash (deferred); rawvideo input to hash muxers (raw-video.ts outside the registry); FLAC input (FLAC output dispatcher does not iterate the registry); multiple streams. Native evidence: the branch's tests compare with the reference binary at test time; the agent recorded 1496 native comparisons on its Linux x86_64 reference (sha256 ac302e4d...); all of the branch's unit and differential tests passed in GitHub Actions run 45402980700 on Linux x86_64 (at b829893, before the integration fixes); none of the branch's tests are platform-gated. No workerd, production Cloudflare or compatibility certification evidence."
+      "notes": "Whole-stream hash muxers: md5, hash, crc, streamhash (also muxer.hash, muxer.crc, muxer.streamhash). Wave 1 cloud branch wave1/fmt-hash-muxers (c659302, status complete); scope, refusals and evidence in docs/contributing/hash-muxers.md. -hash now selects md5, sha160, sha224, sha256, crc32 or adler32 on md5, hash and streamhash (av_strcasecmp ASCII folding, last value wins), compared byte for byte with native in tests/differential/frame-hash-muxers.test.ts and through R2 on workerd in tests/workers/frame-hash-r2.test.ts; framemd5, framehash and null are muxer.framemd5, muxer.framehash and muxer.null. Explicitly refused or not compared: -hash murmur3, ripemd*, sha384 and sha512* (CLI parser, invalid-arguments, exit 1; native accepts them); unknown -hash names (exit 234 like native, but no empty output file); -hash on crc (native ignores it); rawvideo input to hash muxers (raw-video.ts outside the registry); FLAC input (FLAC output dispatcher does not iterate the registry); multiple streams. Native evidence: the branch's tests compare with the reference binary at test time; the agent recorded 1496 native comparisons on its Linux x86_64 reference (sha256 ac302e4d...); all of the branch's unit and differential tests passed in GitHub Actions run 45402980700 on Linux x86_64 (at b829893, before the integration fixes); none of the branch's tests are platform-gated. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "muxer.microdvd",
@@ -37843,9 +37859,13 @@
       "id": "muxer.null",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/frame-hash-muxers.test.ts",
+        "tests/differential/frame-hash-muxers.test.ts",
+        "tests/workers/frame-hash-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -37854,7 +37874,8 @@
         "name": "null",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "null (nullenc.c ff_null_muxer, AVFMT_NOFILE | AVFMT_NOTIMESTAMPS): PCM audio output only, every implemented PCM codec and -c copy, default pcm_s16le (AV_NE little-endian). The PCM backend drains the encoded packets (so decode, filter and encode refusals surface) but never checks, opens or publishes the output URL, as ffmpeg_mux_init.c skips assert_file_overwrite and avio_open2 for AVFMT_NOFILE: '-', '/dev/null', relative paths, missing directories, the input path itself and existing files are all accepted, -y/-n (even both) are not consulted, and ExecResult.outputs is empty. Exit code 0 like native for the tested cases (empty input, f64be, volume, -t/-frames:a, asetpts, WAV copy/decode). Explicitly refused or not compared: -hash and every other muxer option (unsupported output option; native ignores -hash); video null output (raw video, image and H.264 paths refuse the format; native writes wrapped_avframe); FLAC, IMA WAV and MP4 inputs (refused by their dispatchers); native's progress/stats output. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92), and inside workerd (Miniflare) with R2 input and staged R2 output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "muxer.nut",
@@ -38623,7 +38644,10 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/hash-digests.test.ts",
-        "tests/differential/hash-muxers.test.ts"
+        "tests/differential/hash-muxers.test.ts",
+        "tests/unit/frame-hash-muxers.test.ts",
+        "tests/differential/frame-hash-muxers.test.ts",
+        "tests/workers/frame-hash-r2.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -38634,7 +38658,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "Whole-stream hash muxers: md5, hash, crc, streamhash (also muxer.hash, muxer.crc, muxer.streamhash). Wave 1 cloud branch wave1/fmt-hash-muxers (c659302, status complete); scope, refusals and evidence in docs/contributing/hash-muxers.md. Explicitly refused or not compared: -hash option (CLI parser refuses it; packages/cli not editable in wave 1); validate also refuses any -hash value; framemd5, framehash (deferred); rawvideo input to hash muxers (raw-video.ts outside the registry); FLAC input (FLAC output dispatcher does not iterate the registry); multiple streams. Native evidence: the branch's tests compare with the reference binary at test time; the agent recorded 1496 native comparisons on its Linux x86_64 reference (sha256 ac302e4d...); all of the branch's unit and differential tests passed in GitHub Actions run 45402980700 on Linux x86_64 (at b829893, before the integration fixes); none of the branch's tests are platform-gated. No workerd, production Cloudflare or compatibility certification evidence."
+      "notes": "Whole-stream hash muxers: md5, hash, crc, streamhash (also muxer.hash, muxer.crc, muxer.streamhash). Wave 1 cloud branch wave1/fmt-hash-muxers (c659302, status complete); scope, refusals and evidence in docs/contributing/hash-muxers.md. -hash now selects md5, sha160, sha224, sha256, crc32 or adler32 on md5, hash and streamhash (av_strcasecmp ASCII folding, last value wins), compared byte for byte with native in tests/differential/frame-hash-muxers.test.ts and through R2 on workerd in tests/workers/frame-hash-r2.test.ts; framemd5, framehash and null are muxer.framemd5, muxer.framehash and muxer.null. Explicitly refused or not compared: -hash murmur3, ripemd*, sha384 and sha512* (CLI parser, invalid-arguments, exit 1; native accepts them); unknown -hash names (exit 234 like native, but no empty output file); -hash on crc (native ignores it); rawvideo input to hash muxers (raw-video.ts outside the registry); FLAC input (FLAC output dispatcher does not iterate the registry); multiple streams. Native evidence: the branch's tests compare with the reference binary at test time; the agent recorded 1496 native comparisons on its Linux x86_64 reference (sha256 ac302e4d...); all of the branch's unit and differential tests passed in GitHub Actions run 45402980700 on Linux x86_64 (at b829893, before the integration fixes); none of the branch's tests are platform-gated. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "muxer.sup",
