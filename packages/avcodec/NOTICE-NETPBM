@@ -1,0 +1,16 @@
+Netpbm (PNM family) header parsing, maxval scaling, raster decoding and P5/P6/P7
+packet output in src/pnm.ts adapt libavcodec/pnm.c (ff_pnm_decode_header),
+pnmdec.c (pnm_decode_frame), pnmenc.c (pnm_encode_frame) and pamenc.c
+(pam_encode_frame) at pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+pnm.c, pnmdec.c and pnmenc.c: Copyright (c) 2002, 2003 Fabrice Bellard.
+pamenc.c: Copyright (c) 2002, 2003 Fabrice Bellard.
+Licensed under GNU Lesser General Public License version 2.1 or later. See the
+COPYING.LGPLv2.1 and LICENSES/LGPL-2.1-or-later.txt files and the full notices in
+the pinned upstream submodule.
+
+The adaptation keeps the C token, atoi/strtol, maxval and unsigned 32-bit scaling
+semantics (including the AVCodecContext pix_fmt/dimension writes that persist
+after a rejected header) and adds explicit finite budgets, owned tight planes,
+exact bigint clocks and cancellation. PFM/PHM float maps (P F, P f, P H, P h) are
+recognised only to be refused; their scale parsing and float rasters are not
+ported. P1/P4 encoding remains in src/pbm.ts (NOTICE-PBM).

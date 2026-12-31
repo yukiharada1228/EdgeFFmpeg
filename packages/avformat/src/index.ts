@@ -9,6 +9,8 @@ import {parseNativeFloatOption} from './native-float-option.js';
 import {probeQoiInput} from './qoi-probe.js';
 import {probePbmInput} from './pbm-probe.js';
 import {createPbmBackend} from './pbm-stream.js';
+import {createPnmBackend,declaredPnmCodec} from './pnm-backend.js';
+import {probePnmInput} from './pnm-probe.js';
 import type {PngBackendConfiguration} from './png-options.js';
 export type {PngBackendConfiguration} from './png-options.js';
 import {createPngBackend,pngCodecOption} from './png-stream.js';
@@ -108,6 +110,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='qoi_pipe'))return createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='pbm_pipe'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='bmp_pipe'))return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile).execute(command,context);
+      if(command.inputs.some(file=>declaredPnmCodec(file.options)!==null))return createPnmBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='image2pipe')){
         let qoi=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi'),png=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png'),pbm=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm');
         const input=command.inputs[0];
@@ -118,13 +121,16 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           png=await probePngInput(accepted,context.signal);
           if(!png)qoi=await probeQoiInput(accepted,context.signal);
           if(!png&&!qoi)pbm=await probePbmInput(accepted,context.signal);
-          const bmp=!png&&!qoi&&!pbm&&await probeBmpInput(accepted,context.signal);
-          if(png||qoi||pbm||bmp)command={...command,inputs:[{...input,options:[...input.options,{name:'-c:v',value:png?'png':qoi?'qoi':pbm?'pbm':'bmp'}]}]};
+          const pnm=!png&&!qoi&&!pbm?await probePnmInput(accepted,input.url,context.signal):null;
+          const bmp=!png&&!qoi&&!pbm&&!pnm&&await probeBmpInput(accepted,context.signal);
+          if(png||qoi||pbm||pnm||bmp)command={...command,inputs:[{...input,options:[...input.options,{name:'-c:v',value:png?'png':qoi?'qoi':pbm?'pbm':pnm??'bmp'}]}]};
           const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(accepted):fs.openRead(url)}};
+          if(pnm)return createPnmBackend(pixelArithmetic,numericProfile).execute(command,context);
         }
         return (qoi?createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration):pbm?createPbmBackend(pixelArithmetic,numericProfile):png?createPngBackend(pixelArithmetic,numericProfile,pngConfiguration):createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile)).execute(command,context);
       }
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi'))return createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration).execute(command,context);
+      if(command.inputs.length===1&&command.outputs.length===1&&command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo'&&['pgm','ppm','pgmyuv','pam'].includes(command.outputs[0]!.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value??''))return executeRawVideo(command,context,pixelArithmetic,numericProfile);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
       // An undeclared input is magic probed (opened) below. A request already routed to MP4 copy is checked first, so its refusals open nothing.
@@ -142,6 +148,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePngInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'png_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true,qoiConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')){const input=command.inputs[0]!,pnm=await probePnmInput(acceptedReader,input.url,context.signal);if(pnm)return createPnmBackend(pixelArithmetic,numericProfile).execute({...command,inputs:[{...input,options:[{name:'-f',value:pnm+'_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeBmpInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
       // Audio-only inputs: yuv4mpegpipe selects no stream once the input is accepted.
       if(flacInput&&yuv4mpeg)throw yuv4mpegNoStreamError();

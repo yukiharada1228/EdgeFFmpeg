@@ -1,0 +1,21 @@
+src/pnm-probe.ts adapts pnm_magic_check, pnm_probe, pgm_probe, pgmyuv_probe,
+ppm_probe and pam_probe from libavformat/img2dec.c at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8. Copyright (c) 2000, 2001, 2002 Fabrice
+Bellard; (c) 2004 Michael Niedermayer. LGPL-2.1-or-later; full notices in the
+pinned upstream submodule.
+
+src/pnm-backend.ts and src/pnm-decode.ts route declared pgm_pipe, ppm_pipe,
+pgmyuv_pipe and pam_pipe inputs, image2pipe with -c:v pgm/ppm/pgmyuv/pam and
+probed inputs to rawvideo, image2pipe, framecrc and framemd5 outputs. They follow
+the decoder error policy of fftools/ffmpeg_dec.c (-xerror and the float32
+max_error_rate check), choose_pixel_fmt in fftools/ffmpeg_mux_init.c and
+pick_format in libavfilter/avfiltergraph.c (through the existing avfilter format
+scoring), the swscale unscaled byte-swap path for the 16-bit endian pairs, and
+the existing video_sync_process adaptation (NOTICE-VIDEO-SYNC) for CFR/VFR gaps.
+framemd5 rows reuse the hashenc.c/framehash.c listing in
+packages/containers (NOTICE-HASH). All of these sources are LGPL-2.1-or-later at
+the same pinned commit. Mid-stream dimension or format changes, seeking, filters,
+stream copy and other options are refused before any output is published.
+
+The PGM/PPM/PGMYUV/PAM encoders are also reachable from declared rawvideo input
+through src/raw-video.ts, using the same encoder pixel-format choice.

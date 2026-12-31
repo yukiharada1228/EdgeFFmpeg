@@ -37,7 +37,7 @@ So the backends keep their rawvideo timing logic unchanged: CFR duplicate/drop, 
 - Every other format (for example `rgb24`, `yuva420p`, `nv12`, `gray16be`, `pal8`, `monow`) gets Native's `ERROR: yuv4mpeg can only handle ...` with exit 183, before the destination opens. `-strict -1` does not help these formats, as in Native.
 - Codecs:
   - `wrapped_avframe` (default) and `rawvideo` produce identical bytes.
-  - `bmp`, `qoi` and `pbm` get Native's `ERROR: Codec not supported.` with exit 183.
+  - `bmp`, `qoi`, `pbm`, `pgm`, `ppm`, `pgmyuv` and `pam` get Native's `ERROR: Codec not supported.` with exit 183.
   - `copy` and every other codec are refused as unsupported.
 - `-strict`, `-chroma_sample_location` and `-flags` are parsed as AVOptions:
   - Constants plus `default/max/min/none/all`, `llrint` rounding and range errors with exit 222. An undefined constant exits 234.

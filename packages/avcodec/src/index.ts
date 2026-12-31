@@ -131,6 +131,8 @@ export type {PngEncodeOptions} from './png-encode.js';
 
 export {decodePbm,encodePbm,inspectPbmHeader,PbmHeaderParser,PbmError} from './pbm.js';
 export type {PbmOptions,PbmHeader} from './pbm.js';
+export {decodePnm,decodePnmHeader,encodePnm,pnmPlaneLayout,pnmFrameBytes,pnmEncoderPixelFormats,pnmCodecs,PnmError,PnmUnsupportedError,PnmEncoderInputError} from './pnm.js';
+export type {PnmCodec,PnmPixelFormat,PnmHeaderResult,PnmOptions,PnmCodecState} from './pnm.js';
 
 export {decodeQoi,encodeQoi,inspectQoiHeader,QoiError} from './qoi.js';
 export type {QoiOptions,QoiDecodeOptions,QoiHeader} from './qoi.js';

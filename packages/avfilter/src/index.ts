@@ -108,3 +108,5 @@ export type {FpsStep,FpsSettings} from './video-ops/fps.js';
 export type {PadStep} from './video-ops/pad.js';
 export {trimAudio,planAudioTrim,AudioTrimError} from './audio-trim.js';
 export type {AudioTrimOptions,AudioTrimPlan} from './audio-trim.js';
+/** pick_format / choose_pixel_fmt over an encoder's pix_fmts list (av_find_best_pix_fmt_of_2 scoring). */
+export {chooseFormat as chooseVideoPixelFormat} from './video-ops/formats.js';
