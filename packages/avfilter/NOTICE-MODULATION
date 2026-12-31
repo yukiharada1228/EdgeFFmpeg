@@ -1,0 +1,52 @@
+Scoped modulation audio filters (src/audio/tremolo.ts, src/audio/vibrato.ts,
+src/audio/aphaser.ts, src/audio/modulation.ts)
+
+src/audio/tremolo.ts adapts FFmpeg libavfilter/af_tremolo.c: the f and d
+AVOptions, config_input's gain table (table_size = lrint(sample_rate / freq +
+0.5), one sinusoidal period scaled by the depth) and filter_frame's per-sample
+gain on packed double samples (FILTER_SINGLE_SAMPLEFMT(AV_SAMPLE_FMT_DBL)).
+Copyright (c) 2015 Kyle Swanson <k@ylo.ph>
+
+src/audio/vibrato.ts adapts FFmpeg libavfilter/af_vibrato.c: the f and d
+AVOptions, config_input's delay-line size (lrint(sample_rate * 0.005 + 0.5))
+and sinusoidal wave table, and filter_frame's modf split, wrapped read indices
+and linear interpolation on planar double samples
+(FILTER_SINGLE_SAMPLEFMT(AV_SAMPLE_FMT_DBLP)).
+Copyright (c) 2015 Kyle Swanson <k@ylo.ph>
+
+src/audio/aphaser.ts adapts FFmpeg libavfilter/af_aphaser.c: the in_gain,
+out_gain, delay, decay, speed and type AVOptions with the triangular/t and
+sinusoidal/s constants, config_output's delay and modulation buffers (the
+"delay is too small" check and the S32 wave table) and the PHASER and
+PHASER_PLANAR kernels for dbl, flt, s16 and s32 in packed and planar layouts.
+Copyright (c) 2013 Paul B Mahol
+
+src/audio/modulation.ts adapts FFmpeg libavfilter/generate_wave_table.c
+(ff_generate_wave_table for WAVE_SIN and WAVE_TRI with DBL and S32 output),
+which carries the FFmpeg project notice without an individual copyright line.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original sources and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 reference objects
+(af_tremolo.o, af_vibrato.o, af_aphaser.o, generate_wave_table.o; Apple clang
+-O3, -ffp-contract=on): every multiply-add the compiler fused (the tremolo
+gain, the wave-table scaling and phase offset, the vibrato buffer size and
+interpolation, the aphaser delay length and feedback) is modelled with one
+rounding through biquads-math.ts. The platform libm's sin() is not
+reproduced: every wave-table and gain entry is evaluated for every result the
+native libm may return within its measured error bound. aphaser refuses a
+sinusoidal modulation table whose integers depend on that choice. tremolo and
+vibrato emit the result of the correctly rounded sin and accept an uncertain
+table only when their output is converted, with no other change, to u8 or s16;
+every sample whose alternatives would convert differently fails the run.
+Otherwise the configuration is refused before output opens.
+
+This is a scoped adaptation: timeline enable, runtime commands, other generic
+filter options, quoted or escaped options, integer option expressions other
+than decimal literals and the type constants, automatic rate conversion, FLAC
+input and packed s16/s32 aphaser output with 8 or more channels that can leave
+the int32 range (native's vectorised conversion) are refused. Native's
+uninitialised vibrato delay line is modelled as zeros. The linux/x64 reference
+(glibc libm, no contraction) is not modelled.
