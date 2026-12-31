@@ -185,7 +185,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   }
   // FIR payload partitioning is a memory bound, not Native AVFrame scheduling.
   // Raw/container output can concatenate it; framecrc and frame limits cannot.
-  if(changingRate&&options.frameLimit!==0n&&(output.format==='framecrc'||options.frameLimit!==null))unsupported('FLAC resampled framecrc/frame limits require Native packet scheduling');
+  if(changingRate&&options.frameLimit!==0n&&(output.format==='framecrc'||output.format==='framemd5'||options.frameLimit!==null))unsupported('FLAC resampled framecrc/frame limits require Native packet scheduling');
   if(changingRate&&plan.filters){
    const filters=plan.filters,boundary=negotiateFilterRate(()=>filters.rateBoundary(initial.sampleFormat,initial.sampleRate,plan.rate!,inputTrimNegotiation));
    const hasFormat=plan.filters.has('formatConstraint');
@@ -206,7 +206,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   // and frame limits need original boundaries, so refuse ambiguous chunking.
   // asetpts evaluates per Native frame wherever its output goes, so it needs the same unsplit boundaries.
   if(plan.filters?.retimes&&initial.maxBlockSamples*initial.channels*Math.max(initial.sampleFormat==='s32'?4:2,outputWidth)>budget.maxBufferBytes)unsupported('asetpts on FLAC frames beyond the buffer budget requires unsplit Native frame boundaries');
-  if(options.frameLimit!==0n&&(output.format==='framecrc'||options.frameLimit!==null)&&initial.maxBlockSamples*initial.channels*Math.max(initial.sampleFormat==='s32'?4:2,outputWidth)>budget.maxBufferBytes)unsupported('FLAC frame boundary exceeds buffer budget');
+  if(options.frameLimit!==0n&&(output.format==='framecrc'||output.format==='framemd5'||options.frameLimit!==null)&&initial.maxBlockSamples*initial.channels*Math.max(initial.sampleFormat==='s32'?4:2,outputWidth)>budget.maxBufferBytes)unsupported('FLAC frame boundary exceeds buffer budget');
   counted=await countFlacAudio(transform(stream,initial),signal,options.frameLimit);
  }finally{await stream.close();}
  const channels=counted.audio?.channels??plan.channels??initial.channels;

@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// Scoped adaptation of the pinned FFmpeg 9.0.2 audio encode framing for adpcm_ima_wav: fftools buffersink frames of
+// Scoped adaptation of the pinned FFmpeg 9.0.2 audio encode framing for adpcm_ima_wav and adpcm_ms: fftools buffersink frames of
 // exactly frame_size samples, libavcodec/encode.c pad_last_frame (silence padding of a short last frame, its
 // AV_FRAME_DATA_SKIP_SAMPLES discard count) and encode_set_packet_props (pts, duration from the frame, AV_PKT_DATA_SKIP_SAMPLES).
-// See ../../avcodec/NOTICE-IMA-WAV-ENCODER.
+// See ../../avcodec/NOTICE-IMA-WAV-ENCODER and ../../avcodec/NOTICE-ADPCM-MS.
 import {ExecutionError} from '@edge-ffmpeg/core';
-import {createImaWavEncoder,imaWavEncoderGeometry,ImaWavEncodeError} from '@edge-ffmpeg/avcodec';
+import {AdpcmMsError,adpcmMsEncoderGeometry,createAdpcmMsEncoder,createImaWavEncoder,imaWavEncoderGeometry,ImaWavEncodeError} from '@edge-ffmpeg/avcodec';
 import type {ImaWavEncoderGeometry} from '@edge-ffmpeg/avcodec';
+import type {AudioEncoderCodec} from '@edge-ffmpeg/avutil';
 import type {MediaPacket,PacketSideData} from '@edge-ffmpeg/avutil';
 export interface ImaWavPacketOptions {
+ /** Block encoder; absent, adpcm_ima_wav. */
+ readonly codec?:AudioEncoderCodec;
  readonly channels:number;readonly sampleRate:number;readonly blockSize:number;
  /** Timestamp of the first sample in 1/sampleRate units. */
  readonly startPts:bigint;
@@ -23,6 +26,20 @@ export function planImaWavEncoder(blockSize:number,channels:number,sampleRate:nu
   throw new ExecutionError('unsupported-command',error instanceof Error?error.message:String(error));
  }
 }
+/** adpcm_encode_init geometry of either block encoder; adpcm_ms also exports its 32-byte extradata. */
+export interface AdpcmEncoderPlan {readonly frameSize:number;readonly blockAlign:number;readonly extradata?:Uint8Array}
+/**
+ * planImaWavEncoder for any ADPCM block encoder: "<codec>: block size must be power of 2" (AVERROR(EINVAL), exit 234) for a
+ * block size that is not a power of two, before any output exists.
+ */
+export function planAdpcmEncoder(codec:AudioEncoderCodec,blockSize:number,channels:number,sampleRate:number):AdpcmEncoderPlan{
+ if(codec==='adpcm_ima_wav')return planImaWavEncoder(blockSize,channels,sampleRate);
+ try{const {frameSize,blockAlign,extradata}=adpcmMsEncoderGeometry(blockSize,channels,sampleRate);return Object.freeze({frameSize,blockAlign,extradata});}
+ catch(error){
+  if(error instanceof AdpcmMsError&&error.message==='block size must be power of 2')throw new ExecutionError('invalid-arguments','adpcm_ms: block size must be power of 2',{exitCode:234});
+  throw new ExecutionError('unsupported-command',error instanceof Error?error.message:String(error));
+ }
+}
 /** AV_PKT_DATA_SKIP_SAMPLES payload: le32 skip, le32 discard padding, u8 skip reason, u8 discard reason. */
 function skipSamples(discard:number):PacketSideData{
  const data=new Uint8Array(10);new DataView(data.buffer).setUint32(4,discard,true);
@@ -35,8 +52,8 @@ function skipSamples(discard:number):PacketSideData{
  * keeps the unpadded duration and carries skip-samples side data with discard = frame_size - duration.
  */
 export async function* encodeImaWavPackets(pcm:AsyncIterable<MediaPacket>,options:ImaWavPacketOptions):AsyncIterable<MediaPacket>{
- const {channels,sampleRate,blockSize,startPts,samples,signal}=options;
- const encoder=createImaWavEncoder({channels,sampleRate,blockSize}),{frameSize}=encoder.geometry;
+ const {channels,sampleRate,blockSize,startPts,samples,signal}=options,codec=options.codec??'adpcm_ima_wav';
+ const encoder=codec==='adpcm_ms'?createAdpcmMsEncoder({channels,sampleRate,blockSize}):createImaWavEncoder({channels,sampleRate,blockSize}),{frameSize}=encoder.geometry;
  const planes=Array.from({length:channels},()=>new Int16Array(frameSize)),timeBase={num:1n,den:BigInt(sampleRate)};
  let fill=0,emitted=0n,received=0n;
  const packet=(duration:number,sideData?:readonly PacketSideData[]):MediaPacket=>{
@@ -46,10 +63,10 @@ export async function* encodeImaWavPackets(pcm:AsyncIterable<MediaPacket>,option
  for await(const chunk of pcm){
   signal?.throwIfAborted();
   const data=chunk.data,frameBytes=2*channels;
-  if(data.length%frameBytes!==0)throw new ExecutionError('execution-failed','Unaligned s16 PCM before adpcm_ima_wav encoding');
+  if(data.length%frameBytes!==0)throw new ExecutionError('execution-failed',`Unaligned s16 PCM before ${codec} encoding`);
   const view=new DataView(data.buffer,data.byteOffset,data.byteLength),count=data.length/frameBytes;
   received+=BigInt(count);
-  if(received>samples)throw new ExecutionError('execution-failed','adpcm_ima_wav input exceeds the planned sample count');
+  if(received>samples)throw new ExecutionError('execution-failed',`${codec} input exceeds the planned sample count`);
   for(let i=0;i<count;){
    const take=Math.min(count-i,frameSize-fill);
    for(let ch=0;ch<channels;ch++){const plane=planes[ch]!;for(let n=0;n<take;n++)plane[fill+n]=view.getInt16(((i+n)*channels+ch)*2,true);}
@@ -61,5 +78,5 @@ export async function* encodeImaWavPackets(pcm:AsyncIterable<MediaPacket>,option
   for(const plane of planes)plane.fill(0,fill);
   yield packet(fill,[skipSamples(frameSize-fill)]);
  }
- if(received!==samples||emitted!==samples)throw new ExecutionError('execution-failed','adpcm_ima_wav output differs from its planned sample count');
+ if(received!==samples||emitted!==samples)throw new ExecutionError('execution-failed',`${codec} output differs from its planned sample count`);
 }

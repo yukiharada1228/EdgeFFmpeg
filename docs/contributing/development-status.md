@@ -10,7 +10,9 @@ general scheduling and broad certification remain unfinished. See
 [IMA WAV](ima-wav.md). The non-trellis adpcm_ima_wav encoder writes WAV
 (WAVEFORMATEX with wSamplesPerBlock, fact) and frame/hash listings byte-exact with
 Native for mono/stereo, several rates and block sizes; see
-[adpcm_ima_wav encoder](adpcm-ima-wav-encoder.md).
+[adpcm_ima_wav encoder](adpcm-ima-wav-encoder.md). Microsoft ADPCM (adpcm_ms) encodes and
+decodes mono/stereo WAV (tag 2 with its coefficient extradata) byte-exact with Native on its scope through the same
+paths; see [adpcm_ms](adpcm-ms.md).
 
 The Linux normal image validation run
 [47546497978](https://github.com/yukiharada1228/EdgeFFmpeg/actions/runs/47546497978)

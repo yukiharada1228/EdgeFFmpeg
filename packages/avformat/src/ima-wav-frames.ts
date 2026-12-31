@@ -1,11 +1,12 @@
 import {ExecutionError} from '@edge-ffmpeg/core';import type {ReadHandle} from '@edge-ffmpeg/core';
-import {openWav} from '@edge-ffmpeg/containers';import type {WavInfo} from '@edge-ffmpeg/containers';
-import {decodeImaWavBlock,ImaWavError} from '@edge-ffmpeg/avcodec';import type {AudioFrameData} from '@edge-ffmpeg/avutil';
+import {openWav,wavAdpcmBlockSamples} from '@edge-ffmpeg/containers';import type {WavInfo} from '@edge-ffmpeg/containers';
+import {AdpcmMsError,decodeAdpcmMsBlock,decodeImaWavBlock,ImaWavError} from '@edge-ffmpeg/avcodec';import type {AudioFrameData} from '@edge-ffmpeg/avutil';
 import {channelLayoutName} from '@edge-ffmpeg/avutil';
 import type {DecodedAudioMetadata,DecodedAudioSource,DecodedAudioSourceOptions} from './decoded-audio-source.js';
-const signature=(info:WavInfo)=>[info.codec,info.channels,info.sampleRate,info.blockAlign,info.dataOffset,info.dataBytes,info.channelMask,info.durationSamples,info.imaWav?.bitsPerCode,info.imaWav?.byteRate,info.imaWav?.factSamples,info.imaWav?.hasMetadata].join('/');
+const signature=(info:WavInfo)=>[info.codec,info.channels,info.sampleRate,info.blockAlign,info.dataOffset,info.dataBytes,info.channelMask,info.durationSamples,info.imaWav?.bitsPerCode,info.imaWav?.byteRate,info.imaWav?.factSamples,info.imaWav?.hasMetadata,info.adpcmMs?.byteRate,info.adpcmMs?.factSamples,info.adpcmMs?.hasMetadata].join('/');
 /** Container metadata/ranges stay outside the codec. Borrowed planar blocks are
- * reserved through Core and released before the following block or any close. */
+ * reserved through Core and released before the following block or any close.
+ * Serves adpcm_ima_wav and adpcm_ms (WAVE_FORMAT_ADPCM) blocks alike: only the block decoder and its sample count differ. */
 export function decodeImaWavAudioFrames(input:ReadHandle,accepted:WavInfo,options:DecodedAudioSourceOptions):DecodedAudioSource{
  const {resources,signal,maxBytesPerSample=1,inputSeekUs}=options,readBound=Math.min(options.maxReadBytes??65536,resources.budget.maxBufferBytes,65536);
  const maxFrameBytes=Math.min(options.maxFrameBytes,resources.budget.maxBufferBytes),size=input.size,readAt=input.readAt.bind(input),acceptedSignature=signature(accepted);
@@ -23,16 +24,17 @@ export function decodeImaWavAudioFrames(input:ReadHandle,accepted:WavInfo,option
   if(active.aborted)throw active.reason;
   if(!preparing){preparing=(async()=>{
    const opened=await openWav(source,{maxReadBytes:readBound,signal:active});info=opened.info;
-   if(!info.imaWav||signature(info)!==acceptedSignature)throw new ExecutionError('invalid-data','IMA WAV metadata changed between decode passes');
-   const ima=info.imaWav,rate=BigInt(info.sampleRate),near=(n:bigint,d:bigint)=>n<0n?-((-n+d/2n)/d):(n+d/2n)/d;
+   const ima=info.imaWav??info.adpcmMs;
+   if(!ima||signature(info)!==acceptedSignature)throw new ExecutionError('invalid-data',`${info.adpcmMs?'ADPCM MS':'IMA WAV'} metadata changed between decode passes`);
+   const rate=BigInt(info.sampleRate),near=(n:bigint,d:bigint)=>n<0n?-((-n+d/2n)/d):(n+d/2n)/d;
    let inputSeekTarget:bigint|undefined;
    if(inputSeekUs!==undefined){
     inputSeekTarget=near(inputSeekUs*rate,1000000n);
     const timestamp=inputSeekTarget<0n?0n:inputSeekTarget,byteRate=BigInt(ima.byteRate||info.blockAlign*info.sampleRate);
     const blocks=timestamp*byteRate/(rate*BigInt(info.blockAlign));offset=blocks*BigInt(info.blockAlign);position=near(offset*rate,byteRate);
    }
-   const last=Number(info.dataBytes<BigInt(info.blockAlign)?info.dataBytes:BigInt(info.blockAlign)),header=info.channels*4;
-   const maxSamples=last<header?1:1+Math.floor((last-header)/([4,12,4,20][ima.bitsPerCode-2]!*info.channels))*[16,32,8,32][ima.bitsPerCode-2]!;
+   const last=Number(info.dataBytes<BigInt(info.blockAlign)?info.dataBytes:BigInt(info.blockAlign));
+   const maxSamples=Math.max(1,wavAdpcmBlockSamples(info,last));
    const mask=BigInt(info.channelMask??(info.channels===1?4:3));
    metadata=Object.freeze({channels:info.channels,sampleRate:info.sampleRate,bitsPerSample:16,totalSamples:info.durationSamples,maxBlockSamples:maxSamples,channelMask:mask,channelLayout:channelLayoutName(mask)||`${info.channels} channels`,sampleFormat:'s16p' as const,timeBase:Object.freeze({num:1n,den:rate}),sourceStartUs:0n,...(inputSeekTarget===undefined?{}:{inputSeekTarget})});return metadata;
   })().catch(error=>{stop(error);throw error;});void preparing.catch(()=>{});}
@@ -46,17 +48,18 @@ export function decodeImaWavAudioFrames(input:ReadHandle,accepted:WavInfo,option
    const meta=await prepare();active.throwIfAborted();
    if(held&&at===held.samples)release();
    if(!held){
-    if(malformed)throw new ExecutionError('invalid-data','Incomplete IMA WAV block group');
+    if(malformed)throw new ExecutionError('invalid-data',info.adpcmMs?'Incomplete ADPCM MS block':'Incomplete IMA WAV block group');
     if(offset>=info.dataBytes){stop(returned);return {done:true,value:undefined};}
-    const length=Number(info.dataBytes-offset<BigInt(info.blockAlign)?info.dataBytes-offset:BigInt(info.blockAlign)),header=info.channels*4,ima=info.imaWav!;
-    const samples=length<header?0:1+Math.floor((length-header)/([4,12,4,20][ima.bitsPerCode-2]!*info.channels))*[16,32,8,32][ima.bitsPerCode-2]!,bytes=samples*info.channels*2;
+    const length=Number(info.dataBytes-offset<BigInt(info.blockAlign)?info.dataBytes-offset:BigInt(info.blockAlign));
+    const samples=wavAdpcmBlockSamples(info,length),bytes=samples*info.channels*2;
     if(length>resources.budget.maxBufferBytes||bytes>maxFrameBytes)throw new ExecutionError('resource-budget','IMA WAV encoded/decoded block exceeds the buffer budget');
     const encoded=resources.allocate(length);try{
      let filled=0;while(filled<length){const requested=Math.min(readBound,length-filled),chunk=await source.readAt(info.dataOffset+offset+BigInt(filled),requested,active);if(!(chunk instanceof Uint8Array)||!chunk.length||chunk.length>requested)throw new ExecutionError('invalid-data','Invalid IMA WAV source read');encoded.data.set(chunk,filled);filled+=chunk.length;}
      active.throwIfAborted();releaseHeld=resources.reserveExternalMemory(bytes);
-     const decoded=decodeImaWavBlock({streamIndex:0,data:encoded.data,pts:position,dts:position,duration:null,timeBase:meta.timeBase,flags:1},{channels:meta.channels,sampleRate:meta.sampleRate,bitsPerCode:ima.bitsPerCode,blockAlign:info.blockAlign,channelLayout:meta.channelLayout},{maxFrameBytes,signal:active});
+     const packet={streamIndex:0,data:encoded.data,pts:position,dts:position,duration:null,timeBase:meta.timeBase,flags:1},format={channels:meta.channels,sampleRate:meta.sampleRate,blockAlign:info.blockAlign,channelLayout:meta.channelLayout};
+     const decoded=info.imaWav?decodeImaWavBlock(packet,{...format,bitsPerCode:info.imaWav.bitsPerCode},{maxFrameBytes,signal:active}):decodeAdpcmMsBlock(packet,format,{maxFrameBytes,signal:active});
      held=decoded.frame;malformed=decoded.bytesConsumed<length;offset+=BigInt(length);
-    }catch(error){if(error instanceof ImaWavError)throw new ExecutionError('invalid-data',error.message);throw error;}finally{encoded.release();}
+    }catch(error){if(error instanceof ImaWavError||error instanceof AdpcmMsError)throw new ExecutionError('invalid-data',error.message);throw error;}finally{encoded.release();}
    }
    const count=Math.min(held.samples-at,Math.floor(resources.budget.maxBufferBytes/(held.channels*Math.max(2,maxBytesPerSample))));
    if(count<1)throw new ExecutionError('resource-budget','IMA WAV converted sample exceeds the buffer budget');

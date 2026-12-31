@@ -59,7 +59,8 @@ export interface ContainerOutputStream {
   /** This format's own output options (mux.options), in command order. */
   readonly options:readonly ContainerOption[];
 }
-export interface CodedAudioGeometry {readonly blockAlign:number;readonly frameSize:number}
+/** extradata: the encoder's AVCodecParameters extradata (adpcm_ms: 32 bytes), printed by framecrc/framemd5/framehash and written by WAV. */
+export interface CodedAudioGeometry {readonly blockAlign:number;readonly frameSize:number;readonly extradata?:Uint8Array}
 export interface ContainerMuxOptions {readonly maxWriteBytes:number;readonly signal:AbortSignal;
   /** Packet boundaries of the selected range, for per-packet muxers (framecrc); absent, each packet is one Native packet with its own timestamps. */
   readonly framing?:ContainerFraming}

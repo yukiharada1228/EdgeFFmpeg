@@ -61,14 +61,15 @@ export async function muxHash(output:WriteHandle,muxer:HashMuxerName,packets:Asy
 }
 /**
  * framehash_write_header and framehash_write_packet (format_version 2) for one audio stream: '#format', '#version', '#hash',
- * no '#extradata' (PCM and adpcm_ima_wav have none), ff_framehash_write_header's lines, the column line, then per packet
+ * '#extradata 0, %31d, <hex>' when the codec has extradata (adpcm_ms; PCM and adpcm_ima_wav have none), ff_framehash_write_header's lines, the column line, then per packet
  * 'stream, dts, pts, duration, size, <hex>' with a fresh digest each row, then ', S=%d' and per side data ', %8zu, <hex>'
  * (a fresh digest of its bytes) when the packet has side data (adpcm_ima_wav's padded last packet).
  */
 export function frameHashListing(algorithm:string):PacketListing{
   const probe=createDigest(algorithm);
   if(!probe)throw new HashMuxError('invalid-data','Unsupported frame hash algorithm');
-  return Object.freeze({preamble:`#format: frame checksums\n#version: 2\n#hash: ${probe.name}\n`,columns:'#stream#, dts,        pts, duration,     size, hash\n',row(){
+  return Object.freeze({preamble:`#format: frame checksums\n#version: 2\n#hash: ${probe.name}\n`,columns:'#stream#, dts,        pts, duration,     size, hash\n',
+    extradata(data:Uint8Array){const digest=createDigest(algorithm)!;digest.update(data);return `#extradata 0, ${String(data.length).padStart(31)}, ${digestHex(digest)}\n`;},row(){
     const digest=createDigest(algorithm)!;
     return {update(data:Uint8Array,signal?:AbortSignal){digest.update(data,signal);},finish(_flags:number,sideData?:readonly PacketSideData[]){
       const hex=digestHex(digest);
@@ -89,7 +90,7 @@ function hashMuxer(name:HashMuxerName,options:boolean):ContainerMuxer{
 function frameHashMuxer(name:FrameHashMuxerName):ContainerMuxer{
   return {label:name,defaultCodec:'pcm_s16le',supports:()=>true,scratchBytes:512,dropsMetadata:true,options:['-hash'],
     validate:stream=>{resolveHashAlgorithm(name,stream.options);if(!stream.channelLayout)throw containerRefusal(`Unknown channel mask for ${name} output`);},
-    write:(output,{codec,sampleRate,channelLayout,bitexact,options},packets,{maxWriteBytes,signal,framing})=>muxFrameCrc(output,{codec,sampleRate,channelLayout},packets,{...(bitexact?{}:{metadataProfile:'ffmpeg-9.0.2' as const}),maxWriteBytes,signal,bitexact,listing:frameHashListing(algorithmOf(name,options)),...(framing?{framing}:{})})};
+    write:(output,{codec,coded,sampleRate,channelLayout,bitexact,options},packets,{maxWriteBytes,signal,framing})=>muxFrameCrc(output,{codec,sampleRate,channelLayout,...(coded?.extradata?{extradata:coded.extradata}:{})},packets,{...(bitexact?{}:{metadataProfile:'ffmpeg-9.0.2' as const}),maxWriteBytes,signal,bitexact,listing:frameHashListing(algorithmOf(name,options)),...(framing?{framing}:{})})};
 }
 /** Registered by `export {md5} from './hash/hash-mux.js';` (and hash, crc, streamhash, framemd5, framehash) in registry.ts. */
 export const md5=defineContainer({name:'md5',mux:hashMuxer('md5',true)});

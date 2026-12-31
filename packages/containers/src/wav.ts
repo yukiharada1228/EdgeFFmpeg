@@ -13,6 +13,20 @@ export interface WavInfo {
   readonly bitsPerSample: number; readonly blockAlign: number; readonly channelMask: number | null;
   readonly dataOffset: bigint; readonly dataBytes: bigint; readonly durationSamples: bigint;
   readonly imaWav?:ImaWavStreamInfo;
+  /** WAVE_FORMAT_ADPCM (tag 2) mono/stereo input: block geometry and the advisory fact count. */
+  readonly adpcmMs?:AdpcmMsStreamInfo;
+}
+/** ADPCM_MS block geometry: get_nb_samples' (block_align - 6 * channels) * 2 / channels samples per whole block. */
+export interface AdpcmMsStreamInfo {
+ readonly blockSamples:number;readonly decodedSamples:bigint;
+ readonly byteRate:number;readonly factSamples:bigint|null;readonly hasMetadata:boolean;
+}
+/** Decoded samples of one ADPCM block of `bytes` (<= block_align) bytes; 0 when the block cannot be decoded. */
+export function wavAdpcmBlockSamples(info:Pick<WavInfo,'channels'|'imaWav'|'adpcmMs'>,bytes:number):number{
+  if(info.adpcmMs)return bytes<7*info.channels?0:Math.trunc((bytes-6*info.channels)*2/info.channels);
+  if(!info.imaWav)return 0;
+  const header=info.channels*4,bits=info.imaWav.bitsPerCode;
+  return bytes<header?0:1+Math.floor((bytes-header)/([4,12,4,20][bits-2]!*info.channels))*[16,32,8,32][bits-2]!;
 }
 export interface WavInput {
   readonly info: WavInfo;
@@ -50,10 +64,10 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
   if (riffLength === 0xffffffff) throw new WavError('unsupported', 'Streaming WAV with unknown size is not yet supported');
   const end = BigInt(riffLength) + 8n;
   if (end < 12n || end > input.size) throw new WavError('invalid-data', 'Invalid RIFF size');
-  let format: Omit<WavInfo, 'dataOffset' | 'dataBytes' | 'durationSamples' | 'imaWav'> | undefined;
+  let format: Omit<WavInfo, 'dataOffset' | 'dataBytes' | 'durationSamples' | 'imaWav' | 'adpcmMs'> | undefined;
   let data: { offset: bigint; bytes: bigint } | undefined;
   let hasMetadata=false;
-  let imaBits:2|3|4|5|undefined,imaByteRate=0,factSamples:bigint|null=null;
+  let imaBits:2|3|4|5|undefined,imaByteRate=0,factSamples:bigint|null=null,msAdpcm=false;
   let offset = 12n, chunks = 0;
   while (offset < end) {
     if (++chunks > maxChunks) throw new WavError('resource-limit', 'WAV chunk count exceeds limit');
@@ -82,9 +96,14 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
         const declaredMask = view.getUint32(20, true);
         channelMask = declaredMask.toString(2).replaceAll('0', '').length === channels ? declaredMask : null;
       }
-      const supported = tag === 1 ? [8, 16, 24, 32] : tag === 3 ? [32, 64] : tag === 6 || tag === 7 ? [8] : tag===17?[2,3,4,5]:[];
+      const supported = tag === 1 ? [8, 16, 24, 32] : tag === 3 ? [32, 64] : tag === 6 || tag === 7 ? [8] : tag===17?[2,3,4,5]:tag===2?[4]:[];
       if (!supported.includes(bitsPerSample)) throw new WavError('unsupported', `Unsupported WAV encoding: ${tag}/${bitsPerSample}`);
-      if(tag===17){
+      if(tag===2){
+        // ADPCM_MS: the decoder takes up to six channels (planar above two); this port decodes mono and stereo blocks.
+        if(channels<1||channels>2)throw new WavError('unsupported',`ADPCM MS WAV with ${channels} channels is not yet supported`);
+        if(!sampleRate||sampleRate>2147483647||blockAlign<7*channels)throw new WavError('invalid-data','Invalid ADPCM MS WAV dimensions or block alignment');
+        msAdpcm=true;imaByteRate=byteRate;format={codec:'adpcm_ms',channels,sampleRate,bitsPerSample,blockAlign,channelMask};
+      }else if(tag===17){
         if(channels<1||channels>2||!sampleRate||sampleRate>2147483647||blockAlign<4*channels)throw new WavError('invalid-data','Invalid IMA WAV dimensions or block alignment');
         imaBits=bitsPerSample as 2|3|4|5;imaByteRate=byteRate;format={codec:'adpcm_ima_wav',channels,sampleRate,bitsPerSample,blockAlign,channelMask};
       }else{
@@ -104,20 +123,23 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
     offset = next;
   }
   if (!format || !data) throw new WavError('invalid-data', 'Missing WAV format or data');
-  if (imaBits===undefined&&data.bytes % BigInt(format.blockAlign) !== 0n) throw new WavError('invalid-data', 'Incomplete PCM sample frame');
-  let durationSamples=data.bytes/BigInt(format.blockAlign),imaWav:ImaWavStreamInfo|undefined;
-  if(imaBits!==undefined){
-    const group=[4,12,4,20][imaBits-2]!,count=[16,32,8,32][imaBits-2]!,header=format.channels*4;
-    const blockSamples=1+Math.floor((format.blockAlign-header)/(group*format.channels))*count;
+  if (imaBits===undefined&&!msAdpcm&&data.bytes % BigInt(format.blockAlign) !== 0n) throw new WavError('invalid-data', 'Incomplete PCM sample frame');
+  let durationSamples=data.bytes/BigInt(format.blockAlign),imaWav:ImaWavStreamInfo|undefined,adpcmMs:AdpcmMsStreamInfo|undefined;
+  if(imaBits!==undefined||msAdpcm){
+    const coded={channels:format.channels,...(imaBits!==undefined?{imaWav:{bitsPerCode:imaBits} as ImaWavStreamInfo}:{adpcmMs:{} as AdpcmMsStreamInfo})};
+    const blockSamples=wavAdpcmBlockSamples(coded,format.blockAlign);
     const full=data.bytes/BigInt(format.blockAlign),tail=Number(data.bytes%BigInt(format.blockAlign));
-    const decodedSamples=full*BigInt(blockSamples)+BigInt(tail<header?0:1+Math.floor((tail-header)/(group*format.channels))*count);
+    const decodedSamples=full*BigInt(blockSamples)+BigInt(wavAdpcmBlockSamples(coded,tail));
+    // wavdec.c sample_count rules with bits_per_coded_sample (2..5 for IMA, 4 for MS) and av_get_bits_per_sample() = 4.
+    const codedBits=imaBits??4;
     let nominal=factSamples??0n;
     if(nominal>0n&&format.channels>1&&nominal%BigInt(format.channels)===0n&&imaByteRate>0&&Math.abs(8*Number(data.bytes)*format.channels*format.sampleRate/Number(nominal)/(imaByteRate*8)-1)<0.3)nominal/=BigInt(format.channels);
-    if(nominal>0n&&data.bytes*8n/nominal/BigInt(format.channels)>BigInt(imaBits+1))nominal=0n;
+    if(nominal>0n&&data.bytes*8n/nominal/BigInt(format.channels)>BigInt(codedBits+1))nominal=0n;
     durationSamples=nominal||data.bytes*8n/BigInt(format.channels*4);
-    imaWav=Object.freeze({bitsPerCode:imaBits,blockSamples,decodedSamples,byteRate:imaByteRate,factSamples,hasMetadata});
+    if(imaBits!==undefined)imaWav=Object.freeze({bitsPerCode:imaBits,blockSamples,decodedSamples,byteRate:imaByteRate,factSamples,hasMetadata});
+    else adpcmMs=Object.freeze({blockSamples,decodedSamples,byteRate:imaByteRate,factSamples,hasMetadata});
   }
-  const info: WavInfo = Object.freeze({ ...format, dataOffset: data.offset, dataBytes: data.bytes, durationSamples,...(imaWav?{imaWav}:{}) });
+  const info: WavInfo = Object.freeze({ ...format, dataOffset: data.offset, dataBytes: data.bytes, durationSamples,...(imaWav?{imaWav}:{}),...(adpcmMs?{adpcmMs}:{}) });
   const timeBase = Object.freeze({ num: 1n, den: BigInt(info.sampleRate) });
   return Object.freeze({
     info,
@@ -125,15 +147,16 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
       if (!Number.isSafeInteger(maxPacketBytes) || maxPacketBytes < info.blockAlign || maxPacketBytes > maxReadBytes) throw new WavError('resource-limit', 'Invalid WAV packet limit');
       // WAV uses the PCM demuxer's ten-packets/second power-of-two rule.
       // The codec's nominal bit width is four even for extended 2/3/5-bit codes.
-      const desiredBlocks=info.imaWav?Math.max(1,Math.floor(info.sampleRate*info.channels/20/info.blockAlign)):1;
-      const nativeBytes=info.imaWav?info.blockAlign*2**Math.floor(Math.log2(desiredBlocks)):maxPacketBytes;
+      const coded=info.imaWav??info.adpcmMs;
+      const desiredBlocks=coded?Math.max(1,Math.floor(info.sampleRate*info.channels/20/info.blockAlign)):1;
+      const nativeBytes=coded?info.blockAlign*2**Math.floor(Math.log2(desiredBlocks)):maxPacketBytes;
       const packetBytes = Math.floor(Math.min(maxPacketBytes,nativeBytes) / info.blockAlign) * info.blockAlign;
-      if(info.imaWav){
-        if(startSample<0n)throw new WavError('invalid-data','Invalid IMA WAV seek sample');
-        let block=startSample/BigInt(info.imaWav.blockSamples),position=block*BigInt(info.blockAlign);
+      if(coded){
+        if(startSample<0n)throw new WavError('invalid-data',info.adpcmMs?'Invalid ADPCM MS seek sample':'Invalid IMA WAV seek sample');
+        let block=startSample/BigInt(coded.blockSamples),position=block*BigInt(info.blockAlign);
         while(position<info.dataBytes){const length=Number(info.dataBytes-position<BigInt(packetBytes)?info.dataBytes-position:BigInt(packetBytes)),bytes=await readExact(info.dataOffset+position,length);
-          let duration=0n;for(let at=0;at<length;at+=info.blockAlign){const n=Math.min(info.blockAlign,length-at),header=info.channels*4;if(n<header)continue;duration+=BigInt(1+Math.floor((n-header)/([4,12,4,20][info.imaWav.bitsPerCode-2]!*info.channels))*[16,32,8,32][info.imaWav.bitsPerCode-2]!);}
-          const pts=block*BigInt(info.imaWav.blockSamples);yield {streamIndex:0,data:bytes,pts,dts:pts,duration,timeBase,flags:1};position+=BigInt(length);block+=BigInt(Math.ceil(length/info.blockAlign));
+          let duration=0n;for(let at=0;at<length;at+=info.blockAlign)duration+=BigInt(wavAdpcmBlockSamples(info,Math.min(info.blockAlign,length-at)));
+          const pts=block*BigInt(coded.blockSamples);yield {streamIndex:0,data:bytes,pts,dts:pts,duration,timeBase,flags:1};position+=BigInt(length);block+=BigInt(Math.ceil(length/info.blockAlign));
         }return;
       }
       if (startSample < 0n || startSample > info.durationSamples) throw new WavError('invalid-data', 'Seek sample outside WAV data');

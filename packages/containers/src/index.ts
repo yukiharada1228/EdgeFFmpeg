@@ -1,7 +1,7 @@
-export { openWav, WavError } from './wav.js';
-export type { WavInfo,ImaWavStreamInfo, WavInput, WavOptions } from './wav.js';
-export { muxWav, validateWavOutput, supportsWavCodec } from './wav-mux.js';
-export type { WavPcmCodec, WavOutputFormat, WavCodedOutputFormat, WavMuxOptions, WavCodedGeometry } from './wav-mux.js';
+export { openWav, WavError, wavAdpcmBlockSamples } from './wav.js';
+export type { WavInfo,ImaWavStreamInfo, AdpcmMsStreamInfo, WavInput, WavOptions } from './wav.js';
+export { muxWav, validateWavOutput, supportsWavCodec, isWavCodedCodec } from './wav-mux.js';
+export type { WavPcmCodec, WavOutputFormat, WavCodedOutputFormat, WavMuxOptions, WavCodedGeometry, WavCodedCodec } from './wav-mux.js';
 export { createWavMuxState, serializeWavMuxState, deserializeWavMuxState, wavMuxPatches } from './wav-mux-state.js';
 export type { WavMuxState, WavMuxStateOptions, WavMuxSnapshot, WavMuxPatch, WavMuxTrailer } from './wav-mux-state.js';
 export { openRawPcm, muxRawPcm, rawPcmCodec, RawPcmError } from './raw-pcm.js';
