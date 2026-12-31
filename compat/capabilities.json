@@ -29985,9 +29985,13 @@
       "id": "filter.chorus",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/chorus-flanger.test.ts",
+        "tests/differential/chorus-flanger.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29995,7 +29999,8 @@
       "reference": {
         "name": "chorus",
         "flags": ".."
-      }
+      },
+      "notes": "chorus: modulated delay voices ported from af_chorus.c in packages/avfilter/src/audio/chorus.ts; scope, model and evidence in docs/contributing/chorus-flanger.md. formats() is native's ['fltp'] (FILTER_SINGLE_SAMPLEFMT); a stream step that generates output: one frame per input frame, then request_frame's max_samples tail of silence in 2048-sample frames continuing pts (also from a configured empty input). Options: in_gain/out_gain (AV_OPT_TYPE_FLOAT through av_expr with default/max/min, range [0, 1], stored as float32) and the delays/decays/speeds/depths strings read like count_items/fill_items (av_strtok skips empty fields, plain decimals rounded to float32), with init()'s three native errors. config_output in float32 with the rate converted to float (length = (int)(rate_f/speed), samples and depth_samples divided by 1000.0 in double) and ff_generate_wave_table(WAVE_SIN, S32, length, 0, depth_samples, 0) evaluated with the reference host's libsystem_m sin reproduced bit for bit (darwinSin); filter_frame channel by channel with each voice's multiply-add fused as in af_chorus.o (fmadd s). Explicitly refused before output: list counts that differ from some but not all others (native reads past the shorter arrays), negative delays/depths and non-positive speeds (native reads or allocates out of bounds), empty or over-2^26-entry modulation tables, max_samples 0 (native EINVAL), sscanf forms beyond plain decimals (exponents, hex, inf/nan, trailing text such as 5ms, inner spaces, float32 midpoints), enable (native refuses too), runtime commands (no command source in the audio chain), generic threads/thread_type/extra_hw_frames, quoting/escaping, automatic sample-rate conversion, FLAC input; -filter_complex audio graphs are not implemented by the frontend. Not reproduced: the saturation warning. Evidence: tests/unit/chorus-flanger.test.ts (parse/refusal messages; darwinSin bit for bit on 2,200 recorded reference-host sin values in tests/fixtures/darwin-libm/sin.json, 1,400 where V8 Math.sin differs and 1,280 where the host is not correctly rounded; chorus/flanger plans against an independent restatement of config_output/config_input and generate_wave_table.c with an exact BigInt fma; the C loops restated with exact fma/fmaf over odd frame splits and 1-5 channels, chorus tail frames and pts; fltp/dblp negotiation from every input format, capabilities, counts, reservations, budget/unstable-input/cancellation refusals, configured empty input); tests/differential/chorus-flanger.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0, shared by both filters: 1,188 framecrc runs (4 chorus and 5 flanger configurations into s16/f32/f64 over s16/f32/f64 input at 1/2/6 channels and 8000/22050/44100/48000 Hz, plus u8/s32 input), 40 long-input runs checking the chorus tail length, 304 option/edge-case runs up to 96000 Hz into s16/f32/f64/s32, 520 chain and input/output -ss/-t/-to/-frames:a runs (selections inside the chorus tail, asetnsamples/apad/volume/aformat/anull neighbours, chorus and flanger in series), 38 configured-empty-input runs, 144 WAV pcm_s16le/pcm_f32le, raw and framemd5 files from WAV and raw input including 6 channels, plus 27 refusals with Native's exit status beside ours and buffer-budget refusals; tests/differential/audio-format-negotiation.test.ts (['fltp'] and ['dblp'] in the shared cases, 26,320 total). Byte comparisons are gated to darwin-arm64: output depends on the reference build's fmadd contraction and on the host's libsystem_m sin (src/audio/darwin-libm.ts, docs/contributing/darwin-libm.md), so Linux natives (glibc, no x86-64 contraction) are not claimed. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.chromahold",
@@ -31414,9 +31419,13 @@
       "id": "filter.flanger",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/chorus-flanger.test.ts",
+        "tests/differential/chorus-flanger.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31424,7 +31433,8 @@
       "reference": {
         "name": "flanger",
         "flags": ".."
-      }
+      },
+      "notes": "flanger: swept feedback delay ported from af_flanger.c in packages/avfilter/src/audio/flanger.ts; scope, model and evidence in docs/contributing/chorus-flanger.md. formats() is native's ['dblp'] (FILTER_SINGLE_SAMPLEFMT); a reframing stream step, frame sizes and timestamps unchanged. All 8 options (delay, depth, regen, width, speed, shape triangular/t/sinusoidal/s, phase, interp linear/quadratic) in AVOption order with native defaults and ranges, doubles through av_expr with default/max/min, integer options as unit constants or decimal literals. init() scalings in C order; config_input's max_samples = (int)fma(delay_min + delay_depth, rate, 2.5), lfo_length = (int)(rate/speed) and the float LFO ff_generate_wave_table(shape, FLT, lfo_length, rint(delay_min*rate), max_samples - 2, 3*M_PI_2) with the reference host's libsystem_m sin reproduced bit for bit (darwinSin); filter_frame with the channel phase, feedback write, linear and quadratic interpolation (including the fnmadd) and output mix fused as in af_flanger.o. Explicitly refused before output: empty LFOs (rates below 10 x speed; native indexes out of bounds), LFOs over 2^26 entries, channel counts whose phase offsets overflow int, enable (native refuses too), runtime commands, generic options, quoting/escaping, integer option expressions, automatic sample-rate conversion, FLAC input; -filter_complex audio graphs are not implemented by the frontend. Evidence: tests/unit/chorus-flanger.test.ts (parse/refusal messages; darwinSin bit for bit on 2,200 recorded reference-host sin values in tests/fixtures/darwin-libm/sin.json, 1,400 where V8 Math.sin differs and 1,280 where the host is not correctly rounded; chorus/flanger plans against an independent restatement of config_output/config_input and generate_wave_table.c with an exact BigInt fma; the C loops restated with exact fma/fmaf over odd frame splits and 1-5 channels, chorus tail frames and pts; fltp/dblp negotiation from every input format, capabilities, counts, reservations, budget/unstable-input/cancellation refusals, configured empty input); tests/differential/chorus-flanger.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0, shared by both filters: 1,188 framecrc runs (4 chorus and 5 flanger configurations into s16/f32/f64 over s16/f32/f64 input at 1/2/6 channels and 8000/22050/44100/48000 Hz, plus u8/s32 input), 40 long-input runs checking the chorus tail length, 304 option/edge-case runs up to 96000 Hz into s16/f32/f64/s32, 520 chain and input/output -ss/-t/-to/-frames:a runs (selections inside the chorus tail, asetnsamples/apad/volume/aformat/anull neighbours, chorus and flanger in series), 38 configured-empty-input runs, 144 WAV pcm_s16le/pcm_f32le, raw and framemd5 files from WAV and raw input including 6 channels, plus 27 refusals with Native's exit status beside ours and buffer-budget refusals; tests/differential/audio-format-negotiation.test.ts (['fltp'] and ['dblp'] in the shared cases, 26,320 total). Byte comparisons are gated to darwin-arm64: output depends on the reference build's fmadd contraction and on the host's libsystem_m sin (src/audio/darwin-libm.ts, docs/contributing/darwin-libm.md), so Linux natives (glibc, no x86-64 contraction) are not claimed. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.floodfill",

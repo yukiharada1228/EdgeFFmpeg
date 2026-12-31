@@ -13,6 +13,8 @@ export interface ModulationOption {
   readonly name:string;readonly min:number;readonly max:number;readonly defaultValue:number;
   /** AV_OPT_TYPE_INT with these AV_OPT_TYPE_CONST names; absent: AV_OPT_TYPE_DOUBLE. */
   readonly constants?:Readonly<Record<string,number>>;
+  /** AV_OPT_TYPE_STRING: the value is kept as text (parseModulationArguments().strings); min, max and defaultValue are unused and the default is NULL. */
+  readonly text?:true;
 }
 /** AVFilterContext options every filter also accepts by name; none is implemented here. */
 const genericOptions=['thread_type','threads','extra_hw_frames'];
@@ -22,16 +24,21 @@ const genericOptions=['thread_type','threads','extra_hw_frames'];
  * and decimal literals. `enable` is refused with native's message when the filter has no timeline support, and as unimplemented otherwise.
  */
 export function parseModulationOptions(filter:string,text:string,table:readonly ModulationOption[],timeline:boolean):Readonly<Record<string,number>>{
+  return parseModulationArguments(filter,text,table,timeline).numbers;
+}
+/** parseModulationOptions with AV_OPT_TYPE_STRING options: `strings` holds each string option that was set (unset ones stay NULL, absent), unescaped text being refused. */
+export function parseModulationArguments(filter:string,text:string,table:readonly ModulationOption[],timeline:boolean):{readonly numbers:Readonly<Record<string,number>>;readonly strings:Readonly<Record<string,string>>}{
   if(text!==filter&&!text.startsWith(`${filter}=`))fail(`Unsupported audio filter: ${text}`);
-  const values:Record<string,number>={};
-  for(const option of table)values[option.name]=option.defaultValue;
-  if(text===filter)return Object.freeze(values);
+  const values:Record<string,number>={},strings:Record<string,string>={};
+  for(const option of table)if(!option.text)values[option.name]=option.defaultValue;
+  if(text===filter)return Object.freeze({numbers:Object.freeze(values),strings:Object.freeze(strings)});
   const args=text.slice(filter.length+1);
   if(/['"\\[\];]/.test(args))fail(`Quoted or escaped ${filter} options are not implemented`);
   for(const {name,value}of scanTrimOptions(args,table.map(option=>option.name),{noName:rest=>new AudioFilterError(`No option name near '${rest}' in ${filter}`)})){
     if(name==='enable')fail(timeline?`${filter} timeline enable is not implemented`:`Timeline ('enable' option) is not supported with filter ${filter}`);
     if(genericOptions.includes(name))fail(`${filter} option ${name} is not implemented`);
     const option=table.find(entry=>entry.name===name)??fail(`Unsupported ${filter} option: ${name}`);
+    if(option.text){strings[name]=value;continue;}
     let parsed:number;
     if(option.constants){
       const constant=Object.hasOwn(option.constants,value)?option.constants[value]:undefined;
@@ -45,7 +52,7 @@ export function parseModulationOptions(filter:string,text:string,table:readonly 
     if(parsed<option.min||parsed>option.max)fail(`Value ${value} for ${filter} ${name} is out of range [${option.min} - ${option.max}]`);
     values[name]=parsed;
   }
-  return Object.freeze(values);
+  return Object.freeze({numbers:Object.freeze(values),strings:Object.freeze(strings)});
 }
 export function checkSampleRate(filter:string,sampleRate:number):void{
   if(!Number.isSafeInteger(sampleRate)||sampleRate<1||sampleRate>2147483647)fail(`${filter} requires a valid sample rate`);
@@ -64,13 +71,16 @@ const PI=3.141592653589793;
  * phase_offset = (uint32)fma(phase / M_PI * 0.5, table_size, 0.5); point = (i + phase_offset) % table_size in uint32; WAVE_SIN reads
  * sin(((point / size) + (point / size)) * M_PI), whose platform-libm result is any double within libmErrorBound of the exact value.
  * WAVE_TRI is exact: d = 2 point / size, then the quarter selected by the uint32 quotient 4 point / size.
+ * Passing `sin` (darwinSin) evaluates WAVE_SIN with the reproduced reference-host libm instead: one value per entry, `nearest` being that value.
  */
-export function generateWaveTable(type:WaveType,size:number,min:number,max:number,phase:number,visit:(index:number,values:readonly number[],nearest:number)=>void):void{
+export function generateWaveTable(type:WaveType,size:number,min:number,max:number,phase:number,visit:(index:number,values:readonly number[],nearest:number)=>void,sin?:(x:number)=>number):void{
   const offset=fusedMultiplyAddDouble(phase/PI*0.5,size,0.5),phaseOffset=offset>=4294967295?4294967295:offset>0?Math.trunc(offset):0,range=max-min;
   for(let i=0;i<size;i++){
     const point=((i+phaseOffset)>>>0)%size;
     if(type==='sin'){
-      const q=point/size,{nearest,candidates}=libmOutcomes('sin',(q+q)*PI),finish=(value:number)=>fusedMultiplyAddDouble((value+1)*0.5,range,min);
+      // With `sin` (the reproduced reference-host libm, darwin-libm.ts) the entry has exactly one value.
+      const q=point/size,{nearest,candidates}=sin?{nearest:sin((q+q)*PI),candidates:null}:libmOutcomes('sin',(q+q)*PI),finish=(value:number)=>fusedMultiplyAddDouble((value+1)*0.5,range,min);
+      if(!candidates){const value=finish(nearest);visit(i,[value],value);continue;}
       const values=[...new Set(candidates.map(finish))].sort((a,b)=>a-b);
       visit(i,values,finish(nearest));
     }else{

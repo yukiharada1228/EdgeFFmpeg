@@ -26,3 +26,11 @@ The input set had 4.4 million arguments: random bit patterns; the dynamics range
 - inputs where V8's `Math.exp`/`Math.log` disagree with the host, sampled until a function has 1,000 entries;
 - samples from the special paths;
 - a random sample.
+
+## sin.json
+
+`sin.json` holds `[input, result]` pairs in the same format for `sin()` of the same libsystem_m. `tests/unit/chorus-flanger.test.ts` checks `darwinSin` against it. The recorder is the program above with `sin(vx)` as the only call and one result per line (`tools/libm-probe/darwin-sin.c`).
+
+The input set had 3.98 million arguments: every `generate_wave_table.c` argument `((p/n) + (p/n)) * M_PI` for table sizes 12, 800, 26,666, 88,200, 96,000, 176,400 and 441,000, plus 2 million random arguments (uniform in (-7, 7) and (-2^19, 2^19), and random bit patterns from 2^-31 to 2^19). From each group the fixture keeps the arguments where V8's `Math.sin` disagrees with the host (600 table and 800 random), where the host's result is not the correctly rounded value (200 and 300), and a random sample (100 and 200): 2,200 entries.
+
+Beyond the fixture, `darwinSin` matched the host bit for bit on about 24 million arguments while the port was written: every argument of 21 table sizes from 3 to 960,000, and 20 million random arguments in the classes above.

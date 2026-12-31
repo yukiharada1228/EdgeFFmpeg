@@ -33,3 +33,5 @@ export {vibrato} from './vibrato.js';
 export {aphaser} from './aphaser.js';
 export {acompressor} from './acompressor.js';
 export {agate} from './agate.js';
+export {chorus} from './chorus.js';
+export {flanger} from './flanger.js';
