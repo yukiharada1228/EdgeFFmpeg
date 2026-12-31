@@ -1,0 +1,36 @@
+Audio source filters sine and anullsrc (src/audio-source/sine.ts,
+src/audio-source/anullsrc.ts, src/audio-source/options.ts,
+src/audio-source/source.ts) and the zero-input -filter_complex output path
+(packages/avformat/src/audio-source-output.ts).
+
+Adapts, at pinned FFmpeg 9.0.2 commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavfilter/asrc_sine.c (Copyright (c) 2013 Nicolas George): sine_options,
+  make_sin_table, sampling_init, sampling_advance, init, config_props and
+  activate (the samples_per_frame expression variables, the 1024 fallback and
+  its warning, the duration cut and the beep schedule).
+- libavfilter/asrc_anullsrc.c (Copyright 2010 S.N. Hemanth Meenakshisundaram,
+  Copyright 2010 Stefano Sabatini): anullsrc_options, query_formats,
+  config_props and activate.
+- libavutil/opt.c: set_string_number, write_number (range check, message and
+  llrint), the AV_OPT_TYPE_DURATION and AV_OPT_TYPE_CHLAYOUT setters;
+  libavutil/eval.c av_expr_parse_and_eval (NaN results fail with EINVAL).
+- libavutil/channel_layout.c av_channel_layout_from_string: the layout-name,
+  ascending channel-list and strtoull mask forms.
+- libavfilter/avfilter.c process_options: shorthand order with aliases
+  skipped, the generic context options and the timeline refusal.
+- fftools/ffmpeg_filter.c configure_output_audio_filter and insert_trim,
+  the output ts_offset; fftools/ffmpeg_enc.c check_recording_time;
+  fftools/ffmpeg_mux_init.c map_manual and the -t/-to checks (messages and
+  statuses of the refused mappings).
+
+These upstream files carry the LGPL-2.1-or-later header. Copyright (c) the
+FFmpeg developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation computes the sine table with BigInt for the uint64 Newton
+step, keeps the phase accumulator in uint32/int arithmetic, evaluates
+samples_per_frame with the shared av_expr port and refuses expressions using
+st(), random() or randomi(). It runs a planning pass over the same frame
+sizes before the output opens instead of streaming an unknown length, and
+reuses the shared atrim/recording-time stages of clocked-output.ts.
