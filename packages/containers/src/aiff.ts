@@ -89,7 +89,8 @@ function outputHeader(format:AiffOutputFormat,samples:bigint){
   if(!Number.isInteger(channels)||channels<1||channels>65535||!Number.isInteger(sampleRate)||sampleRate<1||sampleRate>2147483647||samples<0n||samples>0xffffffffn||!Number.isInteger(mask)||mask<0||mask>0xffffffff)throw new AiffError('invalid-data','Invalid AIFF output parameters');
   if(channels*spec.bits/8>4096)throw new AiffError('unsupported','AIFF output sample frame exceeds native packet profile');
   if(mask&&bitCount(mask)!==channels)throw new AiffError('unsupported','AIFF output layout/count mismatch');
-  const layout=mask!==0&&!((channels===1&&mask===4)||(channels===2&&mask===3)),compressed=spec.tag!=='NONE',fmtSize=compressed?24:18,headerSize=12+(compressed?12:0)+8+fmtSize+(layout?20:0)+16;
+  // aiffenc.c writes CHAN only for a native-order layout of more than two channels.
+  const layout=mask!==0&&channels>2,compressed=spec.tag!=='NONE',fmtSize=compressed?24:18,headerSize=12+(compressed?12:0)+8+fmtSize+(layout?20:0)+16;
   const dataBytes=samples*BigInt(channels*spec.bits/8),formSize=BigInt(headerSize-8)+dataBytes+(dataBytes&1n);
   if(formSize>=0xffffffffn||dataBytes+8n>=0xffffffffn)throw new AiffError('unsupported','AIFF output exceeds 32-bit FORM size');
   const bytes=new Uint8Array(headerSize),view=new DataView(bytes.buffer),text=(value:string,offset:number)=>{for(let i=0;i<value.length;i++)bytes[offset+i]=value.charCodeAt(i);};

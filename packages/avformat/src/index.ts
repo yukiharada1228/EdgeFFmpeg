@@ -244,7 +244,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const audio = await demuxer.open(source,{maxReadBytes:context.budget.maxBufferBytes,signal:context.signal,declared:{channels:inputChannels??1,sampleRate:inputRate??44100,guessLayout:(inputChannels??1)<=guessLayoutMax},seek:inputTime.seek});
       const filteredRate = filters?.outputSampleRate(audio.info.sampleRate) ?? audio.info.sampleRate;
       const resultRate=outputRate??filteredRate,resampling=resultRate!==filteredRate;
-      const channels=outputChannels??audio.info.channels,remixing=channels!==audio.info.channels;
+      // A channel-changing filter (pan) fixes the filtered layout; -ac may only restate it when it is the default layout for its count.
+      const filteredLayout=filters?.outputLayout??null,filteredChannels=filteredLayout?.channels??audio.info.channels;
+      const channels=outputChannels??filteredChannels,remixing=channels!==filteredChannels;
+      if(filteredLayout&&outputChannels!==null&&(remixing||filteredLayout.mask!==(defaultChannelLayout(channels)?.mask??null)))unsupported('Channel conversion after a channel-changing filter is not implemented');
       if(remixing){
         if(codec==='copy')unsupported('Channel conversion and stream copy cannot be combined');
         if(![1,2].includes(channels)||![1,2].includes(audio.info.channels))unsupported('Only mono/stereo channel conversion is implemented');
@@ -270,6 +273,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const packetDuration=resolveDuration(outputTime);
       const packetSubsample=(padding||resampling)&&packetDuration!==null&&packetDuration>0n&&(packetDuration*BigInt(resultRate)+500000n)/1000000n===0n;
       const packetTime=packetSubsample?{...outputTime,duration:null,stop:null}:outputTime;
+      const widestChannels=Math.max(channels,filters?.maxChannels(audio.info.channels)??audio.info.channels);
       const scalarRequired = resampling || (remixing&&mixInternal!=='s16') || (filters ? filters.requiresScalarRounding(getPcmFormat(pcmCodec).sampleFormat) : !isIntegerPcm(pcmCodec) && isIntegerPcm(outputCodec));
       if (codec !== 'copy' && scalarRequired && !scalarConversion) unsupported('This conversion currently requires -cpuflags 0 to pin scalar rounding/rematrix arithmetic');
       const sampleBytes = Math.max(resampling?resampleWidth:0,getPcmFormat(pcmCodec).frameBytesPerSample, getPcmFormat(outputCodec).frameBytesPerSample, filters?.maxBytesPerSample ?? 0,remixing?(mixInternal==='dbl'?8:mixInternal==='flt'?4:2):0);
@@ -282,7 +286,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const retimed=filters?.retimes??false,retimedMode=retimed?retimedOutputMode(outputFormat!,outputCodec):null;
       const filterCount={...(rateBoundary?{rateBoundary}:{}),configuredInput:true,channels:audio.info.channels,...(clocked?{origin:0n}:{})},filterSamplePlan=filters?.planSamples(inputRange.samples,audio.info.sampleRate,filterCount);
       const filterBuffers=filterSamplePlan?.buffers??[],filterBufferSamples=Math.max(0,...filterBuffers);
-      if(filterBufferSamples*Math.max(audio.info.channels,channels)*sampleBytes>context.budget.maxBufferBytes)throw new ExecutionError('resource-budget','Reframed audio exceeds the configured buffer budget');
+      if(filterBufferSamples*widestChannels*sampleBytes>context.budget.maxBufferBytes)throw new ExecutionError('resource-budget','Reframed audio exceeds the configured buffer budget');
       const transformedSamples=resampling
         ? filterSamplePlan?.samples??resampledSampleCount(inputRange.samples,filteredRate,resultRate)
         : inputRange.samples;
@@ -315,9 +319,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         catch(error){throw new ExecutionError('resource-budget',error instanceof Error?error.message:String(error));}
         if(resamplePlan.stateBytes+context.budget.maxBufferBytes>context.budget.maxResidentBytes)throw new ExecutionError('resource-budget','Resampler state and one payload buffer exceed the resident-byte budget');
       }
-      const filterMemory=filters?pcmFilterMemory(filters,{sampleRate:audio.info.sampleRate,channels:audio.info.channels,sampleFormat:sourceSampleFormat},{...filterCount,samples:inputRange.samples},{width:Math.max(audio.info.channels,channels)*sampleBytes,maxBufferBytes:context.budget.maxBufferBytes,maxResidentBytes:context.budget.maxResidentBytes-(resamplePlan?.stateBytes??0)}):undefined;
+      const filterMemory=filters?pcmFilterMemory(filters,{sampleRate:audio.info.sampleRate,channels:audio.info.channels,sampleFormat:sourceSampleFormat},{...filterCount,samples:inputRange.samples},{width:widestChannels*sampleBytes,maxBufferBytes:context.budget.maxBufferBytes,maxResidentBytes:context.budget.maxResidentBytes-(resamplePlan?.stateBytes??0)}):undefined;
       const payloadBudget=resamplePlan||filterMemory?.stateBytes?{...context.budget,maxResidentBytes:context.budget.maxResidentBytes-(resamplePlan?.stateBytes??0)-(filterMemory?.stateBytes??0)}:context.budget;
-      const memoryPlan=planPcmMemory({budget:payloadBudget,resample:resampling,channels:Math.max(audio.info.channels,channels),remix:remixing,inputBytesPerSample:getPcmFormat(pcmCodec).bytesPerSample,widestBytesPerSample:sampleBytes,copy:codec==='copy',volumeNodes:filterMemory?.volumeNodes??0,reframeSamples:filterBuffers,sourceSamples:range.samples===0n?0n:readRange.samples,generatedOutput:padding&&range.samples>0n&&readRange.samples===0n,inputHeaderBytes:demuxer.headerBytes,outputScratchBytes:muxer.scratchBytes});
+      const memoryPlan=planPcmMemory({budget:payloadBudget,resample:resampling,channels:widestChannels,remix:remixing,inputBytesPerSample:getPcmFormat(pcmCodec).bytesPerSample,widestBytesPerSample:sampleBytes,copy:codec==='copy',volumeNodes:filterMemory?.volumeNodes??0,reframeSamples:filterBuffers,sourceSamples:range.samples===0n?0n:readRange.samples,generatedOutput:padding&&range.samples>0n&&readRange.samples===0n,inputHeaderBytes:demuxer.headerBytes,outputScratchBytes:muxer.scratchBytes});
       const guessLayout = audio.info.channels <= guessLayoutMax;
       // A container mask other than the channel count's default reaches the filters under its native name, so layout constraints see it.
       const inputMask=audio.info.channelMask?BigInt(audio.info.channelMask):null,maskLayout=inputMask!==null&&inputMask!==defaultChannelLayout(audio.info.channels)?.mask?channelLayoutName(inputMask):null;
@@ -357,7 +361,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       filters?.validateInputFormat(filterInputFormat,...(resampling?[{beforeStep:rateBoundary!.beforeStep,transform:(frames:AsyncIterable<AudioFrameData>)=>frames,outputFormat:{...filterInputFormat,sampleRate:resultRate,sampleFormat:rateBoundary!.outputFormat}}]:[]));
       // Native frames through the whole retimed chain, output -ss/-t/-to on their timestamps (output atrim, encoder recording time, -ss shift), then -frames.
       const retimedFrames=(frames:AsyncIterable<AudioFrameData>):AsyncIterable<AudioFrameData>=>{
-        const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal};
+        const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal,arithmetic:remixArithmetic};
         const filtered=refuseConvertedTimestampOverflow(filters!.process(frames,{...options,inputFormat:filterInputFormat}),remixing||resampling||mixSource!==targetSampleFormat);
         const selected=selectClockedOutput(filtered,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},{...options,resources:new ResourceContext(context.budget,context.signal)});
         return checkRetimedFrames(limitAudioFrames(selected,maxFrames),retimedMode!,outputFormat!);
@@ -381,7 +385,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         retimedPlan={samples,frames};range={...range,samples};
       }
       async function* encoded() {
-        const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal};
+        const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal,arithmetic:remixArithmetic};
         if(retimed){
           let samples=0n,frames=0n;
           for await(const frame of retimedFrames(decoded())){const output=remixing?remixAudioFrame(frame,channels as 1|2,targetSampleFormat,{...options,arithmetic:remixArithmetic}):frame;samples+=BigInt(frame.samples);frames++;yield encodePcm(output,outputCodec,options);}
@@ -398,9 +402,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         for await(const frame of resampling||filters?.reframes?selectedFrames(frames):frames){const output=remixing?remixAudioFrame(frame,channels as 1|2,targetSampleFormat,{...options,arithmetic:remixArithmetic}):frame;yield encodePcm(output,outputCodec,options);}
       }
       const layouts: Record<number,string> = {4:'mono',3:'stereo',11:'2.1',7:'3.0',263:'4.0',51:'quad',55:'5.0',63:'5.1',1543:'5.0(side)',1551:'5.1(side)',1807:'6.1',1599:'7.1'};
-      const inferred=defaultChannelLayout(audio.info.channels),channelMask=remixing?null:audio.info.channelMask;
-      const channelLayout = remixing?(channels===1?'mono':'stereo'):audio.info.channelMask ? layouts[audio.info.channelMask] ?? (inferred?.mask===BigInt(audio.info.channelMask)?inferred.name:'') : (guessLayout ? inferred?.name : undefined) ?? `${audio.info.channels} channels`;
-      const stream: ContainerOutputStream = {codec:outputCodec,channels,sampleRate:resultRate,channelMask,layoutMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions};
+      const inferred=defaultChannelLayout(audio.info.channels),filteredMask=filteredLayout?.mask??null,channelMask=filteredLayout?(filteredMask===null?null:Number(filteredMask)):remixing?null:audio.info.channelMask;
+      const channelLayout = filteredLayout?(filteredMask===null?`${channels} channels`:channelLayoutName(filteredMask)):remixing?(channels===1?'mono':'stereo'):audio.info.channelMask ? layouts[audio.info.channelMask] ?? (inferred?.mask===BigInt(audio.info.channelMask)?inferred.name:'') : (guessLayout ? inferred?.name : undefined) ?? `${audio.info.channels} channels`;
+      const stream: ContainerOutputStream = {codec:outputCodec,channels,sampleRate:resultRate,channelMask,layoutMask:filteredLayout?filteredMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions};
       muxer.validate?.(stream);
       context.signal.throwIfAborted();
       const destination = await context.filesystem.openWrite(output.url, { overwrite });

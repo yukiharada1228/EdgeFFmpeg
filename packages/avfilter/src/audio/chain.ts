@@ -1,10 +1,10 @@
 import {resampledSampleCount} from '@edge-ffmpeg/swresample';
-import type {AudioConversionOptions,AudioSampleFormat} from '@edge-ffmpeg/swresample';
+import type {AudioSampleFormat} from '@edge-ffmpeg/swresample';
 import {clipAudioPacketSections,rescale} from '@edge-ffmpeg/avutil';
 import type {AudioPacketSection,AudioFrameData} from '@edge-ffmpeg/avutil';
 import type {AudioPadFormat} from '../pad-checkpoint.js';
 import * as registry from './registry.js';
-import type {AudioCountChange,AudioFilterCapabilities,AudioFilterDescriptor,AudioFilterProcessOptions,AudioFilterStepBase,AudioFormatSet,AudioNativeSampleFormat,AudioNegotiation,AudioPacketChange,AudioReservation} from './descriptor.js';
+import type {AudioChannelLayout,AudioCountChange,AudioFilterApplyOptions,AudioFilterCapabilities,AudioFilterDescriptor,AudioFilterProcessOptions,AudioFilterStepBase,AudioFormatSet,AudioNativeSampleFormat,AudioNegotiation,AudioPacketChange,AudioReservation} from './descriptor.js';
 import {AudioFilterError,isInteger,nativeSampleFormats,noReservation,packed,sampleFormats,widths} from './descriptor.js';
 type StepOf<D> = D extends AudioFilterDescriptor<infer S> ? S : never;
 /** Union of every registered descriptor's step. */
@@ -68,10 +68,14 @@ export interface AudioFilterChain {
   rateBoundary(input:AudioSampleFormat,inputRate:number,outputRate:number,inputTrim?:boolean):AudioRateBoundary|null;
   process(frames: AsyncIterable<AudioFrameData>, options: AudioFilterProcessOptions, insertion?:AudioStreamInsertion): AsyncIterable<AudioFrameData>;
   readonly maxBytesPerSample: number;
+  /** The last channel-changing step's output layout (pan), or null when every step keeps the input's channels and layout. */
+  readonly outputLayout: AudioChannelLayout|null;
+  /** The widest channel count any step's input or output holds, for a chain input of `inputChannels`. */
+  maxChannels(inputChannels:number):number;
   readonly outputSampleFormat: 'flt' | 'dbl' | 'integer' | null;
   outputSampleRate(inputRate: number): number;
   requiresScalarRounding(input: AudioSampleFormat): boolean;
-  apply(frame: AudioFrameData, options: AudioConversionOptions): AudioFrameData;
+  apply(frame: AudioFrameData, options: AudioFilterApplyOptions): AudioFrameData;
   /** Per-step capabilities, in step order. */
   readonly capabilities:readonly AudioFilterCapabilities[];
   /** Whether any step has the capability. */
@@ -175,6 +179,14 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     else if(listed(set))maxBytesPerSample=Math.max(maxBytesPerSample,...set.map(format=>nativeWidths[base(format)]!));
   }
   const capabilities=Object.freeze(steps.map((step,index)=>capabilitiesOf(nodes[index]!,step)));
+  // Channel-changing steps fix their output layout; every later step sees it.
+  const layouts:readonly (AudioChannelLayout|null)[]=steps.map((step,index)=>{
+    const layout=nodes[index]!.outputLayout?.(step)??null;
+    if(layout&&(!Number.isSafeInteger(layout.channels)||layout.channels<1||typeof layout.channelLayout!=='string'||(layout.mask!==null&&typeof layout.mask!=='bigint')))throw new Error(`Invalid audio filter declaration: ${step.name} output layout`);
+    return layout;
+  });
+  /** Input channel count of each step, then the chain's output count. */
+  const channelsAt=(inputChannels:number)=>{const result=[inputChannels];for(const layout of layouts)result.push(layout?.channels??result.at(-1)!);return result;};
   // Timestamp selection is proven only beside stateless, rate-preserving steps: other neighbours rewrite or generate timestamps.
   const clockIndex=nodes.findIndex(node=>node.clock===true),clocked=clockIndex>=0;
   if(clocked){const other=steps.findIndex((_,index)=>nodes[index]!.clock!==true&&(!capabilities[index]!.stateless||capabilities[index]!.changesRate));if(other>=0)throw new AudioFilterError(`${steps[clockIndex]!.name} with the ${steps[other]!.name} filter is not implemented`);}
@@ -248,7 +260,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     if(typeof inputSamples!=='bigint'||inputSamples<0n)throw new AudioFilterError('Invalid input sample count');
     const boundary=insertion?{...insertion}:undefined;
     if(boundary&&(!Number.isInteger(boundary.beforeStep)||boundary.beforeStep<0||boundary.beforeStep>steps.length||![boundary.inputRate,boundary.outputRate].every(rate=>Number.isInteger(rate)&&rate>0&&rate<=2147483647)))throw new AudioFilterError('Invalid count rate boundary');
-    let count=inputSamples,rate=inputRate,origin=options.origin;
+    let count=inputSamples,rate=inputRate,origin=options.origin,channels=options.channels;
     if(origin!==undefined&&origin!==null&&typeof origin!=='bigint')throw new AudioFilterError('Invalid count clock origin');
     const buffers:number[]=[],stages:AudioFilterCountStage[]=[];
     for(let index=0;index<=steps.length;index++){
@@ -259,10 +271,11 @@ export function compileAudioFilterChain(description: string, negotiation: { read
         stages.push(Object.freeze({step:null,inputSamples,outputSamples:count,inputRate:boundary.inputRate,outputRate:rate,...(inputOrigin!==undefined?{inputOrigin}:{}),...(origin!==undefined?{outputOrigin:origin}:{})}));
       }
       const step=steps[index];if(!step)continue;
-      const node=nodes[index]!,before=count,rateBefore=rate,inputOrigin=origin,change=node.count?.(step,count,rate,{...options,origin});
+      const node=nodes[index]!,before=count,rateBefore=rate,inputOrigin=origin,change=node.count?.(step,count,rate,{...options,origin,channels});
       visit?.(index,before,rateBefore,change);
       if(change){buffers.push(...change.buffers);count=change.samples;if(change.origin!==undefined){if(change.origin!==null&&typeof change.origin!=='bigint')throw new AudioFilterError('Invalid filter count clock origin');origin=change.origin;}}
       rate=node.outputRate?.(step)??rate;
+      const changed=layouts[index];if(changed&&channels!==undefined)channels=changed.channels;
       stages.push(Object.freeze({step,inputSamples:before,outputSamples:count,inputRate:rateBefore,outputRate:rate,...(inputOrigin!==undefined?{inputOrigin}:{}),...(origin!==undefined?{outputOrigin:origin}:{}),...(change?.packets?{packets:frozenPackets(change.packets)}:{})}));
     }
     return Object.freeze({samples:count,buffers:Object.freeze(buffers),stages:Object.freeze(stages),...(origin!==undefined?{origin}:{})});
@@ -281,9 +294,10 @@ export function compileAudioFilterChain(description: string, negotiation: { read
       if(insertion?.beforeStep===index&&insertion.outputFormat){rate=insertion.outputFormat.sampleRate;channels=insertion.outputFormat.channels;layout=insertion.outputFormat.channelLayout;}
       checks[index]?.({sampleRate:rate,channels,channelLayout:layout});
       rate=nodes[index]!.outputRate?.(step)??rate;
+      const changed=layouts[index];if(changed){channels=changed.channels;layout=changed.channelLayout;}
     }
   };
-  const applyRange=(frame:AudioFrameData,options:AudioConversionOptions,start:number,end:number):AudioFrameData=>{
+  const applyRange=(frame:AudioFrameData,options:AudioFilterApplyOptions,start:number,end:number):AudioFrameData=>{
       options.signal?.throwIfAborted();
       const planar=frame.sampleFormat.endsWith('p'),base=planar?frame.sampleFormat.slice(0,-1):frame.sampleFormat;
       const total=frame.samples*frame.channels*(widths[base]??0);
@@ -302,6 +316,8 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   };
   return Object.freeze({
     steps: Object.freeze(steps), maxBytesPerSample, outputSampleFormat, nativeFormatLists:listedChain,
+    outputLayout:layouts.reduce<AudioChannelLayout|null>((last,layout)=>layout??last,null),
+    maxChannels(inputChannels:number):number{if(!Number.isSafeInteger(inputChannels)||inputChannels<1)throw new AudioFilterError('Invalid channel count');return Math.max(...channelsAt(inputChannels));},
     validateInputFormat:validateConstraints,clocked,retimes:nodes.some(node=>node.retime===true),
     reframes:capabilities.some(capability=>capability.reframes),
     maxBufferedSamples:Math.max(0,...steps.map((step,index)=>nodes[index]!.bufferedSamples?.(step)??0)),
@@ -331,7 +347,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
       for (const target of targets(input)) { if (!isInteger(current) && isInteger(target)) required = true; current = target; }
       return required || (!isInteger(current) && isInteger(outputHint));
     },
-    apply(frame:AudioFrameData,options:AudioConversionOptions):AudioFrameData {
+    apply(frame:AudioFrameData,options:AudioFilterApplyOptions):AudioFrameData {
       validateConstraints(frame);
       const stream=nodes.findIndex(node=>!node.apply);if(stream>=0)throw new AudioFilterError(`${steps[stream]!.name} requires stream processing`);
       return applyRange(frame,options,0,steps.length);
@@ -389,7 +405,8 @@ export function compileAudioFilterChain(description: string, negotiation: { read
         }
         if(configured){
           const sampleFormat=targets(configured.sampleFormat as AudioSampleFormat,index)[0]??configured.sampleFormat;
-          configured={...(node.configure?.(step,configured)??configured),sampleFormat};
+          const changed=layouts[index];
+          configured={...(node.configure?.(step,configured)??configured),sampleFormat,...(changed?{channels:changed.channels,channelLayout:changed.channelLayout}:{})};
         }
       }
       return boundary?.beforeStep===steps.length?boundary.transform(stream):stream;
@@ -397,17 +414,17 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     capabilities,
     has(capability:keyof AudioFilterCapabilities):boolean {return capabilities.some(entry=>entry[capability]);},
     *reservations(input:Pick<AudioPadFormat,'sampleRate'|'channels'|'sampleFormat'>):Generator<AudioReservation,void,unknown> {
-      const formats=targets(input.sampleFormat as AudioSampleFormat);let rate=input.sampleRate;
+      const formats=targets(input.sampleFormat as AudioSampleFormat),channels=channelsAt(input.channels);let rate=input.sampleRate;
       for(const [index,step]of steps.entries()){
         const node=nodes[index]!;
-        yield node.reserve?.(step,{sampleRate:rate,channels:input.channels,sampleFormat:index?formats[index-1]!:input.sampleFormat as AudioSampleFormat})??noReservation;
+        yield node.reserve?.(step,{sampleRate:rate,channels:channels[index]!,sampleFormat:index?formats[index-1]!:input.sampleFormat as AudioSampleFormat})??noReservation;
         rate=node.outputRate?.(step)??rate;
       }
     },
     plannedReservations(input:Pick<AudioPadFormat,'sampleRate'|'channels'|'sampleFormat'>,plan:AudioReservationPlan):readonly AudioPlannedReservation[] {
-      const {samples,...options}=plan,formats=targets(input.sampleFormat as AudioSampleFormat),entries:AudioPlannedReservation[]=[];
+      const {samples,...options}=plan,formats=targets(input.sampleFormat as AudioSampleFormat),channels=channelsAt(input.channels),entries:AudioPlannedReservation[]=[];
       walkCounts(samples,input.sampleRate,options,(index,before,rate,change)=>{
-        const step=steps[index]!,reservation=nodes[index]!.reserve?.(step,{sampleRate:rate!,channels:input.channels,sampleFormat:index?formats[index-1]!:input.sampleFormat as AudioSampleFormat,samples:before,configuredInput:options.configuredInput===true})??noReservation;
+        const step=steps[index]!,reservation=nodes[index]!.reserve?.(step,{sampleRate:rate!,channels:channels[index]!,sampleFormat:index?formats[index-1]!:input.sampleFormat as AudioSampleFormat,samples:before,configuredInput:options.configuredInput===true})??noReservation;
         entries.push(Object.freeze({step,reservation,countBuffers:Object.freeze([...(change?.buffers??[])])}));
       });
       return Object.freeze(entries);

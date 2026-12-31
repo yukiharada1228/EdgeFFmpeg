@@ -1,0 +1,33 @@
+Audio pan filter (src/audio/pan.ts)
+
+src/audio/pan.ts adapts FFmpeg libavfilter/af_pan.c: parse_channel_name
+(skip_spaces, the "%7[A-Z]" channel name through av_channel_from_string, the
+"c%d" index below MAX_CHANNELS), are_gains_pure, init (the av_strtok '|'
+tokenizer, the output layout through ff_parse_channel_layout, output channel
+resolution, '=' and '<' (renormalize), the "%lf%n *%n" gain prefix, signs and
+every init error message), config_props (renumbering named input channels
+against the input layout, the pure-gains channel map, renormalization with the
+1e-5 degeneracy bound, swr_set_matrix) and filter_frame. The output layout
+follows ff_parse_channel_layout in libavfilter/audio.c and
+av_channel_layout_from_string / parse_channel_list in
+libavutil/channel_layout.c (layout names, '+' channel lists, '<n> channels
+(...)', masks, '<n>c', '<n>C' and '<n> channels'). The 'args' shorthand
+follows ff_filter_opt_parse in libavfilter/avfilter.c.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2002 Anders Johansson <ajh@atri.curtin.edu.au>
+Copyright (c) 2011 Clément Bœsch <u pkh me>
+Copyright (c) 2011 Nicolas George <nicolas.george@normalesup.org>
+LGPL-2.1-or-later. See LICENSES/LGPL-2.1-or-later.txt.
+The TypeScript adaptation refuses, before any output is opened: non-finite,
+hexadecimal and partially consumed exponent gains (whose sscanf behaviour
+differs between C libraries), gains above 32768 in magnitude, channel indices
+of ten or more digits, custom-order, ambisonic, USR/AMBI/UNK/UNSD and '@'-named
+output layouts, output masks above bit 31, loosely spaced '<n> channels (...)'
+spellings, quoted or escaped options, options other than 'args', input layout
+names it cannot map back to a mask, and pure channel maps that keep the channel
+count but change the layout (swresample would add its automatic matrix). It
+does not emit the "Degenerate coefficients while renormalizing" warning or the
+verbose/info summaries. The matrix arithmetic is the custom-matrix entry point
+of @edge-ffmpeg/swresample (packages/swresample/NOTICE-CUSTOM-REMATRIX).
+The original source and full notices remain in the pinned upstream submodule.

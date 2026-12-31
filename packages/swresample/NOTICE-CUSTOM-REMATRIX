@@ -1,0 +1,23 @@
+Custom-matrix rematrix and channel map (src/rematrix.ts)
+
+src/rematrix.ts adapts FFmpeg libswresample: the custom-matrix branch of
+swri_rematrix_init and swri_rematrix (rematrix.c), the copy, sum2, mix6to2
+and mix8to2 kernels with their get_mix_any_func selection
+(rematrix_template.c, float, double, s16 and clipping s16 instantiations),
+the int_sample_fmt choice of swr_init (swresample.c) for equal input and
+output formats and rates, and the in/out conversions with a channel map and
+its silence of swri_audio_convert (audioconvert.c).
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (C) 2011-2013 Michael Niedermayer (michaelni@gmx.at)
+LGPL-2.1-or-later. See LICENSES/LGPL-2.1-or-later.txt.
+The TypeScript adaptation covers only same-format, same-rate conversion with
+a caller-supplied matrix (swr_set_matrix) or channel map
+(swr_set_channel_mapping); it does not build automatic matrices, resample,
+dither or convert between formats, and swresample's existing automatic
+mono/stereo remix (src/remix.ts) is unchanged. Integer kernels use wrapping
+32-bit arithmetic; the float/double kernels take an explicit scalar
+arithmetic profile ('separate' rounding or 'fused' multiply-add, matching the
+fmadd/fmla contraction of the pinned arm64 reference object code). x86 SIMD
+kernels are not modelled. Non-finite float input is refused.
+The original source and full notices remain in the pinned upstream submodule.

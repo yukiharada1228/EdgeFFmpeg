@@ -7,3 +7,5 @@ export type { AudioResampleOptions, AudioResamplePlan, ResampleSampleFormat } fr
 export { createAudioResampleState, serializeAudioResampleCheckpoint, deserializeAudioResampleCheckpoint } from './resample-state.js';
 export type { AudioResampleState, AudioResampleCheckpoint, AudioResampleCheckpointPlan, AudioResampleCheckpointFormat, AudioResampleCheckpointLimits } from './resample-state.js';
 export { fusedMultiplyAdd } from './fma.js';
+export { rematrixAudioFrame, mapAudioChannels, customRematrixInternalFormat, customRematrixMaxChannels } from './rematrix.js';
+export type { CustomRematrix, CustomRematrixOptions, CustomRematrixInternalFormat } from './rematrix.js';

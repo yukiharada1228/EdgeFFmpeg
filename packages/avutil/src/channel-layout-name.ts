@@ -30,3 +30,11 @@ export function channelLayoutName(mask:bigint):string {
   for(let id=0;id<64;id++)if(mask>>BigInt(id)&1n)channels.push(names[id]??`USR${id}`);
   return `${channels.length} channels (${channels.join('+')})`;
 }
+/** The mask of a channel_layout_map name (av_channel_layout_from_string's first branch), or null. */
+export function channelLayoutMaskByName(name:string):bigint|null {
+  return map.find(([layout])=>layout===name)?.[1]??null;
+}
+/** The AVChannel id 0-62 of a channel_names entry ('FL', 'SR', 'LFE2', ...), or null. */
+export function channelIdByName(name:string):number|null {
+  return ids.get(name)??null;
+}
