@@ -124,3 +124,5 @@ export {createTestsrcRenderer} from './video-source/testsrc.js';
 export {createRgbtestsrcRenderer,rgbtestsrcNativePixelFormats,rgbtestsrcPixelFormats} from './video-source/rgbtestsrc.js';
 export {colorNativePixelFormats,colorPixelFormats} from './video-source/color.js';
 export {nullsrcPixelFormats} from './video-source/nullsrc.js';
+export {barsPixelFormats,barsColorSpace,barsColorRange,createBarsRenderer,drawBars,videoSourcePictureBytes} from './video-source/bars.js';
+export type {BarsSourceName} from './video-source/bars.js';

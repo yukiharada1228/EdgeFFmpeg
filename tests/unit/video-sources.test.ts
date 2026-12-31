@@ -82,7 +82,7 @@ it('fails with the native statuses and messages, and refuses the unported forms 
  refuse('color','c=random','unsupported',null,/random colors/);
  refuse('color','c=#BikeShed@0.5','unsupported',null);
  refuse('testsrc2','d=1','unsupported',null,/testsrc2 is not implemented/);
- refuse('smptebars','','unsupported',null,/smptebars is not implemented/);
+ refuse('zoneplate','','unsupported',null,/zoneplate is not implemented/);
  refuse('yuvtestsrc','','unsupported',null,/yuvtestsrc is not implemented/);
  // Formats outside the rendered set are refused when the renderer is requested.
  expect(()=>parse('color').renderer('argb')).toThrow(/not implemented/);

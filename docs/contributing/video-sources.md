@@ -1,11 +1,12 @@
-# Video source filters: color, nullsrc, testsrc and rgbtestsrc
+# Video source filters: color, nullsrc, testsrc, rgbtestsrc and the bar generators
 
-`color`, `nullsrc`, `testsrc` and `rgbtestsrc` are zero-input video sources. They run through the lavfi input device or in a `-filter_complex` graph with no `-i`:
+`color`, `nullsrc`, `testsrc`, `rgbtestsrc`, `smptebars`, `smptehdbars`, `pal75bars` and `pal100bars` are zero-input video sources. They run through the lavfi input device or in a `-filter_complex` graph with no `-i`:
 
 ```
 ffmpeg -f lavfi -i testsrc=d=2 -f framemd5 out.md5
 ffmpeg -f lavfi -i color=c=red@0.5:s=64x48:d=1 -pix_fmt rgba -f rawvideo out.rgba
 ffmpeg -filter_complex rgbtestsrc=s=160x120:co=1 -frames:v 3 -f framecrc out.crc
+ffmpeg -filter_complex smptehdbars=s=hd720:d=1 -pix_fmt yuv444p -f rawvideo out.yuv
 ```
 
 They are adapted from pinned FFmpeg 9.0.2 (`946fcce07b6dcd0331c8cc609192aeff5e1924f8`) `libavfilter/vsrc_testsrc.c`. Provenance is in `packages/avfilter/NOTICE-VIDEO-SOURCES`.
@@ -18,11 +19,12 @@ They are adapted from pinned FFmpeg 9.0.2 (`946fcce07b6dcd0331c8cc609192aeff5e19
 | `packages/avfilter/src/video-source/nullsrc.ts` | `nullsrc` formats and its zero frames |
 | `packages/avfilter/src/video-source/testsrc.ts` | `testsrc` options and `test_fill_picture` |
 | `packages/avfilter/src/video-source/rgbtestsrc.ts` | `rgbtestsrc` options, formats and `rgbtest_put_pixel` |
+| `packages/avfilter/src/video-source/bars.ts` | `smptebars`, `smptehdbars`, `pal75bars` and `pal100bars`: colour tables, `draw_bar`, the four fill functions, `smptebars_pix_fmts` |
 | `packages/avformat/src/video-source-output.ts` | The lavfi / zero-input graph, format negotiation, the fftools output stages and the listings, dispatched from `createMediaBackend` before the audio sources |
 
 ## Shared options
 
-Every source has `size`/`s` (image size, default `320x240`), `rate`/`r` (video rate, default `25`), `duration`/`d` (duration, `[-1, INT64_MAX]` µs, default `-1` = endless) and `sar` (rational, `[0, INT_MAX]`, default `1`). Positional values follow the AVOption order with aliases skipped: `color[=color:size:rate:duration:sar]`, `testsrc[=size:rate:duration:sar:decimals]`, `rgbtestsrc[=size:rate:duration:sar:complement]`, `nullsrc[=size:rate:duration:sar]`. The last value of a field wins.
+Every source has `size`/`s` (image size, default `320x240`), `rate`/`r` (video rate, default `25`), `duration`/`d` (duration, `[-1, INT64_MAX]` µs, default `-1` = endless) and `sar` (rational, `[0, INT_MAX]`, default `1`). Positional values follow the AVOption order with aliases skipped: `color[=color:size:rate:duration:sar]`, `testsrc[=size:rate:duration:sar:decimals]`, `rgbtestsrc[=size:rate:duration:sar:complement]`, `nullsrc[=size:rate:duration:sar]`, and the same for the four bar sources (their `palbars`/`smptebars` classes have no other option, so `c=red` is option not found, status 8). The last value of a field wins.
 
 - `size` goes through `av_parse_video_size` (abbreviations such as `qcif`, `vga`, `hd720`, or `WxH`). `none` (0x0) is accepted by `opt.c` but every source then fails configuration with EINVAL, so it is refused with status 234. Sizes failing `av_image_check_size` (`(w+128)*(h+128) >= INT_MAX/8`) fail with EINVAL. Sizes are not expressions upstream, and they are not here.
 - `rate` goes through `av_parse_video_rate` (abbreviations, `N/D`, `N:D`, decimals, expressions; `av_d2q` bounds 1001000 then INT_MAX), so the result is reduced: `r=60/2` gives the time base `1/30`. Non-positive rates fail with EINVAL.
@@ -51,6 +53,30 @@ Option errors keep the Native statuses: ERANGE 222, EINVAL 234, option not found
 
 `complement`/`co` is a bool (`auto`, the true/false name lists case-insensitively, or a complete `strtol`; the empty string is 0; `[0, 1]`). The picture is drawn once: `c = 256·x/w`, three bands (R, G, B), or six with `complement` (R, GB, G, RB, B, RG), and alpha `c`. `rgbtest_pix_fmts` starts with `rgba`, which is the default pick. Frames are drawn in `rgba`, `argb`, `bgra`, `abgr`, `bgr24`, `rgb24` and `gbrp`. The packed 16-bit members (`rgb444`, `bgr444`, `rgb565`, `bgr565`, `rgb555`, `bgr555`) negotiate natively, but `rgbtest_config_props` then aborts the pinned reference with an `av_assert0` in `ff_fill_rgba_map`, so they are refused. The 9..16-bit members are refused too, because no frame storage exists for them here.
 
+## smptebars, smptehdbars, pal75bars and pal100bars
+
+The four bar generators (by Paul B Mahol) share `smptebars_query_formats`. Its pixel formats are `smptebars_pix_fmts` in list order: `yuv420p`, `yuv422p`, `yuv440p`, `yuv444p`, `yuv410p`, `yuv411p`. `yuv420p` is therefore the pick of an all-format sink. All six are drawn here.
+
+The link is tagged MPEG range. The colorspace is `AVCOL_SPC_BT709` only when `ctx->name` is exactly `smptehdbars`. The graph parser names instances `Parsed_<filter>_<n>`, or `<filter>@<id>` (which is refused here anyway), so through `-f lavfi` and `-filter_complex` all four sources, `smptehdbars` included, negotiate `bt470bg`. The pinned reference reports `csp:bt470bg range:tv` for `smptehdbars`. The lavfi conversion to `-pix_fmt` therefore uses the BT.601 MPEG-range path, the same one used for untagged YUV.
+
+The picture is drawn once (`draw_once`) through `draw_bar`, which is ported literally on tight Y/U/V planes:
+
+- `x`/`y` clamp to the last column and row, and `w`/`h` to what is left, never negative. A bar that starts past the right edge therefore repaints the last column. `pal75bars` at width 5 in `yuv420p` has `r_w = 2`, and its later bars land on column 4, so the last colour drawn (black) wins.
+- On the chroma planes, positions shift right by `log2_chroma_w/h` and sizes round up (`AV_CEIL_RSHIFT`).
+- Each plane gets the first row `memset` before the copy loop, even when the height clips to zero. For example, `smptebars` at height 2 in `yuv420p` has `r_h = 2`, so its wobnair and bottom rows repaint row 1.
+- Bar sizes are `FFALIGN`ed to the chroma step with C int truncation.
+
+| Source | Layout |
+|---|---|
+| `pal75bars` | 100% white, then the six 75% rainbow colours, then black. Eight full-height bars of `FFALIGN((w+7)/8)` |
+| `pal100bars` | The seven 100% rainbow colours, then black. Same widths as `pal75bars` |
+| `smptebars` | Seven 75% bars over `FFALIGN(h·2/3)`. Then the wobnair row (blue, black, magenta, black, cyan, black, white) of `FFALIGN(h·3/4 − r_h)`. Then the bottom row: −I, white and +Q of `FFALIGN(r_w·5/4)`; black up to `5·r_w`; the −4/0/+4 IRE pluge of `FFALIGN(r_w/3)`; and black to the edge |
+| `smptehdbars` | 40% gray sides of `FFALIGN(w/8)` around seven HD 75% bars of `FFALIGN(((w+3)/4·3)/7)` over `FFALIGN(h·7/12)`. Two rows of `FFALIGN(h/12)`: cyan/−I/white/blue, then yellow/+Q/the luma ramp (`i·255/(6·r_w)` per chroma step)/red. Then the bottom row: 15% gray, black, white, black, the −2/0/+2/0/+4 pluge, black, 15% gray |
+
+Natively the picture lives in an uninitialized pool frame. A geometry that left any byte undrawn would expose that memory, so `drawBars` would refuse it. An exploratory sweep found no such geometry, and it matched Native byte for byte in 19200 size/format/source combinations up to 719x239 and in 2808 more up to 4097x2003.
+
+`yuv440p`, `yuv410p` and `yuv411p` have no shared avutil wire layout. In `-filter_complex` they are written exactly as drawn, with rawvideo packet sizes from `videoSourcePictureBytes`. As lavfi conversion targets they are refused. These filters have no `process_command`, so no runtime commands exist to port. `sendcmd`/`zmq` chains are refused like every chained filter.
+
 ## Paths and output stages
 
 - **`-f lavfi -i <source>`**: the device's buffersink accepts every format, so the source negotiates its first `query_formats` entry. The output filter graph then converts to `-pix_fmt` with swscale, through `convertVideoFrame`, the same conversion the rawvideo input path uses. For example, `color` gives `yuv420p` and is converted to `rgba` (`fe 00 00 ff` for red, not `ff 00 00 ff`), as natively. A leading `+` keeps the format only when it is the negotiated one and fails with EINVAL otherwise. A labeled output pad other than `out0` is refused. `-map 0`, `0:0`, `0:v` and `0:v:0` are accepted.
@@ -61,7 +87,7 @@ Option errors keep the Native statuses: ERANGE 222, EINVAL 234, option not found
 
 Command forms Native rejects keep its EINVAL status 234 before any output: `-vn` on a lavfi output (its only stream is skipped, `Output file does not contain any stream`), `-map` with another file index or a specifier matching nothing (`0:a`, `0:1`, `0:v:1`), a reused or missing `[label]`, a graph without an unlabeled output or `-map`, and labeled outputs left unmapped (`Filter 'split' has output 1 (b) unconnected`; known filters after the source are resolved for their pad count only). `-vn` does not apply to `-filter_complex` outputs and is ignored there.
 
-Refused before any output with status 1: `testsrc2`, `yuvtestsrc`, `smptebars`, `smptehdbars` and the other unported sources (named in the message); filters chained after or beside a source (`color,format=rgba`, `sendcmd`, ...); several sources or graphs; instance names; input options on the lavfi input; output `-ss`, `-r`, `-s`, `-vf`, `-aspect` and other output options; encoders other than rawvideo; stream copy (in `-filter_complex` it is Native's EINVAL); conversions `convertVideoFrame` does not implement (for example `yuyv422`); and frames beyond the buffer or resident budget. The timed/actor video backend refuses these commands (it requires rawvideo inputs). The linear and graph planners (`compileVideoFilterChain`, `compileVideoFilterGraph`) take input-fed graphs only and reject a source name.
+Refused before any output with status 1: `testsrc2`, `yuvtestsrc`, `zoneplate`, `allyuv` and the other unported sources (named in the message); filters chained after or beside a source (`color,format=rgba`, `sendcmd`, ...); several sources or graphs; instance names; input options on the lavfi input; output `-ss`, `-r`, `-s`, `-vf`, `-aspect` and other output options; encoders other than rawvideo; stream copy (in `-filter_complex` it is Native's EINVAL); conversions `convertVideoFrame` does not implement (for example `yuyv422`); and frames beyond the buffer or resident budget. The timed/actor video backend refuses these commands (it requires rawvideo inputs). The linear and graph planners (`compileVideoFilterChain`, `compileVideoFilterGraph`) take input-fed graphs only and reject a source name.
 
 ## Evidence
 
@@ -76,6 +102,18 @@ Refused before any output with status 1: `testsrc2`, `yuvtestsrc`, `smptebars`, 
 - testsrc counters with an unsigned-wrapping `nb_frame·tb.num`, and the null muxer;
 - the CLI launcher;
 - Native exit statuses for 56 rejected descriptions, including the `-vn`, `-map` and unconnected-label forms, and status 1 with no output for the unported forms.
+
+`tests/differential/video-sources-bars.test.ts` does the same for the bar sources:
+
+- framemd5, framecrc and rawvideo for 14 descriptions per source on both paths, from 1x1, 2x2, 3x1 and 1x5 through odd sizes up to `hd720` and 719x479, with rates, SARs, durations and shorthand;
+- direct negotiation of all six formats at 11 sizes per source, and `+` forms;
+- lavfi conversions to 10 targets;
+- `-t`, `-to` and `-frames`, md5, framehash and `-hash`, bitexact listings, labels and maps;
+- the CLI launcher;
+- Native statuses for 16 rejected forms, and status 1 with no output for 12 refused forms;
+- refusal on the timed backend and both planners.
+
+`tests/unit/video-sources-bars.test.ts` restates `draw_bar` as a per-pixel query over the ordered list of upstream calls, in all six formats at 21 sizes, and checks hand-read 320x240 values.
 
 `tests/unit/video-sources.test.ts` restates the following independently:
 

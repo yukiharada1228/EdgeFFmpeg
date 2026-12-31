@@ -1,5 +1,6 @@
-Video source filters color, nullsrc, testsrc and rgbtestsrc (src/video-source/color.ts,
-src/video-source/nullsrc.ts, src/video-source/testsrc.ts, src/video-source/rgbtestsrc.ts,
+Video source filters color, nullsrc, testsrc, rgbtestsrc, smptebars, smptehdbars,
+pal75bars and pal100bars (src/video-source/color.ts, src/video-source/nullsrc.ts,
+src/video-source/testsrc.ts, src/video-source/rgbtestsrc.ts, src/video-source/bars.ts,
 src/video-source/options.ts, src/video-source/source.ts) and the -f lavfi / zero-input
 -filter_complex output path (packages/avformat/src/video-source-output.ts).
 
@@ -15,7 +16,12 @@ Adapts, at pinned FFmpeg 9.0.2 commit
   draw_digit and test_fill_picture (based on the test pattern generator by
   Nicolas George); rgbtestsrc_options, rgbtest_put_pixel, rgbtest_fill_picture,
   rgbtest_fill_picture_complement, rgbtest_pix_fmts and rgbtest_config_props
-  (ported from MPlayer libmpcodecs/vf_rgbtest.c by Michael Niedermayer).
+  (ported from MPlayer libmpcodecs/vf_rgbtest.c by Michael Niedermayer); the
+  rainbow, rainbow100, rainbowhd, wobnair and pluge/gray colour tables,
+  draw_bar, smptebars_pix_fmts, smptebars_query_formats, the palbars and
+  smptebars classes, pal75bars_fill_picture, pal100bars_fill_picture,
+  smptebars_fill_picture and smptehdbars_fill_picture (allyuv, smptebars and
+  smptehdbars by Paul B Mahol).
 - libavfilter/drawutils.c ff_draw_supported_pixel_formats, ff_draw_color,
   ff_fill_rectangle and ff_fill_rgba_map, through the existing pad port
   (src/video-pad.js, see NOTICE-PAD).
@@ -41,5 +47,7 @@ The adaptation renders into tight frame buffers instead of padded pool frames,
 keeps testsrc's unsigned int nb_frame arithmetic with Math.imul and >>> 0 and its
 av_rescale_rnd in BigInt, emits zero bytes for nullsrc (Native leaves pool
 memory untouched; the pinned reference hands out zero pages), refuses the
-rgbtestsrc formats whose config_props aborts the reference, and plans the output
+rgbtestsrc formats whose config_props aborts the reference, draws the bar
+sources once when the renderer is created (refusing any geometry that would
+leave pool memory undrawn), and plans the output
 frame count before the output opens instead of streaming an unknown length.
