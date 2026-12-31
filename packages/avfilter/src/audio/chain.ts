@@ -4,7 +4,7 @@ import {clipAudioPacketSections,rescale} from '@edge-ffmpeg/avutil';
 import type {AudioPacketSection,AudioFrameData} from '@edge-ffmpeg/avutil';
 import type {AudioPadFormat} from '../pad-checkpoint.js';
 import * as registry from './registry.js';
-import type {AudioChannelLayout,AudioCountChange,AudioFilterApplyOptions,AudioFilterCapabilities,AudioFilterDescriptor,AudioFilterProcessOptions,AudioFilterStepBase,AudioFormatSet,AudioNativeSampleFormat,AudioNegotiation,AudioPacketChange,AudioReservation} from './descriptor.js';
+import type {AudioChannelLayout,AudioCountChange,AudioFilterApplyOptions,AudioFilterCapabilities,AudioFilterDescriptor,AudioFilterProcessOptions,AudioFilterStepBase,AudioFormatSet,AudioNativeSampleFormat,AudioNegotiation,AudioPacketChange,AudioReservation,AudioValuePath} from './descriptor.js';
 import {AudioFilterError,isInteger,nativeSampleFormats,noReservation,packed,sampleFormats,widths} from './descriptor.js';
 type StepOf<D> = D extends AudioFilterDescriptor<infer S> ? S : never;
 /** Union of every registered descriptor's step. */
@@ -154,7 +154,7 @@ export function splitAudioFilterChain(description:string):string[] {
 export function compileAudioFilterChain(description: string, negotiation: { readonly outputSampleFormat?: AudioSampleFormat; readonly outputConversion?: boolean; readonly rateOutputSampleFormat?:AudioSampleFormat } = {}): AudioFilterChain {
   // outputConversion blocks the encoder merge across a channel converter.
   // rateOutputSampleFormat retains the encoder constraint when outputHint names its floating matrix intermediate.
-  const outputHint = negotiation.outputSampleFormat ?? 's32',outputConversion=negotiation.outputConversion===true,rateOutputHint=negotiation.rateOutputSampleFormat??outputHint;
+  const outputHint = negotiation.outputSampleFormat ?? 's32',encoderNamed=negotiation.outputSampleFormat!==undefined,outputConversion=negotiation.outputConversion===true,rateOutputHint=negotiation.rateOutputSampleFormat??outputHint;
   if (!sampleFormats.includes(outputHint)||!sampleFormats.includes(rateOutputHint)) throw new AudioFilterError('Unsupported output sample format hint');
   if (!description || description.length > 4096) throw new AudioFilterError('Invalid audio filter description length');
   const tokens = splitAudioFilterChain(description);
@@ -287,6 +287,12 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     if(listedChain&&start===0&&!verified.has(input)){verify(input,result);verified.add(input);}
     return result;
   };
+  // Value paths (AudioValuePath): every later step only converts or moves samples, and the encoder format is the caller's, with no channel conversion after the chain.
+  const preserving=steps.map((_,index)=>sets[index]==='all'||nodes[index]!.transparent===true||nodes[index]!.valuePreserving===true);
+  const valuePath=(index:number,input:AudioSampleFormat):AudioValuePath=>{
+    if(!encoderNamed||outputConversion||preserving.slice(index+1).some(value=>!value))return null;
+    return Object.freeze([...targets(input,index).slice(1),outputHint]);
+  };
   const checks=steps.map((step,index)=>nodes[index]!.constraint?.(step)??null),constrained=steps.find((_,index)=>checks[index]!==null);
   const validateConstraints=(initial:Pick<AudioPadFormat,'sampleRate'|'channels'|'channelLayout'>,insertion?:AudioStreamInsertion)=>{
     let rate=initial.sampleRate,channels=initial.channels,layout=initial.channelLayout;
@@ -398,7 +404,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
       for(const [index,step]of steps.entries()){
         if(boundary?.beforeStep===index){stream=boundary.transform(stream);configured=snapshot(boundary.outputFormat);}
         const node=nodes[index]!;
-        if(node.stream)stream=node.stream(step,stream,options,configured,format=>targets(format,index)[0]!);
+        if(node.stream)stream=node.stream(step,stream,options,configured,format=>targets(format,index)[0]!,format=>boundary&&boundary.beforeStep>index?null:valuePath(index,format));
         else{
           const upstream=stream;
           stream=(async function*(){for await(const frame of upstream)yield applyRange(frame,options,index,index+1);})();
@@ -417,14 +423,15 @@ export function compileAudioFilterChain(description: string, negotiation: { read
       const formats=targets(input.sampleFormat as AudioSampleFormat),channels=channelsAt(input.channels);let rate=input.sampleRate;
       for(const [index,step]of steps.entries()){
         const node=nodes[index]!;
-        yield node.reserve?.(step,{sampleRate:rate,channels:channels[index]!,sampleFormat:index?formats[index-1]!:input.sampleFormat as AudioSampleFormat,workingFormat:formats[index]!})??noReservation;
+        const sampleFormat=index?formats[index-1]!:input.sampleFormat as AudioSampleFormat;
+        yield node.reserve?.(step,{sampleRate:rate,channels:channels[index]!,sampleFormat,workingFormat:formats[index]!,outputPath:valuePath(index,sampleFormat)})??noReservation;
         rate=node.outputRate?.(step)??rate;
       }
     },
     plannedReservations(input:Pick<AudioPadFormat,'sampleRate'|'channels'|'sampleFormat'>,plan:AudioReservationPlan):readonly AudioPlannedReservation[] {
       const {samples,...options}=plan,formats=targets(input.sampleFormat as AudioSampleFormat),channels=channelsAt(input.channels),entries:AudioPlannedReservation[]=[];
       walkCounts(samples,input.sampleRate,options,(index,before,rate,change)=>{
-        const step=steps[index]!,reservation=nodes[index]!.reserve?.(step,{sampleRate:rate!,channels:channels[index]!,sampleFormat:index?formats[index-1]!:input.sampleFormat as AudioSampleFormat,workingFormat:formats[index]!,samples:before,configuredInput:options.configuredInput===true})??noReservation;
+        const step=steps[index]!,sampleFormat=index?formats[index-1]!:input.sampleFormat as AudioSampleFormat,reservation=nodes[index]!.reserve?.(step,{sampleRate:rate!,channels:channels[index]!,sampleFormat,workingFormat:formats[index]!,outputPath:options.rateBoundary&&options.rateBoundary.beforeStep>index?null:valuePath(index,sampleFormat),samples:before,configuredInput:options.configuredInput===true})??noReservation;
         entries.push(Object.freeze({step,reservation,countBuffers:Object.freeze([...(change?.buffers??[])])}));
       });
       return Object.freeze(entries);

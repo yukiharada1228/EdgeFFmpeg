@@ -28,3 +28,6 @@ export {atrim} from './atrim.js';
 export {asetpts} from './asetpts.js';
 export {biquad,equalizer,bass,treble,bandpass,bandreject,allpass,highpass,lowpass,lowshelf,highshelf,tiltshelf} from './biquads.js';
 export {pan} from './pan.js';
+export {tremolo} from './tremolo.js';
+export {vibrato} from './vibrato.js';
+export {aphaser} from './aphaser.js';

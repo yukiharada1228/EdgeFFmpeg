@@ -120,16 +120,18 @@ export const libmErrorBound:Readonly<Record<LibmFunction,number>>=Object.freeze(
  * transcendental or irrational, so the candidates are the doubles within libmErrorBound ulps of the reference value.
  * Results outside the normal range throw.
  */
-export function libmCandidates(name:LibmFunction,x:number):readonly number[]{
- if(x===0)return name==='cos'||name==='exp'||name==='exp2'?[1]:[x];
- if(name==='exp2'&&Number.isInteger(x)){if(x<-1022||x>1023)throw new RangeError('libm result out of range');return [2**x];}
+export function libmCandidates(name:LibmFunction,x:number):readonly number[]{return libmOutcomes(name,x).candidates;}
+/** libmCandidates plus the candidate nearest the exact value (the correctly rounded result). */
+export function libmOutcomes(name:LibmFunction,x:number):{readonly nearest:number;readonly candidates:readonly number[]}{
+ if(x===0){const value=name==='cos'||name==='exp'||name==='exp2'?1:x;return {nearest:value,candidates:[value]};}
+ if(name==='exp2'&&Number.isInteger(x)){if(x<-1022||x>1023)throw new RangeError('libm result out of range');return {nearest:2**x,candidates:[2**x]};}
  const [hi,lo]=libmReference(name,x);
  if(!Number.isFinite(hi)||Math.abs(hi)<2**-1021||Math.abs(hi)>2**1022)throw new RangeError('libm result out of range');
  const bound=libmErrorBound[name],within=(c:number)=>Math.abs((c-hi)-lo)<bound*ulp(c),result:number[]=[];
  for(let c=hi;within(c);c=step(c,false))result.unshift(c);
  for(let c=step(hi,true);within(c);c=step(c,true))result.push(c);
  if(!result.length)result.push(hi);
- return result.sort((p,q)=>p-q);
+ return {nearest:hi,candidates:result.sort((p,q)=>p-q)};
 }
 export interface LibmCalls {sin(x:number):number;cos(x:number):number;tan(x:number):number;exp(x:number):number;exp2(x:number):number;sinh(x:number):number}
 /**

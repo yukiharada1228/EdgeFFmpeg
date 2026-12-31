@@ -28791,9 +28791,12 @@
       "id": "filter.aphaser",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/modulation.test.ts",
+        "tests/differential/modulation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28801,7 +28804,8 @@
       "reference": {
         "name": "aphaser",
         "flags": ".."
-      }
+      },
+      "notes": "aphaser: modulated feedback-delay phaser. Implemented in packages/avfilter/src/audio/aphaser.ts (ff_generate_wave_table in modulation.ts); scope, model and evidence in docs/contributing/modulation.md. Scope: in_gain/out_gain/delay/decay/speed/type AVOptions with triangular/t/sinusoidal/s constants, native defaults and range errors; config_output transcribed from the darwin-arm64 object code (fused delay length, 'delay is too small' refusal, S32 modulation table for both wave types); PHASER and PHASER_PLANAR for dbl/dblp/flt/fltp/s32/s32p/s16/s16p with the fused feedback, float rounding, int32 saturation and s16 low-16-bit wrap, all native sample formats negotiated natively (u8 to s16). Sinusoidal tables are evaluated for every admissible libm sin result and refused if an integer entry depends on it (0 of 336 sampled configurations). Explicitly refused: enable= (native also refuses: no timeline flag), runtime commands, generic options, quoted/escaped options, packed s16/s32 with 8+ channels whose output can reach 2^31 (native's vectorised int64 conversion), automatic rate conversion, FLAC input. Not compared: init's clipping warnings. Native evidence: tests/differential/modulation.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (403 framecrc runs into s16/u8 output over s16/s32/f32/u8 input, 1/2/6 channels and 8000/44100/48000 Hz; 192 runs into s32/f32/f64 output, 90 byte-exact and 102 refused before output; 117 option/edge-case runs; 64 aphaser runs in all 8 sample formats at 1/2/8/12 channels; 364 chain and time-selection runs; 72 WAV/raw files; 28 refusal native-status checks); tests/unit/modulation.test.ts restates the C loops and generate_wave_table.c independently. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.aphaseshift",
@@ -35066,9 +35070,12 @@
       "id": "filter.tremolo",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/modulation.test.ts",
+        "tests/differential/modulation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35076,7 +35083,8 @@
       "reference": {
         "name": "tremolo",
         "flags": "T."
-      }
+      },
+      "notes": "tremolo: sinusoidal amplitude modulation. Implemented in packages/avfilter/src/audio/tremolo.ts (shared support in modulation.ts); scope, model and evidence in docs/contributing/modulation.md. Scope: f/d AVOptions with native defaults, shorthand, av_expr doubles (default/max/min) and range errors; config_input transcribed from the darwin-arm64 object code (table_size = lrint(sample_rate/f + 0.5), fmod as x - trunc(x), the fused gain fma(sin, 1-|offset|, offset)); filter_frame on pinned packed dbl with the index carried across frames. The platform libm sin (macOS libsystem_m, max error 0.86 ulp at the filter's own arguments, tools/libm-probe/modulation-sin.c) is not reproduced: the gain table is evaluated for every admissible sin result; uncertain tables run only when the output is only converted to u8 or s16 (AudioValuePath), where LibmGuard proves every converted sample equal for every admissible result (a mid-stream failure otherwise, never observed); with flt/s32/dbl encoders, later arithmetic, channel conversion or direct API use they are refused before output (depth 0 and one-entry tables always run). Explicitly refused: enable= timeline (native supports it), runtime commands, generic options, quoted/escaped options, automatic rate conversion, FLAC input. Native evidence: tests/differential/modulation.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (403 framecrc runs into s16/u8 output over s16/s32/f32/u8 input, 1/2/6 channels and 8000/44100/48000 Hz; 192 runs into s32/f32/f64 output, 90 byte-exact and 102 refused before output; 117 option/edge-case runs; 64 aphaser runs in all 8 sample formats at 1/2/8/12 channels; 364 chain and time-selection runs; 72 WAV/raw files; 28 refusal native-status checks); tests/unit/modulation.test.ts restates the C loops and generate_wave_table.c independently. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.trim",
@@ -35289,9 +35297,12 @@
       "id": "filter.vibrato",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/modulation.test.ts",
+        "tests/differential/modulation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35299,7 +35310,8 @@
       "reference": {
         "name": "vibrato",
         "flags": "T."
-      }
+      },
+      "notes": "vibrato: sinusoidally modulated, linearly interpolated delay. Implemented in packages/avfilter/src/audio/vibrato.ts (shared support and ff_generate_wave_table in modulation.ts); scope, model and evidence in docs/contributing/modulation.md. Scope: f/d AVOptions with native defaults, shorthand, av_expr doubles and range errors; config_input transcribed from the darwin-arm64 object code (buf_size = lrint(fma(sample_rate, 0.005, 0.5)), WAVE_SIN table from 0 to buf_size-1 at phase 3pi/2 with the fused phase offset and scaling); filter_frame's modf split, single-wrap read indices and fused interpolation on pinned dblp with state carried across frames; native's uninitialised delay line is modelled as zeros (every compared native run read zeros). The platform libm sin is not reproduced: uncertain wave tables run only when the output is only converted to u8 or s16, under LibmGuard; otherwise refused before output (depth 0 always runs). Explicitly refused: enable= timeline (native supports it), runtime commands, generic options, quoted/escaped options, automatic rate conversion, FLAC input. Native evidence: tests/differential/modulation.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (403 framecrc runs into s16/u8 output over s16/s32/f32/u8 input, 1/2/6 channels and 8000/44100/48000 Hz; 192 runs into s32/f32/f64 output, 90 byte-exact and 102 refused before output; 117 option/edge-case runs; 64 aphaser runs in all 8 sample formats at 1/2/8/12 channels; 364 chain and time-selection runs; 72 WAV/raw files; 28 refusal native-status checks); tests/unit/modulation.test.ts restates the C loops and generate_wave_table.c independently. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.vif",

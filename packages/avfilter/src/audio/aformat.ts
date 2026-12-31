@@ -36,6 +36,7 @@ export const aformat=defineAudioFilter<AudioFormatStep>({
   capabilities:step=>({generatesOutput:false,reframes:false,allocatesFrames:step.sampleFormat!==null,formatConstraint:true,rateConversion:true,timeSelection:step.sampleFormat!==null||step.sampleRate!==undefined||step.channelLayout!==undefined,flacInput:true}),
   precision:step=>step.sampleFormat?{bytesPerSample:widths[packed(step.sampleFormat)]!,kind:step.sampleFormat.startsWith('flt')?'flt':step.sampleFormat.startsWith('dbl')?'dbl':'integer'}:null,
   formats:step=>step.sampleFormat??'all',
+  valuePreserving:true,
   constraint:check,
   apply(step,frame,_target,options){check(step)?.(frame);return step.sampleFormat?convertAudioFrame(frame,step.sampleFormat,options):frame;},
   reserve:step=>step.sampleFormat?frameReservation:null

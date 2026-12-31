@@ -66,7 +66,15 @@ export type AudioFormatCheck = (format:Pick<AudioPadFormat,'sampleRate'|'channel
  */
 export interface AudioReservationContext {readonly sampleRate:number;readonly channels:number;readonly sampleFormat:AudioSampleFormat;readonly samples?:bigint|undefined;readonly configuredInput?:boolean|undefined;
   /** The format this step works in and emits (what `negotiated(sampleFormat)` returns in stream()), so a step can refuse a format-dependent configuration before output opens. */
-  readonly workingFormat?:AudioSampleFormat|undefined}
+  readonly workingFormat?:AudioSampleFormat|undefined;
+  /** Where this step's output values go (AudioValuePath); absent or null: they reach the caller or later arithmetic unquantized. */
+  readonly outputPath?:AudioValuePath|undefined}
+/** The sample formats a step's output is converted through, in order, with no other change to its values, ending at the encoder format the chain was
+ * compiled for. Null when a later step changes values, a channel conversion follows the chain, or the caller named no encoder format (direct API use).
+ * A step whose exact native output is unknown within a bound (platform libm results) may emit any admissible value whose conversions along this path
+ * agree for every admissible value.
+ */
+export type AudioValuePath = readonly AudioSampleFormat[]|null;
 /** Resident memory a step holds across a downstream yield; the only memory declaration both planners read.
  * The FLAC helper reserves it directly. The PCM plan gives every allocatesFrames step (or two declared frames) one frame-producing stage,
  * and reserves the buffers and state that the step's own count().buffers slots do not already hold.
@@ -117,6 +125,8 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
   readonly retime?:true;
   /** Output samples are input samples (copied, permuted, delayed or padded with silence), so the working sample format never changes values and the native merge model does not compare it. Implied by formats 'all'. */
   readonly transparent?:boolean;
+  /** Output samples are input samples converted to the working format (aformat): later value paths (AudioValuePath) pass through it. Implied by transparent and formats 'all'. */
+  readonly valuePreserving?:true;
   /** Pre-registry only (volume): output format from the negotiated input. The chain's own pick is the default: for an array, the native pick (the input when listed,
    * else the closest entry after merging with later lists and the encoder); the pinned format; the planar form for 'planar'; otherwise the input.
    * Chains with an array set check every result against the native merge model. Any other descriptor declaring it fails registration.
@@ -134,8 +144,9 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
   apply?(step:S,frame:AudioFrameData,target:AudioSampleFormat,options:AudioFilterApplyOptions):AudioFrameData;
   /** Stateful stream transform; `configured` is the empty-input format reaching this step, when known.
    * Frames arrive as the previous step produced them; `negotiated(frame.sampleFormat)` is the format this step must work in and emit (convertAudioFrame to it).
+   * `outputPath(frame.sampleFormat)` is where the step's output values go (AudioValuePath); absent: null.
    */
-  stream?(step:S,frames:AsyncIterable<AudioFrameData>,options:AudioFilterProcessOptions,configured:AudioPadFormat|undefined,negotiated:(input:AudioSampleFormat)=>AudioSampleFormat):AsyncIterable<AudioFrameData>;
+  stream?(step:S,frames:AsyncIterable<AudioFrameData>,options:AudioFilterProcessOptions,configured:AudioPadFormat|undefined,negotiated:(input:AudioSampleFormat)=>AudioSampleFormat,outputPath?:(input:AudioSampleFormat)=>AudioValuePath):AsyncIterable<AudioFrameData>;
   /** Configured format after the step; the chain then assigns the negotiated sample format. */
   configure?(step:S,format:AudioPadFormat):AudioPadFormat;
   /** Resident memory held across a downstream yield, read by the FLAC helper and the PCM plan. Absent or null: nothing. */
