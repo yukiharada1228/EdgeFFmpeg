@@ -8,7 +8,9 @@ import {nextSfc64,seedSfc64} from './sfc64.js';
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Arithmetic grammar adapts pinned libavutil/eval.c.
 // Copyright (c) 2002-2006 Michael Niedermayer; Copyright (c) 2006 Oded Shimon.
-export interface ExpressionEffects {numericProfile?:numeric.NumericProfile;nowMicroseconds?:()=>bigint;onPrint?:(entry:{value:number;level:number;text:string})=>void;logLevel?:number}
+/** functions1 are av_expr_parse's func1_names/funcs1: caller unary functions, looked up after every built-in name (a name such as
+ * clip that is also built in stays the built-in), each result multiplied by the sign like any primary. */
+export interface ExpressionEffects {numericProfile?:numeric.NumericProfile;nowMicroseconds?:()=>bigint;onPrint?:(entry:{value:number;level:number;text:string})=>void;logLevel?:number;functions1?:Readonly<Record<string,(value:number)=>number>>}
 export function compileExpressionBody(input:string,effects:ExpressionEffects={},constantNames:readonly string[]=[]):(values?:ArrayLike<number>)=>number{
  if(!input||input.length>256||input.includes('\0'))throw new Error('Expression length or NUL');const text=input.replace(/[ \t\n\r\v\f]/g,''),constants:Record<string,number>={E:Math.E,PI:Math.PI,PHI:1.6180339887498948482,QP2LAMBDA:118};let position=0,depth=0,operations=0;
  const profile=effects.numericProfile??'darwin-arm64';if(profile!=='darwin-arm64'&&profile!=='linux-x64')throw new Error('Unknown numeric profile');
@@ -45,6 +47,8 @@ export function compileExpressionBody(input:string,effects:ExpressionEffects={},
  functions.root={min:2,max:2,run:args=>{const saved=variables[0]!,maximum=args[1]!();let low=-1,high=-1,lowValue=-Number.MAX_VALUE,highValue=Number.MAX_VALUE;try{for(let i=-1;i<1024;i++){tick();if(i<255)variables[0]=reverse8(i&255)*maximum/255;else{let candidate=maximum*cPow(0.9,i-255);if(i&1)candidate*=-1;candidate+=(i&2)?low:high;variables[0]=candidate;}const value=args[0]!();if(value<=0&&value>lowValue){low=variables[0]!;lowValue=value;}if(value>=0&&value<highValue){high=variables[0]!;highValue=value;}if(low>=0&&high>=0){for(let j=0;j<1000;j++){tick();variables[0]=(low+high)*0.5;if(low===variables[0]||high===variables[0])break;const midpointValue=args[0]!();if(midpointValue<=0)low=variables[0]!;if(midpointValue>=0)high=variables[0]!;if(Number.isNaN(midpointValue)){low=high=midpointValue;break;}}break;}}return -lowValue<highValue?low:high;}finally{variables[0]=saved;}}};
  functions.print={min:1,max:3,run:args=>{const value=args[0]!(),requested=args[1]?args[1]() :32,level=Number.isNaN(requested)?0:Math.max(-2147483648,Math.min(2147483647,Math.trunc(requested))),normalized=level>=0?level&255:level;if(normalized<=(effects.logLevel??32))effects.onPrint?.({value,level,text:formatPrint(value)});return value;}};
  functions.time={min:1,max:1,run:args=>{args[0]!();return Number(effects.nowMicroseconds?.()??BigInt(Date.now())*1000n)*0.000001;}};
+ const custom=effects.functions1??{},customNames=Object.keys(custom);if(customNames.length>16||customNames.some(name=>!/^[A-Za-z_][A-Za-z_0-9]{0,63}$/.test(name)||typeof custom[name]!=='function'))throw new Error('Expression unary functions exceed bound');
+ for(const name of customNames)if(!Object.hasOwn(functions,name)){const run=custom[name]!;functions[name]={min:1,max:1,run:args=>run(args[0]!())};}
  const constant=(value:number):Node=>()=>value;
  const primary=():Node=>{spend();
   const remaining=text.slice(position),signedHex=/^[+-]0[xX](?:[0-9a-fA-F]+(?:\.[0-9a-fA-F]*)?|\.[0-9a-fA-F]+)(?:[pP][+-]?\d+)?/.exec(remaining);if(signedHex){position+=signedHex[0].length;return constant(suffix(hexFloat(signedHex[0])));}

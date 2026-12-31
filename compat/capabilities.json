@@ -32312,9 +32312,14 @@
       "id": "filter.lut",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-lut.test.ts",
+        "tests/differential/video-lut.test.ts",
+        "tests/differential/video-negotiation.test.ts",
+        "tests/integration/lut-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32322,7 +32327,8 @@
       "reference": {
         "name": "lut",
         "flags": "TS"
-      }
+      },
+      "notes": "lut: applies per-component expression lookup tables to RGB, YUV and gray input (all_pix_fmts). vf_lut.c ported in packages/avfilter/src/video-ops/lut.ts on linear/graph/stream/actor/timed. Options c0..c3 with the y/u/v and r/g/b/a aliases writing the same four comp_expr_str fields (every name is a ff_filter_opt_parse shorthand slot: c0:c1:c2:c3:y:u:v:r:g:b:a, so the fifth positional value is y and overrides c0; later values win). config_props runs at plan time: per colour the expression is parsed by the av_expr port (constants w,h,val,maxval,minval,negval,clipval; funcs1 gammaval/gammaval709 looked up after the built-ins, so clip() is the three-argument built-in as in Native) and evaluated for val 0..65535 in order (Native's 16-bit table), reproducing NaN errors above 255 and st/ld/random state; entries are av_clip((int)res,0,255). Bounds: YUV formats 16/235 (Y), 16/240 (U,V), 0/255 (A); every other format 0/255. RGB links index tables by ff_fill_rgba_map (packed byte offsets, gbrp planes G,B,R). compute_gammaval and compute_gammaval709 multiply-adds are fmadd on the reference build (verified in vf_lut.o) and modelled with fusedMultiplyAdd. vf_lut.c emits no out-of-range warning (values are silently clipped). Errors keep Native's messages including the RGB comp/colour index quirk of the parse message ('Error when parsing the expression ... for the component C and color K.', 'Error when evaluating the expression ... for the value V for the component C.'), EINVAL 234 at config, AVERROR_OPTION_NOT_FOUND 8, 'No option name near' 234; the timed backend reports Native statuses, the media backend exits nonzero with Native's message; no output is opened. Frames run in the eight-bit formats with frame storage (lut: yuv420p yuv422p yuv444p yuva420p gray rgb24 bgr24 rgba bgra argb abgr gbrp; lutyuv: the four YUV; lutrgb: the six packed RGB and gbrp); other declared formats (9-16 bit, yuv410p/411p/440p, yuva422p/444p, gbrap, rgb48le/rgba64le) are refused at negotiation. Refused before output: legacy yuvj links (Native uses 0/255 bounds there), enable= timelines, generic thread options, '/option' file values, second-level quoting, runtime commands (process_command), results >= 2^31 or +inf for a used entry (cvttsd2si vs fcvtzs differ), while/taylor/root (65536 evaluations), expressions over the evaluator's length/operation/nesting bounds. Evidence: byte-exact against the pinned darwin-arm64 reference for 11/6/6 expression sets on every executable format at three sizes (API linear/graph/replay), CLI rawvideo/framecrc on six paths incl. conversions, filter_complex graphs, BMP/QOI (reference) and PNG (png-filter-reference, lutrgb compared with lut on RGB links) inputs and outputs, 20 error rows on six paths, negotiation over 14 sources, and 72 workerd/R2 runs plus rollback and refusal rows. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.lut1d",
@@ -32376,9 +32382,14 @@
       "id": "filter.lutrgb",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-lut.test.ts",
+        "tests/differential/video-lut.test.ts",
+        "tests/differential/video-negotiation.test.ts",
+        "tests/integration/lut-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32386,15 +32397,21 @@
       "reference": {
         "name": "lutrgb",
         "flags": "TS"
-      }
+      },
+      "notes": "lutrgb: applies per-component expression lookup tables to packed and planar RGB input (rgb_pix_fmts). vf_lut.c ported in packages/avfilter/src/video-ops/lut.ts on linear/graph/stream/actor/timed. Options c0..c3 with the y/u/v and r/g/b/a aliases writing the same four comp_expr_str fields (every name is a ff_filter_opt_parse shorthand slot: c0:c1:c2:c3:y:u:v:r:g:b:a, so the fifth positional value is y and overrides c0; later values win). config_props runs at plan time: per colour the expression is parsed by the av_expr port (constants w,h,val,maxval,minval,negval,clipval; funcs1 gammaval/gammaval709 looked up after the built-ins, so clip() is the three-argument built-in as in Native) and evaluated for val 0..65535 in order (Native's 16-bit table), reproducing NaN errors above 255 and st/ld/random state; entries are av_clip((int)res,0,255). Bounds: YUV formats 16/235 (Y), 16/240 (U,V), 0/255 (A); every other format 0/255. RGB links index tables by ff_fill_rgba_map (packed byte offsets, gbrp planes G,B,R). compute_gammaval and compute_gammaval709 multiply-adds are fmadd on the reference build (verified in vf_lut.o) and modelled with fusedMultiplyAdd. vf_lut.c emits no out-of-range warning (values are silently clipped). Errors keep Native's messages including the RGB comp/colour index quirk of the parse message ('Error when parsing the expression ... for the component C and color K.', 'Error when evaluating the expression ... for the value V for the component C.'), EINVAL 234 at config, AVERROR_OPTION_NOT_FOUND 8, 'No option name near' 234; the timed backend reports Native statuses, the media backend exits nonzero with Native's message; no output is opened. Frames run in the eight-bit formats with frame storage (lut: yuv420p yuv422p yuv444p yuva420p gray rgb24 bgr24 rgba bgra argb abgr gbrp; lutyuv: the four YUV; lutrgb: the six packed RGB and gbrp); other declared formats (9-16 bit, yuv410p/411p/440p, yuva422p/444p, gbrap, rgb48le/rgba64le) are refused at negotiation. Refused before output: legacy yuvj links (Native uses 0/255 bounds there), enable= timelines, generic thread options, '/option' file values, second-level quoting, runtime commands (process_command), results >= 2^31 or +inf for a used entry (cvttsd2si vs fcvtzs differ), while/taylor/root (65536 evaluations), expressions over the evaluator's length/operation/nesting bounds. Evidence: byte-exact against the pinned darwin-arm64 reference for 11/6/6 expression sets on every executable format at three sizes (API linear/graph/replay), CLI rawvideo/framecrc on six paths incl. conversions, filter_complex graphs, BMP/QOI (reference) and PNG (png-filter-reference, lutrgb compared with lut on RGB links) inputs and outputs, 20 error rows on six paths, negotiation over 14 sources, and 72 workerd/R2 runs plus rollback and refusal rows. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.lutyuv",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-lut.test.ts",
+        "tests/differential/video-lut.test.ts",
+        "tests/differential/video-negotiation.test.ts",
+        "tests/integration/lut-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32402,7 +32419,8 @@
       "reference": {
         "name": "lutyuv",
         "flags": "TS"
-      }
+      },
+      "notes": "lutyuv: applies per-component expression lookup tables to YUV input (yuv_pix_fmts). vf_lut.c ported in packages/avfilter/src/video-ops/lut.ts on linear/graph/stream/actor/timed. Options c0..c3 with the y/u/v and r/g/b/a aliases writing the same four comp_expr_str fields (every name is a ff_filter_opt_parse shorthand slot: c0:c1:c2:c3:y:u:v:r:g:b:a, so the fifth positional value is y and overrides c0; later values win). config_props runs at plan time: per colour the expression is parsed by the av_expr port (constants w,h,val,maxval,minval,negval,clipval; funcs1 gammaval/gammaval709 looked up after the built-ins, so clip() is the three-argument built-in as in Native) and evaluated for val 0..65535 in order (Native's 16-bit table), reproducing NaN errors above 255 and st/ld/random state; entries are av_clip((int)res,0,255). Bounds: YUV formats 16/235 (Y), 16/240 (U,V), 0/255 (A); every other format 0/255. RGB links index tables by ff_fill_rgba_map (packed byte offsets, gbrp planes G,B,R). compute_gammaval and compute_gammaval709 multiply-adds are fmadd on the reference build (verified in vf_lut.o) and modelled with fusedMultiplyAdd. vf_lut.c emits no out-of-range warning (values are silently clipped). Errors keep Native's messages including the RGB comp/colour index quirk of the parse message ('Error when parsing the expression ... for the component C and color K.', 'Error when evaluating the expression ... for the value V for the component C.'), EINVAL 234 at config, AVERROR_OPTION_NOT_FOUND 8, 'No option name near' 234; the timed backend reports Native statuses, the media backend exits nonzero with Native's message; no output is opened. Frames run in the eight-bit formats with frame storage (lut: yuv420p yuv422p yuv444p yuva420p gray rgb24 bgr24 rgba bgra argb abgr gbrp; lutyuv: the four YUV; lutrgb: the six packed RGB and gbrp); other declared formats (9-16 bit, yuv410p/411p/440p, yuva422p/444p, gbrap, rgb48le/rgba64le) are refused at negotiation. Refused before output: legacy yuvj links (Native uses 0/255 bounds there), enable= timelines, generic thread options, '/option' file values, second-level quoting, runtime commands (process_command), results >= 2^31 or +inf for a used entry (cvttsd2si vs fcvtzs differ), while/taylor/root (65536 evaluations), expressions over the evaluator's length/operation/nesting bounds. Evidence: byte-exact against the pinned darwin-arm64 reference for 11/6/6 expression sets on every executable format at three sizes (API linear/graph/replay), CLI rawvideo/framecrc on six paths incl. conversions, filter_complex graphs, BMP/QOI (reference) and PNG (png-filter-reference, lutrgb compared with lut on RGB links) inputs and outputs, 20 error rows on six paths, negotiation over 14 sources, and 72 workerd/R2 runs plus rollback and refusal rows. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.mandelbrot",

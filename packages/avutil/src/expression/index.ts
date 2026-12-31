@@ -8,6 +8,8 @@ export interface ExpressionOptions {
  readonly nowMicroseconds?:()=>bigint;
  readonly onPrint?:(entry:ExpressionPrint)=>void;
  readonly logLevel?:number;
+ /** av_expr_parse funcs1: unary functions looked up after the built-in names. */
+ readonly functions1?:Readonly<Record<string,(value:number)=>number>>;
 }
 export type CompiledExpression=(values?:ArrayLike<number>)=>number;
 /** Compiles once; state variables and generators persist across evaluations. */

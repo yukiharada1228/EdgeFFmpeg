@@ -280,6 +280,7 @@ Each planned operator fits the contract as one module plus the two registry line
 | colorize | frame (`refusesCommands`) | `formats`, `frame`. Four FLOAT options (hue/saturation/lightness/mix); float32 hsl2rgb/hue2rgb, double rgb2yuv constants, float32 luma lerp and constant chroma fill. |
 | selectivecolor | frame (`refusesCommands`) | `formats`, `frame`. INT `correction_method` (absolute/relative) plus nine sscanf-parsed CMYK string ranges; per-pixel range classification, five get_scale variants, float32 comp_adjust and av_clip_uint8 saturation. |
 | colortemperature | frame (`refusesCommands`) | `formats`, `frame`. Three FLOAT options (temperature/mix/pl); per-frame kelvin2rgb tint, float32 PROCESS with fmadd-modeled lerps and lightness-preserving rescale, packed + GBRP eight-bit kernels. |
+| lut / lutyuv / lutrgb | frame (`refusesCommands`) | `formats`, `geometry` (config_props at plan time: expression parse/eval errors and refusals before output; legacy yuvj links refused through the linear planner's `negotiatedFormat`), `frame`. Eleven STRING options (c0..c3 and the y/u/v, r/g/b/a aliases); per-colour av_expr tables over val 0..65535 with gammaval/gammaval709 funcs1, cached per step and link. |
 | pixelize | frame | `formats`, `frame` |
 | shuffleplanes | frame | `formats(step)` computed from the maps (throw if none qualifies), `frame` |
 | chromashift | frame | `formats`, `validate` (refuses yuva420p), `frame` (repeats the check) |

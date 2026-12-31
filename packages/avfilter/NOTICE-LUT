@@ -1,0 +1,28 @@
+Scoped lut, lutyuv and lutrgb video filters
+
+The option table, the pix_fmts lists, clip/compute_gammaval/compute_gammaval709,
+config_props and the lut_packed_8bits/lut_planar_8bits kernels in
+src/video-ops/lut.ts follow libavfilter/vf_lut.c (LutContext, options,
+YUV_FORMATS, RGB_FORMATS, GRAY_FORMATS, query_formats, config_props,
+filter_frame, lutyuv_init, lutrgb_init). The shorthand rules follow
+libavfilter/avfilter.c (ff_filter_opt_parse) and the RGB component map follows
+libavfilter/drawutils.c (ff_fill_rgba_map). The funcs1 lookup added to
+packages/avutil/src/expression follows libavutil/eval.c (parse_primary).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_lut.c is Copyright (c) 2011 Stefano Sabatini. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete lut family: only the
+eight-bit formats with frame storage here (lut: yuv420p, yuv422p, yuv444p,
+yuva420p, gray, rgb24, bgr24, rgba, bgra, argb, abgr, gbrp; lutyuv: the four
+YUV formats; lutrgb: the six packed RGB formats and gbrp), no timeline and no
+runtime commands. The 16-bit kernels (lut_packed_16bits, lut_planar_16bits)
+are not ported; deeper, subsampled-other and alpha-plane formats outside that
+set, and legacy yuvj links, are refused at plan time.
+
+Divergences from native: none on the accepted subset. The gamma helpers'
+multiply-adds are fmadd sites in the reference build (verified in vf_lut.o)
+and are modelled with fusedMultiplyAdd; pow/exp/log use the JavaScript
+library functions of the shared expression port. Results of 2^31 and above
+(including +inf) for a used table entry, whose int conversion differs between
+x86-64 and arm64, are refused instead of picking one platform.
