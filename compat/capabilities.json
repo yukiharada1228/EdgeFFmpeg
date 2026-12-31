@@ -30945,9 +30945,13 @@
       "id": "filter.drawbox",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-drawbox.test.ts",
+        "tests/differential/video-drawbox.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30955,7 +30959,8 @@
       "reference": {
         "name": "drawbox",
         "flags": "T."
-      }
+      },
+      "notes": "drawbox: draws a box outline (or a filled box with t=fill) through vf_drawbox.c's filter_frame; box_source (detection bounding-box side data) is refused (valid value) or fails with native's 'Error box source' EINVAL (other values). formats() is native's vf_drawbox.c pix_fmts list in declared order (23: yuv444p yuv422p yuv420p yuv411p yuv410p yuvj444p yuvj422p yuvj420p yuv440p yuvj440p yuva420p yuva422p yuva444p rgb24 bgr24 rgba bgra argb abgr 0rgb 0bgr rgb0 bgr0); frames run in the members with frame storage here (yuv444p, yuv422p, yuv420p, yuva420p, rgb24, bgr24, rgba, bgra, argb, abgr; legacy yuvj sources on linear chains as their planar sibling) and the others (yuv411p, yuv410p, yuv440p, yuva422p, yuva444p, 0rgb, 0bgr, rgb0, bgr0) are refused by name before output when negotiated. Options: AV_OPT_TYPE_STRING x/y/width|w/height|h/thickness|t expressions, color|c (invert or av_parse_color: names, 0xRRGGBB[AA], #RRGGBB[AA], @alpha) and BOOL replace, with the alias-skipping shorthand order; unknown options (AVERROR_OPTION_NOT_FOUND), malformed booleans and av_parse_color failures keep native's messages and statuses. config_input is ported literally: NUM_EXPR_EVALS+1 rounds of x, y, w, h, t with av_expr_parse_and_eval (fresh parse each time) over var_names dar/hsub/vsub/in_h/ih/in_w/iw/sar/x/y/h/w/t/fill, fill = iw, ih, iw-x, ih-y (wrapping int) and INT_MAX, a parse failure or NaN in the last round failing with native's 'Error when evaluating the expression' EINVAL, then w/h <= 0 replaced by the input size; expressions are evaluated with the darwin-arm64 and linux-x64 evaluator profiles and refused if they differ; time/random/randomi/gauss/print, evaluator-bound overflows and platform-dependent double-to-int conversions (last-round values outside the int range, or NaN/out-of-range x/y feeding fill) are refused; sar/dar on a non-square aspect are refused on the scoped paths and configured from the link on the activation schedulers (timedGeometry). Drawing follows the reference object code: membership in wrapping 32-bit arithmetic (pixel_belongs_to_box / pixel_belongs_to_grid with truncating remainder), draw_region on planar YUV(A) with chroma blended once per covered luma sample, draw_region_rgb_packed through ff_fill_rgba_map; the colour is RGB_TO_*_CCIR; the planar blend is the contracted double fmadd((1-A/255), row, (A/255)*color) and the packed blend the contracted float fmaddf, both truncated, modelled exactly (fusedMultiplyAdd for double, exact double sum + fround for float); replace writes colour and alpha only on alpha formats, invert flips luma (YUV) or RGB. enable= (TIMELINE_GENERIC) runs on the activation and producer schedulers; the linear/graph/stream paths and the pull scheduler refuse it before output. Explicitly refused: runtime commands (refusesCommands; native process_command re-runs init and config_input), threads/thread_type/extra_hw_frames, random colours. Native evidence: the tests compare with the reference binary at test time (linear/graph matrix of 10 formats x 7 sizes x 35 drawbox/drawgrid option sets with odd offsets, edge-clipped and int-wrapping boxes, t=fill, every colour form, replace/invert and expressions; every sample value under every alpha byte for three colours on yuv444p, yuv420p, yuva420p, rgb24 and bgra; per-frame MD5 against native framemd5; rawvideo and framecrc CLI on linear, graph, stream, activation, producer and pull; sar/dar after setsar; timelines; replayed branches; BMP/QOI image pipes and PNG; native failures and refusals before output; negotiation of every accepted source). Run on macOS arm64 against the pinned reference (sha256 1b86106f...) only. No Linux, workerd/R2 or production Cloudflare evidence for this filter."
     },
     {
       "id": "filter.drawgraph",
@@ -30977,9 +30982,13 @@
       "id": "filter.drawgrid",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-drawbox.test.ts",
+        "tests/differential/video-drawbox.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30987,7 +30996,8 @@
       "reference": {
         "name": "drawgrid",
         "flags": "T."
-      }
+      },
+      "notes": "drawgrid: draws a grid of lines over the whole frame through vf_drawbox.c's drawgrid_filter_frame (x/y offset, w/h cell size, thickness); it shares drawbox's option parsing (no box_source), config_input and drawing code. formats() is native's vf_drawbox.c pix_fmts list in declared order (23: yuv444p yuv422p yuv420p yuv411p yuv410p yuvj444p yuvj422p yuvj420p yuv440p yuvj440p yuva420p yuva422p yuva444p rgb24 bgr24 rgba bgra argb abgr 0rgb 0bgr rgb0 bgr0); frames run in the members with frame storage here (yuv444p, yuv422p, yuv420p, yuva420p, rgb24, bgr24, rgba, bgra, argb, abgr; legacy yuvj sources on linear chains as their planar sibling) and the others (yuv411p, yuv410p, yuv440p, yuva422p, yuva444p, 0rgb, 0bgr, rgb0, bgr0) are refused by name before output when negotiated. Options: AV_OPT_TYPE_STRING x/y/width|w/height|h/thickness|t expressions, color|c (invert or av_parse_color: names, 0xRRGGBB[AA], #RRGGBB[AA], @alpha) and BOOL replace, with the alias-skipping shorthand order; unknown options (AVERROR_OPTION_NOT_FOUND), malformed booleans and av_parse_color failures keep native's messages and statuses. config_input is ported literally: NUM_EXPR_EVALS+1 rounds of x, y, w, h, t with av_expr_parse_and_eval (fresh parse each time) over var_names dar/hsub/vsub/in_h/ih/in_w/iw/sar/x/y/h/w/t/fill, fill = iw, ih, iw-x, ih-y (wrapping int) and INT_MAX, a parse failure or NaN in the last round failing with native's 'Error when evaluating the expression' EINVAL, then w/h <= 0 replaced by the input size; expressions are evaluated with the darwin-arm64 and linux-x64 evaluator profiles and refused if they differ; time/random/randomi/gauss/print, evaluator-bound overflows and platform-dependent double-to-int conversions (last-round values outside the int range, or NaN/out-of-range x/y feeding fill) are refused; sar/dar on a non-square aspect are refused on the scoped paths and configured from the link on the activation schedulers (timedGeometry). Drawing follows the reference object code: membership in wrapping 32-bit arithmetic (pixel_belongs_to_box / pixel_belongs_to_grid with truncating remainder), draw_region on planar YUV(A) with chroma blended once per covered luma sample, draw_region_rgb_packed through ff_fill_rgba_map; the colour is RGB_TO_*_CCIR; the planar blend is the contracted double fmadd((1-A/255), row, (A/255)*color) and the packed blend the contracted float fmaddf, both truncated, modelled exactly (fusedMultiplyAdd for double, exact double sum + fround for float); replace writes colour and alpha only on alpha formats, invert flips luma (YUV) or RGB. enable= (TIMELINE_GENERIC) runs on the activation and producer schedulers; the linear/graph/stream paths and the pull scheduler refuse it before output. Explicitly refused: runtime commands (refusesCommands; native process_command re-runs init and config_input), threads/thread_type/extra_hw_frames, random colours. Native evidence: the tests compare with the reference binary at test time (linear/graph matrix of 10 formats x 7 sizes x 35 drawbox/drawgrid option sets with odd offsets, edge-clipped and int-wrapping boxes, t=fill, every colour form, replace/invert and expressions; every sample value under every alpha byte for three colours on yuv444p, yuv420p, yuva420p, rgb24 and bgra; per-frame MD5 against native framemd5; rawvideo and framecrc CLI on linear, graph, stream, activation, producer and pull; sar/dar after setsar; timelines; replayed branches; BMP/QOI image pipes and PNG; native failures and refusals before output; negotiation of every accepted source). Run on macOS arm64 against the pinned reference (sha256 1b86106f...) only. No Linux, workerd/R2 or production Cloudflare evidence for this filter."
     },
     {
       "id": "filter.drmeter",
