@@ -5293,9 +5293,12 @@
       "id": "codec.pam",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -5303,7 +5306,8 @@
       "reference": {
         "name": "pam",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "pam: see encoder.pam, decoder.pam and demuxer.pam_pipe. Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "codec.pbm",
@@ -6248,9 +6252,12 @@
       "id": "codec.pgm",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -6258,15 +6265,19 @@
       "reference": {
         "name": "pgm",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "pgm: see encoder.pgm, decoder.pgm and demuxer.pgm_pipe. Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "codec.pgmyuv",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -6274,7 +6285,8 @@
       "reference": {
         "name": "pgmyuv",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "pgmyuv: see encoder.pgmyuv, decoder.pgmyuv and demuxer.pgmyuv_pipe. Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "codec.pgx",
@@ -6530,9 +6542,12 @@
       "id": "codec.ppm",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -6540,7 +6555,8 @@
       "reference": {
         "name": "ppm",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "ppm: see encoder.ppm, decoder.ppm and demuxer.ppm_pipe. Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "codec.prores",
@@ -14053,9 +14069,12 @@
       "id": "decoder.pam",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -14063,7 +14082,8 @@
       "reference": {
         "name": "pam",
         "flags": "V....D"
-      }
+      },
+      "notes": "pnm_decode_frame + ff_pnm_decode_header (pnmdec.c, pnm.c) ported literally: binary P5/P6/P7 and ASCII P2/P3 (P1/P4 frames inside these streams decode to monow) with every maxval branch: 8-bit upgrade (255*128 factor, byte truncation), 16-bit upgrade (65535*32768 factor, wrapping unsigned 32-bit), raw copies/byte swaps, ASCII ((1<<n)-1)*v+maxval/2 division with the six-read loop and 'value > maxval' errors, invalid maxval -> 255, P7 depth 1-4 x maxval (monob/gray/gray16le/ya8/ya16le/rgb24/rgb48le/rgba/rgba64le) with TUPLTYPE or TUPLETYPE, pgmyuv stacked yuv420p/yuv420p9le/yuv420p10le/yuv420p16le. Decode errors follow ffmpeg_dec.c (-xerror 183, float32 max_error_rate 69) and the CFR/VFR sync gaps; parser-context pix_fmt/dimension side effects of rejected headers drive zero-frame outputs (183/234/header+exit). Refused: PFM/PHM (P F/Pf/PH/Ph; Native decodes them to float formats), mid-stream dimension/pixel-format changes (Native reconfigures), seeking and filters. Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "decoder.pbm",
@@ -14946,9 +14966,12 @@
       "id": "decoder.pgm",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -14956,15 +14979,19 @@
       "reference": {
         "name": "pgm",
         "flags": "V....D"
-      }
+      },
+      "notes": "pnm_decode_frame + ff_pnm_decode_header (pnmdec.c, pnm.c) ported literally: binary P5/P6/P7 and ASCII P2/P3 (P1/P4 frames inside these streams decode to monow) with every maxval branch: 8-bit upgrade (255*128 factor, byte truncation), 16-bit upgrade (65535*32768 factor, wrapping unsigned 32-bit), raw copies/byte swaps, ASCII ((1<<n)-1)*v+maxval/2 division with the six-read loop and 'value > maxval' errors, invalid maxval -> 255, P7 depth 1-4 x maxval (monob/gray/gray16le/ya8/ya16le/rgb24/rgb48le/rgba/rgba64le) with TUPLTYPE or TUPLETYPE, pgmyuv stacked yuv420p/yuv420p9le/yuv420p10le/yuv420p16le. Decode errors follow ffmpeg_dec.c (-xerror 183, float32 max_error_rate 69) and the CFR/VFR sync gaps; parser-context pix_fmt/dimension side effects of rejected headers drive zero-frame outputs (183/234/header+exit). Refused: PFM/PHM (P F/Pf/PH/Ph; Native decodes them to float formats), mid-stream dimension/pixel-format changes (Native reconfigures), seeking and filters. Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "decoder.pgmyuv",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -14972,7 +14999,8 @@
       "reference": {
         "name": "pgmyuv",
         "flags": "V....D"
-      }
+      },
+      "notes": "pnm_decode_frame + ff_pnm_decode_header (pnmdec.c, pnm.c) ported literally: binary P5/P6/P7 and ASCII P2/P3 (P1/P4 frames inside these streams decode to monow) with every maxval branch: 8-bit upgrade (255*128 factor, byte truncation), 16-bit upgrade (65535*32768 factor, wrapping unsigned 32-bit), raw copies/byte swaps, ASCII ((1<<n)-1)*v+maxval/2 division with the six-read loop and 'value > maxval' errors, invalid maxval -> 255, P7 depth 1-4 x maxval (monob/gray/gray16le/ya8/ya16le/rgb24/rgb48le/rgba/rgba64le) with TUPLTYPE or TUPLETYPE, pgmyuv stacked yuv420p/yuv420p9le/yuv420p10le/yuv420p16le. Decode errors follow ffmpeg_dec.c (-xerror 183, float32 max_error_rate 69) and the CFR/VFR sync gaps; parser-context pix_fmt/dimension side effects of rejected headers drive zero-frame outputs (183/234/header+exit). Refused: PFM/PHM (P F/Pf/PH/Ph; Native decodes them to float formats), mid-stream dimension/pixel-format changes (Native reconfigures), seeking and filters. Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "decoder.pgssub",
@@ -15090,9 +15118,12 @@
       "id": "decoder.ppm",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -15100,7 +15131,8 @@
       "reference": {
         "name": "ppm",
         "flags": "V....D"
-      }
+      },
+      "notes": "pnm_decode_frame + ff_pnm_decode_header (pnmdec.c, pnm.c) ported literally: binary P5/P6/P7 and ASCII P2/P3 (P1/P4 frames inside these streams decode to monow) with every maxval branch: 8-bit upgrade (255*128 factor, byte truncation), 16-bit upgrade (65535*32768 factor, wrapping unsigned 32-bit), raw copies/byte swaps, ASCII ((1<<n)-1)*v+maxval/2 division with the six-read loop and 'value > maxval' errors, invalid maxval -> 255, P7 depth 1-4 x maxval (monob/gray/gray16le/ya8/ya16le/rgb24/rgb48le/rgba/rgba64le) with TUPLTYPE or TUPLETYPE, pgmyuv stacked yuv420p/yuv420p9le/yuv420p10le/yuv420p16le. Decode errors follow ffmpeg_dec.c (-xerror 183, float32 max_error_rate 69) and the CFR/VFR sync gaps; parser-context pix_fmt/dimension side effects of rejected headers drive zero-frame outputs (183/234/header+exit). Refused: PFM/PHM (P F/Pf/PH/Ph; Native decodes them to float formats), mid-stream dimension/pixel-format changes (Native reconfigures), seeking and filters. Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "decoder.prores",
@@ -21658,9 +21690,12 @@
       "id": "demuxer.pam_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -21669,7 +21704,8 @@
         "name": "pam_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "img2dec.c *_pipe read_probe (pnm_magic_check/pnm_probe: CR skip, LF then a decimal or '#'; pgmyuv only by av_match_ext(url, 'pgmyuv')) and pnm_parser.c + ff_combine_frame over 4096-byte image2pipe packets: header retry windows, ASCII continuation to the next 'P' outside comments, av_image_get_buffer_size extents (including Native's P7 BLACKANDWHITE framing by the packed size, which makes Native's own monob PAM output undecodable through pam_pipe; reproduced), overread and EOF flush. P7 headers written by FFmpeg (WIDTH after the magic) are never probed, as in Native (Edge refuses with a nonzero exit and no output). Packet positions and seeking are not modelled; streams with no decodable frame larger than the 5 MB find_stream_info window are not certified. Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "demuxer.pbm_pipe",
@@ -21804,9 +21840,12 @@
       "id": "demuxer.pgm_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -21815,15 +21854,19 @@
         "name": "pgm_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "img2dec.c *_pipe read_probe (pnm_magic_check/pnm_probe: CR skip, LF then a decimal or '#'; pgmyuv only by av_match_ext(url, 'pgmyuv')) and pnm_parser.c + ff_combine_frame over 4096-byte image2pipe packets: header retry windows, ASCII continuation to the next 'P' outside comments, av_image_get_buffer_size extents (including Native's P7 BLACKANDWHITE framing by the packed size, which makes Native's own monob PAM output undecodable through pam_pipe; reproduced), overread and EOF flush. P7 headers written by FFmpeg (WIDTH after the magic) are never probed, as in Native (Edge refuses with a nonzero exit and no output). Packet positions and seeking are not modelled; streams with no decodable frame larger than the 5 MB find_stream_info window are not certified. Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "demuxer.pgmyuv_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -21832,7 +21875,8 @@
         "name": "pgmyuv_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "img2dec.c *_pipe read_probe (pnm_magic_check/pnm_probe: CR skip, LF then a decimal or '#'; pgmyuv only by av_match_ext(url, 'pgmyuv')) and pnm_parser.c + ff_combine_frame over 4096-byte image2pipe packets: header retry windows, ASCII continuation to the next 'P' outside comments, av_image_get_buffer_size extents (including Native's P7 BLACKANDWHITE framing by the packed size, which makes Native's own monob PAM output undecodable through pam_pipe; reproduced), overread and EOF flush. P7 headers written by FFmpeg (WIDTH after the magic) are never probed, as in Native (Edge refuses with a nonzero exit and no output). Packet positions and seeking are not modelled; streams with no decodable frame larger than the 5 MB find_stream_info window are not certified. Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "demuxer.pgx_pipe",
@@ -21974,9 +22018,12 @@
       "id": "demuxer.ppm_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -21985,7 +22032,8 @@
         "name": "ppm_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "img2dec.c *_pipe read_probe (pnm_magic_check/pnm_probe: CR skip, LF then a decimal or '#'; pgmyuv only by av_match_ext(url, 'pgmyuv')) and pnm_parser.c + ff_combine_frame over 4096-byte image2pipe packets: header retry windows, ASCII continuation to the next 'P' outside comments, av_image_get_buffer_size extents (including Native's P7 BLACKANDWHITE framing by the packed size, which makes Native's own monob PAM output undecodable through pam_pipe; reproduced), overread and EOF flush. P7 headers written by FFmpeg (WIDTH after the magic) are never probed, as in Native (Edge refuses with a nonzero exit and no output). Packet positions and seeking are not modelled; streams with no decodable frame larger than the 5 MB find_stream_info window are not certified. Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "demuxer.psd_pipe",
@@ -25629,9 +25677,12 @@
       "id": "encoder.pam",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -25639,7 +25690,8 @@
       "reference": {
         "name": "pam",
         "flags": "V....D"
-      }
+      },
+      "notes": "pnm_encode_frame / pam_encode_frame (pnmenc.c, pamenc.c): pgm gray/gray16be, ppm rgb24/rgb48be, pgmyuv yuv420p (odd sizes: 'pgmyuv needs even width and height', exit 234 like Native but before any output opens) and yuv420p16be (literal odd-size chroma rows), pam rgb24/rgba/rgb48be/rgba64be/gray/ya8/gray16be/ya16be/monob with Native's DEPTH/MAXVAL/TUPLTYPE. Encoder pixel format: pick_format over the pix_fmts list without -pix_fmt, choose_pixel_fmt for unlisted -pix_fmt; conversions are identity, swscale's lossless 16-bit endian swaps and this repository's swscale conversions with frame storage (others, e.g. yuv420p10le->yuv420p16be and yuv420p16be rawvideo input, are refused before output). yuv4mpegpipe answers these codecs with 'ERROR: Codec not supported.' (183). Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "encoder.pbm",
@@ -26481,9 +26533,12 @@
       "id": "encoder.pgm",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26491,15 +26546,19 @@
       "reference": {
         "name": "pgm",
         "flags": "V....D"
-      }
+      },
+      "notes": "pnm_encode_frame / pam_encode_frame (pnmenc.c, pamenc.c): pgm gray/gray16be, ppm rgb24/rgb48be, pgmyuv yuv420p (odd sizes: 'pgmyuv needs even width and height', exit 234 like Native but before any output opens) and yuv420p16be (literal odd-size chroma rows), pam rgb24/rgba/rgb48be/rgba64be/gray/ya8/gray16be/ya16be/monob with Native's DEPTH/MAXVAL/TUPLTYPE. Encoder pixel format: pick_format over the pix_fmts list without -pix_fmt, choose_pixel_fmt for unlisted -pix_fmt; conversions are identity, swscale's lossless 16-bit endian swaps and this repository's swscale conversions with frame storage (others, e.g. yuv420p10le->yuv420p16be and yuv420p16be rawvideo input, are refused before output). yuv4mpegpipe answers these codecs with 'ERROR: Codec not supported.' (183). Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "encoder.pgmyuv",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26507,7 +26566,8 @@
       "reference": {
         "name": "pgmyuv",
         "flags": "V....D"
-      }
+      },
+      "notes": "pnm_encode_frame / pam_encode_frame (pnmenc.c, pamenc.c): pgm gray/gray16be, ppm rgb24/rgb48be, pgmyuv yuv420p (odd sizes: 'pgmyuv needs even width and height', exit 234 like Native but before any output opens) and yuv420p16be (literal odd-size chroma rows), pam rgb24/rgba/rgb48be/rgba64be/gray/ya8/gray16be/ya16be/monob with Native's DEPTH/MAXVAL/TUPLTYPE. Encoder pixel format: pick_format over the pix_fmts list without -pix_fmt, choose_pixel_fmt for unlisted -pix_fmt; conversions are identity, swscale's lossless 16-bit endian swaps and this repository's swscale conversions with frame storage (others, e.g. yuv420p10le->yuv420p16be and yuv420p16be rawvideo input, are refused before output). yuv4mpegpipe answers these codecs with 'ERROR: Codec not supported.' (183). Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "encoder.phm",
@@ -26529,9 +26589,12 @@
       "id": "encoder.ppm",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/netpbm.test.ts",
+        "tests/differential/netpbm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26539,7 +26602,8 @@
       "reference": {
         "name": "ppm",
         "flags": "V....D"
-      }
+      },
+      "notes": "pnm_encode_frame / pam_encode_frame (pnmenc.c, pamenc.c): pgm gray/gray16be, ppm rgb24/rgb48be, pgmyuv yuv420p (odd sizes: 'pgmyuv needs even width and height', exit 234 like Native but before any output opens) and yuv420p16be (literal odd-size chroma rows), pam rgb24/rgba/rgb48be/rgba64be/gray/ya8/gray16be/ya16be/monob with Native's DEPTH/MAXVAL/TUPLTYPE. Encoder pixel format: pick_format over the pix_fmts list without -pix_fmt, choose_pixel_fmt for unlisted -pix_fmt; conversions are identity, swscale's lossless 16-bit endian swaps and this repository's swscale conversions with frame storage (others, e.g. yuv420p10le->yuv420p16be and yuv420p16be rawvideo input, are refused before output). yuv4mpegpipe answers these codecs with 'ERROR: Codec not supported.' (183). Byte-exact against the pinned Native ffmpeg (tests/differential/netpbm.test.ts, 406 commands plus refusal checks; unit restatement in tests/unit/netpbm.test.ts). Paths: declared pgm_pipe/ppm_pipe/pgmyuv_pipe/pam_pipe, image2pipe with -c:v pgm/ppm/pgmyuv/pam, probed image2pipe and undeclared inputs, to -f rawvideo, image2pipe (-c:v rawvideo/pbm/pgm/ppm/pgmyuv/pam), framecrc, framemd5 (+/-bitexact) and yuv4mpegpipe; declared rawvideo input to the four encoders. Options: -y/-n/-hide_banner/-xerror/-max_error_rate, input -framerate, output -pix_fmt/-frames:v/-bitexact/-map 0:v; -ss/-t, -vf, -c copy, '+' pixel formats, decoder overrides and other muxers are refused before output. Workers suite not run for this item. See docs/contributing/netpbm.md."
     },
     {
       "id": "encoder.prores",
@@ -39435,7 +39499,7 @@
         "kind": "muxer",
         "flags": "DE"
       },
-      "notes": "yuv4mpegpipe: output side of yuv4mpegenc.c for the single-input/single-output linear video backends (declared rawvideo, PNG, BMP, QOI and PBM image2pipe/*_pipe/probed inputs) selected by -f yuv4mpegpipe or a .y4m output extension (case-insensitive). The header is yuv4_write_header literally: W/H, F from av_reduce(stream time_base.den, num, INT_MAX) where the stream time base is the backend's rawvideo-mode (CFR) muxer time base (-r, -enc_time_base, -fpsmax, input -framerate and the rawvideo rate probe all reach it), I from the encoder field order as enc_open sets it from the first frame reaching the encoder (p, or b when -flags carries ildct/ilme or that frame carries AV_FRAME_FLAG_INTERLACED, which pngdec.c sets for Adam7 PNGs; AV_FIELD_BT because no decoder here sets TOP_FIELD_FIRST; no frame at all, e.g. input -ss past EOF, stays p), A from the encoder SAR (-aspect, PNG pHYs) with 0:1 printed 0:0, C/XYSCSS per pixel format (yuv420p chooses C420jpeg/C420mpeg2/C420paldv from -chroma_sample_location since decoded frames never carry a location) and XCOLORRANGE from the encoder range: pick_format's JPEG for non-YUV links once a decoded frame configured the graph, otherwise the forwarded output -color_range (PNG path) or unspecified. Each packet is FRAME\\n plus the tightly packed planes; the muxer framing wraps the rawvideo packet stream (byte-identical to yuv4_write_packet's wrapped-AVFrame rows for every accepted format) and the destination is opened only after yuv4_init accepts the stream. Accepted formats present in this repository: gray (Cmono), yuv420p, yuv422p, yuv444p; the strict-only formats (gray9-16, yuv4xxp9-16, yuva444p) and yuv411p/yuvj* are implemented in the header/init port but have no pixel pipeline here. yuv4_init refusals are reproduced before any output opens with Native's text and exit (183 for other pixel formats and for the bmp/qoi/pbm encoders, 234 for the -strict gate); -strict, -chroma_sample_location and -flags follow AVOption INT/FLAGS parsing (constants, llrint, 222 range errors, codec stream specifiers). Header-written-even-with-zero-frames (-frames:v 0, -t 0, empty input) matches Native. Explicitly refused: -c:v copy, other codecs, -filter_complex graphs, timed/actor backend, multiple inputs/outputs, codec flags other than ildct/ilme/bitexact; audio-only inputs (PCM/container WAV and raw PCM, IMA ADPCM WAV, FLAC) are opened and then fail stream selection like Native with 'Output file does not contain any stream' and exit 234 before the destination opens; MP4/H264 inputs fail with an explicit unsupported error before the destination opens. Native leaves an empty output file on yuv4_init refusals; here nothing is created. Evidence: byte-exact differential vs the pinned darwin-arm64 reference (1b86106f) for rawvideo (473 cases + 208 rate/empty/partial cases), BMP/QOI/PBM (378 cases plus 42 input-seek/-t 0 cases), refusals (15 Native + 5 scoped), audio-only stream selection (12) and .y4m selection (7); PNG (110 cases plus 68 Adam7/mixed-interlace cases) compares against the pinned PNG CLI reference's rawvideo frames plus its verbose encoder stream fields because no pinned PNG reference links the muxer; workerd/R2 (9 jobs). Pre-existing gaps found and excluded: PNG gray/RGB to YUV with -color_range pc differs from Native in pixel data on every rawvideo-family output; an input -ss past a partial rawvideo tail exits 0 instead of Native's 69. No Linux oracle, production Cloudflare or compatibility certification evidence."
+      "notes": "yuv4mpegpipe: output side of yuv4mpegenc.c for the single-input/single-output linear video backends (declared rawvideo, PNG, BMP, QOI and PBM image2pipe/*_pipe/probed inputs) selected by -f yuv4mpegpipe or a .y4m output extension (case-insensitive). The header is yuv4_write_header literally: W/H, F from av_reduce(stream time_base.den, num, INT_MAX) where the stream time base is the backend's rawvideo-mode (CFR) muxer time base (-r, -enc_time_base, -fpsmax, input -framerate and the rawvideo rate probe all reach it), I from the encoder field order as enc_open sets it from the first frame reaching the encoder (p, or b when -flags carries ildct/ilme or that frame carries AV_FRAME_FLAG_INTERLACED, which pngdec.c sets for Adam7 PNGs; AV_FIELD_BT because no decoder here sets TOP_FIELD_FIRST; no frame at all, e.g. input -ss past EOF, stays p), A from the encoder SAR (-aspect, PNG pHYs) with 0:1 printed 0:0, C/XYSCSS per pixel format (yuv420p chooses C420jpeg/C420mpeg2/C420paldv from -chroma_sample_location since decoded frames never carry a location) and XCOLORRANGE from the encoder range: pick_format's JPEG for non-YUV links once a decoded frame configured the graph, otherwise the forwarded output -color_range (PNG path) or unspecified. Each packet is FRAME\\n plus the tightly packed planes; the muxer framing wraps the rawvideo packet stream (byte-identical to yuv4_write_packet's wrapped-AVFrame rows for every accepted format) and the destination is opened only after yuv4_init accepts the stream. Accepted formats present in this repository: gray (Cmono), yuv420p, yuv422p, yuv444p; the strict-only formats (gray9-16, yuv4xxp9-16, yuva444p) and yuv411p/yuvj* are implemented in the header/init port but have no pixel pipeline here. yuv4_init refusals are reproduced before any output opens with Native's text and exit (183 for other pixel formats and for the bmp/qoi/pbm/pgm/ppm/pgmyuv/pam encoders, 234 for the -strict gate); -strict, -chroma_sample_location and -flags follow AVOption INT/FLAGS parsing (constants, llrint, 222 range errors, codec stream specifiers). Header-written-even-with-zero-frames (-frames:v 0, -t 0, empty input) matches Native. Explicitly refused: -c:v copy, other codecs, -filter_complex graphs, timed/actor backend, multiple inputs/outputs, codec flags other than ildct/ilme/bitexact; audio-only inputs (PCM/container WAV and raw PCM, IMA ADPCM WAV, FLAC) are opened and then fail stream selection like Native with 'Output file does not contain any stream' and exit 234 before the destination opens; MP4/H264 inputs fail with an explicit unsupported error before the destination opens. Native leaves an empty output file on yuv4_init refusals; here nothing is created. Evidence: byte-exact differential vs the pinned darwin-arm64 reference (1b86106f) for rawvideo (473 cases + 208 rate/empty/partial cases), BMP/QOI/PBM (378 cases plus 42 input-seek/-t 0 cases), refusals (15 Native + 5 scoped), audio-only stream selection (12) and .y4m selection (7); PNG (110 cases plus 68 Adam7/mixed-interlace cases) compares against the pinned PNG CLI reference's rawvideo frames plus its verbose encoder stream fields because no pinned PNG reference links the muxer; workerd/R2 (9 jobs). Pre-existing gaps found and excluded: PNG gray/RGB to YUV with -color_range pc differs from Native in pixel data on every rawvideo-family output; an input -ss past a partial rawvideo tail exits 0 instead of Native's 69. No Linux oracle, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "pixelFormat.0bgr",

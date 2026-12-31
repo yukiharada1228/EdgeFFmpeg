@@ -1,0 +1,15 @@
+src/pnm-stream.ts adapts pnm_parse in libavcodec/pnm_parser.c and
+ff_combine_frame in libavcodec/parser.c over the 4096-byte image2pipe packets of
+libavformat/img2dec.c, at pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+pnm_parser.c: Copyright (c) 2002, 2003 Fabrice Bellard.
+parser.c: Copyright (c) 2003 Fabrice Bellard and Michael Niedermayer.
+img2dec.c: Copyright (c) 2000, 2001, 2002 Fabrice Bellard; (c) 2004 Michael Niedermayer.
+Licensed under GNU Lesser General Public License version 2.1 or later; the full
+notices remain in the pinned upstream submodule.
+
+It covers every PNM codec id the parser lists except PFM/PHM, which raise
+PnmStreamUnsupportedError: header retry windows, ASCII (P1-P3) continuation to
+the next 'P' outside comments, av_image_get_buffer_size extents for binary types,
+buffered overread and EOF flushing, plus the parser context's persistent pix_fmt
+and dimensions. Packet positions and post-seek whole-file packets are not
+modelled (the PBM-specific src/pbm-native-parser.ts keeps those).

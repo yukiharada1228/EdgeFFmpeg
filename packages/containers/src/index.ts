@@ -73,6 +73,10 @@ export type {PbmStreamOptions} from './pbm-stream.js';
 
 export type {PbmPacketStream} from './pbm-stream.js';
 
+export {openPnmStream,PnmStreamError,PnmStreamUnsupportedError} from './pnm-stream.js';
+export type {PnmStreamOptions,PnmPacketStream} from './pnm-stream.js';
+export {frameHashListing} from './hash/hash-mux.js';
+
 export {openQoiStream,QoiStreamError} from './qoi-stream.js';
 export type {QoiStreamOptions} from './qoi-stream.js';
 

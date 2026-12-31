@@ -39,7 +39,7 @@ export const yuv4mpegNoStreamError=()=>new ExecutionError('invalid-arguments','O
 const codecName=(name:string)=>name==='-vcodec'||/^-(c|codec)(?::v(?::0)?|:0)?$/.test(name);
 const formatName='yuv4mpegpipe';
 /** Implemented image encoders the reference links; probed: yuv4_init answers them with "Codec not supported". */
-const nativeVideoEncoders=new Set(['bmp','pbm','qoi']);
+const nativeVideoEncoders=new Set(['bmp','pbm','qoi','pgm','ppm','pgmyuv','pam']);
 const flagConstants=Object.freeze({unaligned:1,qscale:2,mv4:4,output_corrupt:8,qpel:16,recon_frame:64,copy_opaque:128,frame_duration:256,pass1:512,pass2:1024,loop:2048,gray:8192,psnr:32768,ildct:262144,low_delay:524288,global_header:4194304,bitexact:8388608,aic:16777216,ilme:536870912,cgop:2147483648,default:0,max:4294967295,min:0,none:0,all:-1});
 const ildct=262144,ilme=536870912,bitexact=8388608;
 const strictConstants=Object.freeze({very:2,strict:1,normal:0,unofficial:-1,experimental:-2});

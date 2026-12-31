@@ -114,3 +114,5 @@ export {AudioSourceError,audioSourceChannelMask} from './audio-source/options.js
 export type {AudioSourceFailure} from './audio-source/options.js';
 export {sineTable,sineSampling} from './audio-source/sine.js';
 export type {SineSampling} from './audio-source/sine.js';
+/** pick_format / choose_pixel_fmt over an encoder's pix_fmts list (av_find_best_pix_fmt_of_2 scoring). */
+export {chooseFormat as chooseVideoPixelFormat} from './video-ops/formats.js';
