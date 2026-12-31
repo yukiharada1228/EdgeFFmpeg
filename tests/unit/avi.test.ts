@@ -150,6 +150,7 @@ describe('AVI muxer and demuxer port',()=>{
     expect(reads.every(read=>read.length<=16)).toBe(true);
     const stream=file.streams[0]!;expect(stream.type).toBe('video');
     if(stream.type!=='video')throw new Error('video');
+    // chunk.key is avidec.c's raw idx1 AVIIF_KEYFRAME; packets of the intra-only rawvideo codec are all keyframes (see below).
     expect([stream.width,stream.height,stream.storedHeight,stream.pixelFormat,stream.chunks.map(chunk=>[chunk.size,chunk.key])]).toEqual([7,5,-5,'bgr24',[[120,true],[120,false],[120,true]]]);
     expect(aviVideoRows(stream,120)).toEqual({rowBytes:21,stride:24,flip:false});
     expect(aviVideoRows({...stream,storedHeight:5},105)).toEqual({rowBytes:21,stride:21,flip:true});
@@ -165,6 +166,30 @@ describe('AVI muxer and demuxer port',()=>{
     // A real indx chunk (OpenDML) is flagged and refused by both paths.
     const odml=bytes.slice();odml.set(new TextEncoder().encode('indx'),find('JUNK'));expect((await openAviFile(memory(odml),{maxReadBytes:4096})).odml).toBe(true);
     await expect(openAviFile(memory(new TextEncoder().encode('RIFF\u0004\u0000\u0000\u0000WAVE')),{maxReadBytes:64})).rejects.toThrow('RIFF "AVI "');
+  });
+  it('emits every rawvideo AVI packet as a keyframe and scopes the tagged-input refusal to AVI output',async()=>{
+    const video:AviVideoStream={type:'video',width:7,height:5,codecTag:0,bitsPerCodedSample:24,bitRate:0n,timeBase:{num:1n,den:25n},sampleAspectRatio:{num:0n,den:1n}};
+    const frames=[0,1,2].map(i=>({data:new Uint8Array(105).fill(i+1),dts:BigInt(i),duration:1n,key:i!==1}));
+    const sink=collectingOutput();await muxAviVideoPackets(sink.output,video,105,frames,{bitexact:true,software:'',durationUs:null,maxWriteBytes:4096});
+    const plain=sink.bytes(),find=(bytes:Uint8Array,text:string,from=0)=>Buffer.from(bytes).indexOf(text,from);
+    const tagged=plain.slice(),padding=find(tagged,'JUNK',find(tagged,'odml'));tagged.set(new TextEncoder().encode('LIST'),padding);tagged.set(new TextEncoder().encode('INFOINAM\u0004\u0000\u0000\u0000abc'),padding+8);
+    const files=new Map<string,Uint8Array>([['/plain.avi',plain],['/tagged.avi',tagged]]),written=new Map<string,()=>Uint8Array>();
+    const ffmpeg=new FFmpeg({filesystem:{async openRead(path){const input=files.get(path);if(!input)throw new Error('Missing '+path);return memory(input);},async openWrite(path):Promise<WriteHandle>{const out=collectingOutput();written.set(path,out.bytes);return out.output;}},backend:createMediaBackend(),budget:{maxResidentBytes:1<<22,maxBufferBytes:1<<14,maxPendingPackets:4,maxCpuTimeMs:10000}});
+    // Independent restatement of demux.c: ff_is_intra_only(rawvideo) sets AV_PKT_FLAG_KEY, so no framecrc line carries F=0x0.
+    expect((await ffmpeg.exec(['-i','/plain.avi','-c','copy','-f','framecrc','/plain.crc'])).exitCode).toBe(0);
+    const lines=new TextDecoder().decode(written.get('/plain.crc')!()).split('\n').filter(line=>line.startsWith('0,'));
+    expect(lines).toHaveLength(3);expect(lines.some(line=>line.includes('F=0x'))).toBe(false);
+    // The copied AVI's idx1 marks every entry AVIIF_KEYFRAME (0x10).
+    expect((await ffmpeg.exec(['-i','/plain.avi','-c','copy','-fflags','+bitexact','/copy.avi'])).exitCode).toBe(0);
+    const copy=written.get('/copy.avi')!(),idx1=Buffer.from(copy).lastIndexOf('idx1'),view=new DataView(copy.buffer,copy.byteOffset);
+    expect([0,1,2].map(i=>view.getUint32(idx1+8+i*16+4,true))).toEqual([0x10,0x10,0x10]);
+    // Tagged input: tagless outputs proceed, the tag-writing AVI output is refused before it is opened.
+    expect((await ffmpeg.exec(['-i','/tagged.avi','-c','copy','-f','framemd5','/tagged.md5'])).exitCode).toBe(0);
+    expect((await ffmpeg.exec(['-i','/tagged.avi','-f','framecrc','/tagged.crc'])).exitCode).toBe(0);
+    for(const args of [['-c','copy','/t1.avi'],['-c:v','rawvideo','/t2.avi'],['-c','copy','-f','avi','/t3.out']]){
+      const result=await ffmpeg.exec(['-i','/tagged.avi',...args]);expect(result.exitCode).not.toBe(0);
+      expect(JSON.stringify(result.diagnostics)).toMatch(/metadata tags are not implemented for AVI output/);expect(written.has(args.at(-1)!)).toBe(false);
+    }
   });
   it('demuxes PCM AVI packets with avi_read_packet sizing and refuses irregular chunking',async()=>{
     const stream=pcmStream('pcm_s16le',1,8000,3000n,true),data=Uint8Array.from({length:6000},(_,i)=>i&255);

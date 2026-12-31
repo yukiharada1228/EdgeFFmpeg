@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// AVI input for one rawvideo stream: libavformat/avidec.c packets (dts = frame number, key flags from idx1,
+// AVI input for one rawvideo stream: libavformat/avidec.c packets (dts = frame number, every packet a keyframe,
 // "BottomUp" extradata for positive-height BI_RGB) copied to framemd5/framecrc/rawvideo/avi, or decoded through
 // the rawvideo backend with libavcodec/rawdec.c's row stride and flip. See ../NOTICE-AVI.
 import {ExecutionError} from '@edge-ffmpeg/core';
@@ -52,7 +52,10 @@ export function aviVideoInput(file:AviFile):AviVideoInfo|null{
   if(stream.chunks.some(chunk=>chunk.size!==size)||size<frameBytes)unsupported('AVI rawvideo frames of varying or short sizes are not implemented');
   return stream;
 }
-/** One packet per movi chunk, payload read with bounded reads. */
+/**
+ * One packet per movi chunk, payload read with bounded reads. Every packet is a keyframe whatever idx1 says:
+ * demux.c compute_pkt_fields sets AV_PKT_FLAG_KEY when ff_is_intra_only(codec_id), and rawvideo is intra-only.
+ */
 async function* aviPackets(source:ReadHandle,stream:AviVideoInfo,limit:bigint|null,context:BackendContext):AsyncIterable<MediaPacket>{
   let index=0n;
   for(const chunk of stream.chunks){
@@ -60,7 +63,7 @@ async function* aviPackets(source:ReadHandle,stream:AviVideoInfo,limit:bigint|nu
     context.signal.throwIfAborted();
     const data=new Uint8Array(chunk.size);let filled=0;
     while(filled<data.length){const length=Math.min(context.budget.maxBufferBytes,data.length-filled),bytes=await source.readAt(BigInt(chunk.offset+filled),length,context.signal);context.signal.throwIfAborted();if(!bytes.length||bytes.length>length)throw new ExecutionError('invalid-data','Unexpected AVI read length');data.set(bytes,filled);filled+=bytes.length;}
-    yield {streamIndex:0,data,pts:index,dts:index,duration:1n,timeBase:stream.timeBase,flags:chunk.key?1:0};
+    yield {streamIndex:0,data,pts:index,dts:index,duration:1n,timeBase:stream.timeBase,flags:1};
     index++;
   }
 }
@@ -94,7 +97,7 @@ async function executeAviVideoCopy(command:ParsedCommand,context:BackendContext,
   const packets=aviPackets(source,stream,limit,context);
   if(avi){
     const lengthUs=BigInt(stream.length)*BigInt(stream.scale)*1000000n/BigInt(stream.rate);
-    await muxAviVideoPlanned(destination,avi,stream.chunks[0]?.size??0,Array.from({length:Number(count)},(_,index)=>({dts:BigInt(index),duration:1n,key:stream.chunks[index]!.key})),packets,{bitexact,software:ffmpegReferenceMuxerSoftware,durationUs:lengthUs>0n?lengthUs:null,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
+    await muxAviVideoPlanned(destination,avi,stream.chunks[0]?.size??0,Array.from({length:Number(count)},(_,index)=>({dts:BigInt(index),duration:1n,key:true})),packets,{bitexact,software:ffmpegReferenceMuxerSoftware,durationUs:lengthUs>0n?lengthUs:null,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
     return [output.url];
   }
   await writeListing(destination,format as 'framemd5'|'framecrc'|'rawvideo',{stream,tb,sar,extradata,bitexact},packets,context);
@@ -151,8 +154,9 @@ export async function executeAviInput(command:ParsedCommand,context:BackendConte
     // Audio AVI: the PCM backend reopens the same accepted source through the registry's avi demuxer.
     return null;
   }
-  if(file.metadata)unsupported('AVI video inputs carrying metadata tags are not implemented');
   const output=command.outputs[0]!,codec=output.options.filter(option=>/^-(c|codec)(?::v(?::0)?|:0)?$/.test(option.name)||option.name==='-vcodec').at(-1)?.value;
+  // Input tags (anything but ISFT) reach the output metadata: only the tag-writing AVI output would differ.
+  if(file.metadata&&isAviOutput(output))unsupported('AVI video inputs carrying metadata tags are not implemented for AVI output');
   if(codec==='copy')return executeAviVideoCopy(command,context,source,file,stream);
   if(sarOf(stream).num!==0n)unsupported('Decoding AVI video with a vprp aspect ratio is not implemented');
   // Decode: the stream becomes declared rawvideo of tight frames; the rawvideo backend decodes, filters and encodes.

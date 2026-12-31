@@ -57,9 +57,9 @@ The destination opens only when the first byte is written, so every refusal prec
 - Undeclared inputs are recognized by `RIFF....AVI `; `-f avi` declares one. RIFF WAVE detection keeps its four-byte probe.
 - **Audio** (`pcm_u8`, `pcm_s16le`, plain or extensible PCM): packets are `avi_read_packet`'s sizes (whole chunks for one-byte samples, at most 1024 samples otherwise), with `dts = bytes / block_align` in the stream time base. The file must give equal packets but the last, and a `1/sample_rate` time base. Every PCM-path output works: WAV, raw PCM, framemd5, framecrc, framehash, AVI and the others, with or without copy.
 - **Video** (the scoped rawvideo formats):
-  - `-c copy` to `framemd5`, `framecrc`, `rawvideo` and `avi`, with `-frames:v`. Packets have `dts = pts =` frame number, duration 1, key flags from idx1. A positive-height BI_RGB stream carries avidec's 9-byte `BottomUp` extradata, printed as `#extradata` and keeping the copied AVI bottom-up.
+  - `-c copy` to `framemd5`, `framecrc`, `rawvideo` and `avi`, with `-frames:v`. Packets have `dts = pts =` frame number, duration 1, and every packet a keyframe: avidec reads idx1's AVIIF_KEYFRAME, but `compute_pkt_fields` in `demux.c` sets `AV_PKT_FLAG_KEY` for intra-only codecs (`ff_is_intra_only`), so rawvideo packets are always keyframes even when idx1 clears the flag. A positive-height BI_RGB stream carries avidec's 9-byte `BottomUp` extradata, printed as `#extradata` and keeping the copied AVI bottom-up.
   - Decoding to `rawvideo`, `framecrc`, `yuv4mpegpipe` and `avi` through the rawvideo backend. Filters, `-pix_fmt`, `-s`, `-r`, `-frames:v`, `-t`, `-ss` and the rest of that backend's options apply. The decoder input is a virtual file of tight top-down frames: rawdec's row stride (aligned to 4 for `bgr24` and `rgb555le` when the packet holds it) and its BottomUp flip.
-- Tags other than `ISFT` (`LIST INFO` entries, `strn`, `IDIT`) are input metadata. Native carries it into WAV/AIFF/AU/AVI outputs, so those outputs are refused; framemd5, raw and the other tagless muxers accept such files.
+- Tags other than `ISFT` (`LIST INFO` entries, `strn`, `IDIT`) are input metadata. Native carries it into WAV/AIFF/AU/AVI outputs, so those outputs are refused; framemd5, raw and the other tagless muxers accept such files. For video inputs the only tag-writing output reachable is AVI (copy or decode), which is refused; framemd5, framecrc, rawvideo and yuv4mpegpipe proceed.
 
 ## Evidence
 
@@ -80,7 +80,7 @@ Pinned darwin-arm64 reference (`.build/reference/ffmpeg`, sha256 `1b86106f…`).
 - It compares the muxer with a naive field-by-field restatement of `avienc.c`: 324 video files over 9 formats, sizes, clocks, SARs and frame counts, 216 PCM files over framing groups, and `adpcm_ima_wav`.
 - It derives the codec tags and BI_RGB depths from `raw_pix_fmt_tags.h`, `riff.c` and `raw.c`.
 - It checks skip-frame placeholders and the 60000 limit, the master index, the 1 GiB limit and abort.
-- It checks the demuxer: idx1 relative and absolute offsets, key flags, metadata, OpenDML detection, bounded reads and packet sizing.
+- It checks the demuxer: idx1 relative and absolute offsets, raw idx1 key flags versus all-keyframe rawvideo packets, metadata, OpenDML detection, bounded reads and packet sizing.
 - It checks the refusals through the backend, with no output opened.
 
 ## Known gaps (excluded from the suites, not caused by AVI)

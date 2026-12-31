@@ -99,3 +99,44 @@ it('matches native AVI stream clocks from declared input rates, the rawvideo rat
     expect(counts).toEqual({accepted:212,refused:0,scoped:28});
   }finally{rmSync(root,{recursive:true,force:true});}
 },900000);
+const intraVariants:readonly (readonly [string,readonly string[]])[]=[
+  ['framecrc',['-c','copy','-f','framecrc']],['framemd5',['-c','copy','-f','framemd5']],['raw',['-c','copy','-f','rawvideo']],['avi',['-c','copy']],['avi',['-c','copy','-fflags','+bitexact']],
+  ['avi',['-c','copy','-frames:v','3','-fflags','+bitexact']],['framecrc',['-f','framecrc']],['avi',['-c:v','rawvideo','-fflags','+bitexact']],['y4m',['-f','yuv4mpegpipe']],
+];
+it('marks every rawvideo AVI packet a keyframe whatever idx1 flags say, like demux.c ff_is_intra_only',async()=>{
+  referencePixelArithmetic();const {root,ffmpeg}=await setup('edgeffmpeg-avi-intra-');const counts={accepted:0,refused:0};
+  try{
+    for(const [index,[format,width,height]] of ([['yuv420p',7,5],['bgr24',4,3]] as const).entries()){
+      const raw=`/intra-${index}.raw`,made=`/intra-${index}.avi`;writeFileSync(join(root,raw.slice(1)),pattern(pixelLayout(format,width,height).bytes*10,index*5+3));
+      const run=spawnSync(native,['-v','error','-y','-f','rawvideo','-pixel_format',format,'-s',`${width}x${height}`,'-i',join(root,raw.slice(1)),'-c:v','rawvideo',join(root,made.slice(1))],{encoding:'utf8'});
+      expect(run.status,run.stderr).toBe(0);
+      // Clear AVIIF_KEYFRAME on some idx1 entries (all but the first, then every one).
+      for(const [maskIndex,cleared] of [[2],[1,2,3,4,5,6,7,8,9],[0,1,2,3,4,5,6,7,8,9]].entries()){
+        const bytes=readFileSync(join(root,made.slice(1))),idx1=bytes.lastIndexOf('idx1');expect(idx1).toBeGreaterThan(0);
+        const patched=Buffer.from(bytes);for(const entry of cleared)patched.writeUInt32LE(0,idx1+8+entry*16+4);
+        const source=`/intra-${index}-${maskIndex}.avi`;writeFileSync(join(root,source.slice(1)),patched);
+        for(const [variantIndex,[extension,variant]] of intraVariants.entries()){
+          const outcome=await compare(root,ffmpeg,['-i',source,...variant],`/intra-${index}-${maskIndex}-${variantIndex}.${extension}`,`${format} cleared ${cleared.join(',')} ${variant.join(' ')}`);
+          counts[outcome.accepted?'accepted':'refused']++;
+        }
+      }
+    }
+    // Both refuse bgr24 to yuv4mpegpipe (no y4m pixel format for it): 3 masks.
+    expect(counts).toEqual({accepted:51,refused:3});
+  }finally{rmSync(root,{recursive:true,force:true});}
+},900000);
+it('accepts tagged video AVI inputs for tagless outputs like native and refuses only the tag-writing AVI output',async()=>{
+  referencePixelArithmetic();const {root,ffmpeg}=await setup('edgeffmpeg-avi-vmeta-');const counts={accepted:0,refused:0,scoped:0};
+  try{
+    for(const [index,tags] of [['-metadata','title=hello'],['-metadata','artist=bob','-metadata','comment=x y']].entries()){
+      const raw=`/meta-${index}.raw`,source=`/meta-${index}.avi`;writeFileSync(join(root,raw.slice(1)),pattern(pixelLayout('yuv420p',7,5).bytes*4,index+11));
+      const run=spawnSync(native,['-v','error','-y','-f','rawvideo','-pixel_format','yuv420p','-s','7x5','-i',join(root,raw.slice(1)),'-c:v','rawvideo',...tags,join(root,source.slice(1))],{encoding:'utf8'});
+      expect(run.status,run.stderr).toBe(0);
+      for(const [variantIndex,[extension,variant]] of [...intraVariants,['raw',['-f','rawvideo']] as const,['avi',['-c:v','rawvideo']] as const,['avi',['-c','copy','-f','avi']] as const].entries()){
+        const outcome=await compare(root,ffmpeg,['-i',source,...variant],`/meta-${index}-${variantIndex}.${extension}`,`${tags.join(' ')} ${variant.join(' ')}`,/metadata tags are not implemented for AVI output/);
+        counts[outcome.scoped?'scoped':outcome.accepted?'accepted':'refused']++;
+      }
+    }
+    expect(counts).toEqual({accepted:12,refused:0,scoped:12});
+  }finally{rmSync(root,{recursive:true,force:true});}
+},900000);
