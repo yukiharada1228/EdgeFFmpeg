@@ -31,6 +31,7 @@ import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {rejectNativeNumericOptions} from './native-numeric.js';
 import {executeRawVideo} from './raw-video.js';
+import {attachYuv4mpegOutput,prepareYuv4mpegOutput,yuv4mpegNoStreamError} from './video-output/yuv4mpeg-output.js';
 import {filteredPacketSchedule,slicePacketSchedule} from './packet-schedule.js';
 import {clipPacketSections,packetSectionSamplesForFrames} from './packet-sections.js';
 import {remixAudioFrame,remixInternalFormat,convertAudioFrame,resampleAudio,resampleInternalFormat,resampledSampleCount,planAudioResample} from '@edge-ffmpeg/swresample';
@@ -100,6 +101,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const filesystem=context.filesystem;
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
+      // yuv4mpegpipe rides the rawvideo muxer paths; the attached filesystem frames its output.
+      const yuv4mpeg=prepareYuv4mpegOutput(command,numericProfile);
+      if(yuv4mpeg){command=yuv4mpeg.command;context=attachYuv4mpegOutput(context,yuv4mpeg.request);}
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='png_pipe'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='qoi_pipe'))return createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='pbm_pipe'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
@@ -139,6 +143,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true,qoiConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeBmpInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
+      // Audio-only inputs: yuv4mpegpipe selects no stream once the input is accepted.
+      if(flacInput&&yuv4mpeg)throw yuv4mpegNoStreamError();
       if(flacInput){
         const codecs=command.outputs[0]?.options.filter(option=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec')??[];
         if(codecs.at(-1)?.value==='copy'){
@@ -175,7 +181,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           context.signal.throwIfAborted();const handle=acceptedReader??await waitImaWavIo(context.filesystem.openRead(input.url),context.signal),reader=Object.freeze({size:handle.size,readAt:handle.readAt.bind(handle)});
           const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(reader):fs.openRead(url)}};
           const info=await probeImaWav(reader,context.signal,Math.min(65536,context.budget.maxBufferBytes));
-          if(info)return executeImaWavDecode(command,context,reader,info);
+          if(info){if(yuv4mpeg)throw yuv4mpegNoStreamError();return executeImaWavDecode(command,context,reader,info);}
         }
       }
       if(wantsMp4H264Decode(command)){if(!h264)unsupported('H264 codec module is not configured');return h264!.execute(command,context);}
@@ -216,6 +222,14 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const declaredInput = inputFormat === null ? undefined : containerFormat(inputFormat);
       if (inputFormat !== null && !declaredInput?.demux) unsupported(`Unsupported input format: ${inputFormat}`);
       if (!declaredInput?.headerless && (inputRate !== null || inputChannels !== null)) unsupported('Input rate/channel declarations currently require a raw PCM format');
+      if(yuv4mpeg){
+        // The PCM routes carry no video stream: open the input like open_input_file, then fail stream selection.
+        context.signal.throwIfAborted();
+        const probe=declaredInput?.headerless?await probeRawRead(await context.filesystem.openRead(input.url),context.signal):{input:await context.filesystem.openRead(input.url),failure:null};
+        const demuxer=declaredInput?.demux??containerFormat(await detectAudioContainer(probe.input,context.budget.maxBufferBytes,context.signal,input.url))!.demux!;
+        await demuxer.open(probe.input,{maxReadBytes:context.budget.maxBufferBytes,signal:context.signal,declared:{channels:inputChannels??1,sampleRate:inputRate??44100,guessLayout:(inputChannels??1)<=guessLayoutMax},seek:inputTime.seek});
+        throw yuv4mpegNoStreamError();
+      }
       let maxFrames: bigint | null = null;
       let codec: string | null = null, outputFormat: string | null = null, maps = 0, filterSpec: string | null = null, outputRate: number | null = null, outputChannels: number | null = null, outputSeek = false;
       const formatOptions: ContainerOption[] = [];

@@ -1,3 +1,4 @@
+import {describeVideoOutput} from './video-output/yuv4mpeg-output.js';
 import {qoiNativeHeader,QoiDecodeFailure} from './qoi-decode-errors.js';
 import {finishRawVideoEof,RawVideoPublishedFailure} from './raw-video-eof.js';
 import {parseNativeFloatOption} from './native-float-option.js';
@@ -134,6 +135,7 @@ export function createQoiBackend(arithmetic:PixelArithmetic='aarch64',numericPro
   try{
    if(clock)sync=createVideoEncoderSync<Uint8Array>({mode:clock.mode,timeBase:clock.timeBase,startTimeUs:outputTime.seek});
    const headerBase=first.done&&codec!=='copy'?(emptyRaw&&size>0n?decodedBase:{num:rate.den,den:rate.num}):outputBase;
+   if(pixel)describeVideoOutput(context,output.url,{width:filterPlan?.width??info.width,height:filterPlan?.height??info.height,pixelFormat:filterPlan?.pixelFormat??pixel,timeBase:headerBase,sampleAspectRatio:aspect});
    const encoder=new TextEncoder();if(format==='framecrc'){if(!bitexact)await write(encoder.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await write(encoder.encode(`#tb 0: ${headerBase.num}/${headerBase.den}\n#media_type 0: video\n#codec_id 0: ${codec==='copy'||qoiEncoding?'qoi':'rawvideo'}\n#dimensions 0: ${filterPlan?.width??info.width}x${filterPlan?.height??info.height}\n#sar 0: ${aspect.num}/${aspect.den}\n`));}
    let next:IteratorResult<MediaPacket>=first,count=0n,inputIndex=0n,firstSelected:bigint|null=null,firstInputTick:bigint|null=null,encoderEnded=false,encoderLinear:boolean|undefined;
    const microBase={num:1n,den:1000000n},inputOffset=timestamps.copyTs?0n:rescale(inputTime.seek,microBase,{num:rate.den,den:rate.num}),inputStartTick=timestamps.copyTs&&inputSeekSet?rescale(inputTime.seek,microBase,decodedBase):0n,inputEnd=inputDuration===null?null:BigInt.asIntN(64,inputDuration+(timestamps.copyTs?inputTime.seek+(timestamps.startAtZero?0n:-(1n<<63n)):0n)),startTick=rescale(outputTime.seek,microBase,decodedBase),durationTick=outputDuration===null?0n:rescale(outputDuration,microBase,decodedBase),inputDurationTick=inputDuration===null?0n:rescale(inputDuration,microBase,decodedBase),deadline=outputDuration===null?null:(outputDuration*outputBase.den+outputBase.num*1000000n-1n)/(outputBase.num*1000000n),copyOffset=rescale(outputTime.seek,microBase,{num:rate.den,den:rate.num}),copyEnd=outputDuration===null?null:outputTime.seek+outputDuration;
@@ -148,6 +150,7 @@ export function createQoiBackend(arithmetic:PixelArithmetic='aarch64',numericPro
     if(!sync)count++;}inputIndex++;if(encoderEnded||maxFrames!==null&&count>=maxFrames)break;next=await iterator.next();
    }
    if(sync)await emit(sync.finish());
+   if(pixel)describeVideoOutput(context,output.url,{width:filterPlan?.width??info.width,height:filterPlan?.height??info.height,pixelFormat:filterPlan?.pixelFormat??pixel,timeBase:headerBase,sampleAspectRatio:aspect,configured:firstInputTick!==null||maxFrames===0n&&!inputSeekSet&&!first.done});
    await fenceImageSource(handle,context.signal);await writer.commit();await group.commit();if(rawVideo)finishRawVideoEof(context,{size,frameBytes:rawVideo.info.frameBytes,output:output.url,copy:false,exitOnError,maxErrorRate});else if(codec!=='copy'){const excessive=decodeErrors/(decodedPackets+decodeErrors||1)>maxErrorRate;if(failedOnError||excessive)throw new QoiDecodeFailure(failedOnError?'invalid-data':'decode-error-rate','QOI decoder error policy exit',failedOnError?failureExitCode:69,[output.url]);}return [output.url];
   }catch(error){if(error instanceof RawVideoPublishedFailure||error instanceof QoiDecodeFailure&&error.publishedOutputs.length)throw error;if(error instanceof OutputGroupError)throw error;try{await group.abort(error);}catch(cleanup){throw new OutputGroupError('QOI output cleanup failed',group.effects(),error,[cleanup]);}throw error;}
  }finally{sync?.dispose();disposeFilters?.();await iterator.return?.();}

@@ -1,3 +1,4 @@
+import {describeVideoOutput} from './video-output/yuv4mpeg-output.js';
 import {videoFilterThreads} from './video-filter-thread-options.js';
 import {parseNativeFloatOption} from './native-float-option.js';
 import {parseVideoOutputPixelFormat} from './video-output/pixel-format.js';
@@ -156,7 +157,7 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
  try{
   const text=new TextEncoder();let headerWritten=false;
   const aspect=videoSampleAspect(displayAspect,filterPlan?.width??crcInfo?.width??0,filterPlan?.height??crcInfo?.height??0,codec==='copy');
-  const header=async(headerBase:typeof timeBase)=>{if(headerWritten)return;headerWritten=true;if(crcInfo){if(!bitexact)await writeBytes(text.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await writeBytes(text.encode(`#tb 0: ${headerBase.num}/${headerBase.den}\n#media_type 0: video\n#codec_id 0: ${codec==='copy'?'bmp':codec}\n#dimensions 0: ${filterPlan?.width??crcInfo.width}x${filterPlan?.height??crcInfo.height}\n#sar 0: ${aspect.num}/${aspect.den}\n`));}};
+  const header=async(headerBase:typeof timeBase)=>{if(headerWritten)return;headerWritten=true;if(target)describeVideoOutput(context,output.url,{width:outputWidth,height:outputHeight,pixelFormat:filterPlan?.pixelFormat??target,timeBase:headerBase,sampleAspectRatio:videoSampleAspect(displayAspect,outputWidth,outputHeight),configured:firstInputTick!==null});if(crcInfo){if(!bitexact)await writeBytes(text.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await writeBytes(text.encode(`#tb 0: ${headerBase.num}/${headerBase.den}\n#media_type 0: video\n#codec_id 0: ${codec==='copy'?'bmp':codec}\n#dimensions 0: ${filterPlan?.width??crcInfo.width}x${filterPlan?.height??crcInfo.height}\n#sar 0: ${aspect.num}/${aspect.den}\n`));}};
   let next:IteratorResult<MediaPacket>=first,count=0n,inputIndex=initialPacketIndex,firstSelected:bigint|null=null,firstInputTick:bigint|null=null,encoderEnded=false,encoderInitialized=false;
   const inputOffset=timestamps.copyTs?0n:rescale(inputSeek,microBase,timeBase),inputStartTick=timestamps.copyTs&&inputSeekSet?rescale(inputSeek,microBase,timeBase):0n,inputEnd=inputDuration===null?null:BigInt.asIntN(64,inputDuration+(timestamps.copyTs?inputSeek+(timestamps.startAtZero?0n:-(1n<<63n)):0n)),inputDurationTick=inputDuration===null?0n:rescale(inputDuration,microBase,timeBase);
   const durationTick=outputDuration===null?0n:rescale(outputDuration,microBase,timeBase),deadline=outputDuration===null?null:(outputDuration*outputBase.den+outputBase.num*1000000n-1n)/(outputBase.num*1000000n),copyEnd=outputDuration===null?null:outputSeek+outputDuration;
@@ -165,7 +166,7 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
    if(maxFrames!==null&&count>=maxFrames)return;
    if(deadline!==null&&codec!=='copy'&&pts>=deadline){encoderEnded=true;drainCredits=Math.min(drainCredits,5);return;}
    if(crcInfo){await header(outputBase);const checksum=frameCrcChecksum(data,context.signal).toString(16).padStart(8,'0');await writeBytes(text.encode(`0, ${String(dts).padStart(10)}, ${String(pts).padStart(10)}, ${String(duration).padStart(8)}, ${String(data.length).padStart(8)}, 0x${checksum}\n`));}
-   else await writeBytes(data);count++;
+   else{await header(outputBase);await writeBytes(data);}count++;
   };
   const emitRuns=async(runs:ReturnType<NonNullable<typeof sync>['push']>)=>{for(const run of runs)for(let i=0n;i<run.count;i++){if(encoderEnded||maxFrames!==null&&count>=maxFrames)return;context.signal.throwIfAborted();await emit(run.payload,run.firstPts+i,run.firstPts+i,videoPacketDuration(run.duration,outputRate,outputBase));}};
   let decoded=0,decodeErrors=initialErrors,failedOnError=false,failedExit=183;

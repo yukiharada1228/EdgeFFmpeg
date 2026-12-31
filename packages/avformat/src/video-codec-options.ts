@@ -44,17 +44,30 @@ export function validateVideoEncoderThreads(text:string,profile:ExpressionNumeri
  return count;
 }
 
-/** AV_OPT_TYPE_FLAGS tokenization, expression evaluation and unsigned storage. */
 export function parseVideoThreadType(text:string,profile:ExpressionNumericProfile):number{
- const constants={frame:1,slice:2,default:3,max:2147483647,min:0,none:0,all:-1};
+ return parseAvOptionFlags(text,{frame:1,slice:2,default:3,max:2147483647,min:0,none:0,all:-1},3,profile,{syntax:'Invalid thread type expression',range:'Invalid 32bit thread type flags'});
+}
+/** AV_OPT_TYPE_INT: unit constants plus default/max/min/none/all, the range
+ * checked before llrint's round-half-even, ERANGE as exit 222. */
+export function parseAvOptionInt(text:string,constants:Readonly<Record<string,number>>,minimum:number,maximum:number,profile:ExpressionNumericProfile,label:string):number{
+ let value:number;
+ try{value=compileExpression(text,{numericProfile:profile,constants:Object.keys(constants)})(Float64Array.from(Object.values(constants)));}catch{invalid('Invalid '+label+' expression');}
+ if(Number.isNaN(value!))invalid('Invalid '+label+' expression');
+ if(value!<minimum||value!>maximum)invalid(label+' out of range',222);
+ const lower=Math.floor(value!),fraction=value!-lower,rounded=fraction<.5?lower:fraction>.5?lower+1:lower%2===0?lower:lower+1;return rounded===0?0:rounded;
+}
+/** AV_OPT_TYPE_FLAGS tokenization, expression evaluation and unsigned storage.
+ * constants are the option unit plus default/max/min/none/all; initial is the
+ * context value a leading +/- term combines with. */
+export function parseAvOptionFlags(text:string,constants:Readonly<Record<string,number>>,initial:number,profile:ExpressionNumericProfile,messages:{readonly syntax:string;readonly range:string}):number{
  const signed=(value:number):bigint=>profile==='linux-x64'?(!Number.isFinite(value)||value>=2**63||value<-(2**63)?-(1n<<63n):BigInt(Math.trunc(value))):Number.isNaN(value)?0n:value>=2**63?(1n<<63n)-1n:value<=-(2**63)?-(1n<<63n):BigInt(Math.trunc(value));
  const round=(value:number)=>{const low=Math.floor(value),fraction=value-low;return fraction<.5?low:fraction>.5?low+1:low%2===0?low:low+1;};
- let at=0,current=3;
+ let at=0,current=initial;
  for(;;){let command='';if(text[at]==='+'||text[at]==='-')command=text[at++]!;let end=at;while(end<text.length&&end-at<255&&text[end]!=='+'&&text[end]!=='-')end++;const length=end-at,term=length?text.slice(at,end):text.slice(at);let value:number;
-  try{value=compileExpression(term,{numericProfile:profile,constants:Object.keys(constants)})(Float64Array.from(Object.values(constants)));}catch{invalid('Invalid thread type expression');}
-  if(Number.isNaN(value!))invalid('Invalid thread type expression');
+  try{value=compileExpression(term,{numericProfile:profile,constants:Object.keys(constants)})(Float64Array.from(Object.values(constants)));}catch{invalid(messages.syntax);}
+  if(Number.isNaN(value!))invalid(messages.syntax);
   if(command)value=Number(command==='+'?BigInt(current)|signed(value!):BigInt(current)&~signed(value!));
-  if(value!< -1.5||value!>4294967295.5||(signed(round(value!*256))&255n)!==0n)invalid('Invalid 32bit thread type flags',222);
+  if(value!< -1.5||value!>4294967295.5||(signed(round(value!*256))&255n)!==0n)invalid(messages.range,222);
   current=Number(BigInt.asUintN(32,signed(round(value!))));at=end;if(length===0||at===text.length)return current;
  }
 }

@@ -27460,9 +27460,13 @@
       "id": "encoder.wrapped_avframe",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/yuv4mpeg.test.ts",
+        "tests/differential/yuv4mpegpipe.test.ts",
+        "tests/workers/yuv4mpegpipe.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -27470,7 +27474,8 @@
       "reference": {
         "name": "wrapped_avframe",
         "flags": "V....."
-      }
+      },
+      "notes": "wrapped_avframe: only as the yuv4mpegpipe default video codec (also -c:v wrapped_avframe / -codec:v:0 etc.). Like Native it accepts every pixel format (no format list, so negotiation keeps the decoded/filtered format exactly as the rawvideo encoder does), and the muxer serializes the frame planes; yuv4mpegFramePayload ports yuv4_write_packet's wrapped-frame row copy (AV_CEIL_RSHIFT chroma, comp step, linesize stride) and is unit-tested equal to the tightly packed rawvideo packet, which is the representation the backends hand the muxer. Encoder options parsed for it: -flags (ildct/ilme/bitexact), -strict, -chroma_sample_location. Not available for any other muxer, no AVFrame passthrough API, no side data."
     },
     {
       "id": "encoder.xbm",
@@ -39375,9 +39380,13 @@
       "id": "muxer.yuv4mpegpipe",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/yuv4mpeg.test.ts",
+        "tests/differential/yuv4mpegpipe.test.ts",
+        "tests/workers/yuv4mpegpipe.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -39386,7 +39395,8 @@
         "name": "yuv4mpegpipe",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "yuv4mpegpipe: output side of yuv4mpegenc.c for the single-input/single-output linear video backends (declared rawvideo, PNG, BMP, QOI and PBM image2pipe/*_pipe/probed inputs) selected by -f yuv4mpegpipe or a .y4m output extension (case-insensitive). The header is yuv4_write_header literally: W/H, F from av_reduce(stream time_base.den, num, INT_MAX) where the stream time base is the backend's rawvideo-mode (CFR) muxer time base (-r, -enc_time_base, -fpsmax, input -framerate and the rawvideo rate probe all reach it), I from the encoder field order as enc_open sets it from the first frame reaching the encoder (p, or b when -flags carries ildct/ilme or that frame carries AV_FRAME_FLAG_INTERLACED, which pngdec.c sets for Adam7 PNGs; AV_FIELD_BT because no decoder here sets TOP_FIELD_FIRST; no frame at all, e.g. input -ss past EOF, stays p), A from the encoder SAR (-aspect, PNG pHYs) with 0:1 printed 0:0, C/XYSCSS per pixel format (yuv420p chooses C420jpeg/C420mpeg2/C420paldv from -chroma_sample_location since decoded frames never carry a location) and XCOLORRANGE from the encoder range: pick_format's JPEG for non-YUV links once a decoded frame configured the graph, otherwise the forwarded output -color_range (PNG path) or unspecified. Each packet is FRAME\\n plus the tightly packed planes; the muxer framing wraps the rawvideo packet stream (byte-identical to yuv4_write_packet's wrapped-AVFrame rows for every accepted format) and the destination is opened only after yuv4_init accepts the stream. Accepted formats present in this repository: gray (Cmono), yuv420p, yuv422p, yuv444p; the strict-only formats (gray9-16, yuv4xxp9-16, yuva444p) and yuv411p/yuvj* are implemented in the header/init port but have no pixel pipeline here. yuv4_init refusals are reproduced before any output opens with Native's text and exit (183 for other pixel formats and for the bmp/qoi/pbm encoders, 234 for the -strict gate); -strict, -chroma_sample_location and -flags follow AVOption INT/FLAGS parsing (constants, llrint, 222 range errors, codec stream specifiers). Header-written-even-with-zero-frames (-frames:v 0, -t 0, empty input) matches Native. Explicitly refused: -c:v copy, other codecs, -filter_complex graphs, timed/actor backend, multiple inputs/outputs, codec flags other than ildct/ilme/bitexact; audio-only inputs (PCM/container WAV and raw PCM, IMA ADPCM WAV, FLAC) are opened and then fail stream selection like Native with 'Output file does not contain any stream' and exit 234 before the destination opens; MP4/H264 inputs fail with an explicit unsupported error before the destination opens. Native leaves an empty output file on yuv4_init refusals; here nothing is created. Evidence: byte-exact differential vs the pinned darwin-arm64 reference (1b86106f) for rawvideo (473 cases + 208 rate/empty/partial cases), BMP/QOI/PBM (378 cases plus 42 input-seek/-t 0 cases), refusals (15 Native + 5 scoped), audio-only stream selection (12) and .y4m selection (7); PNG (110 cases plus 68 Adam7/mixed-interlace cases) compares against the pinned PNG CLI reference's rawvideo frames plus its verbose encoder stream fields because no pinned PNG reference links the muxer; workerd/R2 (9 jobs). Pre-existing gaps found and excluded: PNG gray/RGB to YUV with -color_range pc differs from Native in pixel data on every rawvideo-family output; an input -ss past a partial rawvideo tail exits 0 instead of Native's 69. No Linux oracle, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "pixelFormat.0bgr",
