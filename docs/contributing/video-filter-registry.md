@@ -60,6 +60,7 @@ The step types come from the registry. `StaticVideoStep` is the union of every d
 | unsharp | frame (`refusesCommands`) | yes | yes | yes | yes | yes |
 | sobel, prewitt, roberts, scharr, kirsch | frame (`refusesCommands`) | yes | yes | yes | yes | yes |
 | median | frame (`refusesCommands`, `timeline`) | yes | yes | yes | yes (`enable=` on the activation and producer schedulers) | yes |
+| hue | frame (`refusesCommands`, `timeline`) | yes | yes | yes | yes (`enable=` on the activation and producer schedulers) | yes |
 
 These flags reproduce the former name allowlists exactly, and the registry test pins them. The one documented change is crop, flagged on all five paths by the crop extension ([crop.md](crop.md)); its `legacy` line in the registry test moved from `['actor']` to every path. The timed executor still refuses inline `enable=` and expression-sized `scale` before it checks flags (`Inline dynamic filter expressions currently require activation execution`). Operators added in later waves get their rows here when the coordinator merges them; operator branches do not edit this table.
 
@@ -286,6 +287,7 @@ Each planned operator fits the contract as one module plus the two registry line
 | sobel / prewitt / roberts / scharr / kirsch | frame (`refusesCommands`) | `formats`, `geometry` (refuses formats without frame storage), `frame`. INT `planes` plus FLOAT `scale`/`delta`; `setup_3x3` with `avpriv_mirror` borders, cleared planes copied, contracted (aarch64/scalar) or per-operation (x86_64) float32 per the arithmetic profile ([convolution-edges.md](convolution-edges.md)). |
 | lut / lutyuv / lutrgb | frame (`refusesCommands`) | `formats`, `geometry` (config_props at plan time: expression parse/eval errors and refusals before output; legacy yuvj links refused through the linear planner's `negotiatedFormat`), `frame`. Eleven STRING options (c0..c3 and the y/u/v, r/g/b/a aliases); per-colour av_expr tables over val 0..65535 with gammaval/gammaval709 funcs1, cached per step and link. |
 | median | frame (`refusesCommands`, `timeline`) | `formats`, `geometry` (refuses formats without frame storage and columns past the uint16 cursor range), `frame`, `parseTimed` + `actorFrame` (`enable=`; a disabled frame passes through). INT `radius`/`planes`/`radiusV` plus FLOAT `percentile`; check_params clipping, float32 threshold, and `filter_plane_8`'s uint16 coarse/fine column histograms walked as one slice job ([median.md](median.md)). |
+| hue | frame (`refusesCommands`, `timeline`) | `formats`, `geometry` (refuses formats without frame storage), `frame`, `parseTimed` + `actorFrame` (`enable=`; a disabled frame passes through). STRING `h`/`s`/`H`/`b` expressions, constant only (per-frame variables and stateful functions refused); float32 fields with Native's clipping, lrint `compute_sin_and_cos`, and the eight-bit `create_chrominance_lut`/`create_luma_lut` tables ([hue.md](hue.md)). |
 | pixelize | frame | `formats`, `frame` |
 | shuffleplanes | frame | `formats(step)` computed from the maps (throw if none qualifies), `frame` |
 | chromashift | frame | `formats`, `validate` (refuses yuva420p), `frame` (repeats the check) |

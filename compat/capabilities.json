@@ -32047,9 +32047,13 @@
       "id": "filter.hue",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-hue.test.ts",
+        "tests/differential/video-hue.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32057,7 +32061,8 @@
       "reference": {
         "name": "hue",
         "flags": "T."
-      }
+      },
+      "notes": "hue: rotates the (U,V) chroma vector by the hue angle and scales it by the saturation through vf_hue.c's eight-bit integer tables, and offsets luma by brightness. formats() is native's vf_hue.c pix_fmts list in declared order (16: yuv444p yuv422p yuv420p yuv411p yuv410p yuv440p yuva444p yuva422p yuva420p and the seven 10-bit members; no yuvj, gray or GBRP); frames run only in the eight-bit layouts with frame storage here (yuv444p, yuv422p, yuv420p, yuva420p). Options: the four AV_OPT_TYPE_STRING expressions h (degrees, default unset), s (default \"1\"), H (radians, default unset), b (default \"0\"); shorthand order h:s:H:b; H with h fails with native's EINVAL message, av_expr_parse failures are reported in init's b, s, h, H order with native's message. Only constant expressions are implemented: an expression referencing n, pts, r, t or tb, or using st/ld/random/randomi/time/print/while/root/taylor, is refused before output (native re-evaluates every frame); the value is computed with the darwin-arm64 and linux-x64 evaluator profiles and refused if they differ. filter_frame's float32 fields are reproduced: saturation (float) clipped through av_clip((int)s,-10,10) when |s|>10 (values beyond the int range are refused: the float-to-int conversion is platform dependent), brightness av_clipf(-10,10), NaN never clipped; h gives hue=(float)((float)h*M_PI/180), H gives hue=(float)H, neither gives 0. compute_sin_and_cos uses lrint (round half to even, verified against native on exact ties; NaN -> 0) of sin/cos(hue)*65536*saturation in double; create_chrominance_lut is ported literally (16.16 rotation, +1<<15, +128<<16, arithmetic >>16, av_clip_uint8) and create_luma_lut as av_clip_uint8((int)(i+b*25.5)) (the reference fuses this to fmadd; b*25.5 is exact, so the result is the same), applied only when brightness is non-zero in C terms (NaN included); alpha copied. Tables are cached per (sin, cos, brightness). sin/cos are V8's Math.sin/Math.cos, which may differ from the reference libm by an ulp; that can change a coefficient only when the product lies within an ulp of a .5 tie (none found in the tests). enable= (TIMELINE_GENERIC) runs on the activation and producer schedulers (parseTimed + actorFrame, disabled frames pass through); the linear/graph/stream paths and the pull scheduler refuse it before output. Negotiation matches native on every accepted source (packed RGB, gray and gbrp negotiate yuv444p, NV12/NV21 yuv420p, yuvj sources their limited-range sibling); packed RGBA sources negotiate yuva444p, refused by name before output on every path, as are the 10-bit members and the other eight-bit members without storage (yuv411p, yuv410p, yuv440p, yuva444p, yuva422p). Explicitly refused: runtime commands (refusesCommands; native process_command replaces an expression), threads/thread_type/extra_hw_frames, and time-varying expressions. Native evidence: the tests compare with the reference binary at test time (linear/graph matrix of 4 formats x 7 sizes x 30 option sets; a 256x256 yuv444p frame covering all 65536 (U,V) table entries and every luma value for 87 h/H/s/b settings including exact lrint ties; per-frame MD5 against native framemd5 on yuv420p/yuv444p; rawvideo and framecrc CLI on linear, graph, stream, activation, producer and pull; timelines on activation and producer; replayed branches; BMP/QOI image pipes and PNG; refusals before output; negotiation). Expressions beyond the evaluator's own bounds (256 characters, 128 operations, 32 nesting levels) are refused (exit 1) rather than reported as Native's EINVAL: Native runs many of them and fails others with ENOMEM (eval.c MAX_DEPTH). The project's media backend writes no video framemd5, so framemd5 parity is checked by hashing EdgeFFmpeg's frames. Run on macOS arm64 against the pinned reference (sha256 1b86106f...) only. No Linux, workerd/R2 or production Cloudflare evidence for this filter."
     },
     {
       "id": "filter.huesaturation",
