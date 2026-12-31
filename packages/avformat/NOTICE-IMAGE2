@@ -1,0 +1,15 @@
+Scoped image2 output routing for the declared rawvideo backends
+
+src/image2-output.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+- libavformat/img2enc.c: the VideoMuxData AVOptions (update, start_number, strftime, frame_pts,
+  atomic_writing, protocol_opts) with libavutil/opt.c's set_string_bool and set_string_number parsing, and
+  write_packet's per-image io_open / write / close sequence with AVIO_FLAG_WRITE truncation;
+- libavformat/format.c av_guess_format / av_guess_codec: image2 selected by -f or by the file name, the codec
+  from ff_guess_image2_codec, else the muxer's mjpeg default (refused here);
+- fftools/ffmpeg_mux_init.c of_open: no overwrite check for AVFMT_NOFILE image2 outputs except
+  assert_file_overwrite on a name without a numbered pattern; the CFR default of a muxer without
+  AVFMT_VARIABLE_FPS, shared with image2pipe.
+Copyright (c) 2000, 2001, 2002 Fabrice Bellard; (c) 2004 Michael Niedermayer; and the FFmpeg developers.
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in
+the pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg
+at runtime.
