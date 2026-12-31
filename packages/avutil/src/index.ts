@@ -4,7 +4,11 @@ export type {Rational,Timestamp} from './rational.js';
 export interface MediaPacket {
   streamIndex: number; data: Uint8Array; pts: bigint | null; dts: bigint | null;
   duration: bigint | null; timeBase: Rational; flags: number;
+  /** AVPacket side data in insertion order; absent means none (side_data_elems 0). */
+  sideData?: readonly PacketSideData[];
 }
+/** AVPacketSideData. Only AV_PKT_DATA_SKIP_SAMPLES ("Skip Samples") is produced: le32 skip, le32 discard, u8 reason, u8 discard reason. */
+export interface PacketSideData {readonly type:'skip_samples';readonly data:Uint8Array}
 export interface VideoFrameData {
   width: number; height: number; pixelFormat: string; planes: Uint8Array[];
   linesizes: number[]; pts: Timestamp | null; metadata: Record<string, unknown>;
@@ -13,6 +17,9 @@ export interface AudioFrameData {
   sampleRate: number; channels: number; channelLayout: string; sampleFormat: string;
   samples: number; planes: Uint8Array[]; pts: Timestamp | null;
 }
+/** Compressed audio encoders the PCM output path can feed (frames converted to their s16p input first). */
+export type AudioEncoderCodec = 'adpcm_ima_wav';
+export type AudioOutputCodec = PcmCodec | AudioEncoderCodec;
 export type PcmCodec = 'pcm_u8' | 'pcm_s16le' | 'pcm_s24le' | 'pcm_s32le' | 'pcm_f32le' | 'pcm_f64le' | 'pcm_alaw' | 'pcm_mulaw' | 'pcm_s8' | 'pcm_s16be' | 'pcm_s24be' | 'pcm_s32be' | 'pcm_f32be' | 'pcm_f64be' | 'pcm_u16le' | 'pcm_u16be' | 'pcm_u24le' | 'pcm_u24be' | 'pcm_u32le' | 'pcm_u32be';
 
 export {parseTimeDuration,TimeRangeError,TimeSyntaxError} from './duration.js';

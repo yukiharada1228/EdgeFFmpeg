@@ -1,13 +1,15 @@
 import {openRawPcm,muxRawPcm,rawPcmCodec} from '../raw-pcm.js';
 import type {RawPcmFormat} from '../raw-pcm.js';
 import {containerRefusal,defineContainer} from '../registry-descriptor.js';
+/** AVERROR(EINVAL): avformat_init_output's codec check for a muxer with one fixed audio codec (adpcm_ima_wav refusal). */
+const einval=234;
 /** Headerless PCM of exactly one codec: parameters come from input declarations, and output is the bare payload. */
 function raw<N extends RawPcmFormat>(name:N){
   const codec=rawPcmCodec(name)!;
   return defineContainer({
     name,headerless:true as const,
     demux:{headerBytes:0,open:(source,{maxReadBytes,signal,declared:{channels,sampleRate,guessLayout}})=>openRawPcm(source,{codec,channels,sampleRate,...(guessLayout?{}:{channelMask:null}),maxReadBytes,signal})},
-    mux:{label:name,defaultCodec:codec,supports:selected=>selected===codec,refuse:()=>containerRefusal('Raw PCM mux format must match the selected codec'),scratchBytes:0,dropsMetadata:true,
+    mux:{label:name,defaultCodec:codec,supports:selected=>selected===codec,refuse:selected=>selected==='adpcm_ima_wav'?containerRefusal(`${name} muxer supports only codec ${codec} for type audio`,einval):containerRefusal('Raw PCM mux format must match the selected codec'),scratchBytes:0,dropsMetadata:true,
       write:(output,{channels,sampleRate,channelMask,samples},packets,{maxWriteBytes,signal})=>muxRawPcm(output,{codec,channels,sampleRate,channelMask},packets,{sampleCount:samples,maxWriteBytes,signal})}
   });
 }

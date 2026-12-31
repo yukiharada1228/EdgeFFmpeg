@@ -1,12 +1,13 @@
 import {muxerSoftware} from './reference-metadata.js';
 import type {ReferenceMetadataProfile} from './reference-metadata.js';
 import type { WriteHandle } from '@edge-ffmpeg/core';
-import type { MediaPacket, PcmCodec, AudioPacketSchedule } from '@edge-ffmpeg/avutil';
+import type { MediaPacket, AudioOutputCodec, AudioPacketSchedule, PacketSideData } from '@edge-ffmpeg/avutil';
 import { rawPcmCodec } from './raw-pcm.js';
 
 export class FrameCrcError extends Error {}
 export interface FrameCrcAudioFormat {
-  readonly codec: PcmCodec;
+  /** A PCM codec, or adpcm_ima_wav (no extradata, so no #extradata line). */
+  readonly codec: AudioOutputCodec;
   readonly sampleRate: number;
   /** FFmpeg channel-layout description supplied by the stream planner. */
   readonly channelLayout: string;
@@ -31,17 +32,22 @@ export interface FrameCrcOptions {
 }
 /** One row's checksum, fed every payload byte of the packet in order. */
 export interface PacketRowChecksum {update(data:Uint8Array,signal?:AbortSignal):void;
-  /** Text after the size column, excluding the newline. */
-  finish(flags:number):string}
+  /** Text after the size column, excluding the newline; sideData is the packet's AVPacketSideData list (", S=" suffix). */
+  finish(flags:number,sideData?:readonly PacketSideData[]):string}
 /**
  * The muxer-specific parts of a per-packet listing: lines before ff_framehash_write_header (#software and the stream lines),
  * lines after it, and the row checksum. Row ordering, timestamps and regrouping are shared.
  */
 export interface PacketListing {readonly preamble:string;readonly columns:string;row():PacketRowChecksum}
-/** framecrc: seed-0 Adler-32 as 0x%08x, then F=0x%X for non-key flags. */
+/** av_packet_side_data_name for the side data types packets here can carry. */
+export const packetSideDataName:Readonly<Record<PacketSideData['type'],string>>=Object.freeze({skip_samples:'Skip Samples'});
+/** framecrc: seed-0 Adler-32 as 0x%08x, then F=0x%X for non-key flags, then ', S=%d' and per side data ', name, %8zu, 0x%08x' (seed-0 Adler-32). */
 const frameCrcListing:PacketListing=Object.freeze({preamble:'',columns:'',row(){
   let crc=0;
-  return {update(data:Uint8Array,signal?:AbortSignal){crc=updateChecksum(data,crc,signal);},finish(flags:number){return `0x${crc.toString(16).padStart(8,'0')}${flags===1?'':`, F=0x${flags.toString(16).toUpperCase()}`}`;}};
+  return {update(data:Uint8Array,signal?:AbortSignal){crc=updateChecksum(data,crc,signal);},finish(flags:number,sideData?:readonly PacketSideData[]){
+    const side=sideData?.length?`, S=${sideData.length}`+sideData.map(entry=>`, ${packetSideDataName[entry.type]}, ${String(entry.data.length).padStart(8)}, 0x${updateChecksum(entry.data,0).toString(16).padStart(8,'0')}`).join(''):'';
+    return `0x${crc.toString(16).padStart(8,'0')}${flags===1?'':`, F=0x${flags.toString(16).toUpperCase()}`}${side}`;
+  }};
 }});
 /** Adler-32 with the framecrc seed (zero), independently defined by modular sums. */
 export function frameCrcChecksum(data: Uint8Array,signal?:AbortSignal): number {
@@ -67,7 +73,7 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
     const { maxWriteBytes, signal } = options;
     signal?.throwIfAborted();
     const software=muxerSoftware(options.metadataProfile);
-    if (!Number.isSafeInteger(maxWriteBytes) || maxWriteBytes < 1 || !Number.isInteger(format.sampleRate) || format.sampleRate < 1 || format.sampleRate > 2147483647 || rawPcmCodec(format.codec.slice(4)) !== format.codec || !/^[a-zA-Z0-9 .()+_-]{1,128}$/.test(format.channelLayout)) throw new FrameCrcError('Invalid framecrc audio parameters');
+    if (!Number.isSafeInteger(maxWriteBytes) || maxWriteBytes < 1 || !Number.isInteger(format.sampleRate) || format.sampleRate < 1 || format.sampleRate > 2147483647 || (format.codec !== 'adpcm_ima_wav' && rawPcmCodec(format.codec.slice(4)) !== format.codec) || !/^[a-zA-Z0-9 .()+_-]{1,128}$/.test(format.channelLayout)) throw new FrameCrcError('Invalid framecrc audio parameters');
     const framing = options.framing;
     if (framing && (!Number.isSafeInteger(framing.blockAlign) || framing.blockAlign < 1 || framing.samplesPerPacket < 1n || framing.sampleCount < 0n || (framing.firstPacketSamples ?? framing.samplesPerPacket) < 1n || (framing.firstPacketSamples ?? framing.samplesPerPacket) > framing.samplesPerPacket || !framing.packetSchedule && framing.samplesPerPacket * BigInt(framing.blockAlign) > 2147483647n)) throw new FrameCrcError('Invalid framecrc framing');
     const sections=framing?.sections?Array.from(framing.sections,section=>section?{...section}:section):undefined;
@@ -88,8 +94,8 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
     if (!options.bitexact) await write('#software: '+software+'\n');
     await write(`#tb 0: 1/${format.sampleRate}\n#media_type 0: audio\n#codec_id 0: ${format.codec}\n#sample_rate 0: ${format.sampleRate}\n#channel_layout_name 0: ${format.channelLayout}\n`);
     await write(listing.columns);
-    const row = async (dts: bigint | null, pts: bigint | null, duration: bigint | null, size: number, sum: PacketRowChecksum, flags: number) => {
-      await write(`0, ${integer(dts).padStart(10)}, ${integer(pts).padStart(10)}, ${integer(duration ?? 0n).padStart(8)}, ${String(size).padStart(8)}, ${sum.finish(flags)}\n`);
+    const row = async (dts: bigint | null, pts: bigint | null, duration: bigint | null, size: number, sum: PacketRowChecksum, flags: number, sideData?: readonly PacketSideData[]) => {
+      await write(`0, ${integer(dts).padStart(10)}, ${integer(pts).padStart(10)}, ${integer(duration ?? 0n).padStart(8)}, ${String(size).padStart(8)}, ${sum.finish(flags, sideData)}\n`);
     };
     let received = 0n, emitted = 0n, groupSamples = 0n, checksum = listing.row();
     let scheduledPacket=0n;
@@ -102,10 +108,13 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
       signal?.throwIfAborted();
       if (packet.streamIndex !== 0 || packet.timeBase.num <= 0n || packet.timeBase.den !== packet.timeBase.num * BigInt(format.sampleRate) || !Number.isInteger(packet.flags) || packet.flags < 0 || packet.flags > 0x7fffffff || packet.data.length > 0x7fffffff) throw new FrameCrcError('Invalid framecrc packet');
       if (!framing) {
+        const sideData = packet.sideData;
+        if (sideData !== undefined && (!Array.isArray(sideData) || sideData.length > 64 || sideData.some(entry => !entry || !Object.hasOwn(packetSideDataName, entry.type) || !(entry.data instanceof Uint8Array)))) throw new FrameCrcError('Invalid framecrc packet side data');
         const sum = listing.row(); sum.update(packet.data,signal);
-        await row(packet.dts,packet.pts,packet.duration,packet.data.length,sum,packet.flags);
+        await row(packet.dts,packet.pts,packet.duration,packet.data.length,sum,packet.flags,sideData);
         continue;
       }
+      if (packet.sideData?.length) throw new FrameCrcError('Regrouped PCM framecrc chunks carry no side data');
       const align = framing.blockAlign;
       if (packet.data.length % align !== 0) throw new FrameCrcError('Unaligned PCM framecrc chunk');
       const samples = BigInt(packet.data.length / align);

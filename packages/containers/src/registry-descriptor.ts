@@ -1,6 +1,6 @@
 import {ExecutionError} from '@edge-ffmpeg/core';
 import type {ReadHandle,WriteHandle} from '@edge-ffmpeg/core';
-import type {MediaPacket,PcmCodec} from '@edge-ffmpeg/avutil';
+import type {AudioOutputCodec,MediaPacket,PcmCodec} from '@edge-ffmpeg/avutil';
 import type {FrameCrcOptions} from './framecrc.js';
 /** Demuxed stream facts the PCM backend reads; WavInfo, RawPcmInfo and every container info extend it. */
 export interface ContainerStreamInfo {
@@ -44,7 +44,9 @@ export interface ContainerOption {readonly name:string;readonly value:string|nul
 export type ContainerFraming=NonNullable<FrameCrcOptions['framing']>;
 /** The encoded output stream every muxer hook receives. */
 export interface ContainerOutputStream {
-  readonly codec:PcmCodec;readonly channels:number;readonly sampleRate:number;
+  readonly codec:AudioOutputCodec;readonly channels:number;readonly sampleRate:number;
+  /** Encoder geometry of a compressed codec (adpcm_ima_wav: block_align bytes per packet, frame_size samples per block); absent for PCM. */
+  readonly coded?:CodedAudioGeometry;
   /** Source layout mask (WAVEFORMATEXTENSIBLE, AIFF CHAN); null after channel conversion. */
   readonly channelMask:number|null;
   /** Mask for muxers that always write a layout: the source mask, else the default layout when it is guessed or converted. */
@@ -57,6 +59,7 @@ export interface ContainerOutputStream {
   /** This format's own output options (mux.options), in command order. */
   readonly options:readonly ContainerOption[];
 }
+export interface CodedAudioGeometry {readonly blockAlign:number;readonly frameSize:number}
 export interface ContainerMuxOptions {readonly maxWriteBytes:number;readonly signal:AbortSignal;
   /** Packet boundaries of the selected range, for per-packet muxers (framecrc); absent, each packet is one Native packet with its own timestamps. */
   readonly framing?:ContainerFraming}
@@ -69,10 +72,10 @@ export interface ContainerMuxer {
   readonly extensions?:readonly string[];
   /** Codec when no -c is given. */
   readonly defaultCodec:PcmCodec;
-  /** Encodings written; checked before the output policy. */
-  supports(codec:PcmCodec):boolean;
+  /** Encodings written; checked before the output policy. A compressed codec is accepted only by muxers that name it. */
+  supports(codec:AudioOutputCodec):boolean;
   /** Error for an unsupported codec (native status); default unsupported-command `<label> muxer does not support <codec>`. */
-  refuse?(codec:PcmCodec):Error;
+  refuse?(codec:AudioOutputCodec,stream?:{readonly channels:number;readonly sampleRate:number}):Error;
   /** Output options only this format accepts ('-hash'); every other format refuses them as unsupported output options. */
   readonly options?:readonly string[];
   /** Header and trailer bytes held while writing: outputScratchBytes of the PCM memory plan. */

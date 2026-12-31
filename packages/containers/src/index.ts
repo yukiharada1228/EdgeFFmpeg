@@ -1,7 +1,7 @@
 export { openWav, WavError } from './wav.js';
 export type { WavInfo,ImaWavStreamInfo, WavInput, WavOptions } from './wav.js';
 export { muxWav, validateWavOutput, supportsWavCodec } from './wav-mux.js';
-export type { WavPcmCodec, WavOutputFormat, WavMuxOptions } from './wav-mux.js';
+export type { WavPcmCodec, WavOutputFormat, WavCodedOutputFormat, WavMuxOptions, WavCodedGeometry } from './wav-mux.js';
 export { createWavMuxState, serializeWavMuxState, deserializeWavMuxState, wavMuxPatches } from './wav-mux-state.js';
 export type { WavMuxState, WavMuxStateOptions, WavMuxSnapshot, WavMuxPatch, WavMuxTrailer } from './wav-mux-state.js';
 export { openRawPcm, muxRawPcm, rawPcmCodec, RawPcmError } from './raw-pcm.js';
@@ -12,7 +12,7 @@ export { openAiff, muxAiff, supportsAiffCodec, validateAiffOutput, AiffError } f
 export type { AiffCodec, AiffOptions, AiffInfo, AiffInput, AiffOutputFormat, AiffMuxOptions } from './aiff.js';
 export { detectAudioContainer } from './detect.js';
 export {defineContainer,containerRefusal} from './registry-descriptor.js';
-export type {ContainerDescriptor,ContainerDemuxer,ContainerMuxer,ContainerProbe,ContainerInput,ContainerStreamInfo,ContainerOpenOptions,ContainerDeclaration,ContainerOutputStream,ContainerOption,ContainerMuxOptions,ContainerFraming} from './registry-descriptor.js';
+export type {ContainerDescriptor,ContainerDemuxer,ContainerMuxer,ContainerProbe,ContainerInput,ContainerStreamInfo,ContainerOpenOptions,ContainerDeclaration,ContainerOutputStream,ContainerOption,ContainerMuxOptions,ContainerFraming,CodedAudioGeometry} from './registry-descriptor.js';
 export {containerFormats,containerFormat,containerProbes,outputContainerFor,inputContainerFor,containerOutputOptions,containerOutputListing} from './registry-table.js';
 export type {ContainerName,DetectableContainerName,RegisteredDemuxer,RegisteredMuxer} from './registry-table.js';
 export { openAu, muxAu, supportsAuCodec, validateAuOutput, AuError } from './au.js';

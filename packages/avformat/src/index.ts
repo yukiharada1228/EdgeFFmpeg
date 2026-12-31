@@ -50,6 +50,9 @@ import type { MediaPacket } from '@edge-ffmpeg/core';
 import { decodePcm, encodePcm, isIntegerPcm, getPcmFormat, isPcmCodec as isPcm } from '@edge-ffmpeg/avcodec';
 import { ExecutionError, ResourceContext } from '@edge-ffmpeg/core';
 import { negotiateFilterRate } from './filter-rate-refusal.js';
+import {encodeImaWavPackets,planImaWavEncoder} from './ima-wav-encode-packets.js';
+import {parseImaWavBlockSize} from './ima-wav-encode-options.js';
+import {IMA_WAV_BLOCK_SIZE_DEFAULT} from '@edge-ffmpeg/avcodec';
 import type { ReadHandle, WriteHandle, ExecutionBackend } from '@edge-ffmpeg/core';
 import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,outputContainerFor} from '@edge-ffmpeg/containers';
 import type {ContainerOption,ContainerOutputStream} from '@edge-ffmpeg/containers';
@@ -237,6 +240,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       let maxFrames: bigint | null = null;
       let codec: string | null = null, outputFormat: string | null = null, maps = 0, filterSpec: string | null = null, outputRate: number | null = null, outputChannels: number | null = null, outputSeek = false;
       const formatOptions: ContainerOption[] = [];
+      // -block_size (adpcmenc.c AVOption) as applied to the single audio stream; other stream specifiers are refused.
+      let blockSizeValue: string | null = null;
       for (const option of output.options) {
         if (setTimeOption(outputTime, option.name, option.value)) { if (option.name === '-ss') outputSeek = true; continue; }
         if (['-c', '-codec', '-c:a', '-codec:a', '-c:a:0', '-codec:a:0', '-c:0', '-codec:0'].includes(option.name)) codec = option.value;
@@ -252,7 +257,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         else if (option.name === '-ac') outputChannels = positiveInteger(option.value,'output channel count');
         else if (option.name === '-map') {
           if (++maps > 1 || !['0', '0:0', '0:a', '0:a:0'].includes(option.value ?? '')) unsupported('Only one mapping of the PCM audio stream is supported');
-        } else if (containerOutputOptions.has(option.name)) formatOptions.push({name:option.name,value:option.value});
+        } else if (/^-block_size(?::(?:a(?::0)?|0))?$/.test(option.name)) blockSizeValue = option.value ?? '';
+        else if (option.name.startsWith('-block_size')) unsupported(`Unsupported output option: ${option.name}`);
+        else if (containerOutputOptions.has(option.name)) formatOptions.push({name:option.name,value:option.value});
         else if (!['-vn', '-sn', '-dn'].includes(option.name)) unsupported(`Unsupported output option: ${option.name}`);
       }
       if (outputFormat === null) outputFormat = outputContainerFor(output.url)?.name ?? null;
@@ -261,6 +268,11 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const foreignOption = formatOptions.find(option => !muxer.options?.includes(option.name));
       if (foreignOption) unsupported(`Unsupported output option: ${foreignOption.name}`);
       if (codec === null) codec = muxer.defaultCodec;
+      // adpcm_ima_wav: the PCM chain converts to s16 exactly as for pcm_s16le (native's s16p input is the same samples, planar);
+      // encodeImaWavPackets then regroups them into frame_size blocks. Paths whose native framing differs are refused below.
+      const encoderCodec = codec === 'adpcm_ima_wav' ? codec : null;
+      if (encoderCodec) codec = 'pcm_s16le';
+      else if (blockSizeValue !== null) context.reportDiagnostic?.({code:'unused-option',message:'Codec AVOption block_size (set the block size) has not been used for any stream'});
       let filters: AudioFilterChain | undefined;
       if (filterSpec !== null) {
         try { filters = compileAudioFilterChain(filterSpec,{outputSampleFormat:getPcmFormat(requirePcm(codec === 'copy' ? 'pcm_s16le' : codec)).sampleFormat}); }
@@ -288,7 +300,21 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if (!rawProbe.failure && !demuxer.seekBeyondEnd && inputTime.seek > 0n && inputTime.seek * BigInt(audio.info.sampleRate) >= audio.info.durationSamples * 1000000n) throw new ExecutionError('unsupported-seek', 'Input seek at or beyond EOF requires unimplemented native I/O fallback semantics');
       const pcmCodec = requirePcm(audio.info.codec);
       const outputCodec = requirePcm(codec === 'copy' ? pcmCodec : codec);
-      if (!muxer.supports(outputCodec)) throw muxer.refuse?.(outputCodec) ?? new ExecutionError('unsupported-command',`${muxer.label} muxer does not support ${outputCodec}`);
+      let encoder: {readonly blockSize:number;readonly blockAlign:number;readonly frameSize:number} | null = null;
+      if (encoderCodec) {
+        // Encoder options apply when the output opens (EINVAL/ERANGE), then adpcm_encode_init checks the geometry (EINVAL):
+        // both precede the muxer's codec checks, so they are refused first, and before any output exists.
+        const blockSize = blockSizeValue === null ? IMA_WAV_BLOCK_SIZE_DEFAULT : parseImaWavBlockSize(blockSizeValue, numericProfile);
+        if (channels > 2) unsupported(`adpcm_ima_wav encodes mono or stereo; native's automatic ${channels}-channel downmix is not implemented`);
+        const mask = remixing ? null : audio.info.channelMask;
+        if ((mask !== null && mask !== 0 && mask !== (channels === 1 ? 4 : 3)) || (!remixing && !mask && audio.info.channels > guessLayoutMax)) unsupported('adpcm_ima_wav output requires a canonical mono or stereo channel layout');
+        if (filters?.retimes || filters?.clocked) unsupported('adpcm_ima_wav output after timestamp-changing filters is not implemented');
+        if (maxFrames !== null) unsupported('-frames with adpcm_ima_wav (native counts frame_size encoder frames) is not implemented');
+        const geometry = planImaWavEncoder(blockSize, channels, resultRate);
+        encoder = {blockSize, blockAlign:geometry.blockAlign, frameSize:geometry.frameSize};
+      }
+      const muxedCodec = encoderCodec ?? outputCodec;
+      if (!muxer.supports(muxedCodec)) throw muxer.refuse?.(muxedCodec,{channels,sampleRate:resultRate}) ?? new ExecutionError('unsupported-command',`${muxer.label} muxer does not support ${muxedCodec}`);
       if (audio.info.metadata && !muxer.dropsMetadata) unsupported(`Input metadata for the ${muxer.label} muxer is not implemented`);
       if (!muxer.noFile) await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
       if(rawProbe.failure){if(exitOnError)throw rawProbe.failure;context.reportDiagnostic?.({code:rawProbe.failure.code,message:rawProbe.failure.message});}
@@ -350,7 +376,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       }
       const filterMemory=filters?pcmFilterMemory(filters,{sampleRate:audio.info.sampleRate,channels:audio.info.channels,sampleFormat:sourceSampleFormat},{...filterCount,samples:inputRange.samples},{width:Math.max(audio.info.channels,channels)*sampleBytes,maxBufferBytes:context.budget.maxBufferBytes,maxResidentBytes:context.budget.maxResidentBytes-(resamplePlan?.stateBytes??0)}):undefined;
       const payloadBudget=resamplePlan||filterMemory?.stateBytes?{...context.budget,maxResidentBytes:context.budget.maxResidentBytes-(resamplePlan?.stateBytes??0)-(filterMemory?.stateBytes??0)}:context.budget;
-      const memoryPlan=planPcmMemory({budget:payloadBudget,resample:resampling,channels:Math.max(audio.info.channels,channels),remix:remixing,inputBytesPerSample:getPcmFormat(pcmCodec).bytesPerSample,widestBytesPerSample:sampleBytes,copy:codec==='copy',volumeNodes:filterMemory?.volumeNodes??0,reframeSamples:filterBuffers,sourceSamples:range.samples===0n?0n:readRange.samples,generatedOutput:padding&&range.samples>0n&&readRange.samples===0n,inputHeaderBytes:demuxer.headerBytes,outputScratchBytes:muxer.scratchBytes});
+      const memoryPlan=planPcmMemory({budget:payloadBudget,resample:resampling,channels:Math.max(audio.info.channels,channels),remix:remixing,inputBytesPerSample:getPcmFormat(pcmCodec).bytesPerSample,widestBytesPerSample:sampleBytes,copy:codec==='copy',volumeNodes:filterMemory?.volumeNodes??0,reframeSamples:filterBuffers,sourceSamples:range.samples===0n?0n:readRange.samples,generatedOutput:padding&&range.samples>0n&&readRange.samples===0n,inputHeaderBytes:demuxer.headerBytes,outputScratchBytes:muxer.scratchBytes+(encoder?encoder.frameSize*channels*2+encoder.blockAlign:0)});
       const guessLayout = audio.info.channels <= guessLayoutMax;
       // A container mask other than the channel count's default reaches the filters under its native name, so layout constraints see it.
       const inputMask=audio.info.channelMask?BigInt(audio.info.channelMask):null,maskLayout=inputMask!==null&&inputMask!==defaultChannelLayout(audio.info.channels)?.mask?channelLayoutName(inputMask):null;
@@ -433,13 +459,14 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const layouts: Record<number,string> = {4:'mono',3:'stereo',11:'2.1',7:'3.0',263:'4.0',51:'quad',55:'5.0',63:'5.1',1543:'5.0(side)',1551:'5.1(side)',1807:'6.1',1599:'7.1'};
       const inferred=defaultChannelLayout(audio.info.channels),channelMask=remixing?null:audio.info.channelMask;
       const channelLayout = remixing?(channels===1?'mono':'stereo'):audio.info.channelMask ? layouts[audio.info.channelMask] ?? (inferred?.mask===BigInt(audio.info.channelMask)?inferred.name:'') : (guessLayout ? inferred?.name : undefined) ?? `${audio.info.channels} channels`;
-      const stream: ContainerOutputStream = {codec:outputCodec,channels,sampleRate:resultRate,channelMask,layoutMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions};
+      if (encoder && range.pts !== 0n) unsupported('adpcm_ima_wav output with a nonzero first timestamp is not implemented');
+      const stream: ContainerOutputStream = {codec:muxedCodec,...(encoder?{coded:{blockAlign:encoder.blockAlign,frameSize:encoder.frameSize}}:{}),channels,sampleRate:resultRate,channelMask,layoutMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions};
       muxer.validate?.(stream);
       context.signal.throwIfAborted();
       const destination = muxer.noFile ? discardedOutput() : await context.filesystem.openWrite(output.url, { overwrite });
-      const packets = codec === 'copy' ? sourcePackets : retimed ? retimedPackets(encoded(),retimedMode!) : encoded();
+      const packets = codec === 'copy' ? sourcePackets : retimed ? retimedPackets(encoded(),retimedMode!) : encoder ? encodeImaWavPackets(encoded(),{channels,sampleRate:resultRate,blockSize:encoder.blockSize,startPts:range.pts,samples:range.samples,signal:context.signal}) : encoded();
       await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,
-        ...(retimed?{}:{framing:{blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:clockedSections?{sections:clockedSections}:padding?{sections:paddingSections!}:{})}})});
+        ...(retimed||encoder?{}:{framing:{blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:clockedSections?{sections:clockedSections}:padding?{sections:paddingSections!}:{})}})});
       return muxer.noFile ? [] : [output.url];
     }
   };

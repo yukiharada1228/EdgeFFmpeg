@@ -144,3 +144,6 @@ export {pngZlibHeaderRejected} from './png-zlib-header.js';
 
 export {decodeImaWavBlock,ImaWavError} from './ima-wav.js';
 export type {ImaWavFormat,ImaWavOptions,ImaWavDecodedBlock} from './ima-wav.js';
+
+export {createImaWavEncoder,imaWavEncoderGeometry,ImaWavEncodeError,IMA_WAV_BLOCK_SIZE_MIN,IMA_WAV_BLOCK_SIZE_MAX,IMA_WAV_BLOCK_SIZE_DEFAULT} from './ima-wav-encode.js';
+export type {ImaWavEncoder,ImaWavEncoderGeometry} from './ima-wav-encode.js';
