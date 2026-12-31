@@ -1,0 +1,25 @@
+Scoped median video filter
+
+The option table (radius, planes, radiusV, percentile), the pix_fmts list,
+check_params (radius/radiusV clipping and the float32 threshold t),
+config_input (radiusV defaulting, plane sizes, histogram sizes), the
+filter_slice planes-mask copy and the eight-bit filter_plane_8 histogram
+kernel (hadd, hsub, hmuladd, PICK_COARSE_BIN, PICK_FINE_BIN, the column
+histogram initialisation and the lazily rebuilt fine histograms) in
+src/video-ops/median.ts follow libavfilter/vf_median.c, its
+libavfilter/median_template.c (DEPTH 8) and libavfilter/median.h.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_median.c, median_template.c and median.h are Copyright (c) 2019 Paul B
+Mahol.
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete vf_median.c: only
+the eight-bit planar formats with frame storage here (gray, yuv420p, yuv422p,
+yuv444p, yuva420p, gbrp; yuvj sources on linear chains). The 9..16-bit
+filter_plane_N instances, gbrap, yuva444p, yuva422p, yuv440p, yuv411p and
+yuv410p are not ported; formats without frame storage are refused at plan
+time. Slice threading is replaced by one job, which gives the same bytes
+because every later job starts from a full in-plane window. The enable=
+timeline runs on the activation schedulers only; runtime commands
+(process_command) are refused.
