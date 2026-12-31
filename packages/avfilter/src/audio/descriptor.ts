@@ -1,9 +1,16 @@
 import type {AudioFrameData} from '@edge-ffmpeg/avutil';
-import type {AudioConversionOptions,AudioSampleFormat} from '@edge-ffmpeg/swresample';
+import type {AudioConversionOptions,AudioSampleFormat,RemixArithmetic} from '@edge-ffmpeg/swresample';
 import type {AudioPadFormat} from '../pad-checkpoint.js';
 export class AudioFilterError extends Error {}
 export interface AudioFilterStepBase {readonly name:string}
-export interface AudioFilterProcessOptions extends AudioConversionOptions {readonly inputFormat?:AudioPadFormat}
+/** Conversion limits plus the explicit scalar arithmetic profile for multiply-add kernels (pan's swresample matrix); default 'separate'. */
+export interface AudioFilterApplyOptions extends AudioConversionOptions {readonly arithmetic?:RemixArithmetic}
+export interface AudioFilterProcessOptions extends AudioFilterApplyOptions {readonly inputFormat?:AudioPadFormat}
+/** A channel-changing step's fixed output layout. `channelLayout` follows AudioFormatCheck naming ('mono', 'stereo', 'unspecified' for the
+ * default layout of three or more channels, '<n> channels' for an unspecified order, otherwise native's name for the mask);
+ * `mask` is the native-order mask, null for an unspecified order.
+ */
+export interface AudioChannelLayout {readonly channels:number;readonly channelLayout:string;readonly mask:bigint|null}
 /** Per-step facts consumers query instead of filter names. stateless and changesRate follow from apply and outputRate; stream-only and output-generating steps always reframe. */
 export interface AudioFilterCapabilities {
   /** Emits packets beyond its input's, including from a configured empty input (apad tail, adelay silence). */
@@ -54,7 +61,7 @@ export interface AudioNegotiation {
  * (av_channel_layout_describe: '2 channels (FL+FC)', 'downmix', '3.0(back)'), so a check for 'stereo' refuses it.
  */
 export type AudioFormatCheck = (format:Pick<AudioPadFormat,'sampleRate'|'channels'|'channelLayout'>)=>void;
-/** Rate and negotiated input format at this step; channels never change inside a chain.
+/** Rate, channel count and negotiated input format at this step (channels change only after an outputLayout step).
  * `samples` is the step's planned input count when the caller knows it (PCM plan, with `configuredInput`); absent, reserve for any input length (FLAC streaming).
  */
 export interface AudioReservationContext {readonly sampleRate:number;readonly channels:number;readonly sampleFormat:AudioSampleFormat;readonly samples?:bigint|undefined;readonly configuredInput?:boolean|undefined;
@@ -115,12 +122,16 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
    * Chains with an array set check every result against the native merge model. Any other descriptor declaring it fails registration.
    */
   negotiate?(step:S,input:AudioSampleFormat,context:AudioNegotiation):AudioSampleFormat;
+  /** Channel-changing steps (pan): the output layout, fixed by the step's options. The chain passes it to every later step's constraint,
+   * count, reservation and configured format, and reports the last one as AudioFilterChain.outputLayout. Absent: channels and layout pass through.
+   */
+  outputLayout?(step:S):AudioChannelLayout;
   /** Stream format check at this step (rate after earlier outputRate steps, channels, layout name; see AudioFormatCheck), or null when the step constrains nothing.
    * Throw AudioFilterError for every input native would resample or remix implicitly; both CLI paths run it before opening output.
    */
   constraint?(step:S):AudioFormatCheck|null;
   /** Stateless frame transform to the negotiated `target`. Absent: '<name> requires stream processing'. */
-  apply?(step:S,frame:AudioFrameData,target:AudioSampleFormat,options:AudioConversionOptions):AudioFrameData;
+  apply?(step:S,frame:AudioFrameData,target:AudioSampleFormat,options:AudioFilterApplyOptions):AudioFrameData;
   /** Stateful stream transform; `configured` is the empty-input format reaching this step, when known.
    * Frames arrive as the previous step produced them; `negotiated(frame.sampleFormat)` is the format this step must work in and emit (convertAudioFrame to it).
    */

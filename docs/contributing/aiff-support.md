@@ -22,7 +22,8 @@ sample reads. AIFC requires the supported FVER value in this profile.
 Recognized CHAN named layouts cover the tested native three/four/five/six-channel
 cases. Channel bitmaps with matching channel counts are supported; arbitrary
 channel descriptions and custom orderings are rejected. The writer emits
-canonical bitmaps when an explicit non-mono/stereo mask is supplied. Named-tag
+canonical bitmaps when an explicit mask is supplied for more than two channels
+(aiffenc.c writes no CHAN for one or two channels, whatever the mask). Named-tag
 versus bitmap header identity is not promised for multichannel files.
 
 Output uses a known sample count and sequential staged writes. Header sizes,

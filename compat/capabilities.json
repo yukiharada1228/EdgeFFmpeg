@@ -33144,9 +33144,12 @@
       "id": "filter.pan",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pan.test.ts",
+        "tests/differential/pan.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -33154,7 +33157,8 @@
       "reference": {
         "name": "pan",
         "flags": ".."
-      }
+      },
+      "notes": "pan: channel remix with gains into a fixed output layout, on the PCM CLI path and the chain API (apply/process); scope, refusals and evidence in docs/contributing/pan.md. Ports af_pan.c init/config_props/filter_frame and swresample's custom-matrix path (new rematrixAudioFrame/mapAudioChannels entry points; automatic matrix generation unchanged): pure-gains channel map with silence, s16p Q15 error-diffused copy/sum2/mix6to2/mix8to2 kernels with clipping and the plain-lrintf wrapping generic loop, fltp/dblp kernels with the backend's remixArithmetic profile (fused fmadd on the arm64 reference). New outputLayout descriptor hook: later steps, reservations, counts and the output stream (channels, WAV/W64/AIFF mask, framecrc layout name) take pan's layout. Native init errors reproduce native messages (statuses 234/176 recorded). Explicitly refused before output: non-finite, hexadecimal and partial-exponent gains; |gain| > 32768; custom-order, ambisonic, USR/AMBI/UNK/UNSD/'@' and above-bit-31 output layouts; options other than args, quoting/escapes; pure maps that keep the count but change the layout (swresample auto-matrix); -ac other than restating a default layout; -ar (sample rate conversion); format negotiations that would move pan to another sample type (for example pan,volume on s16); FLAC input (flacInput not declared); adpcm_ima_wav output after pan. Refused during processing (data-dependent, Native writes inf/nan samples): non-finite float/double input samples and finite float/double mixes that overflow to infinity. Not reproduced: the degenerate-renormalization warning and verbose/info logs; AIFF named CHAN tags above two channels (existing muxer limitation). Native evidence: 587 byte-exact CLI comparisons plus 45 error/refusal cases against the darwin-arm64 reference at test time; 320 unit frames against an independent restatement (both arithmetic profiles). Linux x86-64 not run for this change. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.perlin",

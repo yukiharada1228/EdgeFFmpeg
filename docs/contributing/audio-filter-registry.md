@@ -55,6 +55,7 @@ Compiling then checks each step and throws a plain `Error` (on the CLI, `unsuppo
 | `nativeFormats(step)` | Pre-registry only (volume, adelay): the native list a string `formats()` approximates, read by the negotiation model. Any other descriptor that declares it fails registration. | derived from `formats()` |
 | `transparent` | The negotiation model only: output samples are input samples (copied, permuted, delayed, padded with silence), so the working format never changes values and the model does not compare it | implied by `'all'` |
 | `negotiate(step, input, {outputHint, nextPinned, planarNeighbour})` | Pre-registry only (volume). `resolvedSampleFormat`, `negotiatedSampleFormats`, `requiresScalarRounding`, `rateBoundary`, per-step targets. Any other descriptor that declares it fails registration. | for an array, the native pick; the pinned format; the planar form for `'planar'`; otherwise the input |
+| `outputLayout(step)` | Channel-changing steps only (pan): the fixed output layout `{channels, channelLayout, mask}`. Later steps' constraints, counts, reservations and configured formats see it; `chain.outputLayout` reports the last one and `chain.maxChannels(input)` the widest count. See [Channel-changing steps](#channel-changing-steps). | channels and layout pass through |
 | `constraint(step)` | `validateInputFormat`, per-frame checks in `apply()` and `process()`, and the configured-empty-input requirement. It sees `{sampleRate, channels, channelLayout}`; see [Constraints](#constraints). | no check |
 | `apply(step, frame, target, options)` | `apply()` and stateless steps inside `process()`. `target` is the negotiated format; return a new frame in it. Exactly one of `apply` and `stream`. | `<name> requires stream processing` |
 | `stream(step, frames, options, configured, negotiated)` | `process()`. `negotiated(frame.sampleFormat)` is the format the step works in and emits. Exactly one of `apply` and `stream`. | per-frame `apply` |
@@ -149,6 +150,15 @@ A filter that permutes or duplicates channels without changing the channel count
 
 The extension test's `aswap` (channelmap `1|0`) runs on the CLI and refuses mono input before output.
 
+## Channel-changing steps
+
+A filter whose output channel count or layout differs from its input (pan) declares `outputLayout(step)`. It returns the layout fixed by the step's options: `channels`, `channelLayout` (named as in [Constraints](#constraints): `mono`, `stereo`, `unspecified` for the default layout of three or more channels, `<n> channels` for an unspecified order, otherwise native's name for the mask) and `mask` (null for an unspecified order). Its `apply` returns frames with that count and layout name. The chain then:
+
+- passes the new count and layout to every later step's `constraint` (so a stereo-only filter after `pan=mono|…` is refused before output), to `count()` contexts, to `reserve()` contexts on both planners, and to the configured empty-input format in `process()`;
+- exposes `outputLayout` (the last declared layout, or null) and `maxChannels(inputChannels)` (the widest count any step holds).
+
+On the PCM CLI path the output stream takes `outputLayout`: channel count, block alignment, the WAV/W64/AIFF mask, and the framecrc layout name. Memory widths use `maxChannels`. `-ac` may only restate the layout when it is the default for its count; anything else fails with `Channel conversion after a channel-changing filter is not implemented`. The FLAC paths refuse the step through `flacInput`. `tests/unit/pan.test.ts` and `tests/differential/pan.test.ts` pin this.
+
 ## Memory: one declaration, two planners
 
 `reserve()` is the only memory declaration. It returns `{frames, buffers, stateBytes}`:
@@ -170,7 +180,7 @@ For the seven pre-registry filters the PCM translation adds nothing. Their decla
 
 The recipe covers filters within these limits. A filter outside them needs a contract change in `descriptor.ts`/`chain.ts` first. That is a separate task, not a one-file addition.
 
-- **One input, one output, constant channels and layout.** Reservations and counts pass the chain's input channel count to every step, and frames keep their layout. Channel-preserving remaps are expressible (above). `pan`, `amerge`, channelmap forms that change the count or layout, and anything that rewrites `channelLayout` are not.
+- **One input, one output; channels change only through `outputLayout`.** Without it, reservations and counts pass the incoming channel count to every step, and frames keep their layout. Channel-preserving remaps are expressible (above), and so are steps with a fixed output layout ([Channel-changing steps](#channel-changing-steps), pan). `amerge`, layouts that depend on the input, and channelmap forms that change the count or layout are not.
 - **Dropped samples only as one selected interval.** `AudioPacketChange` can select one interval (`selection`), regroup, prepend and append. Timestamp rewriting is not expressible as a count change: a retiming step declares `retime` instead (below). `packetSections` and `filteredPacketSchedule` fail explicitly on an undeclared count change.
 - **Timestamp selection beside stateless steps only.** A descriptor declaring `clock: true` (atrim, asetpts) makes the chain `clocked`: callers pass the input clock origin and select output time on the filtered timestamps. The chain refuses every other step that is not stateless or that changes the rate (`<first clock step> with the <name> filter is not implemented`, for example `asetpts with the asetnsamples filter is not implemented`).
 - **Retiming runs on Native frames.** A descriptor declaring `retime: true` (asetpts; it must also declare `clock`) rewrites each frame's timestamp, so its result depends on Native frame boundaries and cannot be planned from counts. The chain reports `retimes`; consumers then feed Native frame boundaries through `process()`, select output time with `selectClockedOutput` on the actual frame timestamps, and mux with `retimed-output.ts` (see [asetpts](asetpts.md)). Its `count()` keeps the sample count and does not model the clock origin.

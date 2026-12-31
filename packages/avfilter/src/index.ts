@@ -6,7 +6,7 @@ export type {AudioFilterStep,AudioRateBoundary,AudioCountRateBoundary,AudioCount
 export type {AudioFilterProcessOptions,AudioFilterCapabilities,AudioFilterDescriptor,AudioFilterDeclaredCapabilities,AudioPacketChange,AudioPacketRun,AudioReservation} from './audio/descriptor.js';
 export type {AudioReservationPlan,AudioPlannedReservation} from './audio/chain.js';
 export type {AudioReservationContext} from './audio/descriptor.js';
-export type {AudioFormatSet,AudioNativeSampleFormat} from './audio/descriptor.js';
+export type {AudioFormatSet,AudioNativeSampleFormat,AudioChannelLayout,AudioFilterApplyOptions} from './audio/descriptor.js';
 export { reframeAudio, AudioReframeError } from './reframe.js';
 export { padAudio, AudioPadError } from './pad.js';
 export {delayAudio,parseAudioDelay,audioDelaySamples,audioDelayPlan,AudioDelayError} from './delay.js';
