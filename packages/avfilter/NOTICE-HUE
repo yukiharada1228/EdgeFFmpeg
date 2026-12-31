@@ -1,0 +1,22 @@
+Scoped hue video filter
+
+The option table (h, s, H, b), the var_names list, init's H/h exclusivity and
+expression parsing order, the pix_fmts list, filter_frame's float32 field
+evaluation and clipping (SAT_MIN_VAL/SAT_MAX_VAL, the brightness av_clipf),
+compute_sin_and_cos, create_luma_lut and create_chrominance_lut (eight-bit
+tables) and the eight-bit apply_lut/apply_luma_lut paths in
+src/video-ops/hue.ts follow libavfilter/vf_hue.c.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_hue.c is Copyright (c) 2003 Michael Niedermayer and Copyright (c) 2012
+Jeremy Tran.
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete vf_hue.c: only
+constant h/s/H/b expressions (evaluated once; expressions using n, pts, r, t,
+tb or stateful functions are refused) and the eight-bit formats with frame
+storage here (yuv444p, yuv422p, yuv420p, yuva420p). The 10-bit tables and
+apply_lut10/apply_luma_lut10, yuv411p, yuv410p, yuv440p, yuva444p and
+yuva422p are not ported; formats without frame storage are refused at plan
+time. The enable= timeline runs on the activation schedulers only; runtime
+commands (process_command) are refused.
