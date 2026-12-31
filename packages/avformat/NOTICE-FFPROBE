@@ -1,0 +1,43 @@
+The ffprobe port under src/ffprobe/ is adapted from FFmpeg at fixed commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+
+- fftools/ffprobe.c: the sections table, option table subset, main, probe_file,
+  open_input_file error reporting, show_streams/show_stream, show_format,
+  print_dispositions and show_tags.
+- fftools/cmdutils.c and fftools/opt_common.c: parse_options/parse_option
+  (including "no" boolean prefixes and the "--" terminator), parse_loglevel
+  and the opt_loglevel level names.
+- fftools/textformat/avtextformat.c, tf_default.c and tf_json.c: section
+  bookkeeping, optional fields, value_string without units/prefixes,
+  avtext_print_time/ts/rational, validate_string in replace mode, and the
+  default and json formatters with their private options.
+- libavutil/dict.c (av_dict_get, av_dict_set), libavutil/avstring.c
+  (av_utf8_decode, av_strtok semantics) and libavutil/utils.c
+  (av_fourcc_make_string).
+- libavformat/metadata.c (ff_metadata_conv), libavformat/demux.c
+  (has_duration, update_stream_timings, fill_all_stream_timings,
+  estimate_timings_from_bit_rate, estimate_timings).
+- libavformat/wavdec.c (wav_probe, wav_read_header, set_spdif),
+  libavformat/riffdec.c (ff_get_wav_header, parse_waveformatex,
+  compute_bitrate, ff_read_riff_info, ff_wav_codec_get_id), libavformat/riff.c
+  (ff_riff_info_conv) and libavformat/act.c (probe, used only to refuse).
+- libavformat/pcmdec.c (pcm_read_header, the sample_rate/ch_layout options and
+  demuxer long names) and libavcodec/avcodec.c (get_bit_rate).
+- libavformat/flacdec.c (flac_probe, flac_read_header),
+  libavformat/oggparsevorbis.c (ff_vorbis_comment,
+  vorbis_parse_single_comment), libavformat/vorbiscomment.c
+  (ff_vorbiscomment_metadata_conv), libavcodec/flac.c
+  (ff_flac_parse_streaminfo, ff_flac_set_channel_layout) and
+  libavcodec/flacdec.c (flac_decode_init, flac_set_bps).
+- libavcodec/codec_desc.c (codec names and long names), libavcodec/pcm.c
+  (pcm_decode_init sample formats and bits_per_raw_sample) and
+  libavcodec/utils.c (av_get_bits_per_sample).
+
+These sources and their original copyright notices remain in upstream/ffmpeg;
+the applicable LGPL-2.1-or-later license is COPYING.LGPLv2.1 there.
+
+Scope: -show_streams and -show_format with the default and json writers for
+WAV (RIFF PCM/float/G.711), raw FLAC with a fLaC header and forced raw PCM.
+Demuxer-context log lines print the context pointer as 0x0 where Native prints
+a heap address. Everything else is refused before any stdout is produced; see
+docs/contributing/ffprobe.md.

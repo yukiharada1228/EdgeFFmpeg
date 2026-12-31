@@ -210,6 +210,12 @@ allow explicit budgets for larger inputs.
 
 See [CLI execution scope](docs/contributing/cli-execution.md) for the TypeScript API, supported arguments, result semantics and remaining limitations. Unsupported codec/filter options fail explicitly.
 
+A scoped ffprobe entry point reproduces Native `-show_streams`/`-show_format` stdout byte for byte (default and json writers) for WAV, FLAC and raw PCM; other inputs and options are refused. See [ffprobe entry point](docs/contributing/ffprobe.md):
+
+```sh
+npm run ffprobe -- --root ./media -- -v error -of json -show_streams -show_format input.wav
+```
+
 [Staged R2 output](docs/contributing/r2-output.md) connects the WAV backend to persistent R2 objects with explicit write mounts and transaction recovery markers.
 
 [PCM conversion](docs/contributing/pcm-support.md) supports explicit integer bit-depth conversion, for example `-c:a pcm_u8`, and same-format floating PCM processing.

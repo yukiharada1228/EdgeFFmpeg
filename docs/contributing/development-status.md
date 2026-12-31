@@ -612,6 +612,11 @@ remain unfinished.
 - Native six-codec comparison and workerd execution tests cover the frontend path.
 - See [CLI execution scope](cli-execution.md); general stream selection, compressed encoding and graph scheduling remain unimplemented.
 
+## ffprobe entry point
+
+- `FFprobe` (library) and `npm run ffprobe` (Node) reproduce Native `-show_streams`/`-show_format` stdout byte for byte with the default and json writers for WAV, FLAC and raw PCM, with Native exit statuses and error lines.
+- MP4/MOV and image pipes, packet/frame listings, `-show_entries`, `-read_intervals` and the other writers are refused. See [ffprobe entry point](ffprobe.md).
+
 ## Raw PCM foundation
 
 - Six finite headerless input/output formats with explicit CLI rate/channel declarations.

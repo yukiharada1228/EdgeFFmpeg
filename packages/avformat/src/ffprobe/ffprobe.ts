@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Adapted from FFmpeg 9.0.2 fftools/ffprobe.c (main, probe_file,
+// open_input_file's error reporting) and libavformat/avformat.c
+// (avformat_match_stream_specifier for type/index specifiers); see NOTICE-FFPROBE.
+import { InputNotFoundError, InputReadError, PathNotDirectoryError, PermissionDeniedError } from '@edge-ffmpeg/core';
+import type { ReadHandle, VirtualFileSystem } from '@edge-ffmpeg/core';
+import { flacProbeScore, probeFlac } from './flac.js';
+import { ProbeInvalidData, ProbeReader, utf8ByteString } from './io.js';
+import { FFprobeRefusal, FFprobeUsageError, parseFFprobeArgv, pcmDemuxers } from './options.js';
+import type { FFprobeCommand } from './options.js';
+import { probeRawPcm } from './raw-pcm.js';
+import { sections, showFormat, showStreams } from './show.js';
+import { TextFormatContext } from './textformat.js';
+import { probeWav, wavProbeScore } from './wav.js';
+import type { ProbedFile } from './wav.js';
+
+export interface FFprobeOptions {
+  readonly filesystem: VirtualFileSystem;
+  /** Largest single readAt request (default 65536). */
+  readonly maxReadBytes?: number;
+  /** Total bytes the probe may read from the input (default 64 MiB). */
+  readonly maxProbeBytes?: number;
+}
+
+export interface FFprobeResult {
+  readonly exitCode: number;
+  /** Exact stdout bytes. */
+  readonly stdout: Uint8Array;
+  /** Native stderr text at the requested (error-or-quieter) log level. */
+  readonly stderr: string;
+  /** Set for refusals (code 'unsupported-command') and reproduced failures. */
+  readonly error?: FFprobeError;
+}
+
+export class FFprobeError extends Error {
+  constructor(readonly code: 'unsupported-command' | 'invalid-arguments' | 'input-error' | 'invalid-data' | 'cancelled' | 'execution-failed', message: string) { super(message); }
+}
+
+const bytesOf = (byteString: string): Uint8Array => Uint8Array.from(byteString, character => character.charCodeAt(0));
+
+/** av_probe_input_format restricted to the probes reproduced here; refuses anything it cannot attribute. */
+function detectFormat(head: Uint8Array): 'wav' | 'flac' | null {
+  if (wavProbeScore(head) === 99) {
+    // act_probe returns AVPROBE_SCORE_MAX for this zero-padded RIFF/WAVE shape and would win.
+    const act = head.length >= 512 && head[16] === 16 && head[17] === 0 && head[18] === 0 && head[19] === 0 && head.subarray(44, 256).every(value => value === 0) && head[256] === 0x84 && head.subarray(264, 512).every(value => value === 0);
+    if (act) throw new FFprobeRefusal('Input matches both the ACT and WAV probes; ACT is not supported by the ffprobe port');
+    return 'wav';
+  }
+  if (flacProbeScore(head) === 100) return 'flac';
+  return null;
+}
+
+const ascii = (bytes: Uint8Array, start: number, end: number): string => String.fromCharCode(...bytes.subarray(start, end));
+/** Containers the ffmpeg side handles but whose ffprobe fields are not reproduced yet: named refusals. */
+function unsupportedContainer(head: Uint8Array): string | null {
+  if (head.length >= 8 && ['ftyp', 'moov', 'mdat', 'free', 'wide', 'skip'].includes(ascii(head, 4, 8)))
+    return 'MP4/MOV probing is not implemented in the ffprobe port: its stream fields come from H.264/AAC decoder state (has_b_frames, coded size, chroma location, profile/level) and mov timing rules that are not ported yet';
+  if (head.length >= 8 && ascii(head, 1, 4) === 'PNG') return 'PNG image pipes are not supported by the ffprobe port (the pinned main reference build has no PNG decoder)';
+  if ((head.length >= 2 && ascii(head, 0, 2) === 'BM') || (head.length >= 4 && ascii(head, 0, 4) === 'qoif') || (head.length >= 2 && /^P[1-7]$/.test(ascii(head, 0, 2))))
+    return 'Image pipes (bmp_pipe, qoi_pipe, pbm_pipe and friends) are not supported by the ffprobe port: image2pipe probe scoring and decoder-derived video fields are not ported yet';
+  return null;
+}
+
+/** avformat_match_stream_specifier for "N", "a"/"v"/"s"/"d"/"t"/"V" and "type:N"; others are refused. */
+function matchStreams(specifier: string, streams: readonly ProbedFile['streams'][number][]): boolean[] {
+  const typed = /^([avsdtV])(?::(\d+))?$/.exec(specifier), indexed = /^\d+$/.test(specifier);
+  if (indexed) return streams.map(stream => BigInt(stream.index) === BigInt(specifier));
+  const type = typed![1]!, wanted = typed![2] === undefined ? null : Number(typed![2]);
+  let ordinal = 0;
+  return streams.map(stream => {
+    const matches = (type === 'a' && stream.codecType === 'audio');
+    if (!matches) return false;
+    if (wanted === null) return true;
+    return ordinal++ === wanted;
+  });
+}
+
+async function openInput(filesystem: VirtualFileSystem, url: string): Promise<ReadHandle> {
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url) && !url.startsWith('file:')) throw new FFprobeRefusal(`Unsupported input protocol in '${url}': only plain virtual file paths are supported`);
+  if (url.startsWith('file:')) throw new FFprobeRefusal(`Unsupported input URL '${url}': use a plain virtual file path`);
+  // A relative name resolves against the virtual root, the equivalent of Native's working directory.
+  const path = url.startsWith('/') ? url : '/' + url;
+  const handle = await filesystem.openRead(path);
+  await handle.probeRead?.();
+  return handle;
+}
+
+function inputErrorText(error: unknown): string | null {
+  if (error instanceof InputNotFoundError) return 'No such file or directory';
+  if (error instanceof PermissionDeniedError) return 'Permission denied';
+  if (error instanceof PathNotDirectoryError) return 'Not a directory';
+  if (error instanceof InputReadError && error.message === 'Is a directory') return 'Is a directory';
+  return null;
+}
+
+export class FFprobe {
+  readonly #filesystem: VirtualFileSystem;
+  readonly #maxReadBytes: number;
+  readonly #maxProbeBytes: number;
+  constructor(options: FFprobeOptions) {
+    this.#filesystem = options.filesystem;
+    this.#maxReadBytes = options.maxReadBytes ?? 65536;
+    this.#maxProbeBytes = options.maxProbeBytes ?? 64 * 1024 * 1024;
+    for (const limit of [this.#maxReadBytes, this.#maxProbeBytes]) if (!Number.isSafeInteger(limit) || limit < 1) throw new RangeError('Invalid ffprobe read limit');
+  }
+
+  /** Runs one ffprobe command. Cancellation resolves with exit status 1 and error code 'cancelled', like FFmpeg#exec. */
+  async exec(argv: readonly string[], options: { readonly signal?: AbortSignal } = {}): Promise<FFprobeResult> {
+    try { return await this.#exec(argv, options.signal); }
+    catch (error) {
+      const message = (value: unknown): string => value instanceof Error ? value.message : String(value);
+      if (options.signal?.aborted) return { exitCode: 1, stdout: new Uint8Array(), stderr: '', error: new FFprobeError('cancelled', message(options.signal.reason)) };
+      // Adapter or programming failures outside the reproduced error set: no stdout, the reason on stderr.
+      return { exitCode: 1, stdout: new Uint8Array(), stderr: message(error) + '\n', error: new FFprobeError('execution-failed', message(error)) };
+    }
+  }
+
+  async #exec(argv: readonly string[], signal: AbortSignal | undefined): Promise<FFprobeResult> {
+    let command: FFprobeCommand;
+    try {
+      signal?.throwIfAborted();
+      command = parseFFprobeArgv(argv);
+    } catch (error) {
+      if (error instanceof FFprobeRefusal) return { exitCode: 1, stdout: new Uint8Array(), stderr: error.message + '\n', error: new FFprobeError('unsupported-command', error.message) };
+      if (error instanceof FFprobeUsageError) {
+        return { exitCode: 1, stdout: new Uint8Array(), stderr: error.logLevel >= 16 ? error.nativeMessage + '\n' : '', error: new FFprobeError('invalid-arguments', error.message) };
+      }
+      throw error;
+    }
+    const errors: string[] = [];
+    const logError = (message: string): void => { if (command.logLevel >= 16) errors.push(message + '\n'); };
+    const context = new TextFormatContext(command.formatter, command.formatterOptions, -1, () => {});
+    let probed: ProbedFile | null = null, failure: FFprobeError | undefined;
+    // Probe before writing: a refusal must not leave partial Native-looking output.
+    if (command.inputFilename !== null) {
+      const url = command.inputFilename;
+      try {
+        probed = await this.#probe(command, url, signal);
+      } catch (error) {
+        signal?.throwIfAborted();
+        if (error instanceof FFprobeRefusal) return { exitCode: 1, stdout: new Uint8Array(), stderr: error.message + '\n', error: new FFprobeError('unsupported-command', error.message) };
+        const text = error instanceof ProbeInvalidData ? 'Invalid data found when processing input' : inputErrorText(error);
+        if (text === null) throw error;
+        // Native prints the demuxer context's heap address; the port has none and prints 0x0.
+        if (error instanceof ProbeInvalidData && error.log !== null) logError(`[${error.demuxer} @ 0x0] ${error.log}`);
+        logError(`${url}: ${text}`);
+        failure = new FFprobeError(error instanceof ProbeInvalidData ? 'invalid-data' : 'input-error', `${url}: ${text}`);
+      }
+    }
+    const selected = probed ? (command.selectStreams === null ? probed.streams.map(() => true) : matchStreams(command.selectStreams, probed.streams)) : [];
+    context.sectionHeader(sections.root);
+    if (command.inputFilename === null) {
+      logError('You have to specify one input file.');
+      logError("Use -h to get full help or, even better, run 'man ffprobe'.");
+      failure = new FFprobeError('invalid-arguments', 'You have to specify one input file.');
+    } else if (probed) {
+      if (command.showStreams) showStreams(context, probed.streams, selected);
+      if (command.showFormat) showFormat(context, { ...probed.format, filename: utf8ByteString(command.inputFilename) });
+    }
+    context.sectionFooter();
+    return { exitCode: failure ? 1 : 0, stdout: bytesOf(context.output()), stderr: errors.join(''), ...(failure ? { error: failure } : {}) };
+  }
+
+  async #probe(command: FFprobeCommand, url: string, signal: AbortSignal | undefined): Promise<ProbedFile> {
+    const handle = await openInput(this.#filesystem, url);
+    const reader = new ProbeReader(handle, this.#maxReadBytes, this.#maxProbeBytes, signal);
+    const forced = command.inputFormat;
+    if (forced !== null && pcmDemuxers.has(forced)) return probeRawPcm(reader, forced, command.formatOptions);
+    if (forced === 'wav') return probeWav(reader, 0);
+    if (forced === 'flac') return probeFlac(reader, 0);
+    if (handle.size === 0n) throw new ProbeInvalidData(null);
+    const head = await reader.read(0n, 2048);
+    const detected = detectFormat(head);
+    if (detected === 'wav') return probeWav(reader, 99);
+    if (detected === 'flac') return probeFlac(reader, 100);
+    throw new FFprobeRefusal(unsupportedContainer(head) ?? `Cannot attribute '${url}' to a supported input format (WAV, FLAC); use -f for raw PCM. Native probing of other formats is not reproduced`);
+  }
+}
