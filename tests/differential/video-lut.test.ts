@@ -229,3 +229,52 @@ it('negotiates every accepted source as native does for lut, lutyuv and lutrgb a
  expect(lutrgb.refused).toEqual({});
  expect([lut.checks,lutyuv.checks,lutrgb.checks]).toEqual([70,90,70]);
 },300000);
+it('follows the reference build for out-of-range double-to-int conversions inside st/ld and the bit functions on every path',async()=>{
+ // Quoting at the graph level lets the commas through. On the darwin-arm64 reference fcvtzs saturates: st(1e10,..) writes variable 9
+ // and bitor(1e19,0) is INT64_MAX (x86-64 would give variable 0 and INT64_MIN). The timed backend runs the reference's profile.
+ const root=mkdtempSync(join(tmpdir(),'edge-lut-int-'));let count=0;
+ try{
+  const arithmetic=referencePixelArithmetic(),profile=arithmetic==='x86_64'?'linux-x64' as const:'darwin-arm64' as const;
+  const timedReference=(scheduler:TimedVideoScheduler)=>createTimedVideoBackend({storage:memoryStore,limits:{numericProfile:profile,maxEvents:64,scheduler}});
+  const rows:readonly [string,number,number,string,string|null][]=[
+   ['gray',16,16,"lut=c0='st(1e10,77);ld(9)'",'4d'],['gray',16,16,"lut=c0='st(1e10,77);ld(0)'",'00'],['gray',16,16,"lut=c0='bitor(1e19,0)/1e17+100'",'c0'],
+   ['yuv420p',16,16,"lutyuv=y='st(1e10,val);ld(9)'",null],['rgb24',7,5,"lutrgb=g='st(3e9,val/2);ld(9)+bitand(1e30,7)':b='gcd(1e19,4)'",null],['gray',16,16,"lut=c0='st(1e12,val);random(9)*255'",null]];
+  for(const [format,width,height,description,byte]of rows){
+   const ramp=format==='gray'?Uint8Array.from({length:256},(_,i)=>i):pattern(format,width,height,2,width),file=join(root,'input.raw');writeFileSync(file,ramp);
+   const label=`${format}/${description}`,expected=native(['-f','rawvideo','-pixel_format',format,'-s',`${width}x${height}`,'-i',file,'-vf',description,'-f','rawvideo','-']);
+   expect(expected.status,label+expected.stderr.toString()).toBe(0);if(byte)expect(expected.stdout.toString('hex'),label).toBe(byte.repeat(256));
+   const frames=decoded(ramp,format,width,height),plan=compileVideoFilterChain(description).plan(format,width,height,{arithmetic});
+   expect(Buffer.concat(frames.flatMap(frame=>plan.apply(frame,{maxFrameBytes:1<<20,maxStateBytes:plan.stateBytes}).planes)),label).toEqual(expected.stdout);
+   const graph=compileVideoFilterGraph(`[0:v]${description}[o]`).plan({format,width,height},[null],{arithmetic});
+   expect(Buffer.concat(frames.flatMap(frame=>graph.apply(frame,budget)[0]!.planes)),label+' graph').toEqual(expected.stdout);
+   const replay=createReplayVideoExecution(`[0:v]${description}[o]`,[{geometry:{format,width,height},timeBase:{num:1n,den:25n},async *open(){yield* frames;}}],[null],{...budget,maxSourceTraversals:4},{arithmetic}),chunks:Uint8Array[]=[];
+   try{for await(const frame of replay.outputs[0]!.frames)chunks.push(...frame.planes);}finally{await replay.close();}
+   expect(Buffer.concat(chunks),label+' stream').toEqual(expected.stdout);
+   for(const path of cliPaths){
+    const cli=native(['-y',...argv(path,format,width,height,description,'rawvideo',file,'-')]);expect(cli.status,label+cli.stderr.toString()).toBe(0);
+    const backend=path==='actor'?timedReference('producer'):path==='activation'?timedReference('activation'):path==='timed'?timedReference('pull'):media();
+    const sink=collectingOutput(),result=await frontend(ramp,backend,()=>sink.output).exec(['-y',...argv(path,format,width,height,description,'rawvideo','/in','/out')]);
+    expect(result.exitCode,`${path} ${label}`+JSON.stringify(result.diagnostics)).toBe(0);expect(Buffer.from(sink.bytes()),`${path} ${label}`).toEqual(cli.stdout);count++;
+   }
+  }
+  expect(count).toBe(6*6);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},300000);
+it('matches native libm at one-ulp resolution for log, sqrt, pow, hypot, dB and the gamma helpers, and pins the documented trig/exp limit',()=>{
+ // ((X)*2^k) mod 256 turns one ulp of X into one output step. The glibc ports of log, hypot and the dB exp2 match the reference's libm
+ // here; sin/cos/tan, the inverse and hyperbolic functions and exp use V8's stand-ins, which differ by an ulp on the listed entries
+ // (docs/contributing/lut.md). An expression only diverges when such an ulp crosses a truncation boundary.
+ const root=mkdtempSync(join(tmpdir(),'edge-lut-libm-'));
+ try{
+  const ramp=Uint8Array.from({length:256},(_,i)=>i),file=join(root,'ramp.raw');writeFileSync(file,ramp);const frames=decoded(ramp,'gray',16,16);
+  const rows:readonly [string,number,readonly number[]][]=[['log(val+1)',50,[]],['sqrt(val)',49,[]],['pow(val/255,2.2)',52,[]],['hypot(val,7)',45,[]],['1.7dB+val',51,[]],['-13.3dB*val',55,[]],
+   ['gammaval(0.45)',45,[]],['gammaval(2.2)',45,[]],['gammaval709(0.45)',45,[]],['sin(val/40)',52,[96,99,110]],['cos(val)',52,[6,20,57,131,183,227]]];
+  for(const [x,k,differing]of rows){
+   const description=`lut=c0='((${x})*2^${k}-256*trunc((${x})*2^${k}/256))'`,expected=native(['-f','rawvideo','-pixel_format','gray','-s','16x16','-i',file,'-vf',description,'-f','rawvideo','-']);
+   expect(expected.status,description+expected.stderr.toString()).toBe(0);
+   const plan=compileVideoFilterChain(description).plan('gray',16,16,{arithmetic:referencePixelArithmetic()}),output=plan.apply(frames[0]!,{maxFrameBytes:1<<20,maxStateBytes:plan.stateBytes}).planes[0]!;
+   expect(Array.from({length:256},(_,i)=>i).filter(i=>output[i]!==expected.stdout[i]),description).toEqual(differing);
+  }
+  // Ordinary use is unaffected: sin(val/40)*127+128 is covered byte-exactly by the table tests above.
+ }finally{rmSync(root,{recursive:true,force:true});}
+},120000);

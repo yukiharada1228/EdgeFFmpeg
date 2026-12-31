@@ -40,3 +40,14 @@ it('requires a deliberate profile and models native power identities',()=>{
  expect(evaluateExpression('1^NaN',options)).toBe(1);
  expect(evaluateExpression('(-1)^inf',options)).toBe(1);
 });
+it('selects the glibc log, hypot and dB exp2 ports on the darwin-arm64 profile only when glibcLibm is set',()=>{
+ const run=(text:string,profile:'darwin-arm64'|'linux-x64',glibcLibm?:boolean)=>evaluateExpression(text,{numericProfile:profile,...(glibcLibm===undefined?{}:{glibcLibm})});
+ // Inputs where V8's Math.log/Math.hypot differ from the glibc ports by an ulp (found by search, then fixed here).
+ const differing=['log(14)','log(74)','hypot(62,7)'].filter(text=>run(text,'darwin-arm64')!==run(text,'linux-x64'));
+ expect(differing.length).toBeGreaterThan(0);
+ for(const text of ['log(14)','log(74)','log(185)','hypot(62,7)','hypot(66,7)','1.7dB','-13.3dB']){
+  expect(run(text,'darwin-arm64',true),text).toBe(run(text,'linux-x64'));expect(run(text,'darwin-arm64',false),text).toBe(run(text,'darwin-arm64'));
+ }
+ // Integer conversions keep the darwin-arm64 semantics: st(1e10,..) saturates to variable 9.
+ expect(run('st(1e10,5);ld(9)','darwin-arm64',true)).toBe(5);expect(run('st(1e10,5);ld(9)','linux-x64')).toBe(0);
+});

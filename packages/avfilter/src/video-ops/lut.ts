@@ -3,7 +3,8 @@
 // compute_gammaval709, config_props, lut_packed_8bits and lut_planar_8bits), the shorthand rules of libavfilter/avfilter.c
 // ff_filter_opt_parse and ff_fill_rgba_map of libavfilter/drawutils.c. See ../../NOTICE-LUT.
 import {compileExpression,pixelLayout} from '@edge-ffmpeg/avutil';
-import type {CompiledExpression,VideoFrameData} from '@edge-ffmpeg/avutil';
+import type {CompiledExpression,ExpressionNumericProfile,VideoFrameData} from '@edge-ffmpeg/avutil';
+import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import {fusedMultiplyAdd} from '@edge-ffmpeg/swresample';
 import {scanTrimOptions} from '../trim-options.js';
 import type {FilterToken} from '../filter-topology.js';
@@ -11,7 +12,12 @@ import {VideoFilterParseError,defineVideoOperator,singlePad} from './descriptor.
 import type {VideoFrameOptions,VideoShape} from './descriptor.js';
 export type LutFilterName='lut'|'lutyuv'|'lutrgb';
 /** comp_expr_str[0..3] after every option is applied: c0..c3, with y/u/v and r/g/b/a writing the same four fields. */
-export type LutStep<N extends LutFilterName=LutFilterName>={readonly name:N;readonly expressions:readonly [string,string,string,string]};
+/** numericProfile is stamped by the timed/actor planners (timedGeometry); the other paths take it from the run's arithmetic. */
+export type LutStep<N extends LutFilterName=LutFilterName>={readonly name:N;readonly expressions:readonly [string,string,string,string];readonly numericProfile?:ExpressionNumericProfile};
+/** The expression evaluator's platform profile of a run: x86_64 arithmetic is the linux-x64 build, every other one the darwin-arm64
+ * reference. Out-of-range double-to-int conversions (st/ld/random indices, bitand/bitor/gcd operands) differ between them. */
+export const lutNumericProfile=(arithmetic:PixelArithmetic|undefined):ExpressionNumericProfile=>arithmetic==='x86_64'?'linux-x64':'darwin-arm64';
+const profiles:readonly ExpressionNumericProfile[]=['darwin-arm64','linux-x64'];
 const YUV='yuv444p yuv422p yuv420p yuv411p yuv410p yuv440p yuva420p yuva422p yuva444p yuvj444p yuvj422p yuvj420p yuvj440p yuv444p9le yuv422p9le yuv420p9le yuv444p10le yuv422p10le yuv420p10le yuv440p10le yuv444p12le yuv422p12le yuv420p12le yuv440p12le yuv444p14le yuv422p14le yuv420p14le yuv444p16le yuv422p16le yuv420p16le yuva444p16le yuva422p16le yuva420p16le'.split(' ');
 const RGB='argb rgba abgr bgra rgb24 bgr24 rgb48le rgba64le gbrp gbrap gbrp9le gbrp10le gbrap10le gbrp12le gbrp14le gbrp16le gbrap12le gbrap16le'.split(' ');
 const GRAY='gray gray9le gray10le gray12le gray14le gray16le'.split(' ');
@@ -73,8 +79,9 @@ export interface LutConfiguration {readonly layout:Layout;readonly tables:readon
  * Errors carry Native's message and EINVAL; formats without frames here, legacy yuvj links (min/max 0..255 there, not reproduced),
  * expressions beyond the evaluator's bounds and int conversions whose result is platform dependent are refused.
  */
-export function configureLut(step:LutStep,format:string,width:number,height:number):LutConfiguration{
+export function configureLut(step:LutStep,format:string,width:number,height:number,numericProfile:ExpressionNumericProfile=step.numericProfile??'darwin-arm64'):LutConfiguration{
  const name=step.name,expressions=step.expressions;
+ if(!profiles.includes(numericProfile))throw new Error('Invalid lut numeric profile');
  if(!Object.hasOwn(lutPixelFormats,name)||!Array.isArray(expressions)||expressions.length!==4||expressions.some(text=>typeof text!=='string'))throw new Error('Invalid lut settings');
  if(/^yuvj/.test(format))throw refusal(`${name} on the legacy ${format} format (full-range table bounds) is not implemented`);
  const layout=Object.hasOwn(layouts,format)?layouts[format]!:undefined;
@@ -98,8 +105,10 @@ export function configureLut(step:LutStep,format:string,width:number,height:numb
   const comp=layout.kind==='packed'||layout.kind==='gbrp'?layout.map[color]!:color,text=expressions[color]!;
   if(text.length>256)throw refusal(`${name} expressions longer than 256 characters are not implemented`);
   if(looping.test(text.replace(/[ \t\n\r\v\f]/g,'')))throw refusal(`${name} expressions with while, taylor or root are not implemented`);
+  // The run's profile decides out-of-range int conversions inside the expression (st/ld/random indices, bit functions); glibcLibm keeps
+  // log, hypot and dB on the glibc ports, which match the reference's libm where V8's do not (docs/contributing/lut.md).
   let compiled:CompiledExpression;
-  try{compiled=compileExpression(text,{numericProfile:'linux-x64',constants:variables,functions1});}
+  try{compiled=compileExpression(text,{numericProfile,glibcLibm:true,constants:variables,functions1});}
   catch(error){
    const message=error instanceof Error?error.message:'';
    if(/limit|bound/.test(message))throw refusal(`${name} expression ${JSON.stringify(text)} exceeds the evaluator's bounds`);
@@ -122,17 +131,18 @@ export function configureLut(step:LutStep,format:string,width:number,height:numb
 }
 /** Tables depend only on the step, the negotiated format and the input size; frames of one configured link reuse them. */
 const cache=new WeakMap<object,Map<string,LutConfiguration>>();
-function configured(step:LutStep,format:string,width:number,height:number):LutConfiguration{
+function configured(step:LutStep,format:string,width:number,height:number,numericProfile:ExpressionNumericProfile):LutConfiguration{
  let entries=cache.get(step);if(!entries){entries=new Map();cache.set(step,entries);}
- const key=`${format}/${width}x${height}`;let value=entries.get(key);
- if(!value){value=configureLut(step,format,width,height);if(entries.size>=16)entries.clear();entries.set(key,value);}
+ const key=`${numericProfile}/${format}/${width}x${height}`;let value=entries.get(key);
+ if(!value){value=configureLut(step,format,width,height,numericProfile);if(entries.size>=16)entries.clear();entries.set(key,value);}
  return value;
 }
 /** lut_planar_8bits for every present plane (chroma at AV_CEIL_RSHIFT sizes, table = lut[plane]) and lut_packed_8bits with
- * step 3 or 4 (table = lut[byte position]). Output is owned tight planes; in-place and copied Native frames hold the same bytes. */
+ * step 3 or 4 (table = lut[byte position]). Output is owned tight planes; in-place and copied Native frames hold the same bytes.
+ * The tables follow the step's stamped profile, else the run's arithmetic (lutNumericProfile). */
 export function lutVideoFrame(frame:VideoFrameData,step:LutStep,options:VideoFrameOptions):VideoFrameData{
  const {maxFrameBytes,signal}=options;signal?.throwIfAborted();
- const layout=pixelLayout(frame.pixelFormat,frame.width,frame.height),{tables}=configured(step,layout.pixelFormat,frame.width,frame.height);
+ const layout=pixelLayout(frame.pixelFormat,frame.width,frame.height),{tables}=configured(step,layout.pixelFormat,frame.width,frame.height,step.numericProfile??lutNumericProfile(options.arithmetic));
  if(!Number.isSafeInteger(maxFrameBytes)||maxFrameBytes<1||layout.bytes>maxFrameBytes)throw new Error('Lut frame exceeds allocation limit');
  if(frame.planes.length!==layout.planes.length||frame.linesizes.length!==layout.planes.length)throw new Error('Invalid lut plane count');
  let resident=0n;
@@ -161,8 +171,11 @@ function lutDescriptor<N extends LutFilterName>(name:N,examples:readonly string[
  return defineVideoOperator<LutStep<N>>({name,role:'frame',paths:['linear','graph','stream','actor','timed'],refusesCommands:true,examples,
   parse:(token:FilterToken)=>singlePad(parseLutOptions(name,token.options)),
   formats:()=>lutPixelFormats[name],
-  // config_props runs at plan time on every path: expression errors and refusals happen before any output opens.
-  geometry(step,[input]){if(!input)throw new Error('Lut needs one input');configured(step,linkFormat(input),input.width,input.height);return {width:input.width,height:input.height};},
+  // config_props runs at plan time on every path: expression errors and refusals happen before any output opens. The linear and
+  // graph planners do not give geometry the run's profile, so both tables are built there and frame picks the run's one; the
+  // timed/actor planners pass it to timedGeometry, which stamps it on the step.
+  geometry(step,[input]){if(!input)throw new Error('Lut needs one input');for(const profile of step.numericProfile?[step.numericProfile]:profiles)configured(step,linkFormat(input),input.width,input.height,profile);return {width:input.width,height:input.height};},
+  timedGeometry(step,{input,numericProfile}){const stamped:LutStep<N>=Object.freeze({...step,numericProfile});configured(stamped,linkFormat(input),input.width,input.height,numericProfile);return {width:input.width,height:input.height,sampleAspectRatio:input.sampleAspectRatio,step:stamped};},
   frame:(frame,step,options)=>lutVideoFrame(frame,step,options)});
 }
 /** Runtime commands (process_command re-runs config_props) and enable= timelines are refused. */

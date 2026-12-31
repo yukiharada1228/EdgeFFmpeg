@@ -2,7 +2,7 @@ import {expect,it} from 'vitest';
 import {compileExpression,pixelLayout} from '@edge-ffmpeg/avutil';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import {compileVideoFilterChain,compileVideoFilterGraph,videoOperator} from '@edge-ffmpeg/avfilter';
-import {configureLut,lutExecutableFormats,lutPixelFormats,lutVideoFrame,parseLutOptions} from '../../packages/avfilter/src/video-ops/lut.js';
+import {configureLut,lutExecutableFormats,lutNumericProfile,lutPixelFormats,lutVideoFrame,parseLutOptions} from '../../packages/avfilter/src/video-ops/lut.js';
 import type {LutStep} from '../../packages/avfilter/src/video-ops/lut.js';
 import {VideoFilterParseError} from '../../packages/avfilter/src/video-ops/descriptor.js';
 import {fusedMultiplyAdd} from '../../packages/swresample/src/fma.js';
@@ -116,4 +116,29 @@ it('declares Native lists, plans on every path and refuses runtime commands',()=
  expect(compileVideoFilterGraph('[0:v]lutyuv=y=negval[o]').plan({format:'rgb24',width:4,height:4},[null],{arithmetic:'scalar'}).apply(frame('rgb24',4,4),{maxFrameBytes:1<<16,maxStateBytes:1<<20,maxResidentBytes:1<<22})[0]!.pixelFormat).toBe('yuv444p');
  expect(()=>compileVideoFilterChain('lut=c0=foo').plan('gray',4,4)).toThrow("Error when parsing the expression 'foo' for the component 0 and color 0.");
  expect(()=>compileVideoFilterChain('lut').plan('yuvj420p',4,4)).toThrow('lut on the legacy yuvj420p format');
+});
+it('builds the tables with the run profile: saturating fcvtzs on darwin-arm64, cvttsd2si (index 0, INT64_MIN) on linux-x64',()=>{
+ // Independent restatement of the two conversions: arm64 truncates and saturates (index min(9, trunc), int64 clamp); x86-64 gives
+ // INT_MIN (index 0 after the clamp) and INT64_MIN for anything out of range.
+ const index=(value:number,arm:boolean)=>arm?Math.max(0,Math.min(9,Math.trunc(value))):value>=2147483648||value< -2147483648||!Number.isFinite(value)?0:Math.max(0,Math.min(9,Math.trunc(value)));
+ const bitor=(value:number,arm:boolean)=>arm?(value>=2**63?(1n<<63n)-1n:BigInt(Math.trunc(value))):(value>=2**63?-(1n<<63n):BigInt(Math.trunc(value)));
+ expect([lutNumericProfile('x86_64'),lutNumericProfile('aarch64'),lutNumericProfile('scalar'),lutNumericProfile(undefined)]).toEqual(['linux-x64','darwin-arm64','darwin-arm64','darwin-arm64']);
+ for(const profile of ['darwin-arm64','linux-x64'] as const){
+  const arm=profile==='darwin-arm64',vars=new Float64Array(10);vars[index(1e10,arm)]=77;
+  const tables=configureLut(step('lut',"c0=st(1e10,77);ld(9):c1=st(1e10,77);ld(0):c2=bitor(1e19,0)/1e17+100"),'rgb24',4,4,profile).tables;
+  const expected=[vars[9]!,vars[0]!,Math.min(255,Math.max(0,Math.trunc(Number(bitor(1e19,arm))/1e17+100)))];
+  expect([tables[0]![17],tables[1]![17],tables[2]![17]],profile).toEqual(expected);
+ }
+ // frame follows the run's arithmetic, a stamped step wins, and the linear planner forwards its negotiated arithmetic.
+ const s=step('lut',"c0=st(1e10,77);ld(9)"),input=frame('gray',4,4);
+ expect(lutVideoFrame(input,s,{maxFrameBytes:1<<16,arithmetic:'aarch64'}).planes[0]![0]).toBe(77);
+ expect(lutVideoFrame(input,s,{maxFrameBytes:1<<16,arithmetic:'x86_64'}).planes[0]![0]).toBe(0);
+ expect(lutVideoFrame(input,{...s,numericProfile:'linux-x64'},{maxFrameBytes:1<<16,arithmetic:'aarch64'}).planes[0]![0]).toBe(0);
+ for(const [arithmetic,value]of [['aarch64',77],['scalar',77],['x86_64',0]] as const){
+  const plan=compileVideoFilterChain("lut=c0='st(1e10,77);ld(9)'").plan('gray',4,4,{arithmetic});
+  expect(plan.apply(input,{maxFrameBytes:1<<16,maxStateBytes:plan.stateBytes}).planes[0]![0],arithmetic).toBe(value);
+ }
+ const shape=videoOperator('lut')!.timedGeometry!(s as never,{input:{format:'gray',width:4,height:4},inputs:[],outputFormat:null,numericProfile:'linux-x64',upstream:[]});
+ expect((shape.step as LutStep).numericProfile).toBe('linux-x64');expect(s.numericProfile).toBeUndefined();
+ expect(()=>configureLut(s,'gray',4,4,'other' as never)).toThrow('Invalid lut numeric profile');
 });
