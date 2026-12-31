@@ -30,3 +30,7 @@ export function channelLayoutName(mask:bigint):string {
   for(let id=0;id<64;id++)if(mask>>BigInt(id)&1n)channels.push(names[id]??`USR${id}`);
   return `${channels.length} channels (${channels.join('+')})`;
 }
+/** av_channel_from_string for the channel_names table only (no AMBI/USR/UNK/UNSD forms): the AVChannel id, or null. */
+export function channelIdFromName(name:string):number|null {return ids.get(name)??null;}
+/** The native-order mask of a channel_layout_map name (`ffmpeg -layouts`), or null. */
+export function channelLayoutMask(name:string):bigint|null {return map.find(([layout])=>layout===name)?.[1]??null;}

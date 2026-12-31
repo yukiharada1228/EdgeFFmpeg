@@ -28366,9 +28366,13 @@
       "id": "filter.allpass",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/biquads.test.ts",
+        "tests/differential/biquads.test.ts",
+        "tests/workers/biquads-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28376,7 +28380,8 @@
       "reference": {
         "name": "allpass",
         "flags": "TS"
-      }
+      },
+      "notes": "allpass: 2-pole (order=2) or 1-pole (order=1) all-pass. Implemented in packages/avfilter/src/audio/biquads.ts (one module for all twelve af_biquads.c filters, arithmetic in biquads-math.ts); scope, model and evidence in docs/contributing/biquads.md. Scope: transform=di with precision=auto; native AVOption tables, shorthand and aliases (doubles via av_expr with default/max/min/none/all, int constants h/q/o/s/k, bool names), every width type, gain/frequency/width/poles/order/csg, normalize, mix and channels (all, a standard layout name or a '+' list of standard channel names against the input's native layout). config_filter is transcribed from the darwin-arm64 object code (binary64, C operation order, the clang -O3 fmadd/fmsub/fnmadd sites with one rounding, the compiler's sin(-M_PI_4 - w0/2) rewrite, bypass when w0 > M_PI, w0 <= 0 or width <= 0, division by a0, normalize, tiltshelf /A); the BIQUAD_FILTER direct-form-I kernels run in float32 for s16p/fltp and binary64 for s32p/dblp with exact fused multiply-add emulation, integer clipping/truncation, and a per-channel [i1,i2,o1,o2] cache carried across frames (snapshot/restore). Formats: auto_sample_fmts s16p/s32p/fltp/dblp with native negotiation picks. The platform libm (macOS libsystem_m: sin/cos max error 0.87 ulp, tan 2.8 ulp, exp/exp2/sinh 0.53 ulp, probed with tools/libm-probe against MPFR) is not reproduced: coefficients are evaluated for every admissible libm result within those bounds and the configuration is refused before output (from reserve() with the new AudioReservationContext.workingFormat) unless all agree in the working precision. Float32 paths refuse about 0.01% of random configurations (sub-hertz cutoffs); binary64 paths (s32/f64 input) refuse about 90%, running only rounding-independent coefficients (explicit biquad coefficients, bypass, Nyquist and a few others). Explicitly refused: transform other than di, explicit precision, blocksize, enable= and other generic options, runtime commands, quoted/escaped options, integer-option expressions, other channels strings, non-native input layouts, non-finite coefficients, FLAC input, automatic rate conversion. Not compared: NaN payloads of unstable filters, clipping warnings, the linux/x64 reference. Native evidence: tests/differential/biquads.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (528 float-path framecrc runs over all twelve filters, 1/2/6 channels, 8000/44100/48000 Hz, s16/f32/u8; 224 binary64 runs, 64 exact and 160 refused; 258 option/edge-case runs; 280 chain and time-selection runs; 48 WAV/raw files; 23 refusal native-status checks); tests/workers/biquads-r2.test.ts runs 42 byte-exact workerd cases with R2 input and output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.allrgb",
@@ -29456,9 +29461,13 @@
       "id": "filter.bandpass",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/biquads.test.ts",
+        "tests/differential/biquads.test.ts",
+        "tests/workers/biquads-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29466,15 +29475,20 @@
       "reference": {
         "name": "bandpass",
         "flags": "TS"
-      }
+      },
+      "notes": "bandpass: 2-pole band-pass with optional constant skirt gain (csg). Implemented in packages/avfilter/src/audio/biquads.ts (one module for all twelve af_biquads.c filters, arithmetic in biquads-math.ts); scope, model and evidence in docs/contributing/biquads.md. Scope: transform=di with precision=auto; native AVOption tables, shorthand and aliases (doubles via av_expr with default/max/min/none/all, int constants h/q/o/s/k, bool names), every width type, gain/frequency/width/poles/order/csg, normalize, mix and channels (all, a standard layout name or a '+' list of standard channel names against the input's native layout). config_filter is transcribed from the darwin-arm64 object code (binary64, C operation order, the clang -O3 fmadd/fmsub/fnmadd sites with one rounding, the compiler's sin(-M_PI_4 - w0/2) rewrite, bypass when w0 > M_PI, w0 <= 0 or width <= 0, division by a0, normalize, tiltshelf /A); the BIQUAD_FILTER direct-form-I kernels run in float32 for s16p/fltp and binary64 for s32p/dblp with exact fused multiply-add emulation, integer clipping/truncation, and a per-channel [i1,i2,o1,o2] cache carried across frames (snapshot/restore). Formats: auto_sample_fmts s16p/s32p/fltp/dblp with native negotiation picks. The platform libm (macOS libsystem_m: sin/cos max error 0.87 ulp, tan 2.8 ulp, exp/exp2/sinh 0.53 ulp, probed with tools/libm-probe against MPFR) is not reproduced: coefficients are evaluated for every admissible libm result within those bounds and the configuration is refused before output (from reserve() with the new AudioReservationContext.workingFormat) unless all agree in the working precision. Float32 paths refuse about 0.01% of random configurations (sub-hertz cutoffs); binary64 paths (s32/f64 input) refuse about 90%, running only rounding-independent coefficients (explicit biquad coefficients, bypass, Nyquist and a few others). Explicitly refused: transform other than di, explicit precision, blocksize, enable= and other generic options, runtime commands, quoted/escaped options, integer-option expressions, other channels strings, non-native input layouts, non-finite coefficients, FLAC input, automatic rate conversion. Not compared: NaN payloads of unstable filters, clipping warnings, the linux/x64 reference. Native evidence: tests/differential/biquads.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (528 float-path framecrc runs over all twelve filters, 1/2/6 channels, 8000/44100/48000 Hz, s16/f32/u8; 224 binary64 runs, 64 exact and 160 refused; 258 option/edge-case runs; 280 chain and time-selection runs; 48 WAV/raw files; 23 refusal native-status checks); tests/workers/biquads-r2.test.ts runs 42 byte-exact workerd cases with R2 input and output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.bandreject",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/biquads.test.ts",
+        "tests/differential/biquads.test.ts",
+        "tests/workers/biquads-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29482,15 +29496,20 @@
       "reference": {
         "name": "bandreject",
         "flags": "TS"
-      }
+      },
+      "notes": "bandreject: 2-pole band-reject. Implemented in packages/avfilter/src/audio/biquads.ts (one module for all twelve af_biquads.c filters, arithmetic in biquads-math.ts); scope, model and evidence in docs/contributing/biquads.md. Scope: transform=di with precision=auto; native AVOption tables, shorthand and aliases (doubles via av_expr with default/max/min/none/all, int constants h/q/o/s/k, bool names), every width type, gain/frequency/width/poles/order/csg, normalize, mix and channels (all, a standard layout name or a '+' list of standard channel names against the input's native layout). config_filter is transcribed from the darwin-arm64 object code (binary64, C operation order, the clang -O3 fmadd/fmsub/fnmadd sites with one rounding, the compiler's sin(-M_PI_4 - w0/2) rewrite, bypass when w0 > M_PI, w0 <= 0 or width <= 0, division by a0, normalize, tiltshelf /A); the BIQUAD_FILTER direct-form-I kernels run in float32 for s16p/fltp and binary64 for s32p/dblp with exact fused multiply-add emulation, integer clipping/truncation, and a per-channel [i1,i2,o1,o2] cache carried across frames (snapshot/restore). Formats: auto_sample_fmts s16p/s32p/fltp/dblp with native negotiation picks. The platform libm (macOS libsystem_m: sin/cos max error 0.87 ulp, tan 2.8 ulp, exp/exp2/sinh 0.53 ulp, probed with tools/libm-probe against MPFR) is not reproduced: coefficients are evaluated for every admissible libm result within those bounds and the configuration is refused before output (from reserve() with the new AudioReservationContext.workingFormat) unless all agree in the working precision. Float32 paths refuse about 0.01% of random configurations (sub-hertz cutoffs); binary64 paths (s32/f64 input) refuse about 90%, running only rounding-independent coefficients (explicit biquad coefficients, bypass, Nyquist and a few others). Explicitly refused: transform other than di, explicit precision, blocksize, enable= and other generic options, runtime commands, quoted/escaped options, integer-option expressions, other channels strings, non-native input layouts, non-finite coefficients, FLAC input, automatic rate conversion. Not compared: NaN payloads of unstable filters, clipping warnings, the linux/x64 reference. Native evidence: tests/differential/biquads.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (528 float-path framecrc runs over all twelve filters, 1/2/6 channels, 8000/44100/48000 Hz, s16/f32/u8; 224 binary64 runs, 64 exact and 160 refused; 258 option/edge-case runs; 280 chain and time-selection runs; 48 WAV/raw files; 23 refusal native-status checks); tests/workers/biquads-r2.test.ts runs 42 byte-exact workerd cases with R2 input and output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.bass",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/biquads.test.ts",
+        "tests/differential/biquads.test.ts",
+        "tests/workers/biquads-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29498,7 +29517,8 @@
       "reference": {
         "name": "bass",
         "flags": "TS"
-      }
+      },
+      "notes": "bass: low-shelf boost/cut with bass beta, 2-pole or 1-pole. Implemented in packages/avfilter/src/audio/biquads.ts (one module for all twelve af_biquads.c filters, arithmetic in biquads-math.ts); scope, model and evidence in docs/contributing/biquads.md. Scope: transform=di with precision=auto; native AVOption tables, shorthand and aliases (doubles via av_expr with default/max/min/none/all, int constants h/q/o/s/k, bool names), every width type, gain/frequency/width/poles/order/csg, normalize, mix and channels (all, a standard layout name or a '+' list of standard channel names against the input's native layout). config_filter is transcribed from the darwin-arm64 object code (binary64, C operation order, the clang -O3 fmadd/fmsub/fnmadd sites with one rounding, the compiler's sin(-M_PI_4 - w0/2) rewrite, bypass when w0 > M_PI, w0 <= 0 or width <= 0, division by a0, normalize, tiltshelf /A); the BIQUAD_FILTER direct-form-I kernels run in float32 for s16p/fltp and binary64 for s32p/dblp with exact fused multiply-add emulation, integer clipping/truncation, and a per-channel [i1,i2,o1,o2] cache carried across frames (snapshot/restore). Formats: auto_sample_fmts s16p/s32p/fltp/dblp with native negotiation picks. The platform libm (macOS libsystem_m: sin/cos max error 0.87 ulp, tan 2.8 ulp, exp/exp2/sinh 0.53 ulp, probed with tools/libm-probe against MPFR) is not reproduced: coefficients are evaluated for every admissible libm result within those bounds and the configuration is refused before output (from reserve() with the new AudioReservationContext.workingFormat) unless all agree in the working precision. Float32 paths refuse about 0.01% of random configurations (sub-hertz cutoffs); binary64 paths (s32/f64 input) refuse about 90%, running only rounding-independent coefficients (explicit biquad coefficients, bypass, Nyquist and a few others). Explicitly refused: transform other than di, explicit precision, blocksize, enable= and other generic options, runtime commands, quoted/escaped options, integer-option expressions, other channels strings, non-native input layouts, non-finite coefficients, FLAC input, automatic rate conversion. Not compared: NaN payloads of unstable filters, clipping warnings, the linux/x64 reference. Native evidence: tests/differential/biquads.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (528 float-path framecrc runs over all twelve filters, 1/2/6 channels, 8000/44100/48000 Hz, s16/f32/u8; 224 binary64 runs, 64 exact and 160 refused; 258 option/edge-case runs; 280 chain and time-selection runs; 48 WAV/raw files; 23 refusal native-status checks); tests/workers/biquads-r2.test.ts runs 42 byte-exact workerd cases with R2 input and output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.bbox",
@@ -29552,9 +29572,13 @@
       "id": "filter.biquad",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/biquads.test.ts",
+        "tests/differential/biquads.test.ts",
+        "tests/workers/biquads-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29562,7 +29586,8 @@
       "reference": {
         "name": "biquad",
         "flags": "TS"
-      }
+      },
+      "notes": "biquad: explicit a0..b2 coefficients. Implemented in packages/avfilter/src/audio/biquads.ts (one module for all twelve af_biquads.c filters, arithmetic in biquads-math.ts); scope, model and evidence in docs/contributing/biquads.md. Scope: transform=di with precision=auto; native AVOption tables, shorthand and aliases (doubles via av_expr with default/max/min/none/all, int constants h/q/o/s/k, bool names), every width type, gain/frequency/width/poles/order/csg, normalize, mix and channels (all, a standard layout name or a '+' list of standard channel names against the input's native layout). config_filter is transcribed from the darwin-arm64 object code (binary64, C operation order, the clang -O3 fmadd/fmsub/fnmadd sites with one rounding, the compiler's sin(-M_PI_4 - w0/2) rewrite, bypass when w0 > M_PI, w0 <= 0 or width <= 0, division by a0, normalize, tiltshelf /A); the BIQUAD_FILTER direct-form-I kernels run in float32 for s16p/fltp and binary64 for s32p/dblp with exact fused multiply-add emulation, integer clipping/truncation, and a per-channel [i1,i2,o1,o2] cache carried across frames (snapshot/restore). Formats: auto_sample_fmts s16p/s32p/fltp/dblp with native negotiation picks. The platform libm (macOS libsystem_m: sin/cos max error 0.87 ulp, tan 2.8 ulp, exp/exp2/sinh 0.53 ulp, probed with tools/libm-probe against MPFR) is not reproduced: coefficients are evaluated for every admissible libm result within those bounds and the configuration is refused before output (from reserve() with the new AudioReservationContext.workingFormat) unless all agree in the working precision. Float32 paths refuse about 0.01% of random configurations (sub-hertz cutoffs); binary64 paths (s32/f64 input) refuse about 90%, running only rounding-independent coefficients (explicit biquad coefficients, bypass, Nyquist and a few others). Explicitly refused: transform other than di, explicit precision, blocksize, enable= and other generic options, runtime commands, quoted/escaped options, integer-option expressions, other channels strings, non-native input layouts, non-finite coefficients, FLAC input, automatic rate conversion. Not compared: NaN payloads of unstable filters, clipping warnings, the linux/x64 reference. Native evidence: tests/differential/biquads.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (528 float-path framecrc runs over all twelve filters, 1/2/6 channels, 8000/44100/48000 Hz, s16/f32/u8; 224 binary64 runs, 64 exact and 160 refused; 258 option/edge-case runs; 280 chain and time-selection runs; 48 WAV/raw files; 23 refusal native-status checks); tests/workers/biquads-r2.test.ts runs 42 byte-exact workerd cases with R2 input and output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.bitplanenoise",
@@ -30941,9 +30966,13 @@
       "id": "filter.equalizer",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/biquads.test.ts",
+        "tests/differential/biquads.test.ts",
+        "tests/workers/biquads-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30951,7 +30980,8 @@
       "reference": {
         "name": "equalizer",
         "flags": "TS"
-      }
+      },
+      "notes": "equalizer: 2-pole peaking equalizer (frequency 0 by default bypasses). Implemented in packages/avfilter/src/audio/biquads.ts (one module for all twelve af_biquads.c filters, arithmetic in biquads-math.ts); scope, model and evidence in docs/contributing/biquads.md. Scope: transform=di with precision=auto; native AVOption tables, shorthand and aliases (doubles via av_expr with default/max/min/none/all, int constants h/q/o/s/k, bool names), every width type, gain/frequency/width/poles/order/csg, normalize, mix and channels (all, a standard layout name or a '+' list of standard channel names against the input's native layout). config_filter is transcribed from the darwin-arm64 object code (binary64, C operation order, the clang -O3 fmadd/fmsub/fnmadd sites with one rounding, the compiler's sin(-M_PI_4 - w0/2) rewrite, bypass when w0 > M_PI, w0 <= 0 or width <= 0, division by a0, normalize, tiltshelf /A); the BIQUAD_FILTER direct-form-I kernels run in float32 for s16p/fltp and binary64 for s32p/dblp with exact fused multiply-add emulation, integer clipping/truncation, and a per-channel [i1,i2,o1,o2] cache carried across frames (snapshot/restore). Formats: auto_sample_fmts s16p/s32p/fltp/dblp with native negotiation picks. The platform libm (macOS libsystem_m: sin/cos max error 0.87 ulp, tan 2.8 ulp, exp/exp2/sinh 0.53 ulp, probed with tools/libm-probe against MPFR) is not reproduced: coefficients are evaluated for every admissible libm result within those bounds and the configuration is refused before output (from reserve() with the new AudioReservationContext.workingFormat) unless all agree in the working precision. Float32 paths refuse about 0.01% of random configurations (sub-hertz cutoffs); binary64 paths (s32/f64 input) refuse about 90%, running only rounding-independent coefficients (explicit biquad coefficients, bypass, Nyquist and a few others). Explicitly refused: transform other than di, explicit precision, blocksize, enable= and other generic options, runtime commands, quoted/escaped options, integer-option expressions, other channels strings, non-native input layouts, non-finite coefficients, FLAC input, automatic rate conversion. Not compared: NaN payloads of unstable filters, clipping warnings, the linux/x64 reference. Native evidence: tests/differential/biquads.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (528 float-path framecrc runs over all twelve filters, 1/2/6 channels, 8000/44100/48000 Hz, s16/f32/u8; 224 binary64 runs, 64 exact and 160 refused; 258 option/edge-case runs; 280 chain and time-selection runs; 48 WAV/raw files; 23 refusal native-status checks); tests/workers/biquads-r2.test.ts runs 42 byte-exact workerd cases with R2 input and output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.erosion",
@@ -31747,9 +31777,13 @@
       "id": "filter.highpass",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/biquads.test.ts",
+        "tests/differential/biquads.test.ts",
+        "tests/workers/biquads-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31757,15 +31791,20 @@
       "reference": {
         "name": "highpass",
         "flags": "TS"
-      }
+      },
+      "notes": "highpass: 2-pole (RBJ) or 1-pole high-pass. Implemented in packages/avfilter/src/audio/biquads.ts (one module for all twelve af_biquads.c filters, arithmetic in biquads-math.ts); scope, model and evidence in docs/contributing/biquads.md. Scope: transform=di with precision=auto; native AVOption tables, shorthand and aliases (doubles via av_expr with default/max/min/none/all, int constants h/q/o/s/k, bool names), every width type, gain/frequency/width/poles/order/csg, normalize, mix and channels (all, a standard layout name or a '+' list of standard channel names against the input's native layout). config_filter is transcribed from the darwin-arm64 object code (binary64, C operation order, the clang -O3 fmadd/fmsub/fnmadd sites with one rounding, the compiler's sin(-M_PI_4 - w0/2) rewrite, bypass when w0 > M_PI, w0 <= 0 or width <= 0, division by a0, normalize, tiltshelf /A); the BIQUAD_FILTER direct-form-I kernels run in float32 for s16p/fltp and binary64 for s32p/dblp with exact fused multiply-add emulation, integer clipping/truncation, and a per-channel [i1,i2,o1,o2] cache carried across frames (snapshot/restore). Formats: auto_sample_fmts s16p/s32p/fltp/dblp with native negotiation picks. The platform libm (macOS libsystem_m: sin/cos max error 0.87 ulp, tan 2.8 ulp, exp/exp2/sinh 0.53 ulp, probed with tools/libm-probe against MPFR) is not reproduced: coefficients are evaluated for every admissible libm result within those bounds and the configuration is refused before output (from reserve() with the new AudioReservationContext.workingFormat) unless all agree in the working precision. Float32 paths refuse about 0.01% of random configurations (sub-hertz cutoffs); binary64 paths (s32/f64 input) refuse about 90%, running only rounding-independent coefficients (explicit biquad coefficients, bypass, Nyquist and a few others). Explicitly refused: transform other than di, explicit precision, blocksize, enable= and other generic options, runtime commands, quoted/escaped options, integer-option expressions, other channels strings, non-native input layouts, non-finite coefficients, FLAC input, automatic rate conversion. Not compared: NaN payloads of unstable filters, clipping warnings, the linux/x64 reference. Native evidence: tests/differential/biquads.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (528 float-path framecrc runs over all twelve filters, 1/2/6 channels, 8000/44100/48000 Hz, s16/f32/u8; 224 binary64 runs, 64 exact and 160 refused; 258 option/edge-case runs; 280 chain and time-selection runs; 48 WAV/raw files; 23 refusal native-status checks); tests/workers/biquads-r2.test.ts runs 42 byte-exact workerd cases with R2 input and output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.highshelf",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/biquads.test.ts",
+        "tests/differential/biquads.test.ts",
+        "tests/workers/biquads-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31773,7 +31812,8 @@
       "reference": {
         "name": "highshelf",
         "flags": "TS"
-      }
+      },
+      "notes": "highshelf: high shelf, 2-pole or 1-pole. Implemented in packages/avfilter/src/audio/biquads.ts (one module for all twelve af_biquads.c filters, arithmetic in biquads-math.ts); scope, model and evidence in docs/contributing/biquads.md. Scope: transform=di with precision=auto; native AVOption tables, shorthand and aliases (doubles via av_expr with default/max/min/none/all, int constants h/q/o/s/k, bool names), every width type, gain/frequency/width/poles/order/csg, normalize, mix and channels (all, a standard layout name or a '+' list of standard channel names against the input's native layout). config_filter is transcribed from the darwin-arm64 object code (binary64, C operation order, the clang -O3 fmadd/fmsub/fnmadd sites with one rounding, the compiler's sin(-M_PI_4 - w0/2) rewrite, bypass when w0 > M_PI, w0 <= 0 or width <= 0, division by a0, normalize, tiltshelf /A); the BIQUAD_FILTER direct-form-I kernels run in float32 for s16p/fltp and binary64 for s32p/dblp with exact fused multiply-add emulation, integer clipping/truncation, and a per-channel [i1,i2,o1,o2] cache carried across frames (snapshot/restore). Formats: auto_sample_fmts s16p/s32p/fltp/dblp with native negotiation picks. The platform libm (macOS libsystem_m: sin/cos max error 0.87 ulp, tan 2.8 ulp, exp/exp2/sinh 0.53 ulp, probed with tools/libm-probe against MPFR) is not reproduced: coefficients are evaluated for every admissible libm result within those bounds and the configuration is refused before output (from reserve() with the new AudioReservationContext.workingFormat) unless all agree in the working precision. Float32 paths refuse about 0.01% of random configurations (sub-hertz cutoffs); binary64 paths (s32/f64 input) refuse about 90%, running only rounding-independent coefficients (explicit biquad coefficients, bypass, Nyquist and a few others). Explicitly refused: transform other than di, explicit precision, blocksize, enable= and other generic options, runtime commands, quoted/escaped options, integer-option expressions, other channels strings, non-native input layouts, non-finite coefficients, FLAC input, automatic rate conversion. Not compared: NaN payloads of unstable filters, clipping warnings, the linux/x64 reference. Native evidence: tests/differential/biquads.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (528 float-path framecrc runs over all twelve filters, 1/2/6 channels, 8000/44100/48000 Hz, s16/f32/u8; 224 binary64 runs, 64 exact and 160 refused; 258 option/edge-case runs; 280 chain and time-selection runs; 48 WAV/raw files; 23 refusal native-status checks); tests/workers/biquads-r2.test.ts runs 42 byte-exact workerd cases with R2 input and output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.hilbert",
@@ -32274,9 +32314,13 @@
       "id": "filter.lowpass",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/biquads.test.ts",
+        "tests/differential/biquads.test.ts",
+        "tests/workers/biquads-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32284,15 +32328,20 @@
       "reference": {
         "name": "lowpass",
         "flags": "TS"
-      }
+      },
+      "notes": "lowpass: 2-pole (RBJ) or 1-pole low-pass. Implemented in packages/avfilter/src/audio/biquads.ts (one module for all twelve af_biquads.c filters, arithmetic in biquads-math.ts); scope, model and evidence in docs/contributing/biquads.md. Scope: transform=di with precision=auto; native AVOption tables, shorthand and aliases (doubles via av_expr with default/max/min/none/all, int constants h/q/o/s/k, bool names), every width type, gain/frequency/width/poles/order/csg, normalize, mix and channels (all, a standard layout name or a '+' list of standard channel names against the input's native layout). config_filter is transcribed from the darwin-arm64 object code (binary64, C operation order, the clang -O3 fmadd/fmsub/fnmadd sites with one rounding, the compiler's sin(-M_PI_4 - w0/2) rewrite, bypass when w0 > M_PI, w0 <= 0 or width <= 0, division by a0, normalize, tiltshelf /A); the BIQUAD_FILTER direct-form-I kernels run in float32 for s16p/fltp and binary64 for s32p/dblp with exact fused multiply-add emulation, integer clipping/truncation, and a per-channel [i1,i2,o1,o2] cache carried across frames (snapshot/restore). Formats: auto_sample_fmts s16p/s32p/fltp/dblp with native negotiation picks. The platform libm (macOS libsystem_m: sin/cos max error 0.87 ulp, tan 2.8 ulp, exp/exp2/sinh 0.53 ulp, probed with tools/libm-probe against MPFR) is not reproduced: coefficients are evaluated for every admissible libm result within those bounds and the configuration is refused before output (from reserve() with the new AudioReservationContext.workingFormat) unless all agree in the working precision. Float32 paths refuse about 0.01% of random configurations (sub-hertz cutoffs); binary64 paths (s32/f64 input) refuse about 90%, running only rounding-independent coefficients (explicit biquad coefficients, bypass, Nyquist and a few others). Explicitly refused: transform other than di, explicit precision, blocksize, enable= and other generic options, runtime commands, quoted/escaped options, integer-option expressions, other channels strings, non-native input layouts, non-finite coefficients, FLAC input, automatic rate conversion. Not compared: NaN payloads of unstable filters, clipping warnings, the linux/x64 reference. Native evidence: tests/differential/biquads.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (528 float-path framecrc runs over all twelve filters, 1/2/6 channels, 8000/44100/48000 Hz, s16/f32/u8; 224 binary64 runs, 64 exact and 160 refused; 258 option/edge-case runs; 280 chain and time-selection runs; 48 WAV/raw files; 23 refusal native-status checks); tests/workers/biquads-r2.test.ts runs 42 byte-exact workerd cases with R2 input and output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.lowshelf",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/biquads.test.ts",
+        "tests/differential/biquads.test.ts",
+        "tests/workers/biquads-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32300,7 +32349,8 @@
       "reference": {
         "name": "lowshelf",
         "flags": "TS"
-      }
+      },
+      "notes": "lowshelf: low shelf, 2-pole or 1-pole. Implemented in packages/avfilter/src/audio/biquads.ts (one module for all twelve af_biquads.c filters, arithmetic in biquads-math.ts); scope, model and evidence in docs/contributing/biquads.md. Scope: transform=di with precision=auto; native AVOption tables, shorthand and aliases (doubles via av_expr with default/max/min/none/all, int constants h/q/o/s/k, bool names), every width type, gain/frequency/width/poles/order/csg, normalize, mix and channels (all, a standard layout name or a '+' list of standard channel names against the input's native layout). config_filter is transcribed from the darwin-arm64 object code (binary64, C operation order, the clang -O3 fmadd/fmsub/fnmadd sites with one rounding, the compiler's sin(-M_PI_4 - w0/2) rewrite, bypass when w0 > M_PI, w0 <= 0 or width <= 0, division by a0, normalize, tiltshelf /A); the BIQUAD_FILTER direct-form-I kernels run in float32 for s16p/fltp and binary64 for s32p/dblp with exact fused multiply-add emulation, integer clipping/truncation, and a per-channel [i1,i2,o1,o2] cache carried across frames (snapshot/restore). Formats: auto_sample_fmts s16p/s32p/fltp/dblp with native negotiation picks. The platform libm (macOS libsystem_m: sin/cos max error 0.87 ulp, tan 2.8 ulp, exp/exp2/sinh 0.53 ulp, probed with tools/libm-probe against MPFR) is not reproduced: coefficients are evaluated for every admissible libm result within those bounds and the configuration is refused before output (from reserve() with the new AudioReservationContext.workingFormat) unless all agree in the working precision. Float32 paths refuse about 0.01% of random configurations (sub-hertz cutoffs); binary64 paths (s32/f64 input) refuse about 90%, running only rounding-independent coefficients (explicit biquad coefficients, bypass, Nyquist and a few others). Explicitly refused: transform other than di, explicit precision, blocksize, enable= and other generic options, runtime commands, quoted/escaped options, integer-option expressions, other channels strings, non-native input layouts, non-finite coefficients, FLAC input, automatic rate conversion. Not compared: NaN payloads of unstable filters, clipping warnings, the linux/x64 reference. Native evidence: tests/differential/biquads.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (528 float-path framecrc runs over all twelve filters, 1/2/6 channels, 8000/44100/48000 Hz, s16/f32/u8; 224 binary64 runs, 64 exact and 160 refused; 258 option/edge-case runs; 280 chain and time-selection runs; 48 WAV/raw files; 23 refusal native-status checks); tests/workers/biquads-r2.test.ts runs 42 byte-exact workerd cases with R2 input and output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.lumakey",
@@ -34761,9 +34811,13 @@
       "id": "filter.tiltshelf",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/biquads.test.ts",
+        "tests/differential/biquads.test.ts",
+        "tests/workers/biquads-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34771,7 +34825,8 @@
       "reference": {
         "name": "tiltshelf",
         "flags": "TS"
-      }
+      },
+      "notes": "tiltshelf: tilt shelf (doubled gain, b divided by A), 2-pole or 1-pole. Implemented in packages/avfilter/src/audio/biquads.ts (one module for all twelve af_biquads.c filters, arithmetic in biquads-math.ts); scope, model and evidence in docs/contributing/biquads.md. Scope: transform=di with precision=auto; native AVOption tables, shorthand and aliases (doubles via av_expr with default/max/min/none/all, int constants h/q/o/s/k, bool names), every width type, gain/frequency/width/poles/order/csg, normalize, mix and channels (all, a standard layout name or a '+' list of standard channel names against the input's native layout). config_filter is transcribed from the darwin-arm64 object code (binary64, C operation order, the clang -O3 fmadd/fmsub/fnmadd sites with one rounding, the compiler's sin(-M_PI_4 - w0/2) rewrite, bypass when w0 > M_PI, w0 <= 0 or width <= 0, division by a0, normalize, tiltshelf /A); the BIQUAD_FILTER direct-form-I kernels run in float32 for s16p/fltp and binary64 for s32p/dblp with exact fused multiply-add emulation, integer clipping/truncation, and a per-channel [i1,i2,o1,o2] cache carried across frames (snapshot/restore). Formats: auto_sample_fmts s16p/s32p/fltp/dblp with native negotiation picks. The platform libm (macOS libsystem_m: sin/cos max error 0.87 ulp, tan 2.8 ulp, exp/exp2/sinh 0.53 ulp, probed with tools/libm-probe against MPFR) is not reproduced: coefficients are evaluated for every admissible libm result within those bounds and the configuration is refused before output (from reserve() with the new AudioReservationContext.workingFormat) unless all agree in the working precision. Float32 paths refuse about 0.01% of random configurations (sub-hertz cutoffs); binary64 paths (s32/f64 input) refuse about 90%, running only rounding-independent coefficients (explicit biquad coefficients, bypass, Nyquist and a few others). Explicitly refused: transform other than di, explicit precision, blocksize, enable= and other generic options, runtime commands, quoted/escaped options, integer-option expressions, other channels strings, non-native input layouts, non-finite coefficients, FLAC input, automatic rate conversion. Not compared: NaN payloads of unstable filters, clipping warnings, the linux/x64 reference. Native evidence: tests/differential/biquads.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (528 float-path framecrc runs over all twelve filters, 1/2/6 channels, 8000/44100/48000 Hz, s16/f32/u8; 224 binary64 runs, 64 exact and 160 refused; 258 option/edge-case runs; 280 chain and time-selection runs; 48 WAV/raw files; 23 refusal native-status checks); tests/workers/biquads-r2.test.ts runs 42 byte-exact workerd cases with R2 input and output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.tlut2",
@@ -34914,9 +34969,13 @@
       "id": "filter.treble",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/biquads.test.ts",
+        "tests/differential/biquads.test.ts",
+        "tests/workers/biquads-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34924,7 +34983,8 @@
       "reference": {
         "name": "treble",
         "flags": "TS"
-      }
+      },
+      "notes": "treble: high-shelf boost/cut with treble beta, 2-pole or 1-pole. Implemented in packages/avfilter/src/audio/biquads.ts (one module for all twelve af_biquads.c filters, arithmetic in biquads-math.ts); scope, model and evidence in docs/contributing/biquads.md. Scope: transform=di with precision=auto; native AVOption tables, shorthand and aliases (doubles via av_expr with default/max/min/none/all, int constants h/q/o/s/k, bool names), every width type, gain/frequency/width/poles/order/csg, normalize, mix and channels (all, a standard layout name or a '+' list of standard channel names against the input's native layout). config_filter is transcribed from the darwin-arm64 object code (binary64, C operation order, the clang -O3 fmadd/fmsub/fnmadd sites with one rounding, the compiler's sin(-M_PI_4 - w0/2) rewrite, bypass when w0 > M_PI, w0 <= 0 or width <= 0, division by a0, normalize, tiltshelf /A); the BIQUAD_FILTER direct-form-I kernels run in float32 for s16p/fltp and binary64 for s32p/dblp with exact fused multiply-add emulation, integer clipping/truncation, and a per-channel [i1,i2,o1,o2] cache carried across frames (snapshot/restore). Formats: auto_sample_fmts s16p/s32p/fltp/dblp with native negotiation picks. The platform libm (macOS libsystem_m: sin/cos max error 0.87 ulp, tan 2.8 ulp, exp/exp2/sinh 0.53 ulp, probed with tools/libm-probe against MPFR) is not reproduced: coefficients are evaluated for every admissible libm result within those bounds and the configuration is refused before output (from reserve() with the new AudioReservationContext.workingFormat) unless all agree in the working precision. Float32 paths refuse about 0.01% of random configurations (sub-hertz cutoffs); binary64 paths (s32/f64 input) refuse about 90%, running only rounding-independent coefficients (explicit biquad coefficients, bypass, Nyquist and a few others). Explicitly refused: transform other than di, explicit precision, blocksize, enable= and other generic options, runtime commands, quoted/escaped options, integer-option expressions, other channels strings, non-native input layouts, non-finite coefficients, FLAC input, automatic rate conversion. Not compared: NaN payloads of unstable filters, clipping warnings, the linux/x64 reference. Native evidence: tests/differential/biquads.test.ts compares byte for byte with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time with -cpuflags 0 (528 float-path framecrc runs over all twelve filters, 1/2/6 channels, 8000/44100/48000 Hz, s16/f32/u8; 224 binary64 runs, 64 exact and 160 refused; 258 option/edge-case runs; 280 chain and time-selection runs; 48 WAV/raw files; 23 refusal native-status checks); tests/workers/biquads-r2.test.ts runs 42 byte-exact workerd cases with R2 input and output. No production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.tremolo",
