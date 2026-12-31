@@ -3,7 +3,13 @@ export interface FileContext { url: string; options: Option[] }
 export interface ParsedCommand { global: Option[]; inputs: FileContext[]; outputs: FileContext[] }
 const globals = new Map<string, boolean>([["-filter_complex_threads", true], ["-filter_threads", true], ["-max_error_rate", true], ["-noxerror", false], ["-xerror", false], ["-copyts", false], ["-nocopyts", false], ["-start_at_zero", false], ["-nostart_at_zero", false], ["-filter_complex", true], ["-lavfi", true], ["-hide_banner", false], ["-y", false], ["-n", false], ["-loglevel", true], ["-v", true], ["-cpuflags", true]]);
 const flags = new Set(["-bitexact", "-an", "-vn", "-sn", "-dn"]);
-const values = new Set(["-threads", "-thread_type", "-color_trc", "-color_primaries", "-colorspace", "-color_range", "-pred", "-compression_level", "-dpi", "-dpm", "-bits_per_raw_sample", "-aspect", "-flags", "-acodec", "-metadata", "-map_metadata", "-map_chapters", "-metadata_header_padding", "-fpsmax", "-r", "-fps_mode", "-enc_time_base", "-frames", "-aframes", "-vframes", "-video_size", "-pixel_format", "-framerate", "-s", "-vcodec", "-guess_layout_max", "-fflags", "-c", "-codec", "-f", "-map", "-ss", "-t", "-to", "-b", "-filter", "-vf", "-af", "-preset", "-crf", "-ar", "-ac", "-pix_fmt"]);
+const values = new Set(["-threads", "-thread_type", "-color_trc", "-color_primaries", "-colorspace", "-color_range", "-pred", "-compression_level", "-dpi", "-dpm", "-bits_per_raw_sample", "-aspect", "-flags", "-acodec", "-metadata", "-map_metadata", "-map_chapters", "-metadata_header_padding", "-fpsmax", "-r", "-fps_mode", "-enc_time_base", "-frames", "-aframes", "-vframes", "-video_size", "-pixel_format", "-framerate", "-s", "-vcodec", "-guess_layout_max", "-fflags", "-c", "-codec", "-f", "-map", "-ss", "-t", "-to", "-b", "-filter", "-vf", "-af", "-preset", "-crf", "-ar", "-ac", "-pix_fmt", "-hash"]);
+/**
+ * libavutil/hash.c names av_hash_alloc accepts (av_strcasecmp, ASCII folding) whose digests are not ported: refused here, before any
+ * backend runs. md5, sha160, sha224, sha256, crc32 and adler32 pass; other values pass too and the muxer refuses them as av_hash_alloc does.
+ */
+const unportedHashes = new Set(["murmur3", "ripemd128", "ripemd160", "ripemd256", "ripemd320", "sha512/224", "sha512/256", "sha384", "sha512"]);
+const asciiLower = (value: string) => value.replace(/[A-Z]/g, letter => String.fromCharCode(letter.charCodeAt(0) + 32));
 export class CliError extends Error {}
 /** Initial supported subset. Unknown options fail explicitly until their semantics are implemented. */
 export function parseArgv(argv: readonly string[]): ParsedCommand {
@@ -24,6 +30,7 @@ export function parseArgv(argv: readonly string[]): ParsedCommand {
       const takesValue = global ? globals.get(globalKey)! : !flags.has(token);
       const value = takesValue ? argv[++i] : null;
       if (value === undefined) throw new CliError(`Missing value for ${token}`);
+      if (token === "-hash" && unportedHashes.has(asciiLower(value!))) throw new CliError(`Unsupported -hash algorithm: ${value} (implemented: md5, sha160, sha224, sha256, crc32, adler32)`);
       (global ? result.global : pending).push({ name: token, value });
     } else { result.outputs.push({ url: token, options: pending }); pending = []; }
   }

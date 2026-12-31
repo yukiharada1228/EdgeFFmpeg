@@ -79,6 +79,8 @@ export interface ContainerMuxer {
   readonly scratchBytes:number;
   /** The native muxer writes no input metadata (raw, framecrc, w64), so inputs with info.metadata are accepted. Absent, they are refused before the output policy. */
   readonly dropsMetadata?:boolean;
+  /** AVFMT_NOFILE (nullenc.c): the output URL is never checked, opened or published, so -y/-n and the path rules do not apply; write receives a handle that refuses every write. */
+  readonly noFile?:boolean;
   /** Every refusal that needs no output (geometry, size fields, option values), after the input opens and before the output is created. */
   validate?(stream:ContainerOutputStream):void;
   /** Writes the stream and commits the output, or aborts it on any failure. */

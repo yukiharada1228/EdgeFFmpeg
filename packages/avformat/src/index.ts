@@ -48,12 +48,25 @@ import type { MediaPacket } from '@edge-ffmpeg/core';
 import { decodePcm, encodePcm, isIntegerPcm, getPcmFormat, isPcmCodec as isPcm } from '@edge-ffmpeg/avcodec';
 import { ExecutionError, ResourceContext } from '@edge-ffmpeg/core';
 import { negotiateFilterRate } from './filter-rate-refusal.js';
-import type { ReadHandle, ExecutionBackend } from '@edge-ffmpeg/core';
+import type { ReadHandle, WriteHandle, ExecutionBackend } from '@edge-ffmpeg/core';
 import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,outputContainerFor} from '@edge-ffmpeg/containers';
 import type {ContainerOption,ContainerOutputStream} from '@edge-ffmpeg/containers';
 function requirePcm(codec: string | null): PcmCodec {
   if (codec === null || !isPcm(codec)) throw new ExecutionError('unsupported-command', `Unsupported PCM codec: ${codec}`);
   return codec;
+}
+/** The last -f names a registered AVFMT_NOFILE muxer. */
+function isNoFileOutput(options: readonly {readonly name:string;readonly value:string|null}[]): boolean {
+  const format = options.filter(option => option.name === '-f').at(-1)?.value;
+  return format !== undefined && format !== null && containerFormat(format)?.mux?.noFile === true;
+}
+/** Handle given to AVFMT_NOFILE muxers: nothing exists to write, commit or abort. */
+function discardedOutput(): WriteHandle {
+  return Object.freeze({
+    async write(): Promise<void> { throw new ExecutionError('execution-failed', 'AVFMT_NOFILE muxer attempted to write output bytes'); },
+    async commit(): Promise<void> {},
+    async abort(): Promise<void> {}
+  });
 }
 function positiveInteger(value: string | null, name: string): number {
   if (value === null || !/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < 1 || Number(value) > 2147483647) throw new ExecutionError('invalid-arguments', `Invalid ${name}`);
@@ -143,7 +156,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           // Keep those codec-independent refusals ahead of compressed dispatch.
           if(declared==='wav'){
             const output=command.outputs[0]!,codec=output.options.filter(option=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec').at(-1)?.value;
-            if(input.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('Input and output paths must differ');
+            if(!isNoFileOutput(output.options)&&input.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('Input and output paths must differ');
             for(const option of command.global)if(!['-y','-n','-hide_banner','-cpuflags','-xerror','-noxerror','-copyts','-nocopyts','-start_at_zero','-nostart_at_zero','-bitexact'].includes(option.name))unsupported(`Unsupported global option: ${option.name}`);
             for(const option of input.options)if(option.name.startsWith('-frames')||option.name==='-aframes')unsupported(`Unsupported input option: ${option.name}`);
             for(const option of output.options){
@@ -171,8 +184,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if((command.inputs.length>1||command.outputs.length>1)&&command.inputs.every(input=>input.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo'))return executeSimpleMultiVideo(command,context,pixelArithmetic,numericProfile);
       if (command.inputs.length !== 1 || command.outputs.length !== 1) unsupported('PCM backend currently requires one input and one output');
       const input = command.inputs[0]!, output = command.outputs[0]!;
-      for (const file of [input, output]) if (!file.url.startsWith('/') || file.url === '/') unsupported('PCM backend requires absolute virtual file paths');
-      if (input.url.replace(/\/{2,}/g, '/') === output.url.replace(/\/{2,}/g, '/')) unsupported('Input and output paths must differ');
+      // AVFMT_NOFILE muxers (null) never open, check or publish their URL (ffmpeg_mux_init.c skips assert_file_overwrite and avio_open2).
+      const noFile = isNoFileOutput(output.options);
+      for (const file of noFile ? [input] : [input, output]) if (!file.url.startsWith('/') || file.url === '/') unsupported('PCM backend requires absolute virtual file paths');
+      if (!noFile && input.url.replace(/\/{2,}/g, '/') === output.url.replace(/\/{2,}/g, '/')) unsupported('Input and output paths must differ');
       if(input.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')return executeRawVideo(command,context,pixelArithmetic,numericProfile);
       let overwrite = false, noOverwrite = false, scalarConversion = false, bitexact = false, exitOnError = false;
       for (const option of command.global) {
@@ -257,7 +272,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const outputCodec = requirePcm(codec === 'copy' ? pcmCodec : codec);
       if (!muxer.supports(outputCodec)) throw muxer.refuse?.(outputCodec) ?? new ExecutionError('unsupported-command',`${muxer.label} muxer does not support ${outputCodec}`);
       if (audio.info.metadata && !muxer.dropsMetadata) unsupported(`Input metadata for the ${muxer.label} muxer is not implemented`);
-      await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
+      if (!muxer.noFile) await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
       if(rawProbe.failure){if(exitOnError)throw rawProbe.failure;context.reportDiagnostic?.({code:rawProbe.failure.code,message:rawProbe.failure.message});}
       const sourceSampleFormat=getPcmFormat(pcmCodec).sampleFormat,targetSampleFormat=getPcmFormat(outputCodec).sampleFormat;
       const mixSource=filters?.resolvedSampleFormat(sourceSampleFormat)??sourceSampleFormat,mixInternal=remixInternalFormat(mixSource,targetSampleFormat);
@@ -403,11 +418,11 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const stream: ContainerOutputStream = {codec:outputCodec,channels,sampleRate:resultRate,channelMask,layoutMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions};
       muxer.validate?.(stream);
       context.signal.throwIfAborted();
-      const destination = await context.filesystem.openWrite(output.url, { overwrite });
+      const destination = muxer.noFile ? discardedOutput() : await context.filesystem.openWrite(output.url, { overwrite });
       const packets = codec === 'copy' ? sourcePackets : retimed ? retimedPackets(encoded(),retimedMode!) : encoded();
       await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,
         ...(retimed?{}:{framing:{blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:clockedSections?{sections:clockedSections}:padding?{sections:paddingSections!}:{})}})});
-      return [output.url];
+      return muxer.noFile ? [] : [output.url];
     }
   };
 }

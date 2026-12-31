@@ -26,7 +26,23 @@ export interface FrameCrcOptions {
     readonly packetSchedule?:AudioPacketSchedule;
     readonly sections?:readonly {readonly samples:bigint;readonly span:bigint;readonly firstPacketSamples?:bigint}[];
   };
+  /** Per-packet listing flavour; absent, framecrc (crcenc.c framecrc_write_packet). framemd5/framehash pass theirs (hashenc.c). */
+  readonly listing?: PacketListing;
 }
+/** One row's checksum, fed every payload byte of the packet in order. */
+export interface PacketRowChecksum {update(data:Uint8Array,signal?:AbortSignal):void;
+  /** Text after the size column, excluding the newline. */
+  finish(flags:number):string}
+/**
+ * The muxer-specific parts of a per-packet listing: lines before ff_framehash_write_header (#software and the stream lines),
+ * lines after it, and the row checksum. Row ordering, timestamps and regrouping are shared.
+ */
+export interface PacketListing {readonly preamble:string;readonly columns:string;row():PacketRowChecksum}
+/** framecrc: seed-0 Adler-32 as 0x%08x, then F=0x%X for non-key flags. */
+const frameCrcListing:PacketListing=Object.freeze({preamble:'',columns:'',row(){
+  let crc=0;
+  return {update(data:Uint8Array,signal?:AbortSignal){crc=updateChecksum(data,crc,signal);},finish(flags:number){return `0x${crc.toString(16).padStart(8,'0')}${flags===1?'':`, F=0x${flags.toString(16).toUpperCase()}`}`;}};
+}});
 /** Adler-32 with the framecrc seed (zero), independently defined by modular sums. */
 export function frameCrcChecksum(data: Uint8Array,signal?:AbortSignal): number {
   return updateChecksum(data, 0,signal);
@@ -67,13 +83,15 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
         signal?.throwIfAborted();
       }
     };
+    const listing = options.listing ?? frameCrcListing;
+    await write(listing.preamble);
     if (!options.bitexact) await write('#software: '+software+'\n');
     await write(`#tb 0: 1/${format.sampleRate}\n#media_type 0: audio\n#codec_id 0: ${format.codec}\n#sample_rate 0: ${format.sampleRate}\n#channel_layout_name 0: ${format.channelLayout}\n`);
-    const row = async (dts: bigint | null, pts: bigint | null, duration: bigint | null, size: number, crc: number, flags: number) => {
-      const suffix = flags === 1 ? '' : `, F=0x${flags.toString(16).toUpperCase()}`;
-      await write(`0, ${integer(dts).padStart(10)}, ${integer(pts).padStart(10)}, ${integer(duration ?? 0n).padStart(8)}, ${String(size).padStart(8)}, 0x${crc.toString(16).padStart(8,'0')}${suffix}\n`);
+    await write(listing.columns);
+    const row = async (dts: bigint | null, pts: bigint | null, duration: bigint | null, size: number, sum: PacketRowChecksum, flags: number) => {
+      await write(`0, ${integer(dts).padStart(10)}, ${integer(pts).padStart(10)}, ${integer(duration ?? 0n).padStart(8)}, ${String(size).padStart(8)}, ${sum.finish(flags)}\n`);
     };
-    let received = 0n, emitted = 0n, groupSamples = 0n, checksum = 0;
+    let received = 0n, emitted = 0n, groupSamples = 0n, checksum = listing.row();
     let scheduledPacket=0n;
     const scheduledLimit=()=>{if(!packetSchedule||scheduledPacket===packetSchedule.packetCount)return 1n;const next=packetSchedule.samplesForPackets(scheduledPacket+1n);if(typeof next!=='bigint'||next<=emitted||next>framing!.sampleCount||(next-emitted)*BigInt(framing!.blockAlign)>2147483647n)throw new FrameCrcError('Invalid framecrc scheduled packet');return next-emitted;};
     let groupLimit = framing?.firstPacketSamples ?? framing?.samplesPerPacket ?? 1n;
@@ -84,7 +102,8 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
       signal?.throwIfAborted();
       if (packet.streamIndex !== 0 || packet.timeBase.num <= 0n || packet.timeBase.den !== packet.timeBase.num * BigInt(format.sampleRate) || !Number.isInteger(packet.flags) || packet.flags < 0 || packet.flags > 0x7fffffff || packet.data.length > 0x7fffffff) throw new FrameCrcError('Invalid framecrc packet');
       if (!framing) {
-        await row(packet.dts,packet.pts,packet.duration,packet.data.length,frameCrcChecksum(packet.data,signal),packet.flags);
+        const sum = listing.row(); sum.update(packet.data,signal);
+        await row(packet.dts,packet.pts,packet.duration,packet.data.length,sum,packet.flags);
         continue;
       }
       const align = framing.blockAlign;
@@ -98,7 +117,7 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
         const available = BigInt((packet.data.length - offset) / align);
         const count = available < groupLimit - groupSamples ? available : groupLimit - groupSamples;
         const bytes = Number(count) * align;
-        checksum = updateChecksum(packet.data.subarray(offset,offset + bytes),checksum,signal);
+        checksum.update(packet.data.subarray(offset,offset + bytes),signal);
         offset += bytes; groupSamples += count;
         if (groupSamples === groupLimit || (received === framing.sampleCount && offset === packet.data.length)) {
           const pts = (framing.startPts ?? 0n) + emitted;
@@ -107,7 +126,7 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
           if(packetSchedule){scheduledPacket++;groupLimit=scheduledLimit();}
           else if(sections){sectionRemaining-=groupSamples;let span=sections[sectionIndex]?.span??1n;if(sectionRemaining===0n){sectionIndex++;sectionRemaining=sections[sectionIndex]?.samples??0n;span=sections[sectionIndex]?.firstPacketSamples??sections[sectionIndex]?.span??1n;}groupLimit=sectionRemaining>0n&&sectionRemaining<span?sectionRemaining:span;}
           else groupLimit=framing.samplesPerPacket;
-          groupSamples = 0n; checksum = 0;
+          groupSamples = 0n; checksum = listing.row();
         }
       }
     }

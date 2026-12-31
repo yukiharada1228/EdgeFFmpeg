@@ -92,8 +92,17 @@ class Checksum implements Digest{
   final():Uint8Array{if(this.done)throw new Error('Digest already finalized');this.done=true;const out=new Uint8Array(4);new DataView(out.buffer).setUint32(0,this.name==='CRC32'?(this.value^0xffffffff)>>>0:this.value,false);return out;}
 }
 const names:Readonly<Record<string,DigestName>>={md5:'MD5',sha160:'SHA160',sha224:'SHA224',sha256:'SHA256',crc32:'CRC32',adler32:'adler32'};
+/** av_strcasecmp folds ASCII letters only (av_tolower), unlike String.prototype.toLowerCase. */
+const asciiLower=(name:string)=>name.replace(/[A-Z]/g,letter=>String.fromCharCode(letter.charCodeAt(0)+32));
+/** hash.c hashdesc names this port does not implement (murmur3.c, ripemd.c, sha512.c); av_hash_alloc accepts them natively. */
+const unimplemented:ReadonlySet<string>=new Set(['murmur3','ripemd128','ripemd160','ripemd256','ripemd320','sha512/224','sha512/256','sha384','sha512']);
+/** How av_hash_alloc would treat a -hash value: an implemented digest, a native digest not ported here, or unknown (AVERROR(EINVAL)). */
+export function classifyDigestName(name:string):'implemented'|'unimplemented'|'unknown'{
+  const folded=asciiLower(name);
+  return Object.hasOwn(names,folded)?'implemented':unimplemented.has(folded)?'unimplemented':'unknown';
+}
 /** av_hash_alloc for the implemented subset; names are matched case-insensitively as av_strcasecmp does. Others return null. */
 export function createDigest(name:string):Digest|null{
-  const id=names[name.toLowerCase()];
+  const folded=asciiLower(name),id=Object.hasOwn(names,folded)?names[folded]:undefined;
   switch(id){case 'MD5':return new Md5();case 'SHA160':return new Sha1();case 'SHA224':return new Sha2(224);case 'SHA256':return new Sha2(256);case 'CRC32':case 'adler32':return new Checksum(id);default:return null;}
 }

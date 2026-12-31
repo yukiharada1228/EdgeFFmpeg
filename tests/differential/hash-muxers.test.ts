@@ -63,7 +63,7 @@ it('matches native hash muxer files after volume filtering time and frame limits
     expect(compared).toBe(48);
   }finally{rmSync(root,{recursive:true,force:true});}
 },300000);
-it('refuses -hash before any output exists while native accepts murmur3 and sha256',async()=>{
+it('refuses unported -hash digests and -hash on crc before any output exists, and matches native for -hash sha256',async()=>{
   checkReference();const {root,ffmpeg}=await setup('edgeffmpeg-hash-refusals-');
   try{
     writeFileSync(join(root,'in.raw'),synth(100,1,1));let checked=0;
@@ -73,7 +73,12 @@ it('refuses -hash before any output exists while native accepts murmur3 and sha2
       expect(nativeRun.status,`${muxer}/${value} ${nativeRun.stderr}`).toBe(0);expect(existsSync(nativePath)).toBe(true);
       if(muxer!=='crc')expect(readFileSync(nativePath,'utf8')).toMatch(new RegExp(`^${muxer==='streamhash'?'0,a,':''}${value==='murmur3'?'murmur3':'SHA256'}=[0-9a-f]+\\n$`));
       const out=`/${muxer}-${value}`,result=await ffmpeg.exec(['-f','s16le','-i','/in.raw','-hash',value,'-f',muxer,out]);
-      expect(result.exitCode).not.toBe(0);expect(result.diagnostics.at(-1)).toMatchObject({code:'invalid-arguments',message:'Unsupported option: -hash'});expect(existsSync(join(root,out.slice(1)))).toBe(false);checked++;
+      if(value==='sha256'&&muxer!=='crc'){
+        expect(result.exitCode,JSON.stringify(result.diagnostics)).toBe(0);expect(readFileSync(join(root,out.slice(1))).equals(readFileSync(nativePath))).toBe(true);checked++;continue;
+      }
+      expect(result.exitCode).not.toBe(0);
+      expect(result.diagnostics.at(-1)).toMatchObject(value==='murmur3'?{code:'invalid-arguments',message:'Unsupported -hash algorithm: murmur3 (implemented: md5, sha160, sha224, sha256, crc32, adler32)'}:{code:'unsupported-command',message:'Unsupported output option: -hash'});
+      expect(existsSync(join(root,out.slice(1)))).toBe(false);checked++;
     }
     expect(checked).toBe(8);
   }finally{rmSync(root,{recursive:true,force:true});}
