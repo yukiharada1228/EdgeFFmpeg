@@ -1,3 +1,4 @@
+import {describeVideoOutput} from './video-output/yuv4mpeg-output.js';
 import {videoSampleAspect} from './video-output/aspect.js';
 import {createPbmDecodeTail} from './pbm-decode-tail.js';
 import {seekPbmPackets} from './pbm-input-seek.js';
@@ -62,7 +63,7 @@ export async function executePbmDecode(context:BackendContext,options:Options):P
   try{
    const text=new TextEncoder();let headerWritten=false,encoderInitialized=false;
    const aspect=videoSampleAspect(options.displayAspect,width,height);
-   const header=async(timeBase:Rational)=>{if(headerWritten)return;headerWritten=true;if(options.format==='framecrc'){if(!options.bitexact)await write(text.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await write(text.encode(`#tb 0: ${timeBase.num}/${timeBase.den}\n#media_type 0: video\n#codec_id 0: ${options.encoding?'pbm':'rawvideo'}\n#dimensions 0: ${width}x${height}\n#sar 0: ${aspect.num}/${aspect.den}\n`));}};
+   const header=async(timeBase:Rational)=>{if(headerWritten)return;headerWritten=true;describeVideoOutput(context,options.output,{width,height,pixelFormat:pixel,timeBase,sampleAspectRatio:aspect,configured:firstInput!==null});if(options.format==='framecrc'){if(!options.bitexact)await write(text.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await write(text.encode(`#tb 0: ${timeBase.num}/${timeBase.den}\n#media_type 0: video\n#codec_id 0: ${options.encoding?'pbm':'rawvideo'}\n#dimensions 0: ${width}x${height}\n#sar 0: ${aspect.num}/${aspect.den}\n`));}};
    let frame=first,count=0n,firstInput:bigint|null=null,inputEnded=false,firstSelected:bigint|null=null,filterEnded=false,encoderEnded=false,frameEnded=false;const tail=createPbmDecodeTail(options.inputSeekSet===true);
    const emit=async(runs:ReturnType<typeof sync.push>)=>{if(encoderEnded||frameEnded)return;for(const run of runs)for(let i=0n;i<run.count;i++){const stampValue=run.firstPts+i;if(deadline!==null&&stampValue>=deadline){encoderEnded=true;tail.encoderEof(decoded);return;}await header(clock.timeBase);const data=run.payload;if(options.format==='framecrc'){const stamp=String(run.firstPts+i).padStart(10);await write(text.encode(`0, ${stamp}, ${stamp}, ${String(videoPacketDuration(run.duration,clock.frameRate,clock.timeBase)).padStart(8)}, ${String(data.length).padStart(8)}, 0x${frameCrcChecksum(data,signal).toString(16).padStart(8,'0')}\n`));}else await write(data);count++;if(options.maxFrames!==null&&count>=options.maxFrames){frameEnded=true;tail.frameLimit(decoded);return;}}};
    while(frame){

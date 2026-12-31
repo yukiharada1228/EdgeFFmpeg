@@ -1,0 +1,18 @@
+Scoped yuv4mpegpipe output selection for the linear video backends
+
+src/video-output/yuv4mpeg-output.ts adapts, at FFmpeg commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+- libavformat/yuv4mpegenc.c ff_yuv4mpegpipe_muxer (name, "y4m" extension,
+  AV_CODEC_ID_WRAPPED_AVFRAME default video codec, RAWVIDEO also accepted);
+- fftools/ffmpeg_enc.c enc_open: field order from AV_CODEC_FLAG_INTERLACED_DCT/
+  _ME or frame interlacing, chroma_sample_location preset precedence, encoder
+  colour range taken from the frame;
+- libavfilter/avfiltergraph.c pick_format: non-YUV links negotiate
+  AVCOL_RANGE_JPEG;
+- libavcodec/options_table.h "flags", "strict" and "chroma_sample_location"
+  AVOption constants and ranges, and libavutil/opt.c numeric/flag parsing
+  (shared with video-codec-options.ts).
+Copyright (c) 2001, 2002, 2003 Fabrice Bellard and the FFmpeg developers.
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original
+source and full notices remain in the pinned upstream submodule. This is a
+scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.

@@ -80,3 +80,6 @@ export {readFlacSeekTimestamp} from './flac/seek-timestamp.js';
 export type {FlacSeekTimestamp} from './flac/seek-timestamp.js';
 export {seekFlacTimestamp} from './flac/seek.js';
 export type {FlacSeekOptions} from './flac/seek.js';
+
+export {yuv4mpegInit,yuv4mpegHeader,yuv4mpegFrameHeader,yuv4mpegFramePayload,yuv4mpegCodecRefusal,yuv4mpegPixelFormatRefusal} from './yuv4mpeg.js';
+export type {Yuv4mpegInitResult,Yuv4mpegStream,Yuv4mpegFieldOrder} from './yuv4mpeg.js';

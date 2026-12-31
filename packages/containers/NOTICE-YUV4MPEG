@@ -1,0 +1,14 @@
+Scoped yuv4mpegpipe (YUV4MPEG2) muxer, output side only
+
+src/yuv4mpeg.ts adapts libavformat/yuv4mpegenc.c (yuv4_write_header,
+yuv4_write_packet, yuv4_init) and libavformat/yuv4mpeg.h (Y4M_MAGIC,
+Y4M_FRAME_MAGIC) at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+the stream header text with av_reduce(time_base.den, time_base.num, INT_MAX),
+the 0:1 -> 0:0 sample aspect rule, field order, XCOLORRANGE and colorspace/
+XYSCSS tags, the per-packet FRAME line, the wrapped-AVFrame plane serialization
+and the codec and pixel-format checks with their -strict gate and messages.
+Copyright (c) 2001, 2002, 2003 Fabrice Bellard. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at
+runtime and contains no YUV4MPEG demuxer.
