@@ -1,0 +1,135 @@
+{
+ "reference": {
+  "ffmpeg": "1b86106f46cfa087eec387b83bc37ba95bdea5043e738259cac9b7c01c2eab92",
+  "ffprobe": "9cb672fd23da44c9a1fa5cb6f9255eab4ca3ddbba6d8c94a676b719cf0c87698"
+ },
+ "files": {
+  "pcm-s16-stereo-8k": {
+   "bytes": 16509,
+   "sha256": "f2f16aa9a86dc69d3581b0bb4511fe11be409edd2e4533f4bf5c46e1388b800c",
+   "native": {
+    "framecrc": "060616a1eff0b24bdd76d9dcb43740f88f390bb67fba46dc65aab781e544fb98",
+    "framemd5": "d83076638fc4aec9cc0ae7e169b53fe25af4959a2d4ac277a173e7e1426e6bb0",
+    "wav": "6d1f10506a08fe28165d7f39a3f87033fe17089df7b89082201f009147d2eadc"
+   }
+  },
+  "pcm-s24-mono-22k": {
+   "bytes": 20376,
+   "sha256": "314888427b00f8ce9e04646be27603015da94aad61894e3805ab2a1bde25000e",
+   "native": {
+    "framecrc": "16cd55d7d4ad45e83d9b2811f3a7be014f6f4c8b7a13b1cdbe61e025b179db75",
+    "framemd5": "f425f679f4dabc3469d2f066850136453a72aab490bfc1a5b4befdaecee99cb2",
+    "wav": "ed0a3a500457651e1f8b772b5d63b16232f653c67ef28859d897325e88152405"
+   }
+  },
+  "pcm-f32-3ch-16k": {
+   "bytes": 19699,
+   "sha256": "a9f46ab271ae373de410e28691b3ae6212460665b3faa735eeb69722b2c30fb5",
+   "native": {
+    "framecrc": "8065a0338034e77220dd45478e875253760ce42fafca26856d547b555a5d89bd",
+    "framemd5": "bd81e18677f21ebd892dac64389e03e55fba5f4d1cd67876604cffbfb33515bf",
+    "wav": "9b2a17d95fa8b8b170ed434e95ac989e2e4c824b629a3bfc12817ebafd0fb099"
+   }
+  },
+  "pcm-offset-8k": {
+   "bytes": 4497,
+   "sha256": "4fd21567b23f8f04dff2e93185b435dd7ae0ba19fc3f5424c34c528a7bbb5604",
+   "native": {
+    "framecrc": "9a8bcd37c89cac5efef5f598b9ec39ab7457e292c23b952ca2712dc3cb15797d",
+    "framemd5": "a21df089256badd8ccd5094072d08784463fa37d054421e8a36af017d245b8c3",
+    "wav": "a0f4aab12cc380672deb0182a0cb155b1e7682763c738d9821f87fc6273fc264"
+   }
+  },
+  "pcm-tagged-8k": {
+   "bytes": 4540,
+   "sha256": "00ec6ce83160b5e6b5a6adcedb8c29d931b94287d1319db9aafc2d7fbdf93df3",
+   "native": {
+    "framecrc": "9a8bcd37c89cac5efef5f598b9ec39ab7457e292c23b952ca2712dc3cb15797d",
+    "framemd5": "a21df089256badd8ccd5094072d08784463fa37d054421e8a36af017d245b8c3"
+   }
+  },
+  "pcm-lavf-8k": {
+   "bytes": 4573,
+   "sha256": "053957fffc2f243b6ec482fc5b9ef7a67d03305c7ddd0d84cfbc7ebdb9eb10de",
+   "native": {
+    "framecrc": "9a8bcd37c89cac5efef5f598b9ec39ab7457e292c23b952ca2712dc3cb15797d",
+    "framemd5": "a21df089256badd8ccd5094072d08784463fa37d054421e8a36af017d245b8c3",
+    "wav": "a0f4aab12cc380672deb0182a0cb155b1e7682763c738d9821f87fc6273fc264"
+   }
+  },
+  "flac-mono-44k": {
+   "bytes": 8274,
+   "sha256": "7dd7747beb7a41506337fb276b3c2189ce67f53f8d5cfad179260bb5f4be8a3c",
+   "native": {
+    "framecrc": "a280dff5c6cdbe524665a3e55e3fb83952d893ffa829108479980d4e8bb9a15c",
+    "framemd5": "1ebb292097f50187029822495febdd661174ee8ad503666b799b01fb47b6efa1",
+    "wav": "db5c2aac6c79659cf6afaa4ba45ef71a0692edeab2d9f22643160c80117e7061"
+   }
+  },
+  "flac-51-48k": {
+   "bytes": 4017,
+   "sha256": "359dba3e8185fb5b08093b4f68fc91aeadd0dde5a6e5f24d705a26c78f1a22dd",
+   "native": {
+    "framecrc": "9b3349bd8ec9e87da882ca7b1e7d9307a0dfaf30cbd2bf298cfc551042829f74",
+    "framemd5": "d1eff6ee8b6daeca67a08417085bc417c5600e46625e5695b892ec1db2116fd8",
+    "wav": "76c89dd135165be851e8104519e2d97387a4a24cd584071039d3fd61f2f44b16"
+   }
+  },
+  "rawvideo-nv12-ntsc": {
+   "bytes": 3654,
+   "sha256": "6eb58c7e8f6ea67bf2aca13e4a596a5da789fdfe17607a081b8f003d2783e47f",
+   "native": {
+    "framecrc": "6b68d9f2769bc9475eec3d0dbf746e1ee1a3f8f6d19cbca5ab416a1779e22f14",
+    "framemd5": "5d12a87ea0bfadd2006c55dd43ebaff4a68f3429168189d96626890e58bc95d9",
+    "rawvideo": "98cbb92d7f4cb97b2758c4f85f51543b0d1f79ea916c506a580ff9482c6f2a00"
+   }
+  },
+  "rawvideo-gray": {
+   "bytes": 2534,
+   "sha256": "0c6a7a67a5366619d436aff5df02241fd81f0fedb2374a61627bebe9f4843915",
+   "native": {
+    "framecrc": "d27bf230baf87fda2ac4b0ff60572dfe257388079edc4097875f14bc29010cd2",
+    "framemd5": "9c969d17662cf5f906b561a07342f86fcdfcf44d069bc99da60e980e20b2d050",
+    "rawvideo": "5e9590b25d19f2d4e61c267574ef53a604d0a9cf6c22aa7d3a779b2cc84491e8"
+   }
+  },
+  "h264-reorder2": {
+   "bytes": 24350,
+   "sha256": "1b11ae6942e631a653416f33a4c25c6c930d461732ccfdf7a52e7a71baa7f0ec",
+   "native": {
+    "framecrc": "ed8ee9efc5544c7a189054924015149734e1e90a82c146d76fdd3d8b7b6f9b41",
+    "framemd5": "8b005b763f1639494ba2a20c2ed1a37ba0a035d633d6fb47565fd62b42d7224a",
+    "rawvideo": "59b2ee9c2b4b667ab930bd915c5b9c7b5c5246c187eab8961867afa9dc664e63"
+   }
+  },
+  "h264-reorder1-pcm": {
+   "bytes": 34966,
+   "sha256": "95395c8151bf2dc9da2feb7def841390acd836627f643cc78c75ba3da7331ce6",
+   "native": {
+    "framecrc": "d29458ac1d0c4712d290d91e79570c4b4a625e4d759b04a3322d9d4a150829b7",
+    "framemd5": "8e75412403f4605eeebddc5234f7d54f001b192b3e2f1f7360e5ab7c911e8252",
+    "wav": "c34764b11a6678037b7ae23515f11a894add30b029dd578b07f950e94fe0b92f",
+    "rawvideo": "2ccd35d13fecba5ce8acedbae10968288e78a237ff678f0e369c29b9daed4765"
+   }
+  },
+  "h264-noreorder-offset": {
+   "bytes": 2867,
+   "sha256": "19cab76ea18329126a7165401ae7317b8e1219297621a87a79be389fd3d486f9",
+   "native": {
+    "framecrc": "b0110b4fb05af6462f3fcb588b819231ad2136d00c46da2a9a9617c90118ab17",
+    "framemd5": "9c7fcae6751954431028abbbd42febcc6f193c3641f133558e2766558d83a512",
+    "rawvideo": "ffab5ff3d92b72de505708c8eb694ea78e2f0d05d28ab89362cfc1498aaf2d68"
+   }
+  },
+  "h264-flac-pcm": {
+   "bytes": 9556,
+   "sha256": "008d56cfc863141c3f30b6fbfd920142229b5bf998a92fb937c1a9fc68fc0ea1",
+   "native": {
+    "framecrc": "07ba1c63f316cc3a2e68523c32110084ae9f42b567f3ca47eb308226ac4741f1",
+    "framemd5": "5919af0d5a263f5f1cd0629ca1e91a1dd957cf36d6b4cfbdf81d957ea321198b",
+    "wav": "4e30ac530367658df4fe3c13883c8f2329e3afe0ca2c0dc5691a2a200687515f",
+    "rawvideo": "94bba45152e12cc6efcc2eea556134551b1ed5f3bc4dc22dc7f1c9b7578ad77f"
+   }
+  }
+ }
+}

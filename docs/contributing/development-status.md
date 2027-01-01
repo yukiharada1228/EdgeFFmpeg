@@ -1,5 +1,14 @@
 # Development status
 
+Matroska input (H.264, PCM, FLAC and rawvideo tracks) now goes through a TypeScript
+port of the matroskadec.c subset the matroska muxer and typical mkvmerge files use:
+EBML header, SeekHead targets, Info, Tracks, Tags, SimpleBlock/BlockGroup and
+Xiph/fixed/EBML lacing. `-c copy` framecrc/framemd5 listings (with the demux.c and
+CLI packet clock, including H.264 reorder DTS), decoding through the PCM, FLAC,
+rawvideo and H.264 backends, and ffprobe fields of audio files match the pinned
+reference. WebM codecs, compression, encryption, subtitles and attachments are
+refused. See [Matroska demuxer](matroska-demux.md).
+
 MP3 input now goes through TypeScript ports of the mp3 demuxer (ID3v2/ID3v1,
 Xing/Info/LAME and VBRI headers, the parser packet timeline and skip/discard
 side data) and the Layer III decoders. `mp3float` is the default, with the
