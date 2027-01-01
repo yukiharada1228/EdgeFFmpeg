@@ -132,6 +132,8 @@ it('matches native overlay through the timed backend on the actor and timed path
    [raw('yuv444p',7,5,4,67,10),raw('yuva420p',4,3,9,68,30),'overlay=x=W-w:y=0:shortest=1'],
    [raw('rgba',6,4,5,69,30),raw('argb',3,3,2,70,12),'overlay=1:1:format=rgb:repeatlast=0'],
    [raw('yuva420p',8,6,4,71,25),raw('yuva420p',3,3,4,72,25),'overlay=2:2:format=auto'],
+   // eval=init evaluates x, y, x once at configuration, so randomi's PRNG state is fixed for the stream.
+   [raw('yuv420p',8,6,4,73,25),raw('yuva420p',4,4,4,74,25),'overlay=x=randomi(0\\,0\\,6):y=1:eval=init'],
   ];
   for(const [main,overlay,filter]of scenarios){const files=new Map([['/main',main.data],['/overlay',overlay.data]]);writeFileSync(join(root,'main.raw'),main.data);writeFileSync(join(root,'overlay.raw'),overlay.data);
    for(const graph of [`[0:v][1:v]${filter}[out]`,`[0:v]hflip[m];[1:v]vflip[o];[m][o]${filter},split[x][y];[x]null[out];[y]nullsink`])for(const format of ['rawvideo','framecrc'])for(const scheduler of ['producer','pull'] as const){
@@ -169,6 +171,7 @@ it('refuses unsupported overlay options, formats and placements before opening a
  const root=mkdtempSync(join(tmpdir(),'edge-overlay-reject-'));let count=0;
  try{
   const main=raw('yuva420p',9,7,2,81),even=raw('yuv420p',8,6,2,82),overlay=raw('yuva420p',4,4,2,83),files=new Map([['/main',main.data],['/even',even.data],['/overlay',overlay.data]]);writeFileSync(join(root,'main.raw'),main.data);writeFileSync(join(root,'even.raw'),even.data);writeFileSync(join(root,'overlay.raw'),overlay.data);
+  writeFileSync(join(root,'still.raw'),new Uint8Array(pixelLayout('yuv420p',8,6).bytes*6));writeFileSync(join(root,'still-overlay.raw'),new Uint8Array(pixelLayout('yuva420p',4,4).bytes*6));
   // [filter, main input, Native status (0 when Native accepts and this implementation refuses), diagnostic pattern]
   const cases:readonly (readonly [string,'main'|'even',number,RegExp])[]=[
    ['overlay=x=pos','even',234,/expression 'pos' for x/],['overlay=y=3+','even',234,/expression '3\+' for y/],['overlay=eof_action=foo','even',234,/eof_action/],
@@ -176,16 +179,25 @@ it('refuses unsupported overlay options, formats and placements before opening a
    ['overlay=alpha=premultiplied','even',0,/premultiplied/],['overlay=format=yuv444','even',0,/format=yuv444/],['overlay=format=gbrp','even',0,/format=gbrp/],
    ['overlay=format=yuv422','even',0,/format=yuv422/],['overlay=format=yuv420p10','even',0,/format=yuv420p10/],['overlay=x=t*10','even',0,/reading t/],
    ['overlay=x=n:eval=init','even',0,/reading n/],['overlay=x=x+1','even',0,/eval=frame/],['overlay=x=st(0\\,ld(0)+1)','even',0,/stateful/],
+   // randomi advances the AVExpr's PRNG state on every eval=frame evaluation, so Native moves the overlay each frame.
+   ['overlay=x=randomi(0\\,0\\,6):y=0','even',0,/stateful/],['overlay=x=random(0)*6','even',0,/stateful/],
+   // write_number's range check fails with ERANGE, NaN with set_string_number's EINVAL.
+   ['overlay=eval=2','even',222,/'eval' to filter 'overlay': Result too large/],['overlay=eof_action=-1','even',222,/'eof_action'.*Result too large/],
+   ['overlay=ts_sync_mode=2','even',222,/'ts_sync_mode'.*Result too large/],['overlay=alpha=9','even',222,/'alpha'.*Result too large/],
+   ['overlay=format=9','even',222,/'format'.*Result too large/],['overlay=eval=1/0','even',222,/Result too large/],['overlay=eval=0/0','even',234,/Unable to parse/],
    ['overlay=enable=gte(t\\,0)','even',0,/timeline/],['overlay=ts_sync_mode=nearest','even',0,/ts_sync_mode/],['overlay=8:0','main',0,/alpha padding/],
    ['overlay=x=1e10','even',0,/int range/],
   ];
   for(const [filter,input,status,pattern]of cases)for(const [path,backend]of [['stream',media('aarch64')],['actor',timed('producer')],['timed',timed('pull')]] as const){
    const source=input==='main'?main:even,after=['-filter_complex',`[0:v][1:v]${filter}[out]`,'-map','[out]',...(path==='stream'?[]:['-fps_mode','passthrough','-c:v','rawvideo']),'-f','framecrc'],label=`${filter}/${path}`;
-   if(path==='stream'){const native=spawnSync(ffmpeg,['-y','-v','error',...threads,...rawArgs(source,join(root,input+'.raw')),...rawArgs(overlay,join(root,'overlay.raw')),...after,join(root,'native.out')]);expect(native.status,label).toBe(status);if(status)expect(existsSync(join(root,'native.out'))?readFileSync(join(root,'native.out')).length:0,label).toBe(0);}
+   if(path==='stream'){rmSync(join(root,'native.out'),{force:true});const native=spawnSync(ffmpeg,['-y','-v','error',...threads,...rawArgs(source,join(root,input+'.raw')),...rawArgs(overlay,join(root,'overlay.raw')),...after,join(root,'native.out')]);expect(native.status,label).toBe(status);if(status)expect(existsSync(join(root,'native.out'))?readFileSync(join(root,'native.out')).length:0,label).toBe(0);}
    let opened=0;const result=await frontend(files,backend,()=>{opened++;return collectingOutput().output;}).exec(['-y',...rawArgs(source,'/'+input),...rawArgs(overlay,'/overlay'),...after,'/out']);
    // The media backend reports complex-graph option errors with status 1; the timed backend keeps Native's status.
    expect(result.exitCode,label+JSON.stringify(result.diagnostics)).not.toBe(0);if(status&&path!=='stream')expect(result.exitCode,label).toBe(status);expect(opened,label).toBe(0);expect(JSON.stringify(result.diagnostics),label).toMatch(pattern);count++;
   }
+  // Native re-evaluates the randomi position on every frame (eval=frame), which a per-frame recompilation cannot reproduce.
+  const moving=spawnSync(ffmpeg,['-v','debug',...threads,...rawArgs({...even,data:new Uint8Array(pixelLayout('yuv420p',8,6).bytes*6)},join(root,'still.raw')),...rawArgs({...overlay,data:new Uint8Array(pixelLayout('yuva420p',4,4).bytes*6)},join(root,'still-overlay.raw')),'-filter_complex','[0:v][1:v]overlay=x=randomi(0\\,0\\,6):y=0[out]','-map','[out]','-f','null','-']);
+  expect(new Set([...moving.stderr.toString().matchAll(/ n:\d+\.\d+ t:\S+ x:\S+ xi:(-?\d+)/g)].map(match=>match[1])).size).toBeGreaterThan(1);
   // The graph and replay APIs refuse the same configurations at plan time.
   for(const filter of ['overlay=alpha=premultiplied','overlay=format=yuv444','overlay=x=t','overlay=8:0']){
    const shapes=[{format:'yuva420p',width:9,height:7},{format:'yuva420p',width:4,height:4}];

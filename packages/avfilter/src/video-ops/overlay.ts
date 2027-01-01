@@ -3,7 +3,7 @@
 import {filterOptions} from '../video-syntax.js';
 import type {FilterToken,FilterPads} from '../filter-topology.js';
 import {filterBoolean} from './options.js';
-import {filterIntegerOption} from '../activation/integer-option.js';
+import {filterIntegerOption,IntegerOptionRangeError} from '../activation/integer-option.js';
 import {VideoFilterParseError,defineVideoOperator} from './descriptor.js';
 import type {VideoJoinSync} from './descriptor.js';
 import {checkOverlayExpression,overlayExpressionReads,overlayFormatModes,overlayMainFormats,overlayOverlayFormats,overlayVideoFrames,validateOverlay,VideoOverlayError} from '../video-overlay.js';
@@ -14,9 +14,15 @@ const refusal=(message:string)=>new VideoFilterParseError(message,1,'unsupported
 /** The option table order, which is also the shorthand order. */
 const shorthand=['x','y','eof_action','eval','shortest','format','repeatlast','alpha'] as const;
 /** Functions whose results differ between evaluations (state registers, generators, the clock, logging). */
-const statefulFunction=/(?:^|[^A-Za-z0-9_])(?:st|ld|random|while|root|taylor|print|time)\s*\(/;
+const statefulFunction=/(?:^|[^A-Za-z0-9_])(?:st|ld|randomi?|while|root|taylor|print|time)\s*\(/;
+/** AV_OPT_TYPE_INT: parse failures and NaN are set_string_number's EINVAL (234); finite or infinite values outside
+ * [min, max] fail write_number's range check with ERANGE (222). */
 function integer(value:string,name:string,max:number,constants:Readonly<Record<string,number>>,defaultValue:number):number{
- try{return filterIntegerOption(value,{min:0,max,defaultValue,constants});}catch{throw native(`Unable to parse "${name}" option value "${value}"`);}
+ try{return filterIntegerOption(value,{min:0,max,defaultValue,constants});}
+ catch(error){
+  if(error instanceof IntegerOptionRangeError&&!error.notANumber)throw native(`Error applying option '${name}' to filter 'overlay': Result too large`,222);
+  throw native(`Unable to parse "${name}" option value "${value}"`);
+ }
 }
 /** Expression syntax at config (set_expr): av_expr_parse failures are native EINVAL; evaluator limits of this
  * implementation are refusals. */
