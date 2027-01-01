@@ -46,6 +46,7 @@ import {executeMatroskaInput,wantsMatroskaInput} from './matroska-input.js';
 import {attachYuv4mpegOutput,prepareYuv4mpegOutput,yuv4mpegNoStreamError} from './video-output/yuv4mpeg-output.js';
 import {matroskaOutputRequested,preflightMatroskaOutput} from './matroska-output.js';
 import {executeMatroskaMp4Copy,probeMp4Ftyp} from './matroska-mp4.js';
+import {adtsDeclaredMp4Input,adtsOutputRequested,executeAdtsMp4Copy,preflightAdtsCopy} from './adts-output.js';
 import {executeMatroskaFlacCopy,matroskaFlacCopyRequested} from './matroska-flac.js';
 import {filteredPacketSchedule,slicePacketSchedule} from './packet-schedule.js';
 import {clipPacketSections,packetSectionSamplesForFrames} from './packet-sections.js';
@@ -123,6 +124,15 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
       // GIF input is not ported: refused before any output is chosen.
       refuseUnportedGif(command);
+      // ADTS output (-f adts, .aac/.adts) is AAC stream copy from MP4/MOV inputs; other requests are refused before any I/O.
+      if(adtsOutputRequested(command)){
+        preflightAdtsCopy(command);
+        if(adtsDeclaredMp4Input(command))return executeAdtsMp4Copy(command,context);
+        context.signal.throwIfAborted();
+        const opened=await context.filesystem.openRead(command.inputs[0]!.url),probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
+        if(!await probeMp4Ftyp(source,context.signal))unsupported('ADTS output is implemented for AAC stream copy from MP4/MOV inputs (ftyp first) only');
+        return executeAdtsMp4Copy(command,context,source);
+      }
       // image2 sequences ride the image2pipe encoders of the declared rawvideo paths; the attached session writes one file per image.
       const image2=prepareImage2Output(command,numericProfile);
       if(image2){command=image2.command;context=attachImage2Output(context,image2.request);}

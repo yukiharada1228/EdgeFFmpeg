@@ -110,6 +110,10 @@ export {openAviPcm,muxAviAudio,aviAudioStream,aviFramingGroups,supportsAviAudioC
 export type {AviAudioCodec,AviPcmInfo} from './avi.js';
 export {GifMuxer,GifMuxError,gifMuxerTimeBase,gifDelayOffset} from './gif.js';
 export type {GifMuxerOptions,GifMuxPacket} from './gif.js';
+export {adtsConfigFromExtradata,adtsFrameHeader,muxAdts,AdtsMuxError,ADTS_HEADER_SIZE,ADTS_MAX_FRAME_BYTES} from './adts.js';
+export type {AdtsConfig,AdtsMuxOptions} from './adts.js';
+export {mp4AudioDecoderConfig} from './mp4/aac.js';
+export type {Mp4AudioDecoderConfig,AacConfiguration} from './mp4/aac.js';
 export {openMp3,probeMp3,Mp3DemuxError,MP3_TIME_BASE} from './mp3.js';
 export {muxMpegAudioCopyListing} from './mp3-copy-listing.js';
 export type {MpegAudioCopyListingFormat,MpegAudioCopyListingOptions} from './mp3-copy-listing.js';

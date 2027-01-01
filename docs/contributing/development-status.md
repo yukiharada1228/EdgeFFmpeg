@@ -1,5 +1,11 @@
 # Development status
 
+ADTS output (`-f adts`, `.aac`, `.adts`) now stream-copies AAC tracks out of MP4/MOV files through a port of
+adtsenc.c: AudioSpecificConfig parsing with Native's refusals, the one-time PCE, the 7-byte header (including the
+14-bit frame-size quirk) and `write_mpeg2`. Output files are byte-identical to the pinned reference for Native-encoded
+inputs, rewritten AudioSpecificConfigs and all 2525 frozen MP4 corpus inputs; refusals match Native's message and exit
+status. ID3v2/APE tags, encoding and non-MP4 inputs are refused. See [ADTS muxer](adts-muxer.md).
+
 Matroska input (H.264, PCM, FLAC and rawvideo tracks) now goes through a TypeScript
 port of the matroskadec.c subset the matroska muxer and typical mkvmerge files use:
 EBML header, SeekHead targets, Info, Tracks, Tags, SimpleBlock/BlockGroup and

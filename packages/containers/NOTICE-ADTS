@@ -1,0 +1,23 @@
+ADTS muxer
+
+src/adts.ts adapts libavformat/adtsenc.c (adts_decode_extradata with its
+object type, sampling index, channel configuration, frame length, core coder
+and extension refusals and the PCE copy, adts_init, adts_write_frame_header
+with ADTS_MAX_FRAME_BYTES and put_bits' surplus-bit behaviour, adts_write_packet
+with the empty-packet skip and the one-time PCE, and the write_mpeg2 AVOption)
+at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+Copyright (c) 2006 Baptiste Coudurier, Mans Rullgard. LGPL-2.1-or-later.
+src/mp4/aac.ts mp4AudioDecoderConfig adapts the esds read of
+libavformat/mov_esds.c (ff_mov_read_esds) and libavformat/isom.c
+(ff_mp4_read_descr_len, ff_mp4_parse_es_descr, ff_mp4_read_dec_config_descr).
+../avformat/src/adts-output.ts follows libavformat/isom.c (ff_mp4_obj_type,
+mp4_audio_types and the AudioSpecificConfig-derived codec parameters),
+libavformat/mov.c (mov_finalize_stsd_codec), libavformat/mux.c (init_muxer's
+FF_OFMT_FLAG_MAX_ONE_OF_EACH / FF_OFMT_FLAG_ONLY_DEFAULT_CODECS checks),
+libavutil/opt.c (set_string_bool) and fftools/ffmpeg_mux_init.c and
+ffmpeg_mux.c (stream selection and of_streamcopy).
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at
+runtime. The ID3v2 header (write_id3v2) and APE tag (write_apetag) writers and
+AV_PKT_DATA_NEW_EXTRADATA side data are not adapted.

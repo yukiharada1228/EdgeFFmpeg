@@ -1,0 +1,15 @@
+MPEG-4 AudioSpecificConfig parsing and PCE copy
+
+src/aac/mpeg4audio.ts adapts libavcodec/mpeg4audio.c
+(ff_mpeg4audio_get_config_gb, avpriv_mpeg4audio_get_config2, parse_config_ALS,
+ff_mpeg4audio_channels), libavcodec/mpeg4audio_sample_rates.h,
+libavcodec/mpeg4audio.h (AudioObjectType, MAX_PCE_SIZE),
+libavcodec/mpeg4audio_copy_pce.h (ff_copy_pce_data) and the put_bits.h writer
+at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8, reading through the
+safe get_bits.h reader of src/mp3/bits.ts.
+Copyright (c) 2008 Baptiste Coudurier, (c) 2009 Alex Converse and the FFmpeg
+developers. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at
+runtime and decodes no AAC audio.

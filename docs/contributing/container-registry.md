@@ -248,6 +248,7 @@ These requests are dispatched before the PCM path and own their whole pipeline, 
 - rawvideo (`raw-video.ts`, `simple-multi-video.ts`);
 - image2pipe/BMP (`bmp-stream.ts`);
 - `-filter_complex` video.
+- ADTS output (`adts-output.ts`): AAC stream copy from MP4/MOV inputs (see [adts-muxer.md](adts-muxer.md));
 - Matroska output from MP4 (`matroska-mp4.ts`), FLAC (`matroska-flac.ts`) and rawvideo (`raw-video.ts` through `matroska-output.ts`) inputs; the PCM-backend `matroska` descriptor serves only WAV/AIFF/AU/raw PCM inputs (see [matroska-mux.md](matroska-mux.md)).
 - Matroska input (`matroska-input.ts`: a declared `-f matroska`/`webm` or an undeclared input with `matroska_probe` score 100, after the FLAC probe). Stream copy goes to framecrc/framemd5 there; decoded PCM tracks re-enter the PCM path as raw PCM over the track's frames (see [matroska-demux.md](matroska-demux.md)).
 

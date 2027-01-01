@@ -14,3 +14,49 @@ export function aacConfiguration(entry:Uint8Array):AacConfiguration|undefined {
 }
 
 export function aacFrameSamples(entry:Uint8Array):number|undefined{return aacConfiguration(entry)?.frameSamples;}
+
+/**
+ * What ff_mov_read_esds (libavformat/mov_esds.c) and ff_mp4_read_dec_config_descr (libavformat/isom.c) read from the
+ * esds child of an audio sample entry. `kind` is 'none' without an esds box (codec_id stays the mp4a tag's AAC, no
+ * extradata), 'no-config' when no DecoderConfigDescriptor follows the ES descriptor, or 'config'.
+ * `decoderSpecificInfo` is the extradata: null when the DecoderConfigDescriptor has no DecSpecificInfo or the object
+ * type is 0x69/0x6B (MPEG-1/2 audio: no extradata is read), and an empty array for a zero-length DecSpecificInfo (which
+ * isom.c rejects with AVERROR_INVALIDDATA).
+ */
+export type Mp4AudioDecoderConfig={readonly kind:'none'}|{readonly kind:'no-config'}|{readonly kind:'config';readonly objectTypeIndication:number;readonly decoderSpecificInfo:Uint8Array|null};
+/**
+ * Literal esds read of a version-0 sound sample entry: children from byte 36, the last esds box wins (ff_get_extradata
+ * replaces earlier extradata). A 'wave' child (QuickTime esds inside wave) and descriptors that overrun the esds box are
+ * refused, because mov.c reads those through paths this reader does not model.
+ */
+export function mp4AudioDecoderConfig(entry:Uint8Array):Mp4AudioDecoderConfig{
+ const view=new DataView(entry.buffer,entry.byteOffset,entry.byteLength);let result:Mp4AudioDecoderConfig={kind:'none'};
+ for(let at=36;at<entry.length;){
+  if(entry.length-at<8)throw new Mp4Error('invalid-data','Truncated audio extension');
+  const size=view.getUint32(at);if(size<8||size>entry.length-at)throw new Mp4Error('invalid-data','Invalid audio extension');
+  const type=String.fromCharCode(...entry.subarray(at+4,at+8));
+  if(type==='wave')throw new Mp4Error('unsupported','MP4 audio wave (QuickTime) sample entry extensions are not implemented');
+  if(type==='esds')result=readEsds(entry.subarray(at+8,at+size));
+  at+=size;
+ }
+ return result;
+}
+function readEsds(body:Uint8Array):Mp4AudioDecoderConfig{
+ let at=0;
+ const overrun=()=>new Mp4Error('unsupported','MP4 esds descriptors past the esds box are not implemented');
+ const r8=()=>{if(at>=body.length)throw overrun();return body[at++]!;};
+ const skip=(count:number)=>{if(count>body.length-at)throw overrun();at+=count;};
+ // ff_mp4_read_descr_len: at most four 7-bit groups.
+ const descriptor=()=>{const tag=r8();let length=0;for(let count=4;count--;){const c=r8();length=length*128+(c&0x7f);if(!(c&0x80))break;}return {tag,length};};
+ skip(4);// version + flags
+ const es=descriptor();
+ if(es.tag===3){skip(2);const flags=r8();if(flags&0x80)skip(2);if(flags&0x40)skip(r8());if(flags&0x20)skip(2);}
+ else skip(2);
+ const decoder=descriptor();
+ if(decoder.tag!==4)return {kind:'no-config'};
+ const objectTypeIndication=r8();skip(12);
+ const specific=descriptor();
+ if(specific.tag!==5||objectTypeIndication===0x69||objectTypeIndication===0x6b)return {kind:'config',objectTypeIndication,decoderSpecificInfo:null};
+ if(specific.length>body.length-at)throw overrun();
+ return {kind:'config',objectTypeIndication,decoderSpecificInfo:body.slice(at,at+specific.length)};
+}
