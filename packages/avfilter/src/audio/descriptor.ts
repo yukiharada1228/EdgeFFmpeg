@@ -112,6 +112,10 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
   capabilities(step:S):AudioFilterDeclaredCapabilities;
   /** Fixed output sample rate (undefined: the input rate passes through); rate constraints do not propagate backwards across it. */
   outputRate?(step:S):number|undefined;
+  /** The sample rate the step's input link requires (loudnorm's 192 kHz). Native negotiates an automatic aresample on the first link that
+   * cannot take it; stream() converts its own input as that aresample would, so the chain refuses the step unless it is the first step or
+   * follows a step whose fixed output rate already is this rate (anywhere else Native resamples earlier in the chain). */
+  automaticInputRate?(step:S):number|undefined;
   /** Output count, retained sample buffers (PCM slots: two each, sized to the largest) and packet effect at the step's input rate. Sections must sum to `samples`.
    * Required for a step that declares generatesOutput: the generated packets are its count change.
    */

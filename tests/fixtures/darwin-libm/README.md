@@ -34,3 +34,11 @@ The input set had 4.4 million arguments: random bit patterns; the dynamics range
 The input set had 3.98 million arguments: every `generate_wave_table.c` argument `((p/n) + (p/n)) * M_PI` for table sizes 12, 800, 26,666, 88,200, 96,000, 176,400 and 441,000, plus 2 million random arguments (uniform in (-7, 7) and (-2^19, 2^19), and random bit patterns from 2^-31 to 2^19). From each group the fixture keeps the arguments where V8's `Math.sin` disagrees with the host (600 table and 800 random), where the host's result is not the correctly rounded value (200 and 300), and a random sample (100 and 200): 2,200 entries.
 
 Beyond the fixture, `darwinSin` matched the host bit for bit on about 24 million arguments while the port was written: every argument of 21 table sizes from 3 to 960,000, and 20 million random arguments in the classes above.
+
+## loudness.json
+
+`loudness.json` holds `[input, result]` pairs in the same format for `log10()`, `__exp10()` (what clang emits for `pow(10.0, x)` on Darwin), `exp2()` and `tan()` of the same libsystem_m, under the keys `log10`, `exp10`, `exp2` and `tan`. `tests/unit/ebur128-loudnorm.test.ts` checks `darwinLog10`, `darwinExp10`, `darwinExp2` and `darwinTan` against it. The recorder is `tools/libm-probe/darwin-loudness.c`, which prints the four results of each argument.
+
+The input set had 4.8 million arguments: log-uniform energies in [2^-60, 2^12], uniform arguments over the whole `__exp10` range and over ±12 (dB/20), over the whole `exp2` range and the histogram range [-25, 5], uniform `tan` arguments in ±4, random bit patterns, values near 1, and `M_PI*f0/rate` of both BS.1770 filters for every rate from 1 to 800,000. From each function the fixture keeps up to 1,000 arguments where V8 (`Math.log10`, `Math.pow(10, x)`, `2**x`, `Math.tan`) disagrees with the host, a random sample, and the special arguments (zero, subnormals, infinities, the saturation bounds and their neighbours, the π/4 boundary of `tan`, the filter arguments of rates 1 to 39): about 1,550 entries per function. All four ports matched the host on every one of the 4.8 million arguments.
+
+The log10 table in `packages/avfilter/src/audio/darwin-libm.ts` is the reference's own (129 reciprocal/logarithm pairs read from the host's libsystem_m): unlike the exp and log tables, its reciprocals are not the values of a formula.

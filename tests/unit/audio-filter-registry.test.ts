@@ -76,7 +76,8 @@ describe('audio filter registry',()=>{
    const chain=compileAudioFilterChain(token),options={configuredInput:true,channels:2},entries=chain.plannedReservations({sampleRate:8000,channels:2,sampleFormat:'s16'},{...options,samples:1n});
    expect(entries.map(entry=>entry.step),token).toEqual(chain.steps);expect(Object.isFrozen(entries)&&entries.every(entry=>Object.isFrozen(entry)&&Object.isFrozen(entry.countBuffers)),token).toBe(true);
    expect(entries.flatMap(entry=>entry.countBuffers),token).toEqual(chain.requiredBufferSamples(1n,8000,options));
-   const [{reservation}]=entries as [typeof entries[number]],memory=pcmFilterMemory(chain,{sampleRate:8000,channels:2,sampleFormat:'s16'},{...options,samples:1n},{width:8,maxBufferBytes:1<<20,maxResidentBytes:1<<22});
+   // The budget admits the largest example state: loudnorm's dynamic mode holds 3 s of 192 kHz samples and two BS.1770 states (about 28 MB in stereo).
+   const [{reservation}]=entries as [typeof entries[number]],memory=pcmFilterMemory(chain,{sampleRate:8000,channels:2,sampleFormat:'s16'},{...options,samples:1n},{width:8,maxBufferBytes:1<<26,maxResidentBytes:1<<28});
    // Declared frames become frame-producing stages; declared buffers and state beyond the step's own count() slots become reserved filter state.
    expect(memory.volumeNodes,token).toBe(Math.max(chain.capabilities[0]!.allocatesFrames?1:0,Math.ceil(reservation.frames/2)));
    const demand=reservation.stateBytes+reservation.buffers.reduce((sum,buffer)=>sum+BigInt(buffer.samples*buffer.copies*8),0n),held=2n*BigInt(entries[0]!.countBuffers.length*Math.max(0,...entries[0]!.countBuffers)*8);

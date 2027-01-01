@@ -530,6 +530,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // fg_create parses the simple graph once and frees it before the real graph exists: its uninit lines come first. Native opens
       // (and validates the time options of) every input before fg_create, so an input that fails first prints none of them.
       if (filters?.logging) for (const {instance,message} of filters.parsedLog()) context.reportDiagnostic?.({code:'filter-log',message:`[${instance}] ${message}`});
+      // Native's automatic resampler in front of the first filter sits ahead of the input trim, so the trim would run on resampled samples.
+      if(filters?.automaticInputRate&&filters.automaticInputRate.rate!==audio.info.sampleRate&&(inputTime.seek>0n||inputTime.duration!==null||inputTime.stop!==null))unsupported(`${filters.automaticInputRate.step} with an input -ss, -t or -to is not implemented (Native resamples to ${filters.automaticInputRate.rate} Hz before its input trim)`);
       const filteredRate = filters?.outputSampleRate(audio.info.sampleRate) ?? audio.info.sampleRate;
       const resultRate=outputRate??filteredRate,resampling=resultRate!==filteredRate;
       // A channel-changing filter (pan) fixes the filtered layout; -ac may only restate it when it is the default layout for its count.
@@ -603,8 +605,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // A retiming step (asetpts) evaluates per Native frame: this path then feeds input packets at the Native span and selects output time,
       // frame limits and mux timestamps on the actual filtered frames after a planning pass over the same frames.
       const retimed=filters?.retimes??false,retimedMode=retimed?retimedOutputMode(outputFormat!,outputCodec):null;
-      // The retimed path runs the chain twice (planning pass, then output): a logging step would print twice.
-      if(retimed&&filters?.logging)unsupported(`${filters.logging} with the ${filters.retimingStep} filter is not implemented`);
+      // The retimed path runs the chain twice (planning pass, then output): only the output pass forwards a logging step's lines. That is
+      // verified for loggers that retime themselves; a retiming chain with any other logger is refused.
+      if(retimed&&filters?.untimedLogging)unsupported(`${filters.untimedLogging} with the ${filters.retimingStep} filter is not implemented`);
       const filterCount={...(rateBoundary?{rateBoundary}:{}),configuredInput:true,channels:audio.info.channels,...(clocked?{origin:0n}:{})},filterSamplePlan=filters?.planSamples(inputRange.samples,audio.info.sampleRate,filterCount);
       const filterBuffers=filterSamplePlan?.buffers??[],filterBufferSamples=Math.max(0,...filterBuffers);
       if(filterBufferSamples*widestChannels*sampleBytes>context.budget.maxBufferBytes)throw new ExecutionError('resource-budget','Reframed audio exceeds the configured buffer budget');
@@ -687,9 +690,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Validate even when an empty output never pulls the encoded generator.
       filters?.validateInputFormat(filterInputFormat,...(resampling?[{beforeStep:rateBoundary!.beforeStep,transform:(frames:AsyncIterable<AudioFrameData>)=>frames,outputFormat:{...filterInputFormat,sampleRate:resultRate,sampleFormat:rateBoundary!.outputFormat}}]:[]));
       // Native frames through the whole retimed chain, output -ss/-t/-to on their timestamps (output atrim, encoder recording time, -ss shift), then -frames.
-      const retimedFrames=(frames:AsyncIterable<AudioFrameData>):AsyncIterable<AudioFrameData>=>{
+      const retimedFrames=(frames:AsyncIterable<AudioFrameData>,log?:(instance:string,message:string)=>void):AsyncIterable<AudioFrameData>=>{
         const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal,arithmetic:remixArithmetic};
-        const filtered=refuseConvertedTimestampOverflow(filters!.process(frames,{...options,inputFormat:filterInputFormat,maxStateBytes:context.budget.maxResidentBytes,scalar:scalarConversion,cpuProfile:scalarConversion?'scalar':'aarch64'}),remixing||resampling||mixSource!==targetSampleFormat,filters!.retimingStep!);
+        const filtered=refuseConvertedTimestampOverflow(filters!.process(frames,{...options,inputFormat:filterInputFormat,maxStateBytes:context.budget.maxResidentBytes,scalar:scalarConversion,cpuProfile:scalarConversion?'scalar':'aarch64',...(log?{log}:{})}),remixing||resampling||mixSource!==targetSampleFormat,filters!.retimingStep!);
         const selected=selectClockedOutput(filtered,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},{...options,resources:new ResourceContext(context.budget,context.signal)});
         return checkRetimedFrames(limitAudioFrames(selected,maxFrames),retimedMode!,outputFormat!,filters!.retimingStep!);
       };
@@ -717,7 +720,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal,arithmetic:remixArithmetic};
         if(retimed){
           let samples=0n,frames=0n;
-          for await(const frame of retimedFrames(decoded())){const output=remixing?remixAudioFrame(frame,channels as 1|2,targetSampleFormat,{...options,arithmetic:remixArithmetic}):frame;samples+=BigInt(frame.samples);frames++;yield encodePcm(output,outputCodec,options);}
+          filtered=true;
+          for await(const frame of retimedFrames(decoded(),filters!.logging?(instance,message)=>context.reportDiagnostic?.({code:'filter-log',message:`[${instance}] ${message}`}):undefined)){const output=remixing?remixAudioFrame(frame,channels as 1|2,targetSampleFormat,{...options,arithmetic:remixArithmetic}):frame;samples+=BigInt(frame.samples);frames++;yield encodePcm(output,outputCodec,options);}
           if(samples!==retimedPlan!.samples||frames!==retimedPlan!.frames)throw new ExecutionError('execution-failed','Retimed audio output differs from its planning pass');
           return;
         }

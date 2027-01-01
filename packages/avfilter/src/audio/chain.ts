@@ -64,6 +64,13 @@ export interface AudioFilterChain {
   /** The first step that prints analysis lines (volumedetect, silencedetect), or null: callers run the chain once over the real input with
    * AudioFilterProcessOptions.log, and refuse planning passes and output bounds that would change what the step sees. */
   readonly logging: string|null;
+  /** The first logging step that does not retime itself (volumedetect, silencedetect), or null. A retiming chain runs a silent planning
+   * pass before its output pass; only the output pass forwards `log`, which is verified for loggers that retime (ebur128, loudnorm), so
+   * callers refuse a retiming chain with any other logger. */
+  readonly untimedLogging: string|null;
+  /** The first step's required input rate when it converts its own input to it (loudnorm's 192 kHz), or null. Native puts that automatic
+   * aresample right after the source, ahead of an input -ss/-t/-to trim, so callers refuse input time selection when the rates differ. */
+  readonly automaticInputRate: {readonly step:string;readonly rate:number}|null;
   /** The lines ffmpeg prints when fg_create frees the parsed, never configured graph of a simple filtergraph (before the real graph exists),
    * in avfilter_graph_free order: instance 0, then the last down to instance 1. */
   parsedLog(): readonly {readonly instance:string;readonly message:string}[];
@@ -207,6 +214,11 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   // input's samples may sit beside it: the retimed path runs the real frames through the whole chain and muxes them as they come.
   const convertersOnly=nodes.every(node=>node.clock!==true||node.converter===true);
   if(clocked){const other=steps.findIndex((_,index)=>nodes[index]!.clock!==true&&(!capabilities[index]!.stateless||capabilities[index]!.changesRate)&&!(convertersOnly&&!capabilities[index]!.changesRate&&!capabilities[index]!.generatesOutput));if(other>=0)throw new AudioFilterError(`${steps[clockIndex]!.name} with the ${steps[other]!.name} filter is not implemented`);}
+  // An automatic rate conversion in front of a step lands where Native's negotiation puts it only at the chain input or after a fixed rate.
+  for(const [index,step]of steps.entries()){
+    const rate=nodes[index]!.automaticInputRate?.(step);
+    if(rate!==undefined&&index>0&&nodes[index-1]!.outputRate?.(steps[index-1]!)!==rate)throw new AudioFilterError(`${step.name} after ${steps[index-1]!.name} is not implemented: Native's automatic ${rate} Hz conversion would sit earlier in the chain (put ${step.name} first, or after a filter with a fixed ${rate} Hz output)`);
+  }
   // A step that waits for the end of its input never ends after a step that may emit samples without end.
   const endless=steps.findIndex((step,index)=>nodes[index]!.unbounded?.(step)===true);
   if(endless>=0){const waiting=steps.findIndex((_,index)=>index>endless&&nodes[index]!.buffersInput===true);if(waiting>=0)throw new AudioFilterError(`${steps[waiting]!.name} after the endless ${steps[endless]!.name} is not implemented`);}
@@ -372,6 +384,8 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     maxChannels(inputChannels:number):number{if(!Number.isSafeInteger(inputChannels)||inputChannels<1)throw new AudioFilterError('Invalid channel count');return Math.max(...channelsAt(inputChannels));},
     validateInputFormat:validateConstraints,clocked,retimes:nodes.some(node=>node.retime===true),
     retimingStep:steps.filter((_,index)=>nodes[index]!.retime===true).at(-1)?.name??null,contentTiming:nodes.some(node=>node.contentTiming===true),unbounded:endless>=0?steps[endless]!.name:null,converter:steps.filter((_,index)=>converters[index]).at(-1)?.name??null,logging:loggingIndex<0?null:steps[loggingIndex]!.name,
+    untimedLogging:steps.find((_,index)=>nodes[index]!.logs!==undefined&&nodes[index]!.retime!==true)?.name??null,
+    automaticInputRate:(()=>{const rate=steps.length?nodes[0]!.automaticInputRate?.(steps[0]!):undefined;return rate===undefined?null:Object.freeze({step:steps[0]!.name,rate});})(),
     reframes:capabilities.some(capability=>capability.reframes),
     maxBufferedSamples:Math.max(0,...steps.map((step,index)=>nodes[index]!.bufferedSamples?.(step)??0)),
     planSamples:planCounts,

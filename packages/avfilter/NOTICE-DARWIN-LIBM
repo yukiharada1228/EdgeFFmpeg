@@ -25,3 +25,17 @@ fusedMultiplyAdd from @edge-ffmpeg/swresample.
 
 The reference values in tests/fixtures/darwin-libm/exp-log.json and sin.json
 were recorded on the same host (see its README).
+
+log10(), __exp10() (clang's pow(10.0, x) on Darwin), exp2() and tan() were
+added for ebur128 and loudnorm. __exp10 and exp2 share exp()'s tables and
+kernel (exp2's coefficients and table corrections are exp()'s scaled by powers
+of two; __exp10 uses 128*log2(10) and its low part), and tan() uses sin()'s
+reduction and both of its polynomials; their constants were observed in the
+same libsystem_m. log10() follows log()'s argument split with its own
+129-entry table of reciprocals and logarithms. Those reciprocals come from a
+search whose rule is not reproduced (each lies within 2^16 ulp of 1/(1+j/128)
+with a logarithm within 2^-12 ulp of a double), so this table holds the
+reference's own values, recorded on the reference host; each logarithm was
+checked against MPFR to be the correctly rounded value of its reciprocal's.
+tests/fixtures/darwin-libm/loudness.json holds reference values recorded with
+tools/libm-probe/darwin-loudness.c.

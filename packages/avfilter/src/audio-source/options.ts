@@ -2,7 +2,7 @@
 // AVOption parsing for the audio source filters, adapted from pinned FFmpeg libavutil/opt.c (set_string_number,
 // write_number, the AV_OPT_TYPE_DURATION and AV_OPT_TYPE_CHLAYOUT setters), libavutil/channel_layout.c
 // av_channel_layout_from_string and libavfilter/avfilter.c process_options. See ../../NOTICE-AUDIO-SOURCES.
-import {channelIdFromName,channelLayoutMask,compileExpression,parseTimeDuration,TimeRangeError} from '@edge-ffmpeg/avutil';
+import {channelIdFromName,channelLayoutMask,compileExpression,parseTimeDuration,parseVideoSize,TimeRangeError} from '@edge-ffmpeg/avutil';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {scanTrimOptions} from '../trim-options.js';
 
@@ -23,9 +23,14 @@ export type AudioSourceOptionKind=
  |{readonly kind:'duration';readonly min:bigint;readonly max:bigint;readonly defaultValue:bigint}
  |{readonly kind:'string';readonly defaultValue:string}
  |{readonly kind:'chlayout';readonly defaultValue:string}
- |{readonly kind:'bool';readonly defaultValue:number};
-/** One AVOption: its name, the field it writes (aliases share a field) and its type. Tables list them in AVOption order. */
-export interface AudioSourceOption {readonly name:string;readonly field:string;readonly type:AudioSourceOptionKind}
+ |{readonly kind:'bool';readonly defaultValue:number}
+ /** AV_OPT_TYPE_FLAGS: '+'/'-' separated terms, each a unit constant or an expression, or'ed in / masked out of the current value. */
+ |{readonly kind:'flags';readonly min:number;readonly max:number;readonly defaultValue:number;readonly constants:readonly (readonly [string,number])[]}
+ /** AV_OPT_TYPE_IMAGE_SIZE: av_parse_video_size or 'none'; the value is the 'WxH' text. */
+ |{readonly kind:'imagesize';readonly defaultValue:string};
+/** One AVOption: its name, the field it writes (aliases share a field) and its type. Tables list them in AVOption order.
+ * `readonly`: AV_OPT_FLAG_READONLY (export values), which av_opt_set refuses with EINVAL. */
+export interface AudioSourceOption {readonly name:string;readonly field:string;readonly type:AudioSourceOptionKind;readonly readonly?:true}
 export type AudioSourceValues=Readonly<Record<string,number|bigint|string>>;
 const INT64_MAX=(1n<<63n)-1n;
 /** C printf %g with the default precision of 6. */
@@ -52,21 +57,42 @@ function applying(filter:string,name:string,failure:AudioSourceFailure,detail:st
  return new AudioSourceError(failure,`${detail}; Error applying option '${name}' to filter '${filter}': ${reason}`);
 }
 /** set_string_number: av_expr_parse_and_eval with the default/max/min/none/all constants, then write_number's range check. */
-function numberValue(filter:string,name:string,type:{readonly kind:'double'|'int';readonly min:number;readonly max:number;readonly defaultValue:number;readonly constants?:readonly (readonly [string,number])[]},text:string,numericProfile:ExpressionNumericProfile):number {
+function numberValue(filter:string,name:string,type:{readonly kind:'double'|'int';readonly min:number;readonly max:number;readonly defaultValue:number;readonly constants?:readonly (readonly [string,number])[]},text:string,numericProfile:ExpressionNumericProfile,flags?:{readonly min:number;readonly max:number},whole=text):number {
  let value:number;
- const unit=type.kind==='int'?type.constants??[]:[],named=unit.find(([constant])=>constant===text);
+ const unit=type.kind==='int'||flags?type.constants??[]:[],named=unit.find(([constant])=>constant===text);
  if(named)value=named[1];
  else{
   // const_names: the unit's constants, then default/max/min/none/all; av_expr takes the first matching name.
   const names:string[]=[],values:number[]=[];
-  for(const [constant,number]of [...unit,['default',type.defaultValue],['max',type.max],['min',type.min],['none',0],['all',-1]] as const)if(!names.includes(constant)){names.push(constant);values.push(number);}
+  for(const [constant,number]of [...unit,['default',type.defaultValue],['max',flags?.max??type.max],['min',flags?.min??type.min],['none',0],['all',-1]] as const)if(!names.includes(constant)){names.push(constant);values.push(number);}
   try{value=compileExpression(text,{numericProfile,constants:names})(Float64Array.from(values));}
-  catch{throw applying(filter,name,'invalid',`Unable to parse "${name}" option value "${text}"`,'Invalid argument');}
+  catch{throw applying(filter,name,'invalid',`Unable to parse "${name}" option value "${whole}"`,'Invalid argument');}
  }
  // av_expr_parse_and_eval returns AVERROR(EINVAL) for a NaN result.
- if(Number.isNaN(value))throw applying(filter,name,'invalid',`Unable to parse "${name}" option value "${text}"`,'Invalid argument');
+ if(Number.isNaN(value))throw applying(filter,name,'invalid',`Unable to parse "${name}" option value "${whole}"`,'Invalid argument');
  if(type.max<value||type.min>value)throw applying(filter,name,'range',`Value ${formatF(value)} for parameter '${name}' out of range [${formatG(type.min)} - ${formatG(type.max)}]`,'Result too large');
  return type.kind==='int'?roundHalfEven(value):value;
+}
+/** set_string_number for AV_OPT_TYPE_FLAGS: each term is a unit constant (by exact name) or an expression over the unit constants and
+ * default/max/min/none/all; a leading '+' ors it into the value written so far, '-' masks it out, no sign replaces it; every write is
+ * range checked. */
+function flagsValue(filter:string,name:string,type:{readonly min:number;readonly max:number;readonly defaultValue:number;readonly constants:readonly (readonly [string,number])[]},text:string,numericProfile:ExpressionNumericProfile):number {
+ let current=type.defaultValue,rest=text;
+ for(;;){
+  let command='';
+  if(rest.startsWith('+')||rest.startsWith('-')){command=rest[0]!;rest=rest.slice(1);}
+  const length=rest.search(/[+-]/),term=length<0?rest:rest.slice(0,length);
+  // An empty term evaluates the whole remaining text (av_opt_find and av_expr see `val` when no character was copied).
+  let value=numberValue(filter,name,{kind:'double',min:-Infinity,max:Infinity,defaultValue:type.defaultValue,constants:type.constants},term===''?rest:term,numericProfile,type,rest);
+  // d = intnum | (int64_t)d / intnum & ~(int64_t)d on the unsigned int already written.
+  if(command==='+')value=Number(BigInt(current>>>0)|BigInt.asIntN(64,BigInt(Math.trunc(value))));
+  else if(command==='-')value=Number(BigInt(current>>>0)&~BigInt.asIntN(64,BigInt(Math.trunc(value))));
+  if(type.max<value||type.min>value)throw applying(filter,name,'range',`Value ${formatF(value)} for parameter '${name}' out of range [${formatG(type.min)} - ${formatG(type.max)}]`,'Result too large');
+  // write_number: llrint of the double into the int field.
+  current=roundHalfEven(value);
+  rest=rest.slice(term.length);
+  if(term===''||rest==='')return current;
+ }
 }
 /** AV_OPT_TYPE_DURATION: av_parse_time(duration=1), then the microsecond range check. */
 function durationValue(filter:string,name:string,type:{readonly min:bigint;readonly max:bigint},text:string):bigint {
@@ -136,7 +162,15 @@ export function parseAudioSourceOptions(filter:string,table:readonly AudioSource
    throw new AudioSourceError('option-not-found',`Error applying option '${name}' to filter '${filter}': Option not found`);
   }
   const type=option.type;
+  if(option.readonly)throw new AudioSourceError('invalid',`Error applying option '${name}' to filter '${filter}': Invalid argument`);
   if(type.kind==='double'||type.kind==='int')values[option.field]=numberValue(filter,name,type,value,numericProfile);
+  else if(type.kind==='flags')values[option.field]=flagsValue(filter,name,type,value,numericProfile);
+  else if(type.kind==='imagesize'){
+   if(value!=='none'){
+    try{const {width,height}=parseVideoSize(value);values[option.field]=`${width}x${height}`;}
+    catch{throw applying(filter,name,'invalid',`Unable to parse "${name}" option value "${value}" as image size`,'Invalid argument');}
+   }else values[option.field]='0x0';
+  }
   else if(type.kind==='duration')values[option.field]=durationValue(filter,name,type,value);
   else if(type.kind==='bool')values[option.field]=boolValue(filter,name,value);
   else if(type.kind==='chlayout'){audioSourceChannelMask(value);values[option.field]=value;}
