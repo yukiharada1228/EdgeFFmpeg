@@ -54,6 +54,8 @@ export interface MpegTsMuxStream {
  readonly language:string|null;
  /** st->disposition (AV_DISPOSITION_* bits); only CLEAN_EFFECTS, HEARING_IMPAIRED and VISUAL_IMPAIRED reach the PMT. */
  readonly disposition?:number;
+ /** codecpar->bit_rate where the input family knows it (null: averaged by the parser, not modelled); the mpegts muxer ignores it. */
+ readonly bitRate?:number|null;
 }
 /** AV_DISPOSITION_HEARING_IMPAIRED, AV_DISPOSITION_VISUAL_IMPAIRED and AV_DISPOSITION_CLEAN_EFFECTS. */
 export const AV_DISPOSITION_HEARING_IMPAIRED=0x80,AV_DISPOSITION_VISUAL_IMPAIRED=0x100,AV_DISPOSITION_CLEAN_EFFECTS=0x200;

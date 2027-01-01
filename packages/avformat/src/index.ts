@@ -65,6 +65,8 @@ import {executeH264RawMp4} from './h264-raw-mp4.js';
 import {executeOggInput,probeOggInput,wantsOggInput} from './ogg-input.js';
 import {executeOggFlacCopy,oggOutputRequested,preflightOggOutput} from './ogg-output.js';
 import {executeMpegTsMp3,executeMpegTsMp4,executeMpegTsRemux,mpegTsOutputRequested,preflightMpegTsOutput} from './mpegts-output.js';
+import {mpegPsCopyRoute,mpegPsOutputRequested,preflightMpegPsCopy} from './mpegps-copy.js';
+import {executeMpegPsAudioEncode,mpegPsAudioEncodeRequested} from './mpegps-audio.js';
 import {preflightSegmentOutput,segmentOutputRequested,segmentRoute} from './segment-output.js';
 import {executeFlvMp3,executeFlvMp4,flvOutputRequested,preflightFlvOutput} from './flv-output.js';
 import {executeFlvInput,wantsFlvInput} from './flv-input.js';
@@ -261,6 +263,25 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         const mp3=await acceptMp3Input(command,context,source);
         if(mp3)return executeMpegTsMp3(command,context,mp3.reader,mp3.info,route);
         unsupported('Segment output is implemented for stream copy from MP4/MOV (ftyp first), MPEG-TS and MP3 inputs only');
+      }
+      // MPEG program stream output (-f mpeg/vob/dvd/svcd/vcd, .mpg/.mpeg/.vob/.dvd) past the encoding routes is stream copy
+      // from MPEG-TS and MP3/MP2 inputs; other requests are refused before any output.
+      if(mpegPsOutputRequested(command)){
+        if(mpegPsAudioEncodeRequested(command))return executeMpegPsAudioEncode(command,context,numericProfile);
+        const plan=preflightMpegPsCopy(command),route=mpegPsCopyRoute(plan);
+        if(plan.declared==='mpegts')return executeMpegTsRemux(command,context,{probeScore:0,route});
+        if(plan.declared==='mpegps')unsupported('MPEG program stream input is not implemented');
+        context.signal.throwIfAborted();
+        const opened=await context.filesystem.openRead(plan.mpegts.input.url),probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
+        if(plan.declared===null){
+          if(await probeMp4Ftyp(source,context.signal))unsupported('MPEG program stream output from MP4/MOV input is not implemented (the mux rate depends on the bit rate mov.c derives from the sample table)');
+          if(await wantsMatroskaInput(command,source,context))unsupported('MPEG program stream output from Matroska input is not implemented');
+          const tsScore=await probeMpegTsInput(source,context.signal,Math.min(65536,context.budget.maxBufferBytes));
+          if(tsScore>0)return executeMpegTsRemux(command,context,{accepted:source,probeScore:tsScore,route});
+        }
+        const mp3=await acceptMp3Input(command,context,source);
+        if(mp3)return executeMpegTsMp3(command,context,mp3.reader,mp3.info,route);
+        unsupported('MPEG program stream output is implemented for stream copy from MPEG-TS and MP3/MP2 inputs and for the MPEG-1/2 video and AC-3 encoders only');
       }
       // MPEG-TS output (-f mpegts, .ts/.m2t/.mts) is stream copy from MP4/MOV, MPEG-TS and MP3 inputs; other requests are
       // refused before any output.
@@ -981,6 +1002,8 @@ export type {TsInputInfo,TsStreamInfo,TsPacket} from './mpegts-input-demux.js';
 export {MpegTsDemuxer,MpegTsError,mpegTsProbeScore,mpegCrc32} from './mpegts-input-ts.js';
 export {probeMpegTsInput,executeMpegTsInput} from './mpegts-input-cli.js';
 export {MpegTsMuxer,MpegTsMuxError} from './mpegts-mux.js';
+export {MpegPsMuxer,MpegPsMuxError} from './mpegps-mux.js';
+export type {MpegPsFormat,MpegPsMuxStream} from './mpegps-mux.js';
 export type {MpegTsMuxStream,MpegTsMuxOptions} from './mpegts-mux.js';
 export {mpegTsOutputRequested,preflightMpegTsOutput} from './mpegts-output.js';
 export {mp3OutputRequested,preflightMp3Output,mp3OutputMetadata} from './mp3-output.js';

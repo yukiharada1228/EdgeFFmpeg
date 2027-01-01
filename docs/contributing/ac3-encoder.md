@@ -45,6 +45,7 @@ The fixed encoder is pure integer arithmetic, so its output does not depend on t
 | MP4 / M4A (`.mp4`, `.m4a`, `-f mp4`, `-f ipod`) | `ac-3` v0 entry with `dac3` (from the first packet: fscod, bsid, bsmod, acmod, lfeon, bit rate code) and, for MP4, `btrt`; the `dby1` brand; the edit list skips the 256 priming samples. |
 | MOV (`.mov`, `-f mov`) | SoundDescription v1 with `wave` (`frma`, `dac3`) and `chan`; mono and stereo only (more channels need SoundDescription v2). |
 | MPEG-TS (`.ts`, `.m2t`, `.mts`, `-f mpegts`) | Stream type 0x81 with the `AC-3` registration descriptor, PES stream id 0xbd, timestamps rescaled to 1/90000 and shifted non-negative. |
+| MPEG program streams (`.mpg`, `.vob`, `.dvd`, `-f mpeg/vob/dvd/svcd/vcd`, with `-c:a ac3`/`ac3_fixed`) | private_stream_1 sub-stream 0x80 with the frame count and first access unit pointer; the mux rate follows the encoder bit rate. See [MPEG program stream muxers](mpegps-muxer.md). |
 
 ## Refused before any output
 

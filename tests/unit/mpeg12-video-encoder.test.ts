@@ -233,7 +233,7 @@ describe('MPEG-1/2 video output options',()=>{
   ];
   for(const [args,message,status] of statuses){const error=failure(args);expect(error.message,args).toMatch(message);expect(error.exitCode,args).toBe(status);}
   const refusals:readonly (readonly [string,RegExp])[]=[
-   [`${lavfi} out.mpg`,/program stream/],[`${lavfi} -c:v mpeg2video -f vob out.vob`,/program stream/],[`${lavfi} -c:v mpeg2video out.avi`,/raw mpeg1video\/mpeg2video muxers/],[`${lavfi} -c:v mpeg2video out.m2ts`,/M2TS/],
+   [`${lavfi} -muxrate 1M out.mpg`,/-muxrate "1M" is not implemented/],[`${lavfi} -c:v mpeg2video -f vob -muxdelay 1 out.vob`,/program stream muxer option -muxdelay/],[`${lavfi} -c:v mpeg2video out.avi`,/raw mpeg1video\/mpeg2video muxers/],[`${lavfi} -c:v mpeg2video out.m2ts`,/M2TS/],
    [`${lavfi} -c:v mpeg2video -trellis 2 out.m2v`,/Trellis/],[`${lavfi} -c:v mpeg2video -mbd rd out.m2v`,/Macroblock decisions/],[`${lavfi} -c:v mpeg2video -flags +ildct out.m2v`,/Interlaced/],
    [`${lavfi} -c:v mpeg2video -flags +pass2 out.m2v`,/Two-pass/],[`${lavfi} -c:v mpeg2video -pass 1 out.m2v`,/-pass is not implemented/],[`${lavfi} -c:v mpeg2video -pix_fmt yuv422p out.m2v`,/yuv422p/],
    [`${lavfi} -c:v mpeg2video -alternate_scan 1 out.m2v`,/alternate scan/],[`${lavfi} -c:v mpeg1video -intra_vlc 1 out.m1v`,/mpeg2video encoder option/],[`${lavfi} -c:v mpeg2video -maxrate 2M out.m2v`,/-maxrate/],
@@ -241,6 +241,12 @@ describe('MPEG-1/2 video output options',()=>{
    [`${lavfi} -c:v mpeg2video -c:a mp2 out.ts`,/one video stream/],[`${lavfi} -c:v mpeg2video -q:v 0x4 out.m2v`,/av_strtod/],[`${lavfi} -c:v mpeg2video -fflags +genpts out.m2v`,/format flags/],
   ];
   for(const [args,message] of refusals){const error=failure(args);expect(error.code,args).toBe('unsupported-command');expect(error.message,args).toMatch(message);}
+  // The program stream muxers: av_guess_format's choice and their default video codecs.
+  expect(prepare(`${lavfi} out.mpg`)!.request).toMatchObject({muxer:'mpeg',codec:'mpeg1video'});
+  expect(prepare(`${lavfi} out.vob`)!.request).toMatchObject({muxer:'svcd',codec:'mpeg2video'});
+  expect(prepare(`${lavfi} -c:v mpeg2video -f vob out.vob`)!.request).toMatchObject({muxer:'vob',codec:'mpeg2video'});
+  expect(prepare(`${lavfi} out.dvd`)!.request).toMatchObject({muxer:'dvd',codec:'mpeg2video'});
+  expect(prepare(`${lavfi} -f vcd out.bin`)!.request).toMatchObject({muxer:'vcd',codec:'mpeg1video'});
  });
  it('chooses the encoder format and the slice thread count like ffmpeg',()=>{
   const request=(codec:'mpeg1video'|'mpeg2video',threads=0,threadType=3)=>({codec,threads,threadType} as unknown as MpegVideoRequest);

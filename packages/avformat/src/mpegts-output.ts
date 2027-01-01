@@ -66,6 +66,8 @@ export interface MpegTsPlan {
  readonly video:boolean;readonly audio:boolean;readonly subtitle:boolean;readonly data:boolean;
  /** AVFMT_FLAG_AUTO_BSF after the output -fflags. */
  readonly autoBsf:boolean;
+ /** The output muxer named in the stream copy refusals (MPEG-TS by default; the program stream route reuses these readers). */
+ readonly muxerLabel?:string;
 }
 /** The mpegts muxer AVOptions and the muxing options that change its output; all are refused. */
 const MUXER_OPTIONS=/^-(mpegts_\w+|muxrate|pes_payload_size|pcr_period|pat_period|sdt_period|nit_period|tables_version|omit_video_pes_length|muxdelay|muxpreload|max_interleave_delta|avoid_negative_ts|output_ts_offset|flush_packets|max_delay)$/;
@@ -124,9 +126,9 @@ function codecFor(plan:MpegTsPlan,kind:'video'|'audio'|'subtitle'|'data',ordinal
  return codec;
 }
 /** Encoder selection: every selected stream must be copied (the default mpeg2video/mp2 encoders and all others are not ported). */
-function assertCopy(codec:string|null,kind:string):void{
- if(codec===null)unsupported(`MPEG-TS output requires stream copy (-c copy): encoding the ${kind} stream with the muxer's default encoder is not implemented`);
- if(codec!=='copy')unsupported(`Encoding for MPEG-TS output is not implemented: only stream copy is supported, not ${JSON.stringify(codec)}`);
+function assertCopy(codec:string|null,kind:string,label='MPEG-TS'):void{
+ if(codec===null)unsupported(`${label} output requires stream copy (-c copy): encoding the ${kind} stream with the muxer's default encoder is not implemented`);
+ if(codec!=='copy')unsupported(`Encoding for ${label} output is not implemented: only stream copy is supported, not ${JSON.stringify(codec)}`);
 }
 
 /** av_rescale_delta: audio copy timestamps rescaled through the sample clock `fsTb`, tracking `last` in fsTb. */
@@ -333,8 +335,8 @@ function filterError(error:unknown):unknown{
 /** Automatic selection (map_auto_video/map_auto_audio) scores decoder-reported parameters; only unambiguous inputs pass. */
 function refuseAmbiguousAutomaticSelection(plan:MpegTsPlan,counts:{video:number;audio:number}):void{
  if(plan.maps.length)return;
- if(plan.video&&counts.video>1)unsupported(`Automatic selection among ${counts.video} video streams for MPEG-TS output is not implemented; use -map`);
- if(plan.audio&&counts.audio>1)unsupported(`Automatic selection among ${counts.audio} audio streams for MPEG-TS output is not implemented; use -map`);
+ if(plan.video&&counts.video>1)unsupported(`Automatic selection among ${counts.video} video streams for ${plan.muxerLabel??'MPEG-TS'} output is not implemented; use -map`);
+ if(plan.audio&&counts.audio>1)unsupported(`Automatic selection among ${counts.audio} audio streams for ${plan.muxerLabel??'MPEG-TS'} output is not implemented; use -map`);
 }
 /**
  * map_auto_video over MP4 tracks: the score uses codecpar width and height after avformat_find_stream_info, which the
@@ -380,7 +382,7 @@ export async function executeMpegTsMp4(command:ParsedCommand,context:BackendCont
  const selected=plan.maps.length?selectMp4Tracks(source.info.tracks,plan.maps,maxSamples,plan.video,plan.audio):[...(plan.video?automaticMp4Video(source.info.tracks,maxSamples,context.budget.maxBufferBytes):[]),...(plan.audio?(audioStreams.size>1?selectAdtsAudioAutomatically(source.info.tracks,maxSamples):selectMp4Tracks(source.info.tracks,[],maxSamples,false,true)):[])];
  if(!selected.length)throw einval('Output file does not contain any stream');
  const selectedInfo=selected.map((track,index)=>({...track,index}));
- for(const track of selectedInfo){let codec:string|null=null;for(const option of plan.codecs)if(matchesMp4Track(track,option.spec,selectedInfo))codec=option.value;assertCopy(codec,track.type);}
+ for(const track of selectedInfo){let codec:string|null=null;for(const option of plan.codecs)if(matchesMp4Track(track,option.spec,selectedInfo))codec=option.value;assertCopy(codec,track.type,plan.muxerLabel);}
  const streams:MpegTsMuxStream[]=[],clocks:CopyClock[]=[],parsers:(H264ParserKeyFrames|null)[]=[];
  const hasVideo=selected.some(track=>track.type==='video');let refusalAfterInit:string|null=null;
  for(const track of selected){
@@ -479,7 +481,7 @@ export async function executeMpegTsMp3(command:ParsedCommand,context:BackendCont
  const plan=route?.plan??preflightMpegTsOutput(command),input=plan.input;
  for(const map of plan.maps)if(!['0','0:0','0:a','0:a:0','0?','0:a?','0:a:0?','0:0?'].includes(map))unsupported('Unsupported MP3 mapping for MPEG-TS output: '+map);
  if(!plan.audio)throw einval('Output file does not contain any stream');
- assertCopy(codecFor(plan,'audio',0,0),'audio');
+ assertCopy(codecFor(plan,'audio',0,0),'audio',plan.muxerLabel);
  const reader:ReadHandle=Object.freeze({size:probed.size,readAt:probed.readAt.bind(probed)});
  let opened:Awaited<ReturnType<typeof openMp3>>;
  try{opened=await openMp3(reader,{maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),signal:context.signal,url:input.url,maxTagBytes:Math.min(16<<20,context.budget.maxResidentBytes)});}
@@ -490,7 +492,7 @@ export async function executeMpegTsMp3(command:ParsedCommand,context:BackendCont
  const codec=info.codec==='mp1'?unsupported('MPEG audio layer I in MPEG-TS (a private data stream) is not implemented'):info.codec;
  let metadata;
  try{metadata=mpegTsServiceMetadata(info.tagBytes);}catch{return unsupported('Unreadable MP3 metadata for the MPEG-TS service name');}
- const stream:MpegTsMuxStream={kind:'audio',codec,extradata:null,sampleRate:info.sampleRate,language:null};
+ const stream:MpegTsMuxStream={kind:'audio',codec,extradata:null,sampleRate:info.sampleRate,language:null,bitRate:info.bitRate};
  const frame=audioFrameDuration(stream,1),clock=createCopyClock('audio',info.timeBase,[{sampleRate:info.sampleRate,duration:()=>frame}]);
  // ts_offset = -ic->start_time in the stream time base.
  const offset=-rescaleQRounding(info.formatStartTimeUs,US,info.timeBase,AV_ROUND_NEAR_INF);
@@ -526,7 +528,7 @@ async function remux(command:ParsedCommand,context:BackendContext,options:{accep
  for(const [index,stream] of picked.entries()){
   const kind=stream.codecType,ordinal=ordinals.get(kind)??0;ordinals.set(kind,ordinal+1);
   if(kind==='subtitle'||kind==='data')unsupported(`MPEG-TS copy of ${kind} streams is not implemented`);
-  assertCopy(codecFor(plan,kind,ordinal,index),kind);
+  assertCopy(codecFor(plan,kind,ordinal,index),kind,plan.muxerLabel);
   if(!stream.supported)unsupported(`MPEG-TS stream #0:${stream.index} (${stream.codec}, stream type 0x${stream.streamType.toString(16)}) is not supported for stream copy`);
   streams.push(remuxStream(stream));
   if(stream.video)clocks.push(createCopyClock('video',TB90K));
@@ -552,8 +554,8 @@ async function remux(command:ParsedCommand,context:BackendContext,options:{accep
  return (options.route?.write??writeMpegTs)(context,plan,streams,prepare);
 }
 function remuxStream(stream:TsStreamInfo):MpegTsMuxStream{
- if(stream.video)return {kind:'video',codec:'h264',extradata:stream.video.extradata,avgFrameRate:stream.video.avgFrameRate,language:stream.language};
+ if(stream.video)return {kind:'video',codec:'h264',extradata:stream.video.extradata,avgFrameRate:stream.video.avgFrameRate,language:stream.language,bitRate:0};
  const audio=stream.audio!;
  if(audio.codec==='mp1')unsupported('MPEG audio layer I in MPEG-TS (a private data stream) is not implemented');
- return {kind:'audio',codec:audio.codec==='mp2'?'mp2':'mp3',extradata:null,sampleRate:audio.sampleRate,language:stream.language};
+ return {kind:'audio',codec:audio.codec==='mp2'?'mp2':'mp3',extradata:null,sampleRate:audio.sampleRate,language:stream.language,bitRate:audio.bitRate};
 }

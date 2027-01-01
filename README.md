@@ -198,6 +198,11 @@ The [mpeg1video and mpeg2video encoders](docs/contributing/mpeg12-video-encoder.
 mpeg12enc.c and the mpegvideo encoder core (EPZS motion estimation, B-frames, the one-pass
 rate control and slice contexts) for lavfi video sources and rawvideo input, and write raw
 `.m1v`/`.m2v`, MPEG-TS and Matroska byte-exact with native for 4:2:0 progressive video.
+The [MPEG program stream muxers](docs/contributing/mpegps-muxer.md) (`mpeg`, `vob`, `dvd`,
+`svcd`, `vcd`) port mpegenc.c and write `.mpg`/`.vob`/`.dvd` byte-exact with native for
+encoded MPEG-1/2 video (alone or with mp2 audio from a WAV input), mp2 and AC-3 encodes of
+WAV input and `-c copy` from MPEG-TS and MP2/MP3 files; the program stream demuxer is not
+ported.
 
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte

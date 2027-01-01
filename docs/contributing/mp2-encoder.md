@@ -174,3 +174,5 @@ at test time:
 Evidence comes from the current darwin-arm64 host only. `exp2` on another
 libm (the linux-x64 profile) is not verified. No workerd, Linux or production
 runs are claimed.
+
+WAV input into the MPEG program stream muxers (`.mpg`, `.vob`, `.dvd`, `-f vcd/svcd`), where mp2 is the default audio codec, is encoded by `packages/avformat/src/mpegps-audio.ts` with the same framing (16-bit mono/stereo input at the encoder rates), alone or beside encoded MPEG-1/2 video. See [MPEG program stream muxers](mpegps-muxer.md).

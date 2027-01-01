@@ -266,8 +266,18 @@ scaler) encode to raw `.m1v`/`.m2v`, MPEG-TS and Matroska byte-exact with the re
 at a fixed `-q:v` and with the default `-b:v` rate control, `-bf`, `-g`, `-threads`,
 `-aspect`, `-intra_vlc` and the listed frame rates; automatic threads follow the reviewed
 16-CPU profile. Interlaced coding, 4:2:2, trellis, RD macroblock decisions, 4MV/qpel,
-two-pass and VBV rate control and the program stream muxers are refused. See
+two-pass and VBV rate control are refused. See
 [MPEG-1/2 video encoders](mpeg12-video-encoder.md).
+The MPEG program stream muxers (mpeg, vob, dvd, svcd, vcd) port mpegenc.c: pack and
+system headers (the DVD-Video bounds and the VCD per-stream headers), MPEG-1/MPEG-2 PES
+headers with P-STD fields, stuffing and padding, the AC-3 private_stream_1 sub-header, DVD
+navigation packs and VOBU alignment, the SVCD/VCD first packs and VCD padding sectors, the
+buffer-model scheduler with its SCR bumping, the mux rate estimate and the preload. Encoded
+MPEG-1/2 video (with an mp2-encoded WAV input beside it), mp2/mp2fixed and ac3/ac3_fixed
+encodes of WAV input and `-c copy` from MPEG-TS (H.264, MPEG audio) and MP2/MP3 files are
+byte-exact with the reference, with `-packetsize`, `-muxrate` and `-preload`. The mpegps
+demuxer, subtitle/LPCM/DTS streams, MP4/Matroska inputs and the other muxing options are
+refused. See [MPEG program stream muxers](mpegps-muxer.md).
 
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.
