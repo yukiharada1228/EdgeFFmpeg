@@ -28,14 +28,14 @@ const AVFMT_FLAG_BITEXACT=0x400,AVFMT_FLAG_AUTO_BSF=0x200000;
  * The output -fflags value applied to AVFormatContext.flags (default autobsf) with av_opt_set's flag syntax: a token without a
  * sign replaces the whole value, +token sets and -token clears. Only the flags the raw muxer route models are accepted.
  */
-export function outputFormatFlags(value:string):number{
+export function outputFormatFlags(value:string,muxer='h264'):number{
   const named:Readonly<Record<string,number>>={bitexact:AVFMT_FLAG_BITEXACT,autobsf:AVFMT_FLAG_AUTO_BSF};
   let flags=AVFMT_FLAG_AUTO_BSF,rest=value;
   for(;;){
     let command='';
     if(rest.startsWith('+')||rest.startsWith('-')){command=rest[0]!;rest=rest.slice(1);}
     const token=/^[^+-]*/.exec(rest)![0];
-    if(!Object.hasOwn(named,token))unsupported(`Unsupported -fflags value for the h264 muxer: ${JSON.stringify(value)} (only bitexact and autobsf are implemented)`);
+    if(!Object.hasOwn(named,token))unsupported(`Unsupported -fflags value for the ${muxer} muxer: ${JSON.stringify(value)} (only bitexact and autobsf are implemented)`);
     const bit=named[token]!;
     flags=command==='+'?flags|bit:command==='-'?flags&~bit:bit;
     rest=rest.slice(token.length);

@@ -51,10 +51,10 @@ export async function probeMpegTsInput(reader:ReadHandle,signal:AbortSignal,maxR
   if(score>25)return score;if(score===0||size>=limit)return 0;
  }
 }
-interface Selection {readonly stream:TsStreamInfo;readonly codec:string}
+export interface Selection {readonly stream:TsStreamInfo;readonly codec:string}
 const codecOption=/^-(?:c|codec)(?::([vas]|\d+)(?::(\d+))?)?$/;
 /** Output streams in ffmpeg's creation order: explicit maps, or the automatic video then audio (then subtitle for copy) picks. */
-function selectStreams(info:readonly TsStreamInfo[],maps:readonly string[],flags:{video:boolean;audio:boolean;subtitle:boolean;data:boolean},codecs:readonly {spec:string|undefined;index:string|undefined;value:string}[]):Selection[]{
+export function selectStreams(info:readonly TsStreamInfo[],maps:readonly string[],flags:{video:boolean;audio:boolean;subtitle:boolean;data:boolean},codecs:readonly {spec:string|undefined;index:string|undefined;value:string}[]):Selection[]{
  const codecFor=(stream:TsStreamInfo,ordinal:number):string|null=>{let codec:string|null=null;for(const option of codecs){const type=stream.codecType==='video'?'v':stream.codecType==='audio'?'a':stream.codecType==='subtitle'?'s':'d';if(option.spec===undefined||option.spec===type&&(option.index===undefined||Number(option.index)===ordinal)||/^\d+$/.test(option.spec??'')&&Number(option.spec)===ordinal)codec=option.value;}return codec;};
  let picked:TsStreamInfo[]=[];
  if(maps.length){
@@ -83,7 +83,7 @@ export interface MpegTsBackendOptions {readonly accepted?:ReadHandle;readonly h2
 export async function executeMpegTsInput(command:ParsedCommand,context:BackendContext,options:MpegTsBackendOptions):Promise<readonly string[]>{
  try{return await execute(command,context,options);}catch(error){throw translateMpegTsError(error);}
 }
-async function openInput(reader:ReadHandle,context:BackendContext,probeScore:number){return MpegTsInput.open(reader,{maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),signal:context.signal,probeScore,maxPackets:Math.max(1024,Math.floor(context.budget.maxResidentBytes/64))});}
+export async function openInput(reader:ReadHandle,context:BackendContext,probeScore:number){return MpegTsInput.open(reader,{maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),signal:context.signal,probeScore,maxPackets:Math.max(1024,Math.floor(context.budget.maxResidentBytes/64))});}
 async function execute(command:ParsedCommand,context:BackendContext,options:MpegTsBackendOptions):Promise<readonly string[]>{
  context.signal.throwIfAborted();
  if(command.inputs.length!==1||command.outputs.length!==1)unsupported('MPEG-TS input currently requires one input and one output');
@@ -175,10 +175,12 @@ async function executeH264Raw(command:ParsedCommand,context:BackendContext,optio
 /** Per-stream ffmpeg demuxer state (DemuxStream) for timestamp fixups. */
 interface CliStream {readonly info:TsStreamInfo;wrapDone:boolean;sawFirstTs:boolean;firstDts:bigint;dts:bigint;nextDts:bigint}
 /** Input timestamp processing of ffmpeg_demux.c for the selected streams. */
-function createTimestampFixer(selected:readonly TsStreamInfo[]){
+export function createTimestampFixer(selected:readonly TsStreamInfo[]){
  // correct_input_start_times: the minimum start time of the used streams (AVFMT_TS_DISCONT).
  let start:bigint|null=null;for(const stream of selected)if(stream.startTime!==null){const us=rq(stream.startTime,TB,US);if(start===null||us<start)start=us;}
- const tsOffset=start===null?0n:-start,states=new Map<number,CliStream>();let offsetDiscont=0n,lastTs=NOPTS;
+ // Demuxer.last_ts is never set to AV_NOPTS_VALUE: the zeroed struct starts it at 0, so the first packet of the file is
+ // already checked against 0 for an inter-stream discontinuity.
+ const tsOffset=start===null?0n:-start,states=new Map<number,CliStream>();let offsetDiscont=0n,lastTs=0n;
  for(const stream of selected)states.set(stream.index,{info:stream,wrapDone:false,sawFirstTs:false,firstDts:NOPTS,dts:NOPTS,nextDts:NOPTS});
  const toUs=(v:bigint)=>rescaleQRounding(v,TB,US,AV_ROUND_NEAR_INF|AV_ROUND_PASS_MINMAX);
  return {startUs:start,fix(packet:TsPacket):bigint{
@@ -194,7 +196,7 @@ function createTimestampFixer(selected:readonly TsStreamInfo[]){
   if(packet.dts!==NOPTS){
    const pktDts=toUs(packet.dts);
    if(st.nextDts!==NOPTS){const delta=pktDts-st.nextDts;if((delta<0n?-delta:delta)>10000000n||pktDts+100000n<st.dts){offsetDiscont-=delta;const shift=rq(delta,US,TB);packet.dts-=shift;if(packet.pts!==NOPTS)packet.pts-=shift;}}
-   else if(lastTs!==NOPTS){const delta=pktDts-lastTs;if((delta<0n?-delta:delta)>10000000n){offsetDiscont-=delta;const shift=rq(delta,US,TB);packet.dts-=shift;if(packet.pts!==NOPTS)packet.pts-=shift;}}
+   else{const delta=pktDts-lastTs;if((delta<0n?-delta:delta)>10000000n){offsetDiscont-=delta;const shift=rq(delta,US,TB);packet.dts-=shift;if(packet.pts!==NOPTS)packet.pts-=shift;}}
    lastTs=rq(packet.dts,TB,US);
   }
   // ist_dts_update

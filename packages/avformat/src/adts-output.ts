@@ -207,7 +207,7 @@ export function adtsScoredChannels(track:Mp4TrackInfo):{readonly low:number|unde
  * every possible count (its lowest count against every other track's highest); otherwise the choice depends on packet
  * data that is not decoded here and the request is refused before any output.
  */
-function selectAdtsAudioAutomatically(tracks:readonly Mp4TrackInfo[],maxSamples:number):Mp4TrackInfo[]{
+export function selectAdtsAudioAutomatically(tracks:readonly Mp4TrackInfo[],maxSamples:number):Mp4TrackInfo[]{
  const ranges=new Map(tracks.map(track=>[track.index,adtsScoredChannels(track)]));
  const withChannels=(pick:(track:Mp4TrackInfo)=>number|undefined)=>tracks.map(track=>{const codecChannels=pick(track);return codecChannels===undefined||codecChannels===track.codecChannels?track:{...track,codecChannels};});
  const original=(chosen:readonly Mp4TrackInfo[])=>chosen.map(choice=>tracks.find(track=>track.index===choice.index)!);

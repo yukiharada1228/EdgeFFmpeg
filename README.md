@@ -90,6 +90,12 @@ is written by a port of the raw `h264` muxer for stream copy, with the
 Matroska) and MPEG-TS Annex B input passed through. Files are byte-identical to
 the pinned reference. Encoding and time selection are refused.
 
+[MPEG-TS output](docs/contributing/mpegts-muxer.md) (`-f mpegts`, `.ts`) is written
+by a port of the mpegts muxer with its default options, for stream copy of H.264
+(with the auto-inserted `h264_mp4toannexb`), AAC (wrapped in ADTS) and MPEG audio
+from MP4/MOV, MP3/MP2 and MPEG-TS inputs. Files are byte-identical to the pinned
+reference. M2TS, muxer options and encoding are refused.
+
 [MP3 input](docs/contributing/mp3.md) is now demuxed and decoded by TypeScript
 ports of the mp3 demuxer and the Layer III `mp3float` (default) and `mp3`
 decoders. Native comparisons on the current darwin-arm64 host are byte-exact

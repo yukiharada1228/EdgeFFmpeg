@@ -2,6 +2,15 @@
 
 The MJPEG encoder writes `.jpg`/`.jpeg` image2 files, image2pipe and the raw `mjpeg` muxer (`-f mjpeg`, `.mjpg`/`.mjpeg`). It is a port of mjpegenc.c, mjpegenc_common.c, the package-merge optimal Huffman tables with AV_QSORT's tie order, and the mpegvideo intra quantizer at a fixed `-q:v`. Both forward DCTs are included: the AArch64 NEON one that `dct=auto` picks, and `jfdctint` for `-dct int` and `-cpuflags 0`. It takes declared rawvideo yuv420p/422p/444p (converted to full range like the JPEG-only color range negotiation does) and yuvj*, plus decoded JPEG input, including scale thumbnails. 400+ commands match the pinned darwin-arm64 reference byte for byte. Rate control without `-q:v`, slice threading, the linux-x64 SSE2 path, filters on rawvideo input, framecrc/AVI/Matroska/MP4 and non-JPEG decoded inputs are refused. See [MJPEG encoder](mjpeg-encoder.md).
 
+MPEG-TS output (`-f mpegts`, `.ts`/`.m2t`/`.mts`) now stream-copies H.264, AAC and MPEG audio through a port of
+mpegtsenc.c with its default options: PAT/PMT/SDT, the VBR PCR period, PES packets with adaptation-field stuffing, audio
+PES grouping, the 1.4 s timestamp offset, access unit delimiters and the nested adts muxer for raw AAC. The mux.c layer
+(auto-inserted `h264_mp4toannexb`, DTS interleaving, `avoid_negative_ts`) and the CLI's copy timestamps
+(`av_rescale_delta`) come with it. Inputs are MP4/MOV (H.264 + AAC), MP3/MP2 files and MPEG-TS remuxes. Output matches the
+pinned reference byte for byte on the fixtures, the edited MP4 inputs and 1968 of the 2525 frozen MP4 corpus inputs (the
+rest fail as Native does or are refused by name). M2TS, muxer options, encoding, other codecs and Matroska input are
+refused. See [MPEG-TS muxer](mpegts-muxer.md).
+
 ADTS output (`-f adts`, `.aac`, `.adts`) now stream-copies AAC tracks out of MP4/MOV files through a port of
 adtsenc.c: AudioSpecificConfig parsing with Native's refusals, the one-time PCE, the 7-byte header (including the
 14-bit frame-size quirk) and `write_mpeg2`. Output files are byte-identical to the pinned reference for Native-encoded
