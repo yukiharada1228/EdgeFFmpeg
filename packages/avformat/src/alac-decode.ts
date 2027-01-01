@@ -199,7 +199,7 @@ export async function executeAlacMp4Decode(command:ParsedCommand,context:Backend
  context.signal.throwIfAborted();
  const handle=accepted??await waitIo(context.filesystem.openRead(inputPath),context.signal);
  const reader:ReadHandle=Object.freeze({size:handle.size,readAt:handle.readAt.bind(handle),...(handle.probeRead?{probeRead:handle.probeRead.bind(handle)}:{})});
- const options={maxReadBytes:context.budget.maxBufferBytes,maxMoovBytes:maxIndexBytes,maxIndexBytes,maxPacketBytes:context.budget.maxBufferBytes,maxSamples,maxTracks:64,maxBoxes:Math.max(64,maxSamples*8),maxDepth:32,signal:context.signal};
+ const options={maxReadBytes:context.budget.maxBufferBytes,maxMoovBytes:maxIndexBytes,maxIndexBytes,maxPacketBytes:context.budget.maxBufferBytes,maxSamples,maxTracks:64,maxBoxes:Math.max(64,maxSamples*8),maxDepth:32,signal:context.signal,quickTimeAlac:true};
  let mp4:Mp4Input;
  try{mp4=await openMp4Input(reader,options);}catch(error){if(error instanceof ExecutionError)throw error;return null;}
  const tracks=mp4.info.tracks,audioTracks=tracks.filter(track=>track.type==='audio');

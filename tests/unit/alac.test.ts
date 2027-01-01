@@ -197,5 +197,21 @@ describe('ALAC routes',()=>{
   expect(opened.length).toBe(before);
   const level=await ffmpeg.exec(['-y','-i','/s16.wav','-c:a','alac','-min_prediction_order','9','/x.m4a']);
   expect(level.exitCode).toBe(234);
+  // 3gp/3g2/psp have no alac tag, but encoder option (222/234) and alac_encode_init (234) refusals come first.
+  for(const [args,status,message] of [
+   [['-max_prediction_order','31','/x.3gp'],222,/max_prediction_order' out of range/],
+   [['-compression_level','3e9','-f','psp','/x.bin'],222,/compression_level' out of range/],
+   [['-min_prediction_order','9','/x.3g2'],234,/invalid prediction orders: min=9 max=6/],
+   [['/x.3gp'],234,/Could not find tag for codec alac/]
+  ] as const){
+   const result=await ffmpeg.exec(['-y','-i','/s16.wav','-c:a','alac',...args]);
+   expect(result.exitCode,args.join(' ')).toBe(status);expect(JSON.stringify(result.diagnostics),args.join(' ')).toMatch(message);
+  }
+  expect(opened.length).toBe(before);
+  // The QuickTime v1 alac entry of a MOV is readable by the ALAC decoder only; MP4 stream copy still refuses it.
+  const mov=await ffmpeg.exec(['-y','-i','/s16.wav','-c:a','alac','/s16.mov']);expect(mov.exitCode,JSON.stringify(mov.diagnostics)).toBe(0);
+  const copy=await ffmpeg.exec(['-y','-i','/s16.mov','-c','copy','/copy.mp4']);
+  expect(copy.exitCode).toBe(1);expect(JSON.stringify(copy.diagnostics)).toMatch(/Versioned MP4 audio sample entries are not implemented/);expect(files.has('/copy.mp4')).toBe(false);
+  const fromMov=await ffmpeg.exec(['-y','-i','/s16.mov','/s16.mov.wav']);expect(fromMov.exitCode,JSON.stringify(fromMov.diagnostics)).toBe(0);
  });
 });

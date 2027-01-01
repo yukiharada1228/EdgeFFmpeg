@@ -79,13 +79,15 @@ Refused before any output exists: inputs other than WAV; `pcm_s32le` (Native war
 converts them through swresample), including more than two channels without a WAVEFORMATEXTENSIBLE mask; WAV
 LIST/INFO metadata for container outputs unless `-map_metadata -1`; empty input; `-b:a`, `-ar`, `-ac`,
 `-sample_fmt`, `-frame_size`, filters, `-movflags`, input options; `3gp`/`3g2`/`psp` (Native's `Could not find tag for
-codec alac`, exit 234); CAF and every other muxer.
+codec alac`, exit 234, raised where `avformat_write_header` fails: after the encoder option refusals, exit 222/234,
+and `alac_encode_init`'s invalid prediction orders, exit 234); CAF and every other muxer.
 
 ## Decoding route (`packages/avformat/src/alac-decode.ts`)
 
 - MP4/MOV (declared `mp4`/`mov`/`m4a` or ftyp-first): `mp4AlacExtradata` finds the `alac` atom after a v0 entry
-  or inside the `wave` atom of a QuickTime v1 entry (`mov_read_alac`, `mov_read_wave`); the MP4 demuxer now accepts
-  SoundDescription v1 for `alac` entries only. Channels and rate come from the cookie
+  or inside the `wave` atom of a QuickTime v1 entry (`mov_read_alac`, `mov_read_wave`); the MP4 demuxer accepts
+  SoundDescription v1 for `alac` entries only when this route asks for it (`quickTimeAlac`), so ALAC MOV to MP4
+  stream copy stays refused (Native rewrites the entry as v0 `alac` + `btrt`). Channels and rate come from the cookie
   (`mov_finalize_stsd_codec`). A udta holding only the encoder string is accepted for WAV/AIFF/AU output (the muxer
   replaces it); edit lists that produce skip samples are refused.
 - Matroska `A_ALAC` (declared `matroska` or probed): the 12-byte atom header is prepended to CodecPrivate
@@ -114,7 +116,8 @@ Native reference `.build/reference/ffmpeg` (darwin-arm64 pin), checked through `
   `generate.mjs` on macOS, hash-pinned in `manifest.json`) decoded to WAV, pcm_s24le WAV, raw PCM, AU, AIFF,
   framecrc and framemd5; declared `-f mov|mp4|m4a|matroska` inputs, a MOV (v1 `wave`) input and `-frames:a`.
 - Refusals with Native's exit codes (234 for invalid prediction orders, unparsable options and 3gp/3g2; 222 for
-  out-of-range options) and 15 scoped refusals, none creating an output.
+  out-of-range options), the same option refusals combined with 3gp/3g2/psp outputs (Native's order), 15 scoped
+  refusals and ALAC MOV to MP4 stream copy (Native succeeds by rewriting the entry), none creating an output.
 - The Node launcher (`tools/cli/run.mjs`) for m4a, mov, mkv encodes and a decode.
 
 `tests/unit/alac.test.ts` restates the cookie bytes, `get_max_frame_size` and the channel tables, writes the
@@ -124,4 +127,6 @@ layout and signal, the encoder/decoder refusals, the put_bits abort rule, the mo
 routes with an in-memory filesystem.
 
 Not covered: Workers/workerd runs, Linux reference evidence (level 2 is refused under `linux-x64`), CAF, ALAC stream
-copy between containers, and encoding from inputs other than WAV.
+copy between containers, and encoding from inputs other than WAV. ALAC MOV (QuickTime v1 entry) stream copy is
+refused; copying ALAC from a v0 m4a/mp4 entry through the generic MP4 stream-copy path was already accepted before this
+port and is not byte-exact with Native (pre-existing, not claimed).

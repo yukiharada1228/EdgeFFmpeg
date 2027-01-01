@@ -49,11 +49,15 @@ export function parseAlacIntOption(value:string,name:string,min:number,max:numbe
  if(parsed>max||parsed<min)throw new ExecutionError('invalid-arguments',`Value ${parsed.toFixed(6)} for parameter '${name}' out of range [${formatG(min)} - ${formatG(max)}]`,{exitCode:222});
  return roundHalfEven(parsed);
 }
-/** The muxer av_guess_format picks for an -f name or the output file extension. */
-function resolveFormat(format:string|null,path:string):AlacOutputFormat{
+/**
+ * The muxer av_guess_format picks for an -f name or the output file extension. 'untagged' is a MOV-family muxer
+ * (3gp, 3g2, psp) without an alac tag: Native fails only in avformat_write_header ("Could not find tag", exit 234),
+ * after the encoder options were applied and the encoder opened, so the caller raises it at that point.
+ */
+function resolveFormat(format:string|null,path:string):AlacOutputFormat|'untagged'{
  if(format!==null){
   if(['ipod','mp4','mov','matroska','framecrc','framemd5'].includes(format))return format as AlacOutputFormat;
-  if(['3gp','3g2','psp'].includes(format))throw new ExecutionError('invalid-arguments','Could not find tag for codec alac in stream #0, codec not currently supported in container',{exitCode:234});
+  if(['3gp','3g2','psp'].includes(format))return 'untagged';
   if(format==='caf')unsupported('CAF output is not implemented');
   return unsupported(`ALAC output to the ${format} muxer is not implemented (mp4, mov, ipod, matroska, framecrc and framemd5 are)`);
  }
@@ -62,14 +66,14 @@ function resolveFormat(format:string|null,path:string):AlacOutputFormat{
  if(extension==='mp4')return 'mp4';
  if(extension==='mov')return 'mov';
  if(extension==='mkv')return 'matroska';
- if(['3gp','3g2','psp'].includes(extension))throw new ExecutionError('invalid-arguments','Could not find tag for codec alac in stream #0, codec not currently supported in container',{exitCode:234});
+ if(['3gp','3g2','psp'].includes(extension))return 'untagged';
  if(extension==='caf')unsupported('CAF output is not implemented');
  return unsupported(`ALAC output for ${JSON.stringify(path)} is not implemented (use .m4a, .mp4, .mov or .mkv, or -f framecrc/framemd5)`);
 }
 
 interface AlacEncodeRequest {
  readonly inputPath:string;readonly outputPath:string;readonly overwrite:boolean;readonly noOverwrite:boolean;readonly bitexact:boolean;
- readonly format:AlacOutputFormat;readonly bitBufferBits:32|64;readonly compressionLevel:number;readonly minPredictionOrder:number;readonly maxPredictionOrder:number;readonly stripMetadata:boolean;
+ readonly format:AlacOutputFormat|'untagged';readonly bitBufferBits:32|64;readonly compressionLevel:number;readonly minPredictionOrder:number;readonly maxPredictionOrder:number;readonly stripMetadata:boolean;
 }
 /** Option validation; every refusal happens before the input or any output is opened. */
 function compileRequest(command:ParsedCommand,numericProfile:ExpressionNumericProfile):AlacEncodeRequest{
@@ -198,7 +202,7 @@ async function writeHashListing(output:WriteHandle,listing:PacketListing,extrada
 /** -c:a alac from a WAV input. */
 export async function executeAlacEncode(command:ParsedCommand,context:BackendContext,numericProfile:ExpressionNumericProfile):Promise<readonly string[]>{
  const request=compileRequest(command,numericProfile);
- const {format,bitexact}=request,signal=context.signal,budget=context.budget;
+ const {bitexact}=request,signal=context.signal,budget=context.budget;
  signal.throwIfAborted();
  const handle=await waitIo(context.filesystem.openRead(request.inputPath),signal);
  const reader:ReadHandle=Object.freeze({size:handle.size,readAt:handle.readAt.bind(handle)});
@@ -210,6 +214,9 @@ export async function executeAlacEncode(command:ParsedCommand,context:BackendCon
  const source=await openWavSource(reader,request,context);
  if(source.samples===0n)unsupported('ALAC encoding of an empty WAV input is not implemented');
  const encoder=createEncoder(source,request),layout=ALAC_CHANNEL_LAYOUTS[source.channels-1]!.name;
+ // mov_init's missing codec tag: after the option refusals (222/234) and alac_encode_init's EINVAL (234), as in Native.
+ if(request.format==='untagged')throw new ExecutionError('invalid-arguments','Could not find tag for codec alac in stream #0, codec not currently supported in container',{exitCode:234});
+ const format=request.format;
  if(format==='mov'&&(source.sampleRate>65535||source.channels>2))unsupported('MOV output of ALAC with more than two channels or rates above 65535 (SoundDescription version 2) is not implemented');
  if(numericProfile!=='darwin-arm64'&&encoder.compressionLevel===2)unsupported('ALAC LPC analysis (compression_level 2) models the darwin-arm64 reference floating point only');
  const maxWriteBytes=budget.maxBufferBytes;

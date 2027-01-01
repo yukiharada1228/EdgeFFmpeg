@@ -244,6 +244,11 @@ describe('ALAC refusals',()=>{
    await refused(root,ffmpeg,['-i','/s16.wav','-c:a','alac','-compression_level','3000000000'],'/big.m4a',222,/out of range \[-2\.14748e\+09 - 2\.14748e\+09\]/);
    await refused(root,ffmpeg,['-i','/s16.wav','-c:a','alac'],'/out.3gp',234,/Could not find tag for codec alac/);
    await refused(root,ffmpeg,['-i','/s16.wav','-c:a','alac','-f','3g2'],'/out.bin',234,/Could not find tag for codec alac/);
+   // Encoder options and alac_encode_init fail before the 3gp/3g2/psp muxer's missing tag (avformat_write_header).
+   await refused(root,ffmpeg,['-i','/s16.wav','-c:a','alac','-max_prediction_order','31'],'/order31.3gp',222,/Value 31\.000000 for parameter 'max_prediction_order' out of range \[1 - 30\]/);
+   await refused(root,ffmpeg,['-i','/s16.wav','-c:a','alac','-compression_level','3000000000','-f','psp'],'/big.psp.bin',222,/out of range \[-2\.14748e\+09 - 2\.14748e\+09\]/);
+   await refused(root,ffmpeg,['-i','/s16.wav','-c:a','alac','-compression_level','abc','-f','3g2'],'/abc.3g2',234,/Unable to parse \\"compression_level\\" option value \\"abc\\"/);
+   await refused(root,ffmpeg,['-i','/s16.wav','-c:a','alac','-min_prediction_order','8','-max_prediction_order','7'],'/minmax.3gp',234,/invalid prediction orders: min=8 max=7/);
    // Scoped refusals (Native succeeds or converts): clear errors, no output.
    for(const [args,out,message] of [
     [['-i','/s32.wav','-c:a','alac'],'/s32.m4a',/32-bit PCM is not implemented/],
@@ -264,6 +269,20 @@ describe('ALAC refusals',()=>{
     const result=await ffmpeg.exec(['-y',...args,out]);
     expect(result.exitCode,out).toBe(1);expect(JSON.stringify(result.diagnostics),out).toMatch(message);expect(existsSync(join(root,out.slice(1))),out).toBe(false);
    }
+   // QuickTime v1 ALAC entries are read by the decode route only: Native copies ALAC MOV into MP4 by rewriting the entry
+   // (v0 alac + btrt), which the generic MP4 stream copy cannot do, so it refuses instead of writing a wave/chan entry.
+   const movSource=spawnSync(native,['-v','error','-nostdin','-y','-i',join(root,'s16.wav'),'-c:a','alac',join(root,'native.src.mov')],{encoding:'utf8',timeout:60000});
+   expect(movSource.status,movSource.stderr).toBe(0);
+   const nativeCopy=spawnSync(native,['-v','error','-nostdin','-y','-i',join(root,'native.src.mov'),'-c','copy',join(root,'native.copy.mp4')],{encoding:'utf8',timeout:60000});
+   expect(nativeCopy.status,nativeCopy.stderr).toBe(0);
+   const nativeEntry=readFileSync(join(root,'native.copy.mp4'));
+   expect(nativeEntry.includes(Buffer.from('btrt'))&&!nativeEntry.includes(Buffer.from('wave'))).toBe(true);
+   for(const copyArgs of [['-c','copy'],['-c:a','copy'],['-f','mp4','-c','copy']] as const){
+    const copy=await ffmpeg.exec(['-y','-i','/native.src.mov',...copyArgs,'/copy.mp4']);
+    expect(copy.exitCode,copyArgs.join(' ')).toBe(1);expect(JSON.stringify(copy.diagnostics)).toMatch(/Versioned MP4 audio sample entries are not implemented/);expect(existsSync(join(root,'copy.mp4'))).toBe(false);
+   }
+   await same(root,ffmpeg,['-i','/native.src.mov'],'/src-decoded.wav');
+   rmSync(join(root,'src-decoded.wav'));
    // MOV needs SoundDescription v2 above two channels.
    writeFileSync(join(root,'three30.wav'),wav(signal('mixed',5000,3,16,3),3,44100,16,7));
    const mov=await ffmpeg.exec(['-y','-i','/three30.wav','-c:a','alac','/three.mov']);
