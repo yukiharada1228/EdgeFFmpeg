@@ -6,7 +6,7 @@ const encodings={pcm_mulaw:[1,1],pcm_s8:[2,1],pcm_s16be:[3,2],pcm_s24be:[4,3],pc
 export type AuCodec=Extract<PcmCodec,keyof typeof encodings>;
 export class AuError extends Error {constructor(readonly code:'invalid-data'|'unsupported'|'resource-limit',message:string){super(message);}}
 export interface AuOptions {readonly maxReadBytes:number;readonly signal?:AbortSignal}
-export interface AuInfo extends RawPcmInfo {readonly container:'au';readonly declaredDataBytes:bigint|null}
+export interface AuInfo extends RawPcmInfo {readonly container:'au';readonly declaredDataBytes:bigint|null;/** True when au_read_annotation stores a title/artist/album/track/genre tag. */readonly metadata?:boolean}
 export interface AuInput extends Omit<RawPcmInput,'info'> {readonly info:AuInfo}
 export interface AuOutputFormat {readonly codec:AuCodec;readonly channels:number;readonly sampleRate:number;readonly channelMask?:number|null}
 export type AuMuxOptions=RawPcmMuxOptions;
@@ -27,8 +27,31 @@ export async function openAu(input:ReadHandle,options:AuOptions):Promise<AuInput
   const declaredDataBytes=size===0xffffffff?null:BigInt(size),dataBytes=declaredDataBytes??input.size-offset;
   if(offset+dataBytes>input.size)throw new AuError('invalid-data','AU sound data exceeds input');
   if(declaredDataBytes!==null&&offset+dataBytes!==input.size)throw new AuError('unsupported','AU declared/physical data length mismatch is not implemented');
+  const tags=offset>24n&&await annotationExportsTags(input,offset,maxReadBytes,signal);
   const raw=await openRawPcm({size:dataBytes,readAt:(position,length,abort)=>input.readAt(offset+position,length,abort)},{codec,channels,sampleRate,channelMask:null,maxReadBytes,...(signal?{signal}:{})});
-  return Object.freeze({info:Object.freeze({...raw.info,dataOffset:offset,container:'au' as const,declaredDataBytes}),packets:raw.packets});
+  return Object.freeze({info:Object.freeze({...raw.info,dataOffset:offset,container:'au' as const,declaredDataBytes,...(tags?{metadata:true}:{})}),packets:raw.packets});
+}
+const annotationKeys=['title','artist','album','track','genre'];
+/** au.c au_read_annotation over the header bytes past 24: a "key=value" entry is stored in s->metadata when its key
+ * matches one of five names (ASCII case-insensitively) and its value ends at NUL or newline; a NUL in a key ends parsing. */
+async function annotationExportsTags(input:ReadHandle,offset:bigint,maxReadBytes:number,signal?:AbortSignal):Promise<boolean>{
+  let state:'key'|'value'|'done'='key',key:number[]=[];
+  for(let at=24n;at<offset&&state!=='done';){
+    signal?.throwIfAborted();
+    const requested=Number(offset-at<BigInt(maxReadBytes)?offset-at:BigInt(maxReadBytes)),chunk=await input.readAt(at,requested,signal);signal?.throwIfAborted();
+    if(!chunk.length||chunk.length>requested)throw new AuError('invalid-data','Unexpected AU annotation read length');
+    for(const c of chunk){
+      if(state==='key'){if(c===0)state='done';else if(c===0x3d)state='value';else key.push(c);}
+      else if(state==='value'&&(c===0||c===0x0a)){
+        const name=String.fromCharCode(...key.map(byte=>byte>=0x41&&byte<=0x5a?byte+32:byte));
+        if(annotationKeys.includes(name))return true;
+        key=[];state=c===0?'done':'key';
+      }
+      if(state==='done')break;
+    }
+    at+=BigInt(chunk.length);
+  }
+  return false;
 }
 function outputHeader(format:AuOutputFormat,sampleCount:bigint):Uint8Array{
   if(!supportsAuCodec(format.codec))throw new AuError('unsupported','Unsupported AU output codec');

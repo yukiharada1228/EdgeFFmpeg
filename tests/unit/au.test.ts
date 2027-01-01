@@ -5,10 +5,10 @@ import {memoryInput} from '../helpers/wav.js';
 import {collectingOutput} from '../helpers/output.js';
 function fixture(offset=32,size=3){const bytes=new Uint8Array(offset+3),view=new DataView(bytes.buffer);[0x2e736e64,offset,size,2,8000,1].forEach((value,i)=>view.setUint32(i*4,value,false));bytes.set([128,0,127],offset);return bytes;}
 async function collect(input:Awaited<ReturnType<typeof openAu>>,start=0n){const result=[];for await(const packet of input.packets(start))result.push(packet);return result;}
-it('skips AU annotations bounds short reads supports unknown-size finite input and seeks',async()=>{
+it('stops at the AU annotation terminator, bounds short reads supports unknown-size finite input and seeks',async()=>{
   for(const size of [3,0xffffffff]){
     const requests:Array<{offset:bigint;length:number}>=[],bytes=fixture(4096,size),input=await openAu(memoryInput(bytes,requests),{maxReadBytes:1});expect(input.info).toMatchObject({codec:'pcm_s8',durationSamples:3n,dataOffset:4096n,declaredDataBytes:size===3?3n:null});expect(await detectAudioContainer(memoryInput(bytes),1)).toBe('au');
-    const packets=await collect(input,1n);expect(packets.map(packet=>[packet.pts,[...packet.data]])).toEqual([[1n,[0]],[2n,[127]]]);expect(requests.every(request=>request.length===1&&(request.offset<24n||request.offset>=4096n))).toBe(true);await expect(collect(input,4n)).rejects.toThrow('seek');
+    const packets=await collect(input,1n);expect(packets.map(packet=>[packet.pts,[...packet.data]])).toEqual([[1n,[0]],[2n,[127]]]);expect(requests.every(request=>request.length===1&&(request.offset<=24n||request.offset>=4096n))).toBe(true);await expect(collect(input,4n)).rejects.toThrow('seek');
   }
 });
 it('rejects malformed AU offsets sizes encodings rates alignment and unsafe output lengths',async()=>{

@@ -54,7 +54,7 @@ The muxer holds the whole output in memory until the trailer: a quarter of `maxR
 - PCM:
   - no `-c:a`, because the native default encoder is ac3 or vorbis;
   - codecs other than the four scoped ones (the native `A_MS/ACM` and big-endian mappings are not ported);
-  - inputs with metadata (the registry rule);
+  - inputs with global metadata (the registry rule, `info.metadata`), which Native copies into Info/Title and a global Tag: WAV LIST/INFO entries other than ISFT and other ancillary chunks (bext, ID3, cue, ...), AIFF NAME/AUTH/(c) /ANNO/ID3 chunks, AU annotations with a terminated title/artist/album/track/genre entry, and NIST SPHERE fields. An ISFT-only INFO list (every non-bitexact Lavf WAV) is accepted: it becomes the global `encoder` tag, which `libavformat/mux.c` deletes under bitexact;
   - `asetpts` retiming chains.
 - rawvideo:
   - pixel formats outside `yuv420p yuv422p gray nv12 nv21 rgba`;
@@ -91,4 +91,6 @@ The muxer holds the whole output in memory until the trailer: a quarter of `maxR
   - all 24 frozen H.264 MP4 inputs, plus map and declared-format cases and the two cropped HD inputs;
   - FLAC copy of five encoded sources with time selection;
   - the Node CLI launcher on every route;
-  - 14 refusals that create no output.
+  - 14 refusals that create no output;
+  - tagged WAV, AIFF and AU inputs (Native output shown to contain the tag) refused on the API and the CLI launcher, the same inputs refused for the WAV, AIFF and AU muxers, and four metadata-free header variants (ISFT-only INFO, an INFO zero-code entry, an AU comment and an unterminated AU annotation) byte-identical.
+- `tests/unit/pcm-input-metadata.test.ts` restates which WAV chunks, AIFF chunks and AU annotations the pinned demuxers export as global metadata.

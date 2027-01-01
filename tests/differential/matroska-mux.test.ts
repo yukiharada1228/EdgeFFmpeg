@@ -29,6 +29,7 @@ async function compare(name:string,inputArgs:readonly string[],input:string,outp
  expect(actual.length,name).toBe(expected.length);expect(Buffer.compare(actual,expected),name).toBe(0);
  expect(framemd5(`${name}.edge.mkv`),name).toBe(framemd5(`${name}.native.mkv`));
 }
+function launcherRefuses(args:readonly string[],message:RegExp){const result=spawnSync(process.execPath,['tools/cli/run.mjs','--root',root,'--',...args],{encoding:'utf8',timeout:120000});expect(result.status,result.stdout).not.toBe(0);expect(result.stdout+result.stderr).toMatch(message);}
 function launcher(args:readonly string[]){const result=spawnSync(process.execPath,['tools/cli/run.mjs','--root',root,'--',...args],{encoding:'utf8',timeout:120000});expect(result.status,result.stderr+result.stdout).toBe(0);}
 function wav(name:string,rate:number,channels:number,codec:string,seconds:number,frequency=441):string{const file=`${name}.wav`;if(!existsSync(join(root,file)))run(['-f','lavfi','-i',`sine=frequency=${frequency}:sample_rate=${rate}:duration=${seconds}`,'-ac',String(channels),'-c:a',codec,'-bitexact','-y',file]);return file;}
 function pattern(bytes:number,seed:number):Uint8Array{const out=new Uint8Array(bytes);let x=seed>>>0||1;for(let i=0;i<bytes;i++){x^=x<<13;x^=x>>>17;x^=x<<5;out[i]=x&255;}return out;}
@@ -58,6 +59,53 @@ it('matches Native PCM Matroska files for s16/s24/s32/f32 encoding and copy acro
  writeFileSync(join(root,'pcm.s16'),pattern(32000,11));
  await compare('pcm-raw-input',['-f','s16le','-ar','16000','-ac','1'],'pcm.s16',['-c:a','pcm_s24le','-bitexact']);
 },240000);
+
+it('refuses WAV/AIFF/AU inputs whose global metadata Native copies into Matroska Info/Title and Tags, and matches Native without it',async()=>{
+ const sine=['-f','lavfi','-i','sine=frequency=441:sample_rate=44100:duration=0.5'];
+ const tagged:[string,string[],string][]=[
+  ['meta-title.wav',['-c:a','pcm_s16le','-metadata','title=hello'],'hello'],
+  ['meta-artist.wav',['-c:a','pcm_s16le','-metadata','artist=Bob','-metadata','comment=hi'],'Bob'],
+  ['meta-title.aiff',['-c:a','pcm_s16be','-metadata','title=TitleT'],'TitleT'],
+  ['meta-author.aiff',['-c:a','pcm_s16be','-metadata','author=Ann'],'Ann'],
+  ['meta-title.au',['-c:a','pcm_s16be','-metadata','title=AuT','-metadata','artist=AuA'],'AuA'],
+ ];
+ for(const [file,args,text] of tagged){
+  run([...sine,...args,'-y',file]);
+  // Native carries the tag into the Matroska file, so accepting the input would silently differ.
+  run(['-i',file,'-c:a','pcm_s16le','-bitexact','-y',`${file}.native.mkv`]);
+  expect(readFileSync(join(root,`${file}.native.mkv`)).includes(Buffer.from(text)),file).toBe(true);
+  const result=await edge(['-y','-i','/'+file,'-c:a','pcm_s16le','-bitexact',`/${file}.edge.mkv`]);
+  expect(result.exitCode,file).not.toBe(0);expect(result.diagnostics.at(-1)?.message,file).toMatch(/Input metadata for the Matroska muxer is not implemented/);
+  expect(existsSync(join(root,`${file}.edge.mkv`)),file).toBe(false);
+  launcherRefuses(['-y','-i','/'+file,'-c:a','pcm_s16le','-bitexact',`/${file}.cli.mkv`],/Input metadata for the Matroska muxer/);
+  expect(existsSync(join(root,`${file}.cli.mkv`)),file).toBe(false);
+ }
+ // The same inputs were silently mismatched by the WAV, AIFF and AU muxers, which also write these tags: now refused too.
+ for(const [file,extension,label] of [['meta-title.wav','wav','WAV'],['meta-title.aiff','aiff','AIFF'],['meta-title.au','au','AU']] as const){
+  run(['-i',file,'-bitexact','-y',`${file}.native.${extension}`]);
+  const result=await edge(['-y','-i','/'+file,'-bitexact',`/${file}.edge.${extension}`]);
+  expect(result.exitCode,file).not.toBe(0);expect(result.diagnostics.at(-1)?.message,file).toBe(`Input metadata for the ${label} muxer is not implemented`);
+  expect(existsSync(join(root,`${file}.edge.${extension}`)),file).toBe(false);
+ }
+ expect(readFileSync(join(root,'meta-title.wav.native.wav')).includes(Buffer.from('INAM')),'wav INAM').toBe(true);
+ expect(readFileSync(join(root,'meta-title.aiff.native.aiff')).includes(Buffer.from('NAME')),'aiff NAME').toBe(true);
+ expect(readFileSync(join(root,'meta-title.au.native.au')).includes(Buffer.from('AuT')),'au title').toBe(true);
+ // Inputs whose header exports nothing a muxer writes stay byte-identical: an ISFT-only INFO list (non-bitexact Lavf WAV,
+ // "encoder" is deleted under bitexact), an AU comment (not an au.c annotation key), an unterminated AU annotation entry
+ // and an INFO list with a zero-code entry.
+ run([...sine,'-c:a','pcm_s16le','-y','meta-isft.wav']);
+ await compare('meta-isft',[],'meta-isft.wav',['-c:a','pcm_s16le','-bitexact']);
+ run([...sine,'-c:a','pcm_s16be','-metadata','comment=zz','-y','meta-comment.au']);
+ await compare('meta-comment-au',[],'meta-comment.au',['-c:a','pcm_s24le','-bitexact']);
+ const samples=pattern(4000,9),unterminated=Buffer.alloc(32+samples.length);
+ [0x2e736e64,32,samples.length,3,8000,1].forEach((value,i)=>unterminated.writeUInt32BE(value,i*4));unterminated.write('title=ab',24,'latin1');unterminated.set(samples,32);
+ writeFileSync(join(root,'meta-unterminated.au'),unterminated);
+ await compare('meta-unterminated-au',[],'meta-unterminated.au',['-c:a','pcm_s16le','-bitexact']);
+ const isft=readFileSync(join(root,'meta-isft.wav')),listAt=isft.indexOf('LIST'),listSize=isft.readUInt32LE(listAt+4),zero=Buffer.alloc(8);
+ const withZero=Buffer.concat([isft.subarray(0,listAt+8+4),zero,isft.subarray(listAt+8+4)]);withZero.writeUInt32LE(listSize+8,listAt+4);withZero.writeUInt32LE(withZero.length-8,4);
+ writeFileSync(join(root,'meta-zero-info.wav'),withZero);
+ await compare('meta-zero-info',[],'meta-zero-info.wav',['-c:a','pcm_s16le','-bitexact']);
+},120000);
 
 it('matches Native rawvideo V_UNCOMPRESSED files for every scoped pixel format, rates and selections',async()=>{
  writeFileSync(join(root,'video.raw'),pattern(1000000,7));

@@ -58,6 +58,8 @@ export async function writeMatroskaPcm(output:WriteHandle,stream:ContainerOutput
  const copy=stream.streamCopy===true,clock=createMatroskaClock(1),framed=options.framing?regroupPcmPackets(packets,options.framing,stream.sampleRate,options.signal):packets;
  async function* timed(){for await(const packet of framed)yield clock.packet(0,{pts:packet.pts,dts:packet.dts,duration:packet.duration,timeBase:packet.timeBase,keyframe:(packet.flags&1)!==0,data:packet.data},'audio',copy);}
  // set_encoder_id: "Lavc <encoder>" under bitexact, only for encoded streams. WAV/raw inputs carry no stream metadata and
- // a disposition of 0 (FlagDefault 0); input metadata is refused by the PCM backend before the output opens.
+ // a disposition of 0 (FlagDefault 0). Input global metadata (WAV LIST/INFO tags other than ISFT, AIFF NAME/AUTH/(c) /ANNO/ID3,
+ // AU annotation keys, NIST SPHERE fields) sets info.metadata in the demuxer, and the PCM backend refuses it before the output
+ // opens, because Native copies it into Info/Title and a global Tag.
  await muxMatroska(output,[{type:'audio',codecId,codecPrivate:new Uint8Array(0),language:'und',isDefault:false,defaultDuration:null,audio:{channels:stream.channels,sampleRate:stream.sampleRate,bitDepth},tags:copy?[]:[['encoder','Lavc '+stream.codec]]}],timed(),{globalTags:[],maxOutputBytes:options.maxOutputBytes,maxWriteBytes:options.maxWriteBytes,...(options.signal?{signal:options.signal}:{})});
 }
