@@ -1,0 +1,15 @@
+Scoped join audio filter
+
+src/audio-graph/join.ts follows libavfilter/af_join.c (join_options,
+parse_maps, join_query_formats, join_config_output with guess_map_matching and
+guess_map_any, try_push_frame and activate).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+af_join.c carries no individual copyright line (part of FFmpeg).
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete join filter: only
+native-order output layouts (names, '+' lists in native order, masks, '<n>c'),
+decimal stream and channel indices or named channels in maps; custom, unordered
+and ambisonic layouts and USR/AMBI channel names are refused, and inputs must
+share a sample rate.

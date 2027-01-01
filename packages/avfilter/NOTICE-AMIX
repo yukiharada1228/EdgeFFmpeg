@@ -1,0 +1,19 @@
+Scoped amix audio filter
+
+src/audio-graph/amix.ts follows libavfilter/af_amix.c (amix_options, the
+FrameList helpers, calculate_scales, config_output, output_frame,
+request_samples, calc_active_inputs, activate and parse_weights). The single
+rounding multiply-add of src/audio-graph/fma.ts models vector_fmac_scalar and
+vector_dmac_scalar of libavutil/float_dsp.c, which the reference build
+computes fused (the C loop contracts to fmadd; libavutil/aarch64/float_dsp_neon.S
+uses fmla).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2012 Justin Ruggles; float_dsp.c Copyright 2005 Balatoni Denes,
+2006 Loren Merritt. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete amix filter: no
+process_command (runtime weight changes), option expressions, SI/dB postfixes
+or non-decimal weights, and inputs must share rate and channel layout (Native
+would insert aresample). calculate_scales runs every operation in float32 with
+Math.fround, as the C float arithmetic does.

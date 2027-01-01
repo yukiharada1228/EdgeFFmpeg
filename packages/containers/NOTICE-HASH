@@ -21,4 +21,7 @@ The ', S=' side-data suffixes (framecrc_write_packet in framecrcenc.c, framehash
 AV_PKT_DATA_SKIP_SAMPLES, the only side data packets carry here (the ADPCM encoders' padded last packet).
 The '#extradata' lines (framecrc_write_header in framecrcenc.c, framehash_print_extradata in hashenc.c) are
 ported for codec extradata (adpcm_ms).
+The single-stream audio framemd5 writer in src/framemd5.ts follows the header
+of libavformat/framehash.c (ff_framehash_write_header, format version 2) and the
+per-packet rows of hashenc.c (framehash_write_packet).
 This is a scoped TypeScript adaptation,not the complete hash, framehash, crc or null muxers.

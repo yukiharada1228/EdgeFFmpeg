@@ -35,7 +35,7 @@ Each buffer must fit maxFrameBytes. The backend sizes input packets for the wide
 
 ## Gaps
 
-The chain is limited to 32 operators and 4096 description characters. Arbitrary expressions, eval=frame, timeline enables, ReplayGain options, commands, escaping/labels, branching, other temporal filters and general format negotiation remain unimplemented and fail explicitly. Non-finite volume input is also explicitly unsupported, including unity gain cases native FFmpeg may optimize as pass-through. Later failure aborts staged WAV output.
+Multi-input and multi-output graphs with amix, amerge, join and asplit run on a separate path; see [complex audio filter graphs](audio-filter-graph.md). The chain is limited to 32 operators and 4096 description characters. Arbitrary expressions, eval=frame, timeline enables, ReplayGain options, commands, escaping/labels, branching, other temporal filters and general format negotiation remain unimplemented and fail explicitly. Non-finite volume input is also explicitly unsupported, including unity gain cases native FFmpeg may optimize as pass-through. Later failure aborts staged WAV output.
 
 dB gain calculation uses JavaScript's numeric exponentiation. Its reference contract is numerical (absolute/relative bound 1e-12 times max(1, abs(reference))), not a promise of identical libm results on every platform. Linear fixture contracts compare exact PCM bytes under scalar native dispatch. Passing those fixtures does not certify every gain, value, architecture or graph.
 

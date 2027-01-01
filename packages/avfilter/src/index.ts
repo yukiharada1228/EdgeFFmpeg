@@ -147,3 +147,5 @@ export {parsePalettegenOptions,parsePaletteuseOptions} from './video-ops/palette
 export {avQsort,libcQsort,libcHeapsort} from './palette-sort.js';
 export {framesyncFrames,framesyncTimeBase} from './frame-sync.js';
 export type {FramesyncSource} from './frame-sync.js';
+
+export * from './audio-graph/index.js';
