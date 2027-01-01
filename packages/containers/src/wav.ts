@@ -13,6 +13,9 @@ export interface WavInfo {
   readonly bitsPerSample: number; readonly blockAlign: number; readonly channelMask: number | null;
   readonly dataOffset: bigint; readonly dataBytes: bigint; readonly durationSamples: bigint;
   readonly imaWav?:ImaWavStreamInfo;
+  /** Present (true) when native wavdec would export global metadata beyond the software tag: a LIST/INFO entry other
+   * than ISFT, another LIST type, or any chunk besides fmt/fact/data/JUNK/PAD/LIST (bext, id3, ...). */
+  readonly tags?: true;
 }
 export interface WavInput {
   readonly info: WavInfo;
@@ -52,7 +55,7 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
   if (end < 12n || end > input.size) throw new WavError('invalid-data', 'Invalid RIFF size');
   let format: Omit<WavInfo, 'dataOffset' | 'dataBytes' | 'durationSamples' | 'imaWav'> | undefined;
   let data: { offset: bigint; bytes: bigint } | undefined;
-  let hasMetadata=false;
+  let hasMetadata=false,tags=false;
   let imaBits:2|3|4|5|undefined,imaByteRate=0,factSamples:bigint|null=null;
   let offset = 12n, chunks = 0;
   while (offset < end) {
@@ -101,6 +104,16 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
       data = { offset: payload, bytes: BigInt(length) };
     }
     if(!['fmt ','fact','data','JUNK','PAD '].includes(id))hasMetadata=true;
+    if(id==='LIST'){
+      if(length<4||(await readExact(payload,4)).every((byte,i)=>byte==='INFO'.charCodeAt(i))===false)tags=true;
+      else for(let entry=payload+4n,stop=payload+BigInt(length);entry<stop&&!tags;){
+        if(++chunks>maxChunks)throw new WavError('resource-limit','WAV chunk count exceeds limit');
+        if(stop-entry<8n){tags=true;break;}
+        const header=await readExact(entry,8),size=new DataView(header.buffer).getUint32(4,true);
+        if(fourcc(header)!=='ISFT')tags=true;
+        entry+=8n+BigInt(size)+BigInt(size&1);
+      }
+    }else if(!['fmt ','fact','data','JUNK','PAD '].includes(id))tags=true;
     offset = next;
   }
   if (!format || !data) throw new WavError('invalid-data', 'Missing WAV format or data');
@@ -117,7 +130,7 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
     durationSamples=nominal||data.bytes*8n/BigInt(format.channels*4);
     imaWav=Object.freeze({bitsPerCode:imaBits,blockSamples,decodedSamples,byteRate:imaByteRate,factSamples,hasMetadata});
   }
-  const info: WavInfo = Object.freeze({ ...format, dataOffset: data.offset, dataBytes: data.bytes, durationSamples,...(imaWav?{imaWav}:{}) });
+  const info: WavInfo = Object.freeze({ ...format, dataOffset: data.offset, dataBytes: data.bytes, durationSamples,...(imaWav?{imaWav}:{}),...(tags?{tags:true as const}:{}) });
   const timeBase = Object.freeze({ num: 1n, den: BigInt(info.sampleRate) });
   return Object.freeze({
     info,

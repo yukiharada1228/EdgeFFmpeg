@@ -8,6 +8,9 @@ export interface ContainerStreamInfo {
   readonly blockAlign:number;readonly durationSamples:bigint;
   /** True when the native demuxer exports global metadata (tags, comments) for this input: refused unless the muxer sets dropsMetadata, since nothing carries tags to a muxer. */
   readonly metadata?:boolean;
+  /** Global metadata the native demuxer exports beyond its software tag (WAV LIST/INFO other than ISFT, bext, ...),
+   * known only to demuxers that detect it; encoding muxers that would write it refuse such inputs. */
+  readonly tags?:boolean;
 }
 /** An opened finite input: packets start at an exact sample frame and carry at most maxPacketBytes. */
 export interface ContainerInput<I extends ContainerStreamInfo=ContainerStreamInfo> {readonly info:I;packets(startSample?:bigint,maxPacketBytes?:number):AsyncIterable<MediaPacket>}
@@ -59,7 +62,36 @@ export interface ContainerOutputStream {
 }
 export interface ContainerMuxOptions {readonly maxWriteBytes:number;readonly signal:AbortSignal;
   /** Packet boundaries of the selected range, for per-packet muxers (framecrc); absent, each packet is one Native packet with its own timestamps. */
-  readonly framing?:ContainerFraming}
+  readonly framing?:ContainerFraming;
+  /** Present for an encoding muxer (mux.encoder): its frame size and a second, identical pass over the packets. */
+  readonly encoding?:ContainerEncoding}
+/** The reference whose CPU and compiler floating point the backend follows (ExpressionNumericProfile). */
+export type ContainerNumericProfile='darwin-arm64'|'linux-x64';
+/** What the backend gives an encoding muxer besides the PCM packets. */
+export interface ContainerEncoding {
+  /** avctx->frame_size as ffmpeg sets it: the first filtered frame's sample count (the input packet span when nothing is selected). */
+  readonly frameSize:number;
+  /** A fresh iteration of exactly the samples `packets` carries, so a header that depends on the encoded stream (FLAC STREAMINFO) is known before the output's first byte. */
+  replay():AsyncIterable<MediaPacket>;
+}
+/** A muxer that owns its codec (FLAC): the backend feeds it decoded samples as intermediate PCM in the encoder's input sample format. */
+export interface ContainerEncoder {
+  /** The -c value that selects the encoder; it is also the default. */
+  readonly codec:string;
+  /** Refusal for any other -c value, before the input opens. */
+  refuseCodec(codec:string):Error;
+  /** The intermediate PCM codec carrying the encoder input format for a decoded source codec, or null when that needs an unimplemented conversion. */
+  input(source:PcmCodec):PcmCodec|null;
+  /** Refusal for a source codec input() rejects. */
+  refuseInput(source:PcmCodec):Error;
+  /** Refusal for an input container or stream whose metadata the encoding muxer would carry but does not port; null accepts. */
+  refuseSource?(input:ContainerDescriptor,info:ContainerStreamInfo):Error|null;
+  /** Encoder-open refusals that depend on the frame size (avcodec_open2 errors) or on the reference whose floating
+   * point the backend follows (numericProfile), before the output is created. */
+  validate?(stream:ContainerOutputStream,frameSize:number,numericProfile:ContainerNumericProfile):void;
+  /** Encoder and regrouping state held while writing (replaces mux.scratchBytes in the memory plan). */
+  scratchBytes(stream:Pick<ContainerOutputStream,'codec'|'channels'|'sampleRate'|'options'>,frameSize:number):number;
+}
 export interface ContainerMuxer {
   /** Name in `<label> muxer does not support <codec>` and in the supported-output listing. */
   readonly label:string;
@@ -83,6 +115,8 @@ export interface ContainerMuxer {
   validate?(stream:ContainerOutputStream):void;
   /** Writes the stream and commits the output, or aborts it on any failure. */
   write(output:WriteHandle,stream:ContainerOutputStream,packets:AsyncIterable<MediaPacket>,options:ContainerMuxOptions):Promise<void>;
+  /** The muxer encodes: packets are intermediate PCM (encoder.input) and write() receives options.encoding. Filters, conversions, seeks and frame limits are refused for it. */
+  readonly encoder?:ContainerEncoder;
 }
 /** One container format, registered under its -f name. A demux-only format omits mux; an output-only format omits demux. */
 export interface ContainerDescriptor {
@@ -96,7 +130,7 @@ export interface ContainerDescriptor {
 export function defineContainer<const D extends ContainerDescriptor>(descriptor:D):D{
   const {demux,mux}=descriptor;
   if(demux){Object.freeze(demux.probe);Object.freeze(demux.extensions);Object.freeze(demux);}
-  if(mux){Object.freeze(mux.extensions);Object.freeze(mux.options);Object.freeze(mux);}
+  if(mux){Object.freeze(mux.extensions);Object.freeze(mux.options);Object.freeze(mux.encoder);Object.freeze(mux);}
   return Object.freeze(descriptor);
 }
 /** The refusal error class of the PCM backend: unsupported-command, exit 1 unless a native status is given. */

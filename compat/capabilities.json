@@ -25143,9 +25143,12 @@
       "id": "encoder.flac",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/flac-encoder.test.ts",
+        "tests/differential/flac-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -25153,7 +25156,8 @@
       "reference": {
         "name": "flac",
         "flags": "A....D"
-      }
+      },
+      "notes": "Scoped port of libavcodec/flacenc.c with lpc.c (Welch window, autocorrelation, Levinson-Durbin, quantize_lpc_coefs), lpc_functions.h and flacdsp_lpc_template.c, writing complete .flac files through the registered encoding muxer (muxer.flac). Inputs: headerless raw PCM and WAV whose decoded format is s16 (pcm_s16le/be, u16, alaw, mulaw; 16-bit) or s32 (pcm_s24/u24/s32/u32; coded as 24 bits, samples >> 8); 1-8 channels; any rate below 1048576 Hz. Options: -c:a flac (default for .flac/-f flac), -compression_level -1..12, -lpc_type none|fixed|levinson, -prediction_order_method estimation|2level|4level|8level|search|log, and the no-op -ch_mode auto, -exact_rice_parameters 0, -multi_dim_quant 0, -lpc_passes 1; -bitexact/-fflags +bitexact; input/output -t/-to. The block size is ffmpeg's avctx->frame_size from the first filtered frame (the input packet span, or fewer samples when the selection or file is shorter; the span for an empty selection). Levinson double arithmetic reproduces the darwin-arm64 reference object code: fmadd/fmsub contraction sites read from lpc.o and the vectorized in-order reductions (final autocorrelation lag, Levinson reflection sum from order 9) as eight unfused products per iteration plus a fused tail; lrintf rounds through float; no libm call is reached (no tukey/cos window in this path). Levinson is refused on non-darwin-arm64 numeric profiles; levels 0-2 and -lpc_type none|fixed are integer-only. Refused before output: other -c values (Native EINVAL 234), -compression_level >12 (234), out-of-range option values (Native ERANGE 222), Cholesky LPC, -lpc_passes >1, ch_mode other than auto, exact_rice_parameters, multi_dim_quant, Levinson at levels 1-2 (min_prediction_order 0 is undefined upstream), lpc_coeff_precision/order/partition/frame_size overrides, -af/-ar/-ac/-ss/-frames, u8/s8/float sources, >8 channels, rates >=1048576 Hz, first frames below 16 samples (234), WAV metadata beyond ISFT and non-WAV containers. Evidence (macOS arm64, pinned reference sha256 1b86106f...ab92): 48 + 174 byte-exact .flac files (levels 0-12, every LPC type/order method, mono to 7.1 layouts including the WAVEFORMATEXTENSIBLE_CHANNEL_MASK tag, 8-192 kHz and non-table rates, s16/s24/s32/G.711/s24be inputs, short final frames, -t/-to/-t 0, bitexact variants), 336 framemd5 packet lines including the flush STREAMINFO side data, provider (7-byte reads) and tools/cli/run.mjs launcher paths, 21 refusals with Native statuses; unit round-trips through an independent naive FLAC reader. FLAC-to-FLAC re-encoding, filters/conversions before the encoder, 32-bit (experimental) coding, Workers/R2 and Linux references remain unimplemented or unverified. See docs/contributing/flac-encoder.md."
     },
     {
       "id": "encoder.flv",
@@ -36560,6 +36564,8 @@
       "implementation": "partial",
       "runtime": "cloudflare",
       "testCases": [
+        "tests/unit/flac-encoder.test.ts",
+        "tests/differential/flac-encoder.test.ts",
         "tests/integration/flac-copy-seek.test.ts",
         "tests/integration/flac-copy-duration.test.ts",
         "tests/workers/flac-copy-duration.test.ts",
@@ -36575,7 +36581,7 @@
         "kind": "muxer",
         "flags": "DE"
       },
-      "notes": "Finite native FLAC streamcopy muxing with bounded comments/padding/original STREAMINFO, whole-packet seek/recording selection and accepted-generation publication fence. Complete pinned Native files compared on Node/R2/launcher; no decoder required. Pictures/chapters/general damaged-stream preservation, codec encoding and full mux/production conformance remain unfinished. See docs/contributing/flac-copy-seek.md. Scoped FLAC/framecrc copyts/start_at_zero and their disabling/order variants now retain the original probed format origin through input seek and recording gates; decoded timestamp flags remain unsupported. See docs/contributing/flac-copy-timestamps.md."
+      "notes": "Finite native FLAC streamcopy muxing with bounded comments/padding/original STREAMINFO, whole-packet seek/recording selection and accepted-generation publication fence. Complete pinned Native files compared on Node/R2/launcher; no decoder required. Pictures/chapters/general damaged-stream preservation, codec encoding and full mux/production conformance remain unfinished. See docs/contributing/flac-copy-seek.md. Scoped FLAC/framecrc copyts/start_at_zero and their disabling/order variants now retain the original probed format origin through input seek and recording gates; decoded timestamp flags remain unsupported. See docs/contributing/flac-copy-timestamps.md. The registered flac encoding muxer (packages/containers/src/flac/encode-mux.ts, .flac/-f flac from WAV/raw PCM) writes fLaC, the flushed STREAMINFO (computed by a first encoding pass instead of Native's seekable trailer rewrite), VORBIS_COMMENT (Lavf63.1.102 encoder tag, or ffmpeg vendor under bitexact, plus WAVEFORMATEXTENSIBLE_CHANNEL_MASK for non-FLAC native-order layouts) and 8192 bytes of padding, byte-exact with Native; see docs/contributing/flac-encoder.md."
     },
     {
       "id": "muxer.flv",

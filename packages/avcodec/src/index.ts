@@ -116,6 +116,8 @@ export {createFlacDescriptorParser} from './flac/parser.js';
 export {FlacWindowLimitError} from './flac/graph.js';
 export type {FlacFrameHeader,FlacHeaderResult,FlacHeaderCandidate,FlacDiscoveryRequest,FlacParserOptions,FlacPacketRange,FlacParserResult,FlacParserMetrics,FlacDescriptorParser} from './flac/types.js';
 export {updateFlacCrc16} from './flac/crc.js';
+export {FlacEncoder,FlacEncoderError,flacMaxFrameSize,flacSelectBlocksize} from './flac/encoder.js';
+export type {FlacEncoderOptions,FlacLpcType,FlacOrderMethod} from './flac/encoder.js';
 
 export {createFlacDecoder} from './flac/decoder.js';
 export type {FlacDecoder,FlacDecoderInput,FlacDecoderOptions,FlacDecoderMetadata,FlacDecoderResult,FlacDecodedFrame} from './flac/decoder-types.js';

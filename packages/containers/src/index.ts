@@ -12,7 +12,7 @@ export { openAiff, muxAiff, supportsAiffCodec, validateAiffOutput, AiffError } f
 export type { AiffCodec, AiffOptions, AiffInfo, AiffInput, AiffOutputFormat, AiffMuxOptions } from './aiff.js';
 export { detectAudioContainer } from './detect.js';
 export {defineContainer,containerRefusal} from './registry-descriptor.js';
-export type {ContainerDescriptor,ContainerDemuxer,ContainerMuxer,ContainerProbe,ContainerInput,ContainerStreamInfo,ContainerOpenOptions,ContainerDeclaration,ContainerOutputStream,ContainerOption,ContainerMuxOptions,ContainerFraming} from './registry-descriptor.js';
+export type {ContainerDescriptor,ContainerDemuxer,ContainerMuxer,ContainerProbe,ContainerInput,ContainerStreamInfo,ContainerOpenOptions,ContainerDeclaration,ContainerOutputStream,ContainerOption,ContainerMuxOptions,ContainerFraming,ContainerEncoder,ContainerEncoding,ContainerNumericProfile} from './registry-descriptor.js';
 export {containerFormats,containerFormat,containerProbes,outputContainerFor,inputContainerFor,containerOutputOptions,containerOutputListing} from './registry-table.js';
 export type {ContainerName,DetectableContainerName,RegisteredDemuxer,RegisteredMuxer} from './registry-table.js';
 export { openAu, muxAu, supportsAuCodec, validateAuOutput, AuError } from './au.js';

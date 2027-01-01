@@ -227,6 +227,15 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if (!muxer) return unsupported(`Output requires ${containerOutputListing} or an explicit raw PCM format`);
       const foreignOption = formatOptions.find(option => !muxer.options?.includes(option.name));
       if (foreignOption) unsupported(`Unsupported output option: ${foreignOption.name}`);
+      // An encoding muxer (FLAC) takes the decoded samples unchanged: only its own codec, no filters, conversions, seeks or frame limits.
+      const encoder = muxer.encoder;
+      if (encoder) {
+        if (codec !== null && codec !== encoder.codec) throw encoder.refuseCodec(codec);
+        const seek = [...input.options, ...output.options].some(option => option.name === '-ss');
+        for (const [name, present] of [['-af', filterSpec !== null], ['-ar', outputRate !== null], ['-ac', outputChannels !== null], ['-frames', maxFrames !== null], ['-ss', seek]] as const)
+          if (present) unsupported(`${muxer.label} encoding with ${name} is not implemented`);
+        codec = muxer.defaultCodec;
+      }
       if (codec === null) codec = muxer.defaultCodec;
       let filters: AudioFilterChain | undefined;
       if (filterSpec !== null) {
@@ -240,7 +249,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const acceptedSource = await context.filesystem.openRead(input.url);
       const rawProbe = declaredInput?.headerless ? await probeRawRead(acceptedSource,context.signal) : {input:acceptedSource,failure:null};
       const source = rawProbe.input;
-      const demuxer = declaredInput?.demux ?? containerFormat(await detectAudioContainer(source,context.budget.maxBufferBytes,context.signal,input.url))!.demux!;
+      const inputContainer = declaredInput ?? containerFormat(await detectAudioContainer(source,context.budget.maxBufferBytes,context.signal,input.url))!;
+      const demuxer = inputContainer.demux!;
       const audio = await demuxer.open(source,{maxReadBytes:context.budget.maxBufferBytes,signal:context.signal,declared:{channels:inputChannels??1,sampleRate:inputRate??44100,guessLayout:(inputChannels??1)<=guessLayoutMax},seek:inputTime.seek});
       const filteredRate = filters?.outputSampleRate(audio.info.sampleRate) ?? audio.info.sampleRate;
       const resultRate=outputRate??filteredRate,resampling=resultRate!==filteredRate;
@@ -254,7 +264,11 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(remixing&&filterSpec!==null)filters=compileAudioFilterChain(filterSpec,{outputSampleFormat:'flt',outputConversion:true});
       if (!rawProbe.failure && !demuxer.seekBeyondEnd && inputTime.seek > 0n && inputTime.seek * BigInt(audio.info.sampleRate) >= audio.info.durationSamples * 1000000n) throw new ExecutionError('unsupported-seek', 'Input seek at or beyond EOF requires unimplemented native I/O fallback semantics');
       const pcmCodec = requirePcm(audio.info.codec);
-      const outputCodec = requirePcm(codec === 'copy' ? pcmCodec : codec);
+      const encoderInput = encoder ? encoder.input(pcmCodec) : null;
+      if (encoder && encoderInput === null) throw encoder.refuseInput(pcmCodec);
+      const sourceRefusal = encoder?.refuseSource?.(inputContainer, audio.info) ?? null;
+      if (sourceRefusal) throw sourceRefusal;
+      const outputCodec = encoderInput ?? requirePcm(codec === 'copy' ? pcmCodec : codec);
       if (!muxer.supports(outputCodec)) throw muxer.refuse?.(outputCodec) ?? new ExecutionError('unsupported-command',`${muxer.label} muxer does not support ${outputCodec}`);
       if (audio.info.metadata && !muxer.dropsMetadata) unsupported(`Input metadata for the ${muxer.label} muxer is not implemented`);
       await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
@@ -317,7 +331,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       }
       const filterMemory=filters?pcmFilterMemory(filters,{sampleRate:audio.info.sampleRate,channels:audio.info.channels,sampleFormat:sourceSampleFormat},{...filterCount,samples:inputRange.samples},{width:Math.max(audio.info.channels,channels)*sampleBytes,maxBufferBytes:context.budget.maxBufferBytes,maxResidentBytes:context.budget.maxResidentBytes-(resamplePlan?.stateBytes??0)}):undefined;
       const payloadBudget=resamplePlan||filterMemory?.stateBytes?{...context.budget,maxResidentBytes:context.budget.maxResidentBytes-(resamplePlan?.stateBytes??0)-(filterMemory?.stateBytes??0)}:context.budget;
-      const memoryPlan=planPcmMemory({budget:payloadBudget,resample:resampling,channels:Math.max(audio.info.channels,channels),remix:remixing,inputBytesPerSample:getPcmFormat(pcmCodec).bytesPerSample,widestBytesPerSample:sampleBytes,copy:codec==='copy',volumeNodes:filterMemory?.volumeNodes??0,reframeSamples:filterBuffers,sourceSamples:range.samples===0n?0n:readRange.samples,generatedOutput:padding&&range.samples>0n&&readRange.samples===0n,inputHeaderBytes:demuxer.headerBytes,outputScratchBytes:muxer.scratchBytes});
+      // ffmpeg opens an encoder without AV_CODEC_CAP_VARIABLE_FRAME_SIZE with the first filtered frame's size (the span when nothing is selected).
+      const encoderFrameSize=Number(range.samples===0n||range.samples>=range.span?range.span:range.samples);
+      const outputScratchBytes=encoder?encoder.scratchBytes({codec:outputCodec,channels,sampleRate:resultRate,options:formatOptions},encoderFrameSize):muxer.scratchBytes;
+      const memoryPlan=planPcmMemory({budget:payloadBudget,resample:resampling,channels:Math.max(audio.info.channels,channels),remix:remixing,inputBytesPerSample:getPcmFormat(pcmCodec).bytesPerSample,widestBytesPerSample:sampleBytes,copy:codec==='copy',volumeNodes:filterMemory?.volumeNodes??0,reframeSamples:filterBuffers,sourceSamples:range.samples===0n?0n:readRange.samples,generatedOutput:padding&&range.samples>0n&&readRange.samples===0n,inputHeaderBytes:demuxer.headerBytes,outputScratchBytes});
       const guessLayout = audio.info.channels <= guessLayoutMax;
       // A container mask other than the channel count's default reaches the filters under its native name, so layout constraints see it.
       const inputMask=audio.info.channelMask?BigInt(audio.info.channelMask):null,maskLayout=inputMask!==null&&inputMask!==defaultChannelLayout(audio.info.channels)?.mask?channelLayoutName(inputMask):null;
@@ -334,8 +351,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         }
       }
       const sourcePackets = selectedPackets();
-      async function* decoded():AsyncIterable<AudioFrameData> {
-        for await (const packet of sourcePackets) yield decodePcm(packet,{codec:pcmCodec,channels:audio.info.channels,sampleRate:audio.info.sampleRate,...(maskLayout ? {channelLayout:maskLayout} : !guessLayout && !audio.info.channelMask ? {channelLayout:`${audio.info.channels} channels`} : {})},{maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal});
+      async function* decoded(packets:AsyncIterable<MediaPacket>=sourcePackets):AsyncIterable<AudioFrameData> {
+        for await (const packet of packets) yield decodePcm(packet,{codec:pcmCodec,channels:audio.info.channels,sampleRate:audio.info.sampleRate,...(maskLayout ? {channelLayout:maskLayout} : !guessLayout && !audio.info.channelMask ? {channelLayout:`${audio.info.channels} channels`} : {})},{maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal});
       }
       async function* selectedFrames(frames:AsyncIterable<AudioFrameData>):AsyncIterable<AudioFrameData> {
         if(range.samples===0n)return;
@@ -402,10 +419,13 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const channelLayout = remixing?(channels===1?'mono':'stereo'):audio.info.channelMask ? layouts[audio.info.channelMask] ?? (inferred?.mask===BigInt(audio.info.channelMask)?inferred.name:'') : (guessLayout ? inferred?.name : undefined) ?? `${audio.info.channels} channels`;
       const stream: ContainerOutputStream = {codec:outputCodec,channels,sampleRate:resultRate,channelMask,layoutMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions};
       muxer.validate?.(stream);
+      encoder?.validate?.(stream,encoderFrameSize,numericProfile);
       context.signal.throwIfAborted();
       const destination = await context.filesystem.openWrite(output.url, { overwrite });
       const packets = codec === 'copy' ? sourcePackets : retimed ? retimedPackets(encoded(),retimedMode!) : encoded();
-      await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,
+      // The encoder path has no filters, conversions or retiming: a replay decodes and re-packs the same selected samples.
+      const encoding = encoder ? {frameSize:encoderFrameSize,async *replay(){const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal};for await(const frame of decoded(selectedPackets()))yield encodePcm(frame,outputCodec,options);}} : undefined;
+      await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,...(encoding?{encoding}:{}),
         ...(retimed?{}:{framing:{blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:clockedSections?{sections:clockedSections}:padding?{sections:paddingSections!}:{})}})});
       return [output.url];
     }
