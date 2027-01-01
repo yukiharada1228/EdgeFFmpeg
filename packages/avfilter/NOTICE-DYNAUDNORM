@@ -1,0 +1,36 @@
+Dynamic Audio Normalizer audio filter (src/audio/dynaudnorm.ts)
+
+src/audio/dynaudnorm.ts adapts FFmpeg libavfilter/af_dynaudnorm.c: the
+dynaudnorm_options table and its aliases, init() (odd gausssize),
+frame_size(), config_input(), the cqueue helpers, init_gaussian_filter,
+fade, bound, find_peak_magnitude, compute_frame_rms, get_max_local_gain,
+minimum_filter, gaussian_filter, update_gain_history, update_value,
+perform_dc_correction, setup_compress_thresh, compute_frame_std_dev,
+perform_compression, analyze_frame, amplify_channel, filter_frame,
+flush_buffer, flush and activate, with the pinned dblp format of
+FILTER_SINGLE_SAMPLEFMT(AV_SAMPLE_FMT_DBLP).
+src/audio/normalizer-options.ts adapts the option-string rules of
+libavfilter/avfilter.c (ff_filter_opt_parse) and libavutil/opt.c
+(write_number, set_string_bool), and the channel selection of
+libavutil/channel_layout.c (av_channel_layout_from_string,
+av_channel_layout_channel_from_index, av_channel_layout_index_from_channel).
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Upstream file:libavfilter/af_dynaudnorm.c
+Copyright (c) 2015 LoRd_MuldeR <mulder2@gmx.de>. Some rights reserved.
+LGPL-2.1-or-later. See LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+src/audio/normalizer-math.ts contains no FFmpeg code. It reproduces the
+arithmetic of the pinned reference build (darwin-arm64, Apple clang -O3):
+the multiply-adds the compiler contracts to fmadd (and the vectorised
+gaussian_filter prefix it leaves unfused), and the libsystem_m exp and erf
+results. erf is W. J. Cody's rational Chebyshev approximation (CALERF,
+Math. Comp. 23, 1969; public-domain netlib SPECFUN), whose published
+coefficients the library uses; the exp table and polynomial constants were
+read from the reference platform's library and are numeric data.
+
+This is a scoped TypeScript adaptation: curve expressions (curve/v), timeline
+enable and runtime commands (process_command, sendcmd) are refused; option
+values are plain decimals; non-finite input samples and FLAC input are
+refused; frames are never amplified in place in caller-owned buffers.

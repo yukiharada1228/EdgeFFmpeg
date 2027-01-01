@@ -36,3 +36,11 @@ export function channelLayoutName(mask:bigint):string {
 export function channelIdFromName(name:string):number|null {return ids.get(name)??null;}
 /** The native-order mask of a channel_layout_map name (`ffmpeg -layouts`), or null. */
 export function channelLayoutMask(name:string):bigint|null {return map.find(([layout])=>layout===name)?.[1]??null;}
+/** Inverse of channelLayoutName: the mask of a standard layout name or of a '<n> channels (A+B+…)' description in bit order; null otherwise. */
+export function describedChannelLayoutMask(name:string):bigint|null {
+  const named=channelLayoutMask(name);if(named!==null)return named;
+  const match=/^(\d+) channels \(([^)]*)\)$/.exec(name);if(!match)return null;
+  let mask=0n;
+  for(const channel of match[2]!.split('+')){const id=ids.get(channel);if(id===undefined||mask>>BigInt(id)&1n)return null;mask|=1n<<BigInt(id);}
+  return Number(match[1])===match[2]!.split('+').length&&channelLayoutName(mask)===name?mask:null;
+}

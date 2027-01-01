@@ -777,6 +777,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // The retimed path runs the chain twice (planning pass, then output): only the output pass forwards a logging step's lines. That is
       // verified for loggers that retime themselves; a retiming chain with any other logger is refused.
       if(retimed&&filters?.untimedLogging)unsupported(`${filters.untimedLogging} with the ${filters.retimingStep} filter is not implemented`);
+      // A step that depends on Native frame boundaries (speechnorm) also reads input packets at the Native span.
+      const nativeFramed=filters?.nativeFrames??false;
       const filterCount={...(rateBoundary?{rateBoundary}:{}),configuredInput:true,channels:audio.info.channels,...(clocked?{origin:0n}:{})},filterSamplePlan=filters?.planSamples(inputRange.samples,audio.info.sampleRate,filterCount);
       const filterBuffers=filterSamplePlan?.buffers??[],filterBufferSamples=Math.max(0,...filterBuffers);
       if(filterBufferSamples*widestChannels*sampleBytes>context.budget.maxBufferBytes)throw new ExecutionError('resource-budget','Reframed audio exceeds the configured buffer budget');
@@ -787,11 +789,11 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       let range = retimed
         ? {start:0n,samples:inputRange.samples,span:inputSpan,firstPacketSamples:inputSpan,pts:0n}
         : clocked && !resampling
-        ? (()=>{const plan=planClockedOutput(filters!.packetSections(inputRange.samples,inputSpan,audio.info.sampleRate,true,audio.info.channels,0n),filterSamplePlan!.samples,filterSamplePlan!.origin??null,filteredRate,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},maxFrames);clockedSections=plan.sections;return {start:plan.start,samples:plan.samples,span:filters!.outputPacketSamples(inputRange.span),firstPacketSamples:plan.sections[0]?.firstPacketSamples??filters!.outputPacketSamples(inputRange.span),pts:plan.pts};})()
+        ? (()=>{const plan=planClockedOutput(filters!.packetSections(inputRange.samples,inputSpan,audio.info.sampleRate,true,audio.info.channels,0n),filterSamplePlan!.samples,filterSamplePlan!.origin??null,filteredRate,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},maxFrames);clockedSections=plan.sections;return {start:plan.start,samples:plan.samples,span:filters!.outputPacketSamples(inputRange.span,audio.info.sampleRate),firstPacketSamples:plan.sections[0]?.firstPacketSamples??filters!.outputPacketSamples(inputRange.span,audio.info.sampleRate),pts:plan.pts};})()
         : resampling
         ? pcmTimeRange(transformedSamples,resultRate,timeOptions(),packetTime,false,null,resultRate)
         : filters?.reframes
-        ? pcmTimeRange(filters.outputSamples(inputRange.samples,audio.info.sampleRate,{configuredInput:true,channels:audio.info.channels}),filteredRate,timeOptions(),padding?packetTime:outputTime,false,padding?null:maxFrames,filteredRate,filters.outputPacketSamples(inputRange.span))
+        ? pcmTimeRange(filters.outputSamples(inputRange.samples,audio.info.sampleRate,{configuredInput:true,channels:audio.info.channels}),filteredRate,timeOptions(),padding?packetTime:outputTime,false,padding?null:maxFrames,filteredRate,filters.outputPacketSamples(inputRange.span,audio.info.sampleRate))
         : pcmTimeRange(audio.info.durationSamples, audio.info.sampleRate, inputTime, outputTime, codec === 'copy', maxFrames, filteredRate, inputSpan);
       let resampledSchedule=resampling?filteredPacketSchedule(inputRange.samples,inputSpan,audio.info.sampleRate,resultRate,filterSamplePlan):undefined;
       if(resampledSchedule){
@@ -821,12 +823,13 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const encoderFrameSize=range.samples>0n?firstFrame(range.samples,range.span):firstFrame(inputRange.samples,inputSpan);
       const outputScratchBytes=muxEncoder?muxEncoder.scratchBytes({codec:outputCodec,channels,sampleRate:resultRate,options:formatOptions},encoderFrameSize):muxer.scratchBytes+(mp2Plan?mp2ScratchBytes(channels):encoder?encoder.frameSize*channels*2+encoder.blockAlign:0);
       const memoryPlan=planPcmMemory({budget:payloadBudget,resample:resampling,channels:widestChannels,remix:remixing,inputBytesPerSample:getPcmFormat(pcmCodec).bytesPerSample,widestBytesPerSample:sampleBytes,copy:codec==='copy',volumeNodes:filterMemory?.volumeNodes??0,reframeSamples:filterBuffers,sourceSamples:range.samples===0n&&!filters?.logging?0n:readRange.samples,generatedOutput:padding&&range.samples>0n&&readRange.samples===0n,inputHeaderBytes:demuxer.headerBytes,outputScratchBytes});
+      if(nativeFramed&&(BigInt(memoryPlan.packetSamples)<(inputSpan<readRange.samples?inputSpan:readRange.samples)||inputSpan*BigInt(audio.info.blockAlign)>BigInt(context.budget.maxBufferBytes)))throw new ExecutionError('resource-budget','Native-frame audio filters require Native input frames within the PCM memory plan');
       const guessLayout = audio.info.channels <= guessLayoutMax;
       // A container mask other than the channel count's default reaches the filters under its native name, so layout constraints see it.
       const inputMask=audio.info.channelMask?BigInt(audio.info.channelMask):null,maskLayout=inputMask!==null&&inputMask!==defaultChannelLayout(audio.info.channels)?.mask?channelLayoutName(inputMask):null;
       async function* selectedPackets(): AsyncIterable<MediaPacket> {
         if (readRange.samples === 0n) return;
-        const packets = audio.packets(readRange.start, (retimed ? Number(inputSpan) : Math.max(1,memoryPlan.packetSamples)) * audio.info.blockAlign);
+        const packets = audio.packets(readRange.start, (retimed||nativeFramed ? Number(inputSpan) : Math.max(1,memoryPlan.packetSamples)) * audio.info.blockAlign);
         let emitted = 0n;
         for await (const packet of packets) {
           const remaining = readRange.samples - emitted;

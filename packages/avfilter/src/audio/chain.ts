@@ -74,11 +74,14 @@ export interface AudioFilterChain {
   /** The lines ffmpeg prints when fg_create frees the parsed, never configured graph of a simple filtergraph (before the real graph exists),
    * in avfilter_graph_free order: instance 0, then the last down to instance 1. */
   parsedLog(): readonly {readonly instance:string;readonly message:string}[];
+  /** A step depends on Native input frame boundaries (speechnorm): PCM callers read input packets at the Native span. */
+  readonly nativeFrames: boolean;
   readonly maxBufferedSamples: number;
   planSamples(inputSamples:bigint,inputRate?:number,options?:AudioCountOptions):AudioFilterCountPlan;
   outputSamples(inputSamples: bigint,inputRate?:number,options?:AudioCountOptions): bigint;
   requiredBufferSamples(inputSamples:bigint,inputRate?:number,options?:AudioCountOptions):readonly number[];
-  outputPacketSamples(inputSpan: bigint): bigint;
+  /** Output packet span for an input span; `inputRate` lets rate-dependent spans (dynaudnorm) resolve. */
+  outputPacketSamples(inputSpan: bigint, inputRate?: number): bigint;
   packetSections(inputSamples:bigint,inputSpan:bigint,inputRate?:number,configuredInput?:boolean,channels?:number,origin?:bigint|null):readonly AudioPacketSection[];
   validateInputFormat(format:Pick<AudioPadFormat,'sampleRate'|'channels'|'channelLayout'>,insertion?:AudioStreamInsertion):void;
   resolvedSampleFormat(input:AudioSampleFormat):AudioSampleFormat;
@@ -210,6 +213,8 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   const channelsAt=(inputChannels:number)=>{const result=[inputChannels];for(const layout of layouts)result.push(layout?.channels??result.at(-1)!);return result;};
   // Timestamp selection is proven only beside stateless, rate-preserving steps: other neighbours rewrite or generate timestamps.
   const clockIndex=nodes.findIndex(node=>node.clock===true),clocked=clockIndex>=0;
+  // A Native-frame step sees the decoder's frames only through stateless steps; other steps would have to reproduce Native frame boundaries first.
+  for(const [index,node]of nodes.entries())if(node.nativeFrames===true){const other=steps.findIndex((_,earlier)=>earlier<index&&!capabilities[earlier]!.stateless);if(other>=0)throw new AudioFilterError(`${steps[index]!.name} after the ${steps[other]!.name} filter is not implemented`);}
   // When every clock step is a converter (aresample retimes Native frames and selects nothing by time), stream steps that emit only their
   // input's samples may sit beside it: the retimed path runs the real frames through the whole chain and muxes them as they come.
   const convertersOnly=nodes.every(node=>node.clock!==true||node.converter===true);
@@ -385,7 +390,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     steps: Object.freeze(steps), maxBytesPerSample, outputSampleFormat, nativeFormatLists:listedChain,
     outputLayout:layouts.reduce<AudioChannelLayout|null>((last,layout)=>layout??last,null),
     maxChannels(inputChannels:number):number{if(!Number.isSafeInteger(inputChannels)||inputChannels<1)throw new AudioFilterError('Invalid channel count');return Math.max(...channelsAt(inputChannels));},
-    validateInputFormat:validateConstraints,clocked,retimes:nodes.some(node=>node.retime===true),
+    validateInputFormat:validateConstraints,clocked,retimes:nodes.some(node=>node.retime===true),nativeFrames:nodes.some(node=>node.nativeFrames===true),
     retimingStep:steps.filter((_,index)=>nodes[index]!.retime===true).at(-1)?.name??null,contentTiming:nodes.some(node=>node.contentTiming===true),unbounded:endless>=0?steps[endless]!.name:null,converter:steps.filter((_,index)=>converters[index]).at(-1)?.name??null,logging:loggingIndex<0?null:steps[loggingIndex]!.name,
     untimedLogging:steps.find((_,index)=>nodes[index]!.logs!==undefined&&nodes[index]!.retime!==true)?.name??null,
     automaticInputRate:(()=>{const rate=steps.length?nodes[0]!.automaticInputRate?.(steps[0]!):undefined;return rate===undefined?null:Object.freeze({step:steps[0]!.name,rate});})(),
@@ -410,7 +415,11 @@ export function compileAudioFilterChain(description: string, negotiation: { read
       }
       return Object.freeze(sections.map(section=>Object.freeze(section)));
     },
-    outputPacketSamples(inputSpan:bigint):bigint {return steps.reduce((span,step,index)=>nodes[index]!.packetSpan?.(step)??span,inputSpan);},
+    outputPacketSamples(inputSpan:bigint,inputRate?:number):bigint {
+      let span=inputSpan,rate=inputRate;
+      for(const [index,step]of steps.entries()){const node=nodes[index]!;span=node.packetSpan?.(step,rate)??span;rate=node.outputRate?.(step)??rate;}
+      return span;
+    },
     outputSampleRate(inputRate: number): number { return steps.reduce((rate,step,index)=>nodes[index]!.outputRate?.(step)??rate,inputRate); },
     requiresScalarRounding(input: AudioSampleFormat): boolean {
       // A converter rounds its own float-to-integer output with the profile it is given (aresample's swr conversions).

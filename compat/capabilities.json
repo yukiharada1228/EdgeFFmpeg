@@ -31449,9 +31449,14 @@
       "id": "filter.dynaudnorm",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/dynaudnorm.test.ts",
+        "tests/unit/normalizer-math.test.ts",
+        "tests/differential/dynaudnorm.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31459,7 +31464,8 @@
       "reference": {
         "name": "dynaudnorm",
         "flags": "TS"
-      }
+      },
+      "notes": "dynaudnorm: Dynamic Audio Normalizer (af_dynaudnorm.c) in pinned dblp; scope, arithmetic and evidence in docs/contributing/dynaudnorm.md. Every AVOption with upstream defaults, ranges and short aliases (framelen/f, gausssize/g made odd, peak/p, maxgain/m, targetrms/r, coupling/n, correctdc/c, altboundary/b, compress/s, threshold/t, channels/h, overlap/o) in named and positional form; sample_advance frames via consume_samples semantics (last one partial), gausssize-1 frames of latency, the EOF flush through synthetic flush_buffer frames, the 2*frame_len overlap window, DC correction, coupled and per-channel compression with setup_compress_thresh, and channel bypass. Arithmetic follows the pinned darwin-arm64 build: fmadd contraction of fade/update_value/DC sums and of the scalar remainder of gaussian_filter (the vectorised size&~7 prefix stays unfused), libsystem_m erf (Cody CALERF) and exp (table method) reproduced bit for bit, lrint as frintx+fcvtzs. Explicitly refused: curve/v expressions, the 'expr' key (not an option of 9.0.2), timeline enable, runtime commands (process_command/sendcmd), option expressions/exponents/SI suffixes, channels masks/counts/USR/AMBI/labels, non-finite input samples, FLAC input (before decoding), automatic sample-rate conversion after the filter. Native evidence: tests/differential/dynaudnorm.test.ts compares 313 outputs byte for byte with the pinned reference at test time (216 framecrc option-grid cases over s16/f32/f64 raw input in mono, stereo and 5.1 into s16/f32/f64; 87 WAV-input, chain, time-selection and short/empty cases; 10 WAV/AIFF/raw files) plus 15 refusals with native status; byte tests are gated to darwin-arm64 (sha256 1b86106f...ab92) and skipped elsewhere. No linux/x64, workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.earwax",
@@ -35269,9 +35275,14 @@
       "id": "filter.speechnorm",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/speechnorm.test.ts",
+        "tests/unit/normalizer-math.test.ts",
+        "tests/differential/speechnorm.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35279,7 +35290,8 @@
       "reference": {
         "name": "speechnorm",
         "flags": "T."
-      }
+      },
+      "notes": "speechnorm: Speech Normalizer (af_speechnorm.c) in fltp or dblp as negotiated natively; scope, scheduling and evidence in docs/contributing/speechnorm.md. Every AVOption with upstream defaults, ranges and short aliases (peak/p, expansion/e, compression/c, threshold/t, raise/r, fall/f, channels/h, invert/i, link/l, rms/m) in named and positional form; half-wave period analysis in float (fltp, fmaf sums) or double (dblp, fma), independent and linked modes with the contracted gain lerp, the native push scheduling (analyse each frame on arrival, emit frames whose periods are available, the rest at EOF using the open period), and the EOF reads past pi_end including the linked-mode walk through the calloc'd ring. The step declares nativeFrames: the PCM CLI reads input at the Native packet span and only stateless steps may precede it. Explicitly refused: timeline enable, runtime commands (process_command/sendcmd), option expressions/exponents/SI suffixes, channels masks/counts/USR/AMBI/labels, any earlier step that is not stateless, a linked-mode period ring that would wrap (882000 periods per channel), non-finite input samples, FLAC input (before decoding), automatic sample-rate conversion after the filter. Native evidence: tests/differential/speechnorm.test.ts compares 286 outputs byte for byte with the pinned reference at test time (204 framecrc option-grid cases over s16/f32/f64 raw input in mono, stereo and 5.1 with digital silence into s16/f32/f64; 72 WAV-input, chain, time-selection and short/empty cases; 10 WAV/AIFF/raw files) plus 12 refusals with native status; byte tests are gated to darwin-arm64 (sha256 1b86106f...ab92) and skipped elsewhere. No linux/x64, workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.split",

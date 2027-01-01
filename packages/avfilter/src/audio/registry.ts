@@ -47,3 +47,5 @@ export {loudnorm} from './loudnorm.js';
 export {astats} from './astats.js';
 export {alimiter} from './alimiter.js';
 export {compand} from './compand.js';
+export {dynaudnorm} from './dynaudnorm.js';
+export {speechnorm} from './speechnorm.js';
