@@ -168,11 +168,13 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
       case 'i': setInput(needArg()); break;
       case 'f': {
         const value = needArg();
-        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'mpegts', 'mp3', 'srt', 'ass', 'webvtt', 'ogg'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4, mpegts, mp3, srt, ass, webvtt, ogg and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
+        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'mpegts', 'mp3', 'srt', 'ass', 'webvtt', 'ogg', 'image2'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4, mpegts, mp3, srt, ass, webvtt, ogg and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
         inputFormat = value;
         break;
       }
       case 'sample_rate': case 'ch_layout': formatOptions.set(name, needArg()); break;
+      // image2 demuxer AVOptions (img2dec.c ff_img_options); refused at probe time when the input is not image2.
+      case 'framerate': case 'loop': case 'start_number': case 'start_number_range': case 'pattern_type': formatOptions.set(name, needArg()); break;
       default: {
         const base = name.startsWith('no') && refused.has(name.slice(2)) ? name.slice(2) : name;
         const reason = refused.get(base);
@@ -183,6 +185,8 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
   // main() resolves the writer only after parse_options has consumed every argument.
   if (formatterValue !== null) { const parsed = parseFormatter(formatterValue); formatter = parsed.name; formatterOptions = parsed.options; }
   if (logLevel > 16) throw new FFprobeRefusal('Only -v error, fatal, panic or quiet (or numeric levels up to 16) are supported: Native banner, stream dump and warnings on stderr are not reproduced');
-  if (formatOptions.size && (inputFormat === null || !pcmDemuxers.has(inputFormat))) throw new FFprobeRefusal('-sample_rate and -ch_layout are supported only with a forced raw PCM input format (-f s16le etc.)');
+  const pcmOptions = ['sample_rate', 'ch_layout'].some(name => formatOptions.has(name)), image2Options = [...formatOptions.keys()].some(name => !['sample_rate', 'ch_layout'].includes(name));
+  if (pcmOptions && (inputFormat === null || !pcmDemuxers.has(inputFormat))) throw new FFprobeRefusal('-sample_rate and -ch_layout are supported only with a forced raw PCM input format (-f s16le etc.)');
+  if (image2Options && (pcmOptions || (inputFormat !== null && inputFormat !== 'image2'))) throw new FFprobeRefusal('-framerate, -loop, -start_number, -start_number_range and -pattern_type are supported only for image2 inputs');
   return { logLevel, showFormat, showStreams, showPackets, formatter, formatterOptions, selectStreams, inputFormat, inputFilename, formatOptions };
 }

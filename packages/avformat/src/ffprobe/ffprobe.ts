@@ -23,6 +23,9 @@ import { probeSubtitles } from './subtitles.js';
 import { assProbeScore, srtProbeScore, webvttProbeScore } from '@edge-ffmpeg/containers';
 import { probeMpegTsInput } from '../mpegts-input-cli.js';
 import { probeMp3 } from '@edge-ffmpeg/containers';
+import { image2UnopenedProbeScore } from '@edge-ffmpeg/containers';
+import type { ExpressionNumericProfile } from '@edge-ffmpeg/avutil';
+import { probeImage2 } from './image2.js';
 import type { ProbedFile } from './wav.js';
 
 /** -show_packets reads packets through the srt/ass/webvtt and ogg demuxer ports only; other inputs are refused before any output. */
@@ -34,6 +37,8 @@ export interface FFprobeOptions {
   readonly maxReadBytes?: number;
   /** Total bytes the probe may read from the input (default 64 MiB). */
   readonly maxProbeBytes?: number;
+  /** The reference whose option-expression arithmetic image2 demuxer options follow (default darwin-arm64). */
+  readonly numericProfile?: ExpressionNumericProfile;
 }
 
 export interface FFprobeResult {
@@ -109,7 +114,9 @@ export class FFprobe {
   readonly #filesystem: VirtualFileSystem;
   readonly #maxReadBytes: number;
   readonly #maxProbeBytes: number;
+  readonly #numericProfile: ExpressionNumericProfile;
   constructor(options: FFprobeOptions) {
+    this.#numericProfile = options.numericProfile ?? 'darwin-arm64';
     this.#filesystem = options.filesystem;
     this.#maxReadBytes = options.maxReadBytes ?? 65536;
     this.#maxProbeBytes = options.maxProbeBytes ?? 64 * 1024 * 1024;
@@ -179,6 +186,14 @@ export class FFprobe {
   }
 
   async #probe(command: FFprobeCommand, url: string, signal: AbortSignal | undefined): Promise<ProbedFile> {
+    // image2 (AVFMT_NOFILE) is selected before any file is opened: -f image2, or img_read_probe's score above
+    // AVPROBE_SCORE_RETRY for a numbered pattern (or glob characters) with an image extension.
+    const unopened = command.inputFormat === null ? image2UnopenedProbeScore(url) : 0;
+    if (command.inputFormat === 'image2' || unopened > 25) {
+      if (command.showPackets) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
+      return probeImage2(this.#filesystem, { url, probeScore: command.inputFormat === 'image2' ? 25 : unopened, options: command.formatOptions, numericProfile: this.#numericProfile, maxReadBytes: this.#maxReadBytes, maxProbeBytes: this.#maxProbeBytes, signal });
+    }
+    if ([...command.formatOptions.keys()].some(name => name !== 'sample_rate' && name !== 'ch_layout')) throw new FFprobeRefusal('-framerate, -loop, -start_number, -start_number_range and -pattern_type are supported only for image2 inputs');
     const handle = await openInput(this.#filesystem, url);
     const reader = new ProbeReader(handle, this.#maxReadBytes, this.#maxProbeBytes, signal);
     const forced = command.inputFormat;
