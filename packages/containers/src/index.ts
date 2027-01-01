@@ -96,3 +96,5 @@ export {openAviFile,isAviHead,aviAudioPacketSizes,aviAudioPacketLimit,aviStreamB
 export type {AviFile,AviStreamInfo,AviVideoInfo,AviAudioInfo,AviChunkEntry,AviReadOptions} from './avi/avi-demux.js';
 export {openAviPcm,muxAviAudio,aviAudioStream,aviFramingGroups,supportsAviAudioCodec,validateAviAudioOutput} from './avi.js';
 export type {AviAudioCodec,AviPcmInfo} from './avi.js';
+export {GifMuxer,GifMuxError,gifMuxerTimeBase,gifDelayOffset} from './gif.js';
+export type {GifMuxerOptions,GifMuxPacket} from './gif.js';

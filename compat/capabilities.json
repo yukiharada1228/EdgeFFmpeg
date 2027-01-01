@@ -3436,9 +3436,12 @@
       "id": "codec.gif",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/gif.test.ts",
+        "tests/differential/gif.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -3446,7 +3449,8 @@
       "reference": {
         "name": "gif",
         "flags": "DEV..S"
-      }
+      },
+      "notes": "gif: encoding only (see encoder.gif and muxer.gif); decoder.gif and demuxer.gif remain unimplemented and GIF input (-f gif, input -c:v gif, undeclared .gif inputs) is refused before any I/O. See docs/contributing/gif.md."
     },
     {
       "id": "codec.gremlin_dpcm",
@@ -25357,9 +25361,12 @@
       "id": "encoder.gif",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/gif.test.ts",
+        "tests/differential/gif.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -25367,7 +25374,8 @@
       "reference": {
         "name": "gif",
         "flags": "V....D"
-      }
+      },
+      "notes": "gif encoder: literal port of libavcodec/gif.c (gif_encode_init, gif_encode_frame, gif_image_write_image, shrink_palette, transparency index, pick_palette_entry, gif_crop_translucent/gif_crop_opaque with their exclusive row bounds) and lzwenc.c (GIF-mode hash-table LZW, late code-width change, 4095-code clear, LSB-first put_bits_le) plus avpriv_set_systematic_pal2 with its unsigned 32-bit wrap. Pixel formats rgb8, bgr8, rgb4_byte, bgr4_byte, gray, pal8; without -pix_fmt other formats take pick_format's av_find_best_pix_fmt_of_2 choice (rgb24/yuv420p/rgba -> bgr8, gray16be/ya8 -> gray, monow/monob -> bgr4_byte, probed), converted by the existing low-color swscale paths with one error-diffusion state per stream; an explicit -pix_fmt outside the list (native choose_pixel_fmt substitution) and '+' formats are refused. Options: -gifflags (offsetting, transdiff, AVOption flags with cmdutils +/- appends), -gifimage, -global_palette (set_string_bool), stream specifiers as cmdutils applies them; bad values exit 234 like Native. Byte-exact against the pinned darwin-arm64 reference on testsrc (lavfi and -filter_complex), color/rgbtestsrc/nullsrc, declared rawvideo (21 formats), pal8 transparency/palette-change/duplicate/full-palette cases, LZW-heavy noise, PPM/PGM/PAM and BMP pipes (tests/differential/gif.test.ts); unit test restates LZW and the palettes independently and decodes output with an independent GIF89a decoder. Only into the gif muxer; -c:v gif into any other muxer, the timed/actor backend and -filter_complex over inputs are refused. Workers suite not run for this item. See docs/contributing/gif.md."
     },
     {
       "id": "encoder.h261",
@@ -37206,9 +37214,12 @@
       "id": "muxer.gif",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/gif.test.ts",
+        "tests/differential/gif.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -37217,7 +37228,8 @@
         "name": "gif",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "gif muxer: literal port of libavformat/gif.c (1/100 time base, gif_parse_packet, gif_get_delay with av_clip_uint16 of the int-narrowed pts difference, final_delay, held-back packet, NETSCAPE2.0 loop extension after the first header, trailer) and fftools mux_fixup_ts (av_packet_rescale_ts, non-monotonic DTS repair, EINVAL under -xerror), selected by -f gif or a .gif/.GIF path; VSYNC_VFR as for AVFMT_VARIABLE_FPS muxers. Options -loop (-1..65535, default 0) and -final_delay (-1..65535) parsed as AVOption ints (exit 222/234 like Native; stream specifiers refused). Codecs other than gif get Native's 'gif muxer supports only codec gif for type video' (exit 234). Empty streams fail with exit 234 like Native's trailer error, but no empty file is created. Linear backends: video sources via -f lavfi (testsrc also in a zero-input -filter_complex), declared rawvideo, PPM/PGM/PAM pipes, BMP pipes, with their -vf/-s/-r/-fps_mode/-enc_time_base/-frames/-t/-ss/-aspect handling; byte-exact in tests/differential/gif.test.ts including the Node launcher. GIF demuxer/decoder and palettegen/paletteuse are refused. Workers suite not run for this item. See docs/contributing/gif.md."
     },
     {
       "id": "muxer.gsm",

@@ -1,0 +1,12 @@
+Animated GIF muxer
+
+src/gif.ts adapts libavformat/gif.c (gif_init's 1/100 time base,
+gif_parse_packet, gif_get_delay, gif_write_packet with the NETSCAPE2.0 loop
+extension and GCE delay patching, gif_write_trailer, and the loop/final_delay
+AVOption ranges) and libavcodec/gif.h at FFmpeg commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+Copyright (c) 2000 Fabrice Bellard. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at
+runtime and contains no GIF demuxer.

@@ -1,0 +1,24 @@
+GIF encoder and GIF-mode LZW compression
+
+src/gif.ts adapts libavcodec/gif.c (gif_encode_init, gif_encode_frame,
+gif_image_write_image, shrink_palette, remap_frame_to_palette,
+is_image_translucent, get_palette_transparency_index, pick_palette_entry,
+gif_crop_translucent, gif_crop_opaque and the gifflags/gifimage/global_palette
+AVOption defaults), libavcodec/gif.h and libavutil/imgutils.c
+avpriv_set_systematic_pal2 at FFmpeg commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+src/lzw-encode.ts adapts libavcodec/lzwenc.c (ff_lzw_encode_init,
+ff_lzw_encode, ff_lzw_encode_flush with its hash table, GIF code-width rule and
+4095-code table clear) and the put_bits_le writer of libavcodec/put_bits.h.
+gif.c: Copyright (c) 2000 Fabrice Bellard, (c) 2002 Francois Revol,
+(c) 2006 Baptiste Coudurier, (c) 2018 Bjorn Roche, (c) 2018 Paul B Mahol.
+lzwenc.c: Copyright (c) 2007 Bartlomiej Wolowiec.
+Licensed under GNU Lesser General Public License version 2.1 or later. See the
+COPYING.LGPLv2.1 and LICENSES/LGPL-2.1-or-later.txt files and the full notices in
+the pinned upstream submodule.
+
+The adaptation keeps the unsigned 32-bit systematic palette wrap of the 4-bit
+formats, the crop loops' exclusive row bounds, the transdiff comparison of the
+previous frame's indices with the remapped ones, and the bounded sub-block loop
+that stops when the ff_alloc_packet estimate is exhausted. It adds finite
+buffers, cancellation and owned tight frames. The GIF decoder is not ported.

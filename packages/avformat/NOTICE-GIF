@@ -1,0 +1,19 @@
+Scoped GIF output for the linear video backends
+
+src/gif-output.ts adapts, at FFmpeg commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+- libavformat/gif.c ff_gif_muxer (name, "gif" extension, AV_CODEC_ID_GIF
+  default video codec, FF_OFMT_FLAG_ONLY_DEFAULT_CODECS, AVFMT_VARIABLE_FPS and
+  the loop/final_delay options);
+- libavcodec/gif.c ff_gif_encoder CODEC_PIXFMTS and its gifflags, gifimage and
+  global_palette AVOptions;
+- fftools/ffmpeg_filter.c pick_format over the encoder formats,
+  fftools/ffmpeg_mux_init.c's VSYNC_VFR choice for variable-fps muxers and
+  fftools/ffmpeg_mux.c mux_fixup_ts (av_packet_rescale_ts and the
+  non-monotonic DTS repair, EINVAL under -xerror);
+- libavutil/opt.c set_string_bool and the numeric/flag parsing shared with
+  video-codec-options.ts, plus cmdutils.c dictionary appends for FLAGS options.
+Copyright (c) 2000 Fabrice Bellard and the FFmpeg developers.
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original
+source and full notices remain in the pinned upstream submodule. This is a
+scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.

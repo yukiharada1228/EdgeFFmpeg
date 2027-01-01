@@ -11,7 +11,7 @@ import {pixelLayout} from '@edge-ffmpeg/avutil';
 import {PnmError,PnmUnsupportedError,PnmEncoderInputError,decodePnm,encodePnm,encodePbm,pnmPlaneLayout,pnmEncoderPixelFormats} from '@edge-ffmpeg/avcodec';
 import type {PnmCodec} from '@edge-ffmpeg/avcodec';
 import {openPnmStream,PnmStreamUnsupportedError,frameCrcChecksum,ffmpegReferenceMuxerSoftware,frameHashListing} from '@edge-ffmpeg/containers';
-import {canConvertPixelFormat,convertVideoFrame,pixelConversionStateBytes} from '@edge-ffmpeg/swscale';
+import {canConvertPixelFormat,convertVideoFrame,createPixelDitherState,pixelConversionStateBytes} from '@edge-ffmpeg/swscale';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import {chooseVideoPixelFormat} from '@edge-ffmpeg/avfilter';
 import {assertOutputPolicy} from './output-policy.js';
@@ -19,6 +19,7 @@ import {openOutputGroup,OutputGroupError} from './output-group.js';
 import {createVideoEncoderSync} from './video-output/sync.js';
 import {describeVideoOutput} from './video-output/yuv4mpeg-output.js';
 import {fencePbmSource} from './pbm-source-fence.js';
+import {claimGifOutput,gifDitheredFormats,gifEncoderPixelFormat,GifOutputWriter} from './gif-output.js';
 export type PnmOutputCodec='rawvideo'|PnmCodec;
 export interface PnmDecodeOptions {
  readonly codec:PnmCodec;readonly input:string;readonly output:string;
@@ -48,12 +49,21 @@ function converter(from:string,to:string,width:number,height:number,options:PnmD
  if(!swscaleFormat(from)||!swscaleFormat(to)||!canConvertPixelFormat(from,to))unsupported(`PNM pixel conversion from ${from} to ${to} is not implemented`);
  const stateBytes=pixelConversionStateBytes(from,to,width,height,options.arithmetic);
  if(stateBytes>options.maxFrameBytes||pixelLayout(to,width,height).bytes>options.maxFrameBytes)throw new ExecutionError('resource-budget','PNM pixel conversion exceeds budget');
- return (frame:VideoFrameData)=>convertVideoFrame(frame,to,{maxFrameBytes:options.maxFrameBytes,maxStateBytes:stateBytes,arithmetic:options.arithmetic});
+ // One output scaler serves the stream: low-color error diffusion carries its rows from frame to frame.
+ const ditherState=gifDitheredFormats.includes(to)?createPixelDitherState(width,{maxStateBytes:Math.max(stateBytes,1)}):undefined;
+ return (frame:VideoFrameData)=>convertVideoFrame(frame,to,{maxFrameBytes:options.maxFrameBytes,maxStateBytes:stateBytes,arithmetic:options.arithmetic,...(ditherState?{ditherState}:{})});
 }
 /** av_image_copy_to_buffer(..., align 1): the rawvideo encoder payload. */
 function tightBytes(frame:VideoFrameData):Uint8Array{
  const layout=pnmPlaneLayout(frame.pixelFormat,frame.width,frame.height),data=new Uint8Array(layout.reduce((sum,plane)=>sum+plane.rowBytes*plane.rows,0));let at=0;
  layout.forEach((plane,index)=>{const source=frame.planes[index]!,stride=frame.linesizes[index]!;for(let row=0;row<plane.rows;row++){data.set(source.subarray(row*stride,row*stride+plane.rowBytes),at);at+=plane.rowBytes;}});
+ return data;
+}
+const lowColorFormats:readonly string[]=['rgb8','bgr8','rgb4_byte','bgr4_byte','pal8'];
+/** av_image_copy_to_buffer by pixelLayout: the index (or gray) plane row by row, then a pal8 palette. */
+function packedFrameBytes(frame:VideoFrameData):Uint8Array{
+ const layout=pixelLayout(frame.pixelFormat,frame.width,frame.height),data=new Uint8Array(layout.bytes);
+ layout.planes.forEach((plane,index)=>{const source=frame.planes[index]!,stride=frame.linesizes[index]!;for(let row=0;row<plane.height;row++)data.set(source.subarray(row*stride,row*stride+plane.rowBytes),plane.offset+row*plane.rowBytes);});
  return data;
 }
 export async function executePnmDecode(context:BackendContext,options:PnmDecodeOptions):Promise<readonly string[]>{
@@ -70,6 +80,9 @@ export async function executePnmDecode(context:BackendContext,options:PnmDecodeO
   catch(error){signal.throwIfAborted();if(error instanceof PnmUnsupportedError)unsupported(error.message);if(!(error instanceof PnmError)||error.message.includes('budget'))throw error;errors++;context.reportDiagnostic?.({code:'decode-error',message:'Error submitting packet to decoder: Invalid data found when processing input'});if(options.exitOnError){failedOnError=true;return null;}}
  }};
  const timeBase={num:options.rate.den,den:options.rate.num},codecId=options.outputCodec,text=new TextEncoder();
+ // GIF output (rewritten to rawvideo by prepareGifOutput): the gif muxer selects VSYNC_VFR.
+ const gif=claimGifOutput(context,options.output);
+ let gifWriter:GifOutputWriter|null=null;
  let group:Awaited<ReturnType<typeof openOutputGroup>>|undefined,sync:ReturnType<typeof createVideoEncoderSync<Uint8Array>>|undefined;
  try{
   const first=await decodeNext();
@@ -81,18 +94,21 @@ export async function executePnmDecode(context:BackendContext,options:PnmDecodeO
   if(!first&&(!parameters.width||!parameters.height))throw new PnmDecodeFailure('invalid-data','Invalid PNM filter dimensions',Math.fround(errors/(decoded+errors||1))>options.maxErrorRate?69:234);
   if(!first&&parameters.pixelFormat!.endsWith('f32le'))unsupported('PFM/PHM float map stream parameters are not implemented');
   const width=first?.width??parameters.width,height=first?.height??parameters.height,decodedFormat=first?.pixelFormat??parameters.pixelFormat!;
-  const outputFormat=pnmOutputPixelFormat(decodedFormat,codecId,options.pixelFormat);
+  const outputFormat=gif?gifEncoderPixelFormat(gif,decodedFormat):pnmOutputPixelFormat(decodedFormat,codecId,options.pixelFormat);
   if(codecId!=='rawvideo'&&!pnmEncoderPixelFormats[codecId].includes(outputFormat))unsupported(`The ${codecId} encoder cannot take ${outputFormat}`);
   const convert=first?converter(decodedFormat,outputFormat,width,height,options):(frame:VideoFrameData)=>frame;
   if(first&&codecId==='pgmyuv'&&outputFormat==='yuv420p'&&(width&1||height&1))throw new ExecutionError('invalid-arguments','pgmyuv needs even width and height',{exitCode:234});
   const encode=(frame:VideoFrameData):Uint8Array=>{
    const converted=convert(frame);
+   // The low-color conversion targets (and the gif encoder's formats) are not PNM layouts: pack them by pixelLayout.
+   if(gif||codecId==='rawvideo'&&lowColorFormats.includes(converted.pixelFormat))return packedFrameBytes(converted);
    if(codecId==='rawvideo')return tightBytes(converted);
    if(codecId==='pbm')return encodePbm(converted,limits).data;
    try{return encodePnm(converted,codecId,limits).data;}catch(error){if(error instanceof PnmEncoderInputError)throw new ExecutionError('invalid-arguments',error.message,{exitCode:234});throw error;}
   };
   const listing=options.format==='framemd5'?frameHashListing('md5'):null;
-  sync=createVideoEncoderSync<Uint8Array>({mode:options.format==='framecrc'||options.format==='framemd5'?'vfr':'vscfr',timeBase});
+  sync=createVideoEncoderSync<Uint8Array>({mode:gif||options.format==='framecrc'||options.format==='framemd5'?'vfr':'vscfr',timeBase});
+  if(gif){gifWriter=new GifOutputWriter(gif,{width,height,pixelFormat:outputFormat,sampleAspectRatio:{num:0n,den:1n}});gifWriter.assertBudget(context.budget,2*pnmPlaneLayout(decodedFormat,width,height).reduce((sum,plane)=>sum+plane.rowBytes*plane.rows,0)+2*gifWriter.frameBytes);}
   // pgmyuv headers set AVCOL_RANGE_MPEG on the decoder and parser contexts.
   describeVideoOutput(context,options.output,{width,height,pixelFormat:outputFormat,timeBase,sampleAspectRatio:{num:0n,den:1n},configured:first!==null,...(options.codec==='pgmyuv'?{colorRange:1}:{})});
   await assertOutputPolicy(context,options.output,options.overwrite,options.noOverwrite);
@@ -114,7 +130,8 @@ export async function executePnmDecode(context:BackendContext,options:PnmDecodeO
     if(options.format==='framecrc'||options.format==='framemd5'){
      let sum:string;if(listing){const row=listing.row();row.update(data,signal);sum=row.finish(1);}else sum='0x'+frameCrcChecksum(data,signal).toString(16).padStart(8,'0');
      const ts=String(stamp).padStart(10);await write(text.encode(`0, ${ts}, ${ts}, ${String(run.duration).padStart(8)}, ${String(data.length).padStart(8)}, ${sum}\n`));
-    }else await write(data);
+    }else if(gifWriter)await write(gifWriter.push(data,stamp,run.duration,timeBase,signal));
+    else await write(data);
     count++;if(options.maxFrames!==null&&count>=options.maxFrames)frameEnded=true;
    }
   };
@@ -129,6 +146,7 @@ export async function executePnmDecode(context:BackendContext,options:PnmDecodeO
   }
   if(!frameEnded)await emit(sync.finish());
   await header();
+  if(gifWriter)await write(gifWriter.finish());
   const excessive=Math.fround(errors/(decoded+errors||1))>options.maxErrorRate,exit=failedOnError?183:excessive?69:0;
   await fencePbmSource(source,signal);await writer.commit();await group.commit();
   if(exit)throw new PnmDecodeFailure(failedOnError?'invalid-data':'decode-error-rate',failedOnError?'Error processing PNM packet in decoder':'PNM decode error rate exceeds maximum',exit,[options.output]);

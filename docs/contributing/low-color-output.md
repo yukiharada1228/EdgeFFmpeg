@@ -46,3 +46,14 @@ The explicit PixelDitherState now has a versioned frame-boundary state codec;
 see dither-checkpoints.md. This supersedes the earlier component serialization
 limitation. Private CLI/graph context export and automatic orchestration are
 still incomplete. Failed or busy state cannot be checkpointed or reused.
+
+## Corrections found by the GIF encoder item
+
+These were found while porting the GIF encoder ([gif.md](gif.md)), reproduced on the base commit, and fixed:
+
+- **Tail dither columns.** The unscaled yuv420p, yuv422p and yuva420p path now uses `yuv2rgb.c`'s dither column order. After the 8-pixel blocks, the `dst_w & 4` and `dst_w & 2` tails each restart at column 0, so widths with `dst_w % 8 == 6` use columns 0..1 for their last two pixels.
+- **bgr8 to pal8.** This is an index copy plus the BGR8 palette, as swscale writes pal8 through bgr8.
+- **One diffusion state per stream.** Video sources, PNM pipes and BMP pipes keep one dither state for the stream, like the rawvideo path.
+- **PNM to low-color rawvideo.** PNM input now writes the low-color formats instead of failing after the output opened.
+
+`tests/differential/gif.test.ts` compares 122 rawvideo outputs for these fixes against Native.
