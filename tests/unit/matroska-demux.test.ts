@@ -244,8 +244,16 @@ describe('Matroska fixtures and backend routes',()=>{
       [video,['-an','-f','rawvideo'],/passthrough frame timing/],
       [video,['-filter_complex','[0:v]hflip[o]','-map','[o]','-f','rawvideo'],/-filter_complex graphs/],
       [video,['-map','0:s','-c','copy','-f','framecrc'],/Unsupported Matroska stream mapping|matches no streams/],
+      [pcm,['-c:a','pcm_s16le','-bitexact','-f','matroska'],/Decoded Matroska audio to Matroska output/],
+      [pcm,['-bitexact','-f','flac'],/Decoded Matroska audio to FLAC output/],
+      [pcm,['-c:a','pcm_s16le','-bitexact','-f','avi'],/Decoded Matroska audio to AVI output/],
+      [video,['-vn','-c:a','pcm_s16le','-bitexact','-f','matroska'],/Decoded Matroska audio to Matroska output/],
+      [video,['-f','null'],/Decoding more than one Matroska stream/],
     ];
     for(const [data,args,pattern] of refusals){const {result,opens}=await run(data,args);expect(result.exitCode,args.join(' ')).not.toBe(0);expect(result.diagnostics.at(-1)?.message,args.join(' ')).toMatch(pattern);expect(opens,args.join(' ')).toBe(0);}
+    // null has a default audio codec: audio-only input decodes its audio stream and opens no file.
+    const nulled=await run(pcm,['-f','null']);
+    expect([nulled.result.exitCode,nulled.result.diagnostics,nulled.opens]).toEqual([0,[],0]);
     const none=await run(pcm,['-an','-c','copy','-f','framecrc']);
     expect([none.result.exitCode,none.result.diagnostics.at(-1)?.message,none.opens]).toEqual([234,'Output file does not contain any stream',0]);
   },60000);

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Decoding routes of Matroska input. The selected track's frames (with header-stripping prefixes restored) become a
 // virtual elementary input for the backend that decodes that codec natively: raw PCM for A_PCM (pcm_*dec.c decodes
-// packets sample by sample, so the packet boundaries do not change the samples), a fLaC/STREAMINFO stream for A_FLAC
+// packets sample by sample, so the packet boundaries do not change the samples; outputs whose packets carry the
+// Matroska block boundaries, Matroska, AVI and FLAC, are refused), a fLaC/STREAMINFO stream for A_FLAC
 // (flacdec.c decodes the same frames), tight frames for V_UNCOMPRESSED (rawdec.c) and the avcC access units for H.264.
 // Global metadata follows fftools/ffmpeg_mux_init.c (copied to the output, "encoder" replaced by the CLI).
 // See ../NOTICE-MATROSKA-INPUT.
@@ -26,7 +27,9 @@ export interface MatroskaDecodeOptions {readonly pixelArithmetic:PixelArithmetic
   /** The media backend itself, for the rewritten raw PCM command. */
   readonly reenter:ExecutionBackend['execute']}
 const RAW_PCM:Readonly<Record<string,string>>={pcm_u8:'u8',pcm_s16le:'s16le',pcm_s16be:'s16be',pcm_s24le:'s24le',pcm_s24be:'s24be',pcm_s32le:'s32le',pcm_s32be:'s32be',pcm_f32le:'f32le',pcm_f64le:'f64le'};
-const VIDEO_OUTPUTS=['rawvideo','yuv4mpegpipe','framecrc','framemd5','avi','image2','image2pipe','gif','null'];
+const VIDEO_OUTPUTS=['rawvideo','yuv4mpegpipe','image2','image2pipe','gif'];
+/** Muxers with both a default video and a default audio codec: map_auto_video and map_auto_audio both run. */
+const AV_OUTPUTS=['framecrc','framemd5','avi','null'];
 
 /** A read-only virtual file of the concatenated frames (prefix restored) of one stream, behind an optional head. */
 export function concatenatedFrames(source:ReadHandle,frames:readonly MatroskaFrame[],prefix:Uint8Array|null,head:Uint8Array=new Uint8Array(0)):ReadHandle{
@@ -78,9 +81,10 @@ function decodedStream(command:ParsedCommand,input:MatroskaInput):MatroskaStream
   const output=command.outputs[0]!,maps=output.options.filter(option=>option.name==='-map').map(option=>option.value??'');
   const format=outputFormatOf(command),descriptor=outputDescriptor(command);
   const noVideo=output.options.some(option=>option.name==='-vn'),noAudio=output.options.some(option=>option.name==='-an');
-  const videoMuxer=format!==null?VIDEO_OUTPUTS.includes(format):/\.(yuv|y4m|rgb|avi|png|bmp|gif)$/i.test(output.url);
-  const audioMuxer=descriptor!==undefined&&format!=='framecrc'&&format!=='framemd5';
-  const selected=selectMatroskaStreams(input.streams,maps,input.file,{video:!noVideo&&(videoMuxer||!audioMuxer),audio:!noAudio&&(!videoMuxer||format==='framecrc'||format==='framemd5')}).filter(stream=>stream.kind==='video'?!noVideo:!noAudio);
+  const both=format!==null?AV_OUTPUTS.includes(format):/\.avi$/i.test(output.url);
+  const videoMuxer=!both&&(format!==null?VIDEO_OUTPUTS.includes(format):/\.(yuv|y4m|rgb|png|bmp|gif)$/i.test(output.url));
+  const audioMuxer=descriptor!==undefined&&!both;
+  const selected=selectMatroskaStreams(input.streams,maps,input.file,{video:!noVideo&&(both||videoMuxer||!audioMuxer),audio:!noAudio&&(both||!videoMuxer)}).filter(stream=>stream.kind==='video'?!noVideo:!noAudio);
   if(!selected.length)throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
   if(selected.length!==1)unsupported('Decoding more than one Matroska stream is not implemented; select one with -map, -an or -vn');
   return selected[0]!;
@@ -95,11 +99,14 @@ export async function executeMatroskaDecode(command:ParsedCommand,context:Backen
   const output=command.outputs[0]!;
   for(const option of output.options)if(option.name.startsWith('-frames')||option.name==='-aframes'||option.name==='-vframes'){if(stream.kind==='audio')unsupported('-frames on decoded Matroska audio is not implemented (frames follow the Matroska block sizes)');}
   if(stream.kind==='audio'){
-    const descriptor=outputDescriptor(command),format=outputFormatOf(command);
+    const descriptor=outputDescriptor(command),format=outputFormatOf(command),label=descriptor?.mux?.label;
     if(format==='framecrc'||format==='framemd5'||format==='framehash'||format==='streamhash')unsupported(`Decoded Matroska audio to ${format} is not implemented (its packets follow the Matroska block sizes)`);
+    // pcm_*dec.c emits one frame per Matroska block; matroskaenc.c writes a SimpleBlock per packet, avienc.c a chunk
+    // (and idx1 entry) per packet, and flacenc.c takes its block size from the first frame. The rewritten raw PCM
+    // input frames the audio the raw demuxer's way, so these outputs would not match.
+    if(label==='Matroska'||label==='AVI'||label==='FLAC')unsupported(`Decoded Matroska audio to ${label} output is not implemented (its packets follow the Matroska block sizes)`);
     if(descriptor?.mux&&!descriptor.mux.dropsMetadata&&carriesMetadata(input,descriptor.mux.label))unsupported(`Input metadata for the ${descriptor.mux.label} muxer is not implemented`);
     for(const option of output.options)if(['-af','-filter','-filter:a','-filter:a:0','-filter:0'].includes(option.name))unsupported('Audio filters on decoded Matroska input are not implemented (frame timestamps come from Matroska milliseconds)');
-    const label=descriptor?.mux?.label;
     // aiffenc.c's CHAN chunk for more than two channels is not reproduced by the PCM path's AIFF muxer.
     if(label==='AIFF'&&stream.channels>2)unsupported('AIFF output of Matroska audio with more than two channels is not implemented');
     // wavenc.c writes a fact chunk for every codec but WAVE_FORMAT_PCM; its sample count comes from the packet timestamps.

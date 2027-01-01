@@ -79,7 +79,9 @@ it('decodes PCM, FLAC, rawvideo and H.264 tracks like Native',async()=>{
   }
   // Sample format conversion, remixing and resampling through the PCM path; stream selection by map.
   for(const [input,args] of [['pcm-s16-stereo-8k.mkv',['-ac','1','-bitexact','-f','wav']],['pcm-s24-mono-22k.mkv',['-ar','8000','-bitexact','-f','wav']],['pcm-s16-stereo-8k.mkv',['-c:a','pcm_f32le','-bitexact','-f','wav']],
-    ['flac-mono-44k.mkv',['-ar','22050','-bitexact','-f','wav']],['gen-three.mkv',['-map','0:2','-bitexact','-f','wav']],['hand-two-audio.mkv',['-map','0:0','-bitexact','-f','wav']],['pcm-tagged-8k.mkv',['-f','s16le']]] as const){await compare(['-cpuflags','0'],input,[...args],failures);cases++;}
+    ['flac-mono-44k.mkv',['-ar','22050','-bitexact','-f','wav']],['gen-three.mkv',['-map','0:2','-bitexact','-f','wav']],['hand-two-audio.mkv',['-map','0:0','-bitexact','-f','wav']],['pcm-tagged-8k.mkv',['-f','s16le']],
+    // Outputs whose bytes do not depend on the packet boundaries the Matroska blocks set.
+    ['pcm-s16-stereo-8k.mkv',['-f','md5']],['pcm-s24-mono-22k.mkv',['-f','crc']],['pcm-f32-3ch-16k.mkv',['-bitexact','-f','w64']],['pcm-s16-stereo-8k.mkv',['-bitexact','-f','sox']],['pcm-offset-8k.mkv',['-bitexact','-f','ircam']]] as const){await compare(['-cpuflags','0'],input,[...args],failures);cases++;}
   // rawvideo: copy-identical decode, conversion, yuv4mpegpipe and framecrc with the stream sample aspect ratio.
   for(const input of [...mkvs('gen-raw-'),'rawvideo-nv12-ntsc.mkv','rawvideo-gray.mkv','hand-rawvideo-sar.mkv','hand-rawvideo-dar.mkv'])
     for(const args of [['-f','rawvideo'],['-f','framecrc'],['-bitexact','-f','framecrc']]){await compare([],input,args,failures);cases++;}
@@ -89,7 +91,7 @@ it('decodes PCM, FLAC, rawvideo and H.264 tracks like Native',async()=>{
     for(const args of [['-an','-fps_mode','passthrough','-f','rawvideo'],['-an','-fps_mode','passthrough','-bitexact','-f','framecrc']]){await compare([],input,args,failures);cases++;}
   await compare([],'h264-reorder2.mkv',['-fps_mode','passthrough','-frames:v','5','-f','framecrc'],failures);cases++;
   expect(failures).toEqual([]);
-  expect(cases).toBe(4*(9+9+2+13)+7+3*10+5+2*34+1);
+  expect(cases).toBe(4*(9+9+2+13)+12+3*10+5+2*34+1);
 },900000);
 
 it('matches Native ffprobe -show_streams/-show_format for Matroska audio files and refuses video files',async()=>{
@@ -125,6 +127,15 @@ it('refuses inputs Native accepts when the port does not reproduce them, before 
     ['h264-reorder2.mkv',['-an','-f','rawvideo'],/passthrough frame timing/],
     ['gen-three.mkv',['-map','0','-frames:v','2','-c','copy','-f','framecrc'],/-frames with more than one copied Matroska stream/],
     ['pcm-s16-stereo-8k.mkv',['-ss','0.1','-f','wav'],/-ss on decoded Matroska input/],
+    // Native's PCM decoder emits one frame per Matroska block; these muxers/encoders keep that packetization.
+    ...['pcm-s16-stereo-8k.mkv','pcm-s24-mono-22k.mkv','pcm-offset-8k.mkv','pcm-lavf-8k.mkv'].flatMap((input):[string,string[],RegExp][]=>[
+      [input,['-c:a','pcm_s16le','-bitexact','-f','matroska'],/Decoded Matroska audio to Matroska output is not implemented/],
+      [input,['-bitexact','-f','flac'],/Decoded Matroska audio to FLAC output is not implemented/],
+      [input,['-c:a','pcm_s16le','-bitexact','-f','avi'],/Decoded Matroska audio to AVI output is not implemented/],
+    ]),
+    ['pcm-s24-mono-22k.mkv',['-c:a','pcm_s24le','-bitexact','-f','matroska'],/Decoded Matroska audio to Matroska output is not implemented/],
+    ['flac-mono-44k.mkv',['-c:a','pcm_s16le','-bitexact','-f','matroska'],/Decoded Matroska audio to Matroska output is not implemented/],
+    ['h264-reorder1-pcm.mkv',['-vn','-c:a','pcm_s16le','-bitexact','-f','matroska'],/Decoded Matroska audio to Matroska output is not implemented/],
   ];
   for(const [input,args,message] of commands){
     const name=`refusal-${counter++}`;
@@ -132,6 +143,28 @@ it('refuses inputs Native accepts when the port does not reproduce them, before 
     const result=await edge(['-cpuflags','0','-i','/'+input,...args,`/${name}.edge`]);
     expect(result.exitCode,args.join(' ')).not.toBe(0);expect(result.diagnostics.at(-1)?.message,args.join(' ')).toMatch(message);expect(existsSync(join(root,`${name}.edge`))).toBe(false);
   }
+  // Output by extension takes the same refusal (no -f).
+  for(const [output,codec,message] of [['ext.mkv',['-c:a','pcm_s16le'],/to Matroska output/],['ext.flac',[],/to FLAC output/],['ext.avi',['-c:a','pcm_s16le'],/to AVI output/]] as const){
+    if(existsSync(join(root,output)))rmSync(join(root,output));
+    expect(spawnSync(native,['-hide_banner','-v','error','-y','-i','pcm-s16-stereo-8k.mkv',...codec,'-bitexact',output],{cwd:root}).status,output).toBe(0);
+    rmSync(join(root,output));
+    const result=await edge(['-i','/pcm-s16-stereo-8k.mkv',...codec,'-bitexact',`/${output}`]);
+    expect(result.exitCode,output).not.toBe(0);expect(result.diagnostics.at(-1)?.message,output).toMatch(message);expect(existsSync(join(root,output))).toBe(false);
+  }
+  // The null and AVI muxers have a default audio codec: audio-only input selects its audio stream, as Native does.
+  for(const input of ['pcm-s16-stereo-8k.mkv','pcm-s24-mono-22k.mkv','pcm-f32-3ch-16k.mkv','pcm-offset-8k.mkv','pcm-lavf-8k.mkv','gen-pcm_s16le.mkv','gen-pcm_f64le.mkv'])
+    for(const args of [['-f','null'],['-bitexact','-f','null']]){
+      expect(nativeRun(['-cpuflags','0','-i',input,...args],'null.native').status,`${input} ${args.join(' ')}`).toBe(0);
+      const result=await edge(['-cpuflags','0','-i','/'+input,...args,'/null.edge']);
+      expect([result.exitCode,result.diagnostics],`${input} ${args.join(' ')}`).toEqual([0,[]]);
+    }
+  const video=await edge(['-i','/h264-reorder1-pcm.mkv','-vn','-f','null','/null.edge']);
+  expect(nativeRun(['-i','h264-reorder1-pcm.mkv','-vn','-f','null'],'null.native').status).toBe(0);
+  expect(video.exitCode).toBe(0);
+  // -f avi without -c:a: Native writes its default codec; the stream is selected and the AVI route refused by name.
+  expect(nativeRun(['-i','pcm-s16-stereo-8k.mkv','-bitexact','-f','avi'],'avi.native').status).toBe(0);
+  const avi=await edge(['-i','/pcm-s16-stereo-8k.mkv','-bitexact','-f','avi','/avi.edge']);
+  expect(avi.exitCode).toBe(1);expect(avi.diagnostics.at(-1)?.message).toMatch(/to AVI output is not implemented/);expect(existsSync(join(root,'avi.edge'))).toBe(false);
   // No stream for the output: Native's exit status 234 and message.
   const empty=await edge(['-i','/pcm-s16-stereo-8k.mkv','-f','rawvideo','/empty.raw']);
   expect([empty.exitCode,empty.diagnostics.at(-1)?.message]).toEqual([234,'Output file does not contain any stream']);
