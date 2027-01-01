@@ -48,11 +48,18 @@ import {convertYuvRangeToJpeg} from '@edge-ffmpeg/swscale';
 import {isMjpegEncoderOption,negotiateMjpegPixelFormat,parseMjpegEncoderOptions} from './mjpeg-output.js';
 import type {MjpegOutputSettings} from './mjpeg-output.js';
 import {pnmOutputPixelFormat} from './pnm-decode.js';
-import {openRawVideo,muxRawVideo,muxRawVideoFrameCrc,aviRawVideoTag} from '@edge-ffmpeg/containers';
+import {openRawVideo,muxRawVideo,muxRawVideoFrameCrc,aviRawVideoTag,frameHashListing,resolveHashAlgorithm} from '@edge-ffmpeg/containers';
+import type {PacketListing} from '@edge-ffmpeg/containers';
 /** pnm_encode_frame's pgmyuv EINVAL surfaces as Native's exit 234. */
 function encodeRawPnm(frame:Parameters<typeof encodePnm>[0],codec:Parameters<typeof encodePnm>[1],options:Parameters<typeof encodePnm>[2]){try{return encodePnm(frame,codec,options);}catch(error){if(error instanceof PnmEncoderInputError)throw new ExecutionError('invalid-arguments',error.message,{exitCode:234});throw error;}}
+/**
+ * Stream facts a container demuxer hands to the declared rawvideo path (yuv4mpegdec.c): the exact stream rate (no
+ * av_parse_video_rate bound) and the rate the decoder runs at after find_stream_info, the stream sample aspect ratio rawdec.c
+ * frames carry (not reduced), and whether the framemd5 muxer (hashenc.c) is accepted next to framecrc.
+ */
+export interface RawVideoStreamFacts {readonly frameRate?:Rational;readonly decodedRate?:Rational;readonly sampleAspectRatio?:Rational;readonly frameMd5?:boolean}
 /** Finite rawvideo CLI path with scoped time/frame selection; component packing conversion is explicit. */
-export async function executeRawVideo(command:ParsedCommand,context:BackendContext,pixelArithmetic:PixelArithmetic='aarch64',numericProfile:ExpressionNumericProfile=pixelArithmetic==='x86_64'?'linux-x64':'darwin-arm64'):Promise<readonly string[]>{
+export async function executeRawVideo(command:ParsedCommand,context:BackendContext,pixelArithmetic:PixelArithmetic='aarch64',numericProfile:ExpressionNumericProfile=pixelArithmetic==='x86_64'?'linux-x64':'darwin-arm64',stream:RawVideoStreamFacts={}):Promise<readonly string[]>{
   command=resolveVideoCommandOptions(command);
   // AVI output (rewritten to rawvideo by prepareAviVideoOutput): native's avi muxer selects VSYNC_VFR, like framecrc.
   const avi=claimAviVideoOutput(context,command.outputs[0]!.url);
@@ -80,6 +87,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     else if(['-c','-codec','-vcodec'].includes(option.name.split(':')[0]!)){if(option.name==='-vcodec'||videoOptionMatches(option.name))decoder=option.value;}
     else if(option.name!=='-bitexact'&&!(option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported(`Unsupported raw video input option: ${option.name}`);
   }
+  if(stream.frameRate)frameRate=Object.freeze({...stream.frameRate});
   const inputRates=inputVideoRates(input,frameRate,numericProfile),demuxFrameRate=inputRates.demuxFrameRate;frameRate=inputRates.frameRate;
   if(decoder!==null&&decoder!=='rawvideo')unsupported('Declared rawvideo requires the rawvideo decoder');
   if(inputFormat!=='rawvideo')unsupported('Only declared rawvideo input is supported');
@@ -131,6 +139,9 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     requireMatroskaBitexact(bitexact);assertMatroskaRawVideo(pixelFormat);
     if(filterSpec!==null||outputPixel!==null&&outputPixel!==pixelFormat||outputSize!==null||displayAspect||output.options.some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name)))unsupported('Matroska raw video output does not implement filters, conversion, resizing, aspect or output rate options');
   }
+  // framemd5 (hashenc.c) is framecrc's VFR listing with per-packet MD5 rows; only routes that verified it opt in.
+  let listing:PacketListing|undefined;
+  if(format==='framemd5'&&stream.frameMd5){listing=frameHashListing(resolveHashAlgorithm('framemd5',[]));format='framecrc';}
   if(!['rawvideo','framecrc','image2pipe','matroska','mjpeg'].includes(format??''))unsupported('Raw video output requires explicit rawvideo, image2pipe, mjpeg or framecrc format');
   // Native new_stream_video validates rates before the encoder/copy branch.
   if(copyOutputRate&&copyMaxRate)throw new ExecutionError('invalid-arguments','Cannot combine output rate and maximum rate',{exitCode:234});
@@ -171,7 +182,10 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   if(codec==='pbm'&&outputLayout.pixelFormat!=='monow')throw new ExecutionError('invalid-arguments','PBM encoder requires monow after strict format negotiation',{exitCode:234});
   if(pnmEncoder&&!pnmEncoderPixelFormats[pnmEncoder].includes(outputLayout.pixelFormat))unsupported(`The ${pnmEncoder} encoder cannot take ${outputLayout.pixelFormat}`);
   if(pnmEncoder==='pgmyuv'&&outputLayout.pixelFormat==='yuv420p'&&(outputWidth&1||outputHeight&1))throw new ExecutionError('invalid-arguments','pgmyuv needs even width and height',{exitCode:234});
-  const sampleAspectRatio=videoSampleAspect(displayAspect,outputWidth,outputHeight,codec==='copy');
+  // rawdec.c frames carry the stream sample aspect ratio; filters and the scaler would rescale it, which is not modelled.
+  const inputAspect=stream.sampleAspectRatio&&stream.sampleAspectRatio.num!==0n?stream.sampleAspectRatio:null;
+  if(inputAspect&&!displayAspect&&(filterPlan||resizing))unsupported('Filtering or resizing a raw video stream with a sample aspect ratio is not implemented');
+  const sampleAspectRatio=videoSampleAspect(displayAspect,outputWidth,outputHeight,codec==='copy',inputAspect??{num:0n,den:1n});
   if(resizing&&!canResizePixelFormat(layout.pixelFormat,outputLayout.pixelFormat))unsupported('Requested raw video resizing or combined format conversion is not implemented');
   if(conversion&&(codec==='copy'||!canConvertPixelFormat(layout.pixelFormat,outputLayout.pixelFormat)))unsupported('Requested raw video pixel-format conversion is not implemented');
   let stateBytes=0;try{stateBytes=resizing?pixelResizeStateBytes(layout.pixelFormat,filterPlan?.width??width,filterPlan?.height??height,outputWidth,outputHeight,outputLayout.pixelFormat,pixelArithmetic):conversion?pixelConversionStateBytes(layout.pixelFormat,outputLayout.pixelFormat,width,height,pixelArithmetic):0;}catch(error){if(error instanceof UnstablePixelReferenceError){if(codec==='bmp'&&maxFrames===0n)stateBytes=0;else unsupported(error.message);}else throw error;}
@@ -186,7 +200,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   if(probeStateBytes>context.budget.maxResidentBytes)throw new ExecutionError('resource-budget','Raw video rate probe exceeds the configured payload budget');
   if((filterPlan?.maxFrameBytes??0)>context.budget.maxBufferBytes||layout.bytes>context.budget.maxBufferBytes||outputLayout.bytes>context.budget.maxBufferBytes||required>BigInt(context.budget.maxResidentBytes))throw new ExecutionError('resource-budget','Raw video frame buffers exceed the configured payload budget');
   context.signal.throwIfAborted();const acceptedSource=await context.filesystem.openRead(input.url),rawProbe=await probeRawRead(acceptedSource,context.signal),source=rawProbe.input,parameters={width,height,pixelFormat:layout.pixelFormat,frameRate};
-  const encoderRate=codec==='copy'||inputRates.forced?frameRate:rawVideoDecodedRate(frameRate,source.size/BigInt(layout.bytes),layout.bytes),encoderClockChanged=codec!=='copy'&&(encoderRate.num!==frameRate.num||encoderRate.den!==frameRate.den);
+  const encoderRate=codec==='copy'||inputRates.forced?frameRate:stream.decodedRate?stream.decodedRate:rawVideoDecodedRate(frameRate,source.size/BigInt(layout.bytes),layout.bytes),encoderClockChanged=codec!=='copy'&&(encoderRate.num!==frameRate.num||encoderRate.den!==frameRate.den);
   if(matroska&&encoderClockChanged)unsupported('Matroska raw video output with a probed decoder frame rate is not implemented; declare -framerate');
   if(encoderClockChanged&&!synchronize){synchronize=true;timing=parseVideoOutputOptions(output.options,format==='framecrc'||avi||gif?'framecrc':'rawvideo',{copyTs,directVideoSource:inputTime.seek===0n,numericProfile});}
   const partialBytes=source.size%BigInt(layout.bytes),corruptTail=partialBytes!==0n,copyTail=codec==='copy'&&!exitOnError;
@@ -244,11 +258,11 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     else if(encoderClockChanged)unsupported('AVI output with a changed encoder clock is not implemented');
     else await muxAviVideoTimed(destination,description,{count:frameCount,timestamp:range.ptsForFrame,duration:range.durationForFrame,timeBase:codec==='copy'?demuxBase:sourceBase},packets(),context);
   }
-  else if(clock&&syncTimeBase)await muxTimedRawVideo(destination,synchronizedPackets(),{sampleAspectRatio,codecId:codec==='bmp'?'bmp':codec==='pbm'?'pbm':codec==='mjpeg'?'mjpeg':pnmEncoder??'rawvideo',maxPacketBytes:codec==='pbm'||codec==='bmp'||codec==='mjpeg'||pnmEncoder?context.budget.maxBufferBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:syncTimeBase,framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
-  else if(encoderClockChanged)await muxTimedRawVideo(destination,packets(),{allowPartialPackets:copyTail,sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:{num:encoderRate.den,den:encoderRate.num},framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
-  else if(rescaleCopy)await muxTimedRawVideo(destination,packets(),{allowPartialPackets:copyTail,sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:copyTimeBase,framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
-  else if(displayAspect)await muxTimedRawVideo(destination,packets(),{allowPartialPackets:copyTail,sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:{num:outputParameters.frameRate.den,den:outputParameters.frameRate.num},framecrc:format==='framecrc',bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
-  else if(format==='framecrc')await muxRawVideoFrameCrc(destination,outputParameters,packets(),options);else await muxRawVideo(destination,outputParameters,packets(),options);
+  else if(clock&&syncTimeBase)await muxTimedRawVideo(destination,synchronizedPackets(),{sampleAspectRatio,codecId:codec==='bmp'?'bmp':codec==='pbm'?'pbm':codec==='mjpeg'?'mjpeg':pnmEncoder??'rawvideo',maxPacketBytes:codec==='pbm'||codec==='bmp'||codec==='mjpeg'||pnmEncoder?context.budget.maxBufferBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:syncTimeBase,framecrc:format==='framecrc',...(listing?{listing}:{}),bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
+  else if(encoderClockChanged)await muxTimedRawVideo(destination,packets(),{allowPartialPackets:copyTail,sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:{num:encoderRate.den,den:encoderRate.num},framecrc:format==='framecrc',...(listing?{listing}:{}),bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
+  else if(rescaleCopy)await muxTimedRawVideo(destination,packets(),{allowPartialPackets:copyTail,sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:copyTimeBase,framecrc:format==='framecrc',...(listing?{listing}:{}),bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
+  else if(displayAspect||inputAspect)await muxTimedRawVideo(destination,packets(),{allowPartialPackets:copyTail,sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:{num:outputParameters.frameRate.den,den:outputParameters.frameRate.num},framecrc:format==='framecrc',...(listing?{listing}:{}),bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
+  else if(format==='framecrc')await muxRawVideoFrameCrc(destination,outputParameters,packets(),{...options,...(listing?{listing}:{})});else await muxRawVideo(destination,outputParameters,packets(),options);
   finishRawVideoEof(context,{size:source.size,frameBytes:layout.bytes,output:output.url,copy:codec==='copy',exitOnError,maxErrorRate});
   return [output.url];
   }finally{filterPlan?.dispose();}

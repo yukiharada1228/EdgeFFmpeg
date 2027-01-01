@@ -12,6 +12,12 @@ import {yuv4mpegFrameHeader,yuv4mpegHeader,yuv4mpegInit} from '@edge-ffmpeg/cont
 import type {Yuv4mpegStream} from '@edge-ffmpeg/containers';
 import {parseAvOptionFlags,parseAvOptionInt,resolveVideoCodecOptions} from '../video-codec-options.js';
 import {videoOptionMatches} from './stream-option.js';
+/**
+ * Stream properties of a decoded input whose frames carry them (yuv4mpegdec.c codecpar through rawdec.c and
+ * ff_decode_frame_props): AVFieldOrder (2 TT, 3 BB set AV_FRAME_FLAG_INTERLACED, TT/TB also TOP_FIELD_FIRST),
+ * AVChromaLocation, AVColorRange, and whether the input pixel format is gray (not a regular YUV link).
+ */
+export interface Yuv4mpegInputProperties {readonly fieldOrder:0|1|2|3;readonly chromaLocation:number;readonly colorRange:0|1|2;readonly gray:boolean}
 /** The request a yuv4mpegpipe output carries past the rawvideo rewrite. */
 export interface Yuv4mpegRequest {
  readonly url:string;readonly codec:'wrapped_avframe'|'rawvideo';
@@ -19,8 +25,10 @@ export interface Yuv4mpegRequest {
  readonly strict:number;
  /** AV_CODEC_FLAG_INTERLACED_DCT or _ME: enc_open sets AV_FIELD_BT for frames without TOP_FIELD_FIRST. */
  readonly interlacedFlags:boolean;
- /** AVCodecContext chroma_sample_location preset; decoded frames here never carry one. */
+ /** AVCodecContext chroma_sample_location preset; decoded frames carry one only with `input`. */
  readonly chromaLocation:number;
+ /** Frame properties of a YUV4MPEG input; absent for inputs whose frames carry none. */
+ readonly input?:Yuv4mpegInputProperties;
 }
 /** What a backend knows when its muxer header would be written. */
 export interface VideoOutputDescription {readonly width:number;readonly height:number;readonly pixelFormat:string;readonly timeBase:Rational;readonly sampleAspectRatio:Rational;
@@ -91,8 +99,17 @@ export function describeVideoOutput(context:BackendContext,url:string,descriptio
  const pixelFormat=description.pixelFormat==='gray8'?'gray':description.pixelFormat,init=yuv4mpegInit(session.request.codec,pixelFormat,session.request.strict);
  if(!init.ok)throw new ExecutionError(init.exitCode===183?'invalid-data':'invalid-arguments',init.message,{exitCode:init.exitCode});
  if(init.warning)context.reportDiagnostic?.({code:'yuv4mpeg-warning',message:init.warning});
- const colorRange=description.configured!==false&&!regularYuv(pixelFormat)?2:description.colorRange??0;
- session.stream=Object.freeze({width:description.width,height:description.height,pixelFormat,timeBase:Object.freeze({...description.timeBase}),sampleAspectRatio:Object.freeze({...description.sampleAspectRatio}),fieldOrder:session.request.interlacedFlags||description.interlaced===true?5:1,colorRange,chromaLocation:session.request.chromaLocation});
+ const configured=description.configured!==false,input=configured?session.request.input:undefined;
+ let colorRange=configured&&!regularYuv(pixelFormat)?2:description.colorRange??0;
+ // Frames keep the input range on YUV links (a gray input converted to YUV leaves it unspecified); a gray link keeps a
+ // specified gray input range and is JPEG otherwise. Without a configuring frame the encoder sees none of them.
+ if(input)colorRange=regularYuv(pixelFormat)?(input.gray?0:input.colorRange):input.gray&&input.colorRange!==0?input.colorRange:2;
+ // enc_open: TOP_FIELD_FIRST selects AV_FIELD_TB, otherwise AV_FIELD_BT, for interlaced frames or ildct/ilme.
+ const interlacedInput=input!==undefined&&(input.fieldOrder===2||input.fieldOrder===3);
+ const fieldOrder=interlacedInput&&input!.fieldOrder===2?4:session.request.interlacedFlags||description.interlaced===true||interlacedInput?5:1;
+ // The chroma_sample_location preset wins; otherwise the frame's location.
+ const chromaLocation=session.request.chromaLocation!==0?session.request.chromaLocation:input?.chromaLocation??0;
+ session.stream=Object.freeze({width:description.width,height:description.height,pixelFormat,timeBase:Object.freeze({...description.timeBase}),sampleAspectRatio:Object.freeze({...description.sampleAspectRatio}),fieldOrder,colorRange,chromaLocation});
  session.frameBytes=pixelLayout(pixelFormat,description.width,description.height).bytes;
 }
 /** Output handle that opens the destination only once the stream is described,

@@ -4,12 +4,15 @@ import {pixelLayout,videoFrameRate} from '@edge-ffmpeg/avutil';
 import type {PixelLayout,Rational,MediaPacket} from '@edge-ffmpeg/avutil';
 import type {ReadHandle,WriteHandle} from '@edge-ffmpeg/core';
 import {frameCrcChecksum} from './framecrc.js';
+import type {PacketListing} from './framecrc.js';
 export class RawVideoError extends Error {}
 export interface RawVideoParameters {readonly width:number;readonly height:number;readonly pixelFormat:string;readonly frameRate:Rational}
 export interface RawVideoOptions extends RawVideoParameters {readonly partialFrames?:'packet'|'discard';readonly maxReadBytes:number;readonly maxFrameBytes:number;readonly signal?:AbortSignal}
 export interface RawVideoInfo {readonly codec:'rawvideo';readonly width:number;readonly height:number;readonly pixelFormat:string;readonly frameRate:Rational;readonly timeBase:Rational;readonly frameBytes:number;readonly frameCount:bigint;readonly dataBytes:bigint}
 export interface RawVideoInput {readonly info:RawVideoInfo;packets(startFrame?:bigint,frameCount?:bigint):AsyncIterable<MediaPacket>}
-export interface RawVideoMuxOptions {readonly allowPartialPackets?:boolean;readonly frameCount:bigint;readonly timestamp?:(frame:bigint)=>bigint;readonly duration?:(frame:bigint)=>bigint;readonly maxWriteBytes:number;readonly bitexact?:boolean;readonly metadataProfile?:ReferenceMetadataProfile;readonly signal?:AbortSignal}
+export interface RawVideoMuxOptions {readonly allowPartialPackets?:boolean;readonly frameCount:bigint;readonly timestamp?:(frame:bigint)=>bigint;readonly duration?:(frame:bigint)=>bigint;readonly maxWriteBytes:number;readonly bitexact?:boolean;readonly metadataProfile?:ReferenceMetadataProfile;readonly signal?:AbortSignal;
+  /** framemd5/framehash (hashenc.c): their preamble and column lines around the framecrc header and their row digest. */
+  readonly listing?:PacketListing}
 function parameters(format:RawVideoParameters){const layout=pixelLayout(format.pixelFormat,format.width,format.height),rate=videoFrameRate(format.frameRate);return {layout,rate,timeBase:Object.freeze({num:rate.den,den:rate.num})};}
 /** Finite, declared headerless video. One semantic frame assembled from bounded range reads. */
 export async function openRawVideo(input:ReadHandle,options:RawVideoOptions):Promise<RawVideoInput>{
@@ -41,11 +44,12 @@ async function mux(output:WriteHandle,format:RawVideoParameters,packets:AsyncIte
     const {layout,rate,timeBase}=parameters(format),{frameCount,maxWriteBytes,signal,timestamp,duration}=options;signal?.throwIfAborted();const software=muxerSoftware(options.metadataProfile);
     if(typeof frameCount!=='bigint'||frameCount<0n||frameCount>(1n<<63n)-1n||!Number.isSafeInteger(maxWriteBytes)||maxWriteBytes<1)throw new RawVideoError('Invalid raw video output limits');
     const write=async(data:Uint8Array)=>{for(let offset=0;offset<data.length;offset+=maxWriteBytes){signal?.throwIfAborted();await output.write(data.subarray(offset,offset+maxWriteBytes));signal?.throwIfAborted();}},encoder=new TextEncoder();
-    if(framecrc){if(!options.bitexact)await write(encoder.encode('#software: '+software+'\n'));await write(encoder.encode(`#tb 0: ${timeBase.num}/${timeBase.den}\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: ${layout.width}x${layout.height}\n#sar 0: 0/1\n`));}
+    const listing=options.listing;
+    if(framecrc){if(listing)await write(encoder.encode(listing.preamble));if(!options.bitexact)await write(encoder.encode('#software: '+software+'\n'));await write(encoder.encode(`#tb 0: ${timeBase.num}/${timeBase.den}\n#media_type 0: video\n#codec_id 0: rawvideo\n#dimensions 0: ${layout.width}x${layout.height}\n#sar 0: 0/1\n`));if(listing)await write(encoder.encode(listing.columns));}
     let written=0n;
     for await(const packet of packets){
       signal?.throwIfAborted();if(written>=frameCount)throw new RawVideoError('Excess raw video output frames');const ptsValue=timestamp?timestamp(written):written;if(typeof ptsValue!=='bigint'||ptsValue<-(1n<<63n)||ptsValue>(1n<<63n)-1n)throw new RawVideoError('Invalid raw video output timestamp plan');const packetDuration=duration?duration(written):1n;if(typeof packetDuration!=='bigint'||packetDuration<0n||packetDuration>1n)throw new RawVideoError('Invalid raw video output duration plan');validatePacket(packet,ptsValue,layout,rate,packetDuration,options.allowPartialPackets===true&&written+1n===frameCount);
-      if(framecrc){const pts=String(ptsValue).padStart(10),checksum=frameCrcChecksum(packet.data,signal).toString(16).padStart(8,'0');await write(encoder.encode(`0, ${pts}, ${pts}, ${String(packetDuration).padStart(8)}, ${String(packet.data.length).padStart(8)}, 0x${checksum}${packet.flags===3?', F=0x3':''}\n`));}
+      if(framecrc){const pts=String(ptsValue).padStart(10);let checksum:string;if(listing){const row=listing.row();row.update(packet.data,signal);checksum=row.finish(packet.flags);}else checksum=`0x${frameCrcChecksum(packet.data,signal).toString(16).padStart(8,'0')}${packet.flags===3?', F=0x3':''}`;await write(encoder.encode(`0, ${pts}, ${pts}, ${String(packetDuration).padStart(8)}, ${String(packet.data.length).padStart(8)}, ${checksum}\n`));}
       else await write(packet.data);
       written++;
     }

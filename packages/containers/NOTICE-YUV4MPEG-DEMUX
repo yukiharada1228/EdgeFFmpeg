@@ -1,0 +1,18 @@
+Scoped yuv4mpegpipe (YUV4MPEG2) demuxer
+
+src/yuv4mpeg-demux.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+- libavformat/yuv4mpegdec.c: yuv4_read_header (the 128-byte header line with its
+  appended space, the Y4M magic, the W/H strtol, C/XYSCSS pixel format tables and
+  chroma sample locations, I field order, F/A sscanf with the 25/1 and 0:1 defaults,
+  XCOLORRANGE, the av_reduce'd time base, packet_size, data_offset and st->duration),
+  yuv4_read_packet (the FRAME line of at most 80 bytes with its parameters skipped,
+  the eof/INVALIDDATA order, pts = (position - data_offset) / packet_size, duration 1),
+  yuv4_read_seek and yuv4_probe, with the messages and AVERROR statuses;
+- libavformat/yuv4mpeg.h (Y4M_MAGIC, Y4M_FRAME_MAGIC, Y4M_FRAME_MAGIC_LEN);
+- libavutil/imgutils.c av_image_check_size2 and av_image_get_buffer_size for the
+  planar formats the demuxer selects;
+- libavformat/format.c av_probe_input_format3's extension score for "y4m".
+Copyright (c) 2001, 2002, 2003 Fabrice Bellard and the FFmpeg developers.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at runtime.
