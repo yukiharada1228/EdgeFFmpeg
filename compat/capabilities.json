@@ -37470,9 +37470,14 @@
       "id": "muxer.image2",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/image2.test.ts",
+        "tests/differential/image2-muxer.test.ts",
+        "tests/integration/image2-cli.test.ts",
+        "tests/workers/image2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -37481,7 +37486,8 @@
         "name": "image2",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "image2 muxer: scoped img2enc.c port (with ff_bprint_get_frame_filename/av_filename_number_test from utils.c, IMG_TAGS/ff_guess_image2_codec from img2.c and av_guess_format from format.c), byte-exact file names and contents with the pinned darwin-arm64 reference (1b86106f). Selected by -f image2 or by the output name (a numbered pattern with an IMG_TAGS extension such as x%d.pnm, or an image2 muxer extension such as one.bmp, except .avif, which av_guess_format gives to the earlier avif muxer of movenc.c: refused before any output as the unimplemented avif muxer, native exits 234/8; -f image2 with a .avif name is image2); the encoder is -c:v, else the name's image tag. Encoders: bmp, pbm, pgm, ppm, pgmyuv and pam on the rawvideo path and qoi on the QOI path, for declared rawvideo input (-f rawvideo) only, with the image2pipe CFR timing (-r, -fpsmax, -fps_mode, -frames:v, -t, -ss, -vf, -pix_fmt, -s). Names: %d/%Nd/%0Nd (zero padded, sign column for negatives), %%, several %d, -start_number (AVOption expression, half-even, [0, INT_MAX], int counter wrapping past INT_MAX), -frame_pts (packet pts in the encoder time base), -update (every image to the URL), and the no-pattern fallback (first image under the URL with native's warnings, second image fails with exit 234 leaving the first published). Overwrite rules of of_open: numbered patterns are never checked (overwritten even with -n), a name without a pattern is checked once by assert_file_overwrite; invalid muxer option values fail after that check and before any file (bools follow set_string_bool with av_match_name literally, so comma-spanning values such as y,yes match; bool exit 234, start_number range exit 222). Each image is opened, written in maxBufferBytes chunks and committed before the next (no sequence buffering); ExecResult.outputs lists each published name once, and failures after publication report the written images. Refused before any output: other inputs (lavfi sources, y4m, image pipes), -filter_complex, several inputs/outputs, png (absent from the pinned reference build: native exit 8), mjpeg (the default for unknown extensions and .jpg), rawvideo (including split_planes for .y), stream copy and other encoders, -strftime 1, -atomic_writing 1, -protocol_opts, %Nd widths above 4096. Evidence: tests/differential/image2-muxer.test.ts (6 sources x 48 commands: 816 files, 231 ok + 51 native failures; 144 files with the default pixel arithmetic; scoped refusals; .avif muxer selection (5 native failures, 2 -f image2 byte matches); 32 comma-spanning boolean values (16 ok, 16 exit 234); overwrite rules), tests/integration/image2-cli.test.ts (Node launcher), tests/workers/image2.test.ts (Miniflare R2, 39 objects, no staging residue), tests/unit/image2.test.ts (naive ff_bprint_get_frame_filename restatement over 20000 generated patterns, tag/extension tables parsed from the pinned sources). No Linux oracle or production certification evidence."
     },
     {
       "id": "muxer.image2pipe",

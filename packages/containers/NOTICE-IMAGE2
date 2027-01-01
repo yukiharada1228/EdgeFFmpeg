@@ -1,0 +1,16 @@
+Scoped image2 muxer file naming and format selection
+
+src/image2.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+- libavformat/utils.c: ff_bprint_get_frame_filename (the %d / %Nd / %% parser, the INT_MAX / 10 - 255
+  width limit, printf's "%0*" PRId64 padding with the sign column, AV_FRAME_FILENAME_FLAGS_MULTIPLE) and
+  av_filename_number_test (the count-only expansion of number 1 without MULTIPLE);
+- libavformat/img2.c: the IMG_TAGS table and str2id / ff_guess_image2_codec;
+- libavformat/img2enc.c: the ff_image2_muxer extension list and write_packet's file name choice (-update,
+  -frame_pts, the image counter with its "does not contain an image sequence pattern" fallback for the first
+  image and the "Cannot write more than one file with the same name" failure, the int img_number counter);
+- libavformat/format.c: av_guess_format's numbered-pattern image2 shortcut and av_match_ext.
+Copyright (c) 2000, 2001, 2002 Fabrice Bellard; (c) 2004 Michael Niedermayer; and the FFmpeg developers.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at runtime, and it is not the
+complete image2 muxer (no strftime names, atomic writing, protocol options or split planes).

@@ -1,4 +1,4 @@
-import {finishRawVideoEof} from './raw-video-eof.js';
+import {finishRawVideoEof,RawVideoPublishedFailure} from './raw-video-eof.js';
 import {parseNativeFloatOption} from './native-float-option.js';
 import {videoFilterThreads} from './video-filter-thread-options.js';
 import {bmpEncoderPixelFormat} from './bmp-frame.js';
@@ -35,6 +35,8 @@ import {parseFrameLimit} from '@edge-ffmpeg/cli';
 import {pixelLayout,parseVideoFrameRate,parseVideoSize,videoFrameRate} from '@edge-ffmpeg/avutil';
 import {describeVideoOutput} from './video-output/yuv4mpeg-output.js';
 import {claimAviVideoOutput,muxAviVideoBuffered,muxAviVideoTimed} from './avi-output.js';
+import {claimImage2Output,openImage2Sequence} from './image2-output.js';
+import type {Image2Sequence} from './image2-output.js';
 import type {AviVideoDescription} from './avi-output.js';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile,MediaPacket,Rational} from '@edge-ffmpeg/avutil';
@@ -48,6 +50,8 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   command=resolveVideoCommandOptions(command);
   // AVI output (rewritten to rawvideo by prepareAviVideoOutput): native's avi muxer selects VSYNC_VFR, like framecrc.
   const avi=claimAviVideoOutput(context,command.outputs[0]!.url);
+  // image2 output (rewritten to image2pipe by prepareImage2Output): one file per encoded image.
+  const image2=claimImage2Output(context,command.outputs[0]!.url);
   const {copyTs}=videoTimestampOptions(command.global);
   const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
   const parseOutputRate=(text:string)=>{try{return parseVideoFrameRate(text,numericProfile);}catch(error){throw new ExecutionError('invalid-arguments',error instanceof Error?error.message:String(error),{exitCode:234});}};
@@ -143,7 +147,8 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   if(encoderClockChanged&&!synchronize){synchronize=true;timing=parseVideoOutputOptions(output.options,format==='framecrc'||avi?'framecrc':'rawvideo',{copyTs,directVideoSource:inputTime.seek===0n,numericProfile});}
   const partialBytes=source.size%BigInt(layout.bytes),corruptTail=partialBytes!==0n,copyTail=codec==='copy'&&!exitOnError;
   const video=await openRawVideo(source,{...parameters,partialFrames:copyTail?'packet':'discard',frameRate:demuxFrameRate,maxFrameBytes:context.budget.maxBufferBytes,maxReadBytes:context.budget.maxBufferBytes,signal:context.signal}),ordinaryRange=decodedRawVideoTimeRange(video.info.frameCount,demuxFrameRate,frameRate,inputRates.forced,inputTime,outputTime,{copyTs,frameBytes:video.info.frameBytes,inputSeekSet:input.options.some(option=>option.name==='-ss'),copy:codec==='copy',outputSeekSet:output.options.some(option=>option.name==='-ss'),maxFrames}),frameCount=ordinaryRange.frames;
-  await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
+  let sequence:Image2Sequence|null=null;
+  if(image2)sequence=await openImage2Sequence(context,image2,{overwrite,noOverwrite});else await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
   if(rawProbe.failure){if(exitOnError)throw rawProbe.failure;context.reportDiagnostic?.({code:rawProbe.failure.code,message:rawProbe.failure.message});}
   if(ordinaryRange.initializationStart!==undefined)for await(const packet of video.packets(ordinaryRange.initializationStart,1n))decodeRawVideo(packet,parameters,{maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal});
   const inputOnlyRange=decodedRawVideoTimeRange(video.info.frameCount,demuxFrameRate,frameRate,inputRates.forced,inputTime,{seek:0n,duration:null,stop:null},{copyTs,frameBytes:video.info.frameBytes,inputSeekSet:input.options.some(option=>option.name==='-ss'),copy:codec==='copy',outputSeekSet:false,maxFrames:null});
@@ -167,6 +172,13 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     function* drain(runs:ReturnType<typeof sync.push>):Iterable<MediaPacket>{for(const run of runs)for(let i=0n;i<run.count;i++){context.signal.throwIfAborted();const pts=run.firstPts+i;if(maxFrames!==null&&emitted>=maxFrames||deadline!==null&&pts>=deadline)return;emitted++;yield {...run.payload,pts,dts:pts,duration:videoPacketDuration(run.duration,clock!.frameRate,syncTimeBase!),timeBase:syncTimeBase!};}}
     async function* frames():AsyncIterable<MediaPacket>{if(maxFrames===0n||durationUs===0n)return;for await(const packet of packets()){yield* drain(sync.push({payload:packet,pts:{value:packet.pts!,timeBase:sourceBase},duration:packet.duration!}));if(maxFrames!==null&&emitted>=maxFrames||deadline!==null&&sync.nextPts>=deadline)return;}yield* drain(sync.finish());}
     try{yield* frames();await fencePbmSource(source,context.signal);}finally{sync.dispose();}
+  }
+  if(sequence){
+    // Image encoders always run synchronized (CFR for image2, like image2pipe); every packet is one file.
+    if(!clock||!syncTimeBase)throw new Error('Missing image2 synchronization clock');
+    try{for await(const packet of synchronizedPackets())await sequence.write(packet.data,packet.pts!);}catch(error){sequence.published(error);}
+    try{finishRawVideoEof(context,{size:source.size,frameBytes:layout.bytes,output:output.url,copy:false,exitOnError,maxErrorRate});}catch(error){if(error instanceof RawVideoPublishedFailure)throw new RawVideoPublishedFailure(error.code,error.message,error.exitCode,[...sequence.outputs]);throw error;}
+    return [...sequence.outputs];
   }
   context.signal.throwIfAborted();const opened=await context.filesystem.openWrite(output.url,{overwrite}),destination={write:opened.write.bind(opened),abort:opened.abort.bind(opened),async commit(){if(corruptTail||source.size===0n)await fencePbmSource(source,context.signal);await opened.commit();}},options={allowPartialPackets:copyTail,metadataProfile:'ffmpeg-9.0.2' as const,frameCount,duration:range.durationForFrame,timestamp:range.ptsForFrame,maxWriteBytes:context.budget.maxBufferBytes,bitexact,signal:context.signal};
   const noDecodedInput=codec!=='copy'&&inputRates.forced&&!corruptTail&&inputOnlyRange.frames===0n&&inputOnlyRange.initializationStart===undefined;
