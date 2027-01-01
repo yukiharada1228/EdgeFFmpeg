@@ -9,6 +9,8 @@ import { ProbeInvalidData, ProbeReader, utf8ByteString } from './io.js';
 import { FFprobeRefusal, FFprobeUsageError, parseFFprobeArgv, pcmDemuxers } from './options.js';
 import type { FFprobeCommand } from './options.js';
 import { probeRawPcm } from './raw-pcm.js';
+import { probeMatroska } from './matroska.js';
+import { matroskaProbeScore } from '@edge-ffmpeg/containers';
 import { sections, showFormat, showStreams } from './show.js';
 import { TextFormatContext } from './textformat.js';
 import { probeWav, wavProbeScore } from './wav.js';
@@ -168,11 +170,16 @@ export class FFprobe {
     if (forced !== null && pcmDemuxers.has(forced)) return probeRawPcm(reader, forced, command.formatOptions);
     if (forced === 'wav') return probeWav(reader, 0);
     if (forced === 'flac') return probeFlac(reader, 0);
+    if (forced === 'matroska') return probeMatroska(reader, 0);
     if (handle.size === 0n) throw new ProbeInvalidData(null);
     const head = await reader.read(0n, 2048);
     const detected = detectFormat(head);
     if (detected === 'wav') return probeWav(reader, 99);
     if (detected === 'flac') return probeFlac(reader, 100);
-    throw new FFprobeRefusal(unsupportedContainer(head) ?? `Cannot attribute '${url}' to a supported input format (WAV, FLAC); use -f for raw PCM. Native probing of other formats is not reproduced`);
+    // matroska_probe: 100 for an EBML header naming matroska or webm within the probe buffer; 50 (an unknown DocType) is not attributed.
+    const matroska = matroskaProbeScore(head);
+    if (matroska === 100) return probeMatroska(reader, 100);
+    if (matroska === 50) throw new FFprobeRefusal('EBML input with an unknown DocType is not supported by the ffprobe port');
+    throw new FFprobeRefusal(unsupportedContainer(head) ?? `Cannot attribute '${url}' to a supported input format (WAV, FLAC, Matroska); use -f for raw PCM. Native probing of other formats is not reproduced`);
   }
 }

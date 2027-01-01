@@ -1,0 +1,25 @@
+Scoped Matroska input routing for the copy, PCM, FLAC, rawvideo and H.264 backends and the ffprobe port
+
+src/matroska-input.ts, src/matroska-input-timing.ts, src/matroska-input-decode.ts, src/matroska-input-h264.ts and
+src/ffprobe/matroska.ts adapt, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+- libavformat/matroskadec.c: mka_parse_audio/mka_parse_audio_codec (PCM BitDepth mapping), matroska_parse_flac (the
+  STREAMINFO extradata offset and WAVEFORMATEXTENSIBLE_CHANNEL_MASK), mkv_parse_video (sample aspect ratio from the
+  display size, avg_frame_rate from DefaultDuration, the ColourSpace codec tag), the stream time base and metadata;
+- libavformat/demux.c: parse_packet's duration for PARSER_FLAG_COMPLETE_FRAMES, compute_pkt_fields,
+  compute_frame_duration, select_from_pts_buffer, update_dts_from_pts, update_initial_timestamps,
+  has_decode_delay_been_guessed and the find_stream_info packet buffer and probesize limit, update_stream_timings;
+- libavutil/mathematics.c av_add_stable; libavcodec/h264_parser.c parse_nal_units (key_frame, pict_type, the
+  single-reference I-frame heuristic, recovery point SEI); libavcodec/flac_parser.c complete-frame durations;
+  libavcodec/h264dec.c/h264_slice.c (has_b_frames from num_reorder_frames after the first decoded slice);
+  libavcodec/flac.c ff_flac_set_channel_layout and libavutil/channel_layout.c av_channel_layout_default;
+- fftools/ffmpeg_demux.c ts_fixup and ist_dts_update (ts_offset, the first DTS -video_delay / avg_frame_rate and the
+  DTS estimate), fftools/ffmpeg_mux.c of_streamcopy and mux_fixup_ts (initial non-keyframe drop, audio PTS = DTS,
+  AVFMT_TS_NONSTRICT monotonic DTS), fftools/ffmpeg_mux_init.c map_auto_video/map_auto_audio and the copied global
+  metadata, libavformat/mux.c ff_interleave_packet_per_dts;
+- libavformat/framecrcenc.c, hashenc.c and framehash.c (#extradata, stream headers and rows), riffenc.c
+  ff_riff_write_info, aiffenc.c put_meta, au.c au_get_annotations and wavenc.c's fact chunk (which output metadata and
+  timestamps the WAV, AIFF and AU muxers write).
+Copyright (c) 2000, 2001, 2002 Fabrice Bellard, (c) 2003 Michael Niedermayer, (c) 2003-2008 The FFmpeg Project and the
+FFmpeg developers. LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg
+at runtime; decoding reuses the ported PCM, FLAC, rawvideo and H.264 backends on the track's frames.

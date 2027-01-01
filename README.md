@@ -55,6 +55,11 @@ remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence
 and changes made after the historical full validation below.
 
+[Matroska input](docs/contributing/matroska-demux.md) is now demuxed by a TypeScript
+port of matroskadec.c for H.264, PCM, FLAC and rawvideo tracks: `-c copy` framecrc/framemd5
+listings, PCM/FLAC/rawvideo/H.264 decodes and ffprobe fields of audio files are byte-exact
+with the pinned reference; WebM codecs, compression, encryption and subtitles are refused.
+
 [MP3 input](docs/contributing/mp3.md) is now demuxed and decoded by TypeScript
 ports of the mp3 demuxer and the Layer III `mp3float` (default) and `mp3`
 decoders. Native comparisons on the current darwin-arm64 host are byte-exact

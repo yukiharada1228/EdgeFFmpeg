@@ -249,6 +249,7 @@ These requests are dispatched before the PCM path and own their whole pipeline, 
 - image2pipe/BMP (`bmp-stream.ts`);
 - `-filter_complex` video.
 - Matroska output from MP4 (`matroska-mp4.ts`), FLAC (`matroska-flac.ts`) and rawvideo (`raw-video.ts` through `matroska-output.ts`) inputs; the PCM-backend `matroska` descriptor serves only WAV/AIFF/AU/raw PCM inputs (see [matroska-mux.md](matroska-mux.md)).
+- Matroska input (`matroska-input.ts`: a declared `-f matroska`/`webm` or an undeclared input with `matroska_probe` score 100, after the FLAC probe). Stream copy goes to framecrc/framemd5 there; decoded PCM tracks re-enter the PCM path as raw PCM over the track's frames (see [matroska-demux.md](matroska-demux.md)).
 
 Their routing predicates live in those modules, not in `index.ts`'s PCM path. Their video framecrc/rawvideo output choices (`complex-video-plan.ts`, `multi-video-plan.ts`, `actor-video/command-plan.ts`) are separate video muxers.
 

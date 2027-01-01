@@ -40,6 +40,7 @@ import {attachAviVideoOutput,prepareAviVideoOutput} from './avi-output.js';
 import {attachImage2Output,prepareImage2Output} from './image2-output.js';
 import {attachGifOutput,prepareGifOutput,refuseUnportedGif} from './gif-output.js';
 import {executeAviInput,probeAviInput} from './avi-input.js';
+import {executeMatroskaInput,wantsMatroskaInput} from './matroska-input.js';
 import {attachYuv4mpegOutput,prepareYuv4mpegOutput,yuv4mpegNoStreamError} from './video-output/yuv4mpeg-output.js';
 import {matroskaOutputRequested,preflightMatroskaOutput} from './matroska-output.js';
 import {executeMatroskaMp4Copy,probeMp4Ftyp} from './matroska-mp4.js';
@@ -106,7 +107,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
   const flac=options.flac?Object.freeze({...options.flac,remixArithmetic:options.flac.remixArithmetic??remixArithmetic}):null;
   const h264=options.h264?createMp4H264Backend(options.h264,pixelArithmetic,numericProfile):null;
   if(remixArithmetic!=='separate'&&remixArithmetic!=='fused')throw new ExecutionError('unsupported-command','Invalid remix arithmetic profile');
-  return {
+  const backend:ExecutionBackend = {
     async execute(command, context) {
       // Provider callbacks must not change the request or VFS capabilities after probing.
       command={global:command.global.map(option=>({...option})),inputs:command.inputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))})),outputs:command.outputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))}))};
@@ -185,6 +186,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')){const input=command.inputs[0]!,pnm=await probePnmInput(acceptedReader,input.url,context.signal);if(pnm)return createPnmBackend(pixelArithmetic,numericProfile).execute({...command,inputs:[{...input,options:[{name:'-f',value:pnm+'_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeBmpInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
+      // Matroska/WebM input (declared or matroska_probe score 100) is demuxed, copied or decoded by its own route.
+      if(!flacInput&&await wantsMatroskaInput(command,acceptedReader,context))return executeMatroskaInput(command,context,{...(acceptedReader?{accepted:acceptedReader}:{}),pixelArithmetic,numericProfile,flac,h264:options.h264?Object.freeze({...options.h264}):null,reenter:(rewritten,routed)=>backend.execute(rewritten,routed)});
       // AVI: a video stream is copied or decoded here; an audio-only AVI continues to the PCM backend's avi demuxer.
       if(!flacInput&&command.inputs.length===1){
         const declared=command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value;
@@ -550,6 +553,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       return muxer.noFile ? [] : [output.url];
     }
   };
+  return backend;
 }
 
 /** Backward-compatible factory name for the finite audio/rawvideo backend. */

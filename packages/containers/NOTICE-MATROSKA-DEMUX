@@ -1,0 +1,24 @@
+Scoped Matroska/WebM demuxer: source layout adapted from pinned FFmpeg libavformat/matroskadec.c
+upstream/ffmpeg/libavformat/matroskadec.c, matroska.c (ff_mkv_codec_tags, ff_mkv_metadata_conv), matroska.h (element IDs)
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2)
+matroskadec.c: Copyright (c) 2003-2008 The FFmpeg Project. matroska.c: Copyright (c) 2003-2004 The FFmpeg project.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+
+src/matroska/ebml.ts adapts the EBML reader (ebml_read_num, ebml_read_length with EBML_UNKNOWN_LENGTH, ebml_read_uint,
+ebml_read_sint, ebml_read_float, ebml_read_ascii) and the matroska.h element IDs. src/matroska/demux.ts adapts
+matroska_probe, matroska_read_header (the EBML header checks, level-1 parsing up to the first Cluster,
+matroska_execute_seekhead for SeekHead targets other than Cues and Clusters, TimecodeScale/Duration/Title/MuxingApp),
+the EbmlSyntax tables' element sets and defaults (Language "eng", FlagDefault 1, SamplingFrequency 8000, Channels 1,
+DisplayWidth/Height -1, StereoMode unset), matroska_parse_tracks' track filtering, video DefaultDuration from FrameRate
+and display size defaults, matroska_parse_content_encodings (header stripping; other compression and encryption are
+reported), matroska_convert_tag/matroska_convert_tags (prefixes, language suffixes, nested tags, track/global targets)
+with av_dict_set's swap-with-last replacement and ff_metadata_conv, matroska_parse_cluster (SimpleBlock, BlockGroup
+with Block/BlockDuration/ReferenceBlock, unknown-size clusters ending at a parent-level ID), matroska_parse_block
+(int16 block time, keyframe flags, DefaultDuration * laces / TimecodeScale) and matroska_parse_laces (Xiph, fixed-size
+and EBML lacing with matroska_ebmlnum_sint), plus the lace durations and timestamps of matroska_parse_block's frame
+loop. These files are part of FFmpeg; their original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime: it indexes frame positions
+and timestamps with bounded reads and never reads payloads while parsing. It does not resynchronise after damaged
+data, does not decode zlib/bzlib/lzo compression or encryption, and reports attachments, chapters, BlockAdditions,
+DiscardPadding, DateUTC and blocks of unknown tracks to its caller instead of reproducing them.
