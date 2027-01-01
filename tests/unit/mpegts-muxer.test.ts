@@ -21,7 +21,7 @@ function sectionPacket(pid:number,cc:number,tid:number,body:readonly number[],sd
  while(packet.length<188)packet.push(0xff);
  return packet;
 }
-interface NaiveStream {codec:'h264'|'aac'|'mp2'|'mp3';kind:'video'|'audio';sampleRate?:number;frameSize?:number;rate?:[bigint,bigint];language:string|null;extradata:Uint8Array|null}
+interface NaiveStream {codec:'h264'|'aac'|'mp2'|'mp3';kind:'video'|'audio';sampleRate?:number;frameSize?:number;rate?:[bigint,bigint];language:string|null;disposition?:number;extradata:Uint8Array|null}
 /** The whole muxer as prose: tables, PCR, PES headers, stuffing, audio grouping, in the simplest construction. */
 function naiveMux(streams:readonly NaiveStream[],packets:readonly {stream:number;data:Uint8Array;dts:bigint;pts:bigint;key:boolean}[]):Uint8Array{
  const out:number[]=[],cc=new Map<number,number>(),next=(pid:number)=>{const value=((cc.get(pid)??15)+1)&15;cc.set(pid,value);return value;};
@@ -38,9 +38,13 @@ function naiveMux(streams:readonly NaiveStream[],packets:readonly {stream:number
   const body=[...be16(0xe000|(0x100+pcrIndex)),0xf0,0x00];
   streams.forEach((stream,i)=>{
    const type=stream.codec==='h264'?0x1b:stream.codec==='aac'?0x0f:stream.sampleRate!<32000?0x04:0x03,descriptors:number[]=[];
-   if(stream.kind==='audio'&&stream.language!==null&&stream.language.length>=3){
-    const codes=stream.language.split(',').filter((code,k,all)=>code.length===3&&(k<all.length-1||true));
-    const entries:number[]=[];for(const code of codes)entries.push(code.charCodeAt(0),code.charCodeAt(1),code.charCodeAt(2),0);
+   // Dispositions: clean effects (0x200) audio_type 1, else hearing impaired (0x80) 2, else visual impaired (0x100) 3;
+   // any of them writes "und" when there is no language of three or more characters.
+   const disposition=stream.disposition??0,audioType=disposition&0x200?1:disposition&0x80?2:disposition&0x100?3:0;
+   const language=stream.language!==null&&stream.language.length>=3?stream.language:disposition&0x380?'und':null;
+   if(stream.kind==='audio'&&language!==null){
+    const codes=language.split(',').filter(code=>code.length===3);
+    const entries:number[]=[];for(const code of codes)entries.push(code.charCodeAt(0),code.charCodeAt(1),code.charCodeAt(2),audioType);
     if(entries.length)descriptors.push(0x0a,entries.length,...entries);
    }
    body.push(type,0xe1,i,0xf0,descriptors.length,...descriptors);
@@ -103,7 +107,7 @@ it('matches the naive restatement of the whole muxer on 400 generated H.264 + au
   const withVideo=seed%4!==0;
   const streams:NaiveStream[]=[];
   if(withVideo)streams.push({codec:'h264',kind:'video',rate:[BigInt([25,30,24,60,1][seed%5]!),1n],language:null,extradata:Uint8Array.of(1,0x64,0,0x1f,0xff,0xe0,0)});
-  streams.push({codec:audioCodec,kind:'audio',sampleRate:rate,frameSize:1024,language:['eng',null,'und','fra,deu','ab','eng,xx,spa'][seed%6]!,extradata:audioCodec==='aac'?Uint8Array.of(0x12,0x10):null});
+  streams.push({codec:audioCodec,kind:'audio',sampleRate:rate,frameSize:1024,language:['eng',null,'und','fra,deu','ab','eng,xx,spa'][seed%6]!,disposition:[0,0x80,0x100,0x200,0x380,0x8|0x2,0x10000|0x80,0x1][seed%8]!,extradata:audioCodec==='aac'?Uint8Array.of(0x12,0x10):null});
   if(seed%7===0&&withVideo)streams.reverse();
   const packets:{stream:number;data:Uint8Array;dts:bigint;pts:bigint;key:boolean}[]=[];
   let vdts=BigInt(Math.floor(random()*5000))-3600n,adts=BigInt(Math.floor(random()*3000));
@@ -123,9 +127,9 @@ it('matches the naive restatement of the whole muxer on 400 generated H.264 + au
    });
   }
   if(!packets.length)continue;
-  const sorted=interleaveByDts(packets);
+  const sorted=interleaveByDts(packets,streams.length);
   const shift=sorted[0]!.dts<0n?-sorted[0]!.dts:0n,shifted=sorted.map(packet=>({...packet,dts:packet.dts+shift,pts:packet.pts+shift}));
-  const muxer=new MpegTsMuxer(streams.map(stream=>({kind:stream.kind,codec:stream.codec,extradata:stream.extradata,language:stream.language,...(stream.sampleRate?{sampleRate:stream.sampleRate,frameSize:stream.frameSize}:{}),...(stream.rate?{avgFrameRate:{num:stream.rate[0],den:stream.rate[1]}}:{})})),{maxDelay:700000n,maxPendingBytes:1<<26});
+  const muxer=new MpegTsMuxer(streams.map(stream=>({kind:stream.kind,codec:stream.codec,extradata:stream.extradata,language:stream.language,disposition:stream.disposition??0,...(stream.sampleRate?{sampleRate:stream.sampleRate,frameSize:stream.frameSize}:{}),...(stream.rate?{avgFrameRate:{num:stream.rate[0],den:stream.rate[1]}}:{})})),{maxDelay:700000n,maxPendingBytes:1<<26});
   for(const packet of shifted)muxer.writePacket(packet.stream,packet.data,packet.pts,packet.dts,packet.key);
   muxer.flush();
   const actual=muxer.take(),expected=naiveMux(streams,shifted);
@@ -226,6 +230,7 @@ it('encodes service names as encode_str8 does (UTF-8 marker only for valid multi
  expect(()=>encodeStr8(new Uint8Array(256).fill(0x41))).toThrow(RangeError);
  expect(()=>encodeStr8(new TextEncoder().encode('é'.repeat(128)))).toThrow(RangeError);
  expect(()=>new MpegTsMuxer([{kind:'audio',codec:'mp2',extradata:null,sampleRate:48000,language:null}],{maxDelay:700000n,maxPendingBytes:1<<20,serviceName:new Uint8Array(256).fill(0x41)})).toThrow(MpegTsMuxError);
+ expect(()=>new MpegTsMuxer([{kind:'audio',codec:'mp2',extradata:null,sampleRate:48000,language:null}],{maxDelay:700000n,maxPendingBytes:1<<20,serviceProvider:new TextEncoder().encode('é'.repeat(127)+'x')})).toThrow(expect.objectContaining({exitCode:244,logged:true,message:'Too long service or provider name'}));
  expect(mpegTsServiceMetadata([[Buffer.from('Title'),Buffer.from('A')],[Buffer.from('service_provider'),Buffer.from('P')]])).toEqual({serviceName:Buffer.from('A'),serviceProvider:Buffer.from('P')});
  expect(mpegTsServiceMetadata([[Buffer.from('title'),Buffer.from('A')],[Buffer.from('SERVICE_NAME'),Buffer.from('S')]]).serviceName).toEqual(Buffer.from('S'));
 });
@@ -240,24 +245,46 @@ it('rescales audio copy timestamps like av_rescale_delta and interleaves like ff
  expect(values).toEqual([0n,2090n,4180n,6269n]);
  // Not coarser than the output: a plain rescale.
  const fine={value:null as bigint|null};expect(rescaleDelta(tb(90000n),12345n,tb(48000n),1152,fine,tb(90000n))).toBe(12345n);
- /** ff_interleave_add_packet + ff_interleave_packet_per_dts with the stream-count flush, simulated packet by packet. */
+ /**
+  * ff_interleave_add_packet + ff_interleave_packet_per_dts simulated packet by packet on a plain array: the head is written
+  * while every stream is buffered or while (last buffered DTS of a stream - head DTS) in microseconds, rounded to nearest
+  * with ties away from zero as float maths restates av_rescale_q, exceeds max_interleave_delta (10 s).
+  */
  function online(packets:readonly {stream:number;dts:bigint}[],streams:number):{stream:number;dts:bigint}[]{
   const buffer:{stream:number;dts:bigint}[]=[],out:{stream:number;dts:bigint}[]=[];
   const before=(next:{stream:number;dts:bigint},pkt:{stream:number;dts:bigint})=>next.dts>pkt.dts||next.dts===pkt.dts&&pkt.stream<next.stream;
+  const us=(dts:bigint)=>{const value=Number(dts)*1000000/90000;return Math.sign(value)*Math.round(Math.abs(value));};
   for(const pkt of packets){
    let at=buffer.length;for(let i=0;i<buffer.length;i++)if(before(buffer[i]!,pkt)&&!buffer.slice(i).some(entry=>entry.stream===pkt.stream)){at=i;break;}
    buffer.splice(at,0,pkt);
-   while(new Set(buffer.map(entry=>entry.stream)).size===streams)out.push(buffer.shift()!);
+   for(;;){
+    const present=new Set(buffer.map(entry=>entry.stream));
+    if(!present.size)break;
+    let flush=present.size===streams;
+    if(!flush){
+     const top=us(buffer[0]!.dts);
+     const lastOf=(stream:number)=>[...buffer].reverse().find(entry=>entry.stream===stream)!;
+     flush=Math.max(...[...present].map(stream=>us(lastOf(stream).dts)-top))>10000000;
+    }
+    if(!flush)break;
+    out.push(buffer.shift()!);
+   }
   }
   return [...out,...buffer];
  }
- for(let seed=1;seed<=500;seed++){
-  const random=lcg(seed),streams=1+Math.floor(random()*3),perStream=Array.from({length:streams},()=>{let dts=BigInt(Math.floor(random()*100))-50n;return Array.from({length:Math.floor(random()*20)},()=>dts+=BigInt(Math.floor(random()*30)));});
+ for(let seed=1;seed<=1000;seed++){
+  // Half of the seeds use steps up to 2 s in 1/90000 so that the 10 s max_interleave_delta flush is reached, some with an
+  // empty stream that the stream-count flush never sees.
+  const random=lcg(seed),streams=1+Math.floor(random()*3),step=seed%2?30:180000,perStream=Array.from({length:streams},()=>{let dts=BigInt(Math.floor(random()*100))-50n;return Array.from({length:Math.floor(random()*(seed%2?20:40))},()=>dts+=1n+BigInt(Math.floor(random()*step)));});
   const arrival:{stream:number;dts:bigint}[]=[],cursor=perStream.map(()=>0);
-  // Demux order within a bounded skew of the DTS order (mov_find_next_sample reads within about a second of it).
+  // Arbitrary demux order (file order in an MPEG-TS input may put one stream far ahead of another).
   while(cursor.some((c,i)=>c<perStream[i]!.length)){const i=Math.floor(random()*streams);if(cursor[i]!<perStream[i]!.length)arrival.push({stream:i,dts:perStream[i]![cursor[i]!++]!});}
-  expect(interleaveByDts(arrival),`seed ${seed}`).toEqual(online(arrival,streams));
+  expect(interleaveByDts(arrival,streams),`seed ${seed}`).toEqual(online(arrival,streams));
  }
+ // One stream 15 s ahead in file order: with the other stream unbuffered the head goes out once the span passes 10 s, so a
+ // later lower-DTS packet of the other stream follows it (a pure DTS sort would put it first).
+ const skewed=[...Array.from({length:12},(_,i)=>({stream:1,dts:BigInt(i)*90000n})),{stream:0,dts:45000n}];
+ expect(interleaveByDts(skewed,2).map(p=>[p.stream,p.dts])).toEqual([[1,0n],[0,45000n],[1,90000n],...Array.from({length:10},(_,i)=>[1,BigInt(i+2)*90000n])]);
 });
 
 it('detects the mpegts output, parses the accepted options and refuses everything else before I/O',()=>{
@@ -324,6 +351,10 @@ it('reports muxer failures with Native statuses and publishes nothing on errors,
  writes.length=0;
  await expect(writeMpegTs(makeContext() as never,plan,[{kind:'audio',codec:'aac',extradata:Uint8Array.of(0x12,0x40),sampleRate:44100,language:null}],async()=>[])).rejects.toMatchObject({exitCode:183,message:'Could not write header (incorrect codec parameters ?): Invalid data found when processing input'});
  expect(writes.some(entry=>entry.startsWith('open:'))).toBe(false);
+ // mpegts_add_service: the rejected name is logged, then mpegts_init's AVERROR(ENOMEM) ends the header (exit 244).
+ writes.length=0;
+ await expect(writeMpegTs(makeContext() as never,plan,[{kind:'audio',codec:'mp2',extradata:null,sampleRate:44100,language:null}],async()=>[],{serviceName:new Uint8Array(300).fill(0x41)})).rejects.toMatchObject({exitCode:244,message:'Could not write header (incorrect codec parameters ?): Cannot allocate memory'});
+ expect(writes).toEqual(['diag:Too long service or provider name']);
  writes.length=0;
  await expect(writeMpegTs(makeContext() as never,plan,[stream],async()=>[{stream:0,pts:0n,dts:0n,key:true,read:()=>Uint8Array.of(9,9,9,9,9)}])).rejects.toMatchObject({exitCode:183,message:'Error submitting a packet to the muxer: Invalid data found when processing input'});
  expect(writes).toContain('abort');expect(writes).not.toContain('commit');

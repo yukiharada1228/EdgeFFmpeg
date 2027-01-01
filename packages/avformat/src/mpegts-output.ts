@@ -27,7 +27,7 @@ import {selectMp4Tracks,validMp4Map,matchesMp4Track} from './mp4-selection.js';
 import {adtsAacConfiguration,adtsAudioStream,selectAdtsAudioAutomatically} from './adts-output.js';
 import {createTimestampFixer,openInput as openMpegTsInput,probeMpegTsInput,selectStreams,translateMpegTsError} from './mpegts-input-cli.js';
 import type {TsStreamInfo} from './mpegts-input-demux.js';
-import {audioFrameDuration,MpegTsMuxer,MpegTsMuxError,mpegTsNeedsMp4ToAnnexB} from './mpegts-mux.js';
+import {audioFrameDuration,MPEGTS_ENOMEM_EXIT,MpegTsMuxer,MpegTsMuxError,mpegTsNeedsMp4ToAnnexB} from './mpegts-mux.js';
 import type {MpegTsMuxStream} from './mpegts-mux.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
@@ -198,12 +198,45 @@ function copyTimestamps(clock:CopyClock,packet:{pts:bigint|null;dts:bigint|null;
 
 /** A packet in muxer order: `read` supplies its bytes, `key` its AV_PKT_FLAG_KEY as it reaches the muxer. */
 export interface MpegTsOrderedPacket {readonly stream:number;readonly pts:bigint|null;readonly dts:bigint;readonly key:boolean;read():Promise<Uint8Array>|Uint8Array}
+/** AVFormatContext max_interleave_delta (options_table.h default 10 s; the ffmpeg CLI keeps it). */
+const MAX_INTERLEAVE_DELTA=10000000n;
 /**
- * ff_interleave_packet_per_dts over packets whose per-stream DTS increase: with every stream buffered, the head is the
- * smallest DTS (equal DTS: the lower stream index first, then arrival), so the written order is this merge.
+ * ff_interleave_packet_per_dts (mux.c) fed the packets in arrival (demux) order, each stream's DTS strictly increasing in
+ * 1/90000: ff_interleave_add_packet keeps the buffer sorted by DTS, then the lower stream index. After each packet the head
+ * is written while every one of the `streams` streams has a buffered packet, or while the newest buffered DTS of some
+ * stream is more than max_interleave_delta past the head's DTS (both in AV_TIME_BASE units, av_rescale_q rounding to
+ * nearest); av_write_trailer then writes the rest in buffer order.
  */
-export function interleaveByDts<T extends {readonly stream:number;readonly dts:bigint}>(packets:readonly T[]):T[]{
- return packets.map((packet,arrival)=>({packet,arrival})).sort((a,b)=>a.packet.dts<b.packet.dts?-1:a.packet.dts>b.packet.dts?1:a.packet.stream!==b.packet.stream?a.packet.stream-b.packet.stream:a.arrival-b.arrival).map(entry=>entry.packet);
+export function interleaveByDts<T extends {readonly stream:number;readonly dts:bigint}>(packets:readonly T[],streams:number):T[]{
+ if(!Number.isSafeInteger(streams)||streams<1)throw new RangeError('Invalid MPEG-TS interleave stream count');
+ const out:T[]=[],heap:T[]=[],buffered=new Array<number>(streams).fill(0),last=new Array<bigint>(streams).fill(0n);
+ const before=(a:T,b:T)=>a.dts<b.dts||a.dts===b.dts&&a.stream<b.stream;
+ const push=(packet:T)=>{heap.push(packet);for(let i=heap.length-1;i>0;){const parent=(i-1)>>1;if(!before(heap[i]!,heap[parent]!))break;[heap[i],heap[parent]]=[heap[parent]!,heap[i]!];i=parent;}};
+ const pop=():T=>{
+  const top=heap[0]!,tail=heap.pop()!;
+  if(heap.length){heap[0]=tail;for(let i=0;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&before(heap[l]!,heap[m]!))m=l;if(r<heap.length&&before(heap[r]!,heap[m]!))m=r;if(m===i)break;[heap[i],heap[m]]=[heap[m]!,heap[i]!];i=m;}}
+  buffered[top.stream]=buffered[top.stream]!-1;return top;
+ };
+ // av_rescale_q(dts, 1/90000, AV_TIME_BASE_Q) with AV_ROUND_NEAR_INF.
+ const microseconds=(dts:bigint)=>{const n=dts*100n,abs=n<0n?-n:n,q=(abs+4n)/9n;return n<0n?-q:q;};
+ let active=0;
+ for(const packet of packets){
+  if(!Number.isInteger(packet.stream)||packet.stream<0||packet.stream>=streams)throw new RangeError('Invalid MPEG-TS interleave stream index');
+  if(buffered[packet.stream]===0)active++;
+  buffered[packet.stream]=buffered[packet.stream]!+1;last[packet.stream]=packet.dts;push(packet);
+  while(active){
+   let flush=active===streams;
+   if(!flush){
+    const top=microseconds(heap[0]!.dts);let delta:bigint|null=null;
+    for(let i=0;i<streams;i++)if(buffered[i]){const d=microseconds(last[i]!)-top;if(delta===null||d>delta)delta=d;}
+    flush=delta!==null&&delta>MAX_INTERLEAVE_DELTA;
+   }
+   if(!flush)break;
+   const head=pop();if(buffered[head.stream]===0)active--;out.push(head);
+  }
+ }
+ while(heap.length)out.push(pop());
+ return out;
 }
 
 /**
@@ -218,7 +251,12 @@ export async function writeMpegTs(context:BackendContext,plan:MpegTsPlan,streams
  let muxer:MpegTsMuxer;
  try{muxer=new MpegTsMuxer(streams,{maxDelay:MAX_DELAY,maxPendingBytes:Math.max(188*64,maxWriteBytes*2),serviceName:metadata.serviceName??null,serviceProvider:metadata.serviceProvider??null});}
  catch(error){
-  if(error instanceof MpegTsMuxError){context.reportDiagnostic?.({code:'muxer-error',message:error.message});throw new ExecutionError('invalid-data',error.exitCode===INVALIDDATA_EXIT?'Could not write header (incorrect codec parameters ?): Invalid data found when processing input':error.message,{exitCode:error.exitCode});}
+  if(error instanceof MpegTsMuxError){
+   if(error.logged)context.reportDiagnostic?.({code:'muxer-error',message:error.message});
+   // of_write_header's "Could not write header" with av_err2str of the mpegts_init status.
+   const reason=error.exitCode===INVALIDDATA_EXIT?'Invalid data found when processing input':error.exitCode===MPEGTS_ENOMEM_EXIT?'Cannot allocate memory':null;
+   throw new ExecutionError('invalid-data',reason===null?error.message:`Could not write header (incorrect codec parameters ?): ${reason}`,{exitCode:error.exitCode});
+  }
   throw error;
  }
  let reported=0;const report=()=>{for(;reported<muxer.warnings.length;reported++)context.reportDiagnostic?.({code:'muxer-warning',message:muxer.warnings[reported]!});};
@@ -329,6 +367,8 @@ export async function executeMpegTsMp4(command:ParsedCommand,context:BackendCont
  const audioStreams=new Map(source.info.tracks.filter(track=>track.type==='audio').map(track=>[track.index,adtsAudioStream(track)]));
  // udta/meta items become global metadata; "title" (or "service_name"/"service_provider") would name the service.
  if(source.info.metadata?.userData==='other')unsupported('MP4 user data metadata (udta/meta items) is not implemented for MPEG-TS output: a title would become the service name');
+ // mov_read_kind fails mov_read_header on a kind box it rejects; a readable one sets the dispositions the PMT audio_type uses.
+ if(source.info.tracks.some(track=>track.kindDisposition==='unreadable'))unsupported('MP4 track kind boxes (udta/kind) that mov.c rejects or this reader cannot walk are not implemented for MPEG-TS output');
  // Without -map: map_auto_video, then map_auto_audio, scored on the parameters avformat_find_stream_info exports.
  const selected=plan.maps.length?selectMp4Tracks(source.info.tracks,plan.maps,maxSamples,plan.video,plan.audio):[...(plan.video?automaticMp4Video(source.info.tracks,maxSamples,context.budget.maxBufferBytes):[]),...(plan.audio?(audioStreams.size>1?selectAdtsAudioAutomatically(source.info.tracks,maxSamples):selectMp4Tracks(source.info.tracks,[],maxSamples,false,true)):[])];
  if(!selected.length)throw einval('Output file does not contain any stream');
@@ -365,7 +405,8 @@ export async function executeMpegTsMp4(command:ParsedCommand,context:BackendCont
    if(config.sbr===0&&!frameSize)frames.unshift(0);
    frames=[...new Set(frames)];
   }
-  streams.push({kind:'audio',codec:'aac',extradata:audio.extradata,sampleRate:audio.sampleRate,frameSize,language:track.language??null});
+  // The CLI copies the input disposition to the output stream (set_dispositions).
+  streams.push({kind:'audio',codec:'aac',extradata:audio.extradata,sampleRate:audio.sampleRate,frameSize,language:track.language??null,disposition:typeof track.kindDisposition==='number'?track.kindDisposition:0});
   const candidates:{sampleRate:number;duration:(size:number)=>number}[]=[];
   for(const rate of rates)for(const frame of frames)candidates.push({sampleRate:rate,duration:size=>audioFrameDuration({codec:'aac',frameSize:frame},size)||frame});
   clocks.push(createCopyClock('audio',track.timeBase,candidates));
@@ -404,7 +445,7 @@ export async function executeMpegTsMp4(command:ParsedCommand,context:BackendCont
     entries.push({stream:index,sample:packet.sampleIndex,pts:stamp.pts,dts:stamp.dts,key:stream.kind==='audio'?true:key});
    }
   }catch(error){throw error instanceof H264ParserRefusal?new ExecutionError('unsupported-command',error.message):error;}
-  const order=interleaveByDts(entries);
+  const order=interleaveByDts(entries,streams.length);
   async function* packets():AsyncIterable<MpegTsOrderedPacket>{
    for(const entry of order)yield {stream:entry.stream,pts:entry.pts,dts:entry.dts,key:entry.key,read:async()=>{for await(const packet of view.packets(entry.stream,entry.sample,1n))return packet.data;throw new ExecutionError('invalid-data','MP4 sample vanished during MPEG-TS copy');}};
   }
@@ -455,8 +496,7 @@ export async function executeMpegTsMp3(command:ParsedCommand,context:BackendCont
    }
   }catch(error){if(error instanceof Mp3DemuxError)throw new ExecutionError(error.code==='unsupported'?'unsupported-command':'invalid-data',error.message);throw error;}
  }
- try{return await writeMpegTs(context,plan,[stream],async()=>packets(),metadata);}
- catch(error){if(error instanceof RangeError&&/service or provider name/.test(error.message))return unsupported('The MP3 title metadata cannot be stored as the MPEG-TS service name');throw error;}
+ return writeMpegTs(context,plan,[stream],async()=>packets(),metadata);
 }
 
 /** MPEG-TS input (declared or probed): H.264 and MPEG audio stream copy (a remux). */
@@ -496,7 +536,7 @@ async function remux(command:ParsedCommand,context:BackendContext,options:{accep
    // Audio codecs are intra-only: prepare_input_packet sets the key flag on every packet.
    queue.push({stream:out,pts:stamp.pts,dts:stamp.dts,key:streams[out]!.kind==='audio'||(packet.flags&1)!==0,data:packet.data});
   }
-  const order=interleaveByDts(queue).map(entry=>({...entry,read:()=>entry.data}));
+  const order=interleaveByDts(queue,streams.length).map(entry=>({...entry,read:()=>entry.data}));
   return order;
  };
  return writeMpegTs(context,plan,streams,prepare);

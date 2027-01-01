@@ -40,11 +40,12 @@ Without `-map`, `map_auto_video` runs, then `map_auto_audio`. The mpegts muxer h
 - **Sections:**
   - The PAT, the PMT and the SDT (provider `FFmpeg`, service `Service01` unless metadata names them) use the CRC-32/MPEG-2 of `av_crc`. Sections are split over packets with `0xff` fill, and each table keeps its own continuity counter, starting at 0.
   - `encode_str8` adds the 0x15 UTF-8 marker only when a name is valid UTF-8 (as `GET_UTF8` checks it) and has a multibyte character.
-  - Names longer than 255 bytes are refused.
+  - A name longer than 255 bytes (254 with the marker) makes `mpegts_add_service` fail: it logs `Too long service or provider name`, and `mpegts_init` returns `AVERROR(ENOMEM)`, so the CLI ends with `Could not write header (incorrect codec parameters ?): Cannot allocate memory` and exit 244. Names that overflow the SDT would fail the same way without the log line. One service cannot reach that limit.
 - **PMT:**
   - The PCR PID is the first video stream, or else the first stream.
   - The stream types are H.264 0x1b, AAC 0x0f, and MP2/MP3 0x03, or 0x04 below 32 kHz.
   - Audio streams with a `language` tag of three or more characters get the ISO 639 descriptor. This includes `und`, because the muxer compares the pointer with its own `"und"`. Comma-separated codes share one descriptor, and parts that are not three letters are skipped.
+  - The `audio_type` byte of each code comes from the stream disposition: clean effects 1, hearing impaired 2, visual impaired 3 (in that priority), else 0. A stream with one of those dispositions and no language gets the `und` default. The CLI copies the input disposition to the output stream (`set_dispositions`). From MP4, the dispositions come from `mov_read_kind` over the track's `kind` boxes (`urn:mpeg:dash:role:2011`, matched as prefixes by `av_strstart`): `caption` sets hearing impaired and captions, `description` sets visual impaired and descriptions, and `commentary`, `dub` and `forced-subtitle` set dispositions the PMT ignores. The MPEG-TS input port refuses `audio_type` dispositions, and MP3 input has none.
 - **Tables:** `retransmit_si_info` is called for every TS packet of a PES, with the PCR `(dts - max_delay) * 300`. The SDT comes first, then PAT+PMT. The PAT and PMT are forced before the first packet of a video key frame that follows a non-key payload.
 - **PCR:**
   - The PCR period is `enable_pcr_generation_for_stream`'s VBR rule: the largest multiple of the frame period below 100 ms.
@@ -72,13 +73,14 @@ Without `-map`, `map_auto_video` runs, then `map_auto_audio`. The mpegts muxer h
 
 - **Timestamps:**
   - `ts_offset` is `-ic->start_time` (for MPEG-TS, `correct_input_start_times` over the used streams).
+  - For MPEG-TS input, `ts_discontinuity_detect` applies the 10 s `dts_delta_threshold`. The demuxer's `last_ts` starts at 0, not `AV_NOPTS_VALUE`, so the first packet of the file is checked against 0 for an inter-stream discontinuity.
   - `of_streamcopy` drops each stream's leading non-key packets, and sets audio PTS to DTS.
   - `mux_fixup_ts` rescales to 1/90000: `av_rescale_delta` through the `1/sample_rate` clock for audio, and `av_packet_rescale_ts` for video. It then applies the invalid-DTS median and the non-monotonic repair. mpegts lacks `AVFMT_TS_NONSTRICT`, so each DTS must exceed the previous one.
 - **Key flags:** audio codecs are intra-only, so `prepare_input_packet` marks every audio packet as key. The muxer then sets the random access indicator on each audio PES.
 - **`check_bitstream`:** `mpegts_check_bitstream` decides on the first H.264 packet, when `AVFMT_FLAG_AUTO_BSF` is set. It inserts the filter when that packet is at least 5 bytes long, has no 4-byte start code, and either has no 3-byte start code or the extradata starts with `configurationVersion` 1.
   - `-fflags` uses the AVOption flag syntax. A bare `bitexact` drops `autobsf`, and Native then fails on the first AVCC packet.
   - The codec parameters keep the `avcC` record, so MP4 sources never get the extradata insertion.
-- **Interleaving:** `ff_interleave_packet_per_dts` writes the smallest buffered DTS once every stream has a packet. Ties go to the lower stream index, then to arrival order. When every stream's DTS increases, that output is the merge of the streams by (DTS, stream index, arrival), whatever the demux order. The unit suite checks this against a packet-by-packet simulation.
+- **Interleaving:** `ff_interleave_packet_per_dts` is simulated over the packets in demux order. The buffer is kept sorted by DTS, then by stream index. After each packet, the head is written while every output stream has a buffered packet. It is also written while the newest buffered DTS of some stream is more than `max_interleave_delta` (10 s, in `AV_TIME_BASE` units after `av_rescale_q`) past the head's DTS. `av_write_trailer` writes the rest in buffer order. So when one stream sits far ahead of another in file order, its head can go out before lower-DTS packets of the other stream that arrive later. A plain DTS merge would order those differently. The unit suite checks this against a packet-by-packet simulation.
 - **`avoid_negative_ts`:** the auto mode resolves to `MAKE_NON_NEGATIVE` for mpegts. The first written packet, which has the smallest DTS, sets the offset for every stream.
 
 ## Refused (before any output is created)
@@ -94,12 +96,13 @@ Without `-map`, `map_auto_video` runs, then `map_auto_audio`. The mpegts muxer h
 - Subtitle and data streams.
 - Matroska input.
 - MP4 `udta`/`meta` items other than the encoder tag. A title would become the service name.
+- MP4 track `kind` boxes that `mov_read_kind` rejects (Native then fails to read the header), and track `udta` boxes this reader cannot walk.
 - An audio-only AAC output whose AudioSpecificConfig leaves SBR unsignalled (AAC-LC without a sync extension). `avformat_find_stream_info` runs the AAC decoder, and implicit SBR found in the first packet doubles the sample rate that sets the PCR period. This is refused after the header checks, so Native's header errors still come first. Native-encoded AAC signals `sbr 0` and is accepted.
 - Audio timestamps that would depend on the AAC frame size or sample rate the decoder reports. Each `av_rescale_delta` candidate is evaluated, and the request is refused when they disagree. The frozen corpora never hit this.
 
 ## Known differences
 
-- After a muxer or filter failure, Native leaves the file it created (0 bytes when the first packet fails) and exits 183. The port exits 183 with the same messages and publishes nothing.
+- After a muxer or filter failure, Native leaves the file it created (0 bytes when the first packet or the header fails) and exits 183 (244 for the service name failure). The port exits with the same status and messages and publishes nothing.
 
 ## Evidence
 
@@ -110,7 +113,8 @@ Without `-map`, `map_auto_video` runs, then `map_auto_audio`. The mpegts muxer h
   - `avpriv_find_start_code` against a linear scan, and `mpegts_check_bitstream`.
   - `encode_str8` against a prose `GET_UTF8`.
   - `av_rescale_delta` known answers.
-  - `ff_interleave_packet_per_dts`, simulated packet by packet, against the merge on 500 random arrival orders.
+  - `ff_interleave_packet_per_dts` with the `max_interleave_delta` flush against a plain-array packet-by-packet simulation on 1000 random arrival orders, half of them with DTS steps large enough to reach the 10 s flush, and a known answer where one stream is 11 s ahead in file order.
+  - The PMT `audio_type` for each disposition against a restatement of the descriptor.
   - Format detection, option preflight and refusals.
   - Muxer failures and the writer's policy order, header errors, aborts and cancellation.
 - `tests/differential/mpegts-muxer.test.ts` runs the pinned reference at test time. Files are compared byte for byte on the backend API, and on the Node CLI launcher for each input family:
@@ -121,13 +125,15 @@ Without `-map`, `map_auto_video` runs, then `map_auto_audio`. The mpegts muxer h
   - 5.1, a PCE layout and faststart;
   - a 41-loop video, and a 30 s A/V file (SI retransmission, audio PES grouping) in both map orders;
   - 15 s of audio with a 0.24 s video, in both map orders, where the interleaver flushes on `max_interleave_delta` after the video ends;
+  - MP4 audio with `kind` dispositions (hearing impaired with and without a language, visual impaired, both, commentary + dub, captions, with video, and edited `kind` values and schemes), with the PMT `audio_type` checked;
+  - 30 s H.264 + MP3 MPEG-TS inputs with the audio spread evenly over the file (audio starting 0, 12, 15 and 20 s in), in both map orders, where the `max_interleave_delta` flush reorders packets, and 3 inputs that start with audio 15 s past the stream start (the demuxer's `last_ts` of 0);
   - 30 s and 3 short audio-only AAC files;
   - 13 command spellings;
   - every MP3/MP2 fixture (50), including ID3 titles;
   - 10 MPEG-TS remuxes plus 5 option shapes.
 - The same file also covers:
   - Edge's output read back by Edge's demuxer (framecrc equal to Native reading the same bytes), and a second remux;
-  - Native's failures (the `-fflags` start code failure, no stream, four ADTS header refusals) with the same message and status;
+  - Native's failures (the `-fflags` start code failure, no stream, four ADTS header refusals, three service names `encode_str8` rejects) with the same message and status, plus the 255-byte and 254-byte UTF-8 names that fit;
   - refusals before output.
 - `tests/differential/mpegts-muxer-corpus.test.ts` sends all 2525 frozen MP4 corpus inputs through `-c copy`:
   - 1968 files are identical;

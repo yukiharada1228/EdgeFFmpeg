@@ -14,7 +14,7 @@ import {applyVideoEdit} from './video-edit.js';
 import {readVideoEditList} from './video-edit-list.js';
 export {Mp4Error} from './boxes.js';
 export interface Mp4Options {readonly maxReadBytes:number;readonly maxMoovBytes:number;readonly maxIndexBytes:number;readonly maxPacketBytes:number;readonly maxSamples:number;readonly maxTracks:number;readonly maxBoxes:number;readonly maxDepth:number;readonly signal?:AbortSignal;/** mp4a configuration reader; default aacConfiguration (AAC-LC, 1 to 7 channels). */readonly aacConfiguration?:(entry:Uint8Array)=>AacConfiguration|undefined}
-export interface Mp4TrackInfo {readonly hasCompositionOffsets?:boolean;readonly index:number;readonly id:number;readonly type:'video'|'audio';readonly codecTag:string;readonly width:number;readonly height:number;readonly sampleRate?:number;readonly containerChannels?:number;readonly initialPadding?:bigint;readonly codecChannels?:number;readonly defaultDisposition?:boolean;readonly language?:string;readonly timeBase:Rational;readonly duration:bigint;/** Stream origin in this track time base. */readonly startTime?:bigint;readonly sampleCount:bigint;readonly packetCount?:bigint;readonly sampleEntry:Uint8Array;/** mov_read_hdlr handler_name: the hdlr name as a C string; absent when empty. */readonly handlerName?:string;/** Video sample entry compressor name (mov_parse_stsd_video "encoder" metadata) as raw bytes up to 31; absent when empty. */readonly compressorName?:Uint8Array;/** Sum of the raw stts sample durations (mov duration_for_fps). */readonly sttsDuration?:bigint;/** Nonzero mdhd creation time (seconds since 1904). */readonly creationTime?:bigint;/** The trak holds udta or meta boxes, which mov.c reads into stream metadata. */readonly userData?:boolean}
+export interface Mp4TrackInfo {readonly hasCompositionOffsets?:boolean;readonly index:number;readonly id:number;readonly type:'video'|'audio';readonly codecTag:string;readonly width:number;readonly height:number;readonly sampleRate?:number;readonly containerChannels?:number;readonly initialPadding?:bigint;readonly codecChannels?:number;readonly defaultDisposition?:boolean;readonly language?:string;readonly timeBase:Rational;readonly duration:bigint;/** Stream origin in this track time base. */readonly startTime?:bigint;readonly sampleCount:bigint;readonly packetCount?:bigint;readonly sampleEntry:Uint8Array;/** mov_read_hdlr handler_name: the hdlr name as a C string; absent when empty. */readonly handlerName?:string;/** Video sample entry compressor name (mov_parse_stsd_video "encoder" metadata) as raw bytes up to 31; absent when empty. */readonly compressorName?:Uint8Array;/** Sum of the raw stts sample durations (mov duration_for_fps). */readonly sttsDuration?:bigint;/** Nonzero mdhd creation time (seconds since 1904). */readonly creationTime?:bigint;/** The trak holds udta or meta boxes, which mov.c reads into stream metadata. */readonly userData?:boolean;/** AV_DISPOSITION_* bits mov_read_kind sets from the trak's kind boxes; 'unreadable' when a kind box (or the udta holding one) cannot be read as mov.c does. */readonly kindDisposition?:number|'unreadable'}
 /** ftyp major_brand/minor_version/compatible_brands (raw bytes), nonzero mvhd creation time, and whether udta holds anything but an ilst encoder (\u00a9too) item. */
 export interface Mp4GlobalMetadata {readonly ftyp?:{readonly majorBrand:Uint8Array;readonly minorVersion:number;readonly compatibleBrands:Uint8Array};readonly creationTime?:bigint;readonly userData:'none'|'encoder'|'other'}
 export interface Mp4Packet extends MediaPacket {readonly position:bigint;readonly sampleIndex:bigint;readonly skipSamples?:{readonly skipSamples:bigint;readonly discardPadding:bigint}}
@@ -38,6 +38,39 @@ function userDataShape(data:Uint8Array,udta:Box|undefined,maxBoxes:number,maxDep
   const ilst=parts.find(part=>part.type==='ilst');if(!ilst)return 'none';
   const entries=parseBoxes(body.subarray(ilst.data,ilst.end),maxBoxes,maxDepth);return entries.every(entry=>entry.type==='\u00a9too')?(entries.length?'encoder':'none'):'other';
  }catch{return 'other';}
+}
+/** AV_DISPOSITION_* bits of libavformat/isom.c ff_mov_track_kind_table (the "urn:mpeg:dash:role:2011" scheme). */
+const DASH_ROLE_DISPOSITIONS:readonly (readonly [string,number])[]=[['caption',0x80|0x10000],['commentary',0x8],['description',0x100|0x20000],['dub',0x2],['forced-subtitle',0x40]];
+/**
+ * mov_read_kind over the kind boxes of a trak (directly in the trak, its parsed containers, or its udta boxes): the
+ * dispositions their scheme and value prefixes select (av_strstart), or 'unreadable' for a box mov_read_kind rejects
+ * (AVERROR_INVALIDDATA fails mov_read_header) or a udta this reader cannot walk. Absent without kind boxes.
+ */
+function trackKindDisposition(data:Uint8Array,trak:Box,maxBoxes:number,maxDepth:number):{kindDisposition?:number|'unreadable'}{
+ let disposition=0,found=false;
+ const cString=(start:number,limit:number)=>{let end=start;while(end<limit&&data[end])end++;return {text:String.fromCharCode(...data.subarray(start,end)),length:end-start};};
+ const readKind=(base:number,box:Box):boolean=>{
+  const start=base+box.data,size=box.end-box.data;
+  if(size<6||data[start]!==0||data[start+1]||data[start+2]||data[start+3])return false;
+  let left=size-4;const scheme=cString(start+4,start+4+left);
+  if(scheme.length+1>=left)return false;
+  left-=scheme.length+1;const value=cString(start+4+scheme.length+1,start+4+scheme.length+1+left);
+  if(value.length===left)return false;
+  if(scheme.text.startsWith('urn:mpeg:dash:role:2011'))for(const [prefix,bits] of DASH_ROLE_DISPOSITIONS)if(value.text.startsWith(prefix))disposition|=bits;
+  return true;
+ };
+ const walk=(base:number,boxes:readonly Box[]):boolean=>{
+  for(const box of boxes){
+   if(box.type==='kind'){found=true;if(!readKind(base,box))return false;}
+   else if(box.type==='udta'){
+    let items:readonly Box[];try{items=parseBoxes(data.subarray(base+box.data,base+box.end),maxBoxes,maxDepth);}catch{return false;}
+    if(!walk(base+box.data,items))return false;
+   }else if(box.children.length&&!walk(base,box.children))return false;
+  }
+  return true;
+ };
+ if(!walk(0,trak.children))return {kindDisposition:'unreadable'};
+ return found?{kindDisposition:disposition}:{};
 }
 /** Non-fragmented local video/audio tracks; sample payloads remain in the VFS. */
 export async function openMp4(input:ReadHandle,options:Mp4Options):Promise<Mp4Input>{
@@ -69,7 +102,7 @@ export async function openMp4(input:ReadHandle,options:Mp4Options):Promise<Mp4In
   if(trackStartTime===undefined&&count>0)trackStartTime=pts[0]!;
   const lastDuration=durations.length?durations[durations.length-1]!:0;let discardPadding=frameSamples&&audio.sampleRate===scale&&lastDuration<frameSamples?BigInt(frameSamples-lastDuration):0n;
   if(audioTiming)discardPadding=audioTiming.discardPadding;
-  const language=decodeMp4Language(uint(data,mdhd,mv?32:20,2)),handlerName=cString(data,hdlr.data+24,hdlr.end),compressorLength=type==='video'?Math.min(31,data[entry+50]!):0,compressorName=compressorLength?data.slice(entry+51,entry+51+compressorLength):undefined,trackCreation=mv?wide(data,mdhd,4):BigInt(uint(data,mdhd,4,4));const info:Mp4TrackInfo=Object.freeze({...(language!==undefined?{language}:{}),...(handlerName?{handlerName}:{}),...(compressorName&&compressorName[0]?{compressorName}:{}),sttsDuration,...(trackCreation?{creationTime:trackCreation}:{}),...(trak.children.some(box=>box.type==='udta'||box.type==='meta')?{userData:true}:{}),index,id,type,codecTag,width,height,...(ctts&&uint(data,ctts,4,4)>0?{hasCompositionOffsets:true}:{}),...audio,...(configuration?{codecChannels:configuration.channels}:{}),defaultDisposition:!!(uint(data,tkhd,0,4)&1),timeBase:Object.freeze({num:1n,den:BigInt(scale)}),duration:trackDuration,...(trackStartTime===undefined?{}:{startTime:trackStartTime}),...(initialPadding?{initialPadding}:{}),sampleCount:BigInt(count),...((editStart!==0||editEnd!==count)?{packetCount:BigInt(editEnd-editStart)}:{}),sampleEntry:data.slice(entry,entry+entrySize)});return {info,sizes:sizes.subarray(editStart,editEnd),offsets:offsets.subarray(editStart,editEnd),dts:dts.subarray(editStart,editEnd),pts:pts.subarray(editStart,editEnd),durations:durations.subarray(editStart,editEnd),flags:flags.subarray(editStart,editEnd),initialPadding,discardPadding};
+  const language=decodeMp4Language(uint(data,mdhd,mv?32:20,2)),handlerName=cString(data,hdlr.data+24,hdlr.end),compressorLength=type==='video'?Math.min(31,data[entry+50]!):0,compressorName=compressorLength?data.slice(entry+51,entry+51+compressorLength):undefined,trackCreation=mv?wide(data,mdhd,4):BigInt(uint(data,mdhd,4,4));const info:Mp4TrackInfo=Object.freeze({...(language!==undefined?{language}:{}),...(handlerName?{handlerName}:{}),...(compressorName&&compressorName[0]?{compressorName}:{}),sttsDuration,...(trackCreation?{creationTime:trackCreation}:{}),...(trak.children.some(box=>box.type==='udta'||box.type==='meta')?{userData:true}:{}),...trackKindDisposition(data,trak,settings.maxBoxes,settings.maxDepth),index,id,type,codecTag,width,height,...(ctts&&uint(data,ctts,4,4)>0?{hasCompositionOffsets:true}:{}),...audio,...(configuration?{codecChannels:configuration.channels}:{}),defaultDisposition:!!(uint(data,tkhd,0,4)&1),timeBase:Object.freeze({num:1n,den:BigInt(scale)}),duration:trackDuration,...(trackStartTime===undefined?{}:{startTime:trackStartTime}),...(initialPadding?{initialPadding}:{}),sampleCount:BigInt(count),...((editStart!==0||editEnd!==count)?{packetCount:BigInt(editEnd-editStart)}:{}),sampleEntry:data.slice(entry,entry+entrySize)});return {info,sizes:sizes.subarray(editStart,editEnd),offsets:offsets.subarray(editStart,editEnd),dts:dts.subarray(editStart,editEnd),pts:pts.subarray(editStart,editEnd),durations:durations.subarray(editStart,editEnd),flags:flags.subarray(editStart,editEnd),initialPadding,discardPadding};
  });
  const packetHeader=(track:number,i:number):Mp4PacketHeader=>{const source=tracks[track]!,last=source.sizes.length-1;return Object.freeze({streamIndex:track,size:source.sizes[i]!,position:source.offsets[i]!,sampleIndex:BigInt(i),pts:source.pts[i]!,dts:source.dts[i]!,duration:BigInt(source.durations[i]!),timeBase:{...source.info.timeBase},flags:source.flags[i]!,...((i===0&&source.initialPadding)||(i===last&&source.discardPadding)?{skipSamples:{skipSamples:i===0?source.initialPadding:0n,discardPadding:i===last?source.discardPadding:0n}}:{})});};
  let startTimeUs:bigint|undefined;for(const track of tracks)if(track.info.startTime!==undefined){const value=rescale(track.info.startTime,track.info.timeBase,{num:1n,den:1000000n});if(startTimeUs===undefined||value<startTimeUs)startTimeUs=value;}

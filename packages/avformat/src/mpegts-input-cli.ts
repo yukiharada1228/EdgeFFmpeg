@@ -178,7 +178,9 @@ interface CliStream {readonly info:TsStreamInfo;wrapDone:boolean;sawFirstTs:bool
 export function createTimestampFixer(selected:readonly TsStreamInfo[]){
  // correct_input_start_times: the minimum start time of the used streams (AVFMT_TS_DISCONT).
  let start:bigint|null=null;for(const stream of selected)if(stream.startTime!==null){const us=rq(stream.startTime,TB,US);if(start===null||us<start)start=us;}
- const tsOffset=start===null?0n:-start,states=new Map<number,CliStream>();let offsetDiscont=0n,lastTs=NOPTS;
+ // Demuxer.last_ts is never set to AV_NOPTS_VALUE: the zeroed struct starts it at 0, so the first packet of the file is
+ // already checked against 0 for an inter-stream discontinuity.
+ const tsOffset=start===null?0n:-start,states=new Map<number,CliStream>();let offsetDiscont=0n,lastTs=0n;
  for(const stream of selected)states.set(stream.index,{info:stream,wrapDone:false,sawFirstTs:false,firstDts:NOPTS,dts:NOPTS,nextDts:NOPTS});
  const toUs=(v:bigint)=>rescaleQRounding(v,TB,US,AV_ROUND_NEAR_INF|AV_ROUND_PASS_MINMAX);
  return {startUs:start,fix(packet:TsPacket):bigint{
@@ -194,7 +196,7 @@ export function createTimestampFixer(selected:readonly TsStreamInfo[]){
   if(packet.dts!==NOPTS){
    const pktDts=toUs(packet.dts);
    if(st.nextDts!==NOPTS){const delta=pktDts-st.nextDts;if((delta<0n?-delta:delta)>10000000n||pktDts+100000n<st.dts){offsetDiscont-=delta;const shift=rq(delta,US,TB);packet.dts-=shift;if(packet.pts!==NOPTS)packet.pts-=shift;}}
-   else if(lastTs!==NOPTS){const delta=pktDts-lastTs;if((delta<0n?-delta:delta)>10000000n){offsetDiscont-=delta;const shift=rq(delta,US,TB);packet.dts-=shift;if(packet.pts!==NOPTS)packet.pts-=shift;}}
+   else{const delta=pktDts-lastTs;if((delta<0n?-delta:delta)>10000000n){offsetDiscont-=delta;const shift=rq(delta,US,TB);packet.dts-=shift;if(packet.pts!==NOPTS)packet.pts-=shift;}}
    lastTs=rq(packet.dts,TB,US);
   }
   // ist_dts_update

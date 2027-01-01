@@ -3,7 +3,7 @@
 // default options (VBR muxrate 1, one DVB service, default service/provider names, tables_version 0, m2ts_mode off,
 // omit_video_pes_length 1, pes_payload_size 2930, pat_period 0.1 s, sdt_period 0.5 s, pcr_period automatic, no flags):
 // mpegts_write_section/mpegts_write_section1, mpegts_write_pat, mpegts_write_pmt (H.264, MPEG audio and AAC streams with
-// the ISO 639 language descriptor), mpegts_write_sdt, encode_str8, mpegts_add_service, enable_pcr_generation_for_stream,
+// the ISO 639 language descriptor and its audio_type from the stream disposition), mpegts_write_sdt, encode_str8, mpegts_add_service, enable_pcr_generation_for_stream,
 // select_pcr_streams, mpegts_init, retransmit_si_info, write_pcr_bits, write_pts, set_af_flag/extend_af/
 // get_ts_payload_start, get_pes_stream_id, mpegts_write_pes, check_h26x_startcode, h26x_prefix_aud,
 // mpegts_write_packet_internal (the H.264 AUD/extradata insertion and the nested adts muxer for raw AAC),
@@ -27,8 +27,13 @@ export const MPEGTS_PES_PAYLOAD_SIZE=Math.floor((((16-1)*184+170)+14+183)/184)*1
 const SECTION_LENGTH=1020;
 const H264_NAL_SLICE=1,H264_NAL_IDR_SLICE=5,H264_NAL_SPS=7,H264_NAL_AUD=9;
 
-/** A muxer failure with the av_log text and the ffmpeg exit status of its AVERROR (AVERROR_INVALIDDATA exits 183). */
-export class MpegTsMuxError extends Error {constructor(message:string,readonly exitCode:number){super(message);this.name='MpegTsMuxError';}}
+/**
+ * A muxer failure with the av_log text and the ffmpeg exit status of its AVERROR (AVERROR_INVALIDDATA exits 183,
+ * AVERROR(ENOMEM) 244). `logged` is false for a failure the muxer returns without logging anything.
+ */
+export class MpegTsMuxError extends Error {constructor(message:string,readonly exitCode:number,readonly logged=true){super(message);this.name='MpegTsMuxError';}}
+/** AVERROR(ENOMEM) as an ffmpeg exit status: mpegts_init's return value when mpegts_add_service fails. */
+export const MPEGTS_ENOMEM_EXIT=244;
 const invalidData=(message:string)=>new MpegTsMuxError(message,183);
 
 /** One output stream as the muxer sees its AVStream and AVCodecParameters. */
@@ -46,7 +51,11 @@ export interface MpegTsMuxStream {
  readonly avgFrameRate?:{readonly num:bigint;readonly den:bigint};
  /** The "language" stream metadata value, or null without one. */
  readonly language:string|null;
+ /** st->disposition (AV_DISPOSITION_* bits); only CLEAN_EFFECTS, HEARING_IMPAIRED and VISUAL_IMPAIRED reach the PMT. */
+ readonly disposition?:number;
 }
+/** AV_DISPOSITION_HEARING_IMPAIRED, AV_DISPOSITION_VISUAL_IMPAIRED and AV_DISPOSITION_CLEAN_EFFECTS. */
+export const AV_DISPOSITION_HEARING_IMPAIRED=0x80,AV_DISPOSITION_VISUAL_IMPAIRED=0x100,AV_DISPOSITION_CLEAN_EFFECTS=0x200;
 export interface MpegTsMuxOptions {
  /** AVFormatContext max_delay in AV_TIME_BASE units (the ffmpeg CLI sets 0.7 s from -muxdelay). */
  readonly maxDelay:bigint;
@@ -152,13 +161,13 @@ export class MpegTsMuxer {
   if(typeof options.maxDelay!=='bigint'||options.maxDelay<0n||options.maxDelay>2147483647n)throw new RangeError('Invalid MPEG-TS max_delay');
   if(!Number.isSafeInteger(options.maxPendingBytes)||options.maxPendingBytes<TS_PACKET_SIZE*64)throw new RangeError('Invalid MPEG-TS pending byte budget');
   this.#streams=streams;this.#maxDelay=options.maxDelay;this.#maxPendingBytes=options.maxPendingBytes;
-  // mpegts_add_service: "Service01" and "FFmpeg" by default; a name encode_str8 rejects, or names that overflow the SDT,
-  // fail the service allocation.
+  // mpegts_add_service: "Service01" and "FFmpeg" by default. A name encode_str8 rejects logs its error; names that overflow
+  // the SDT fail silently. mpegts_init returns AVERROR(ENOMEM) for both.
   try{
    this.#providerName=encodeStr8(options.serviceProvider??ascii('FFmpeg'));
    this.#serviceName=encodeStr8(options.serviceName??ascii('Service01'));
-  }catch{throw new MpegTsMuxError('Too long service or provider name',244);}
-  if(SECTION_LENGTH-3-(10+this.#providerName[0]!+this.#serviceName[0]!)<0)throw new MpegTsMuxError('Too long service or provider name',244);
+  }catch{throw new MpegTsMuxError('Too long service or provider name',MPEGTS_ENOMEM_EXIT);}
+  if(SECTION_LENGTH-3-(10+this.#providerName[0]!+this.#serviceName[0]!)<0)throw new MpegTsMuxError('MPEG-TS SDT overflow',MPEGTS_ENOMEM_EXIT,false);
   for(const [index,stream] of streams.entries()){
    let amux:AdtsConfig|null=null;
    // The nested adts muxer's avformat_write_header (adts_init) fails mpegts_init on extradata it cannot read.
@@ -260,8 +269,12 @@ export class MpegTsMuxer {
    const descriptorLength=q;q+=2;
    if(stream.kind==='audio'){
     // A language value of three or more characters is written even when it is "und": the muxer compares the pointer with
-    // its own "und" default. Several comma-separated codes share one descriptor.
-    const language=stream.language!==null&&stream.language.length>=3?stream.language:null;
+    // its own "und" default, and also writes that default for a clean effects, hearing or visual impaired disposition.
+    // Several comma-separated codes share one descriptor.
+    const disposition=stream.disposition??0,impaired=disposition&(AV_DISPOSITION_CLEAN_EFFECTS|AV_DISPOSITION_HEARING_IMPAIRED|AV_DISPOSITION_VISUAL_IMPAIRED);
+    const language=stream.language!==null&&stream.language.length>=3?stream.language:impaired?'und':null;
+    // audio_type: clean effects 1, hearing impaired 2, visual impaired commentary 3, else undefined (0).
+    const audioType=disposition&AV_DISPOSITION_CLEAN_EFFECTS?0x01:disposition&AV_DISPOSITION_HEARING_IMPAIRED?0x02:disposition&AV_DISPOSITION_VISUAL_IMPAIRED?0x03:0;
     if(language!==null){
      data[q++]=ISO_639_LANGUAGE_DESCRIPTOR;
      const lengthAt=q++;data[lengthAt]=0;
@@ -272,7 +285,7 @@ export class MpegTsMuxer {
       const rest=bytes.length-p;
       if(rest!==3&&(next===null||next!==p+3)){p=(next??bytes.length)+1;continue;}
       data[q++]=bytes[p]!;data[q++]=bytes[p+1]!;data[q++]=bytes[p+2]!;
-      data[q++]=0;// no clean effects / hearing / visual impaired disposition
+      data[q++]=audioType;
       data[lengthAt]=data[lengthAt]!+4;
       p=(next??bytes.length)+1;
      }

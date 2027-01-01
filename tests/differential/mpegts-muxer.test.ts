@@ -222,3 +222,142 @@ it('produces the same bytes through the Node CLI launcher for MP4, MP3 and MPEG-
   expect(Buffer.compare(file(`${name}.edge.ts`)!,file(`${name}.native.ts`)!),name).toBe(0);commands++;
  }
 },300000);
+
+/** The PMT of a TS file: the section bytes after the pointer field of the first PMT packet (PID 0x1000). */
+function pmtOf(ts:Buffer):Buffer{
+ for(let at=0;at+188<=ts.length;at+=188)if(((ts[at+1]!&0x1f)<<8|ts[at+2]!)===0x1000&&ts[at+1]!&0x40){const start=at+5+ts[at+4]!;return ts.subarray(start,start+3+((ts[start+1]!&0x0f)<<8|ts[start+2]!));}
+ throw new Error('no PMT');
+}
+/** The ISO 639 descriptors of a PMT as [language, audio_type] pairs. */
+function languageDescriptors(pmt:Buffer):[string,number][]{
+ const out:[string,number][]=[];let at=12+((pmt[10]!&0x0f)<<8|pmt[11]!);
+ while(at<pmt.length-4){
+  const infoLength=(pmt[at+3]!&0x0f)<<8|pmt[at+4]!;let d=at+5;
+  while(d<at+5+infoLength){if(pmt[d]===0x0a)for(let i=0;i<pmt[d+1]!;i+=4)out.push([pmt.subarray(d+2+i,d+5+i).toString('latin1'),pmt[d+5+i]!]);d+=2+pmt[d+1]!;}
+  at+=5+infoLength;
+ }
+ return out;
+}
+
+it('writes the PMT audio_type from MP4 track kind dispositions like Native (ISO 639 descriptor)',async()=>{
+ // movenc writes trak/udta/kind boxes (urn:mpeg:dash:role:2011) that mov.c reads back as dispositions; the CLI copies them
+ // to the output stream and mpegts_write_pmt turns clean effects / hearing / visual impaired into audio_type 1/2/3, with
+ // the "und" default language when the stream has none.
+ const cases:[string,readonly string[],[string,number][]][]=[
+  ['hi-und',['-disposition:a','hearing_impaired+default','-metadata:s:a','language=und'],[['und',2]]],
+  ['hi-nolang',['-disposition:a','hearing_impaired'],[['und',2]]],
+  ['vi-eng',['-disposition:a','visual_impaired','-metadata:s:a','language=eng'],[['eng',3]]],
+  ['hi-vi',['-disposition:a','hearing_impaired+visual_impaired','-metadata:s:a','language=fra'],[['fra',2]]],
+  ['comment',['-disposition:a','comment+dub','-metadata:s:a','language=deu'],[['deu',0]]],
+  ['captions-only',['-disposition:a','captions'],[['und',2]]],
+ ];
+ for(const [name,disposition,expected] of cases){
+  const input=`kind-${name}.mp4`;
+  if(!existsSync(join(root,input)))generate(['-f','lavfi','-i','sine=frequency=500:sample_rate=44100:duration=1','-c:a','aac',...disposition,input]);
+  const bytes=await compare(`kind-${name}`,input,['-c','copy']);
+  expect(languageDescriptors(pmtOf(bytes)),name).toEqual(expected);
+ }
+ // With video: only the audio stream carries the descriptor.
+ const av='kind-av.mp4';
+ if(!existsSync(join(root,av)))generate(['-f','lavfi','-i','sine=sample_rate=48000:duration=0.6','-i','manual.mp4','-map','1:v','-map','0:a','-c:v','copy','-c:a','aac','-disposition:a','visual_impaired',av]);
+ expect(languageDescriptors(pmtOf(await compare('kind-av',av,['-c','copy'])))).toEqual([['und',3]]);
+ // av_strstart prefixes: a value that starts with "dub" selects AV_DISPOSITION_DUB; a scheme that only shares the
+ // "urn:mpeg:dash:role:201" prefix selects nothing.
+ const source=readFileSync(join(root,'kind-hi-und.mp4'));
+ const edit=(from:string,to:string,target:string)=>{const at=source.indexOf(Buffer.from(from));expect(at).toBeGreaterThan(0);const copy=Buffer.from(source);copy.write(to,at,'latin1');writeFileSync(join(root,target),copy);};
+ edit('caption\0','dubbing\0','kind-dubbing.mp4');edit('role:2011\0','role:2012\0','kind-scheme.mp4');edit('caption\0','captionX','kind-prefix.mp4');
+ expect(languageDescriptors(pmtOf(await compare('kind-dubbing','kind-dubbing.mp4',['-c','copy'])))).toEqual([['und',0]]);
+ expect(languageDescriptors(pmtOf(await compare('kind-scheme','kind-scheme.mp4',['-c','copy'])))).toEqual([['und',0]]);
+ // A value without its terminating NUL in the box: mov_read_kind fails the header; refused here before any output.
+ await refused('kind-unterminated',['-i','/kind-prefix.mp4','-c','copy','/kind-prefix.edge.ts'],/kind boxes/);
+ const unterminated=run(['-i','kind-prefix.mp4','-c','copy','-y','kind-prefix.native.ts']);expect(unterminated.status).not.toBe(0);
+ // The same through the Node CLI launcher.
+ const reference=run(['-i','kind-hi-und.mp4','-c','copy','-y','kind-cli.native.ts']);expect(reference.status,reference.stderr).toBe(0);
+ const result=launcher(['-y','-i','/kind-hi-und.mp4','-c','copy','/kind-cli.edge.ts']);expect(result.status,result.stdout+result.stderr).toBe(0);
+ expect(Buffer.compare(file('kind-cli.edge.ts')!,file('kind-cli.native.ts')!)).toBe(0);commands++;
+},300000);
+
+/** The PID kinds of a TS file from its PES stream ids (0xc0-0xdf audio, 0xe0-0xef video). */
+function pesKinds(packets:readonly Buffer[]):Map<number,'audio'|'video'>{
+ const kind=new Map<number,'audio'|'video'>();
+ for(const p of packets){
+  if(!(p[1]!&0x40))continue;const start=4+(p[3]!&0x20?1+p[4]!:0);
+  if(p[start]!==0||p[start+1]!==0||p[start+2]!==1)continue;
+  const id=p[start+3]!,pid=(p[1]!&0x1f)<<8|p[2]!;if(id>=0xc0&&id<=0xdf)kind.set(pid,'audio');else if(id>=0xe0&&id<=0xef)kind.set(pid,'video');
+ }
+ return kind;
+}
+const tsPackets=(ts:Buffer)=>Array.from({length:ts.length/188},(_,i)=>ts.subarray(i*188,i*188+188));
+const pidOf=(p:Buffer)=>(p[1]!&0x1f)<<8|p[2]!;
+/**
+ * The audio TS packets spread evenly over the file from its start (each PID's packet order unchanged): audio packet j of
+ * A goes right after other packet floor(j * O / A) + 1 of O. Audio that starts late in time then sits far ahead in file
+ * position at the start and level with the video at the end.
+ */
+function spreadAudio(ts:Buffer):Buffer{
+ const packets=tsPackets(ts),kind=pesKinds(packets),audio=packets.filter(p=>kind.get(pidOf(p))==='audio'),others=packets.filter(p=>kind.get(pidOf(p))!=='audio');
+ const out:Buffer[]=[];let j=0;
+ others.forEach((packet,index)=>{out.push(packet);while(j<audio.length&&Math.floor(j*others.length/audio.length)+1===index+1)out.push(audio[j++]!);});
+ while(j<audio.length)out.push(audio[j++]!);
+ return Buffer.concat(out);
+}
+/**
+ * The audio TS packets moved `seconds` ahead of the video in file position: each goes before the first other packet whose
+ * last video PES timestamp reaches the audio packet's PES timestamp minus `seconds`.
+ */
+function leadAudio(ts:Buffer,seconds:number):Buffer{
+ const packets=tsPackets(ts),kind=pesKinds(packets);
+ const stamp=(p:Buffer):number|null=>{
+  if(!(p[1]!&0x40))return null;const start=4+(p[3]!&0x20?1+p[4]!:0);
+  if(p[start]!==0||p[start+1]!==0||p[start+2]!==1||!(p[start+7]!&0x80))return null;
+  const b=p.subarray(start+9+(p[start+7]!&0x40?5:0));
+  return (((b[0]!>>1)&7)*2**30+(b[1]!<<22|(b[2]!>>1)<<15|b[3]!<<7|b[4]!>>1))/90000;
+ };
+ const others:{packet:Buffer;time:number}[]=[],audio:{packet:Buffer;time:number}[]=[];let video=-Infinity,current=0;
+ for(const p of packets){
+  const type=kind.get(pidOf(p)),time=stamp(p);
+  if(type==='audio'){if(time!==null)current=time;audio.push({packet:p,time:current});}
+  else{if(type==='video'&&time!==null)video=time;others.push({packet:p,time:video});}
+ }
+ const out:Buffer[]=[];let a=0;
+ for(const other of others){while(a<audio.length&&audio[a]!.time-seconds<=other.time)out.push(audio[a++]!.packet);out.push(other.packet);}
+ while(a<audio.length)out.push(audio[a++]!.packet);
+ return Buffer.concat(out);
+}
+
+it('interleaves like ff_interleave_packet_per_dts with the 10 s max_interleave_delta flush when the input order is skewed',async()=>{
+ // 30 s of H.264 with MP3 audio starting 12, 15 or 20 s in, the audio spread evenly over the file: at the start it sits
+ // far ahead of the video in file position. With no video buffered, the audio head goes out once the buffered audio spans
+ // more than 10 s, ahead of lower-DTS video that arrives later (a pure DTS merge orders them differently).
+ for(const offset of [12,15,20,0]){
+  const base=`skew-base-${offset}.ts`;
+  if(!existsSync(join(root,base)))generate(['-stream_loop','20','-i','h264-long-mp3-vbr.m2t','-itsoffset',String(offset),'-stream_loop','100','-i','s44-joint-cbr128.mp3','-map','0:v','-map','1:a','-c','copy','-t','30',base]);
+  writeFileSync(join(root,`skew-${offset}.ts`),spreadAudio(readFileSync(join(root,base))));
+  await compare(`skew-${offset}`,`skew-${offset}.ts`,['-c','copy']);
+  await compare(`skew-${offset}-reversed`,`skew-${offset}.ts`,['-map','0:a','-map','0:v','-c','copy']);
+ }
+ const reference=run(['-i','skew-15.ts','-c','copy','-y','skew-cli.native.ts']);expect(reference.status,reference.stderr).toBe(0);
+ const result=launcher(['-y','-i','/skew-15.ts','-c','copy','/skew-cli.edge.ts']);expect(result.status,result.stdout+result.stderr).toBe(0);
+ expect(Buffer.compare(file('skew-cli.edge.ts')!,file('skew-cli.native.ts')!)).toBe(0);commands++;
+ // The audio moved ahead so that the file starts with audio 15 s past the stream start: the CLI demuxer's last_ts starts
+ // at 0 (never AV_NOPTS_VALUE), so the first packet already takes the inter-stream discontinuity correction.
+ for(const seconds of [15,11,9]){
+  writeFileSync(join(root,`lead-${seconds}.ts`),leadAudio(readFileSync(join(root,'skew-base-15.ts')),seconds));
+  await compare(`lead-${seconds}`,`lead-${seconds}.ts`,['-c','copy']);
+ }
+},300000);
+
+it("fails like Native when mpegts_add_service rejects the service name (AVERROR(ENOMEM) from mpegts_init)",async()=>{
+ const header='Could not write header (incorrect codec parameters ?): Cannot allocate memory',muxer='Too long service or provider name';
+ const titled=(name:string,title:string)=>{const target=`${name}.mp3`;if(!existsSync(join(root,target)))generate(['-i','s44-joint-cbr128.mp3','-c','copy','-metadata',`title=${title}`,target]);return target;};
+ await failsLikeNative('svc-300',titled('svc-300','A'.repeat(300)),['-c','copy'],header,244,muxer);
+ await failsLikeNative('svc-256',titled('svc-256','B'.repeat(256)),['-c','copy'],header,244,muxer);
+ // A multibyte UTF-8 name takes the 0x15 marker byte as well: 255 bytes is one too many.
+ await failsLikeNative('svc-utf8-255',titled('svc-utf8-255','é'.repeat(127)+'C'),['-c','copy'],header,244,muxer);
+ // The boundaries that fit.
+ await compare('svc-255',titled('svc-255','D'.repeat(255)),['-c','copy']);
+ await compare('svc-utf8-254',titled('svc-utf8-254','é'.repeat(127)),['-c','copy']);
+ const reference=run(['-i','svc-300.mp3','-c','copy','-y','svc-cli.native.ts']);expect(reference.status).toBe(244);
+ const result=launcher(['-y','-i','/svc-300.mp3','-c','copy','/svc-cli.edge.ts']);expect(result.status).toBe(244);
+ expect(result.stdout+result.stderr).toContain(header);expect(existsSync(join(root,'svc-cli.edge.ts'))).toBe(false);
+},300000);
