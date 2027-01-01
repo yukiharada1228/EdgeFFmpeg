@@ -1,0 +1,19 @@
+xstack video filter descriptor (src/video-ops/xstack.ts) and the custom and
+grid stacking (src/video-xstack.ts)
+
+Adapts the xstack branches of FFmpeg libavfilter/vf_stack.c (xstack_options,
+init, query_formats, config_output, process_frame, process_slice),
+av_image_fill_linesizes of libavutil/imgutils.c and ff_fill_rectangle of
+libavfilter/drawutils.c at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8; the framesync model is hstack's and
+vstack's (see NOTICE-VIDEO-OPS). These upstream files carry the
+LGPL-2.1-or-later header. Copyright (c) 2015 Paul B. Mahol and the FFmpeg
+developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation reproduces the layout grammar (av_strtok tokens, sscanf w%d,
+h%d and %d terms, the y sum adding widths for w terms) and clips each row copy
+to the packed output planes. Layouts whose items overlap (Native copies them on
+parallel slice threads) and, without fill, layouts leaving output bytes
+uncovered (uninitialized in Native) are refused, as are layout values beyond
+int, fills in formats outside the ff_draw layouts drawn here, random fill
+colours, grids of one or more than 32 inputs, quoting and runtime commands.

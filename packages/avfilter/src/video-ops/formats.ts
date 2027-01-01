@@ -61,6 +61,8 @@ for(const row of rows.split(',')){
 }
 /** Every format native lists can name, in AVPixelFormat order; the default list of operators without formats(), sinks and pseudo nodes. */
 export const negotiableFormats:readonly string[]=Object.freeze([...table.keys()]);
+/** The pixdesc facts of every negotiable format in AVPixelFormat order: flags, nb_components and component depths. */
+export const negotiableDescriptors:readonly {readonly name:string;readonly flags:number;readonly components:number;readonly depths:readonly number[]}[]=Object.freeze([...table.values()].map(d=>Object.freeze({name:d.name,flags:d.flags,components:d.components,depths:d.depths})));
 /** Formats with frame storage and swscale conversion here, in AVPixelFormat order. Any other negotiated format is refused before output. */
 export const negotiationOrder=['yuv420p','rgb24','bgr24','yuv422p','yuv444p','gray','nv12','nv21','argb','rgba','abgr','bgra','yuva420p','gbrp'] as const;
 /** vf_hflip rejects bitstreams and non-planar unequal chroma subsampling. */

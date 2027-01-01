@@ -1,0 +1,18 @@
+thumbnail video filter descriptor (src/video-ops/thumbnail.ts) and the
+histogram selection converter (src/video-thumbnail.ts)
+
+Adapts FFmpeg libavfilter/vf_thumbnail.c (thumbnail_options, init,
+frame_sum_square_err, get_best_frame, get_hist8, do_slice, filter_frame,
+request_frame, config_props, query_formats) at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8, driven by the default activate of
+src/video-legacy-rate.ts (see NOTICE-TILE). This upstream file carries the
+LGPL-2.1-or-later header. Copyright (c) 2011 Smartjog S.A.S, Clément Bœsch and
+the FFmpeg developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation sums each histogram over the whole frame (the integer sums do
+not depend on the slice count), keeps the binary64 average and squared-error
+arithmetic in frame and bin order, and holds at most n frames against the
+state budget. Only the eight-bit packed RGB and planar layouts with frame
+storage run; the 9 to 16-bit layouts Native lists are refused at plan time.
+The selection log message is not reproduced; enable= (timeline), batch sizes
+above 65536 and runtime commands are refused.

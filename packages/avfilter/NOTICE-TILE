@@ -1,0 +1,29 @@
+tile video filter descriptor (src/video-ops/tile.ts), the tiling converter
+(src/video-tile.ts), the default-activate driver shared with thumbnail and
+framestep (src/video-legacy-rate.ts) and the AVOption value rules shared with
+thumbnail, framestep and xstack (src/video-ops/native-option-values.ts)
+
+Adapts FFmpeg libavfilter/vf_tile.c (tile_options, init, query_formats,
+config_props, get_tile_pos, draw_blank_frame, end_last_frame, filter_frame,
+request_frame), libavfilter/drawutils.c (ff_draw_init2 for gbrp, argb and abgr,
+ff_fill_rectangle, ff_copy_rectangle2, ff_draw_supported_pixel_formats), the
+default activate, filter_frame_to_filter, forward_status_change,
+ff_request_frame_to_filter, ff_request_frame and guess_status_pts of
+libavfilter/avfilter.c, the option shorthand rules of ff_filter_opt_parse, and
+set_string_number, write_number, set_string_image_size, set_string_bool and
+set_string_color of libavutil/opt.c with av_parse_video_size of
+libavutil/parseutils.c, at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream files carry the
+LGPL-2.1-or-later header. Copyright (c) 2012 Nicolas George, Copyright 2011
+Stefano Sabatini and the FFmpeg developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation allocates each sheet as a new zeroed buffer (Native's
+ff_get_video_buffer bytes are never read: every tile is copied or blanked),
+clips every plane write to the packed plane rows, draws only in the eight-bit
+layouts gray, yuv420p, yuv422p, yuv444p, yuva420p, nv12, rgb24, bgr24, rgba,
+bgra, argb, abgr and gbrp, and keeps the previous sheet for overlap by
+reference. layout=none (a division by zero in init), margins beyond INT_MAX,
+random colours, expression values, quoting, option files, the generic
+threads/thread_type/extra_hw_frames options and runtime commands are refused;
+sheets beyond the frame bound and state beyond the state budget are refused
+before output.

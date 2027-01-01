@@ -10,7 +10,7 @@ import {VideoFilterParseError} from './video-ops/descriptor.js';
 /** ff_draw_supported_pixel_formats(0) of the pinned build in AVPixelFormat order: every format ff_draw_init accepts. */
 export const padNativePixelFormats:readonly string[]=Object.freeze('yuv420p rgb24 bgr24 yuv422p yuv444p yuv410p yuv411p gray yuvj420p yuvj422p yuvj444p nv12 nv21 argb rgba abgr bgra gray16le yuv440p yuvj440p yuva420p rgb48le yuv420p16le yuv422p16le yuv444p16le ya8 bgr48le yuv420p9le yuv420p10le yuv422p10le yuv444p9le yuv444p10le yuv422p9le gbrp gbrp9le gbrp10le gbrp16le yuva422p yuva444p yuva420p9le yuva422p9le yuva444p9le yuva420p10le yuva422p10le yuva444p10le yuva420p16le yuva422p16le yuva444p16le nv16 nv20le ya16le gbrap gbrap16le 0rgb rgb0 0bgr bgr0 yuv420p12le yuv420p14le yuv422p12le yuv422p14le yuv444p12le yuv444p14le gbrp12le gbrp14le yuvj411p yuv440p10le yuv440p12le p010le gbrap12le gbrap10le gray12le gray10le p016le gray9le gray14le yuva422p12le yuva444p12le nv24 nv42 p210le p410le p216le p416le vuya vuyx p012le p212le p412le gbrap14le ayuv uyva vyu444 yuv444p10msble yuv444p12msble gbrp10msble gbrp12msble'.split(' '));
 /** Per-format draw context: plane pixel steps and chroma shifts, and each descriptor component's plane and byte offset (R, G, B, A for RGB; Y, U, V, A otherwise). */
-interface DrawFormat {readonly rgb:boolean;readonly fullRange?:boolean;readonly hsub:number;readonly vsub:number;readonly planes:readonly {readonly step:number;readonly hsub:number;readonly vsub:number}[];readonly components:readonly (readonly [plane:number,offset:number])[]}
+export interface DrawFormat {readonly rgb:boolean;readonly fullRange?:boolean;readonly hsub:number;readonly vsub:number;readonly planes:readonly {readonly step:number;readonly hsub:number;readonly vsub:number}[];readonly components:readonly (readonly [plane:number,offset:number])[]}
 const plane=(step:number,hsub=0,vsub=0)=>({step,hsub,vsub});
 const yuv=(hsub:number,vsub:number,alpha:boolean):DrawFormat=>({rgb:false,hsub,vsub,planes:[plane(1),plane(1,hsub,vsub),plane(1,hsub,vsub),...alpha?[plane(1)]:[]],components:[[0,0],[1,0],[2,0],...alpha?[[3,0] as const]:[]]});
 const packed=(order:readonly number[]):DrawFormat=>({rgb:true,hsub:0,vsub:0,planes:[plane(order.length)],components:order.map(offset=>[0,offset] as const)});
@@ -68,8 +68,10 @@ export function checkPadExpressions(settings:Pick<VideoPadSettings,'width'|'heig
 }
 export function padDrawFormat(format:string):DrawFormat{const draw=draws[format];if(!draw)throw refusal(`pad pixel format ${format} is not implemented`);return draw;}
 /** ff_draw_color for the negotiated link colour properties: BT.601 (SMPTE 170M) luma with MPEG range for YUV and full range for gray, identity and full range for RGB. */
-export function padColorBytes(format:string,rgba:readonly [number,number,number,number]):readonly (readonly number[])[]{
- const draw=padDrawFormat(format),rgbad=rgba.map(value=>value/255.),yuvad=[0,0,0,rgbad[3]!];
+export function padColorBytes(format:string,rgba:readonly [number,number,number,number]):readonly (readonly number[])[]{return drawColorBytes(padDrawFormat(format),rgba);}
+/** ff_draw_color for one draw context (the colour conversion of padColorBytes). */
+export function drawColorBytes(draw:DrawFormat,rgba:readonly [number,number,number,number]):readonly (readonly number[])[]{
+ const rgbad=rgba.map(value=>value/255.),yuvad=[0,0,0,rgbad[3]!];
  if(draw.rgb){yuvad[0]=rgbad[0]!;yuvad[1]=rgbad[1]!;yuvad[2]=rgbad[2]!;}
  else{
   // ff_fill_rgb2yuv_table with AVR(0.299), AVR(0.587), AVR(0.114) through av_q2d.
@@ -125,7 +127,7 @@ const ceilShift=(value:number,shift:number)=>-(-value>>shift);
 type Layout=ReturnType<typeof pixelLayout>;
 const planeOffset=(output:Layout,draw:DrawFormat,index:number,x:number,y:number)=>output.planes[index]!.offset+(y>>draw.planes[index]!.vsub)*output.planes[index]!.rowBytes+(x>>draw.planes[index]!.hsub)*draw.planes[index]!.step;
 /** ff_fill_rectangle on packed plane storage: a plane with no rows ends the whole fill, as in Native. */
-function fillRectangle(data:Uint8Array,output:Layout,draw:DrawFormat,colors:readonly (readonly number[])[],x0:number,y0:number,w:number,h:number,signal?:AbortSignal):void{
+export function fillRectangle(data:Uint8Array,output:Layout,draw:DrawFormat,colors:readonly (readonly number[])[],x0:number,y0:number,w:number,h:number,signal?:AbortSignal):void{
  for(const [index,p]of draw.planes.entries()){
   const hp=ceilShift(h,p.vsub),wp=ceilShift(w,p.hsub);if(!hp)return;
   const color=colors[index]!,start=planeOffset(output,draw,index,x0,y0),stride=output.planes[index]!.rowBytes;

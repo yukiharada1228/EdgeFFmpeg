@@ -1,0 +1,11 @@
+framestep video filter descriptor and converter (src/video-ops/framestep.ts)
+
+Adapts FFmpeg libavfilter/vf_framestep.c (framestep_options,
+config_output_props, filter_frame) and av_div_q of libavutil/rational.c at
+pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8, driven by the default
+activate of src/video-legacy-rate.ts (see NOTICE-TILE). These upstream files
+carry the LGPL-2.1-or-later header. Copyright (c) 2012 Stefano Sabatini and
+the FFmpeg developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+Frames pass unchanged (pts and duration kept) when their frame_count_out is a
+multiple of step. enable= (timeline) and runtime commands are refused.

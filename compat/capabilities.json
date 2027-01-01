@@ -31719,9 +31719,13 @@
       "id": "filter.framestep",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-tile-thumbnail-framestep.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/video-tile-thumbnail-framestep.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31729,7 +31733,8 @@
       "reference": {
         "name": "framestep",
         "flags": "T."
-      }
+      },
+      "notes": "Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands) under the ported default activate (packages/avfilter/src/video-legacy-rate.ts). framestep_options: step (AV_OPT_TYPE_INT, 1 to INT_MAX, default 1) through set_string_number/write_number (llrint: step=2.5 is 2). filter_frame forwards the frame unchanged (pts, duration, data) when the input link's frame_count_out before it is a multiple of step and frees it otherwise; config_output_props keeps the time base and sets the frame rate to av_div_q(rate, step/1); the output EOF follows the input EOF at once with guess_status_pts. Every pixel format passes (metadata only). Native statuses: 8, 222, 234. Covered by the shared tile/thumbnail/framestep differential file (alone and with tile, thumbnail, trim, setpts and fps on every scheduler and time profile, framemd5 hashes, Native errors) and the unit file. Refused before output: enable= (timeline), expression values, quoting, option files, generic threads options, runtime commands, several-input graphs on the timed backend and every framestep on createMediaBackend. See docs/contributing/framestep.md."
     },
     {
       "id": "filter.freezedetect",
@@ -35170,9 +35175,13 @@
       "id": "filter.thumbnail",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-tile-thumbnail-framestep.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/video-tile-thumbnail-framestep.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35180,15 +35189,20 @@
       "reference": {
         "name": "thumbnail",
         "flags": "TS"
-      }
+      },
+      "notes": "Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands) under the ported default activate (packages/avfilter/src/video-legacy-rate.ts). thumbnail_options: n (AV_OPT_TYPE_INT, 2 to INT_MAX, default 100) and log (AV_OPT_TYPE_INT with the quiet/info/verbose constants) through set_string_number/write_number, positional order n, log. filter_frame caches each frame with three 256-bin int histograms (packed RGB: the three colour bytes, ARGB/ABGR skipping alpha; planar: get_hist8 over each non-alpha plane; the sums do not depend on the slice count); with n frames cached get_best_frame takes the binary64 per-bin average and the first frame with the smallest binary64 sum of squared differences, forwards it unchanged and frees the rest; at EOF request_frame forwards the best of a partial batch and the output EOF follows at once with guess_status_pts; the output keeps the input clock. formats() is the Native query_formats list (packed_rgb_fmts, then the pixdesc walk); frames run in the eight-bit packed RGB and planar layouts with storage here, others are refused at plan time. Up to n frames are held against the state budget. Native statuses: 8, 222, 234. Covered by the shared tile/thumbnail/framestep differential file on every scheduler and time profile, in 13 formats (Native negotiation of nv12/nv21 sources included), with framemd5 hashes and Native errors, and by an independent restatement of the histograms and selection in the unit file. Refused before output: enable= (timeline), n above 65536 (Native's av_calloc of n 3080-byte entries is host-dependent), expression values, quoting, option files, generic threads options, runtime commands, several-input graphs on the timed backend and every thumbnail on createMediaBackend. The selection message logged at the log level is not reproduced. See docs/contributing/thumbnail.md."
     },
     {
       "id": "filter.tile",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-tile-thumbnail-framestep.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/video-tile-thumbnail-framestep.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35196,7 +35210,8 @@
       "reference": {
         "name": "tile",
         "flags": ".."
-      }
+      },
+      "notes": "Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), driven by a port of the default activate for filter_frame/request_frame filters (packages/avfilter/src/video-legacy-rate.ts). tile_options in AVOption order as the positional order (layout, nb_frames, margin, padding, color, overlap, init_padding), last-wins overrides and av_opt_get_key_value whitespace; layout through set_string_image_size/av_parse_video_size (abbreviations included), INT values through set_string_number/write_number (doubles range checked, llrint, default/max/min/none/all), color through a full av_parse_color port. init: the insane-size and padding-overflow errors, nb_frames 0 as columns*rows and larger values failing, overlap clamped to nb_frames-1 and init_padding below nb_frames as the first tile. config_props: output columns*iw+(columns-1)*padding+2*margin by the same for rows (Total width/height errors), input aspect, time base kept, frame rate av_mul_q(rate, 1/(nb_frames-overlap)). filter_frame: a new sheet with the first frame's pts, duration and metadata, filled with the ff_draw_color bytes when margin, padding or (first sheet only) init_padding is set, overlapped tiles copied from the previous sheet, the frame copied into tile current with ff_copy_rectangle2 corner/size rounding (odd chroma columns shared in tile order); end_last_frame blanks the remaining tiles; at EOF request_frame flushes a partial sheet and the output EOF follows at the next request with guess_status_pts. query_formats negotiates ff_draw_supported_pixel_formats(0); sheets are drawn in gray, yuv420p, yuv422p, yuv444p, yuva420p, nv12, rgb24, bgr24, rgba, bgra, gbrp, argb and abgr. Native statuses and messages: 8 unknown options, 222 out-of-range values, 234 malformed values, positional overflow and init/configuration errors, 176 for enable=. createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains: 42 tile/thumbnail/framestep chains under nine time profiles on 72 sources (1512 rows on each of the activation and pull schedulers, 378 on each other scheduler), 312 runs over 13 formats at even and odd sizes, framemd5 frame hashes, PNG sheets (timed rawvideo, then the media PNG encoder against the PNG oracle encoding Native's sheet: the timed backend has no PNG or framemd5 muxer and the oracle build has no tile filter), 26 syntax spellings and 30 Native errors match pinned Native. Refused before any output opens (unsupported-filter, exit 1): layout=none (init divides by zero), margins beyond INT_MAX, random/bikeshed colours, expression values, quoting, option files, generic threads/thread_type/extra_hw_frames, formats outside the draw layouts (nv21, yuvj, high bit depth), runtime commands, graphs with several inputs, outputs, split or join filters on the timed backend and every tile on createMediaBackend; sheets beyond the frame bound or the state budget are refused with resource-budget. See docs/contributing/tile.md."
     },
     {
       "id": "filter.tiltandshift",
@@ -35936,9 +35951,13 @@
       "id": "filter.xstack",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-xstack.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/video-xstack.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35946,7 +35965,8 @@
       "reference": {
         "name": "xstack",
         "flags": ".S"
-      }
+      },
+      "notes": "Registered video operator with role join on the frame-graph, replay stream, actor and timed paths (refusesCommands), with hstack's and vstack's framesync profile (every input sync 1, EXT_STOP before, EXT_INFINITY or with shortest EXT_STOP after). xstack_options in AVOption order as the positional order (inputs, layout, grid, shortest, fill): inputs through set_string_number, grid through set_string_image_size (none unset), shortest through set_string_bool, fill enabled unless 'none' or rejected by av_parse_color (full port). init: layout and grid exclude each other, two inputs without either are a 2x1 grid, more fail, a grid sets the input count. config_output: grid rows (height and row-width errors) or the layout grammar (av_strtok '|', '_' and '+' tokens, sscanf w%d/h%d/%d terms with the y sum adding widths for w terms, self/missing references, negative values and overflows failing configuration with exit 234), plane offsets via av_image_fill_linesizes and AV_CEIL_RSHIFT, output as the largest extent, the first input's aspect and frame rate (1/0 when rates differ). process_frame fills the frame with the ff_draw_color bytes when fill is enabled, then copies every input row by row (clipped to the packed plane rows); pts from the first input. formats() is ff_formats_pixdesc_filter(0, BITSTREAM|HWACCEL|PAL) without fill and ff_draw_supported_pixel_formats(0) with fill. Byte-exact against pinned Native with -filter_threads 1: 246 frame-graph API cases (13 graphs, 14 formats, even and odd sizes), 780 CLI runs on the graph, stream, actor, activation and pull paths in six formats (framecrc and rawvideo, one and two inputs, shortest), framemd5 on the media graph path with its hashes on the timed paths, PNG sheets (xstack rawvideo, then the media PNG encoder against the PNG oracle: the PNG output path runs only one-input -vf chains and the oracle has no xstack), 16 Native errors on five paths. Refused before output: layouts whose items overlap in any plane (Native copies inputs on parallel slice threads) and, without fill, layouts leaving output bytes uncovered (uninitialized in Native), fills in formats outside gray, yuv420p, yuv422p, yuv444p, yuva420p, nv12, rgb24, bgr24, rgba, bgra, gbrp, argb and abgr, random fill colours, layout values beyond int, grids of one or more than 32 inputs, more than 32 inputs, quoting, option files, generic threads options and runtime commands. See docs/contributing/xstack.md."
     },
     {
       "id": "filter.yadif",
