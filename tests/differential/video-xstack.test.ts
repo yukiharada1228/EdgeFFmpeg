@@ -211,3 +211,60 @@ it('refuses undetermined xstack layouts, random fills, fill formats without draw
   expect(count).toBe(9*3+2);
  }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
+/** Two inputs of the given sizes from separate rawvideo files, for layouts whose geometry needs distinct input widths. */
+const pair=(root:string,format:string,sizes:readonly (readonly [number,number])[])=>{
+ const files=new Map<string,Uint8Array>(),local:string[]=[],virtual:string[]=[];
+ for(const [i,[width,height]]of sizes.entries()){
+  const data=pattern(format,width,height,2,11+i),name=`in${i}`;writeFileSync(join(root,name),data);files.set('/'+name,data);
+  local.push(...source(format,`${width}x${height}`,'10',join(root,name)));virtual.push(...source(format,`${width}x${height}`,'10','/'+name));
+ }
+ return {files,local,virtual};
+};
+it('refuses xstack layouts whose subsampled rows overflow the output plane row, where Native writes into the next row',async()=>{
+ // process_slice copies item->linesize bytes per row unclipped: ceil(a/2)+ceil(b/2) = ceil((a+b)/2)+1 chroma bytes. Without
+ // linesize padding (chroma rows of 64 bytes, or 8 bytes under -cpuflags 0) Native writes the excess into byte 0 of the next row;
+ // a 17-row item under a 15-row one at width 64 writes a 32-byte chroma row past the pool buffer's slack.
+ const root=mkdtempSync(join(tmpdir(),'edge-xstack-overflow-'));let count=0;
+ try{
+  for(const [format,sizes,options]of [['yuv420p',[[63,4],[65,4]],'grid=2x1'],['yuv420p',[[7,4],[9,4]],'grid=2x1'],['nv12',[[31,4],[33,4]],'layout=0_0|w0_0'],['yuv420p',[[64,15],[64,17]],'grid=1x2']] as const){
+   const {files,local,virtual}=pair(root,format,sizes),after=['-filter_complex',`[0:v][1:v]xstack=${options}[out]`,'-map','[out]','-c:v','rawvideo','-f','rawvideo'];
+   const expected=native(['-y',...local,...after,'-']),label=`${format} ${JSON.stringify(sizes)} ${options}`;expect(expected.status,label+String(expected.stderr)).toBe(0);
+   for(const path of ['graph','activation','timed'] as const){
+    const outputs=new Map<string,Uint8Array[]>(),result=await frontend(files,backendFor(path),outputs).exec([...virtual,...after,'/out']);
+    expect(outputs.size,`${path} ${label}`).toBe(0);expect(result.exitCode,`${path} ${label}`).not.toBe(0);
+    expect(JSON.stringify(result.diagnostics),`${path} ${label}`).toContain('xstack layouts whose subsampled rows overflow the output plane row are not implemented');
+    if(path!=='graph'){expect(result.exitCode,`${path} ${label}`).toBe(1);expect(result.diagnostics.at(-1)?.code,`${path} ${label}`).toBe('unsupported-filter');}
+    count++;
+   }
+  }
+  // The excess landing in linesize padding, rows below the plane or the pool's slack on every CPU alignment is invisible: the
+  // clipped copy matches Native.
+  for(const [format,sizes,options]of [['yuv420p',[[7,4],[7,4]],'grid=2x1'],['nv12',[[5,3],[5,3]],'layout=0_0|w0_0'],['yuv420p',[[6,3],[6,3]],'grid=1x2'],['yuv420p',[[8,15],[8,17]],'grid=1x2']] as const){
+   const {files,local,virtual}=pair(root,format,sizes),after=['-filter_complex',`[0:v][1:v]xstack=${options}[out]`,'-map','[out]','-c:v','rawvideo','-f','rawvideo'];
+   const expected=native(['-y',...local,...after,'-']),label=`${format} ${JSON.stringify(sizes)} ${options}`;expect(expected.status,label+String(expected.stderr)).toBe(0);
+   for(const path of cliPaths.filter(path=>path!=='stream')){
+    const outputs=new Map<string,Uint8Array[]>(),result=await frontend(files,backendFor(path),outputs).exec([...virtual,...after,'/out']);
+    expect(result.exitCode,`${path} ${label}`+JSON.stringify(result.diagnostics)).toBe(0);expect(Buffer.concat(outputs.get('/out')!),`${path} ${label}`).toEqual(expected.stdout);count++;
+   }
+  }
+  expect(count).toBe(4*3+4*4);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},120000);
+it('runs xstack grids with fill in every negotiated format like native: the grid branch never draws the fill',async()=>{
+ // config_output initialises the ff_draw context only for custom layouts; a grid's zeroed context makes ff_fill_rectangle a no-op,
+ // so fill only selects ff_draw_supported_pixel_formats(0) in query_formats.
+ const root=mkdtempSync(join(tmpdir(),'edge-xstack-gridfill-'));let count=0;
+ try{
+  for(const [format,options]of [['nv21','grid=2x1:fill=red'],['nv21','fill=blue'],['yuv420p','grid=1x2:fill=0x336699@0.7'],['gbrp','grid=2x1:fill=white']] as const){
+   const {files,local,virtual}=pair(root,format,[[8,4],[8,4]]),after=['-filter_complex',`[0:v][1:v]xstack=${options}[out]`,'-map','[out]','-c:v','rawvideo','-f','rawvideo'];
+   const expected=native(['-y',...local,...after,'-']),label=`${format} ${options}`;expect(expected.status,label+String(expected.stderr)).toBe(0);
+   const unfilled=native(['-y',...local,'-filter_complex',`[0:v][1:v]xstack=${options.replace(/:?fill=[^:]*/,'')||'grid=2x1'}[out]`,'-map','[out]','-c:v','rawvideo','-f','rawvideo','-']);
+   expect(expected.stdout,label).toEqual(unfilled.stdout);
+   for(const path of cliPaths.filter(path=>path!=='stream')){
+    const outputs=new Map<string,Uint8Array[]>(),result=await frontend(files,backendFor(path),outputs).exec([...virtual,...after,'/out']);
+    expect(result.exitCode,`${path} ${label}`+JSON.stringify(result.diagnostics)).toBe(0);expect(Buffer.concat(outputs.get('/out')!),`${path} ${label}`).toEqual(expected.stdout);count++;
+   }
+  }
+  expect(count).toBe(4*4);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},120000);

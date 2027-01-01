@@ -63,6 +63,51 @@ it('refuses overlapping items and, without fill, uncovered output bytes',()=>{
  // Three odd-width inputs side by side share chroma column 7 (ceil(7/2) + 4 = ceil(14/2) + 0).
  expect(()=>{const settings=parseXstackOptions('inputs=3:layout=0_0|w0_0|w0+w1_0');checkXstackLayout(settings,xstackLayout(settings,[...shapes,shapes[0]!]));}).toThrow('overlap');
 });
+/**
+ * Independent restatement of Native's unclipped copy for yuv420p chroma: for each av_cpu_max_align (8, 16, 32, 64) the pool
+ * linesize is align(ceil(align(W, A) / 2), A) with ceil(align(H, A) / 2) rows; every copied byte goes to linear position
+ * (y0 + y) * L + x0 + x. A layout is determined only if no byte wraps onto a visible byte of another row and none lands past
+ * the pool buffer (L * rows bytes plus A bytes of slack).
+ */
+function naiveChromaDetermined(width:number,height:number,items:readonly (readonly [number,number,number,number])[]){
+ const w=Math.ceil(width/2),h=Math.ceil(height/2);
+ for(const a of [8,16,32,64]){
+  const lines=Math.ceil(Math.ceil(Math.ceil(width/a)*a/2)/a)*a,rows=Math.ceil(Math.ceil(height/a)*a/2);
+  for(const [x0,y0,iw,ih]of items)for(let y=0;y<ih;y++)for(let x=0;x<iw;x++){
+   const position=(y0+y)*lines+x0+x,row=Math.floor(position/lines),column=position%lines;
+   if(position>=rows*lines+a)return false;
+   if(row!==y0+y&&column<w&&row<h)return false;
+  }
+ }
+ return true;
+}
+it('refuses subsampled rows overflowing the output plane like an independent restatement of the unclipped copy',()=>{
+ let refused=0,admitted=0;
+ const run=(text:string,sizes:readonly (readonly [number,number])[])=>{
+  const settings=parseXstackOptions(text),layout=xstackLayout(settings,sizes.map(([width,height])=>({format:'yuv420p',width,height})));
+  const determined=naiveChromaDetermined(layout.width,layout.height,layout.items.map(item=>[item.x[1]!,item.y[1]!,item.linesize[1]!,item.height[1]!] as const));
+  if(determined){expect(()=>checkXstackLayout(settings,layout),`${text} ${JSON.stringify(sizes)}`).not.toThrow();admitted++;}
+  else{expect(()=>checkXstackLayout(settings,layout),`${text} ${JSON.stringify(sizes)}`).toThrow('xstack layouts whose subsampled rows overflow the output plane row are not implemented');refused++;}
+ };
+ for(let a=1;a<=40;a++)for(let b=1;b<=40;b++)for(const h of [1,2,3]){run('grid=2x1',[[a,h],[b,h]]);run('grid=1x2',[[h,a],[h,b]]);}
+ // The review's Native probes: 63+65 and 7+9 wide (8-byte chroma rows under -cpuflags 0) wrap; 7+7 lands in linesize padding.
+ expect(()=>{const settings=parseXstackOptions('grid=2x1');checkXstackLayout(settings,xstackLayout(settings,[{format:'yuv420p',width:63,height:4},{format:'yuv420p',width:65,height:4}]));}).toThrow('overflow');
+ expect(()=>{const settings=parseXstackOptions('layout=0_0|w0_0');checkXstackLayout(settings,xstackLayout(settings,[{format:'nv12',width:31,height:4},{format:'nv12',width:33,height:4}]));}).toThrow('overflow');
+ // A 17-row item under a 15-row one overruns the 16 chroma rows by a 32-byte row (past the 8-byte slack), an 8-wide one fits it.
+ run('grid=1x2',[[64,15],[64,17]]);run('grid=1x2',[[8,15],[8,17]]);
+ expect(()=>{const settings=parseXstackOptions('grid=1x2');checkXstackLayout(settings,xstackLayout(settings,[{format:'yuv420p',width:64,height:15},{format:'yuv420p',width:64,height:17}]));}).toThrow('overflow');
+ expect(refused).toBeGreaterThan(40);expect(admitted).toBeGreaterThan(1000);
+});
+it('never draws the fill of a grid: config_output initialises the draw context only for custom layouts',()=>{
+ const op=videoOperator('xstack')!;
+ for(const format of ['nv21'] as const){
+  const settings=parseXstackOptions('grid=2x1:fill=red');
+  expect(op.geometry!({name:'xstack',shortest:false,settings} as never,[{format,width:8,height:4},{format,width:8,height:4}] as never)).toMatchObject({width:16,height:4});
+  expect(failure(()=>op.geometry!({name:'xstack',shortest:false,settings:parseXstackOptions('layout=0_0|w0_0:fill=red')} as never,[{format,width:8,height:4},{format,width:8,height:4}] as never)).message).toBe(`xstack fill in pixel format ${format} is not implemented`);
+ }
+ const frames=[picture('yuv420p',4,2,1),picture('yuv420p',4,2,2)];
+ expect(xstackVideoFrames(frames,parseXstackOptions('grid=2x1:fill=red'),{maxFrameBytes:1<<20}).planes).toEqual(xstackVideoFrames(frames,parseXstackOptions('grid=2x1'),{maxFrameBytes:1<<20}).planes);
+});
 /** Independent restatement of process_frame: a fill-coloured (or zero) canvas, then each input copied at its byte offsets per plane. */
 function naiveStack(settings:XstackSettings,frames:readonly VideoFrameData[]){
  const layout=xstackLayout(settings,frames.map(frame=>({format:frame.pixelFormat,width:frame.width,height:frame.height}))),output=pixelLayout(layout.format,layout.width,layout.height);

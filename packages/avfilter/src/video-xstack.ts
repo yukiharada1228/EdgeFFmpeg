@@ -94,20 +94,48 @@ export function xstackLayout(settings:XstackSettings,inputs:readonly XstackShape
  }
  return Object.freeze({format,width,height,items:Object.freeze(items)});
 }
-/** An item's plane rectangle clipped to the output plane: Native copies each whole row into the padded linesize, whose
- * padding holds no pixels. */
+/** An item's plane rectangle clipped to the output plane: checkRowOverflow admits only layouts whose excess lands in
+ * the padded linesize or padded rows, which hold no pixels. */
 function clipped(layout:ReturnType<typeof pixelLayout>,entry:XstackItem,plane:number){
  const target=layout.planes[plane]!,x=entry.x[plane]!,y=entry.y[plane]!;
  return {x,y,width:Math.max(0,Math.min(entry.linesize[plane]!,target.rowBytes-x)),height:Math.max(0,Math.min(entry.height[plane]!,target.height-y))};
 }
+/** The av_cpu_max_align values Native builds use (8 without SIMD, 16 for NEON/SSE, 32 for AVX, 64 for AVX-512): the
+ * frame pool aligns the output width and each linesize to it (libavfilter/framepool.c). */
+const NATIVE_ALIGNS=[8,16,32,64] as const;
+const align=(value:number,to:number)=>Math.ceil(value/to)*to;
 /**
- * Plan-time refusals of layouts whose Native output is not determined: overlapping items (process_slice copies inputs on
- * parallel slice threads, so the overlap's winner depends on scheduling) and, without fill, output bytes no item covers
- * (ff_get_video_buffer leaves them uninitialized).
+ * process_slice copies item->linesize bytes for item->height rows with av_image_copy_plane and never clips them. With
+ * subsampled chroma, odd widths or heights make an item's copy run past the output plane row (ceil(a/2)+ceil(b/2) =
+ * ceil((a+b)/2)+1) or past its last row. Bytes landing in the frame pool's linesize padding or in rows below the plane
+ * are invisible, which the clipped copy reproduces; otherwise Native writes them into byte 0 of the next visible row (over
+ * another item's pixel, in slice order) or past the pool buffer's slack, and whether that happens depends on the CPU's
+ * alignment.
+ * Such layouts are refused.
+ */
+function checkRowOverflow(layout:XstackLayout,output:ReturnType<typeof pixelLayout>,plane:number):void{
+ const target=output.planes[plane]!;
+ for(const entry of layout.items){
+  const x=entry.x[plane]!,y=entry.y[plane]!,over=x+entry.linesize[plane]!-target.rowBytes,below=y+entry.height[plane]!;
+  if(over<=0&&below<=target.height)continue;
+  for(const to of NATIVE_ALIGNS){
+   // The pool plane holds linesize * rows bytes plus `to` bytes of slack (av_buffer_pool_init(size + align)).
+   const pool=pixelLayout(layout.format,align(layout.width,to),align(layout.height,to)).planes[plane]!,linesize=align(pool.rowBytes,to);
+   // A row's excess beyond the padding wraps into byte 0 of the next row, visible when that row is in the plane.
+   const wraps=over>linesize-target.rowBytes&&y<target.height-1;
+   if(wraps||(below-1)*linesize+x+entry.linesize[plane]!>linesize*pool.height+to)throw refusal('xstack layouts whose subsampled rows overflow the output plane row are not implemented (Native writes the excess into the next row, depending on the CPU alignment)');
+  }
+ }
+}
+/**
+ * Plan-time refusals of layouts whose Native output is not determined: item rows overflowing the output plane
+ * (checkRowOverflow), overlapping items (process_slice copies inputs on parallel slice threads, so the overlap's winner
+ * depends on scheduling) and, without fill, output bytes no item covers (ff_get_video_buffer leaves them uninitialized).
  */
 export function checkXstackLayout(settings:XstackSettings,layout:XstackLayout):void{
  const output=pixelLayout(layout.format,layout.width,layout.height);
  for(let p=0;p<output.planes.length;p++){
+  checkRowOverflow(layout,output,p);
   const rectangles=layout.items.map(entry=>clipped(output,entry,p));let area=0;
   for(const [i,a]of rectangles.entries()){
    area+=a.width*a.height;
@@ -118,8 +146,9 @@ export function checkXstackLayout(settings:XstackSettings,layout:XstackLayout):v
 }
 export interface XstackFrameOptions {readonly maxFrameBytes:number;readonly signal?:AbortSignal}
 /**
- * process_frame: a new output frame, filled with the fill colour over the whole frame when fill is enabled (ff_draw
- * formats only), then every input's planes copied at its item offsets. The pts is the first input's (vf_stack rescales
+ * process_frame: a new output frame, filled with the fill colour over the whole frame when fill is enabled with a custom
+ * layout (ff_draw formats only; config_output initialises the draw context only in the layout branch, so a grid's
+ * zeroed context draws nothing), then every input's planes copied at its item offsets. The pts is the first input's (vf_stack rescales
  * the sync event without PASS_MINMAX, clamping INT64_MIN to INT64_MIN+1).
  */
 export function xstackVideoFrames(frames:readonly VideoFrameData[],settings:XstackSettings,options:XstackFrameOptions):VideoFrameData{
@@ -134,7 +163,7 @@ export function xstackVideoFrames(frames:readonly VideoFrameData[],settings:Xsta
   if(frame.pts===null?first.pts!==null:first.pts===null||frame.pts.value*frame.pts.timeBase.num*first.pts.timeBase.den!==first.pts.value*first.pts.timeBase.num*frame.pts.timeBase.den)throw new Error('xstack frames must have synchronized timestamps');
  }
  const data=new Uint8Array(output.bytes);
- if(settings.fill){const draw=tileDrawFormat(layout.format);fillRectangle(data,output,draw,drawColorBytes(draw,settings.fill),0,0,layout.width,layout.height,options.signal);}
+ if(settings.fill&&!settings.grid){const draw=tileDrawFormat(layout.format);fillRectangle(data,output,draw,drawColorBytes(draw,settings.fill),0,0,layout.width,layout.height,options.signal);}
  for(const [index,frame]of frames.entries()){
   const entry=layout.items[index]!;
   for(let p=0;p<output.planes.length;p++){

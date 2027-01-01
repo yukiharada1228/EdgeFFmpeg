@@ -53,15 +53,17 @@ export const xstackPixelFormats:readonly string[]=Object.freeze(negotiableDescri
 /**
  * Graph, stream, actor and timed paths, with vf_stack's framesync (every input sync 1, stop before the first frame,
  * repeat or, with shortest, stop after the last) shared with hstack and vstack. With fill, query_formats negotiates
- * ff_draw_supported_pixel_formats(0) and the fill is drawn with pad's and tile's ff_draw code; other formats are refused
- * when the output is planned. Layouts with overlapping inputs, or uncovered output pixels without fill, are refused.
+ * ff_draw_supported_pixel_formats(0); with a custom layout the fill is drawn with pad's and tile's ff_draw code and other
+ * formats are refused when the output is planned, while a grid (whose draw context config_output never initialises)
+ * draws nothing in any format. Layouts with overflowing subsampled rows, overlapping inputs, or uncovered output pixels
+ * without fill, are refused.
  */
 export const xstackOperator=defineVideoOperator<XstackStep>({name:'xstack',role:'join',paths:['graph','stream','actor','timed'],refusesCommands:true,
  examples:['split,xstack','split,xstack=grid=1x2','split,xstack=inputs=2:layout=0_0|0_h0:fill=red'],
  parse:token=>{const settings=parseXstackOptions(token.options);return {inputs:settings.inputs,outputs:1,configuration:Object.freeze({name:'xstack' as const,shortest:settings.shortest,settings})};},
  formats:step=>step.settings.fill?padNativePixelFormats:xstackPixelFormats,
  geometry:(step,inputs)=>{
-  if(step.settings.fill&&!tilePixelFormats.includes(inputs[0]!.format))throw optionRefusal(`xstack fill in pixel format ${inputs[0]!.format} is not implemented`);
+  if(step.settings.fill&&!step.settings.grid&&!tilePixelFormats.includes(inputs[0]!.format))throw optionRefusal(`xstack fill in pixel format ${inputs[0]!.format} is not implemented`);
   const layout=xstackLayout(step.settings,inputs);checkXstackLayout(step.settings,layout);return {width:layout.width,height:layout.height};
  },
  combine:(frames,step,options)=>xstackVideoFrames(frames.map(frame=>{if(!frame)throw new Error('xstack inputs are never absent');return frame;}),step.settings,options),
