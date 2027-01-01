@@ -20055,9 +20055,12 @@
       "id": "demuxer.h264",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/h264-raw-demuxer.test.ts",
+        "tests/differential/h264-raw-demuxer.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -20066,7 +20069,8 @@
         "name": "h264",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Raw H.264 Annex B demuxer (h264dec.c h264_probe over rawdec.c ff_raw_video_read_header/ff_raw_read_partial_packet: one video stream, AVSTREAM_PARSE_FULL_RAW, time base 1/1200000, avg_frame_rate from -framerate (av_parse_video_rate, default 25; invalid values fail with Native's message and status 234), raw_packet_size 1024) with the h264_parser.c port (mpegts-input-parse.ts) and the demux.c layer for a stream without timestamps: parser access units, frame_offset positions, key flags, pts/dts left unset (H.264 is not onein_oneout), compute_frame_duration durations (SPS timing, else avg_frame_rate during find_stream_info and r_frame_rate's 1-tick duration after max_ts_probe), find_stream_info (max_ts_probe 50, codec_info_duration_fields, max_analyze_duration, extract_extradata, r_frame_rate, has_b_frames from B pictures and the SPS reorder depth). Routed for -f h264 or one undeclared input named .h264/.264/.h26l/.avc that h264_probe (score 51) claims and the ftyp/mpegts probes do not; other undeclared names are not content-probed (use -f h264); ffprobe probes h264 after its other formats. CLI: ist_dts_update (-video_delay/avg_frame_rate origin), of_streamcopy, mux_fixup_ts and compute_muxer_pkt_fields (pts = dts only without a video delay); outputs byte-exact with the pinned reference: H.264 decode (OpenH264 module, DECODER_FLAG_TS_UNRELIABLE frame clock) to framemd5/framecrc, stream copy to framecrc/framemd5, mp4 (MOV-family writer, avcC via ff_isom_write_avcc, nal_parse_units samples, movenc's pts fallback and negative-dts edit list), matroska (-bitexact) and mpegts without a video delay, and h264; Native's matroska (234) and mpegts (183) failures for a missing pts with a video delay are reproduced as statuses before output (Native leaves a partial file). ffprobe -show_streams/-show_format/-show_packets (default and json). Evidence: 1243 comparisons over 92 inputs (64 corpus streams, 2 looped, 26 MP4 corpus inputs written to .h264 by the port's h264 muxer, including HD) on the API and the Node ffmpeg/ffprobe launchers. Refused before output: no VUI bitstream_restriction (decoder reorder heuristic), interlaced, data partitioning, HRD/pic_struct, x264 builds < 44, FMO, colour descriptions in mp4, input -r, seeking, encoding to mp4/matroska/mpegts, other outputs and muxer options. Workers runtime not exercised. See docs/contributing/h264-raw-demuxer.md."
     },
     {
       "id": "demuxer.hca",
@@ -37833,7 +37837,8 @@
       "testCases": [
         "tests/unit/h264-raw-muxer.test.ts",
         "tests/unit/h264-parser-key-frame.test.ts",
-        "tests/differential/h264-raw-mux.test.ts"
+        "tests/differential/h264-raw-mux.test.ts",
+        "tests/differential/h264-raw-demuxer.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -37844,7 +37849,7 @@
         "kind": "muxer",
         "flags": "DE"
       },
-      "notes": "Raw H.264 muxer (rawenc.c ff_h264_muxer: -f h264 or .h264/.264, ff_raw_write_packet, AVFMT_NOTIMESTAMPS, one H.264 video stream) for stream copy only, with the h264_mp4toannexb bitstream filter (libavcodec/bsf/h264_mp4toannexb.c, reusable module packages/avcodec/src/bsf/h264-mp4toannexb.ts) auto-inserted by h264_check_bitstream on the first packet when AVFMT_FLAG_AUTO_BSF is set (-fflags AVOption syntax: bitexact replaces autobsf, -autobsf clears it): avcC SPS/PPS with 4-byte start codes before IDR slices, in-band SPS/PPS replacing the saved sets, multiple SPS/PPS sets, buffering-period SEI and new-IDR rules, 3-byte start codes for later units. Routes: MP4/MOV avc1/avc3 copy (declared or ftyp-probed, edit-list discarded samples written; as mov.c sets AVSTREAM_PARSE_HEADERS, zero-size samples are dropped and the first keyframe is the h264 parser's key_frame, not the stss sync sample: port of h264_parser.c parse_nal_units with ff_h264_decode_extradata, the SPS/PPS/SEI failure rules and the I-slice heuristic in packages/avcodec/src/h264/parser-key-frame.ts, so a failed avcC walk or a mismatched lengthSizeMinusOne leaves no keyframe and an empty file), Matroska V_MPEG4/ISO/AVC copy (framecrc copy clock) and MPEG-TS H.264 (Annex B, passed through), from the first keyframe, with -map, -frames. Byte-identical to pinned Native on the API and Node CLI launcher: 26 frozen MP4 inputs, 71 edited MP4 inputs, 15 rewritten avcC records, rewritten stss tables, IDR slices made non-IDR, recovery point SEI, a zero-size sample, 7 malformed avcC records (empty output), 4 Matroska and 8 MPEG-TS fixtures and option shapes; encoder selection (status 8) and init_muxer stream errors (status 234) reproduce Native's messages before any output. The filter is initialised on the first packet; an init failure (e.g. avcC without the PPS count byte) or a filter error exits 183 without output (Native keeps the file and the packets written so far). Encoding, -ss/-t/-to, -bsf, muxer options, pipe output, other inputs and parser shapes whose outcome depends on unported decoders (parameter sets in Annex B extradata, avcC entries containing start codes, a recovery point SEI after a fallible SEI message type) are refused before output. See docs/contributing/h264-raw-muxer.md."
+      "notes": "Raw H.264 muxer (rawenc.c ff_h264_muxer: -f h264 or .h264/.264, ff_raw_write_packet, AVFMT_NOTIMESTAMPS, one H.264 video stream) for stream copy only, with the h264_mp4toannexb bitstream filter (libavcodec/bsf/h264_mp4toannexb.c, reusable module packages/avcodec/src/bsf/h264-mp4toannexb.ts) auto-inserted by h264_check_bitstream on the first packet when AVFMT_FLAG_AUTO_BSF is set (-fflags AVOption syntax: bitexact replaces autobsf, -autobsf clears it): avcC SPS/PPS with 4-byte start codes before IDR slices, in-band SPS/PPS replacing the saved sets, multiple SPS/PPS sets, buffering-period SEI and new-IDR rules, 3-byte start codes for later units. Routes: MP4/MOV avc1/avc3 copy (declared or ftyp-probed, edit-list discarded samples written; as mov.c sets AVSTREAM_PARSE_HEADERS, zero-size samples are dropped and the first keyframe is the h264 parser's key_frame, not the stss sync sample: port of h264_parser.c parse_nal_units with ff_h264_decode_extradata, the SPS/PPS/SEI failure rules and the I-slice heuristic in packages/avcodec/src/h264/parser-key-frame.ts, so a failed avcC walk or a mismatched lengthSizeMinusOne leaves no keyframe and an empty file), Matroska V_MPEG4/ISO/AVC copy (framecrc copy clock) and MPEG-TS H.264 (Annex B, passed through), from the first keyframe, with -map, -frames. Byte-identical to pinned Native on the API and Node CLI launcher: 26 frozen MP4 inputs, 71 edited MP4 inputs, 15 rewritten avcC records, rewritten stss tables, IDR slices made non-IDR, recovery point SEI, a zero-size sample, 7 malformed avcC records (empty output), 4 Matroska and 8 MPEG-TS fixtures and option shapes; encoder selection (status 8) and init_muxer stream errors (status 234) reproduce Native's messages before any output. The filter is initialised on the first packet; an init failure (e.g. avcC without the PPS count byte) or a filter error exits 183 without output (Native keeps the file and the packets written so far). Encoding, -ss/-t/-to, -bsf, muxer options, pipe output, other inputs and parser shapes whose outcome depends on unported decoders (parameter sets in Annex B extradata, avcC entries containing start codes, a recovery point SEI after a fallible SEI message type) are refused before output. Raw H.264 input (demuxer.h264) is copied back unchanged (Annex B, no filter). See docs/contributing/h264-raw-muxer.md."
     },
     {
       "id": "muxer.hash",

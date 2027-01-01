@@ -31,6 +31,7 @@ import {probeRawRead} from './raw-read-probe.js';
 import {assertOutputPolicy} from './output-policy.js';
 import {createMp4H264Backend,wantsMp4H264Decode} from './mp4-h264.js';
 import {executeMpegTsInput,probeMpegTsInput} from './mpegts-input-cli.js';
+import {executeH264RawInput,h264RawInputDeclared,h264RawInputNamed,probeH264RawInput} from './h264-raw-input-cli.js';
 import type {H264BackendConfiguration} from './mp4-h264.js';
 import {createBmpBackend} from './bmp-stream.js';
 import type {BmpOptions} from '@edge-ffmpeg/avcodec';
@@ -180,6 +181,20 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if(await probeGifInput(source,context.signal)){const fs=context.filesystem;return createGifBackend(pixelArithmetic,numericProfile,true).execute(command,{...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(source):fs.openRead(url)}});}
       }
       refuseUnportedGif(command);
+      // Raw H.264 (h264dec.c): -f h264, or one undeclared input named .h264/.264/.h26l/.avc that the h264 probe claims (and
+      // the MP4 and MPEG-TS probes, which score higher, do not). Other undeclared names are not content-probed here.
+      if(h264RawInputDeclared(command))return executeH264RawInput(command,context,{h264:options.h264,probeScore:0});
+      if(h264RawInputNamed(command)){
+        context.signal.throwIfAborted();
+        const input=command.inputs[0]!;let opened:ReadHandle|null=null;
+        try{opened=await context.filesystem.openRead(input.url);}catch{opened=null;}
+        if(opened){
+          const probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})}),maxRead=Math.min(65536,context.budget.maxBufferBytes);
+          const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(source):fs.openRead(url)}};
+          const score=await probeH264RawInput(source,context.signal,maxRead);
+          if(score>0&&!await probeMp4Ftyp(source,context.signal)&&await probeMpegTsInput(source,context.signal,maxRead)<=score)return executeH264RawInput(command,context,{accepted:source,h264:options.h264,probeScore:score});
+        }
+      }
       // ADTS output (-f adts, .aac/.adts) is AAC stream copy from MP4/MOV inputs; other requests are refused before any I/O.
       if(adtsOutputRequested(command)){
         preflightAdtsCopy(command);
@@ -916,6 +931,10 @@ export type {TimedVideoStore,TimedVideoStoreFactory,TimedVideoScheduler,TimedVid
 
 export {createMp4H264Backend} from './mp4-h264.js';
 export {MpegTsInput} from './mpegts-input-demux.js';
+export {H264RawInput,h264ProbeScore,probeH264RawInput,H264_RAW_TIME_BASE,H264_RAW_PACKET_SIZE,H264_PROBE_SCORE} from './h264-raw-input.js';
+export type {H264RawInputInfo,H264RawStreamInfo,H264RawPacket as H264RawInputPacket,H264RawInputOptions} from './h264-raw-input.js';
+export {createDtsEstimator,createDecodedFrameClock,h264RawFramerate} from './h264-raw-input-cli.js';
+export {annexBToLengthPrefixed,annexBUnits,isomAvcConfiguration,AvcConfigurationError} from './avc-annexb.js';
 export type {TsInputInfo,TsStreamInfo,TsPacket} from './mpegts-input-demux.js';
 export {MpegTsDemuxer,MpegTsError,mpegTsProbeScore,mpegCrc32} from './mpegts-input-ts.js';
 export {probeMpegTsInput,executeMpegTsInput} from './mpegts-input-cli.js';
