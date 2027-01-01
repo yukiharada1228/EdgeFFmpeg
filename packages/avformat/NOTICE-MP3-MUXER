@@ -1,0 +1,23 @@
+MP3 muxer (stream copy)
+
+src/mp3-mux.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2),
+libavformat/mp3enc.c for one MPEG audio layer III stream without attached pictures: mp3_init,
+mp3_write_header, mp3_write_xing, mp3_xing_add_frame, mp3_write_audio_packet, mp3_update_xing,
+mp3_write_trailer, id3v1_create_tag and the muxer AVOptions (Copyright (c) 2003 Fabrice Bellard);
+libavformat/id3v2enc.c (ff_id3v2_start, write_metadata, id3v2_put_ttag, id3v2_put_priv,
+id3v2_check_write_tag, id3v2_3_metadata_split_date, id3v2_put_size, string_is_ascii, ff_id3v2_finish);
+the ff_id3v2_34_metadata_conv, ff_id3v2_4_metadata_conv, ff_id3v2_tags, ff_id3v2_3_tags and
+ff_id3v2_4_tags tables of libavformat/id3v2.c; libavformat/metadata.c ff_metadata_conv;
+libavformat/aviobuf.c avio_put_str and avio_put_str16le with libavutil/common.h GET_UTF8/PUT_UTF16; and
+the AV_CRC_16_ANSI_LE table of libavutil/crc.c. The ID3v1 genre list is the containers package's
+ff_id3v1_genre_str (NOTICE-MP3).
+src/mp3-output.ts adapts the muxing around it: libavformat/mux.c init_muxer (av_opt_set_dict2 and the
+encoder/encoder-* metadata entries), libavutil/opt.c set_string_number and set_string_bool,
+libavutil/dict.c av_dict_set/av_dict_copy (through src/ffprobe/dict.ts), and fftools/ffmpeg_mux_init.c
+(encoder selection, map_auto_video's attached-picture rule, copy_meta, copy_metadata, of_add_metadata),
+fftools/ffmpeg_demux.c (ts_offset and ist_dts_update's dts_est) and fftools/ffmpeg_mux.c (of_streamcopy
+and the -frames limit). Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at
+runtime. Attached pictures (APIC), chapters (CTOC/CHAP), non-seekable output, -metadata_header_padding and
+ff_standardize_creation_time are not adapted.

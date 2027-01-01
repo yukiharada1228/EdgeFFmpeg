@@ -1,5 +1,13 @@
 # Development status
 
+MP3 output (`-f mp3`, `.mp3`) now stream-copies MPEG audio layer III from MP3 files and MPEG-TS inputs through a port of
+mp3enc.c and id3v2enc.c: the ID3v2.3/2.4 tag with the metadata conversions and UTF-16/UTF-8 text frames, TXXX and PRIV,
+the Xing/Info frame with its TOC, LAME tag, ReplayGain, encoder delay/padding and CRCs as the trailer rewrites it, the
+optional ID3v1 tail and the `id3v2_version`/`write_id3v1`/`write_xing` options, with the CLI's metadata mapping,
+`-metadata` and output `-ss`/`-t`/`-frames`. 231 commands match the pinned reference byte for byte; encoding (no MP3
+encoder in the build), MP1/MP2 and option failures fail as Native does. Attached pictures, pipe output, input seeking and
+MP4/Matroska sources are refused. See [MP3 muxer](mp3-muxer.md).
+
 The MJPEG encoder writes `.jpg`/`.jpeg` image2 files, image2pipe and the raw `mjpeg` muxer (`-f mjpeg`, `.mjpg`/`.mjpeg`). It is a port of mjpegenc.c, mjpegenc_common.c, the package-merge optimal Huffman tables with AV_QSORT's tie order, and the mpegvideo intra quantizer at a fixed `-q:v`. Both forward DCTs are included: the AArch64 NEON one that `dct=auto` picks, and `jfdctint` for `-dct int` and `-cpuflags 0`. It takes declared rawvideo yuv420p/422p/444p (converted to full range like the JPEG-only color range negotiation does) and yuvj*, plus decoded JPEG input, including scale thumbnails. 400+ commands match the pinned darwin-arm64 reference byte for byte. Rate control without `-q:v`, slice threading, the linux-x64 SSE2 path, filters on rawvideo input, framecrc/AVI/Matroska/MP4 and non-JPEG decoded inputs are refused. See [MJPEG encoder](mjpeg-encoder.md).
 
 MPEG-TS output (`-f mpegts`, `.ts`/`.m2t`/`.mts`) now stream-copies H.264, AAC and MPEG audio through a port of

@@ -88,8 +88,9 @@ The decoder refuses:
 
 The copy path refuses, before any output is opened:
 
-- Other output formats, including WAV and the mp2/mp3 muxers, which are not
-  implemented.
+- Other output formats, including WAV and the mp2 muxer, which are not
+  implemented. `.mp3`/`-f mp3` outputs go to the [mp3 muxer](mp3-muxer.md),
+  which refuses MP1/MP2 streams with Native's `Invalid audio stream` failure.
 - Time selection, filters and global options.
 
 ## CLI
