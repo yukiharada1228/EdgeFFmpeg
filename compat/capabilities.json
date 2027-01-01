@@ -204,9 +204,12 @@
       "id": "codec.ac3",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/ac3.test.ts",
+        "tests/unit/ac3.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -214,7 +217,8 @@
       "reference": {
         "name": "ac3",
         "flags": "DEAIL."
-      }
+      },
+      "notes": "Float AC-3 (bsid <= 10, incl. alternate syntax bsid 6 and reduced-rate bsid 9/10) decoded to fltp with Native pinned arm64 DEFAULT arithmetic: ff_tx_mdct_inv_float_c as compiled (fused CMUL) around an instruction-level emulation of ff_tx_fft_sr_ns_float_neon (64/128), NEON vector_fmul_window and int32_to_float_fmul_scalar, av_lfg dither, int16 bit-allocation storage, block switching (incl. the different-transforms delay upmix quirk), coupling, rematrixing, delta bit allocation, skip fields, dual mono, dynamic range with drc_scale 1 or 0, and Native error concealment. Outputs s16le (NEON fcvtzs/sri/sqrshrn conversion), f32le and WAV (pcm_s16le/pcm_f32le, Native fact count from the 90 kHz raw demuxer timestamps, incl. the av_add_stable fractional model for byte-swapped or otherwise parser-untimed packets) match complete Native files for acmod/lfeon 1.0-5.1 on Node and the CLI launcher. Refused before output: E-AC-3, ac3_fixed, AC-3/E-AC-3 encoders, -cpuflags (the C tx/float_dsp profile), -ac/-ar downmix/resampling, drc_scale other than 0/1, decoder downmix/target_level/heavy_compr options, filters, seeking and frame limits, layout changes mid-stream. AC-3 inside Matroska/MPEG-TS (no demuxer in this tree) and MP4 is not routed. See docs/contributing/ac3.md. Encoding is unimplemented."
     },
     {
       "id": "codec.ac4",
@@ -9636,9 +9640,12 @@
       "id": "decoder.ac3",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/ac3.test.ts",
+        "tests/unit/ac3.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -9646,7 +9653,8 @@
       "reference": {
         "name": "ac3",
         "flags": "A....D"
-      }
+      },
+      "notes": "Float AC-3 (bsid <= 10, incl. alternate syntax bsid 6 and reduced-rate bsid 9/10) decoded to fltp with Native pinned arm64 DEFAULT arithmetic: ff_tx_mdct_inv_float_c as compiled (fused CMUL) around an instruction-level emulation of ff_tx_fft_sr_ns_float_neon (64/128), NEON vector_fmul_window and int32_to_float_fmul_scalar, av_lfg dither, int16 bit-allocation storage, block switching (incl. the different-transforms delay upmix quirk), coupling, rematrixing, delta bit allocation, skip fields, dual mono, dynamic range with drc_scale 1 or 0, and Native error concealment. Outputs s16le (NEON fcvtzs/sri/sqrshrn conversion), f32le and WAV (pcm_s16le/pcm_f32le, Native fact count from the 90 kHz raw demuxer timestamps, incl. the av_add_stable fractional model for byte-swapped or otherwise parser-untimed packets) match complete Native files for acmod/lfeon 1.0-5.1 on Node and the CLI launcher. Refused before output: E-AC-3, ac3_fixed, AC-3/E-AC-3 encoders, -cpuflags (the C tx/float_dsp profile), -ac/-ar downmix/resampling, drc_scale other than 0/1, decoder downmix/target_level/heavy_compr options, filters, seeking and frame limits, layout changes mid-stream. AC-3 inside Matroska/MPEG-TS (no demuxer in this tree) and MP4 is not routed. See docs/contributing/ac3.md."
     },
     {
       "id": "decoder.ac3_fixed",
@@ -17836,9 +17844,12 @@
       "id": "demuxer.ac3",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/ac3.test.ts",
+        "tests/unit/ac3.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -17847,7 +17858,8 @@
         "name": "ac3",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Raw AC-3 demuxer: ac3_eac3_probe scoring with the av_probe_input_buffer2 retry sizes (inputs beginning with a syncword), 1024-byte partial reads through a literal port of ff_aac_ac3_parse/ac3_sync/ff_combine_frame, so parser packets (junk kept with the preceding packet, truncated final frames, >16-byte trailing junk dropping the last frame in the decoder) match Native. E-AC-3 streams are refused. Byte-swapped (77 0B) streams are read and decoded; their packet timestamps follow the parser-untimed compute_frame_duration/av_add_stable model. See docs/contributing/ac3.md."
     },
     {
       "id": "demuxer.ac4",
@@ -36373,9 +36385,12 @@
       "id": "muxer.ac3",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/ac3.test.ts",
+        "tests/unit/ac3.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -36384,7 +36399,8 @@
         "name": "ac3",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Raw ac3 muxer (ff_raw_write_packet) for -c:a copy from the raw AC-3 demuxer: parser packets concatenated; complete Native files compared, including junk and truncated inputs. AC-3 encoding and copy into other containers are refused. See docs/contributing/ac3.md."
     },
     {
       "id": "muxer.ac4",

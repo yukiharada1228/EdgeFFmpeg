@@ -194,3 +194,13 @@ export type {AlacEncoderOptions,AlacSampleFormat,AlacDecodedFrame,AlacDecoderOpt
 export {createGifDecoder,isGifSignature,GifDecodeError,GifResourceError} from './gif-decode.js';
 export type {GifDecoder,GifDecoderOptions,GifDecodeErrorCode} from './gif-decode.js';
 export {GifLzwDecoder} from './lzw-decode.js';
+export {Ac3Decoder,Ac3DecodeError,kbdWindow,besselI0} from './ac3/decoder.js';
+export type {Ac3DecoderOptions,Ac3DecodedFrame,Ac3DecodeResult} from './ac3/decoder.js';
+export {Ac3Parser,ac3Sync,ac3PacketSampleRate} from './ac3/parser.js';
+export {parseAc3Header,findAc3Syncword,ac3HeaderFrame,crc16Ansi} from './ac3/header.js';
+export type {Ac3Header,Ac3ParseError} from './ac3/header.js';
+export {BitReader as Ac3BitReader} from './ac3/bits.js';
+export {InverseMdct,NeonFft,fmaf} from './ac3/tx.js';
+export {calcPsd as ac3CalcPsd,calcMask as ac3CalcMask,calcBap as ac3CalcBap} from './ac3/bitalloc.js';
+export type {BitAllocParams as Ac3BitAllocParams} from './ac3/bitalloc.js';
+export {Lfg as Ac3Lfg} from './ac3/lfg.js';

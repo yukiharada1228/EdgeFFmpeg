@@ -15,3 +15,4 @@ export { SwrContext, SwrError, avReduce, besselI0, swrFilterGeometry, swrFilterB
 export type { SwrConfig, SwrFilterOptions, SwrSampleFormat, SwrInternalFormat, SwrCpuProfile, SwrDitherMethod, SwrBytes } from './swr.js';
 export { fma32, fma64 } from './fma.js';
 export { CSplitRadix, NeonSplitRadix, fmaf, ptwoMap, splitRadixMap, splitRadixTable } from './tx-float.js';
+export { convertFltpToS16Neon, interleaveFltp } from './neon-convert.js';

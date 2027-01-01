@@ -1,0 +1,43 @@
+Scoped float AC-3 decoder
+
+src/ac3/ adapts the pinned FFmpeg 9.0.2 sources
+(commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8):
+
+- decoder.ts: libavcodec/ac3dec.c and ac3dec_float.c (frame and audio block
+  parsing, exponents, coupling, rematrixing, mantissa ungrouping, dither,
+  dynamic range, block switching, delay upmix, error concealment),
+  fmtconvert.c (int32_to_float_fmul_scalar), kbdwin.c, and
+  libavutil/mathematics.c (av_bessel_i0, evaluated unfused as compiled);
+  the windowing follows libavutil/aarch64/float_dsp_neon.S
+  (ff_vector_fmul_window_neon: one rounded product, one fused product).
+- bitalloc.ts: libavcodec/ac3.c (ff_ac3_bit_alloc_calc_psd/_mask) and
+  ac3dsp.c (ac3_bit_alloc_calc_bap_c), with the int16_t storage of the C code.
+- tables.ts: libavcodec/ac3tab.c, ac3dec_data.c, ac3.c,
+  ac3_channel_layout_tab.h and the ac3dec.c dynamic range tables.
+- header.ts: libavcodec/ac3_parser.c (ff_ac3_find_syncword,
+  ff_ac3_parse_header, av_ac3_parse_header) and libavutil/crc.c
+  (AV_CRC_16_ANSI).
+- parser.ts: libavcodec/aac_ac3_parser.c (ff_aac_ac3_parse),
+  ac3_parser.c (ac3_sync) and parser.c (ff_combine_frame).
+- bits.ts: libavcodec/get_bits.h (the checked big-endian reader).
+- lfg.ts: libavutil/lfg.c/lfg.h and md5.c (av_lfg_init, av_lfg_get).
+- tx.ts: libavutil/tx.c and tx_template.c (ff_tx_mdct_inv_float_c,
+  ff_tx_mdct_gen_exp, split-radix parity permutation, cosine tables) and
+  libavutil/aarch64/tx_float_neon.S (ff_tx_fft_sr_ns_float_neon for
+  lengths 64 and 128, emulated instruction by instruction).
+
+The AC-3 decoder was developed by Kartikey Mahendra Bhatt, Bartlomiej
+Wolowiec, Justin Ruggles and other FFmpeg contributors; the aarch64
+transforms are by Lynne. LGPL-2.1-or-later; see COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original sources and full
+notices remain in the pinned upstream submodule. FFmpeg is only a
+development reference and is not executed or linked into this code.
+
+Scope and divergences: this is the default arm64 (NEON) arithmetic profile.
+The cpuflags 0 profile (C FFT codelets and float_dsp as compiled, with their
+own contractions), E-AC-3 (eac3dec.c), the fixed-point decoder
+(ac3dec_fixed.c), the decoder-internal downmix, target_level and heavy
+compression options, drc_scale values other than 0 and 1 (powf) and the
+AC-3 encoders are not ported and are refused by the callers. Cosine tables
+are computed with the JavaScript cos()/sin() and rounded to binary32; they
+were compared against the reference build's tables and transform outputs.
