@@ -89,13 +89,14 @@ describe('ffprobe option parsing',()=>{
  it('refuses every out-of-scope option, writer, log level and specifier before probing',()=>{
   // -show_packets parses (it is implemented for Ogg and SRT/ASS inputs and refused at probe time for every other input).
   expect(parseFFprobeArgv(['-v','error','-show_packets','in.srt']).showPackets).toBe(true);
-  for(const option of ['-show_frames','-count_frames','-count_packets','-show_entries','-read_intervals','-show_error','-show_data','-show_chapters','-show_programs','-bitexact','-pretty','-unit','-sexagesimal','-show_private_data','-noprivate','-o','-c','-print_filename','-analyze_frames','-bogus'])
+  for(const option of ['-show_frames','-count_frames','-count_packets','-read_intervals','-show_error','-show_data','-show_chapters','-show_data_hash','-show_log','-bitexact','-pretty','-unit','-sexagesimal','-show_private_data','-noprivate','-o','-c','-print_filename','-analyze_frames','-bogus'])
    expect(()=>parseFFprobeArgv(['-v','error',option,'x','in.wav']),option).toThrow(FFprobeRefusal);
-  for(const writer of ['xml','csv','flat','ini','compact','mermaid'])expect(()=>parseFFprobeArgv(['-v','error','-of',writer,'in.wav'])).toThrow(/only default and json/);
+  for(const writer of ['mermaid','mermaidhtml'])expect(()=>parseFFprobeArgv(['-v','error','-of',writer,'in.wav'])).toThrow(/Unsupported ffprobe writer/);
+  for(const writer of ['xml','csv','flat','ini','compact'])expect(parseFFprobeArgv(['-v','error','-of',writer,'in.wav']).formatter).toBe(writer);
   for(const level of ['info','warning','verbose','32','+level+error','repeat+error'])expect(()=>parseFFprobeArgv(['-v',level,'in.wav']),level).toThrow(FFprobeRefusal);
   expect(()=>parseFFprobeArgv(['in.wav'])).toThrow(/Only -v error/);
   for(const spec of ['m:language:eng','p:1','#1','a:-1','01','u','0:1','a:0x1'])expect(()=>parseFFprobeArgv(['-v','error','-select_streams',spec,'in.wav']),spec).toThrow(/stream specifier/);
-  expect(()=>parseFFprobeArgv(['-v','error','-of','json=pretty=1','in.wav'])).toThrow(/writer option/);
+  for(const args of ['json=sv=fail','xml=string_validation=ignore','csv=svr=x'])expect(()=>parseFFprobeArgv(['-v','error','-of',args,'in.wav']),args).toThrow(/string validation modes are not implemented/);
   expect(()=>parseFFprobeArgv(['-v','error','-f','avi','in.wav'])).toThrow(/Unsupported input format/);
   expect(()=>parseFFprobeArgv(['-v','error','-sample_rate','8000','in.wav'])).toThrow(/forced raw PCM/);
   expect(()=>parseFFprobeArgv(['-v','error','-'])).toThrow(/Standard input/);

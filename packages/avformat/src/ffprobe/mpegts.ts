@@ -69,8 +69,14 @@ export function mpegTsProbedFile(info: TsInputInfo): ProbedFile {
       privateFields: privateDemuxer, rFrameRate: { num: 0, den: 0 }, avgFrameRate: { num: 0, den: 0 }, bitRate: BigInt(a.bitRate > 0 ? a.bitRate : 0), bitsPerRawSample: 0, extradataSize: 0,
     };
   });
+  // The PAT program (av_new_program with the service id) and every PMT stream added by av_program_add_stream_index in
+  // PMT order; update_av_program_info records the PCR PID. Program metadata (the SDT service names) is not modelled.
+  const programs = info.programNumber !== null && info.pmtPid !== null && info.pcrPid !== null
+    ? [{ id: info.programNumber, programNum: info.programNumber, pmtPid: info.pmtPid, pcrPid: info.pcrPid, streamIndexes: streams.map(stream => stream.index) }]
+    : undefined;
   return {
     streams,
+    ...(programs ? { programs } : {}),
     format: {
       nbStreams: streams.length, nbPrograms: info.programNumber === null ? 0 : 1, formatName: 'mpegts', formatLongName: 'MPEG-TS (MPEG-2 Transport Stream)',
       startTime: info.startTime ?? AV_NOPTS_VALUE, duration: info.duration ?? AV_NOPTS_VALUE, size: info.size, bitRate: info.bitRate ?? 0n, probeScore: info.probeScore, tags: null,

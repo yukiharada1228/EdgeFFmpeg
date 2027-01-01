@@ -888,8 +888,8 @@ remain unfinished.
 
 ## ffprobe entry point
 
-- `FFprobe` (library) and `npm run ffprobe` (Node) reproduce Native `-show_streams`/`-show_format` stdout byte for byte with the default and json writers for WAV, FLAC, raw PCM, Matroska audio, MP4/MOV (H.264, AAC-LC, MP3 and QuickTime PCM tracks), MPEG-TS (analysed H.264/MPEG-audio programs) and MP3, with Native exit statuses and error lines.
-- Image pipes, MP4 side data and user metadata, QuickTime version-1 sound descriptions, packet/frame listings, `-show_entries`, `-read_intervals` and the other writers are refused. See [ffprobe entry point](ffprobe.md).
+- `FFprobe` (library) and `npm run ffprobe` (Node) reproduce Native `-show_streams`/`-show_format` stdout byte for byte with the default, compact, csv, flat, ini, json and xml writers (every private option, each writer's escaping) and `-show_entries` selections (implied program/stream-group sections, MPEG-TS program fields) for WAV, FLAC, raw PCM, Matroska audio, MP4/MOV (H.264, AAC-LC, MP3 and QuickTime PCM tracks), MPEG-TS (analysed H.264/MPEG-audio programs) and MP3, with Native exit statuses and error lines.
+- Image pipes, MP4 side data and user metadata, QuickTime version-1 sound descriptions, frame listings and selections implying frame, chapter, error, version or pixel-format sections, MPEG-TS program tags, `-read_intervals`, `-show_data`/`-show_data_hash`, the string validation writer options and the mermaid writers are refused. See [ffprobe entry point](ffprobe.md).
 
 ## Raw PCM foundation
 
