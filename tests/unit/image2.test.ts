@@ -120,7 +120,9 @@ describe('image2 command preparation',()=>{
       const request=prepareImage2Output(parse(`-f rawvideo -s 2x2 -i /in ${option} /f%d.bmp`),'darwin-arm64')!.request;
       expect(request.failure,option).toBeInstanceOf(ExecutionError);expect(request.failure!.exitCode,option).toBe(status);
     }
-    expect([...image2Encoders]).toEqual(['bmp','pam','pbm','pgm','pgmyuv','ppm','qoi']);
+    expect([...image2Encoders]).toEqual(['bmp','mjpeg','pam','pbm','pgm','pgmyuv','ppm','qoi']);
+    // av_guess_codec's image2 default and the .jpg/.jpeg tag select the mjpeg encoder.
+    for(const text of ['-f rawvideo -s 2x2 -i /in /x%d.jpg','-f rawvideo -s 2x2 -i /in -f image2 /x','-f rawvideo -s 2x2 -i /in /x.JPEG'])expect(prepareImage2Output(parse(text),'darwin-arm64')!.request.codec,text).toBe('mjpeg');
   });
   it('matches av_match_name, including values spanning commas, against a naive restatement',()=>{
     // Naive avstring.c: for each entry, the value equals the remaining list over max(entry length, value length) characters (ASCII case folded).
@@ -149,7 +151,7 @@ describe('image2 command preparation',()=>{
   });
   it('refuses scoped-out requests before any I/O',()=>{
     const refusals:readonly (readonly [string,RegExp])[]=[
-      ['-f rawvideo -s 2x2 -i /in /x%d.png',/png encoder is not implemented \(the pinned reference build has no png encoder\)/],['-f rawvideo -s 2x2 -i /in /x%d.jpg',/mjpeg encoder/],['-f rawvideo -s 2x2 -i /in -f image2 /x',/mjpeg encoder/],
+      ['-f rawvideo -s 2x2 -i /in /x%d.png',/png encoder is not implemented \(the pinned reference build has no png encoder\)/],
       ['-f rawvideo -s 2x2 -i /in /x%d.y',/split_planes/],['-f rawvideo -s 2x2 -i /in -c:v copy /x%d.bmp',/stream copy/],['-f rawvideo -s 2x2 -i /in /x%d.tga',/targa encoder is not implemented; implemented: bmp/],
       ['-f rawvideo -s 2x2 -i /in -strftime 1 /x%Y.bmp',/strftime/],['-f rawvideo -s 2x2 -i /in -atomic_writing yes /x%d.bmp',/atomic_writing/],['-f rawvideo -s 2x2 -i /in -protocol_opts truncate=0 /x%d.bmp',/protocol_opts/],
       ['-f rawvideo -s 2x2 -i /in /x%5000d.bmp',/pattern widths above 4096/],['-i /in.y4m /x%d.bmp',/declared rawvideo input/],['-f rawvideo -s 2x2 -i /in /a%d.bmp /b%d.bmp',/one input and one output/],

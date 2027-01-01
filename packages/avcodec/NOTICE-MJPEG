@@ -39,3 +39,41 @@ Progressive, lossless, arithmetic, hierarchical and JPEG-LS coding, precisions
 other than 8 bits, RGB/CMYK/Adobe-transformed, upsampled, flipped and MULTISCOPE
 pictures are refused, and explicit budgets, owned tight planes and cancellation
 are added.
+
+Baseline MJPEG encoding in src/mjpeg-encode.ts adapts libavcodec/mjpegenc.c
+(record_block, encode_block, mjpeg_encode_mb/mjpeg_record_mb,
+mjpeg_build_optimal_huffman, mjpeg_encode_picture_frame, ff_mjpeg_encode_stuffing,
+mjpeg_encode_init), libavcodec/mjpegenc_common.c (ff_mjpeg_encode_picture_header,
+jpeg_put_comments, jpeg_table_header, put_huffman_table, ff_mjpeg_init_hvsample,
+ff_mjpeg_escape_FF, ff_mjpeg_build_huffman_codes, ff_mjpeg_encode_dc,
+ff_mjpeg_encode_picture_trailer), the intra path of libavcodec/mpegvideo_enc.c
+(update_qscale, the MJPEG matrix scaling in encode_picture, ff_convert_matrix,
+encode_mb_internal with emulated_edge_mc, dct_quantize_c, clip_coeffs) with
+ff_mpeg1_default_intra_matrix of libavcodec/mpeg12data.c, and the bit writer of
+libavcodec/put_bits.h at pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+mjpegenc.c, mjpegenc_common.c: Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2003
+Alex Beregszaszi; (c) 2003-2004 Michael Niedermayer. mpegvideo_enc.c: Copyright (c)
+2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael Niedermayer.
+
+src/mjpeg-huffman-encode.ts adapts libavcodec/mjpegenc_huffman.c (the package-merge
+mjpegenc_huffman_compute_bits and ff_mjpeg_encode_huffman_close; Copyright (c) 2016
+William Ma, Ted Ying, Jerry Jiang) and the AV_QSORT macro of libavutil/qsort.h
+(Copyright (c) 2012 Michael Niedermayer), whose unstable order decides the lengths
+of equally frequent symbols.
+
+src/mjpeg-fdct.ts adapts ff_jpeg_fdct_islow_8 of libavcodec/jfdctint_template.c
+(Copyright (C) 1991-1996, Thomas G. Lane, Independent JPEG Group; modified for
+FFmpeg) and ff_fdct_neon of libavcodec/aarch64/fdctdsp_neon.S (Armv8 Neon
+optimizations for libjpeg-turbo: Copyright (C) 2009-2011 Nokia Corporation and/or
+its subsidiary(-ies), (C) 2013-2014 Linaro Limited, (C) 2014-2016, 2020 D. R.
+Commander, (C) 2015-2016, 2018 Matthieu Darbois, (C) 2016 Siarhei Siamashka; zlib
+license as stated in that file) with the selection of libavcodec/fdctdsp.c and
+libavcodec/aarch64/fdctdsp_init_aarch64.c. The NEON routine is reproduced lane for
+lane: wrapping 16-bit adds, smull/smlal 32-bit products, rshrn narrowing and srshr.
+
+The adaptation keeps the fixed-quantizer path only (qscale from global_quality,
+intra matrices scaled by qscale, quantization at qscale 8 with the intra bias 96),
+one slice context, the default (optimal) and Annex K Huffman tables and 8-bit
+4:2:0/4:2:2/4:4:4 input; rate control, trellis, noise shaping, slice threading,
+AMV/LJPEG and other pixel formats are not adapted. Explicit budgets and
+cancellation are added.

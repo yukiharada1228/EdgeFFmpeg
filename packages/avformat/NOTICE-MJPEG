@@ -22,3 +22,20 @@ EXIF orientation (which the CLI's autorotation applies), partially decoded
 pictures after the first (whose undecoded area shows a reused frame buffer),
 mid-stream dimension or format changes, encoders other than rawvideo, other
 muxers and unported options are refused before any output is published.
+
+src/mjpeg-output.ts adapts the -q/-qscale per-stream option of
+fftools/ffmpeg_mux_init.c (AV_CODEC_FLAG_QSCALE, global_quality = FF_QP2LAMBDA *
+qscale), the qmin/qmax/dct AVCodecContext options of libavcodec/options_table.h
+with the ff_mpv_encode_init qmin/qmax check, the huffman and
+force_duplicated_matrix AVOptions and the JPEG-only color range of
+mjpeg_get_supported_config in libavcodec/mjpegenc.c, the forward DCT selection of
+libavcodec/fdctdsp.c and libavcodec/aarch64/fdctdsp_init_aarch64.c, and the
+ff_mjpeg_encoder pixel format list. src/raw-video.ts and src/jpeg-backend.ts feed
+it from declared rawvideo and decoded JPEG input into image2 (NOTICE-IMAGE2),
+image2pipe and the raw mjpeg muxer of libavformat/rawenc.c (ff_raw_write_packet;
+Copyright (c) 2001 Fabrice Bellard; (c) 2005 Alex Beregszaszi), which .mjpg/.mjpeg
+names select through av_guess_format. All of these sources are LGPL-2.1-or-later at
+pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8. Encoding without a fixed
+quantizer (mpegvideo rate control), slice threading, the linux-x64 SSE2 forward DCT
+and quantizer, filters on limited-range input and other muxers are refused before
+any output is opened.
