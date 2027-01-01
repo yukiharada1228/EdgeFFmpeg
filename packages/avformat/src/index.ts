@@ -30,7 +30,7 @@ import {executeMpegTsInput,probeMpegTsInput} from './mpegts-input-cli.js';
 import type {H264BackendConfiguration} from './mp4-h264.js';
 import {createBmpBackend} from './bmp-stream.js';
 import type {BmpOptions} from '@edge-ffmpeg/avcodec';
-import {wantsMp4Copy,executeMp4Copy,preflightMp4Copy} from './mp4-copy.js';
+import {wantsMp4Copy,executeMp4Copy,preflightMp4Copy,mp4CopyOutputMode} from './mp4-copy.js';
 import {executeComplexVideo} from './complex-video.js';
 import {executeAudioSourceGraph,wantsAudioSourceGraph} from './audio-source-output.js';
 import {executeVideoSourceGraph,wantsVideoSourceGraph} from './video-source-output.js';
@@ -301,7 +301,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         }
       }
       // Multi-frame MJPEG in MOV/MP4 (jpeg/mjpa/mjpb sample entries) is not this route: say so before the MP4 paths guess.
-      if(!flacInput&&command.inputs.length===1){
+      // A MOV-family (mov/ipod/3gp/3g2/psp) copy output is the exception: mov-variant-plan copies or refuses MJPEG like movenc.c.
+      const movVariantCopy=command.outputs.length===1&&wantsMp4Copy(command)&&!['mp4',null].includes(mp4CopyOutputMode(command.outputs[0]!));
+      if(!flacInput&&command.inputs.length===1&&!movVariantCopy){
         const declared=command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value;
         if(acceptedReader&&(declared==='mov'||declared==='mp4'||declared===undefined&&await probeMp4Ftyp(acceptedReader,context.signal))){
           if(await mp4HasJpegVideo(acceptedReader,context.signal,Math.min(16777216,context.budget.maxResidentBytes)))unsupported('MJPEG video in MOV/MP4 is not implemented (single JPEG images decode through jpeg_pipe)');

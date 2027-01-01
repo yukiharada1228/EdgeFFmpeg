@@ -17674,9 +17674,11 @@
       "id": "demuxer.3g2",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/mov-variant.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -17685,15 +17687,18 @@
         "name": "3g2",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Pure alias of the single pinned mov,mp4,m4a,3gp,3g2,mj2 demuxer (demuxer.mov) on the MP4 stream-copy path: input -f 3g2 is accepted wherever -f mp4/mov is. tests/differential/mov-variant.test.ts reads a Native 3g2 file with -f 3g2 and matches Native's MOV output byte-exactly. All demuxer.mov limits apply (docs/contributing/mp4-mux.md, docs/contributing/mov-family-muxers.md)."
     },
     {
       "id": "demuxer.3gp",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/mov-variant.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -17702,7 +17707,8 @@
         "name": "3gp",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Pure alias of the single pinned mov,mp4,m4a,3gp,3g2,mj2 demuxer (demuxer.mov) on the MP4 stream-copy path: input -f 3gp is accepted wherever -f mp4/mov is. tests/differential/mov-variant.test.ts reads a Native 3gp file with -f 3gp and matches Native's MOV output byte-exactly. All demuxer.mov limits apply (docs/contributing/mp4-mux.md, docs/contributing/mov-family-muxers.md)."
     },
     {
       "id": "demuxer.4xm",
@@ -20871,9 +20877,11 @@
       "id": "demuxer.m4a",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/mov-variant.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -20882,7 +20890,8 @@
         "name": "m4a",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Pure alias of the single pinned mov,mp4,m4a,3gp,3g2,mj2 demuxer (demuxer.mov) on the MP4 stream-copy path: input -f m4a is accepted wherever -f mp4/mov is. tests/differential/mov-variant.test.ts reads a Native ipod file with -f m4a and matches Native's MOV output byte-exactly. All demuxer.mov limits apply (docs/contributing/mp4-mux.md, docs/contributing/mov-family-muxers.md)."
     },
     {
       "id": "demuxer.m4v",
@@ -36131,9 +36140,12 @@
       "id": "muxer.3g2",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mov-variant.test.ts",
+        "tests/differential/mov-variant.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -36142,15 +36154,19 @@
         "name": "3g2",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. 3g2 specifics: ftyp 3g2a/0x10000 (or 3g2b/0x20000 with H.264) + isom/iso2[/avc1]. MJPEG is refused with Native's codec-tag message and exit 234 (Native leaves an empty file). Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than \u00a9too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference)."
     },
     {
       "id": "muxer.3gp",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mov-variant.test.ts",
+        "tests/differential/mov-variant.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -36159,7 +36175,8 @@
         "name": "3gp",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. 3gp specifics: ftyp 3gp4 (or 3gp6/0x100 with H.264) + isom/iso2[/avc1], no movie udta without metadata. MJPEG is refused with Native's codec-tag message and exit 234 (Native leaves an empty file); AMR/H.263/mov_text are not available from the demuxer. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than \u00a9too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference)."
     },
     {
       "id": "muxer.a64",
@@ -37880,9 +37897,12 @@
       "id": "muxer.ipod",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mov-variant.test.ts",
+        "tests/differential/mov-variant.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -37891,7 +37911,8 @@
         "name": "ipod",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. ipod specifics: ftyp 'M4V '/'M4A ' with isom/iso2[/avc1], iPod uuid after avcC, udta/meta/ilst (\u00a9too unless bitexact); selected by .m4a/.m4v/.m4b. MJPEG is refused with Native's 'Could not find tag for codec mjpeg in stream #N, codec not currently supported in container' and exit 234 (Native leaves an empty file). Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than \u00a9too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference)."
     },
     {
       "id": "muxer.ircam",
@@ -38206,9 +38227,12 @@
       "id": "muxer.mov",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mov-variant.test.ts",
+        "tests/differential/mov-variant.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38217,7 +38241,8 @@
         "name": "mov",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels), MJPEG (jpeg, progressive fiel); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. MOV specifics: ftyp 'qt  ', wide placeholder, mhlr/dhlr Pascal handlers, FFMP vendor and copied compressor name, SoundDescription v1 + wave/frma/esds + chan (multichannel_as_mono), Macintosh mdhd languages, udta \u00a9swr; no tmcd (no timecode input). MOV SoundDescription v2 (rates above 65535) is refused. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than \u00a9too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference). An MPEG-4 VOS colour description is refused in MOV (Native writes colr)."
     },
     {
       "id": "muxer.mp2",
@@ -38664,9 +38689,12 @@
       "id": "muxer.psp",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mov-variant.test.ts",
+        "tests/differential/mov-variant.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38675,7 +38703,8 @@
         "name": "psp",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (16 byte-exact outputs; the 206 corpus runs without one video and one audio stream reproduce Native's 'PSP mode need one video and one audio stream' exit 234), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. psp specifics: ftyp MSNV + isom/iso2[/avc1], uuid PROF (avg_frame_rate from stts totals, truncated kbit rates) and per-trak uuid USMT; the video stream must precede the audio stream and MJPEG is refused as not implemented. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than \u00a9too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference)."
     },
     {
       "id": "muxer.rawvideo",

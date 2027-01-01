@@ -1211,6 +1211,16 @@ See [MP4 mux scope](mp4-mux.md). Both demuxer.mov and muxer.mp4 remain partial;
 compressed decoding/encoding, general edits/probing and other documented gaps
 remain work toward the unchanged full FFmpeg goal.
 
+## MOV-family muxers
+
+The same copy path now writes the mov, ipod, 3gp, 3g2 and psp muxers with
+byte-exact Native output (whole-file md5 and Native framemd5) for H.264,
+MPEG-4 Part 2, AAC-LC and MOV MJPEG: 888 corpus outputs for mov/ipod/3gp/3g2,
+16 psp outputs with 206 reproduced PSP refusals, 81 generated-input outputs,
+extension selection and the m4a/3gp/3g2 demuxer aliases. PCM, fragmented or
+faststart output, metadata and Workers runs remain open. See
+[MOV-family muxers](mov-family-muxers.md).
+
 The latest fully passing root report (v18, 2026-11-21T10:50:28.827Z) passed1004tests,
 448contracts and14gates with stable source/reference. It covers the MP4 mux/CLI
 integration. The subsequent selection/language integration requires a fresh full

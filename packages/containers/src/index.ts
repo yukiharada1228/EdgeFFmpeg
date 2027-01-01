@@ -37,6 +37,11 @@ export type {MatroskaFile,MatroskaFrame,MatroskaTrackInfo,MatroskaVideoInfo,Matr
 export {MatroskaDemuxError} from './matroska/ebml.js';
 export {muxMp4} from './mp4/mux.js';
 export {planMp4Copy} from './mp4/copy-plan.js';
+export {buildMovVariant,muxMovVariant,MOV_LIBAVFORMAT_IDENT} from './mp4/mov-variant.js';
+export type {MovVariantMode,MovVariantCodec,MovVariantStream,MovVariantOptions,MovVariantLayout,MovVariantMuxOptions} from './mp4/mov-variant.js';
+export {inspectMovVariantSource} from './mp4/mov-variant-source.js';
+export type {MovVariantSource,MovVariantSourceTrack,MovVariantSourceOptions} from './mp4/mov-variant-source.js';
+export {describeMovVariantStreams,checkMovVariantCodecs,MovVariantRefusal} from './mp4/mov-variant-plan.js';
 export type {Mp4MuxOptions} from './mp4/mux.js';
 export type {Mp4MuxTrack,Mp4MuxSample} from './mp4/mux-metadata.js';
 
