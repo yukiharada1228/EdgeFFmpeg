@@ -362,7 +362,7 @@ allow explicit budgets for larger inputs.
 
 See [CLI execution scope](docs/contributing/cli-execution.md) for the TypeScript API, supported arguments, result semantics and remaining limitations. Unsupported codec/filter options fail explicitly.
 
-A scoped ffprobe entry point reproduces Native `-show_streams`/`-show_format` stdout byte for byte (default and json writers) for WAV, FLAC, raw PCM, Matroska audio, MP4/MOV (H.264, AAC-LC, MP3, QuickTime PCM), MPEG-TS, MP3 and SRT/ASS/WebVTT/MicroDVD/MPL2/LRC subtitles (which also support `-show_packets`); other inputs and options are refused. See [ffprobe entry point](docs/contributing/ffprobe.md):
+A scoped ffprobe entry point reproduces Native `-show_streams`/`-show_format`/`-show_entries` stdout byte for byte (default, compact, csv, flat, ini, json and xml writers with their options) for WAV, FLAC, raw PCM, Matroska audio, MP4/MOV (H.264, AAC-LC, MP3, QuickTime PCM), MPEG-TS, MP3 and SRT/ASS/WebVTT/MicroDVD/MPL2/LRC subtitles (which also support `-show_packets`); other inputs and options are refused. See [ffprobe entry point](docs/contributing/ffprobe.md):
 
 ```sh
 npm run ffprobe -- --root ./media -- -v error -of json -show_streams -show_format input.wav

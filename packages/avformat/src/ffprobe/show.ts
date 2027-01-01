@@ -1,31 +1,54 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Adapted from FFmpeg 9.0.2 fftools/ffprobe.c (the sections table, show_stream,
-// show_streams, show_format, print_dispositions, show_tags) and
+// show_streams, show_programs/show_program, show_stream_groups, show_format,
+// print_dispositions, show_tags, print_pkt_side_data's section) and
 // fftools/textformat/avtextformat.c (avtext_print_time/ts/rational and
 // value_string without units or prefixes); see NOTICE-FFPROBE.
 import { reduceBoundedRational } from '@edge-ffmpeg/avutil';
 import type { Dict } from './dict.js';
-import { PRINT_STRING_OPTIONAL, PRINT_STRING_VALIDATE, SECTION_FLAG_HAS_VARIABLE_FIELDS, SECTION_FLAG_IS_ARRAY, SECTION_FLAG_IS_WRAPPER, TextFormatContext } from './textformat.js';
+import { PRINT_STRING_OPTIONAL, PRINT_STRING_VALIDATE, TextFormatContext } from './textformat.js';
 import type { Section } from './textformat.js';
+import { section } from './sections.js';
 
 export const AV_NOPTS_VALUE = -(1n << 63n);
 
 export const sections = Object.freeze({
-  root: { id: 0, name: 'root', flags: SECTION_FLAG_IS_WRAPPER },
-  streams: { id: 1, name: 'streams', flags: SECTION_FLAG_IS_ARRAY },
-  stream: { id: 2, name: 'stream', flags: 0 },
-  streamDisposition: { id: 3, name: 'disposition', flags: 0, uniqueName: 'stream_disposition' },
-  streamTags: { id: 4, name: 'tags', flags: SECTION_FLAG_HAS_VARIABLE_FIELDS, elementName: 'tag', uniqueName: 'stream_tags' },
-  format: { id: 5, name: 'format', flags: 0 },
-  formatTags: { id: 6, name: 'tags', flags: SECTION_FLAG_HAS_VARIABLE_FIELDS, elementName: 'tag', uniqueName: 'format_tags' },
-  streamSideDataList: { id: 7, name: 'side_data_list', flags: SECTION_FLAG_IS_ARRAY, elementName: 'side_data', uniqueName: 'stream_side_data_list' },
-  streamSideData: { id: 8, name: 'side_data', flags: SECTION_FLAG_HAS_VARIABLE_FIELDS, elementName: 'side_datum', uniqueName: 'stream_side_data' },
-  packets: { id: 9, name: 'packets', flags: SECTION_FLAG_IS_ARRAY },
-  packet: { id: 10, name: 'packet', flags: 0 },
-  packetTags: { id: 11, name: 'tags', flags: SECTION_FLAG_HAS_VARIABLE_FIELDS, elementName: 'tag', uniqueName: 'packet_tags' },
-  packetSideDataList: { id: 12, name: 'side_data_list', flags: SECTION_FLAG_IS_ARRAY, elementName: 'side_data', uniqueName: 'packet_side_data_list' },
-  packetSideData: { id: 13, name: 'side_data', flags: SECTION_FLAG_HAS_VARIABLE_FIELDS, elementName: 'side_datum', uniqueName: 'packet_side_data' },
+  root: section('ROOT'),
+  programs: section('PROGRAMS'),
+  program: section('PROGRAM'),
+  programTags: section('PROGRAM_TAGS'),
+  programStreams: section('PROGRAM_STREAMS'),
+  streamGroups: section('STREAM_GROUPS'),
+  streams: section('STREAMS'),
+  stream: section('STREAM'),
+  streamDisposition: section('STREAM_DISPOSITION'),
+  streamTags: section('STREAM_TAGS'),
+  format: section('FORMAT'),
+  formatTags: section('FORMAT_TAGS'),
+  streamSideDataList: section('STREAM_SIDE_DATA_LIST'),
+  streamSideData: section('STREAM_SIDE_DATA'),
+  packets: section('PACKETS'),
+  packet: section('PACKET'),
+  packetTags: section('PACKET_TAGS'),
+  packetSideDataList: section('PACKET_SIDE_DATA_LIST'),
+  packetSideData: section('PACKET_SIDE_DATA'),
 } satisfies Record<string, Section>);
+
+/** show_stream's section_header/section_disposition/section_tags per container (a stream of the streams array, or of a program). */
+const streamContainers = {
+  streams: { stream: section('STREAM'), disposition: section('STREAM_DISPOSITION'), tags: section('STREAM_TAGS') },
+  program: { stream: section('PROGRAM_STREAM'), disposition: section('PROGRAM_STREAM_DISPOSITION'), tags: section('PROGRAM_STREAM_TAGS') },
+} as const;
+
+/** The do_show_* gates inside show_stream, show_program, show_format and show_packet (all true for -show_streams/-show_format/-show_packets). */
+export interface ShowGates {
+  readonly streamDisposition: boolean;
+  readonly streamTags: boolean;
+  readonly formatTags: boolean;
+  readonly packetTags: boolean;
+  readonly programTags: boolean;
+}
+export const SHOW_ALL: ShowGates = Object.freeze({ streamDisposition: true, streamTags: true, formatTags: true, packetTags: true, programTags: true });
 
 export interface ProbeRational { readonly num: number; readonly den: number }
 
@@ -190,8 +213,9 @@ function showTags(context: TextFormatContext, tags: Dict | null, section: Sectio
   context.sectionFooter();
 }
 
-export function showStream(context: TextFormatContext, stream: ProbeStream): void {
-  context.sectionHeader(sections.stream);
+export function showStream(context: TextFormatContext, stream: ProbeStream, gates: ShowGates = SHOW_ALL, container: keyof typeof streamContainers = 'streams'): void {
+  const ids = streamContainers[container];
+  context.sectionHeader(ids.stream);
   context.printInteger('index', stream.index);
   context.printString('codec_name', stream.codecName);
   context.printString('codec_long_name', stream.codecLongName);
@@ -264,17 +288,20 @@ export function showStream(context: TextFormatContext, stream: ProbeStream): voi
   if (stream.readPackets) context.printString('nb_read_packets', stream.readPackets.toString());
   else context.printString('nb_read_packets', 'N/A', PRINT_STRING_OPTIONAL);
   if (stream.extradataSize > 0) context.printInteger('extradata_size', stream.extradataSize);
-  context.sectionHeader(sections.streamDisposition);
-  for (let i = 0; i < 32; i++) {
-    const name = dispositionNames[i];
-    if (name !== undefined) context.printInteger(name, (stream.disposition >>> i) & 1);
+  if (gates.streamDisposition) {
+    context.sectionHeader(ids.disposition);
+    for (let i = 0; i < 32; i++) {
+      const name = dispositionNames[i];
+      if (name !== undefined) context.printInteger(name, (stream.disposition >>> i) & 1);
+    }
+    context.sectionFooter();
   }
-  context.sectionFooter();
-  showTags(context, stream.tags, sections.streamTags);
+  if (gates.streamTags) showTags(context, stream.tags, ids.tags);
   if (stream.sideData?.length) {
     context.sectionHeader(sections.streamSideDataList);
     for (const entry of stream.sideData) {
-      context.sectionHeader(sections.streamSideData);
+      // get_packet_side_data_type: av_packet_side_data_name, the section's type for compact and xml.
+      context.sectionHeader(sections.streamSideData, entry.type);
       context.printString('side_data_type', entry.type);
       context.sectionFooter();
     }
@@ -283,13 +310,51 @@ export function showStream(context: TextFormatContext, stream: ProbeStream): voi
   context.sectionFooter();
 }
 
-export function showStreams(context: TextFormatContext, streams: readonly ProbeStream[], selected: readonly boolean[]): void {
+export function showStreams(context: TextFormatContext, streams: readonly ProbeStream[], selected: readonly boolean[], gates: ShowGates = SHOW_ALL): void {
   context.sectionHeader(sections.streams);
-  streams.forEach((stream, i) => { if (selected[i]) showStream(context, stream); });
+  streams.forEach((stream, i) => { if (selected[i]) showStream(context, stream, gates); });
   context.sectionFooter();
 }
 
-export function showFormat(context: TextFormatContext, format: ProbeFormat): void {
+/** One AVProgram as show_program prints it (MPEG-TS: the PAT/PMT program). */
+export interface ProbeProgram {
+  readonly id: number;
+  readonly programNum: number;
+  readonly pmtPid: number;
+  readonly pcrPid: number;
+  /** program->stream_index, in av_program_add_stream_index order. */
+  readonly streamIndexes: readonly number[];
+}
+
+/** show_programs: every program with its selected streams (program tags are refused by the caller when they would print). */
+export function showPrograms(context: TextFormatContext, programs: readonly ProbeProgram[], streams: readonly ProbeStream[], selected: readonly boolean[], gates: ShowGates): void {
+  context.sectionHeader(sections.programs);
+  for (const program of programs) {
+    context.sectionHeader(sections.program);
+    context.printInteger('program_id', program.id);
+    context.printInteger('program_num', program.programNum);
+    context.printInteger('nb_streams', program.streamIndexes.length);
+    context.printInteger('pmt_pid', program.pmtPid);
+    context.printInteger('pcr_pid', program.pcrPid);
+    if (gates.programTags) throw new TypeError('Program tags are not modelled');
+    context.sectionHeader(sections.programStreams);
+    for (const index of program.streamIndexes) {
+      const position = streams.findIndex(stream => stream.index === index);
+      if (position >= 0 && selected[position]) showStream(context, streams[position]!, gates, 'program');
+    }
+    context.sectionFooter();
+    context.sectionFooter();
+  }
+  context.sectionFooter();
+}
+
+/** show_stream_groups for an input without stream groups (nb_stream_groups is 0 for every ported demuxer). */
+export function showStreamGroups(context: TextFormatContext): void {
+  context.sectionHeader(sections.streamGroups);
+  context.sectionFooter();
+}
+
+export function showFormat(context: TextFormatContext, format: ProbeFormat, gates: ShowGates = SHOW_ALL): void {
   context.sectionHeader(sections.format);
   context.printString('filename', format.filename, PRINT_STRING_VALIDATE);
   context.printInteger('nb_streams', format.nbStreams);
@@ -305,7 +370,7 @@ export function showFormat(context: TextFormatContext, format: ProbeFormat): voi
   if (format.bitRate > 0n) context.printString('bit_rate', format.bitRate.toString());
   else context.printString('bit_rate', 'N/A', PRINT_STRING_OPTIONAL);
   context.printInteger('probe_score', format.probeScore);
-  showTags(context, format.tags, sections.formatTags);
+  if (gates.formatTags) showTags(context, format.tags, sections.formatTags);
   context.sectionFooter();
 }
 
@@ -323,7 +388,7 @@ export interface ProbePacket {
 }
 
 /** read_packets' packet section: show_packet for every packet of a selected stream, in demux order. */
-export function showPackets(context: TextFormatContext, packets: readonly ProbePacket[], streams: readonly ProbeStream[], selected: readonly boolean[]): void {
+export function showPackets(context: TextFormatContext, packets: readonly ProbePacket[], streams: readonly ProbeStream[], selected: readonly boolean[], gates: ShowGates = SHOW_ALL): void {
   context.sectionHeader(sections.packets);
   for (const packet of packets) {
     const position = streams.findIndex(stream => stream.index === packet.streamIndex);
@@ -344,10 +409,10 @@ export function showPackets(context: TextFormatContext, packets: readonly ProbeP
     else context.printString('pos', 'N/A', PRINT_STRING_OPTIONAL);
     context.printString('flags', `${packet.flags & 1 ? 'K' : '_'}${packet.flags & 4 ? 'D' : '_'}${packet.flags & 2 ? 'C' : '_'}`);
     if (packet.sideData.length) {
-      showTags(context, packet.tags ?? null, sections.packetTags);
+      if (gates.packetTags) showTags(context, packet.tags ?? null, sections.packetTags);
       context.sectionHeader(sections.packetSideDataList);
       for (const side of packet.sideData) {
-        context.sectionHeader(sections.packetSideData);
+        context.sectionHeader(sections.packetSideData, side.type);
         context.printString('side_data_type', side.type);
         if (side.type === 'Skip Samples') {
           context.printInteger('skip_samples', BigInt(side.skip));

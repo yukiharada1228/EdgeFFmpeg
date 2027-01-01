@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// Adapted from FFmpeg 9.0.2 fftools/ffprobe.c (main, probe_file,
+// Adapted from FFmpeg 9.0.2 fftools/ffprobe.c (main, probe_file's section order,
 // open_input_file's error reporting) and libavformat/avformat.c
 // (avformat_match_stream_specifier for type/index specifiers); see NOTICE-FFPROBE.
 import { InputNotFoundError, InputReadError, PathNotDirectoryError, PermissionDeniedError } from '@edge-ffmpeg/core';
@@ -11,7 +11,8 @@ import type { FFprobeCommand } from './options.js';
 import { probeRawPcm } from './raw-pcm.js';
 import { probeMatroska } from './matroska.js';
 import { matroskaProbeScore } from '@edge-ffmpeg/containers';
-import { sections, showFormat, showPackets, showStreams } from './show.js';
+import { sections, showFormat, showPackets, showPrograms, showStreamGroups, showStreams } from './show.js';
+import type { ShowGates } from './show.js';
 import { probeOgg } from './ogg.js';
 import { oggProbeScore } from '@edge-ffmpeg/containers';
 import { TextFormatContext } from './textformat.js';
@@ -163,7 +164,8 @@ export class FFprobe {
     }
     const errors: string[] = [];
     const logError = (message: string): void => { if (command.logLevel >= 16) errors.push(message + '\n'); };
-    const context = new TextFormatContext(command.formatter, command.formatterOptions, -1, () => {});
+    const context = new TextFormatContext(command.formatter, command.formatterOptions, -1, () => {}, (section, key) => command.selections.isKeySelected(section, key));
+    const gates: ShowGates = { streamDisposition: command.show.streamDisposition, streamTags: command.show.streamTags, formatTags: command.show.formatTags, packetTags: command.show.packetTags, programTags: command.show.programTags };
     let probed: ProbedFile | null = null, failure: FFprobeError | undefined;
     // Probe before writing: a refusal must not leave partial Native-looking output.
     if (command.inputFilename !== null) {
@@ -171,6 +173,11 @@ export class FFprobe {
       try {
         probed = await this.#probe(command, url, signal);
         if (command.showPackets && !('packets' in probed)) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
+        if (command.show.programs && probed.format.nbPrograms) {
+          // -show_programs, or -show_entries naming a program section (stream, disposition and tags also name the program stream sections).
+          if (!probed.programs) throw new FFprobeRefusal(`Program sections of ${probed.format.formatName} inputs are not implemented in the ffprobe port`);
+          if (command.show.programTags) throw new FFprobeRefusal('Program tags (the MPEG-TS SDT service_name/service_provider) are not implemented in the ffprobe port; select program entries with -show_entries program=... instead');
+        }
       } catch (error) {
         signal?.throwIfAborted();
         if (error instanceof FFprobeRefusal) return { exitCode: 1, stdout: new Uint8Array(), stderr: error.message + '\n', error: new FFprobeError('unsupported-command', error.message) };
@@ -191,10 +198,12 @@ export class FFprobe {
     } else if (probed) {
       // read_packets: every packet in demuxing order, printed when its stream is selected; nb_read_packets counts them.
       const packetRows = probed.packets ?? [];
-      if (command.showPackets) showPackets(context, packetRows, probed.streams, selected);
+      if (command.showPackets) showPackets(context, packetRows, probed.streams, selected, gates);
       const streams = command.showPackets ? probed.streams.map((stream, i) => selected[i] ? { ...stream, readPackets: BigInt(packetRows.filter(row => row.streamIndex === stream.index).length) } : stream) : probed.streams;
-      if (command.showStreams) showStreams(context, streams, selected);
-      if (command.showFormat) showFormat(context, { ...probed.format, filename: utf8ByteString(command.inputFilename) });
+      if (command.show.programs) showPrograms(context, probed.format.nbPrograms ? probed.programs! : [], streams, selected, gates);
+      if (command.show.streamGroups) showStreamGroups(context);
+      if (command.showStreams) showStreams(context, streams, selected, gates);
+      if (command.showFormat) showFormat(context, { ...probed.format, filename: utf8ByteString(command.inputFilename) }, gates);
     }
     context.sectionFooter();
     return { exitCode: failure ? 1 : 0, stdout: bytesOf(context.output()), stderr: errors.join(''), ...(failure ? { error: failure } : {}) };

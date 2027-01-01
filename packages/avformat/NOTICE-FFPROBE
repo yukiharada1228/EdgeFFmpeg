@@ -1,18 +1,27 @@
 The ffprobe port under src/ffprobe/ is adapted from FFmpeg at fixed commit
 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
 
-- fftools/ffprobe.c: the sections table, option table subset, main, probe_file,
-  open_input_file error reporting, show_streams/show_stream, show_format,
-  print_dispositions and show_tags.
+- fftools/ffprobe.c: the SectionID enum and sections table, option table
+  subset, main (including the SET_DO_SHOW pass), probe_file, open_input_file
+  error reporting, show_streams/show_stream, show_programs/show_program,
+  show_stream_groups, show_format, print_dispositions, show_tags, the
+  EntrySelection bookkeeping (is_key_selected_callback,
+  mark_section_show_entries, match_section, check_section_show_entries),
+  opt_show_entries and the opt_show_* section options.
 - fftools/cmdutils.c and fftools/opt_common.c: parse_options/parse_option
   (including "no" boolean prefixes and the "--" terminator), parse_loglevel
   and the opt_loglevel level names.
-- fftools/textformat/avtextformat.c, tf_default.c and tf_json.c: section
-  bookkeeping, optional fields, value_string without units/prefixes,
-  avtext_print_time/ts/rational, validate_string in replace mode, and the
-  default and json formatters with their private options.
-- libavutil/dict.c (av_dict_get, av_dict_set), libavutil/avstring.c
-  (av_utf8_decode, av_strtok semantics) and libavutil/utils.c
+- fftools/textformat/avtextformat.c, tf_default.c, tf_compact.c (compact and
+  csv), tf_flat.c, tf_ini.c, tf_json.c and tf_xml.c: section bookkeeping,
+  key selection, optional fields, value_string without units/prefixes,
+  avtext_print_time/ts/rational, validate_string in replace mode (with the XML
+  control-code exclusion for the xml writer), the option string handling of
+  avtext_context_open, and the formatters with their private options, init
+  checks and string escaping.
+- libavutil/dict.c (av_dict_get, av_dict_set, av_dict_parse_string),
+  libavutil/avstring.c (av_utf8_decode, av_get_token, av_match_name, av_strtok
+  semantics), libavutil/opt.c (set_string_bool), libavutil/bprint.c
+  (av_bprint_escape in AV_ESCAPE_MODE_XML) and libavutil/utils.c
   (av_fourcc_make_string).
 - libavformat/metadata.c (ff_metadata_conv), libavformat/demux.c
   (has_duration, update_stream_timings, fill_all_stream_timings,
@@ -55,10 +64,13 @@ The ffprobe port under src/ffprobe/ is adapted from FFmpeg at fixed commit
 These sources and their original copyright notices remain in upstream/ffmpeg;
 the applicable LGPL-2.1-or-later license is COPYING.LGPLv2.1 there.
 
-Scope: -show_streams and -show_format with the default and json writers for
+Scope: -show_streams, -show_format, -show_entries (and the empty
+-show_programs/-show_stream_groups arrays, MPEG-TS program sections without
+program tags) with the default, compact, csv, flat, ini, json and xml writers for
 WAV (RIFF PCM/float/G.711), raw FLAC with a fLaC header, forced raw PCM,
 Matroska audio, MP4/MOV (H.264, AAC-LC, MP3 and version-0 QuickTime PCM
-tracks), analysed MPEG-TS programs and MP3.
+tracks), analysed MPEG-TS programs, MP3, Ogg and text subtitles.
+Writer option errors print the [writer @ 0x...] context pointer as 0x0.
 Demuxer-context log lines print the context pointer as 0x0 where Native prints
 a heap address. Everything else is refused before any stdout is produced; see
 docs/contributing/ffprobe.md.

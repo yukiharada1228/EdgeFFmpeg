@@ -2,8 +2,12 @@
 // Adapted from FFmpeg 9.0.2 fftools/cmdutils.c (parse_options/parse_option,
 // "no" boolean prefixes, the "--" terminator), fftools/opt_common.c
 // (opt_loglevel level names) and fftools/ffprobe.c (real_options, opt_input_file,
-// opt_format, the -of name=args split); see NOTICE-FFPROBE.
+// opt_format, opt_show_entries, the opt_show_* section options, the -of name=args
+// split and the SET_DO_SHOW pass of main); see NOTICE-FFPROBE.
+import { FORMATTER_NAMES, FormatterOpenError, FormatterOptionUnsupported, parseFormatterOptions } from './textformat.js';
 import type { FormatterName, FormatterOptions } from './textformat.js';
+import { EntrySelections, parseShowEntries, showFlags } from './sections.js';
+import type { ShowFlags } from './sections.js';
 
 /** A request outside the scoped subset: refused before any output. */
 export class FFprobeRefusal extends Error {}
@@ -18,10 +22,16 @@ export class FFprobeUsageError extends Error {
 export interface FFprobeCommand {
   /** AV_LOG level after every -v/-loglevel: -8 quiet, 0 panic, 8 fatal, 16 error. */
   readonly logLevel: number;
+  /** do_show_format, from -show_format or -show_entries. */
   readonly showFormat: boolean;
+  /** do_show_streams, from -show_streams or -show_entries. */
   readonly showStreams: boolean;
-  /** -show_packets (implemented for Ogg and text subtitle inputs only). */
+  /** do_show_packets (implemented for Ogg, text subtitle and raw H.264 inputs only). */
   readonly showPackets: boolean;
+  /** Every do_show_* flag main derives from the section selections. */
+  readonly show: ShowFlags;
+  /** selected_entries: which keys of which sections print. */
+  readonly selections: EntrySelections;
   readonly formatter: FormatterName;
   readonly formatterOptions: FormatterOptions;
   readonly selectStreams: string | null;
@@ -60,9 +70,9 @@ export const pcmDemuxers: ReadonlyMap<string, { readonly codec: string; readonly
 /** Native ffprobe options that are deliberately outside the scoped subset. */
 const refused = new Map<string, string>([
   ['show_frames', 'frame listing'], ['count_frames', 'frame counting'], ['count_packets', 'packet counting'],
-  ['show_entries', 'entry selection'], ['read_intervals', 'read intervals'], ['show_error', 'error sections'], ['show_data', 'data dumps'],
-  ['show_data_hash', 'data hashes'], ['data_dump_format', 'data dumps'], ['show_programs', 'program sections'], ['show_chapters', 'chapter sections'],
-  ['show_stream_groups', 'stream group sections'], ['show_private_data', 'private data toggling'], ['private', 'private data toggling'],
+  ['read_intervals', 'read intervals'], ['show_error', 'error sections'], ['show_data', 'data dumps'],
+  ['show_data_hash', 'data hashes'], ['data_dump_format', 'data dumps'], ['show_chapters', 'chapter sections'],
+  ['show_private_data', 'private data toggling'], ['private', 'private data toggling'],
   ['show_log', 'frame logs'], ['show_program_version', 'version sections'], ['show_library_versions', 'version sections'], ['show_versions', 'version sections'],
   ['show_pixel_formats', 'pixel format sections'], ['sections', 'section listing'], ['unit', 'value units'], ['prefix', 'SI prefixes'],
   ['byte_binary_prefix', 'binary prefixes'], ['sexagesimal', 'sexagesimal times'], ['pretty', 'pretty values'], ['show_optional_fields', 'optional field selection'],
@@ -76,34 +86,35 @@ const refused = new Map<string, string>([
   ['cpuflags', 'CPU flag overrides'], ['cpucount', 'CPU count overrides'], ['sources', 'informational listings'], ['sinks', 'informational listings'],
 ]);
 
-/** Text formatters Native knows but this port does not reproduce. */
-const knownFormatters = ['compact', 'csv', 'flat', 'ini', 'xml', 'mermaid', 'mermaidhtml'];
+/** C strings of the command line: the UTF-8 bytes of each argument, one byte per UTF-16 code unit. */
+const byteString = (text: string): string => String.fromCharCode(...new TextEncoder().encode(text));
 
-function parseFormatterArgs(name: FormatterName, args: string | null): FormatterOptions {
-  if (args === null || args === '') return {};
-  const allowed: Record<string, keyof FormatterOptions> = name === 'json' ? { compact: 'compact', c: 'compact' } : { noprint_wrappers: 'noprintWrappers', nw: 'noprintWrappers', nokey: 'nokey', nk: 'nokey' };
-  const options: Record<string, boolean> = {};
-  for (const pair of args.split(':')) {
-    const separator = pair.indexOf('=');
-    const key = separator < 0 ? pair : pair.slice(0, separator), value = separator < 0 ? null : pair.slice(separator + 1);
-    const field = allowed[key];
-    if (!field || (value !== '0' && value !== '1')) throw new FFprobeRefusal(`Unsupported ${name} writer option '${pair}': only ${Object.keys(allowed).join('/')} with 0 or 1 are supported`);
-    options[field] = value === '1';
-  }
-  return options;
-}
-
-/** -of/-print_format/-output_format: av_strtok on '=' then avtext_get_formatter_by_name. */
+/** -of/-print_format/-output_format: av_strtok on '=', avtext_get_formatter_by_name, then avtext_context_open's options. */
 function parseFormatter(value: string): { readonly name: FormatterName; readonly options: FormatterOptions } {
   // av_strtok(output_format, "=", &buf): leading delimiters are skipped, the rest after the next '=' is the argument string.
   const start = value.search(/[^=]/);
   if (start < 0) throw new FFprobeUsageError('No name specified for the output format');
   const end = value.indexOf('=', start);
   const name = end < 0 ? value.slice(start) : value.slice(start, end), args = end < 0 ? null : value.slice(end + 1);
-  if (name === 'default' || name === 'json') return { name, options: parseFormatterArgs(name, args) };
-  if (knownFormatters.includes(name)) throw new FFprobeRefusal(`Unsupported ffprobe writer '${name}': only default and json are implemented`);
-  throw new FFprobeUsageError(`Unknown output format with name '${name}'`);
+  const formatter = FORMATTER_NAMES.find(candidate => candidate === name);
+  if (formatter === undefined) {
+    if (name === 'mermaid' || name === 'mermaidhtml') throw new FFprobeRefusal(`Unsupported ffprobe writer '${name}': only ${FORMATTER_NAMES.join(', ')} are implemented`);
+    throw new FFprobeUsageError(`Unknown output format with name '${byteString(name)}'`);
+  }
+  try { return { name: formatter, options: parseFormatterOptions(formatter, args === null ? null : byteString(args)) }; }
+  catch (error) {
+    if (error instanceof FormatterOpenError) throw new FFprobeUsageError(error.lines.join('\n'));
+    if (error instanceof FormatterOptionUnsupported) throw new FFprobeRefusal(error.message);
+    throw error;
+  }
 }
+
+/** do_show_* flags for sections the port does not print: refused before any output. */
+const unsupportedSections: readonly (readonly [keyof ShowFlags, string])[] = [
+  ['frames', 'frame listing (-show_frames, or -show_entries naming frame, subtitle or tags sections)'],
+  ['chapters', 'chapter sections (-show_chapters, or -show_entries naming chapter or tags sections)'],
+  ['error', 'error sections'], ['programVersion', 'version sections'], ['libraryVersions', 'version sections'], ['pixelFormats', 'pixel format sections'],
+];
 
 function parseLogLevel(value: string): number {
   if (/^[+-]?(repeat|level|time|datetime)/.test(value)) throw new FFprobeRefusal(`Unsupported log flags in '${value}': only plain error-or-quieter levels are supported`);
@@ -132,7 +143,8 @@ export function parseFFprobeArgv(argv: readonly string[]): FFprobeCommand {
 const streamSpecifier = /^(?:0|[1-9]\d*|[avsdtV](?::(?:0|[1-9]\d*))?)$/;
 
 function parseWithLevel(argv: readonly string[], setLevel: (level: number) => void): FFprobeCommand {
-  let logLevel = 32, showFormat = false, showStreams = false, showPackets = false, formatter: FormatterName = 'default', formatterOptions: FormatterOptions = {};
+  let logLevel = 32, formatter: FormatterName = 'default', formatterOptions: FormatterOptions = {};
+  const selections = new EntrySelections();
   let formatterValue: string | null = null, selectStreams: string | null = null, inputFormat: string | null = null, inputFilename: string | null = null;
   const formatOptions = new Map<string, string>();
   const setInput = (url: string): void => {
@@ -155,9 +167,17 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
     switch (name) {
       case 'v': case 'loglevel': logLevel = parseLogLevel(needArg()); setLevel(logLevel); break;
       case 'hide_banner': case 'nohide_banner': break;
-      case 'show_format': showFormat = true; break;
-      case 'show_streams': showStreams = true; break;
-      case 'show_packets': showPackets = true; break;
+      // DEFINE_OPT_SHOW_SECTION: every entry of the section and of its children, at this point of the command line.
+      case 'show_format': selections.mark('FORMAT', true, null); break;
+      case 'show_streams': selections.mark('STREAMS', true, null); break;
+      case 'show_packets': selections.mark('PACKETS', true, null); break;
+      case 'show_programs': selections.mark('PROGRAMS', true, null); break;
+      case 'show_stream_groups': selections.mark('STREAM_GROUPS', true, null); break;
+      case 'show_entries': {
+        const value = needArg(), unmatched = parseShowEntries(selections, byteString(value));
+        if (unmatched !== null) throw new FFprobeUsageError(`No match for section '${unmatched}'\nFailed to set value '${byteString(value)}' for option '${name}': Invalid argument`);
+        break;
+      }
       case 'of': case 'print_format': case 'output_format': formatterValue = needArg(); break;
       case 'select_streams': {
         const value = needArg();
@@ -186,10 +206,12 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
   // main() resolves the writer only after parse_options has consumed every argument.
   if (formatterValue !== null) { const parsed = parseFormatter(formatterValue); formatter = parsed.name; formatterOptions = parsed.options; }
   if (logLevel > 16) throw new FFprobeRefusal('Only -v error, fatal, panic or quiet (or numeric levels up to 16) are supported: Native banner, stream dump and warnings on stderr are not reproduced');
+  const show = showFlags(selections);
+  for (const [flag, reason] of unsupportedSections) if (show[flag]) throw new FFprobeRefusal(`Unsupported ffprobe request, not implemented in the ffprobe port: ${reason}`);
   const keys = [...formatOptions.keys()];
   const pcmOptions = keys.some(name => ['sample_rate', 'ch_layout'].includes(name)), image2Options = keys.some(name => !['sample_rate', 'ch_layout', 'framerate'].includes(name));
   if (pcmOptions && (inputFormat === null || !pcmDemuxers.has(inputFormat))) throw new FFprobeRefusal('-sample_rate and -ch_layout are supported only with a forced raw PCM input format (-f s16le etc.)');
   if (image2Options && (pcmOptions || (inputFormat !== null && inputFormat !== 'image2'))) throw new FFprobeRefusal('-loop, -start_number, -start_number_range and -pattern_type are supported only for image2 inputs');
   if (formatOptions.has('framerate') && (pcmOptions || (inputFormat !== null && inputFormat !== 'image2' && inputFormat !== 'h264'))) throw new FFprobeRefusal('-framerate is supported only for image2 or raw H.264 input (-f image2, -f h264 or a probed image2/h264 input)');
-  return { logLevel, showFormat, showStreams, showPackets, formatter, formatterOptions, selectStreams, inputFormat, inputFilename, formatOptions };
+  return { logLevel, showFormat: show.format, showStreams: show.streams, showPackets: show.packets, show, selections, formatter, formatterOptions, selectStreams, inputFormat, inputFilename, formatOptions };
 }

@@ -113,7 +113,7 @@ describe('creation_time',()=>{
 
 const sps=(fields:Partial<H264Sps>={}):H264Sps=>({id:0,profileIdc:100,constraintFlags:0,levelIdc:30,chromaFormatIdc:1,bitDepth:8,log2MaxFrameNum:4,pocType:0,log2MaxPocLsb:6,deltaPicOrderAlwaysZero:false,offsetForNonRefPic:0,offsetForTopToBottomField:0,offsetForRefFrame:[],refFrameCount:4,mbWidth:20,mbHeight:15,frameMbsOnly:true,crop:{left:0,right:0,top:0,bottom:0},timingInfo:false,numUnitsInTick:0,timeScale:0,hrd:false,picStructPresent:false,bitstreamRestriction:true,numReorderFrames:2,videoSignalType:false,fullRange:false,colourDescription:false,chromaLocation:1,sar:{num:4,den:3},raw:new Uint8Array(),...fields});
 const tsStream=(fields:Partial<TsStreamInfo>):TsStreamInfo=>({index:0,pid:0x100,streamType:0x1b,codec:'h264',codecType:'video',language:null,supported:true,startTime:900n,duration:9000n,timeBase:{num:1n,den:90000n},...fields} as TsStreamInfo);
-const tsInfo=(streams:TsStreamInfo[]):TsInputInfo=>({streams,startTime:10000n,duration:100000n,bitRate:123456n,size:18800n,packetSize:188,transportStreamId:7,programNumber:1,probeScore:100});
+const tsInfo=(streams:TsStreamInfo[]):TsInputInfo=>({streams,startTime:10000n,duration:100000n,bitRate:123456n,size:18800n,packetSize:188,transportStreamId:7,programNumber:1,pmtPid:4096,pcrPid:256,probeScore:100});
 
 describe('MPEG-TS stream model',()=>{
  it('maps analysed H.264 and MPEG audio streams to show_stream fields with the exported decoder and demuxer options',()=>{

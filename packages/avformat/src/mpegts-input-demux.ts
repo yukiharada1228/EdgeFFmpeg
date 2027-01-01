@@ -39,7 +39,7 @@ export interface TsStreamInfo {
  readonly video?:{readonly width:number;readonly height:number;readonly codedWidth:number;readonly codedHeight:number;readonly hasBFrames:number;readonly rFrameRate:Rational;readonly avgFrameRate:Rational;readonly codecFrameRate:Rational;readonly extradata:Uint8Array|null;readonly sps:H264Sps;readonly fieldOrder:number;readonly profile:number;readonly level:number};
  readonly audio?:{readonly sampleRate:number;readonly channels:number;readonly bitRate:number;readonly frameSize:number;readonly codec:'mp1'|'mp2'|'mp3'};
 }
-export interface TsInputInfo {readonly streams:readonly TsStreamInfo[];readonly startTime:bigint|null;readonly duration:bigint|null;readonly bitRate:bigint|null;readonly size:bigint;readonly packetSize:number;readonly transportStreamId:number;readonly programNumber:number|null;readonly probeScore:number}
+export interface TsInputInfo {readonly streams:readonly TsStreamInfo[];readonly startTime:bigint|null;readonly duration:bigint|null;readonly bitRate:bigint|null;readonly size:bigint;readonly packetSize:number;readonly transportStreamId:number;readonly programNumber:number|null;readonly pmtPid:number|null;readonly pcrPid:number|null;readonly probeScore:number}
 const stdRate=(i:number)=>{if(i<360)return (i+1)*1001;i-=360;if(i<30)return (i+31)*1001*12;i-=30;if(i<3)return [80,120,240][i]!*1001*12;return [24,30,60,12,15,48][i-3]!*1000*12;};
 const STD_COUNT=399;
 /** llrint with round-half-even (the default rounding mode). */
@@ -397,7 +397,7 @@ export class MpegTsInput {
   if(start!==INT64_MAX){formatStart=start;if(end!==INT64_MIN&&end>=start)duration=maxBig(duration,end-start);}
   if(duration!==INT64_MIN&&duration>0n)formatDuration=duration;
   if(this.source.size>0n&&formatDuration!==null&&formatDuration>0n){const rate=Number(this.source.size)*8.0*1000000/Number(formatDuration);if(rate>=0&&rate<=9.223372036854776e18)bitRate=BigInt(Math.trunc(rate));}
-  this.info=Object.freeze({streams:Object.freeze(streams),startTime:formatStart,duration:formatDuration,bitRate,size:this.source.size,packetSize:this.demux.rawPacketSize,transportStreamId:this.demux.transportStreamId,programNumber:this.demux.programNumber,probeScore:this.options.probeScore});
+  this.info=Object.freeze({streams:Object.freeze(streams),startTime:formatStart,duration:formatDuration,bitRate,size:this.source.size,packetSize:this.demux.rawPacketSize,transportStreamId:this.demux.transportStreamId,programNumber:this.demux.programNumber,pmtPid:this.demux.pmtPid,pcrPid:this.demux.pcrPid,probeScore:this.options.probeScore});
  }
  /**
   * av_read_frame from the start of the input with the streams outside `selected`
