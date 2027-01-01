@@ -1,5 +1,5 @@
 import {probeImaWav,waitImaWavIo} from './ima-wav-probe.js';
-import {executeImaWavDecode} from './ima-wav-decode.js';import {executeMp3Decode,acceptMp3Input} from './mp3-decode.js';
+import {executeImaWavDecode} from './ima-wav-decode.js';import {executeMp3Decode,acceptMp3Input} from './mp3-decode.js';import {executeMpegAudioCopy,wantsMpegAudioCopy} from './mp3-copy.js';
 import {probeBmpInput} from './bmp-probe.js';
 import {probePngInput} from './png-probe.js';
 import type {QoiBackendConfiguration} from './qoi-stream.js';
@@ -198,7 +198,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(flacInput&&yuv4mpeg)throw yuv4mpegNoStreamError();
       if(!flacInput&&command.inputs.length===1){
         const mp3Input=await acceptMp3Input(command,context,acceptedReader);
-        if(mp3Input){const input=command.inputs[0]!,fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(mp3Input.reader):fs.openRead(url)}};return executeMp3Decode(command,context,mp3Input.reader,mp3Input.info);}
+        if(mp3Input){const input=command.inputs[0]!,fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(mp3Input.reader):fs.openRead(url)}};return wantsMpegAudioCopy(command)?executeMpegAudioCopy(command,context,mp3Input.reader,mp3Input.info):executeMp3Decode(command,context,mp3Input.reader,mp3Input.info);}
       }
       if(flacInput){
         if(matroskaOutputRequested(command)){if(!matroskaFlacCopyRequested(command))unsupported('Matroska output of FLAC input requires stream copy (-c copy): decoding or FLAC encoding for Matroska is not implemented');return executeMatroskaFlacCopy(command,context,flacInput.handle);}

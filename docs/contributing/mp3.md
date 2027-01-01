@@ -32,9 +32,11 @@ reader. It keeps the reference's bit-reservoir buffering: `last_buf`,
   JavaScript `cbrt`/`sin`/`cos`/`exp2` results equal the reference-host libm
   (`reference-libm.ts`), so no per-argument corrections are needed.
 
+The same context decodes Layer I and Layer II frames (the mp1/mp2
+instantiations). See [MP1/MP2](mp2.md).
+
 The decoder refuses:
 
-- Layer I/II frames (mp1/mp2 decoding is separate work).
 - Free-format bitrates and packets too short for a header.
 - CRC mismatches. Native logs these and keeps decoding; this decoder has no
   error concealment.
@@ -121,11 +123,16 @@ The CLI refuses, before opening any output:
 - Input or output `-ss`/`-t`/`-to`.
 - `-af`, `-ac` and `-ar`.
 - `-cpuflags` values other than 0.
-- Decoders other than `mp3float`/`mp3`, including `mp3adu` and `mp3on4`.
+- Decoders other than the mpegaudio family (`mp1`, `mp1float`, `mp2`,
+  `mp2float`, `mp3`, `mp3float`), including `mp3adu` and `mp3on4`.
+
+Stream copy (`-c copy`) to `-f framecrc`/`-f framemd5` is described in
+[MP1/MP2](mp2.md). It covers Layer III packets with their skip/discard side
+data.
 
 ## Evidence
 
-`tests/differential/mp3.test.ts` (7 tests) runs the pinned reference at test time:
+`tests/differential/mp3.test.ts` (9 tests) runs the pinned reference at test time:
 
 | test | checks |
 | --- | --- |
@@ -135,9 +142,9 @@ The CLI refuses, before opening any output:
 | demuxer | 30 × 21 ffprobe format/stream/tag fields and all 435 packets (pts, duration, size, position, skip/discard side data) |
 | CLI | 540 complete commands (30 fixtures × 18 variants: WAV with and without `-bitexact`, f32 WAV, f32le/s16le/s32le/s16be/u8/alaw raw, framecrc, `-frames:a 3`, AIFF, AU; both decoders; default and `-cpuflags 0`) compared byte for byte with the native command's file |
 | launcher | 6 Node launcher (`tools/cli/run.mjs`) commands, undeclared and `-f mp3` |
-| refusals | Layer II, damaged CRC and tagged WAV output refused with no output file, while native proceeds |
+| refusals | stream copy to WAV, damaged CRC and tagged WAV output refused with no output file, while native proceeds |
 
-`tests/unit/mp3.test.ts` (14 tests) needs no native binaries:
+`tests/unit/mp3.test.ts` (16 tests) needs no native binaries:
 
 - `fmaf` and `MULH`/`MULL` against exact BigInt restatements.
 - All 3,024 valid header combinations, plus the invalid and free-format ones,
@@ -153,6 +160,6 @@ The CLI refuses, before opening any output:
 The fixtures are generated from synthetic signals; see
 `tests/fixtures/mp3/README.md`. Evidence comes from the current darwin-arm64
 host only. Seeking and time selection, filters, channel and rate conversion,
-ID3 metadata output, `-f ffmetadata`, Layer I/II, mp3adu/mp3on4, error
+ID3 metadata output, `-f ffmetadata`, mp3adu/mp3on4, error
 concealment, the Workers runtime suite and Linux reference parity remain
 unfinished.

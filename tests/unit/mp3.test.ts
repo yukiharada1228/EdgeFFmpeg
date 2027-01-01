@@ -225,11 +225,14 @@ describe('mp3 decoder and demuxer against recorded native evidence',()=>{
 });
 
 describe('mp3 refusals',()=>{
- it('refuses Layer II, free format, CRC mismatches and damaged side information explicitly',async()=>{
-  await expect(openMp3(handle(load('s44-layer2')),{maxReadBytes:512})).rejects.toThrow(/layer 2 is not supported/);
+ it('accepts Layer II and refuses free format, CRC mismatches and damaged side information explicitly',async()=>{
+  // Layer II is decoded since the mp1/mp2 work (tests/unit/mp2.test.ts covers it).
+  const layer2=await openMp3(handle(load('s44-layer2')),{maxReadBytes:512});
+  expect([layer2.info.codec,layer2.info.layer,layer2.info.samplesPerFrame]).toEqual(['mp2',2,1152]);
   const decoder=new Mp3Decoder({arithmetic:'float'});
   expect(()=>decoder.decode(Uint8Array.of(0xff,0xfb,0x00,0x44,...new Array(400).fill(0)))).toThrow(/Free-format/);
-  expect(()=>decoder.decode(Uint8Array.of(0xff,0xfd,0x90,0x44,...new Array(400).fill(0)))).toThrow(/layer 2/);
+  const silent=decoder.decode(Uint8Array.of(0xff,0xfd,0x90,0x44,...new Array(400).fill(0)))!;
+  expect([silent.samples,silent.channels,silent.planes.every(plane=>plane.every(value=>value===0))]).toEqual([1152,2,true]);
   expect(()=>decoder.decode(Uint8Array.of(1,2))).toThrow(Mp3Error);
   // Flip a main-data bit in the CRC-protected fixture: the side-info CRC still matches; flip a side-info bit: refused.
   const crc=load('s44-joint-cbr128-crc'),input=await openMp3(handle(crc),{maxReadBytes:1024});
@@ -295,7 +298,7 @@ describe('mp3 refusals',()=>{
     [['-cpuflags','neon','-i','/s44-joint-cbr128.mp3','/out.wav'],/cpuflags 0/],
     [['-c:a','mp3adu','-i','/s44-joint-cbr128.mp3','/out.wav'],/Unsupported MP3 decoder/],
     [['-i','/s44-tags-cbr96.mp3','/out.wav'],/map_metadata -1/],
-    [['-i','/layer2.mp2','/out.wav'],/layer 2 is not supported/],
+    [['-i','/layer2.mp2','-c','copy','/out.wav'],/framecrc or -f framemd5/],
     [['-f','mp3','-i','/weak.mp3','/out.wav'],/No MPEG audio frame|two consecutive/],
    ];
    for(const [args,message] of cases){

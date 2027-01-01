@@ -47,7 +47,7 @@ export interface PacketListing {readonly preamble:string;readonly columns:string
 export const packetSideDataName:Readonly<Record<PacketSideData['type'],string>>=Object.freeze({skip_samples:'Skip Samples'});
 /** framecrc: seed-0 Adler-32 as 0x%08x, then F=0x%X for non-key flags, then ', S=%d' and per side data ', name, %8zu, 0x%08x' (seed-0 Adler-32). */
 /** framecrc_write_header: '#extradata 0: %8d, 0x%08x' (seed-0 Adler-32) before ff_framehash_write_header. */
-const frameCrcListing:PacketListing=Object.freeze({preamble:'',columns:'',extradata(data:Uint8Array){return `#extradata 0: ${String(data.length).padStart(8)}, 0x${updateChecksum(data,0).toString(16).padStart(8,'0')}\n`;},row(){
+export const frameCrcListing:PacketListing=Object.freeze({preamble:'',columns:'',extradata(data:Uint8Array){return `#extradata 0: ${String(data.length).padStart(8)}, 0x${updateChecksum(data,0).toString(16).padStart(8,'0')}\n`;},row(){
   let crc=0;
   return {update(data:Uint8Array,signal?:AbortSignal){crc=updateChecksum(data,crc,signal);},finish(flags:number,sideData?:readonly PacketSideData[]){
     const side=sideData?.length?`, S=${sideData.length}`+sideData.map(entry=>`, ${packetSideDataName[entry.type]}, ${String(entry.data.length).padStart(8)}, 0x${updateChecksum(entry.data,0).toString(16).padStart(8,'0')}`).join(''):'';

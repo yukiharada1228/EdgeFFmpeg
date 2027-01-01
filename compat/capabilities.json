@@ -4629,9 +4629,12 @@
       "id": "codec.mp1",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp2.test.ts",
+        "tests/differential/mp2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -4639,15 +4642,19 @@
       "reference": {
         "name": "mp1",
         "flags": "D.AIL."
-      }
+      },
+      "notes": "MP1 (MPEG audio Layer I) decoding through the mp1 (default, fixed) and mp1float decoders via the mp3 demuxer, which reports codec mp1 for Layer I frames; ffprobe fields and packets, CLI outputs and -c copy framecrc/framemd5 match native on 7 constructed Layer I fixtures (stereo, joint stereo at every bound, dual channel with CRC, mono with CRC, MPEG-2 and MPEG-2.5 rates). No Layer I encoder exists in the reference; the mp2 muxer, free format and seeking remain unfinished. Fixtures: 12 Layer II files from the pinned reference mp2/mp2fixed encoders (mono/stereo, 32/44.1/48 kHz and 16/22.05/24 kHz, all five allocation tables) and 16 constructed Layer I/II files (joint stereo at every bound, intensity stereo, dual channel, grouped quantization, all scfsi codes, CRC-protected frames, MPEG-2 and MPEG-2.5 rates), since the reference has no Layer I or joint-stereo encoder. Current darwin-arm64 evidence only. See docs/contributing/mp2.md."
     },
     {
       "id": "codec.mp2",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp2.test.ts",
+        "tests/differential/mp2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -4655,7 +4662,8 @@
       "reference": {
         "name": "mp2",
         "flags": "DEAIL."
-      }
+      },
+      "notes": "MP2 (MPEG audio Layer II) decoding through the mp2 (default, fixed, s16p) and mp2float (fltp) TypeScript decoders, with the mp3 demuxer accepting Layer II frames and the parser's header-based codec id (mp1/mp2/mp3). ffprobe format/stream fields and every packet, 644 CLI commands (decoders mp2/mp2float/mp3/mp3float, NEON and -cpuflags 0, WAV/raw/AIFF/AU/framecrc/framemd5, -frames:a, stream copy) match native. Encoding (mp2/mp2fixed encoders), the mp2 muxer, stream copy into other containers, free format, CRC concealment, seeking and filters remain unfinished. Fixtures: 12 Layer II files from the pinned reference mp2/mp2fixed encoders (mono/stereo, 32/44.1/48 kHz and 16/22.05/24 kHz, all five allocation tables) and 16 constructed Layer I/II files (joint stereo at every bound, intensity stereo, dual channel, grouped quantization, all scfsi codes, CRC-protected frames, MPEG-2 and MPEG-2.5 rates), since the reference has no Layer I or joint-stereo encoder. Current darwin-arm64 evidence only. See docs/contributing/mp2.md."
     },
     {
       "id": "codec.mp3",
@@ -4664,8 +4672,10 @@
       "implementation": "partial",
       "runtime": "cloudflare",
       "testCases": [
-        "tests/unit/mp3.test.ts",
-        "tests/differential/mp3.test.ts"
+        "tests/differential/mp2.test.ts",
+        "tests/differential/mp3.test.ts",
+        "tests/unit/mp2.test.ts",
+        "tests/unit/mp3.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -4675,7 +4685,7 @@
         "name": "mp3",
         "flags": "D.AIL."
       },
-      "notes": "MP3 (MPEG audio Layer III) decoding via the mp3float (default, fltp) and mp3 (fixed, s16p) TypeScript decoders and the scoped mp3 demuxer, connected to the shared decoded-audio CLI passes. Current darwin-arm64 byte-exact evidence on 30 generated fixtures (decoder, ffprobe fields and packets, 540 CLI commands, Node launcher). Encoding, mp3adu/mp3on4, Layer I/II, seeking/time selection, filters and metadata output remain unfinished. See docs/contributing/mp3.md."
+      "notes": "MP3 (MPEG audio Layer III) decoding via the mp3float (default, fltp) and mp3 (fixed, s16p) TypeScript decoders and the scoped mp3 demuxer, connected to the shared decoded-audio CLI passes. Current darwin-arm64 byte-exact evidence on 30 generated fixtures (decoder, ffprobe fields and packets, 540 CLI commands, Node launcher). Encoding, mp3adu/mp3on4, seeking/time selection, filters and metadata output remain unfinished. See docs/contributing/mp3.md. Stream copy (-c copy) to framecrc/framemd5, skip/discard side data included, matches native on the 31 mp3-suite fixtures."
     },
     {
       "id": "codec.mp3adu",
@@ -13413,9 +13423,12 @@
       "id": "decoder.mp1",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp2.test.ts",
+        "tests/differential/mp2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -13423,15 +13436,19 @@
       "reference": {
         "name": "mp1",
         "flags": "A....D"
-      }
+      },
+      "notes": "Fixed-point mpegaudio decoder (s16p), Native's default for MP1 streams (ff_mp1_decoder is registered before mp1float). TypeScript port of mp_decode_layer1 (4-bit allocations, joint-stereo bound, 6-bit scale factors, l1_unscale with the fixed scale_factor_mult) feeding the fixed synthesis filterbank; it decodes Layer II/III frames too. Bit-exact untrimmed output on 28 fixtures (7 Layer I) and matching CLI outputs. Same refusals as mp2. Fixtures: 12 Layer II files from the pinned reference mp2/mp2fixed encoders (mono/stereo, 32/44.1/48 kHz and 16/22.05/24 kHz, all five allocation tables) and 16 constructed Layer I/II files (joint stereo at every bound, intensity stereo, dual channel, grouped quantization, all scfsi codes, CRC-protected frames, MPEG-2 and MPEG-2.5 rates), since the reference has no Layer I or joint-stereo encoder. Current darwin-arm64 evidence only. See docs/contributing/mp2.md."
     },
     {
       "id": "decoder.mp1float",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp2.test.ts",
+        "tests/differential/mp2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -13439,15 +13456,19 @@
       "reference": {
         "name": "mp1float",
         "flags": "A....D"
-      }
+      },
+      "notes": "Float mpegaudio decoder (fltp) selected with an input -c:a mp1float: mp_decode_layer1 with the float scale_factor_mult and the NEON (default) or -cpuflags 0 C synthesis window. Bit-exact untrimmed output on 28 fixtures for both profiles. Same refusals as mp2. Fixtures: 12 Layer II files from the pinned reference mp2/mp2fixed encoders (mono/stereo, 32/44.1/48 kHz and 16/22.05/24 kHz, all five allocation tables) and 16 constructed Layer I/II files (joint stereo at every bound, intensity stereo, dual channel, grouped quantization, all scfsi codes, CRC-protected frames, MPEG-2 and MPEG-2.5 rates), since the reference has no Layer I or joint-stereo encoder. Current darwin-arm64 evidence only. See docs/contributing/mp2.md."
     },
     {
       "id": "decoder.mp2",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp2.test.ts",
+        "tests/differential/mp2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -13455,15 +13476,19 @@
       "reference": {
         "name": "mp2",
         "flags": "A....D"
-      }
+      },
+      "notes": "Fixed-point mpegaudio decoder (s16p), which Native's ffmpeg CLI picks by default for MP2 streams because ff_mp2_decoder is registered before mp2float. TypeScript port of mp_decode_layer2 (ff_mpa_l2_select_table, ff_mpa_alloc_tables, scfsi scale-factor selection, grouped quantization via ff_division_tabs, l1_unscale/l2_unscale_group with the fixed scale_factor_mult) feeding the existing fixed synthesis filterbank; like Native it also decodes Layer I and III frames. Bit-exact untrimmed output on 28 fixtures, tables and unscale results equal the pinned template compiled against the static libavcodec, and CLI WAV/raw/AIFF/AU/framecrc/framemd5 outputs match native. CRC mismatches (Native logs and continues), free format, filters, time selection and seeking are refused. Fixtures: 12 Layer II files from the pinned reference mp2/mp2fixed encoders (mono/stereo, 32/44.1/48 kHz and 16/22.05/24 kHz, all five allocation tables) and 16 constructed Layer I/II files (joint stereo at every bound, intensity stereo, dual channel, grouped quantization, all scfsi codes, CRC-protected frames, MPEG-2 and MPEG-2.5 rates), since the reference has no Layer I or joint-stereo encoder. Current darwin-arm64 evidence only. See docs/contributing/mp2.md."
     },
     {
       "id": "decoder.mp2float",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp2.test.ts",
+        "tests/differential/mp2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -13471,7 +13496,8 @@
       "reference": {
         "name": "mp2float",
         "flags": "A....D"
-      }
+      },
+      "notes": "Float mpegaudio decoder (fltp), selected with an input -c:a mp2float (ffprobe reports fltp because stream probing opens mp3float). Port of mp_decode_layer2 with the float build's scale_factor_mult (binary32 product truncated to int32) and the integer sub-band samples converted to binary32, then the existing float synthesis: the modelled NEON window by default and the compiled C window under -cpuflags 0. Bit-exact untrimmed output on 28 fixtures for both profiles; s16 outputs go through the modelled swresample conversion. Same refusals as mp2. Fixtures: 12 Layer II files from the pinned reference mp2/mp2fixed encoders (mono/stereo, 32/44.1/48 kHz and 16/22.05/24 kHz, all five allocation tables) and 16 constructed Layer I/II files (joint stereo at every bound, intensity stereo, dual channel, grouped quantization, all scfsi codes, CRC-protected frames, MPEG-2 and MPEG-2.5 rates), since the reference has no Layer I or joint-stereo encoder. Current darwin-arm64 evidence only. See docs/contributing/mp2.md."
     },
     {
       "id": "decoder.mp3",
@@ -13480,8 +13506,10 @@
       "implementation": "partial",
       "runtime": "cloudflare",
       "testCases": [
-        "tests/unit/mp3.test.ts",
-        "tests/differential/mp3.test.ts"
+        "tests/differential/mp2.test.ts",
+        "tests/differential/mp3.test.ts",
+        "tests/unit/mp2.test.ts",
+        "tests/unit/mp3.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -13491,7 +13519,7 @@
         "name": "mp3",
         "flags": "A....D"
       },
-      "notes": "Fixed-point MP3 decoder selected by an input -c:a mp3: TypeScript port of the mpegaudiodec_template.c Layer III fixed path (wrapping SUINT arithmetic, 64-bit MULH/MULL, window dither residue) producing s16p; the NEON and C fixed windows are identical. Bit-exact untrimmed output on 30 fixtures, fixed DSP kernels against the pinned static libavcodec, and CLI WAV/raw/framecrc outputs match native. Same refusals as mp3float. See docs/contributing/mp3.md."
+      "notes": "Fixed-point MP3 decoder selected by an input -c:a mp3: TypeScript port of the mpegaudiodec_template.c Layer III fixed path (wrapping SUINT arithmetic, 64-bit MULH/MULL, window dither residue) producing s16p; the NEON and C fixed windows are identical. Bit-exact untrimmed output on 30 fixtures, fixed DSP kernels against the pinned static libavcodec, and CLI WAV/raw/framecrc outputs match native. Same refusals as mp3float. Layer I/II frames are decoded too (see decoder.mp1/mp2). See docs/contributing/mp3.md."
     },
     {
       "id": "decoder.mp3adu",
@@ -13532,8 +13560,10 @@
       "implementation": "partial",
       "runtime": "cloudflare",
       "testCases": [
-        "tests/unit/mp3.test.ts",
-        "tests/differential/mp3.test.ts"
+        "tests/differential/mp2.test.ts",
+        "tests/differential/mp3.test.ts",
+        "tests/unit/mp2.test.ts",
+        "tests/unit/mp3.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -13543,7 +13573,7 @@
         "name": "mp3float",
         "flags": "A....D"
       },
-      "notes": "Default MP3 decoder: TypeScript port of mpegaudiodec_template.c Layer III (MPEG-1/2/2.5, mono/stereo/dual/joint M/S and intensity stereo, long/short/mixed blocks, bit reservoir, CRC-checked frames) producing fltp. Models the darwin-arm64 reference object code (FMADD/FMLA contractions via binary32 fmaf) with the NEON synthesis window by default and the compiled C window under -cpuflags 0; derived tables equal the pinned static libavcodec. Bit-exact untrimmed output on 30 fixtures for both profiles, exported DSP kernels on 600 random cases, and 540 complete CLI commands (WAV/raw/AIFF/AU/framecrc, s16 via the modelled NEON/C swresample conversion). CRC mismatches, Layer I/II, free format, damaged side information, filters, time selection and seeking are refused. See docs/contributing/mp3.md."
+      "notes": "Default MP3 decoder: TypeScript port of mpegaudiodec_template.c Layer III (MPEG-1/2/2.5, mono/stereo/dual/joint M/S and intensity stereo, long/short/mixed blocks, bit reservoir, CRC-checked frames) producing fltp. Models the darwin-arm64 reference object code (FMADD/FMLA contractions via binary32 fmaf) with the NEON synthesis window by default and the compiled C window under -cpuflags 0; derived tables equal the pinned static libavcodec. Bit-exact untrimmed output on 30 fixtures for both profiles, exported DSP kernels on 600 random cases, and 540 complete CLI commands (WAV/raw/AIFF/AU/framecrc, s16 via the modelled NEON/C swresample conversion). CRC mismatches, free format, damaged side information, filters, time selection and seeking are refused. See docs/contributing/mp3.md."
     },
     {
       "id": "decoder.mp3on4",
@@ -21166,8 +21196,10 @@
       "implementation": "partial",
       "runtime": "cloudflare",
       "testCases": [
-        "tests/unit/mp3.test.ts",
-        "tests/differential/mp3.test.ts"
+        "tests/differential/mp2.test.ts",
+        "tests/differential/mp3.test.ts",
+        "tests/unit/mp2.test.ts",
+        "tests/unit/mp3.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -21178,7 +21210,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Scoped TypeScript port of mp3dec.c with the generic ID3v2/probe/timing code: consecutive ID3v2.2/2.3/2.4 text, TXXX, COMM and genre frames (unsynchronisation, native dictionary order and date merge), ID3v1 tails, Xing/Info/LAME (frames, bytes, encoder delay/padding skip_samples and discard_padding, start_time, ReplayGain, CRC-checked encoder tag) and VBRI headers, 64 KiB resync, parser packet timeline in 1/14112000, truncated final frames and ID3v1/APE tails, mp3_read_probe scoring and the bit-rate duration estimate. Current darwin-arm64 evidence: ffprobe format/stream/tag fields and all packets (pts, duration, size, position, skip/discard) match for 30 generated fixtures; raw ID3v1 and ID3v2 encoding-3 dictionary bytes (tagBytes/streamTagBytes, Latin-1 and invalid UTF-8 included) match ffprobe -of json=sv=ignore on 3 constructed tags. Undeclared inputs with an mp3-style extension but a weak MP3 score defer to a registered audio container probe, so native-generated WAV files named .mp3/.mp2/.m2a/.mpa decode as WAV like native (24 CLI comparisons); an unclaimed weak candidate is still refused. Seeking, attached pictures, chapters, PRIV/USLT/compressed ID3v2 frames, ID3 ReplayGain tags, junk between frames, parameter changes and the parser-averaged bit rate of header-less VBR streams are refused or unreported. See docs/contributing/mp3.md."
+      "notes": "Scoped TypeScript port of mp3dec.c with the generic ID3v2/probe/timing code: consecutive ID3v2.2/2.3/2.4 text, TXXX, COMM and genre frames (unsynchronisation, native dictionary order and date merge), ID3v1 tails, Xing/Info/LAME (frames, bytes, encoder delay/padding skip_samples and discard_padding, start_time, ReplayGain, CRC-checked encoder tag) and VBRI headers, 64 KiB resync, parser packet timeline in 1/14112000, truncated final frames and ID3v1/APE tails, mp3_read_probe scoring and the bit-rate duration estimate. Current darwin-arm64 evidence: ffprobe format/stream/tag fields and all packets (pts, duration, size, position, skip/discard) match for 30 generated fixtures; raw ID3v1 and ID3v2 encoding-3 dictionary bytes (tagBytes/streamTagBytes, Latin-1 and invalid UTF-8 included) match ffprobe -of json=sv=ignore on 3 constructed tags. Undeclared inputs with an mp3-style extension but a weak MP3 score defer to a registered audio container probe, so native-generated WAV files named .mp3/.mp2/.m2a/.mpa decode as WAV like native (24 CLI comparisons); an unclaimed weak candidate is still refused. Seeking, attached pictures, chapters, PRIV/USLT/compressed ID3v2 frames, ID3 ReplayGain tags, junk between frames, parameter changes and the parser-averaged bit rate of header-less VBR streams are refused or unreported. See docs/contributing/mp3.md. Layer I and Layer II frames are accepted with the parser's header-based codec id (mp1/mp2), 384/1152-sample packet durations and no Xing/VBRI parsing (mp3_parse_vbr_tags is Layer III only); ffprobe fields and packets match on 28 mp1/mp2 fixtures."
     },
     {
       "id": "demuxer.mp4",

@@ -6,8 +6,19 @@ side data) and the Layer III decoders. `mp3float` is the default, with the
 reference NEON synthesis window or the `-cpuflags 0` C window. `mp3` is the
 fixed-point decoder. Tables, DSP kernels, decoder output, ffprobe fields and
 packets, and 540 complete CLI commands match the pinned reference on the
-current darwin-arm64 host. Seeking, time selection, filters, Layer I/II and
-metadata output remain refused. See [MP3](mp3.md).
+current darwin-arm64 host. Seeking, time selection, filters and metadata output
+remain refused. See [MP3](mp3.md).
+
+Layer I and Layer II input now decodes through the same context:
+`mp_decode_layer1`/`mp_decode_layer2`, allocation tables, scale-factor
+selection and grouped quantization, in float and fixed builds. The fixed
+`mp1`/`mp2` decoders are the CLI default, as Native's registration order makes
+them, and `mp1float`/`mp2float` are available on request. The mp3 demuxer
+reports codec mp1/mp2 from the frame headers, and `-c copy` writes
+framecrc/framemd5 for all layers. Tables, unscaling, decoder output, ffprobe
+fields and packets, and 644 CLI commands match the reference on 28 fixtures.
+Free format, CRC concealment, encoders and the mp2 muxer remain unfinished.
+See [MP1/MP2](mp2.md).
 
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.

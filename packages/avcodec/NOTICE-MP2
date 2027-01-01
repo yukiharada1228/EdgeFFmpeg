@@ -1,0 +1,18 @@
+MPEG audio Layer I/II decoding (mp1, mp1float, mp2 and mp2float)
+
+src/mp3/layer12.ts adapts the Layer I and Layer II paths of the pinned FFmpeg
+9.0.2 libavcodec/mpegaudiodec_template.c (mp_decode_layer1, mp_decode_layer2,
+l1_unscale, l2_unscale_group and the scale_factor_mult initialization of
+decode_init_static, with mpegaudiodec_float.c and mpegaudiodec_fixed.c),
+libavcodec/mpegaudiodata.c (allocation, quantizer and sblimit tables),
+libavcodec/mpegaudio.c (ff_mpa_l2_select_table) and
+libavcodec/mpegaudiodec_common.c (ff_scale_factor_modshift and
+ff_division_tabs). src/mp3/decoder.ts dispatches those layers to the shared
+synthesis filterbank adapted under NOTICE-MP3.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c)2001,2002 Fabrice Bellard. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+FFmpeg is a development reference only; it is not executed or linked into
+this TypeScript codec. Free-format bitrates, CRC error concealment and the
+mp2/mp2fixed encoders are not adapted.

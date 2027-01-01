@@ -9,10 +9,18 @@ import {decodeMp3AudioFrames} from './mp3-frames.js';
 import {compileFlacTransform,executeDecodedAudioTransform} from './flac-transform.js';
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const codecOption=(name:string)=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(name)||name==='-acodec';
-/** Finite MP3 (Layer III) decoding through the shared decoded-audio passes.
- * mp3float is the default decoder and -c:a mp3 on the input selects the
- * fixed-point one. Time selection, filters, channel/rate conversion and
- * seeking are refused before any output is opened. */
+/** Decoder names of the mpegaudiodec template. Every one decodes Layer I, II
+ * and III alike; only the float/fixed instantiation matters for the output. */
+export type MpegAudioDecoderName='mp1'|'mp1float'|'mp2'|'mp2float'|'mp3'|'mp3float';
+const decoderNames:readonly string[]=['mp1','mp1float','mp2','mp2float','mp3','mp3float'];
+/** avcodec_find_decoder order: mp1 and mp2 come before their float variants
+ * in allcodecs.c, while mp3float comes before mp3. */
+export const defaultMpegAudioDecoder=(codec:Mp3Info['codec']):MpegAudioDecoderName=>codec==='mp3'?'mp3float':codec;
+/** Finite MPEG audio (Layer I/II/III) decoding through the shared
+ * decoded-audio passes. The default decoder follows the stream's codec id
+ * (mp3float for Layer III, the fixed-point mp1/mp2 for Layer I/II); an input
+ * -c:a picks any mpegaudio decoder. Time selection, filters, channel/rate
+ * conversion and seeking are refused before any output is opened. */
 export async function executeMp3Decode(command:ParsedCommand,context:BackendContext,probed:ReadHandle,accepted:Mp3Info):Promise<readonly string[]>{
  const maxReadBytes=65536,maxFrameBytes=4194304;
  const signal=context.signal,budget=Object.freeze({...context.budget}),filesystem=context.filesystem;
@@ -28,7 +36,7 @@ export async function executeMp3Decode(command:ParsedCommand,context:BackendCont
   const flag=['-y','-n','-hide_banner','-bitexact','-vn','-an','-sn','-dn'].includes(option.name);
   if(flag?option.value!==null:typeof option.value!=='string'||option.value.length===0)throw new ExecutionError('invalid-arguments','Invalid MP3 option value: '+option.name);
  }
- let overwrite=false,noOverwrite=false,bitexact=false,scalar=false,format:string|null=null,codec:string|null=null,decoder:'mp3float'|'mp3'='mp3float',frames:bigint|null=null,audio=true,stripMetadata=false;
+ let overwrite=false,noOverwrite=false,bitexact=false,scalar=false,format:string|null=null,codec:string|null=null,decoder=defaultMpegAudioDecoder(accepted.codec),frames:bigint|null=null,audio=true,stripMetadata=false;
  const maps:string[]=[];
  for(const option of command.global){
   if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(option.name==='-bitexact')bitexact=true;
@@ -38,8 +46,8 @@ export async function executeMp3Decode(command:ParsedCommand,context:BackendCont
  for(const option of input.options){
   if(option.name==='-f'){if(option.value!=='mp3')unsupported('Unsupported MP3 input format: '+option.value);}
   else if(codecOption(option.name)){
-   if(option.value==='mp3'||option.value==='mp3float')decoder=option.value;
-   else unsupported(`Unsupported MP3 decoder: ${option.value} (mp3float and mp3 are implemented)`);
+   if(decoderNames.includes(option.value??''))decoder=option.value as MpegAudioDecoderName;
+   else unsupported(`Unsupported MP3 decoder: ${option.value} (the MPEG audio decoders mp1, mp1float, mp2, mp2float, mp3 and mp3float are implemented)`);
   }else if(option.name==='-ss'||option.name==='-t'||option.name==='-to')unsupported('MP3 input time selection and seeking are not supported');
   else if(!(option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported('Unsupported MP3 input option: '+option.name);
  }
@@ -56,11 +64,11 @@ export async function executeMp3Decode(command:ParsedCommand,context:BackendCont
   else if(['-af','-filter:a','-filter:a:0','-filter','-filter:0'].includes(option.name))throw new ExecutionError('unsupported-filter','MP3 audio filters are not supported');
   else if(!['-vn','-sn','-dn'].includes(option.name))unsupported('Unsupported MP3 output option: '+option.name);
  }
- const outputConfiguration=resolveFlacOutput(format,codec,outputPath,'MP3');
+ const outputConfiguration=resolveFlacOutput(format,codec,outputPath,'MP3',{frameMd5:true});
  if(!audio||maps.length>1||maps.some(map=>!['0','0:0','0:a','0:a:0','0:a?','0:a:0?'].includes(map)))unsupported('MP3 decoding requires exactly one selected audio stream');
  const metadataFormats=['wav','aiff','au'];
  if(accepted.tags.length&&!stripMetadata&&metadataFormats.includes(outputConfiguration.format))unsupported('MP3 ID3 metadata cannot yet be written to '+outputConfiguration.format+'; use -map_metadata -1');
- const s16=decoder==='mp3float'&&getPcmFormat(outputConfiguration.codec).sampleFormat==='s16';
+ const s16=decoder.endsWith('float')&&getPcmFormat(outputConfiguration.codec).sampleFormat==='s16';
  const transform=compileFlacTransform(command,outputConfiguration,true,'MP3')!;
  const size=probed.size,readAt=probed.readAt.bind(probed),reader:ReadHandle=Object.freeze({size,readAt});
  const resources=new ResourceContext(budget,signal);

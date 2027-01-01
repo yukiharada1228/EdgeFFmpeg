@@ -1,16 +1,19 @@
-// MPEG audio Layer III decoding after the pinned FFmpeg 9.0.2
-// libavcodec/mpegaudiodec_template.c (mp3float/mp3 decoders). LGPL-2.1-or-later.
+// MPEG audio Layer I/II/III decoding after the pinned FFmpeg 9.0.2
+// libavcodec/mpegaudiodec_template.c (the mp1/mp2/mp3 decoders and their float
+// instantiations). LGPL-2.1-or-later.
 import {BitReader} from './bits.js';
 import {decodeMpaHeader,emptyMpaHeader,MODE_EXT_I_STEREO,MODE_EXT_MS_STEREO,MPA_JSTEREO} from './header.js';
 import type {MpaHeader} from './header.js';
 import {bandIndexLong,bandSizeLong,bandSizeShort,csaTableFixed,csaTableFloat,huffBooks,isTableFixed,isTableFloat,lsfNsfTable,mpaHuffData,mpaPretab,quadBooks,slenTable} from './tables.js';
 import {mp3DerivedTables} from './derived-tables.js';
+import {decodeLayer1,decodeLayer2} from './layer12.js';
 import {antialiasFloat,applyWindowFloatC,applyWindowFloatNeon,computeImdctFloat,dct32Float} from './dsp-float.js';
 import {antialiasFixed,applyWindowFixed,computeImdctFixed,dct32Fixed,mull} from './dsp-fixed.js';
 
 export class Mp3Error extends Error {}
 const BACKSTEP_SIZE=512,EXTRABYTES=24,LAST_BUF_SIZE=2*BACKSTEP_SIZE+EXTRABYTES,HEADER_SIZE=4;
-/** 'float' is mp3float (fltp); 'fixed' is mp3 (s16p). The float synthesis
+/** 'float' is mp1float/mp2float/mp3float (fltp); 'fixed' is mp1/mp2/mp3
+ * (s16p). Every instantiation decodes all three layers. The float synthesis
  * window is the reference's NEON routine unless `scalar` (-cpuflags 0). */
 export interface Mp3DecoderOptions {readonly arithmetic:'float'|'fixed';readonly scalar?:boolean}
 interface Granule {
@@ -27,7 +30,7 @@ const crcTable=(()=>{const table=new Uint16Array(256);for(let i=0;i<256;i++){let
 function crc16(crc:number,data:Uint8Array,start:number,length:number):number{for(let i=0;i<length;i++)crc=((crc<<8)^crcTable[((crc>>8)^data[start+i]!)&0xff]!)&0xffff;return crc;}
 const idxtab=[3,3,2,2,1,1,1,1,0,0,0,0,0,0,0,0];
 
-/** One mp3/mp3float decoder context (MPADecodeContext) for Layer III only. */
+/** One MPADecodeContext: Layer I, II and III frames, float or fixed. */
 export class Mp3Decoder {
  readonly float:boolean;private readonly neon:boolean;
  private readonly header:MpaHeader=emptyMpaHeader();
@@ -59,12 +62,11 @@ export class Mp3Decoder {
   const s=this.header,ret=decodeMpaHeader(s,header);
   if(ret<0)throw new Mp3Error('MP3 header missing');
   if(ret===1)throw new Mp3Error('Free-format MP3 bitrate is not supported');
-  if(s.layer!==3)throw new Mp3Error(`MPEG audio layer ${s.layer} is not supported by the MP3 decoder`);
   if(s.frameSize<bufSize)bufSize=s.frameSize;
   if(this.frameBytes.length<bufSize+64)this.frameBytes=new Uint8Array(bufSize+64);
   this.frameBytes.fill(0);this.frameBytes.set(packet.subarray(start,start+bufSize));
   const samples=this.decodeFrame(this.frameBytes,bufSize);
-  return {planes:samples,samples:s.lsf?576:1152,channels:s.nbChannels,sampleRate:s.sampleRate,bitRate:s.bitRate};
+  return {planes:samples,samples:s.layer===1?384:s.layer===2||!s.lsf?1152:576,channels:s.nbChannels,sampleRate:s.sampleRate,bitRate:s.bitRate};
  }
  private handleCrc(secLen:number):void{
   const s=this.header;if(!s.errorProtection)return;
@@ -78,6 +80,11 @@ export class Mp3Decoder {
   const s=this.header;
   this.gb.init(buf,HEADER_SIZE,(bufSize-HEADER_SIZE)*8);
   if(s.errorProtection)this.crc=this.gb.getBits(16);
+  if(s.layer!==3){
+   const context={header:s,gb:this.gb,float:this.float,sbSamples:this.sbSamples,handleCrc:(secLen:number)=>this.handleCrc(secLen)};
+   const nbFrames=s.layer===1?decodeLayer1(context):decodeLayer2(context);
+   return this.synthesize(nbFrames,nbFrames*32);
+  }
   const nbFrames=this.decodeLayer3();
   this.lastBufSize=0;
   if(this.inGbSet){
@@ -92,7 +99,10 @@ export class Mp3Decoder {
   if(i<0||i>BACKSTEP_SIZE||nbFrames<0)i=Math.min(BACKSTEP_SIZE,bufSize-HEADER_SIZE);
   const from=this.gb.offset+bufSize-HEADER_SIZE-i;
   this.lastBuf.set(this.gb.data.subarray(from,from+i),this.lastBufSize);this.lastBufSize+=i;
-  const frameSize=s.lsf?576:1152,planes:(Float32Array|Int16Array)[]=[];
+  return this.synthesize(nbFrames,s.lsf?576:1152);
+ }
+ private synthesize(nbFrames:number,frameSize:number):(Float32Array|Int16Array)[]{
+  const s=this.header,planes:(Float32Array|Int16Array)[]=[];
   for(let ch=0;ch<s.nbChannels;ch++){
    const out=this.float?new Float32Array(frameSize):new Int16Array(frameSize);planes.push(out);
    for(let n=0;n<nbFrames;n++)this.synthFilter(ch,n,out,32*n);
