@@ -87,7 +87,7 @@ describe('ffprobe option parsing',()=>{
   expect(parseFFprobeArgv(['-v','error','-f','s16le','-sample_rate','8000','-ch_layout','stereo','x']).formatOptions.get('sample_rate')).toBe('8000');
  });
  it('refuses every out-of-scope option, writer, log level and specifier before probing',()=>{
-  // -show_packets parses (it is implemented for SRT/ASS inputs and refused at probe time for every other input).
+  // -show_packets parses (it is implemented for Ogg and SRT/ASS inputs and refused at probe time for every other input).
   expect(parseFFprobeArgv(['-v','error','-show_packets','in.srt']).showPackets).toBe(true);
   for(const option of ['-show_frames','-count_frames','-count_packets','-show_entries','-read_intervals','-show_error','-show_data','-show_chapters','-show_programs','-bitexact','-pretty','-unit','-sexagesimal','-show_private_data','-noprivate','-o','-c','-print_filename','-analyze_frames','-bogus'])
    expect(()=>parseFFprobeArgv(['-v','error',option,'x','in.wav']),option).toThrow(FFprobeRefusal);

@@ -20,7 +20,7 @@ export interface FFprobeCommand {
   readonly logLevel: number;
   readonly showFormat: boolean;
   readonly showStreams: boolean;
-  /** -show_packets (implemented for text subtitle inputs only). */
+  /** -show_packets (implemented for Ogg and text subtitle inputs only). */
   readonly showPackets: boolean;
   readonly formatter: FormatterName;
   readonly formatterOptions: FormatterOptions;
@@ -168,7 +168,7 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
       case 'i': setInput(needArg()); break;
       case 'f': {
         const value = needArg();
-        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'mpegts', 'mp3', 'srt', 'ass'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4, mpegts, mp3, srt, ass and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
+        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'mpegts', 'mp3', 'srt', 'ass', 'ogg'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4, mpegts, mp3, srt, ass, ogg and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
         inputFormat = value;
         break;
       }

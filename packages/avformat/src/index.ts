@@ -50,6 +50,8 @@ import {matroskaOutputRequested,preflightMatroskaOutput} from './matroska-output
 import {executeMatroskaMp4Copy,probeMp4Ftyp} from './matroska-mp4.js';
 import {adtsDeclaredMp4Input,adtsOutputRequested,executeAdtsMp4Copy,preflightAdtsCopy} from './adts-output.js';
 import {executeH264RawMp4} from './h264-raw-mp4.js';
+import {executeOggInput,probeOggInput,wantsOggInput} from './ogg-input.js';
+import {executeOggFlacCopy,oggOutputRequested,preflightOggOutput} from './ogg-output.js';
 import {executeMpegTsMp3,executeMpegTsMp4,executeMpegTsRemux,mpegTsOutputRequested,preflightMpegTsOutput} from './mpegts-output.js';
 import {executeMp3OutputFromMp3,executeMp3OutputFromMpegTs,mp3OutputRequested,preflightMp3Output} from './mp3-output.js';
 import {aacDecodeOutputRequested,acceptAdtsInput,executeAacAdtsDecode,executeAacMp4Decode} from './aac-decode.js';
@@ -181,6 +183,26 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         const mp3=await acceptMp3Input(command,context,source);
         if(mp3)return executeMp3OutputFromMp3(command,context,mp3.reader,mp3.info);
         unsupported('MP3 output is implemented for MPEG audio stream copy from MP3 and MPEG-TS inputs only (the reference build has no MP3 encoder)');
+      }
+      // Ogg output (-f ogg/oga/opus, .ogg/.oga/.opus): stream copy from Ogg and FLAC inputs here and in the FLAC branch,
+      // FLAC encoding from WAV or raw PCM through the registry's ogg/oga muxers; other inputs are refused before any output.
+      if(oggOutputRequested(command)){
+        const oggPlan=preflightOggOutput(command);
+        if(command.inputs.length!==1)unsupported('Ogg output requires exactly one input');
+        const input=command.inputs[0]!,declared=input.options.filter(option=>option.name==='-f').at(-1)?.value;
+        if(declared==='ogg')return executeOggInput(command,context,{flac});
+        if(declared===undefined){
+          context.signal.throwIfAborted();
+          if(!input.url.startsWith('/')||input.url==='/')unsupported('Ogg output requires an absolute virtual input path');
+          const opened=await context.filesystem.openRead(input.url),probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
+          if(await probeOggInput(source,context.signal)===100)return executeOggInput(command,context,{accepted:source,flac});
+          const head=source.size>=12n?await source.readAt(0n,12,context.signal):new Uint8Array(0);
+          const tag=String.fromCharCode(...head.subarray(0,4)),riff=tag==='RIFF'&&String.fromCharCode(...head.subarray(8,12))==='WAVE';
+          if(riff&&oggPlan.muxer==='opus')unsupported('The opus muxer takes Opus (its default codec) or stream copy; Opus encoding is not implemented');
+          if(tag!=='fLaC'&&!riff)unsupported('Ogg output is implemented for stream copy from Ogg and FLAC inputs and for FLAC encoding from WAV or raw PCM inputs');
+          const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(source):fs.openRead(url)}};
+        }else if(oggPlan.muxer==='opus'&&declared!=='flac')unsupported('The opus muxer takes Opus (its default codec) or stream copy; Opus encoding is not implemented');
+        else if(declared!=='flac'&&declared!=='wav'&&!containerFormat(declared??'')?.headerless)unsupported(`Ogg output from -f ${declared} input is not implemented (only Ogg and FLAC stream copy, and FLAC encoding from WAV or raw PCM)`);
       }
       // JPEG input (jpeg_pipe, image2pipe/image2 with mjpeg) decodes here, before any output adapter rewrites the command.
       const requestedOutputFormat=command.outputs.length===1?command.outputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value??null:null;
@@ -315,6 +337,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           if(await mp4HasJpegVideo(acceptedReader,context.signal,Math.min(16777216,context.budget.maxResidentBytes)))unsupported('MJPEG video in MOV/MP4 is not implemented (single JPEG images decode through jpeg_pipe)');
         }
       }
+      // Ogg input (declared or ogg_probe score 100) is demuxed, copied or decoded by its own route.
+      if(!flacInput&&await wantsOggInput(command,acceptedReader,context))return executeOggInput(command,context,{...(acceptedReader?{accepted:acceptedReader}:{}),flac});
       // Matroska/WebM input (declared or matroska_probe score 100) is demuxed, copied or decoded by its own route.
       if(!flacInput&&await wantsMatroskaInput(command,acceptedReader,context))return executeMatroskaInput(command,context,{...(acceptedReader?{accepted:acceptedReader}:{}),pixelArithmetic,numericProfile,flac,h264:options.h264?Object.freeze({...options.h264}):null,reenter:(rewritten,routed)=>backend.execute(rewritten,routed)});
       // MPEG-TS: -f mpegts, or an undeclared input the mpegts probe accepts; copied or decoded here.
@@ -344,6 +368,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if(mp3Input){const input=command.inputs[0]!,fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(mp3Input.reader):fs.openRead(url)}};return wantsMpegAudioCopy(command)?executeMpegAudioCopy(command,context,mp3Input.reader,mp3Input.info):executeMp3Decode(command,context,mp3Input.reader,mp3Input.info);}
       }
       if(flacInput){
+        if(oggOutputRequested(command))return executeOggFlacCopy(command,context,flacInput.handle);
         if(matroskaOutputRequested(command)){if(!matroskaFlacCopyRequested(command))unsupported('Matroska output of FLAC input requires stream copy (-c copy): decoding or FLAC encoding for Matroska is not implemented');return executeMatroskaFlacCopy(command,context,flacInput.handle);}
         const codecs=command.outputs[0]?.options.filter(option=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec')??[];
         if(codecs.at(-1)?.value==='copy'){

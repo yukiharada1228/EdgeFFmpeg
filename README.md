@@ -106,6 +106,15 @@ to SRT, SRT to SRT, stream copy, `-map 0:s`, input and output `-ss`/`-t`/`-to`,
 pinned reference. Subtitles in MP4/Matroska/MPEG-TS, burn-in (libass) and
 `-sub_charenc` recoding (no iconv) are refused or fail like Native.
 
+[Ogg input and output](docs/contributing/ogg.md) (`-f ogg`, `.ogg`/`.oga`/`.opus`)
+are ports of the ogg demuxer (FLAC, Vorbis and Opus streams, with the skeleton
+skipped) and the ogg/oga/opus muxers: stream copy between Ogg files, from FLAC
+files and (FLAC) into Matroska, framecrc/framemd5 listings, ffprobe
+`-show_format`/`-show_streams`/`-show_packets`, FLAC decoding, and FLAC encoding
+from WAV or raw PCM into Ogg. Files are byte-identical to the pinned reference.
+Vorbis/Opus decoding and encoding, chained or multiplexed streams and other Ogg
+codecs are refused.
+
 [MPEG-TS output](docs/contributing/mpegts-muxer.md) (`-f mpegts`, `.ts`) is written
 by a port of the mpegts muxer with its default options, for stream copy of H.264
 (with the auto-inserted `h264_mp4toannexb`), AAC (wrapped in ADTS) and MPEG audio

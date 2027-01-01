@@ -11,7 +11,9 @@ import type { FFprobeCommand } from './options.js';
 import { probeRawPcm } from './raw-pcm.js';
 import { probeMatroska } from './matroska.js';
 import { matroskaProbeScore } from '@edge-ffmpeg/containers';
-import { sections, showFormat, showPacket, showStreams } from './show.js';
+import { sections, showFormat, showPackets, showStreams } from './show.js';
+import { probeOgg } from './ogg.js';
+import { oggProbeScore } from '@edge-ffmpeg/containers';
 import { TextFormatContext } from './textformat.js';
 import { probeWav, wavProbeScore } from './wav.js';
 import { movProbeScore, probeMp4 } from './mp4.js';
@@ -22,6 +24,9 @@ import { assProbeScore, srtProbeScore } from '@edge-ffmpeg/containers';
 import { probeMpegTsInput } from '../mpegts-input-cli.js';
 import { probeMp3 } from '@edge-ffmpeg/containers';
 import type { ProbedFile } from './wav.js';
+
+/** -show_packets reads packets through the srt/ass and ogg demuxer ports only; other inputs are refused before any output. */
+const SHOW_PACKETS_SCOPE = '-show_packets is implemented for Ogg and text subtitle (SRT/ASS) inputs only';
 
 export interface FFprobeOptions {
   readonly filesystem: VirtualFileSystem;
@@ -143,10 +148,11 @@ export class FFprobe {
       const url = command.inputFilename;
       try {
         probed = await this.#probe(command, url, signal);
+        if (command.showPackets && !('packets' in probed)) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
       } catch (error) {
         signal?.throwIfAborted();
         if (error instanceof FFprobeRefusal) return { exitCode: 1, stdout: new Uint8Array(), stderr: error.message + '\n', error: new FFprobeError('unsupported-command', error.message) };
-        const text = error instanceof ProbeInvalidData ? 'Invalid data found when processing input' : inputErrorText(error);
+        const text = error instanceof ProbeInvalidData ? error.text : inputErrorText(error);
         if (text === null) throw error;
         // Native prints the demuxer context's heap address; the port has none and prints 0x0.
         if (error instanceof ProbeInvalidData && error.log !== null) logError(`[${error.demuxer} @ 0x0] ${error.log}`);
@@ -161,16 +167,11 @@ export class FFprobe {
       logError("Use -h to get full help or, even better, run 'man ffprobe'.");
       failure = new FFprobeError('invalid-arguments', 'You have to specify one input file.');
     } else if (probed) {
-      if (command.showPackets) {
-        // read_packets: every packet in demuxing order, printed when its stream is selected.
-        context.sectionHeader(sections.packets);
-        for (const packet of probed.packets ?? []) {
-          const stream = probed.streams[packet.streamIndex]!;
-          if (selected[packet.streamIndex]) showPacket(context, packet, stream.codecType, stream.timeBase);
-        }
-        context.sectionFooter();
-      }
-      if (command.showStreams) showStreams(context, probed.streams, selected);
+      // read_packets: every packet in demuxing order, printed when its stream is selected; nb_read_packets counts them.
+      const packetRows = probed.packets ?? [];
+      if (command.showPackets) showPackets(context, packetRows, probed.streams, selected);
+      const streams = command.showPackets ? probed.streams.map((stream, i) => selected[i] ? { ...stream, readPackets: BigInt(packetRows.filter(row => row.streamIndex === stream.index).length) } : stream) : probed.streams;
+      if (command.showStreams) showStreams(context, streams, selected);
       if (command.showFormat) showFormat(context, { ...probed.format, filename: utf8ByteString(command.inputFilename) });
     }
     context.sectionFooter();
@@ -181,9 +182,9 @@ export class FFprobe {
     const handle = await openInput(this.#filesystem, url);
     const reader = new ProbeReader(handle, this.#maxReadBytes, this.#maxProbeBytes, signal);
     const forced = command.inputFormat;
-    if (command.showPackets && forced !== 'srt' && forced !== 'ass') {
+    if (command.showPackets && forced !== 'srt' && forced !== 'ass' && forced !== 'ogg') {
       const head = forced === null ? await reader.read(0n, 2048) : new Uint8Array();
-      if (assProbeScore(head) !== 100 && srtProbeScore(head) !== 100) throw new FFprobeRefusal('-show_packets is implemented for text subtitle (SRT/ASS) inputs only');
+      if (assProbeScore(head) !== 100 && srtProbeScore(head) !== 100 && oggProbeScore(head) !== 100) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
     }
     return this.#probeFormat(command, reader, handle, forced, url, signal);
   }
@@ -197,11 +198,14 @@ export class FFprobe {
     if (forced === 'mov' || forced === 'mp4') return probeMp4(reader, 0);
     if (forced === 'mpegts') return probeMpegTs(reader, 0);
     if (forced === 'mp3') return probeMp3File(reader, url, 0);
+    if (forced === 'ogg') return probeOgg(reader, 0);
     if (handle.size === 0n) throw new ProbeInvalidData(null);
     const head = await reader.read(0n, 2048);
     // The srt and ass probes return AVPROBE_SCORE_MAX on their text signatures, which no other reproduced probe reaches.
     if (assProbeScore(head) === 100) return probeSubtitles(reader, 'ass', 100, command.showPackets);
     if (srtProbeScore(head) === 100) return probeSubtitles(reader, 'srt', 100, command.showPackets);
+    // ogg_probe: AVPROBE_SCORE_MAX for "OggS" and a version byte up to 7; no other reproduced probe matches that head.
+    if (oggProbeScore(head) === 100) return probeOgg(reader, 100);
     const detected = detectFormat(head);
     if (detected === 'wav') return probeWav(reader, 99);
     if (detected === 'flac') return probeFlac(reader, 100);
@@ -222,6 +226,6 @@ export class FFprobe {
     if (mp3.score > 0) throw new FFprobeRefusal(`MP3 detected only with the low probe score ${mp3.score}; Native probing against other formats is not reproduced`);
     // mov_probe's low scores (5 for a MOV-packed MPEG-PS or a JPEG 2000/XL ftyp brand): Native widens the probe window and may still pick mov.
     if (mov > 0) throw new FFprobeRefusal(`MP4/MOV detected only with the low probe score ${mov} (a MOV-packed MPEG-PS or a JPEG 2000/XL ftyp brand); Native probing against other formats is not reproduced`);
-    throw new FFprobeRefusal(unsupportedContainer(head) ?? `Cannot attribute '${url}' to a supported input format (WAV, FLAC, Matroska, MP4/MOV, MPEG-TS, MP3); use -f for raw PCM. Native probing of other formats is not reproduced`);
+    throw new FFprobeRefusal(unsupportedContainer(head) ?? `Cannot attribute '${url}' to a supported input format (WAV, FLAC, Matroska, MP4/MOV, MPEG-TS, MP3, Ogg); use -f for raw PCM. Native probing of other formats is not reproduced`);
   }
 }

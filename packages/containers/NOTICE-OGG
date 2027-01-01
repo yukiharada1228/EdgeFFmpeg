@@ -1,0 +1,32 @@
+Ogg demuxer and muxer (FLAC, Vorbis and Opus)
+
+At FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+
+src/ogg/demux.ts adapts libavformat/oggdec.c (ogg_read_page, ogg_packet, ogg_save, ogg_restore, ogg_reset,
+ogg_new_stream, ogg_find_codec, ogg_get_length, ogg_read_header, ogg_calc_pts, ogg_read_packet, ogg_probe and the
+ogg_gptopts of oggdec.h; Copyright (C) 2005 Michael Ahlberg, Måns Rullgård; Luca Barbato), the codec parsers
+libavformat/oggparseflac.c (flac_header, flac_packet; Copyright (C) 2005 Matthieu CASTET), oggparsevorbis.c
+(ff_vorbis_comment, vorbis_parse_single_comment, fixup_vorbis_headers, vorbis_parse_header, vorbis_header,
+vorbis_packet, ff_vorbis_update_metadata; Copyright (C) 2005 Michael Ahlberg, Måns Rullgård), oggparseopus.c
+(parse_opus_header, opus_header, opus_duration, opus_packet; Copyright (c) 2012 Nicolas George) and
+oggparseskeleton.c (skeleton_header; Copyright (C) 2010 David Conrad). oggdec.c and oggparsevorbis.c are under the
+MIT permission notice retained in COPYING.MIT.oggparsevorbis.
+src/ogg/vorbis-parser.ts adapts libavcodec/vorbis_parser.c (parse_id_header, parse_setup_header,
+av_vorbis_parse_frame_flags, av_vorbis_parse_reset; Copyright (c) 2012 Justin Ruggles).
+src/ogg/xiph.ts adapts libavcodec/xiph.c avpriv_split_xiph_headers (Copyright (C) 2007 The FFmpeg Project),
+libavcodec/utils.c av_xiphlacing and the AV_CRC_32_IEEE table of libavutil/crc.c.
+src/ogg/dict.ts adapts libavutil/dict.c (av_dict_set, av_dict_get), av_packet_pack_dictionary of
+libavcodec/packet.c, libavformat/metadata.c ff_metadata_conv and the ff_vorbiscomment_metadata_conv table of
+libavformat/vorbiscomment.c (Copyright (c) 2009 James Darnley).
+src/ogg/mux.ts adapts libavformat/oggenc.c (ogg_write_page, ogg_compare_granule, ogg_buffer_page,
+ogg_buffer_data, ogg_write_vorbiscomment, ogg_build_flac_headers, ogg_build_opus_headers, the Vorbis branch of
+ogg_init, ogg_write_header, ogg_write_packet_internal's granule positions, ogg_write_pages, ogg_write_trailer;
+Copyright (c) 2007 Baptiste Coudurier) and ff_vorbiscomment_write of libavformat/vorbiscomment.c.
+src/ogg/encode-mux.ts adapts the ogg/oga muxer definitions and AVOptions of oggenc.c around the FLAC encoder port
+(NOTICE-FLAC-ENCODER), with fftools/ffmpeg_mux_init.c set_encoder_id.
+
+LGPL-2.1-or-later (the MIT-licensed parts as stated above). See ../../LICENSES/LGPL-2.1-or-later.txt. The original
+source and full notices remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does
+not execute or link FFmpeg at runtime. Theora, Speex, VP8, Dirac, OGM and old-style FLAC streams, chained and
+multiplexed logical bitstreams, in-band header and comment updates, attached pictures, chapters, replay gain,
+skeleton presentation times, seeking (ogg_read_timestamp, ogg_read_seek) and the ogv/spx muxers are not adapted.

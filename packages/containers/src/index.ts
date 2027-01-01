@@ -131,3 +131,14 @@ export {openSrt,openAss,srtProbeScore,assProbeScore,TextReader,SubtitleDemuxErro
 export type {SubtitleInput,SubtitlePacket,SubtitlePosition} from './subtitles/demux.js';
 export {SrtMuxer,AssMuxer,writeLines,padInt} from './subtitles/mux.js';
 export type {SubtitleMuxPacket} from './subtitles/mux.js';
+export {demuxOgg,oggProbeScore,OggDemuxError,OGG_PKT_FLAG_KEY,OGG_PKT_FLAG_CORRUPT} from './ogg/demux.js';
+export type {OggFile,OggStream,OggPacket,OggSideData,OggCodec,OggDemuxOptions} from './ogg/demux.js';
+export {OggMuxer,OggMuxError,OGG_LAVF_IDENT,vorbisCommentBytes} from './ogg/mux.js';
+export type {OggMuxStream,OggMuxOptions,OggMuxPacket} from './ogg/mux.js';
+export {OggDict,vorbisMetadataConv,packDictionary,byteStringBytes,byteStrcasecmp} from './ogg/dict.js';
+export type {OggDictEntry} from './ogg/dict.js';
+export {oggCrc,splitXiphHeaders,xiphLacing} from './ogg/xiph.js';
+export {createVorbisParser,resetVorbisParser,vorbisPacketDuration} from './ogg/vorbis-parser.js';
+export type {VorbisParser} from './ogg/vorbis-parser.js';
+export {parseOggMuxerOptions,muxOggFlacEncoded} from './ogg/encode-mux.js';
+export type {OggMuxerSettings} from './ogg/encode-mux.js';

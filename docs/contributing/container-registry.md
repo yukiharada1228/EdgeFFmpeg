@@ -250,6 +250,7 @@ These requests are dispatched before the PCM path and own their whole pipeline, 
 - `-filter_complex` video.
 - ADTS output (`adts-output.ts`): AAC stream copy from MP4/MOV inputs (see [adts-muxer.md](adts-muxer.md));
 - Text subtitles (`subtitle-output.ts`): SRT/ASS inputs (declared `-f srt/ass`, or probed when an input or output names `.srt`/`.ass`/`.ssa`) to srt/ass/framecrc/framemd5 outputs; undeclared inputs that do not probe as SRT/ASS fall through when no subtitle output is requested (see [subtitles.md](subtitles.md));
+- Ogg input (`ogg-input.ts`: a declared `-f ogg` or `ogg_probe` score 100) and Ogg output of Ogg or FLAC inputs (`ogg-output.ts`); FLAC encoding into Ogg is the registry's `ogg`/`oga` descriptors (`ogg/encode-mux.ts`) on the PCM path (see [ogg.md](ogg.md));
 - MPEG-TS output (`mpegts-output.ts` with `mpegts-mux.ts`): H.264/AAC/MPEG audio stream copy from MP4/MOV, MP3/MP2 and MPEG-TS inputs (see [mpegts-muxer.md](mpegts-muxer.md));
 - MP3 output (`mp3-output.ts` with `mp3-mux.ts`): MPEG audio layer III stream copy from MP3 and MPEG-TS inputs (see [mp3-muxer.md](mp3-muxer.md));
 - Matroska output from MP4 (`matroska-mp4.ts`), FLAC (`matroska-flac.ts`) and rawvideo (`raw-video.ts` through `matroska-output.ts`) inputs; the PCM-backend `matroska` descriptor serves only WAV/AIFF/AU/raw PCM inputs (see [matroska-mux.md](matroska-mux.md)).

@@ -5,7 +5,8 @@ import { FFprobeRefusal } from './options.js';
 /** AVERROR_INVALIDDATA from a demuxer: Native prints "<url>: Invalid data found when processing input". */
 export class ProbeInvalidData extends Error {
   /** `demuxer`/`log`: the demuxer-context error line Native prints first ("[wav @ 0x...] log"), when it prints one. */
-  constructor(readonly log: string | null = null, readonly demuxer = 'wav') { super(log ?? 'Invalid data found when processing input'); }
+  /** `text`: the av_err2str Native prints after the file name (AVERROR_EOF prints "End of file"). */
+  constructor(readonly log: string | null = null, readonly demuxer = 'wav', readonly text = 'Invalid data found when processing input') { super(log ?? text); }
 }
 
 /** Bounded random-access reads that, like avio_read, return short at end of file. */
