@@ -236,8 +236,12 @@ describe('gif output selection and options',()=>{
   expect(failure(()=>prepare('-f rawvideo -i /a -f rawvideo -i /b /o.gif'))).toMatchObject({code:'unsupported-command'});
   expect(failure(()=>prepare('-f rawvideo -i /a -filter_complex null /o.gif'))).toMatchObject({code:'unsupported-command'});
   expect(prepare('-filter_complex testsrc /o.gif')).not.toBeNull();
-  for(const argv of ['-f gif -i /in.bin /o.raw','-c:v gif -i /in /o.raw','-i /in.GIF /o.raw','-f rawvideo -i /in -vf palettegen /o.png','-f rawvideo -i /in -vf scale=2:2,paletteuse=dither=none /o.gif','-filter_complex [0]palettegen[p] /o.png'])
+  for(const argv of ['-f gif -i /in.bin /o.raw','-c:v gif -i /in /o.raw','-i /in.GIF /o.raw'])
    expect(failure(()=>refuseUnportedGif(parseArgv(argv.split(' ')))),argv).toMatchObject({code:'unsupported-command'});
+  // palettegen and paletteuse are registry operators now: their refusals come from the backends, not the GIF scope check.
+  for(const argv of ['-f rawvideo -i /in -vf palettegen /o.png','-f rawvideo -i /a -f rawvideo -i /b -lavfi [0:v][1:v]paletteuse=dither=none /o.gif'])
+   expect(failure(()=>refuseUnportedGif(parseArgv(argv.split(' ')))),argv).toBeNull();
+  expect(prepare('-f rawvideo -i /a -f rawvideo -i /b -lavfi [0:v][1:v]paletteuse /o.gif')).not.toBeNull();
   expect(failure(()=>refuseUnportedGif(parseArgv('-f rawvideo -i /in.gif -vf hflip /o.gif'.split(' '))))).toBeNull();
  });
  it('chooses the encoder input format like pick_format over CODEC_PIXFMTS',()=>{

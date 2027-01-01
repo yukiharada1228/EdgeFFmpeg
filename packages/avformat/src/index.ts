@@ -112,7 +112,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const filesystem=context.filesystem;
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
-      // GIF input and the palette filters are not ported: refused before any output is chosen.
+      // GIF input is not ported: refused before any output is chosen.
       refuseUnportedGif(command);
       // image2 sequences ride the image2pipe encoders of the declared rawvideo paths; the attached session writes one file per image.
       const image2=prepareImage2Output(command,numericProfile);

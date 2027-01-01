@@ -38,6 +38,8 @@ export type VideoRateOutput<F>={readonly frame:F;readonly generated?:undefined;r
 export interface VideoRateConverterOptions<F> {
  /** Payload bytes of a retained frame, added to stateBytes while held. */
  bytes?(frame:F):number;
+ /** The pixel data of a pushed frame, for converters that read it (palettegen). */
+ video?(frame:F):VideoFrameData;
  /** Called once for every frame the converter stops holding. */
  release?(frame:F):void;
  readonly signal?:AbortSignal;readonly maxStateBytes?:number;
@@ -69,6 +71,10 @@ export interface VideoRateConverter<F> {
 }
 /** negotiatedFormat, set by the linear planner only, is the negotiated link name when format is its planar storage (a legacy yuvj
  * link); the frame-graph and activation planners already give that name as format. */
+/** One framesync input: sync level and the EXT_STOP/EXT_NULL/EXT_INFINITY extension before the first and after the last frame. */
+export interface VideoFramesyncInput {readonly sync:number;readonly before:'stop'|'null'|'infinity';readonly after:'stop'|'null'|'infinity'}
+/** A stateful join instance: one output frame per framesync event; frames are the current frame of each input (null for an empty extension). */
+export interface VideoJoinInstance {readonly stateBytes:number;combine(frames:readonly (VideoFrameData|null)[],options:VideoFrameOptions):VideoFrameData}
 export interface VideoShape {readonly format:string;readonly width:number;readonly height:number;readonly sampleAspectRatio?:Rational;readonly negotiatedFormat?:string}
 export interface VideoSize {readonly width:number;readonly height:number}
 export interface VideoFrameOptions {readonly filterThreads?:number;readonly maxFrameBytes:number;readonly maxStateBytes?:number;readonly arithmetic?:PixelArithmetic;readonly signal?:AbortSignal}
@@ -115,6 +121,19 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  bypass?(step:S|T,width:number,height:number):boolean;
  frame?(frame:VideoFrameData,step:S|T,options:VideoFrameOptions):VideoFrameData;
  combine?(frames:readonly VideoFrameData[],step:S|T,options:VideoFrameOptions):VideoFrameData;
+ /** Per-pad candidate formats, replacing formats() when the pads negotiate separately (vf_paletteuse: RGB32 main and
+  * palette inputs, a PAL8 output). Each list follows the formats() contract. A PAL8 output listed here is carried to
+  * its consumer as indexed frames. Allowed only with role join. */
+ padFormats?(step:S|T):{readonly inputs:readonly (readonly string[])[];readonly outputs:readonly (readonly string[])[]};
+ /** Role join: Native framesync parameters per input (sync level, before/after extension modes), replacing the
+  * all-input sync=1 stop-before/repeat-after default of hstack and vstack (ff_framesync_init_dualinput and overrides). */
+ readonly framesync?:readonly VideoFramesyncInput[];
+ /** Role join: the output link keeps the first input's clock (time base, frame rate and frame durations), as filters
+  * whose config_output copies inputs[0]->time_base and whose frames copy the main frame's properties. */
+ readonly primaryClock?:boolean;
+ /** Role join: a fresh per-instance combiner holding state across events (the palette loaded once, the previous frames of
+  * a difference mode); it replaces combine on the graph and stream paths. */
+ joinInstance?(step:S|T):VideoJoinInstance;
  /** Extra public fields of a linear VideoFilterStage. */
  stageFields?(step:S):Readonly<Record<string,unknown>>;
  /** Activation per-frame callback; absent uses frame and bypass. */

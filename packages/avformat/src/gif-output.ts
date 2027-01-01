@@ -26,18 +26,15 @@ const codecName=(name:string)=>name==='-vcodec'||/^-(c|codec)(?::v(?::0)?|:0)?$/
 const otherNativeEncoders=new Set(['copy','rawvideo','wrapped_avframe','bmp','qoi','pbm','pgm','ppm','pgmyuv','pam']);
 const encoderOptions=new Set(['-gifflags','-gifimage','-global_palette']);
 const muxerOptions=new Set(['-loop','-final_delay']);
-const paletteFilter=/(?:^|[,;\]\s])(palettegen|paletteuse)(?=$|[=,;[\s@])/;
 /**
  * Scope refusals of the GIF item, before any input is opened: the gif demuxer and decoder (declared -f gif, -c:v gif
- * on an input, or an undeclared .gif input) and the palettegen/paletteuse filters are not ported.
+ * on an input, or an undeclared .gif input) are not ported. palettegen and paletteuse are registry operators.
  */
 export function refuseUnportedGif(command:ParsedCommand):void{
  for(const input of command.inputs){
   const format=input.options.filter(option=>option.name==='-f').at(-1)?.value,decoder=input.options.filter(option=>codecName(option.name)).at(-1)?.value;
   if(format==='gif'||decoder==='gif'||format===undefined&&/\.gif$/i.test(input.url))unsupported('GIF input (the gif demuxer and decoder) is not implemented; only GIF output is');
  }
- const graphs=[...command.global.filter(option=>['-filter_complex','-lavfi'].includes(option.name)),...command.outputs.flatMap(file=>file.options.filter(option=>/^-(vf|filter)(?::|$)/.test(option.name)))];
- for(const option of graphs){const match=paletteFilter.exec(option.value??'');if(match)unsupported(`The ${match[1]} filter is not implemented`);}
 }
 /** What a GIF output carries past the rawvideo rewrite. */
 export interface GifOutputRequest {
@@ -93,8 +90,10 @@ function resolveEncoderOptions(options:readonly Option[]):Map<string,string>{
  */
 export function prepareGifOutput(command:ParsedCommand,profile:ExpressionNumericProfile):{readonly command:ParsedCommand;readonly request:GifOutputRequest}|null{
  const index=command.outputs.findIndex(isGifOutput);if(index<0)return null;
- if(command.outputs.length!==1||command.inputs.length>1)unsupported('GIF output currently requires at most one input and exactly one output');
- if(command.inputs.length===1&&command.global.some(option=>['-filter_complex','-lavfi'].includes(option.name)))unsupported('GIF output from -filter_complex graphs over input files is not implemented');
+ const complex=command.global.some(option=>['-filter_complex','-lavfi'].includes(option.name));
+ // Several declared rawvideo inputs with one -filter_complex graph ride the multi-input replay path (paletteuse).
+ if(command.outputs.length!==1||command.inputs.length>1&&!complex)unsupported('GIF output currently requires at most one input and exactly one output');
+ if(command.inputs.length===1&&complex)unsupported('GIF output from -filter_complex graphs over one input file is not implemented');
  const output=command.outputs[0]!;let codec:string|null=null,loop=0,finalDelay=-1,pixelFormat:string|null=null;
  const retained:Option[]=[],encoder:Option[]=[],muxer:Option[]=[];
  for(const option of output.options){

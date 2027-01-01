@@ -108,6 +108,10 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `rateConverter(step, inputClock, options)` | the activation actors (one per node) and the timed executor (one per opened stream). It returns `outputClock`, `stateBytes`, `retainedFrames`, `push(frame, pts)` and `end(statusPts)`, whose outputs are yielded lazily and reference the pushed frames, and `dispose()`. `options` accounts payload bytes, releases frames it stops holding and observes an abort signal. Outputs may also be generated frames and carry a `duration` (absent is 1, `null` keeps the pushed frame's own), and an optional `activate(port, wanted)` runs one Native `activate` call with the output's `frame_wanted` state, which the actors then use instead of `push` and `end` (tpad). Allowed only with role `rate`. | – |
 | `unbounded(step)` | `planTimedCommand`, which refuses the command unless every output has a `-frames`, `-t` or `-to` bound (tpad `stop=-1`). Allowed only with role `rate`. | `false` |
 | `generates(step)` | the timed command, which refuses the command before output when an input decodes no frame (tpad add mode). Allowed only with role `rate`. | `false` |
+| `padFormats(step)` | the frame-graph negotiator: one format group per pad instead of the shared `formats()` group; a `pal8` output listed here is carried as indexed frames. Role join only (paletteuse). | `formats()` |
+| `framesync` | the graph and stream join executors: framesync.c input parameters (`sync`, `before`, `after`) run by `framesyncFrames`, with the first input fetched as `ff_framesync_dualinput_get` does. Role join only. | the all-input sync=1 engine (`synchronizeFrames`) |
+| `primaryClock` | join clocks (stream flows, `videoGraphClocks`, batch pts): the output keeps the first input's time base, frame rate and durations. Role join only. | the synchronization time base, unknown durations |
+| `joinInstance(step)` | the graph plan (one per node) and each stream traversal: a stateful combiner replacing `combine`. Role join only. | `combine` |
 | `chainOnly` | `createTimedVideoBackend`, which refuses the operator in graphs with several inputs, outputs, split or join filters, and `createMediaBackend`, which refuses it on every path before any input opens (pad). `select` operators always behave this way. Allowed only with the `actor` and `timed` paths. | `false` |
 
 ## Registry validation
@@ -120,13 +124,14 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 - **Role members.**
   - A `frame` flag needs `frame`, or `instance` on `actor` and `timed`, or `actorFrame` on `actor` only.
   - `instance` on a scoped path needs `frame` too.
-  - A `join` needs `combine` and `geometry`.
+  - A `join` needs `combine` or `joinInstance`, and `geometry`.
   - A `resize` needs `geometry`.
   - A `select` needs `selector`.
   - A `rate` needs `rateClock` and `rateConverter`, and must set `chainOnly` and `refusesCommands`.
 - **Stream needs graph.** `stream` also requires `graph`, because replay streams compile with the frame-graph planner.
 - **Members outside their role.** These would run on some paths and not on others, so they are rejected:
-  - `geometry` and `timedGeometry` need role `resize`, `frame` or `join`.
+  - `geometry` and `timedGeometry` need role `resize`, `frame`, `join` or `rate` (palettegen's 16x16 output).
+  - `padFormats`, `framesync`, `primaryClock` and `joinInstance` need role `join`.
   - `bypass`, `frame`, `stageFields`, `actorFrame` and `instance` need role `frame`; `validate` needs role `frame` or `rate`.
   - `combine` needs role `join`.
   - `selector` needs role `select`.
@@ -290,6 +295,8 @@ Each planned operator fits the contract as one module plus the two registry line
 | median | frame (`refusesCommands`, `timeline`) | `formats`, `geometry` (refuses formats without frame storage and columns past the uint16 cursor range), `frame`, `parseTimed` + `actorFrame` (`enable=`; a disabled frame passes through). INT `radius`/`planes`/`radiusV` plus FLOAT `percentile`; check_params clipping, float32 threshold, and `filter_plane_8`'s uint16 coarse/fine column histograms walked as one slice job ([median.md](median.md)). |
 | hue | frame (`refusesCommands`, `timeline`) | `formats`, `geometry` (refuses formats without frame storage), `frame`, `parseTimed` + `actorFrame` (`enable=`; a disabled frame passes through). STRING `h`/`s`/`H`/`b` expressions, constant only (per-frame variables and stateful functions refused); float32 fields with Native's clipping, lrint `compute_sin_and_cos`, and the eight-bit `create_chrominance_lut`/`create_luma_lut` tables ([hue.md](hue.md)). |
 | drawbox / drawgrid | frame (`refusesCommands`, `timeline`) | `formats`, `validate`, `geometry` (config_input at plan time: the six-round x/y/w/h/t evaluation with Native's EINVAL message, platform-dependent int conversions refused; sar/dar on non-square scoped links refused), `timedGeometry` (configures the link with its sample aspect ratio), `frame`, `parseTimed` + `actorFrame` (`enable=`; a disabled frame passes through). STRING expressions over `var_names`, av_parse_color or `invert`, BOOL `replace`; `draw_region` with the contracted double blend and `draw_region_rgb_packed` with the contracted float blend, 32-bit wrapping membership ([drawbox.md](drawbox.md)). |
+| palettegen | rate (`chainOnly`, `refusesCommands`) | `formats` (bgra), `geometry`/`timedGeometry` (16x16, 1:1), `rateClock` (input clock), `rateConverter` (histogram per pushed frame read through `video(frame)`; single-mode palettes per frame, the stream palette at EOF). See [palette.md](palette.md). |
+| paletteuse | join (`refusesCommands`) | `padFormats` (bgra, bgra -> pal8), `geometry` (main size, 256-pixel palette check), `framesync` (dual-input parameters), `primaryClock`, `joinInstance` (palette, tree, cache and diff state). Graph and stream paths only. See [palette.md](palette.md). |
 | pixelize | frame | `formats`, `frame` |
 | shuffleplanes | frame | `formats(step)` computed from the maps (throw if none qualifies), `frame` |
 | chromashift | frame | `formats`, `validate` (refuses yuva420p), `frame` (repeats the check) |

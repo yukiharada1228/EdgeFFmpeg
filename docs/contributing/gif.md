@@ -1,6 +1,6 @@
 # GIF encoder and gif muxer
 
-This is a port of `libavcodec/gif.c` (with `lzwenc.c` and the `put_bits_le` writer) and `libavformat/gif.c` at the pinned commit `946fcce07b6dcd0331c8cc609192aeff5e1924f8`, for one video stream on the linear video backends. The GIF decoder, the gif demuxer and the `palettegen`/`paletteuse` filters are not ported and are refused.
+This is a port of `libavcodec/gif.c` (with `lzwenc.c` and the `put_bits_le` writer) and `libavformat/gif.c` at the pinned commit `946fcce07b6dcd0331c8cc609192aeff5e1924f8`, for one video stream on the linear video backends and, for `paletteuse` graphs, on the multi-input `-filter_complex` path (see [palette.md](palette.md)). The GIF decoder and the gif demuxer are not ported and are refused.
 
 Notices: `packages/avcodec/NOTICE-GIF`, `packages/containers/NOTICE-GIF` and `packages/avformat/NOTICE-GIF`. Capabilities: `encoder.gif`, `muxer.gif` and `codec.gif` (all `partial`).
 
@@ -113,7 +113,7 @@ These are pre-existing bugs in the rawvideo paths. Each one was reproduced on th
 
 ## Unsupported (refused before any output opens)
 
-- The GIF decoder and demuxer: `-f gif` or `-c:v gif` on an input, or an undeclared `.gif` input. The `palettegen` and `paletteuse` filters.
+- The GIF decoder and demuxer: `-f gif` or `-c:v gif` on an input, or an undeclared `.gif` input. `palettegen` runs only on the timed backend (a chain-only operator); GIF output from a single-input `-filter_complex` graph.
 - `-pix_fmt` outside the encoder formats, `-pix_fmt +...`, and muxer options with stream specifiers.
 - `-flags`, `-strict`, `-metadata`, `-threads` and the other options this output does not parse.
 - Audio options, more than one input or output, and `-filter_complex` over input files.

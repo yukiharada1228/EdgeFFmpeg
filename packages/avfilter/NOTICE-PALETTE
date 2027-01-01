@@ -1,0 +1,31 @@
+Scoped palettegen and paletteuse video filters
+
+The integer OkLab conversions, the sRGB tables and lowbias32 in src/video-palette.ts follow libavfilter/palette.c
+(ff_srgb_u8_to_oklab_int, ff_oklab_int_to_srgb_u8, ff_linear_int_to_srgb_u8, cbrt01_int, ff_lowbias32).
+PaletteGenerator follows libavfilter/vf_palettegen.c (color_inc, update_histogram_frame/diff, compute_box_stats,
+sort3id, the cmp_* comparators, get_next_box_id_to_split, split_box, get_palette_frame, write_palette,
+filter_frame, request_frame, config_output, init). PaletteUser follows libavfilter/vf_paletteuse.c (dither_color,
+diff, colormap_nearest_node, color_get, get_dst_color_err, set_frame, get_next_color, colormap_insert,
+cmp_pal_entry, load_colormap, set_processing_window, apply_palette, load_palette, dither_value, init).
+The option tables in src/video-ops/palette-options.ts follow palettegen_options and paletteuse_options; the
+descriptors in src/video-ops/palettegen.ts and src/video-ops/paletteuse.ts follow their query_formats,
+config_output and config_input_palette. framesyncFrames in src/frame-sync.ts follows libavfilter/framesync.c
+(ff_framesync_configure, framesync_advance, framesync_inject_frame/status, framesync_sync_level_update,
+ff_framesync_get_frame, ff_framesync_init_dualinput). avQsort in src/palette-sort.ts follows
+libavutil/qsort.h (AV_QSORT).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_palettegen.c and vf_paletteuse.c: Copyright (c) 2015 Stupeflix, Copyright (c) 2022 Clément Bœsch.
+palette.c: Copyright (c) 2022 Clément Bœsch. framesync.c: Copyright (c) 2013 Nicolas George.
+qsort.h: Copyright (c) 2012 Michael Niedermayer. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+libcQsort and libcHeapsort in src/palette-sort.ts restate the behaviour of the reference host's C library qsort(3)
+and heapsort(3) (Apple Libc stdlib/FreeBSD/qsort.c and heapsort.c, derived from FreeBSD; BSD-3-Clause,
+Copyright (c) 1991, 1992, 1993 The Regents of the University of California) so that comparator ties keep the
+element order of the pinned darwin-arm64 binary. The restatement was checked against the host's permutations.
+
+This is a scoped TypeScript adaptation, not the complete filters: bgra (RGB32) inputs only (other inputs are
+converted by the negotiated scale), no timeline, no runtime commands, no debug_kdtree Graphviz output, palettegen
+only on the timed backend's single-input chains, paletteuse only on the graph and stream paths with declared
+rawvideo inputs on the CLI. A Linux glibc reference would order qsort ties differently; that profile is not modelled.

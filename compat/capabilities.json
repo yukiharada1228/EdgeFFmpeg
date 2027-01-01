@@ -33309,9 +33309,13 @@
       "id": "filter.palettegen",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-palette.test.ts",
+        "tests/differential/palette.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -33319,15 +33323,20 @@
       "reference": {
         "name": "palettegen",
         "flags": ".."
-      }
+      },
+      "notes": "palettegen: one palette per stream from a 2^15-bucket lowbias32 colour hash over the 32-bit RGB32 pixels (alpha included in the key), the Heckbert median cut in integer OkLab (ff_srgb_u8_to_oklab_int / ff_oklab_int_to_srgb_u8 with cbrt01_int Halley iterations; int64 statistics kept exact, BigInt where they could leave 2^53), box sorting with the reference host's qsort(3) (the Apple Libc FreeBSD introsort with its n<=7 and no-swap bounded insertion sorts and heapsort fallback, restated and checked against the host's qsort/heapsort permutations), and the 16x16 bgra palette (boxes sorted by colour, padded with the last colour, the reserved transparency entry 0x00RRGGBB at index 255, 1:1 SAR, lavfi.color_quant_ratio metadata). Options: max_colors [2,256] def 256, reserve_transparent def 1, transparency_color def lime (av_parse_color name table, #/0x hex, @alpha), stats_mode full/diff/single; positional order is the AVOption order; Native statuses 222/234/8, init's max_colors=2 check (234) and the timeline refusal (176). stats_mode=diff counts the previous frame's pixels where frames differ (the C passes f1=prev); single gives one palette per frame with that frame's pts; full/diff give one palette with pts 0 at EOF (duration 0, input EOF status kept). Execution: role rate (chain-only) on the actor and timed paths, i.e. createTimedVideoBackend with declared rawvideo input and -vf or simple -filter_complex chains, rawvideo/framecrc outputs; the registry gained geometry/timedGeometry for rate operators and a video() accessor for converters that read pushed pixels. Refused before output: palettegen on createMediaBackend (chain-only operators run only on the timed backend, so the Node CLI launcher, PNG output and the one-pass split/palettegen/paletteuse graph are not available), random colours, option expressions beyond literals and constants, quoting, option files and generic thread options. Known limitation: the darwin-arm64 qsort is modelled; a Linux glibc reference orders comparator ties (colours that differ only in alpha) by its own qsort, which is not modelled. Native evidence: tests compare with the pinned reference at test time on macOS arm64 (a kernel matrix with noise, gradients, few-colour and alpha-varying inputs; the timed backend producer/pull schedulers in rawvideo and framecrc with default and passthrough timing). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.paletteuse",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-palette.test.ts",
+        "tests/differential/palette.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -33335,7 +33344,8 @@
       "reference": {
         "name": "paletteuse",
         "flags": ".."
-      }
+      },
+      "notes": "paletteuse: maps an RGB32 stream to PAL8 with a palette stream. load_palette/load_colormap are ported as written: the transparency index (the last entry below alpha_threshold), its swap to entry 255, the host qsort(3) of the palette by RGB (the output palette is the sorted one while color_get keeps the pre-sort transparency index, as Native does), duplicate and transparent entries skipped, and the 3-D tree built from AV_QSORT medians (libavutil/qsort.h restated move for move). Nearest colour: the recursive KD search with the alpha-threshold distance (INT32_MAX-1 across the threshold), a colour cache, and dithering none/bayer (bayer_scale 0-5, dither_value matrix)/heckbert/floyd_steinberg/sierra2/sierra2_4a (default)/sierra3/burkes/atkinson with in-place error diffusion and C truncating division, plus diff_mode=rectangle (common rows and columns copied from the previous output, last_in kept as the undithered input) and new=1 (palette, tree and cache reset for every palette frame; new=0 loads the first palette only). Options in AVOption order with Native statuses; debug_kdtree (Graphviz file output) is refused. The palette link must carry exactly 256 pixels (Native EINVAL message). Synchronization: a general framesync.c port (framesyncFrames) with the ff_framesync_init_dualinput parameters and the paletteuse overrides (main sync 2, EXT_STOP/EXT_INFINITY; palette sync 1, EXT_INFINITY on both sides; repeatlast), the gcd time base, get=1 on the main input and the output pts rescaled into the main link time base; the output link keeps the main clock and frame properties (primaryClock). Negotiation: per-pad formats (padFormats: bgra, bgra -> pal8), with PAL8 carried as indexed frames to the sink or a converter. Execution: role join on the graph (compileMultiInputVideoFilterGraph, one stateful instance per plan) and stream (createReplayVideoExecution, the multi-input media CLI) paths; outputs rawvideo, framecrc, framemd5 (added to the multi-input path) and gif (the existing encoder and muxer, now also on the multi-input path with pick_format); unlabeled graph outputs bind to the first output file. Not on the actor/timed paths (rejected there). Refused before output: palette inputs that are not declared rawvideo (PNG palettes), single-input -filter_complex GIF output. Failing at runtime after the output has opened (the output is aborted, exit 1): palettes without an opaque colour (Native never returns) and a palette input that ends without a frame (Native AVERROR_BUG, exit 190, so the exit status differs). Native evidence: tests compare with the pinned reference at test time on macOS arm64: every dither and option combination on noise, gradient, few-colour and alpha inputs with generated and random palettes (repeated, translucent and transparent entries); the multi-input CLI in rawvideo/framecrc/framemd5/gif with rgb24/yuv420p/bgra main inputs, palette streams (new=0/1), other palette rates, swapped pad order and palette frames after the main input ends; the replay and batch APIs; and the Native option failures. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.pan",
