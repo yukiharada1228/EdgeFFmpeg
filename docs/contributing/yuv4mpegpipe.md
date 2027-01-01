@@ -1,6 +1,6 @@
 # yuv4mpegpipe muxer (YUV4MPEG2 output)
 
-This is the output side of `libavformat/yuv4mpegenc.c` at the pinned commit `946fcce07b6dcd0331c8cc609192aeff5e1924f8`. It includes the minimal `wrapped_avframe` encoder representation that the muxer uses as its default codec. The Y4M demuxer is out of scope.
+This is the output side of `libavformat/yuv4mpegenc.c` at the pinned commit `946fcce07b6dcd0331c8cc609192aeff5e1924f8`. It includes the minimal `wrapped_avframe` encoder representation that the muxer uses as its default codec. The demuxer is documented in [yuv4mpeg-demuxer.md](yuv4mpeg-demuxer.md); decoded YUV4MPEG2 input also carries its field order, chroma location and colour range into this header (see there).
 
 Notices: `packages/containers/NOTICE-YUV4MPEG` and `packages/avformat/NOTICE-YUV4MPEG`. Capabilities: `muxer.yuv4mpegpipe` and `encoder.wrapped_avframe` (both `partial`).
 
@@ -26,7 +26,7 @@ So the backends keep their rawvideo timing logic unchanged: CFR duplicate/drop, 
 - **F**: `av_reduce(time_base.den, time_base.num, INT_MAX)` of the backend's muxer time base. This is the clock that rawvideo mode would print in a framecrc `#tb` line.
 - **I**: `p`, or `b` when the encoder flags include `ildct` or `ilme`, or when the first frame reaching the encoder carries `AV_FRAME_FLAG_INTERLACED` (`ffmpeg_enc.c` `enc_open`). The PNG decoder sets that flag for Adam7-interlaced images (`pngdec.c`), so an interlaced PNG gives `Ib`; in a mixed stream the first encoded frame decides, and when no frame reaches the encoder (input `-ss` past EOF, `-t 0`) the header stays `Ip`. `enc_open` picks `AV_FIELD_BT` because no decoder here sets top-field-first. `t` needs interlaced top-field-first frames (`setfield`), which no implemented filter produces.
 - **A**: the encoder SAR (`-aspect`, or the PNG `pHYs` chunk through the decoder). `0:1` is printed as `0:0`.
-- **C / XYSCSS**: per pixel format. `yuv420p` uses `-chroma_sample_location` (`left` gives `C420mpeg2`, `topleft` gives `C420paldv`, anything else gives `C420jpeg`), because decoded frames never carry a location.
+- **C / XYSCSS**: per pixel format. `yuv420p` uses `-chroma_sample_location` (`left` gives `C420mpeg2`, `topleft` gives `C420paldv`, anything else gives `C420jpeg`), because decoded frames of the other inputs never carry a location.
 - **XCOLORRANGE**: `pick_format` forces JPEG range on non-YUV links. Gray therefore gets `FULL` once a decoded frame has configured the graph, including with `-frames:v 0`. When no frame reaches the graph (empty input, an input `-ss` past EOF, or any positive input `-ss` on an unseekable image pipe, which discards every frame), the encoder opens from the output filter's requested range. That is the forwarded `-color_range` (PNG path) or unspecified.
 - The header is written even when no frame follows (`-frames:v 0`, `-t 0`, empty input), as Native does.
 

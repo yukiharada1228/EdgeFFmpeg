@@ -32,6 +32,7 @@ import {assertOutputPolicy} from './output-policy.js';
 import {createMp4H264Backend,wantsMp4H264Decode} from './mp4-h264.js';
 import {executeMpegTsInput,probeMpegTsInput} from './mpegts-input-cli.js';
 import {executeH264RawInput,h264RawInputDeclared,h264RawInputNamed,probeH264RawInput} from './h264-raw-input-cli.js';
+import {executeYuv4mpegInput,probeYuv4mpegInput,yuv4mpegInputDeclared,yuv4mpegInputNamed} from './yuv4mpeg-input.js';
 import type {H264BackendConfiguration} from './mp4-h264.js';
 import {createBmpBackend} from './bmp-stream.js';
 import type {BmpOptions} from '@edge-ffmpeg/avcodec';
@@ -181,6 +182,18 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if(await probeGifInput(source,context.signal)){const fs=context.filesystem;return createGifBackend(pixelArithmetic,numericProfile,true).execute(command,{...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(source):fs.openRead(url)}});}
       }
       refuseUnportedGif(command);
+      // YUV4MPEG2 (yuv4mpegdec.c): -f yuv4mpegpipe, or one undeclared .y4m input whose head yuv4_probe claims (score 100).
+      if(yuv4mpegInputDeclared(command))return executeYuv4mpegInput(command,context,{pixelArithmetic,numericProfile});
+      if(yuv4mpegInputNamed(command)){
+        context.signal.throwIfAborted();
+        const input=command.inputs[0]!;let opened:ReadHandle|null=null;
+        try{opened=await context.filesystem.openRead(input.url);}catch{opened=null;}
+        if(opened){
+          const probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
+          const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(source):fs.openRead(url)}};
+          if(await probeYuv4mpegInput(source,context.signal))return executeYuv4mpegInput(command,context,{accepted:source,pixelArithmetic,numericProfile});
+        }
+      }
       // Raw H.264 (h264dec.c): -f h264, or one undeclared input named .h264/.264/.h26l/.avc that the h264 probe claims (and
       // the MP4 and MPEG-TS probes, which score higher, do not). Other undeclared names are not content-probed here.
       if(h264RawInputDeclared(command))return executeH264RawInput(command,context,{h264:options.h264,probeScore:0});

@@ -28,6 +28,8 @@ import { probeMp3 } from '@edge-ffmpeg/containers';
 import { image2UnopenedProbeScore } from '@edge-ffmpeg/containers';
 import type { ExpressionNumericProfile } from '@edge-ffmpeg/avutil';
 import { probeImage2 } from './image2.js';
+import { probeYuv4mpeg } from './yuv4mpeg.js';
+import { yuv4mpegProbe } from '@edge-ffmpeg/containers';
 import type { ProbedFile } from './wav.js';
 
 /** -show_packets reads packets through the srt/ass/webvtt and ogg demuxer ports only; other inputs are refused before any output. */
@@ -231,6 +233,7 @@ export class FFprobe {
     if (forced === 'mpegts') return probeMpegTs(reader, 0);
     if (forced === 'mp3') return probeMp3File(reader, url, 0);
     if (forced === 'ogg') return probeOgg(reader, 0);
+    if (forced === 'yuv4mpegpipe') return probeYuv4mpeg(reader, 0);
     if (handle.size === 0n) throw new ProbeInvalidData(null);
     const head = await reader.read(0n, 2048);
     // The srt, ass and webvtt probes return AVPROBE_SCORE_MAX on their text signatures, which no other reproduced probe reaches.
@@ -239,6 +242,8 @@ export class FFprobe {
     if (webvttProbeScore(head) === 100) return probeSubtitles(reader, 'webvtt', 100, command.showPackets);
     // ogg_probe: AVPROBE_SCORE_MAX for "OggS" and a version byte up to 7; no other reproduced probe matches that head.
     if (oggProbeScore(head) === 100) return probeOgg(reader, 100);
+    // yuv4_probe: AVPROBE_SCORE_MAX for the "YUV4MPEG2" magic, which no other reproduced probe matches.
+    if (yuv4mpegProbe(head) === 100) return probeYuv4mpeg(reader, 100);
     const detected = detectFormat(head);
     if (detected === 'wav') return probeWav(reader, 99);
     if (detected === 'flac') return probeFlac(reader, 100);

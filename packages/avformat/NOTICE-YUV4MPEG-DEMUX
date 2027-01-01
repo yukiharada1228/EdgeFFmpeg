@@ -1,0 +1,27 @@
+YUV4MPEG2 input on the ffmpeg CLI and ffprobe
+
+src/yuv4mpeg-input.ts, src/ffprobe/yuv4mpeg.ts, the yuv4mpegStreamRates part of
+src/raw-video-rate.ts, the stream facts of src/raw-video.ts and the input
+properties of src/video-output/yuv4mpeg-output.ts adapt, at FFmpeg commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+- libavformat/yuv4mpegdec.c (the demuxer port in @edge-ffmpeg/containers,
+  NOTICE-YUV4MPEG-DEMUX there) and ff_yuv4mpegpipe_demuxer (name, "y4m" extension);
+- libavformat/demux.c avformat_find_stream_info (the packet loop's
+  fps_analyze_framecount, probesize and max_stream_analyze_duration stops,
+  codec_info_duration from the third packet, the rawvideo codec_tag from
+  avcodec_pix_fmt_to_codec_tag), tb_unreliable, ff_rfps_add_frame,
+  ff_rfps_calculate and get_std_framerate; avformat_seek_file/seek_frame_internal
+  (AVSEEK_FLAG_BACKWARD, av_rescale to the stream time base);
+- libavformat/avformat.c av_guess_frame_rate and av_guess_sample_aspect_ratio;
+- libavcodec/raw.c / raw_pix_fmt_tags.h (I420, Y42B, 444P, Y800) and rawdec.c
+  (field order to AV_FRAME_FLAG_INTERLACED/TOP_FIELD_FIRST), decode.c
+  ff_decode_frame_props (colour range, chroma location, sample aspect ratio);
+- fftools/ffmpeg_demux.c (input -ss seek and ts_offset), ffmpeg_mux_init.c
+  streamcopy_init (stream sample aspect ratio), ffmpeg_mux.c of_streamcopy
+  (copy_prior_start), ffmpeg_enc.c enc_open (field order, chroma location and
+  colour range from the frame), libavformat/hashenc.c (framemd5) and
+  fftools/ffprobe.c show_stream/show_format for the stream the demuxer leaves.
+Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original
+source and full notices remain in the pinned upstream submodule. This is a
+scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.

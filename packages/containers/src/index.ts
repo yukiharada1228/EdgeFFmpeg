@@ -106,6 +106,8 @@ export type {FlacSeekOptions} from './flac/seek.js';
 
 export {yuv4mpegInit,yuv4mpegHeader,yuv4mpegFrameHeader,yuv4mpegFramePayload,yuv4mpegCodecRefusal,yuv4mpegPixelFormatRefusal} from './yuv4mpeg.js';
 export type {Yuv4mpegInitResult,Yuv4mpegStream,Yuv4mpegFieldOrder} from './yuv4mpeg.js';
+export {Y4M_MAGIC,Y4M_FRAME_MAGIC,Y4M_FRAME_MAGIC_LEN,MAX_YUV4_HEADER,MAX_FRAME_HEADER,parseYuv4mpegHeader,yuv4mpegBufferSize,yuv4mpegDuration,yuv4mpegProbe,yuv4mpegProbeScore,scanYuv4mpegFrames,readYuv4mpegPacket,yuv4mpegSeekPosition,yuv4mpegPixelFormats,Yuv4mpegScanLimit} from './yuv4mpeg-demux.js';
+export type {Yuv4mpegHeader,Yuv4mpegHeaderResult,Yuv4mpegHeaderStatus,Yuv4mpegChromaLocation,Yuv4mpegInputFieldOrder,Yuv4mpegFrame,Yuv4mpegScan} from './yuv4mpeg-demux.js';
 export {createDigest,digestHex} from './hash/digests.js';
 export {AviError,fourccText,aviRawVideoPixelFormats,aviRawVideoTag,aviRawVideoPixelFormat,aviStoredFrameBytes,aviRgbStride} from './avi/avi-header.js';
 export type {AviStream,AviVideoStream,AviAudioStream,AviStreamCounts} from './avi/avi-header.js';
