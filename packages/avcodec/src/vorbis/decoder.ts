@@ -573,13 +573,15 @@ export class VorbisDecoder {
 
  /**
   * vorbis_decode_frame for one packet: header packets (type 1 re-reads the identification header, which this port
-  * refuses, 3 and 5 are ignored) return null; audio packets return the decoded frame or throw VorbisError.
+  * refuses, 3 is ignored) return null; audio packets return the decoded frame or throw VorbisError. A type 5 setup
+  * packet is ignored upstream only before a setup header was parsed (`channel_residues && !modes`); the setup is
+  * always parsed at construction here, so it reaches vorbis_parse_audio_packet and fails as "Not a Vorbis I audio
+  * packet." like every odd first byte.
   */
  decode(packet:Uint8Array):VorbisDecodedFrame|null{
   const size=packet.length;
   if(packet[0]===1&&size>7)throw new VorbisError('unsupported','In-band Vorbis identification headers (decoder reinitialisation) are not implemented');
   if(packet[0]===3&&size>7)return null;
-  if(packet[0]===5&&size>7)return null;
   this.reader=new LeBitReader(packet);
   // channel_ptrs[offsets[i]] = extended_data[i]: the floor/output vector of Vorbis channel j is plane inverse[j].
   const offsets=OFFSETS[this.channels-1]!;

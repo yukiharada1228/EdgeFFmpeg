@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';import {join,resolve} from 'node:path';
 import {FFmpeg} from '@edge-ffmpeg/core';
 import {FFprobe,createMediaBackend} from '@edge-ffmpeg/avformat';
+import {openMatroskaFile} from '@edge-ffmpeg/containers';
 import {createNodeFileSystem} from '@edge-ffmpeg/runtime-node';
 import {InverseMdct,vectorFmulWindow} from '../../packages/avcodec/src/aac/dsp.js';
 import {inverseCoupling,vectorFmul} from '../../packages/avcodec/src/vorbis/dsp.js';
@@ -208,6 +209,71 @@ describe('vorbis CLI decoding against native command output',()=>{
    }
   }finally{rmSync(directory,{recursive:true,force:true});}
  },120000);
+ it('takes ts_offset from the earliest of several Matroska Vorbis tracks like native and refuses other codecs next to them',async()=>{
+  const directory=mkdtempSync(join(tmpdir(),'edge-vorbis-multitrack-'));
+  try{
+   const frontend=await frontendFor(directory);let compared=0;
+   for(const name of ['n-s44-mkv.mkv','n-s48-mka.mka','n-s44-q3.ogg'])copyFixture(directory,name);
+   // The selected track is not always the one that starts first: format start_time is the minimum over every track.
+   native(['-y','-i',join(directory,'n-s44-mkv.mkv'),'-itsoffset','0.5','-i',join(directory,'n-s48-mka.mka'),'-map','0','-map','1','-c','copy','-fflags','+bitexact',join(directory,'late1.mkv')]);
+   native(['-y','-itsoffset','0.5','-i',join(directory,'n-s44-mkv.mkv'),'-i',join(directory,'n-s48-mka.mka'),'-map','0','-map','1','-c','copy','-fflags','+bitexact',join(directory,'late0.mkv')]);
+   for(const name of ['late1.mkv','late0.mkv']){
+    for(const map of ['0:a:0','0:a:1','0:1','0:0']){
+     for(const output of [['-f','framecrc','out.crc'],['-f','framemd5','out.md5'],['-bitexact','out.wav']]){
+      const target=output.at(-1)!,options=output.slice(0,-1);rmSync(join(directory,target),{force:true});
+      const result=await frontend.exec(['-y','-i',`/${name}`,'-map',map,...options,`/${target}`]);
+      expect(result.exitCode,`${name} ${map} ${target}: ${JSON.stringify(result.diagnostics)}`).toBe(0);
+      native(['-y','-i',join(directory,name),'-map',map,...options,join(directory,`native.${target}`)]);
+      expect(readFileSync(join(directory,target),'latin1'),`${name} ${map} ${target}`).toBe(readFileSync(join(directory,`native.${target}`),'latin1'));compared++;
+     }
+    }
+   }
+   expect(compared).toBe(24);
+   // A FLAC track next to the Vorbis one enters the format start_time through timing this route does not model.
+   native(['-y','-i',join(directory,'n-s44-mkv.mkv'),'-itsoffset','0.3','-i',join(directory,'n-s44-q3.ogg'),'-map','0','-map','1','-c:a:0','copy','-c:a:1','flac','-fflags','+bitexact',join(directory,'mixed.mkv')]);
+   rmSync(join(directory,'native.crc'),{force:true});
+   const run=spawnSync(ffmpeg,['-v','error','-nostdin','-y','-i',join(directory,'mixed.mkv'),'-map','0:a:0','-f','framecrc',join(directory,'native.crc')]);
+   expect(run.status).toBe(0);expect(existsSync(join(directory,'native.crc'))).toBe(true);
+   rmSync(join(directory,'out.crc'),{force:true});
+   const result=await frontend.exec(['-y','-i','/mixed.mkv','-map','0:a:0','-f','framecrc','/out.crc']);
+   expect(result.exitCode).not.toBe(0);expect(result.diagnostics.at(-1)?.code).toBe('unsupported-command');
+   expect(JSON.stringify(result.diagnostics)).toMatch(/A_FLAC.{0,4} next to the decoded Vorbis track is not implemented/);
+   expect(existsSync(join(directory,'out.crc'))).toBe(false);
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ },300000);
+ it('counts type 5 packets after the setup header as decode errors like native (Not a Vorbis I audio packet)',async()=>{
+  const directory=mkdtempSync(join(tmpdir(),'edge-vorbis-type5-'));
+  try{
+   const frontend=await frontendFor(directory);
+   copyFixture(directory,'n-s44-mkv.mkv');
+   native(['-y','-i',join(directory,'n-s44-mkv.mkv'),'-c','copy','-write_crc32','0','-fflags','+bitexact',join(directory,'base.mkv')]);
+   const base=new Uint8Array(readFileSync(join(directory,'base.mkv')));
+   const file=await openMatroskaFile({size:BigInt(base.length),readAt:async(offset:bigint,length:number)=>base.slice(Number(offset),Number(offset)+length)},{maxReadBytes:65536});
+   const frames=file.frames.filter(frame=>frame.size>7);expect(frames.length).toBeGreaterThan(12);
+   /** Audio blocks rewritten to start with 0x05: vorbis_decode_frame ignores them only before a setup header. */
+   const patched=(name:string,indexes:readonly number[])=>{const bytes=base.slice();for(const index of indexes)bytes[frames[index]!.offset]=5;writeFileSync(join(directory,name),bytes);};
+   patched('one.mkv',[3]);
+   patched('many.mkv',frames.map((_,index)=>index).filter(index=>index>=2));
+   // One rejected packet: both drop it and its neighbour's overlap; the outputs match and the status is 0.
+   for(const output of [['-f','framecrc','out.crc'],['-bitexact','out.wav']]){
+    const target=output.at(-1)!,options=output.slice(0,-1);
+    const result=await frontend.exec(['-y','-i','/one.mkv',...options,`/${target}`]);
+    expect(result.exitCode,JSON.stringify(result.diagnostics)).toBe(0);
+    const run=spawnSync(ffmpeg,['-v','error','-nostdin','-y','-i',join(directory,'one.mkv'),...options,join(directory,`native.${target}`)],{encoding:'utf8'});
+    expect(run.status).toBe(0);expect(run.stderr).toMatch(/Not a Vorbis I audio packet/);
+    expect(Buffer.compare(readFileSync(join(directory,target)),readFileSync(join(directory,`native.${target}`))),target).toBe(0);
+   }
+   // Every packet after the second rejected: native exceeds -max_error_rate (writes the output, status 69); the port
+   // refuses before opening the output instead of accepting the stream with status 0.
+   rmSync(join(directory,'native.wav'),{force:true});rmSync(join(directory,'out.wav'),{force:true});
+   const run=spawnSync(ffmpeg,['-v','error','-nostdin','-y','-i',join(directory,'many.mkv'),join(directory,'native.wav')],{encoding:'utf8'});
+   expect(run.status).toBe(69);expect(existsSync(join(directory,'native.wav'))).toBe(true);
+   const result=await frontend.exec(['-y','-i','/many.mkv','/out.wav']);
+   expect(result.exitCode).not.toBe(0);expect(result.diagnostics.at(-1)?.code).toBe('unsupported-command');
+   expect(JSON.stringify(result.diagnostics)).toMatch(/error rate \d+\/\d+ exceeds -max_error_rate/);
+   expect(existsSync(join(directory,'out.wav'))).toBe(false);
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ },300000);
  it('fails like native on corrupt and missing setup headers and lookup type 2 codebooks: status 183, no output',async()=>{
   const directory=mkdtempSync(join(tmpdir(),'edge-vorbis-errors-'));
   try{

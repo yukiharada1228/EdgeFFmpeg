@@ -12,7 +12,7 @@ import {getPcmFormat} from '@edge-ffmpeg/avcodec';
 import {AV_ROUND_NEAR_INF,reduceBoundedRational,rescaleQRounding} from '@edge-ffmpeg/avutil';
 import type {Rational} from '@edge-ffmpeg/avutil';
 import {MatroskaDemuxError,openMatroskaFile} from '@edge-ffmpeg/containers';
-import type {MatroskaFile} from '@edge-ffmpeg/containers';
+import type {MatroskaFile,MatroskaTrackInfo} from '@edge-ffmpeg/containers';
 import {resolveFlacOutput} from './flac-output.js';
 import {compileFlacTransform,executeDecodedAudioTransform} from './flac-transform.js';
 import {decodeVorbisAudioFrames} from './vorbis-frames.js';
@@ -117,6 +117,26 @@ export async function executeOggVorbisDecode(command:ParsedCommand,context:Backe
  return runVorbisDecode(command,context,input.source,request,source);
 }
 
+/**
+ * update_initial_timestamps for one Matroska audio track: the first block pts minus CodecDelay plus the initial skip
+ * (initial_padding), in AV_TIME_BASE units; null for a track without blocks (its start_time stays unset). Only
+ * A_VORBIS tracks are modelled; a track of another codec next to the decoded one is refused because its start time
+ * (parser and decoder timing) enters the format start_time.
+ */
+function vorbisTrackStartUs(file:MatroskaFile,track:MatroskaTrackInfo,timeBase:Rational):bigint|null{
+ if(track.codecId!=='A_VORBIS')unsupported(`Matroska audio ${JSON.stringify(track.codecId)} next to the decoded Vorbis track is not implemented (its start time enters ts_offset)`);
+ const first=file.frames.find(frame=>frame.stream===track.index);
+ if(!first)return null;
+ const firstPts=first.pts??unsupported('Laced Matroska Vorbis blocks without durations (parser-interpolated timestamps) are not implemented');
+ if(track.timeScale!==1)unsupported('Matroska TrackTimecodeScale other than 1.0 is not implemented');
+ const sampleRate=Math.trunc(track.audio?.outputSamplingFrequency??0);
+ if(!(sampleRate>0))unsupported('Matroska A_VORBIS tracks without a sampling frequency are not implemented');
+ const delayInTb=rescaleQRounding(track.codecDelay,{num:1n,den:1000000000n},timeBase,AV_ROUND_NEAR_INF);
+ const skip=track.codecDelay>0n?rescaleQRounding(track.codecDelay,{num:1n,den:1000000000n},{num:1n,den:BigInt(sampleRate)},AV_ROUND_NEAR_INF):0n;
+ const startTime=firstPts-delayInTb+rescaleQRounding(skip,{num:1n,den:BigInt(sampleRate)},timeBase,AV_ROUND_NEAR_INF);
+ return rescaleQRounding(startTime,timeBase,US,AV_ROUND_NEAR_INF);
+}
+
 const METADATA_LABEL:Readonly<Record<string,string>>={wav:'WAV',aiff:'AIFF',au:'AU'};
 /**
  * Matroska/WebM input whose selected stream is A_VORBIS, decoded to a PCM output. Returns null when the file has no
@@ -166,9 +186,14 @@ export async function executeVorbisMatroskaDecode(command:ParsedCommand,context:
  if(!frames.length)unsupported('Matroska Vorbis tracks without blocks are not implemented');
  if(frames.some(frame=>frame.pts===null))unsupported('Laced Matroska Vorbis blocks without durations (parser-interpolated timestamps) are not implemented');
  const pts=frames.map(frame=>frame.pts!-delayInTb);
- // update_initial_timestamps: the stream start time is the first pts plus the initial skip; ts_offset is its negation.
- const startTime=pts[0]!+rescaleQRounding(skip,{num:1n,den:BigInt(sampleRate)},timeBase,AV_ROUND_NEAR_INF);
- const startUs=rescaleQRounding(startTime,timeBase,US,AV_ROUND_NEAR_INF),offset=rescaleQRounding(-startUs,US,timeBase,AV_ROUND_NEAR_INF);
+ // update_stream_timings: ts_offset is the negated format start_time, the smallest stream start_time of every track,
+ // not only of the selected one.
+ let startUs:bigint|null=null;
+ for(const other of audioTracks){
+  const start=vorbisTrackStartUs(file,other,timeBase);
+  if(start!==null&&(startUs===null||start<startUs))startUs=start;
+ }
+ const offset=rescaleQRounding(-startUs!,US,timeBase,AV_ROUND_NEAR_INF);
  const prefix=track.stripPrefix,extradata=track.codecPrivate.slice(),maxReadBytes=context.budget.maxBufferBytes;
  const packetSource:VorbisPacketSource={label:'Matroska',extradata,timeBase,signature:[track.index,frames.length,sampleRate].join('/'),
   packets(signal){return (async function*():AsyncGenerator<VorbisSourcePacket>{

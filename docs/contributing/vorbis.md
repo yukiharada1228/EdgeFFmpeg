@@ -9,8 +9,11 @@ encoder is not ported.
 
 `VorbisDecoder` is opened from the stream extradata like `vorbis_decode_init`.
 `decode(packet)` returns one frame (planar float samples in the output channel order
-and the first-frame skip), `null` for the comment and setup packet types, or throws
-`VorbisError`. `invalid-data` means the reference returns `AVERROR_INVALIDDATA` with
+and the first-frame skip), `null` for a comment packet, or throws `VorbisError`. A
+packet of type 5 (setup) is skipped by `vorbis_decode_frame` only before a setup header
+was parsed (`channel_residues && !modes`). The setup is always parsed when the decoder
+is opened, so such a packet reaches `vorbis_parse_audio_packet` and fails with "Not a
+Vorbis I audio packet." like Native, counting as a decode error. `invalid-data` means the reference returns `AVERROR_INVALIDDATA` with
 the log line as message. `unsupported` means the port refuses.
 
 - **Headers.** `avpriv_split_xiph_headers` accepts both extradata forms (xiph lacing
@@ -85,7 +88,11 @@ framecrc and framemd5. Options: `-c:a`, `-frames:a`, `-map`, `-map_metadata` and
 - **Matroska/WebM.** `A_VORBIS` CodecPrivate is the extradata. CodecDelay is
   subtracted from every block timecode (in the track time base). It also becomes
   `initial_padding` and the `skip_samples` side data of the first packet; the stream
-  start time is the first pts plus that skip. DiscardPadding (now kept per frame by
+  start time is the first pts plus that skip. `ts_offset` is minus the format start
+  time, the smallest start time over every track (`update_stream_timings`), not only
+  the selected one. Other Vorbis tracks enter that minimum with the same rule. A track
+  of any other codec next to the decoded one is refused, because its start time depends
+  on parser and decoder timing this route does not model. DiscardPadding (now kept per frame by
   the Matroska demuxer) becomes `discard_padding`, or `skip_samples` when negative.
 - **decode.c.** The decoder's first-frame skip is overridden by nonzero skip side
   data. Then the partial skip moves the frame pts, and `discard_padding` trims the
@@ -124,6 +131,7 @@ These are refused before any output:
   `sqrt`, which have no bit-exact counterpart here.
 - streams above eight channels;
 - in-band identification headers;
+- Matroska audio tracks of another codec next to the decoded Vorbis track;
 - decode error rates above `-max_error_rate`;
 - fact-chunk WAV over timestamp gaps;
 - AIFF above two channels;
@@ -165,4 +173,9 @@ The writer is fixture tooling only.
   - declared `-f ogg/matroska/webm/matroska,webm`;
   - the Node launcher;
   - ffprobe fields;
+  - two-track Matroska files built by Native where the selected track starts later
+    than the other one (24 framecrc/framemd5/WAV outputs), and the refusal of a FLAC
+    track next to the Vorbis one;
+  - blocks rewritten to start with `0x05`: one such block matches Native byte for byte,
+    and enough of them exceed `-max_error_rate` (Native exits 69, the port refuses);
   - the refusal and error statuses.

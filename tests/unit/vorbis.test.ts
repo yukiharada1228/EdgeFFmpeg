@@ -187,6 +187,12 @@ describe('vorbis decoder',()=>{
   expect(decoder.decode(Uint8Array.of(3,1,2,3,4,5,6,7))).toBeNull();
   expect(()=>decoder.decode(Uint8Array.of(1,1,2,3,4,5,6,7))).toThrow(/identification headers/);
   expect(()=>decoder.decode(Uint8Array.of(1))).toThrow(/Not a Vorbis I audio packet/);
+  // vorbis_decode_frame skips a type 5 packet only while `channel_residues && !modes` (no setup parsed yet); after
+  // init it reaches vorbis_parse_audio_packet, whose packet type bit (set in 0x05) rejects it as invalid data.
+  for(const packet of [Uint8Array.of(5,1,2,3,4,5,6,7),Uint8Array.of(5,0x76,0x6f,0x72,0x62,0x69,0x73,0,0,0)]){
+   let thrown:unknown;try{decoder.decode(packet);}catch(caught){thrown=caught;}
+   expect(thrown).toBeInstanceOf(VorbisError);expect((thrown as VorbisError).code).toBe('invalid-data');expect((thrown as VorbisError).message).toMatch(/Not a Vorbis I audio packet/);
+  }
  });
 });
 
