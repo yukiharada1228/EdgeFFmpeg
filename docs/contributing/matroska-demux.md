@@ -69,3 +69,8 @@ Notices: `packages/containers/NOTICE-MATROSKA-DEMUX` and `packages/avformat/NOTI
 - `tests/unit/matroska-demux.test.ts`: an independent recursive restatement of the frame index (offsets, sizes, timestamps, durations, keyframes) on 18 hand-built layouts and the 14 committed files; the probe score, codec mapping, tag conversion order, SeekHead targets, bounded reads, budgets and cancellation; `av_add_stable`, FLAC block sizes, the H.264 parser and reorder DTS, interleaving and the keyframe drop; the committed files' recorded Native digests (28 copy listings, 9 WAV and 6 rawvideo decodes) and refusals that open no output.
 - `tests/differential/matroska-demux.test.ts` runs the pinned reference at test time: 169 copy listings (reference-muxed PCM/FLAC/rawvideo/H.264 inputs, all 26 frozen H.264 MP4 inputs remuxed, the hand-built layouts and the committed files, plus map/selection/frame-limit variants), 248 decodes (PCM and FLAC to WAV/raw/AU with conversions, rawvideo to rawvideo/framecrc/yuv4mpegpipe, H.264 to rawvideo/framecrc), 103 ffprobe outputs, refusals where Native succeeds (including decoded PCM to Matroska, FLAC and AVI, by `-f` and by extension), Native's exit status for audio-only inputs to `-f null`, the Node CLI launchers and the timed backend refusal.
 - Fixtures: [`tests/fixtures/matroska`](../../tests/fixtures/matroska/README.md).
+
+## ALAC
+
+`A_ALAC` tracks are decoded by the ALAC route, which prepends the 12-byte atom header to CodecPrivate as
+matroskadec.c does. See [ALAC](alac.md).

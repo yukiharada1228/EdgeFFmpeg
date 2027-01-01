@@ -94,3 +94,8 @@ The muxer holds the whole output in memory until the trailer: a quarter of `maxR
   - 14 refusals that create no output;
   - tagged WAV, AIFF and AU inputs (Native output shown to contain the tag) refused on the API and the CLI launcher, the same inputs refused for the WAV, AIFF and AU muxers, and four metadata-free header variants (ISFT-only INFO, an INFO zero-code entry, an AU comment and an unterminated AU annotation) byte-identical.
 - `tests/unit/pcm-input-metadata.test.ts` restates which WAV chunks, AIFF chunks and AU annotations the pinned demuxers export as global metadata.
+
+## ALAC
+
+Encoded ALAC (`-c:a alac` from WAV, bitexact only) is written as `A_ALAC` with the magic cookie minus its 12-byte
+atom header as CodecPrivate, BitDepth 16/24 and DefaultDuration 4096/rate. See [ALAC](alac.md).

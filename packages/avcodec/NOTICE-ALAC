@@ -1,0 +1,29 @@
+ALAC (Apple Lossless Audio Codec) encoder and decoder
+
+src/alac/encoder.ts adapts libavcodec/alacenc.c (alac_encode_init and its magic
+cookie, get_max_frame_size, alac_encode_frame with the verbatim fallback,
+write_frame, write_element, write_element_header, init_sample_buffers,
+calc_predictor_params, estimate_stereo_mode, alac_stereo_decorrelation,
+alac_linear_predictor, alac_entropy_coder, encode_scalar and the AVOptions
+min_prediction_order/max_prediction_order) together with the put_bits.h writer
+behaviour on an undersized packet buffer (dropped BitBuf words, the
+flush_put_bits assertion). The Levinson LPC analysis it calls is libavcodec/lpc.c
+through src/flac/encoder-lpc.ts (see NOTICE-FLAC-ENCODER).
+src/alac/decoder.ts adapts libavcodec/alac.c (alac_set_info, alac_decode_init,
+alac_decode_frame, decode_element, rice_decompress, decode_scalar,
+lpc_prediction, the extra_bits_bug option), the C paths of libavcodec/alacdsp.c
+(decorrelate_stereo, append_extra_bits) and the get_bits.h/unary.h readers
+(get_unary_0_9, the safe bitstream reader).
+src/alac/data.ts restates libavcodec/alac_data.c and alac_data.h
+(ff_alac_channel_layout_offsets, ff_alac_ch_layouts, ff_alac_channel_elements).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+alacenc.c: Copyright (c) 2008 Jaikrishnan Menon. alac.c, alac_data.c and
+alacdsp.c: Copyright (c) 2005 David Hammerton, with the FFmpeg developers.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt.
+FFmpeg is only a development reference and is not executed or linked into this
+TypeScript codec. The original source and full notices remain in the pinned
+upstream submodule. This is a scoped adaptation: the x86 and RISC-V assembly
+of alacdsp.c and lpc.c is not ported (the LPC floating point models the
+darwin-arm64 reference object code), and prediction type 15 is decoded but never
+produced, as upstream.

@@ -55,6 +55,11 @@ remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence
 and changes made after the historical full validation below.
 
+[ALAC (Apple Lossless)](docs/contributing/alac.md) is encoded from pcm_s16le/pcm_s24le WAV input
+(`-c:a alac`, every `compression_level` and prediction-order range) into m4a, mp4, mov, Matroska and
+framecrc/framemd5 outputs, and decoded from MP4/MOV and Matroska to PCM outputs, by TypeScript ports of
+alacenc.c and alac.c, byte-exact with native for mono to 7.1(wide) 16- and 24-bit audio.
+
 [AAC-LC audio](docs/contributing/aac.md) in MP4/MOV, Matroska and raw ADTS files is now
 decoded by a TypeScript port of the float `aac` decoder (aacdec.c with the av_tx inverse
 MDCT over the AArch64 NEON split-radix FFT and the NEON windowing kernels the darwin-arm64

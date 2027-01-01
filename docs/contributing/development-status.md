@@ -47,6 +47,15 @@ pinned reference byte for byte on the fixtures, the edited MP4 inputs and 1968 o
 rest fail as Native does or are refused by name). M2TS, muxer options, encoding, other codecs and Matroska input are
 refused. See [MPEG-TS muxer](mpegts-muxer.md).
 
+ALAC (Apple Lossless) now encodes and decodes through TypeScript ports of alacenc.c and alac.c. `-c:a alac` takes
+pcm_s16le/pcm_s24le WAV input in the ALAC channel layouts (mono to 7.1(wide)) and writes m4a (ipod), mp4 (MODE_MP4 of
+the MOV-family writer, with `btrt`), mov (SoundDescription v1 with `wave`/`chan`), Matroska `A_ALAC` under bitexact and
+framecrc/framemd5, byte-identical to the pinned reference for every compression level, prediction-order range 1..30
+(the LPC uses the darwin-arm64 lpc.c model of the FLAC encoder), frame length and rate tested; frames Native aborts on
+(put_bits buffer assertion) are refused. MP4/MOV (including QuickTime v1 `wave` entries) and Matroska `A_ALAC` decode to
+WAV/AIFF/AU/raw PCM/framecrc/framemd5, also for Apple-encoded fixtures. CAF, ALAC stream copy and conversions before the
+encoder are refused. See [ALAC](alac.md).
+
 AAC-LC audio in MP4/MOV, Matroska (`A_AAC`) and raw ADTS input now decodes through a TypeScript port of the float
 `aac` decoder: AudioSpecificConfig and PCE output configuration with Native's channel remapping, section,
 scalefactor and spectral Huffman decoding, M/S, intensity stereo, PNS with the decoder's LCG, TNS and the

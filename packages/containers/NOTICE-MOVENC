@@ -12,6 +12,9 @@ mov_write_meta_tag, mov_write_ilst_tag, mov_write_uuid_tag_ipod,
 mov_write_uuid_tag_psp, mov_init and mov_write_header), libavformat/isom.c
 (ff_mov_iso639_to_lang, mov_mdhd_language_map), libavformat/mov_chan.c
 (mono/stereo layout tags) and libavformat/mux.c (the "encoder" metadata).
+The encoded ALAC path also uses MODE_MP4 (the mp4 ftyp brands and 'btrt' of
+mov_write_btrt_tag) and the ALAC branches of mov_write_audio_tag (SoundDescription
+v1 with 'wave' in MOV, bits_per_raw_sample and mov_write_extradata_tag elsewhere).
 The source facts in src/mp4/mov-variant-source.ts and src/mp4/mov-variant-plan.ts
 follow libavformat/mov.c (mov_read_hdlr, mov_read_ftyp, mov_read_pasp,
 mov_read_fiel, mov_parse_stsd_video, mov_build_index bit_rate, avg_frame_rate),
