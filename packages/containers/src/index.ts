@@ -27,7 +27,7 @@ export {openRawVideo,muxRawVideo,muxRawVideoFrameCrc,RawVideoError} from './raw-
 export type {RawVideoParameters,RawVideoOptions,RawVideoInfo,RawVideoInput,RawVideoMuxOptions} from './raw-video.js';
 
 export {openMp4,Mp4Error} from './mp4/index.js';
-export type {Mp4Options,Mp4Input,Mp4TrackInfo,Mp4Packet,Mp4PacketHeader} from './mp4/index.js';
+export type {Mp4Options,Mp4Input,Mp4TrackInfo,Mp4TrackProbe,Mp4Packet,Mp4PacketHeader} from './mp4/index.js';
 
 export {muxMatroska,createMatroskaClock,validateMatroskaTags,matroskaDurationString,MatroskaMuxError} from './matroska/mux.js';
 export type {MatroskaTrack,MatroskaVideo,MatroskaAudio,MatroskaColour,MatroskaPacket,MatroskaMuxOptions,MatroskaClock} from './matroska/mux.js';
@@ -114,7 +114,7 @@ export {GifMuxer,GifMuxError,gifMuxerTimeBase,gifDelayOffset} from './gif.js';
 export type {GifMuxerOptions,GifMuxPacket} from './gif.js';
 export {adtsConfigFromExtradata,adtsFrameHeader,muxAdts,AdtsMuxError,ADTS_HEADER_SIZE,ADTS_MAX_FRAME_BYTES} from './adts.js';
 export type {AdtsConfig,AdtsMuxOptions} from './adts.js';
-export {mp4AudioDecoderConfig} from './mp4/aac.js';
+export {aacConfiguration,mp4AudioDecoderConfig} from './mp4/aac.js';
 export type {Mp4AudioDecoderConfig,AacConfiguration} from './mp4/aac.js';
 export {openMp3,probeMp3,Mp3DemuxError,MP3_TIME_BASE} from './mp3.js';
 export {muxMpegAudioCopyListing} from './mp3-copy-listing.js';
