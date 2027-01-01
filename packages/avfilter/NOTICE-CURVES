@@ -1,0 +1,29 @@
+Scoped curves video filter
+
+The option table, the curves_presets table, curves_init, parse_points_str,
+interpolate (natural cubic spline), pchip_edge_case, pchip_find_derivatives,
+interp_cubic_hermite_half, interpolate_pchip, the master-curve composition of
+config_input, filter_slice_packed/filter_slice_planar and the pix_fmts list
+in src/video-ops/curves.ts follow libavfilter/vf_curves.c; the point parser
+follows av_strtod and si_prefixes of libavutil/eval.c.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_curves.c is Copyright (c) 2013 Clement Boesch. eval.c is Copyright (c) 2002-2006 Michael
+Niedermayer and (c) 2006 Oded Shimon. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete curves filter: frames
+run only in the eight-bit packed and GBRP formats with frame storage here
+(rgb24, bgr24, rgba, bgra, argb, abgr, gbrp); the padded-RGB, 16-bit packed
+and 9-16-bit planar formats are refused at plan time (their graphs can be
+built by curvesLut/curvesGraphs at any depth). psfile (Photoshop .acv
+loading) and plot (gnuplot output) need a filesystem and are refused, as are
+enable= timelines and runtime commands.
+
+Divergences from native: the reference build (Apple clang, arm64, -O3)
+contracts the tridiagonal-solve multiply-subtracts, the spline polynomial,
+the two-point PCHIP line, the PCHIP edge-case numerator and the vectorised
+Hermite halves to fmadd/fmsub/fmla; these are modelled with
+fusedMultiplyAdd (single rounding), verified against vf_curves.o. NaN key
+point coordinates pass native's range check and reach undefined
+float-to-int conversions; they are refused here. The dB suffix uses
+Math.pow(2, log2(10)*x/20) for exp2.

@@ -30392,9 +30392,13 @@
       "id": "filter.curves",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-curves.test.ts",
+        "tests/differential/video-curves.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30402,7 +30406,8 @@
       "reference": {
         "name": "curves",
         "flags": "TS"
-      }
+      },
+      "notes": "curves: remaps R/G/B through key-point curves (natural cubic spline or PCHIP) with an optional master curve, or one of eleven presets. formats() is native's pix_fmts list in declared order (the vf_curves list (24): packed rgb24/bgr24/rgba/bgra/argb/abgr, padded 0rgb/0bgr/rgb0/bgr0, rgb48/bgr48/rgba64/bgra64, gbrp/gbrap and the GBRP/GBRAP family at 9-16 bits); frames run only in the seven eight-bit layouts with frame storage here (rgb24 bgr24 rgba bgra argb abgr gbrp). preset and interp are AV_OPT_TYPE_INT through filterIntegerOption (preset_name/interp_name consts, expression eval, half-to-even); master/m, red/r, green/g, blue/b and all are STRING options (last value wins, aliases share storage, positional order skips aliases); curves_init fills unset r/g/b from all, then unset components from the preset, and an explicit empty string counts as set (identity). parse_points_str is ported literally: av_strtod (strtoul for 0x text, strtod decimal/hex-float/inf/nan, dB and SI/binary prefixes, B suffix), one skipped separator after each coordinate, the [0;1] range check and the (int)(x*scale) strict-increase check with native messages. interpolate() and interpolate_pchip() run in double with CLIP = fcvtzs truncation then av_clip_uint8/av_clip_uintp2; the reference object contracts the tridiagonal fmsubs, the spline polynomial fmadds, the two-point PCHIP fmsub/fmla (vector fcvtzs.2d to int64, low 32 bits), the PCHIP edge-case numerator fmadd and the vectorised Hermite halves fmla, all modelled with fusedMultiplyAdd (verified by rebuilding vf_curves.o byte-identically with -g and reading the line table; 60 of 60 contraction-sensitive random point sets match native only with the fused model). The master graph is composed into R/G/B when the master string is set. 8-bit graphs are compared value by value over full ramps for every preset (natural and pchip) and custom lists; 16-bit graphs are compared with native rgb48le output at LUT level only (16-bit frames are refused). Negotiation matches native on every accepted source with zero refusals (YUV/gray/nv -> rgb24, yuva420p -> argb, gbrp and packed sources keep format). Explicitly refused or not compared: psfile (.acv loading needs a filesystem), plot (gnuplot output), enable= timelines and runtime commands (native process_command re-inits; refused with the unsupported code), NaN key point coordinates (native reaches undefined conversions), and every format outside the seven eight-bit layouts. dB key points use Math.pow(2, log2(10)*x/20) for exp2. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.datascope",
