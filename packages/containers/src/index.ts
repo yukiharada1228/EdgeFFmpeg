@@ -149,3 +149,6 @@ export type {FlvFile,FlvDemuxStream,FlvRawPacket,FlvCodec,FlvDemuxOptions} from 
 
 export {parseConcatScript,concatProbeScore,concatSafeFilename,concatMakeAbsoluteUrl,concatFindProtocol,concatStrtol,concatScriptLines,concatDictSet,packConcatDictionary,avGetToken,ConcatScriptError,ConcatScriptRefusal,CONCAT_REFERENCE_PROTOCOLS,CONCAT_WRITE_ONLY_PROTOCOLS} from './concat/script.js';
 export type {ConcatScript,ConcatFileEntry,ConcatStreamEntry,ConcatChapterEntry,ConcatDictionary,ConcatUrl,ConcatStatus,ConcatScriptOptions} from './concat/script.js';
+export type {Digest} from './hash/digests.js';
+export {probeGifData,readGifHeader,openGifPackets,readGifRange,GifParser,GifStreamError,GIF_DEMUXER_READ_BYTES,GIF_PIPE_READ_BYTES} from './gif-stream.js';
+export type {GifHeaderInfo,GifHeaderOptions,GifPacketOptions,GifDemuxedPacket,GifParsedFrame} from './gif-stream.js';

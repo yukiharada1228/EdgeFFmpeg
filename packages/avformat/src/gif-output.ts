@@ -26,14 +26,20 @@ const codecName=(name:string)=>name==='-vcodec'||/^-(c|codec)(?::v(?::0)?|:0)?$/
 const otherNativeEncoders=new Set(['copy','rawvideo','wrapped_avframe','bmp','qoi','pbm','pgm','ppm','pgmyuv','pam']);
 const encoderOptions=new Set(['-gifflags','-gifimage','-global_palette']);
 const muxerOptions=new Set(['-loop','-final_delay']);
+/** An undeclared input the media backend probes for the GIF signature first: a .gif name or input -c:v gif. */
+export function gifInputCandidate(input:ParsedCommand['inputs'][number]):boolean{
+ const decoder=input.options.filter(option=>codecName(option.name)).at(-1)?.value;
+ return decoder==='gif'||/\.gif$/i.test(input.url);
+}
 /**
- * Scope refusals of the GIF item, before any input is opened: the gif demuxer and decoder (declared -f gif, -c:v gif
- * on an input, or an undeclared .gif input) are not ported. palettegen and paletteuse are registry operators.
+ * GIF input refusals left once the gif demuxer routes have run (declared -f gif/gif_pipe, image2pipe with the gif
+ * decoder and inputs carrying the GIF signature): a declared gif format, input -c:v gif or a .gif name reaching this
+ * point (image2pipe keeps its own gif decoder route) is extension-only detection or non-GIF data, which is not ported. palettegen and paletteuse are registry operators.
  */
 export function refuseUnportedGif(command:ParsedCommand):void{
  for(const input of command.inputs){
   const format=input.options.filter(option=>option.name==='-f').at(-1)?.value,decoder=input.options.filter(option=>codecName(option.name)).at(-1)?.value;
-  if(format==='gif'||decoder==='gif'||format===undefined&&/\.gif$/i.test(input.url))unsupported('GIF input (the gif demuxer and decoder) is not implemented; only GIF output is');
+  if(format==='gif'||format===undefined&&(decoder==='gif'||/\.gif$/i.test(input.url)))unsupported('GIF input without the GIF signature (extension-only detection or input -c:v gif on non-GIF data) is not implemented; GIF input is decoded only by the gif and gif_pipe demuxers');
  }
 }
 /** What a GIF output carries past the rawvideo rewrite. */

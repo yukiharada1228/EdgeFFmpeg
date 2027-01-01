@@ -189,3 +189,6 @@ export {WebvttDecoder,WebvttEncoder,webvttEventToAss,parseWebvttTimestamp} from 
 
 export {ALAC_CHANNEL_ELEMENTS,ALAC_CHANNEL_LAYOUTS,ALAC_CHANNEL_LAYOUT_OFFSETS,ALAC_EXTRADATA_SIZE,ALAC_MAX_CHANNELS,AlacEncoder,AlacEncodeError,alacEncoderExtradata,alacMaxFrameSize,ALAC_COMPRESSION_DEFAULT,ALAC_DEFAULT_FRAME_SIZE,ALAC_DEFAULT_MAX_PREDICTION_ORDER,ALAC_DEFAULT_MIN_PREDICTION_ORDER,ALAC_MAX_LPC_ORDER,AlacDecoder,AlacError,parseAlacExtradata} from './alac/index.js';
 export type {AlacEncoderOptions,AlacSampleFormat,AlacDecodedFrame,AlacDecoderOptions} from './alac/index.js';
+export {createGifDecoder,isGifSignature,GifDecodeError,GifResourceError} from './gif-decode.js';
+export type {GifDecoder,GifDecoderOptions,GifDecodeErrorCode} from './gif-decode.js';
+export {GifLzwDecoder} from './lzw-decode.js';

@@ -2,6 +2,8 @@ import {probeImaWav,waitImaWavIo} from './ima-wav-probe.js';
 import {executeImaWavDecode} from './ima-wav-decode.js';import {executeMp3Decode,acceptMp3Input} from './mp3-decode.js';import {executeMpegAudioCopy,wantsMpegAudioCopy} from './mp3-copy.js';
 import {probeBmpInput} from './bmp-probe.js';
 import {probePngInput} from './png-probe.js';
+import {probeGifInput} from './gif-probe.js';
+import {createGifBackend} from './gif-stream.js';
 import type {QoiBackendConfiguration} from './qoi-stream.js';
 export type {QoiBackendConfiguration} from './qoi-stream.js';
 import {createQoiBackend} from './qoi-stream.js';
@@ -45,7 +47,7 @@ import {rejectNativeNumericOptions} from './native-numeric.js';
 import {executeRawVideo} from './raw-video.js';
 import {attachAviVideoOutput,prepareAviVideoOutput} from './avi-output.js';
 import {attachImage2Output,prepareImage2Output} from './image2-output.js';
-import {attachGifOutput,prepareGifOutput,refuseUnportedGif} from './gif-output.js';
+import {attachGifOutput,gifInputCandidate,prepareGifOutput,refuseUnportedGif} from './gif-output.js';
 import {executeAviInput,probeAviInput} from './avi-input.js';
 import {executeMatroskaInput,wantsMatroskaInput} from './matroska-input.js';
 import {attachYuv4mpegOutput,prepareYuv4mpegOutput,yuv4mpegNoStreamError} from './video-output/yuv4mpeg-output.js';
@@ -148,6 +150,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const filesystem=context.filesystem;
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
+      if(command.inputs.some(file=>['gif','gif_pipe'].includes(file.options.filter(option=>option.name==='-f').at(-1)?.value??'')))return createGifBackend(pixelArithmetic,numericProfile).execute(command,context);
       // HLS output (or any HLS muxer option) is refused or accepted before any input is opened.
       if(wantsHlsMux(command)){preflightHlsCopy(command,context,numericProfile);return executeHlsCopy(command,context,numericProfile);}
       // Text subtitles (SRT/ASS inputs, srt/ass/framecrc/framemd5 outputs) own their whole pipeline; an undeclared input
@@ -157,7 +160,13 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       for(const file of [...command.inputs,...command.outputs])for(const option of file.options)if(['-itsoffset','-scodec','-sub_charenc'].includes(option.name.split(':')[0]!))unsupported(`${option.name} is implemented only for text subtitle (SRT/ASS) inputs`);
       // ALAC encoding (-c:a alac) of WAV input into the MOV family, Matroska and frame hash outputs owns its whole pipeline.
       if(alacEncodeRequested(command))return executeAlacEncode(command,context,numericProfile);
-      // GIF input is not ported: refused before any output is chosen.
+      // GIF input with the signature but no -f (a .gif name or input -c:v gif) decodes through the gif demuxer before any
+      // output adapter rewrites the command; the rest of such requests (extension-only detection) is refused.
+      if(command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&gifInputCandidate(command.inputs[0]!)&&command.inputs[0]!.url.startsWith('/')&&command.inputs[0]!.url!=='/'){
+        context.signal.throwIfAborted();
+        const input=command.inputs[0]!,opened=await context.filesystem.openRead(input.url),probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
+        if(await probeGifInput(source,context.signal)){const fs=context.filesystem;return createGifBackend(pixelArithmetic,numericProfile,true).execute(command,{...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(source):fs.openRead(url)}});}
+      }
       refuseUnportedGif(command);
       // ADTS output (-f adts, .aac/.adts) is AAC stream copy from MP4/MOV inputs; other requests are refused before any I/O.
       if(adtsOutputRequested(command)){
@@ -293,12 +302,16 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='bmp_pipe'))return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>declaredPnmCodec(file.options)!==null))return createPnmBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='image2pipe')){
+        // image2pipe with the gif decoder is the gif_pipe demuxer under another name.
+        const asGifPipe=(file:typeof command.inputs[number])=>({...file,options:file.options.map(option=>option.name==='-f'?{...option,value:'gif_pipe'}:option)});
+        if(command.inputs.length===1&&command.inputs[0]!.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='gif')return createGifBackend(pixelArithmetic,numericProfile).execute({...command,inputs:[asGifPipe(command.inputs[0]!)]},context);
         let qoi=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi'),png=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png'),pbm=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm');
         const input=command.inputs[0];
         if(command.inputs.length===1&&command.outputs.length===1&&input&&input.url.startsWith('/')&&input.url!=='/'&&command.outputs[0]!.url.startsWith('/')&&command.outputs[0]!.url!=='/'&&input.url.replace(/\/{2,}/g,'/')!==command.outputs[0]!.url.replace(/\/{2,}/g,'/')&&!input.options.some(option=>pngCodecOption(option.name))){
           // image2pipe selects a decoder from packet bytes. Retain the exact
           // accepted source rather than reopening it after asynchronous probing.
           context.signal.throwIfAborted();const source=await context.filesystem.openRead(input.url),probeRead=source.probeRead?.bind(source),accepted=Object.freeze({size:source.size,readAt:source.readAt.bind(source),...(probeRead?{probeRead}:{})});
+          if(await probeGifInput(accepted,context.signal)){const fs=context.filesystem;return createGifBackend(pixelArithmetic,numericProfile).execute({...command,inputs:[asGifPipe(input)]},{...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(accepted):fs.openRead(url)}});}
           // img2dec.c: the first 2048 bytes select the codec of the first image pipe demuxer whose probe is positive.
           const jpegCodec=await image2PipeJpeg(accepted,context.signal);
           // With no probe match img_read_header falls back to ff_guess_image2_codec(url) (LJPEG folded into MJPEG).
@@ -352,6 +365,11 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(deferredImage2!==null&&(flacInput||!acceptedReader||!await probeJpegInput(acceptedReader,command.inputs[0]!.url,context.signal)))throw deferredImage2;
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&matroskaOutputRequested(command)&&await probeMp4Ftyp(acceptedReader,context.signal))return executeMatroskaMp4Copy(command,context,acceptedReader);
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&h264RawOutputRequested(command)&&await probeMp4Ftyp(acceptedReader,context.signal))return executeH264RawMp4(command,context,acceptedReader);
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeGifInput(acceptedReader,context.signal)){
+        // The output adapters above rewrite the command to rawvideo; the GIF route is verified for its own outputs only.
+        if(image2||gif||yuv4mpeg||aviVideo)unsupported('GIF input is implemented for rawvideo, framecrc, framemd5 and image2pipe (bmp/qoi) outputs only');
+        return createGifBackend(pixelArithmetic,numericProfile,true).execute(command,context);
+      }
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePngInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'png_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true,qoiConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
@@ -839,6 +857,10 @@ export {createVideoEncoderSyncQueue} from './video-output/encoder-sync-queue.js'
 export type {VideoEncoderSyncFrame,VideoEncoderSyncQueueOptions} from './video-output/encoder-sync-queue.js';
 
 export {createTimedVideoBackend} from './actor-video/backend.js';
+
+export {createGifBackend,guessGifFrameRate,GifDecodeFailure} from './gif-stream.js';
+export {probeGifInput,probeGifStreamInfo,gifDemuxPackets} from './gif-probe.js';
+export type {GifDemuxerOptions,GifInputFormat,GifStreamInfo} from './gif-probe.js';
 export type {TimedVideoBackendOptions} from './actor-video/backend.js';
 
 
