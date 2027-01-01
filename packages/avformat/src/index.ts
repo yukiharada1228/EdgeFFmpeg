@@ -37,6 +37,7 @@ import {executeVideoSourceGraph,wantsVideoSourceGraph} from './video-source-outp
 import {executeShowWavesGraph,wantsShowWavesGraph} from './showwaves-output.js';
 import {executeComplexAudio,wantsComplexAudio} from './complex-audio.js';
 import {executeConcat,wantsConcat} from './complex-concat.js';
+import {executeConcatDemuxer,wantsConcatDemuxer} from './concat-demuxer.js';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {rejectNativeNumericOptions} from './native-numeric.js';
@@ -132,6 +133,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       command={global:command.global.map(option=>({...option})),inputs:command.inputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))})),outputs:command.outputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))}))};
       rejectNativeNumericOptions(command,numericProfile);
       refuseMediaFrameSelection(command);
+      // -f concat inputs (concatdec.c) own their whole pipeline.
+      if(wantsConcatDemuxer(command))return executeConcatDemuxer(command,context);
       // showwaves/showwavespic graphs (audio in, video out) own their whole pipeline.
       if(wantsShowWavesGraph(command))return executeShowWavesGraph(command,context,{pixelArithmetic,numericProfile,png:pngConfiguration,flac});
       if(wantsConcat(command))return executeConcat(command,context,flac,numericProfile);

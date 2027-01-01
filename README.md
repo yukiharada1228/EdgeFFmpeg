@@ -129,6 +129,14 @@ are byte-identical to the pinned reference. Enhanced FLV (HEVC/AV1/VP9 and other
 FourCC codecs), flv1/VP6 video, encoding, live RTMP and MP4 output of FLV input
 are refused.
 
+[The concat demuxer](docs/contributing/concat-demuxer.md) (`-f concat`) is a port of
+concatdec.c for ffconcat scripts of PCM WAV files: the whole script grammar the port
+covers (`file` quoting, `duration`, `inpoint`, `outpoint`, packet metadata, streams,
+chapters), `-safe`, `-segment_time_metadata`, the timestamp offsets, trimming and
+Native's failures, with stream copy or PCM decoding into WAV, W64, AIFF, AU, raw PCM
+and the framecrc/framemd5/hash outputs. Output is byte-identical to the pinned
+reference. Other inner formats, nested scripts and the `concat:` protocol are refused.
+
 [MPEG-TS output](docs/contributing/mpegts-muxer.md) (`-f mpegts`, `.ts`) is written
 by a port of the mpegts muxer with its default options, for stream copy of H.264
 (with the auto-inserted `h264_mp4toannexb`), AAC (wrapped in ADTS) and MPEG audio

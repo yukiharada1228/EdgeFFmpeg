@@ -1,0 +1,20 @@
+ffconcat script reader (concat demuxer)
+
+At FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+
+src/concat/script.ts adapts libavformat/concatdec.c: concat_probe, get_keyword, safe_filename, add_file, the
+ParseSyntax table and its NEEDS_UNSAFE/NEEDS_FILE/NEEDS_STREAM checks, concat_parse_script (the ffconcat, file,
+duration, inpoint, outpoint, file_packet_meta, file_packet_metadata, stream, exact_stream_id, stream_meta and chapter
+directives with their log lines and statuses, the last file's inpoint/outpoint check) and the duration pass of
+concat_read_header (recursion check, user_duration from inpoint/outpoint, the overflow check, avf->duration).
+Copyright (c) 2012 Nicolas George. With the helpers it calls: libavformat/aviobuf.c ff_read_line_to_bprint_overwrite
+(CR, LF, CRLF and NUL line ends), libavutil/avstring.c av_get_token, libavutil/dict.c av_dict_set and
+av_dict_parse_string, libavcodec/packet.c av_packet_pack_dictionary, libavformat/avio.c url_find_protocol with the
+pinned reference build's protocol list, libavformat/url.c ff_url_decompose, append_path and ff_make_absolute_url2
+(HAVE_DOS_PATHS 0), libavformat/demux_utils.c avpriv_new_chapter's start/end check, and strtol(..., 0) on a 64-bit
+long. Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
+
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.
+The option directive (inner demuxer options), stream_codec and stream_extradata (codec descriptors and ff_hex_to_data)
+and durations longer than 128 characters are refused, not adapted.
