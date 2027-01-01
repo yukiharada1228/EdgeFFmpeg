@@ -3,7 +3,8 @@ import type {AudioConversionOptions,AudioSampleFormat} from '@edge-ffmpeg/swresa
 import type {AudioPadFormat} from '../pad-checkpoint.js';
 export class AudioFilterError extends Error {}
 export interface AudioFilterStepBase {readonly name:string}
-export interface AudioFilterProcessOptions extends AudioConversionOptions {readonly inputFormat?:AudioPadFormat}
+/** maxStateBytes bounds the frames and samples a buffering step (areverse, aloop) holds across its input. */
+export interface AudioFilterProcessOptions extends AudioConversionOptions {readonly inputFormat?:AudioPadFormat;readonly maxStateBytes?:number}
 /** Per-step facts consumers query instead of filter names. stateless and changesRate follow from apply and outputRate; stream-only and output-generating steps always reframe. */
 export interface AudioFilterCapabilities {
   /** Emits packets beyond its input's, including from a configured empty input (apad tail, adelay silence). */
@@ -106,6 +107,11 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
    * select output time and mux on the actual frame timestamps, and never plan the clock from count() (AudioFilterChain.retimes). Requires clock.
    */
   readonly retime?:true;
+  /** The step may emit samples without end (aloop loop=-1): callers refuse it unless the output carries a -frames, -t or -to bound,
+   * and the chain refuses a later step that waits for the end of its input (AudioFilterChain.unbounded). */
+  unbounded?(step:S):boolean;
+  /** The step holds its whole input until the input ends (areverse), so it never follows an unbounded step. */
+  readonly buffersInput?:true;
   /** Output samples are input samples (copied, permuted, delayed or padded with silence), so the working sample format never changes values and the native merge model does not compare it. Implied by formats 'all'. */
   readonly transparent?:boolean;
   /** Pre-registry only (volume): output format from the negotiated input. The chain's own pick is the default: for an array, the native pick (the input when listed,

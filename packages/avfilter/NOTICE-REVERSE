@@ -1,0 +1,22 @@
+reverse video filter descriptor (src/video-ops/reverse.ts), the reversal
+converter (src/video-reverse.ts), the activation driver shared with loop
+(src/video-frame-buffer.ts), and the areverse audio filter descriptor
+(src/audio/areverse.ts)
+
+Adapts FFmpeg libavfilter/f_reverse.c (init, uninit, filter_frame,
+request_frame, areverse_request_frame, reverse_samples_planar and
+reverse_samples_packed), the default activate, ff_request_frame,
+request_frame_to_filter and guess_status_pts of libavfilter/avfilter.c and
+the option shorthand rules of libavfilter/avfilter.c ff_filter_opt_parse at
+pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream files
+carry the LGPL-2.1-or-later header. Copyright (c) 2015 Derek Buitenhuis and
+the FFmpeg developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation holds every input frame (video) or a reversed copy of it
+(audio, AVFILTERPAD_FLAG_NEEDS_WRITABLE) until the input EOF, accounted
+against the state budget; command planners refuse inputs whose decoded frames
+cannot fit it before output opens. int64 timestamps, including areverse's
+accumulated pts rebase, are reproduced with BigInt. The generic threads,
+thread_type and extra_hw_frames options, audio frames without timestamps or
+on a time base other than 1/sample_rate, FLAC input and areverse after an
+endless aloop are refused.

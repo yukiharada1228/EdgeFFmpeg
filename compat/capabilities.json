@@ -28414,9 +28414,13 @@
       "id": "filter.aloop",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/audio-reverse-loop.test.ts",
+        "tests/unit/audio-filter-registry.test.ts",
+        "tests/differential/audio-reverse-loop.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28424,7 +28428,8 @@
       "reference": {
         "name": "aloop",
         "flags": ".."
-      }
+      },
+      "notes": "aloop: registered audio filter with clock and retime on the PCM/G.711 WAV and raw PCM CLI path, options parsed like loop with size up to INT32_MAX. aactivate/arequest_frame/push_samples/afilter_frame ported as written on the 1/sample_rate link with AVAudioFifo semantics (drain and read clamp): the running pts starts at 0 and restamps frames before the start; from ignored + nb_samples > start (or the time threshold with start=-1, where start becomes sample_count_out - written) frames fill the FIFO keeping their own pts, truncated to the samples written, the first draining the samples before start and setting the running pts past start plus the written samples (a gap); loops replay in frames of at most 1024 samples, then the rest of the completing frame leaves as one frame; the first EOF sets size to the samples held and replays. loop=-1 with size>0 requires an output -frames:a, -t or -to bound. An input that ends while the loop holds a negative sample count (a start sample more than size samples into its frame; Native then fails with ENOMEM at its EOF replay unless an output time limit closed the graph first) is refused, decided one input frame ahead; the differential rows where Native fails that way (6 to 21 per input) fail in the candidate without publishing. Reservation min(size, input) samples plus one frame through pcm-filter-memory.ts, maxStateBytes at run time; count() returns the upper bound input + loop*min(size, input). Explicitly refused: FLAC/IMA input, rate conversion, non-stateless neighbours other than clock steps, gapped timestamps in muxers that may use them (float WAV, AIFF, AU; framecrc, raw PCM, integer PCM WAV and data hashes take them), expressions, generic thread options, quoting. Evidence shared with areverse in tests/differential/audio-reverse-loop.test.ts, including endless loops under -t, -to and -frames:a on three inputs. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.alphaextract",
@@ -28883,9 +28888,13 @@
       "id": "filter.areverse",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/audio-reverse-loop.test.ts",
+        "tests/unit/audio-filter-registry.test.ts",
+        "tests/differential/audio-reverse-loop.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28893,7 +28902,8 @@
       "reference": {
         "name": "areverse",
         "flags": ".."
-      }
+      },
+      "notes": "areverse: registered audio filter with clock and retime on the PCM/G.711 WAV and raw PCM CLI path (Native input frames, a silent planning pass before output, output -ss/-t/-to/-frames:a on the actual timestamps, retimed muxing). Every frame is copied (NEEDS_WRITABLE) and reversed per sample (planar per plane, packed with all channels of a sample together) in its input format (format set all); after EOF frames leave last first with pts[k] - nb_samples, nb_samples accumulating pts[k+1] - pts[k] - emitted samples while more than one frame remains (int64), so contiguous input stays contiguous with reversed frame sizes. Reservation: a planned input reserves every sample once (1024-sample buffers plus 24 bytes per buffer) through pcm-filter-memory.ts, refused with resource-budget before output when it cannot fit; maxStateBytes bounds the copies at run time. Explicitly refused before output: FLAC and IMA input, automatic rate conversion, non-stateless neighbours other than clock steps, areverse after an endless aloop, frames without timestamps or off the 1/sample_rate time base, gapped timestamps in muxers that may use them, options other than none (no AVClass; enable, generic thread options, quoting). Byte-exact against pinned Native on 874 rows per input (mono s16 8 kHz, stereo s16 44.1 kHz, u8, s32, f32, stereo f64 WAV and raw s16le sines; 38 areverse/aloop chains with atrim, asetpts, volume and aformat; 8 time profiles; framecrc, s16le, s16 WAV, md5, -ac 1 framecrc and f32 framecrc) and gapless output on f32/A-law WAV, AIFF and AU. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.arls",
@@ -32232,9 +32242,13 @@
       "id": "filter.loop",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-reverse-loop.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/video-reverse-loop.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32242,7 +32256,8 @@
       "reference": {
         "name": "loop",
         "flags": ".."
-      }
+      },
+      "notes": "loop: registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), input clock kept, every pixel format. loop_options loop (INT -1..INT_MAX), size (INT64 0..INT16_MAX), start (INT64 -1..INT64_MAX), time (DURATION) in shorthand order loop:size:start:time through set_string_number/write_number (llrint, default/max/min/none/all, inf out of range, nan invalid, start=max is INT64_MAX); statuses 8/222/234 and 176 for enable= as Native. f_loop.c activate/filter_frame/push_frame ported as written: frame_count_out counts the consumed frame, frames from start (or pts >= av_rescale_q(time) with start=-1) are stored and forwarded while fewer than size are held, each adding its duration (av_rescale_q(1, 1/frame_rate, tb) when zero) to the loop duration; full stores replay loop times on pts + pts_offset without consuming input; other frames pass with pts + pts_offset - duration; EOF sets size to the frames held and replays; the output EOF pts is eof_pts + pts_offset; non-EOF input statuses are acknowledged and ignored. loop=-1 with size>0 is refused unless every output has a -frames:v, -t or -to bound ('loop without end (loop=-1) ...'); outputs are yielded lazily. Frames held (at most size, payload + 8 bytes each, 96 scalar bytes) are accounted against the state budget with the resource-budget refusal. Timed rawvideo muxers now apply ffmpeg_mux.c's non-monotonic DTS fix-up (framecrc raises the DTS to the previous one, rawvideo ignores timestamps), which -fps_mode passthrough reaches after loop replays. Explicitly refused: media backend paths, multi-input/split/join graphs, runtime commands, expressions, generic thread options, quoting, file values, frames without a duration on a link with an unknown frame rate. Evidence shared with reverse in tests/differential/video-reverse-loop.test.ts (the 2331/583-row matrices, 5 endless-loop bounds on three sources and every scheduler, syntax, option errors, refusals, state-budget refusals). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.loudnorm",
@@ -33381,9 +33396,13 @@
       "id": "filter.reverse",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-reverse-loop.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/video-reverse-loop.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -33391,7 +33410,8 @@
       "reference": {
         "name": "reverse",
         "flags": ".."
-      }
+      },
+      "notes": "reverse: registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), input clock kept, every pixel format. f_reverse.c filter_frame/request_frame under the default activate: every input frame is held with its pts and duration; after the input EOF the first output leaves at once (forward_status_change) and later ones while the output wants a frame; output frame k is input frame N-1-k stamped with the pts and duration of input frame k (flush_idx); the output EOF pts is guess_status_pts (the input EOF pts, else the last consumed frame pts); a non-EOF input status is forwarded without flushing. Options: no AVClass, so a key-less value fails with 234 'No option name near', unknown options 8, enable= 176, as Native. Memory: each held frame (payload + 24 bytes, 32 scalar bytes) is accounted against min(maxStateBytes, maxSyncResidentBytes) on the timed executor and maxRetainedFrameBytes on the actors, and the frame beyond it is refused with resource-budget without publishing; the timed command refuses before output when every node upstream keeps the frame count and decoded frames x tight frame bytes exceed maxSyncResidentBytes ('reverse of <n> decoded frames (<bytes> bytes) exceeds the <limit>-byte state budget'). Explicitly refused: the media backend's linear/graph/stream paths, graphs with several inputs/outputs/split/join, runtime commands, the generic threads/thread_type/extra_hw_frames options (Native accepts them), quoting and '/option' file values. Byte-exact framecrc and rawvideo against pinned Native: 2331 CLI rows on the activation and pull schedulers and 583 on each of producer, read-frames, queued and scheduled (testsrc rawvideo gray/yuv420p/rgb24 16x12 and 7x5 at 10, 30000/1001 and 7/3 fps with 0/1/2/9 frames, 45 reverse/loop chains with trim, setpts, select, fps, tpad, fade, pad and format, 13 input/output time, -frames:v, -r and -fps_mode profiles, -vf and -filter_complex), 19 syntax spellings and 22 option errors with Native's status and message. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.rgbashift",

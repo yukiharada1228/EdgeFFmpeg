@@ -53,6 +53,10 @@ export interface AudioFilterChain {
    * frame timestamps; planned counts keep the sample count but not the clock origin.
    */
   readonly retimes: boolean;
+  /** The last retiming step's name (the step that sets the final timestamps), or null. */
+  readonly retimingStep: string|null;
+  /** The name of a step that may emit samples without end (aloop loop=-1), or null: callers require an output bound. */
+  readonly unbounded: string|null;
   readonly maxBufferedSamples: number;
   planSamples(inputSamples:bigint,inputRate?:number,options?:AudioCountOptions):AudioFilterCountPlan;
   outputSamples(inputSamples: bigint,inputRate?:number,options?:AudioCountOptions): bigint;
@@ -178,6 +182,9 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   // Timestamp selection is proven only beside stateless, rate-preserving steps: other neighbours rewrite or generate timestamps.
   const clockIndex=nodes.findIndex(node=>node.clock===true),clocked=clockIndex>=0;
   if(clocked){const other=steps.findIndex((_,index)=>nodes[index]!.clock!==true&&(!capabilities[index]!.stateless||capabilities[index]!.changesRate));if(other>=0)throw new AudioFilterError(`${steps[clockIndex]!.name} with the ${steps[other]!.name} filter is not implemented`);}
+  // A step that waits for the end of its input never ends after a step that may emit samples without end.
+  const endless=steps.findIndex((step,index)=>nodes[index]!.unbounded?.(step)===true);
+  if(endless>=0){const waiting=steps.findIndex((_,index)=>index>endless&&nodes[index]!.buffersInput===true);if(waiting>=0)throw new AudioFilterError(`${steps[waiting]!.name} after the endless ${steps[endless]!.name} is not implemented`);}
   // Generated packets are a count change: without count() the PCM range stops at the input count and silently cuts the tail.
   const tail=steps.findIndex((_,index)=>capabilities[index]!.generatesOutput&&!nodes[index]!.count);
   if(tail>=0)throw new Error(`Invalid audio filter declaration: ${steps[tail]!.name} generates output without count()`);
@@ -303,6 +310,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   return Object.freeze({
     steps: Object.freeze(steps), maxBytesPerSample, outputSampleFormat, nativeFormatLists:listedChain,
     validateInputFormat:validateConstraints,clocked,retimes:nodes.some(node=>node.retime===true),
+    retimingStep:steps.filter((_,index)=>nodes[index]!.retime===true).at(-1)?.name??null,unbounded:endless>=0?steps[endless]!.name:null,
     reframes:capabilities.some(capability=>capability.reframes),
     maxBufferedSamples:Math.max(0,...steps.map((step,index)=>nodes[index]!.bufferedSamples?.(step)??0)),
     planSamples:planCounts,

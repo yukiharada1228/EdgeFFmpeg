@@ -31091,6 +31091,254 @@
         ],
         "scope": "72 workerd CLI runs with R2 input, R2 timed spool stores and R2 output: yuv420p 8x8 at 25 fps, rgb24 8x12 at 30000/1001 and nv12 10x8 at 7/3, eight crop chains (positioned, exact, centred, clipped after hflip, after scale, between trim and setpts, before fps, per-frame n/t), three time profiles, -vf and -filter_complex, framecrc and rawvideo, on media, activation, producer and pull; a publication fault rolls back and keeps the earlier object; refusals and Native errors open no output and leave the published object unchanged."
       }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-reverse-loop.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "CLI -vf/-filter_complex reverse and loop through createTimedVideoBackend against pinned Native: testsrc rendered by the pinned build as rawvideo gray, yuv420p and rgb24 16x12 and 7x5 at 10, 30000/1001 and 7/3 fps with 0, 1, 2 and 9 frames, 45 chains (reverse alone and twice; loop counts, start frames, time thresholds with start=-1, sizes beyond the input with EOF replay, size 0 and loop 0 pass-through, fractional values, reverse and loop together, both beside trim, setpts, select, fps, tpad, fade, pad and format on either side), thirteen time profiles (input -ss/-t/-to, output -ss/-t/-to, -frames:v, output -r 25/7, -fps_mode cfr/vfr/passthrough), four rotating sources per chain and profile (2331 rows), alternating framecrc/rawvideo and -vf/-filter_complex; output bytes, pts, durations and frame counts match on the activation and pull schedulers and every fourth row on the producer, read-frames, queued and scheduled schedulers. Rows whose tpad add mode meets an input that decodes no frame (counted with Native) expect tpad's refusal before output."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-reverse-loop.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Five endless loop chains (loop=-1 with size 1 to 3, start 0 and 1, before fps, after reverse) under -frames:v, -t, -to and -t with -r 5 on yuv420p 16x12 at 10 fps (9 frames), gray 7x5 at 7/3 (2 frames) and rgb24 16x12 at 30000/1001 (1 frame), on all six schedulers (90 runs)."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-reverse-loop.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-video"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Nineteen reverse and loop spellings: empty values, trailing separators, whitespace, positional loop:size:start:time, overrides, default/max/min/none/all, 1e0 and +1, llrint of 2.5 and 3.5, start=max/min, durations in ms and s, on the activation and pull schedulers."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-reverse-loop.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Twenty-two option errors (key-less values, unknown options, ranges of loop/size/start/time including inf and 1e19, empty/nan/unparsable values, a fifth positional value, enable=) fail with Native's status (8, 222, 234, 176) and message on two sources and both schedulers, before any output opens."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-reverse-loop.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Generic thread options, quoting, expressions, loop=-1 without an output bound, split and join graphs on the activation and pull schedulers, and the media backend's linear, frame-graph and replay paths are refused with unsupported-filter before output."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/video-reverse-loop.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "A 27-frame rgb24 16x12 input under a 14000-byte resident budget: reverse after count-preserving nodes is refused before output with the planned frame bytes; after select, and loop with size 27, the converter (or the actors' lease budget) refuses while frames run with resource-budget and nothing is published; a nine-frame input within budget runs; on all six schedulers."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/audio-reverse-loop.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-pcm"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "CLI -af areverse/aloop through createMediaBackend against pinned Native sines (mono s16 8 kHz, stereo s16 44.1 kHz, u8, s32, f32 and stereo f64 WAV, raw s16le): 38 chains (areverse alone and twice; aloop counts, start samples inside and at frame boundaries, time thresholds with start=-1, sizes beyond the input, size 0 and loop 0, fractional values; both beside atrim, asetpts, volume, aformat and each other), eight time profiles, every output for three profiles and a rotating one otherwise (framecrc, s16le, s16 WAV, md5, -ac 1 framecrc, f32 framecrc); output bytes, timestamps and frame boundaries match. Rows where Native fails with ENOMEM (an aloop input ending while the loop holds a negative count) fail in the candidate without publishing, and the counted rows where Native succeeds through an output time limit are refused before output."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/audio-reverse-loop.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-pcm"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Five endless aloop chains under -t, -frames:a and -to (beside volume and atrim) on mono, stereo and raw input with framecrc and s16le output (30 runs)."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/audio-reverse-loop.test.ts",
+        "modes": [
+          "semantic",
+          "bit-exact-pcm"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "areverse alone, after atrim and after a pass-through aloop on mono, stereo and raw input into f32 and A-law WAV, AIFF and AU (36 runs)."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/audio-reverse-loop.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "Non-stateless neighbours, rate conversion, gapped aloop timestamps in float WAV and AIFF, generic options, expressions and FLAC input are refused before output while Native succeeds; endless loops without a bound and areverse after one are refused; ten invalid option spellings fail in both builds before output."
+      }
+    },
+    {
+      "keys": [
+        "id",
+        "file",
+        "name",
+        "modes",
+        "referenceOptions",
+        "scope"
+      ],
+      "values": {
+        "file": "tests/differential/audio-reverse-loop.test.ts",
+        "modes": [
+          "semantic"
+        ],
+        "referenceOptions": [
+          "-cpuflags",
+          "0",
+          "-bitexact"
+        ],
+        "scope": "A 16 KiB resident budget refuses whole-input areverse and a 100000-sample aloop before output with resource-budget and still runs a 300-sample loop byte-exactly."
+      }
     }
   ],
   "contracts": [
@@ -214157,6 +214405,28 @@
     [1757,"crop.unit-registration","flags crop on every path, keeps actorFrame for actors and allows instance beside frame only"],
     [1758,"crop.integration-r2","publishes Native crop output on workerd with R2 input, spool stores and output"],
     [1758,"crop.integration-r2-rollback","rolls back a failed R2 publication and keeps the previously published object"],
-    [1758,"crop.integration-r2-refusal","refuses unproven crop combinations and Native option errors without touching the published R2 object"]
+    [1758,"crop.integration-r2-refusal","refuses unproven crop combinations and Native option errors without touching the published R2 object"],
+    [1759,"reverse-loop.cli-native-activation","matches Native reverse and loop through -vf and -filter_complex on the activation scheduler"],
+    [1759,"reverse-loop.cli-native-pull","matches Native reverse and loop through -vf and -filter_complex on the pull scheduler"],
+    [1759,"reverse-loop.cli-native-producer","matches Native reverse and loop through -vf and -filter_complex on the producer scheduler"],
+    [1759,"reverse-loop.cli-native-read-frames","matches Native reverse and loop through -vf and -filter_complex on the read-frames scheduler"],
+    [1759,"reverse-loop.cli-native-queued","matches Native reverse and loop through -vf and -filter_complex on the queued scheduler"],
+    [1759,"reverse-loop.cli-native-scheduled","matches Native reverse and loop through -vf and -filter_complex on the scheduled scheduler"],
+    [1760,"reverse-loop.cli-endless","matches Native endless loop under -frames:v, -t and -to on every scheduler"],
+    [1761,"reverse-loop.cli-syntax","matches Native reverse and loop option syntax, shorthand and last-wins overrides"],
+    [1762,"reverse-loop.cli-invalid","fails invalid reverse and loop options in both builds with the Native status and message before opening output"],
+    [1763,"reverse-loop.cli-refusal","refuses unproven reverse and loop combinations before opening output while Native succeeds"],
+    [1764,"reverse-loop.cli-state-budget","refuses reverse and loop buffers beyond the state budget without publishing output"],
+    [1765,"areverse-aloop.cli-native-mono","matches Native areverse and aloop output, timestamps and frame boundaries on mono input"],
+    [1765,"areverse-aloop.cli-native-stereo","matches Native areverse and aloop output, timestamps and frame boundaries on stereo input"],
+    [1765,"areverse-aloop.cli-native-u8","matches Native areverse and aloop output, timestamps and frame boundaries on u8 input"],
+    [1765,"areverse-aloop.cli-native-s32","matches Native areverse and aloop output, timestamps and frame boundaries on s32 input"],
+    [1765,"areverse-aloop.cli-native-f32","matches Native areverse and aloop output, timestamps and frame boundaries on f32 input"],
+    [1765,"areverse-aloop.cli-native-f64","matches Native areverse and aloop output, timestamps and frame boundaries on f64 input"],
+    [1765,"areverse-aloop.cli-native-raw","matches Native areverse and aloop output, timestamps and frame boundaries on raw input"],
+    [1766,"areverse-aloop.cli-endless","matches Native endless aloop under -frames:a, -t and -to"],
+    [1767,"areverse-aloop.cli-containers","matches Native gapless areverse on timestamp-writing containers"],
+    [1768,"areverse-aloop.cli-refusal","refuses unproven areverse and aloop combinations before opening output while Native succeeds"],
+    [1769,"areverse-aloop.cli-budget","refuses areverse and aloop buffers beyond the resident budget before opening output"]
   ]
 }

@@ -48,6 +48,8 @@ import {fadeOperator} from './fade.js';
 import {fpsOperator} from './fps.js';
 import {tpadOperator} from './tpad.js';
 import {unsharpOperator} from './unsharp.js';
+import {reverseOperator} from './reverse.js';
+import {loopOperator} from './loop.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -97,6 +99,8 @@ export const videoOperators=Object.freeze([
  fpsOperator,
  tpadOperator,
  unsharpOperator,
+ reverseOperator,
+ loopOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;
@@ -133,6 +137,8 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
  if(op.validate&&op.role!=='frame'&&op.role!=='rate')invalid('validate needs role frame or rate');
  if(op.unbounded&&op.role!=='rate')invalid('unbounded needs role rate');
  if(op.generates&&op.role!=='rate')invalid('generates needs role rate');
+ if(op.buffersInput&&op.role!=='rate')invalid('buffersInput needs role rate');
+ if(op.unboundedOption!==undefined&&!op.unbounded)invalid('unboundedOption needs unbounded');
  if(op.combine&&op.role!=='join')invalid('combine needs role join');
  if(op.selector&&op.role!=='select')invalid('selector needs role select');
  if((op.rateClock||op.rateConverter)&&op.role!=='rate')invalid('rate converter needs role rate');

@@ -7,8 +7,9 @@ import type {FrameEvent} from '../setpts/stream.js';
 import type {createCrop} from '../activation/crop.js';
 import type {VideoFrameInfo} from '../frame-select.js';
 export type {VideoFrameInfo} from '../frame-select.js';
-/** diagnostic, when set, is the CLI diagnostic code a command layer reports with exitCode (Native option errors and explicit refusals). */
-export class VideoFilterParseError extends Error {constructor(message:string,readonly exitCode=234,readonly diagnostic?:'invalid-arguments'|'unsupported-filter'){super(message);}}
+/** diagnostic, when set, is the CLI diagnostic code a command layer reports with exitCode (Native option errors, explicit refusals and
+ * resource-budget refusals of operators that buffer frames, such as reverse). */
+export class VideoFilterParseError extends Error {constructor(message:string,readonly exitCode=234,readonly diagnostic?:'invalid-arguments'|'unsupported-filter'|'resource-budget'){super(message);}}
 /** linear: compileVideoFilterChain; graph: compileVideoFilterGraph/compileMultiInputVideoFilterGraph;
  * stream: createReplayVideoExecution; actor: activation actors; timed: avformat createTimedGraphExecution. */
 export type VideoExecutionPath='linear'|'graph'|'stream'|'actor'|'timed';
@@ -40,6 +41,8 @@ export interface VideoRateConverterOptions<F> {
  bytes?(frame:F):number;
  /** Called once for every frame the converter stops holding. */
  release?(frame:F):void;
+ /** The frame's AVFrame.duration in the input link time base (0 when unknown); converters that read it (reverse, loop) require it. */
+ duration?(frame:F):bigint;
  readonly signal?:AbortSignal;readonly maxStateBytes?:number;
  /** Filter instance name for configuration messages (Parsed_fps_0). */
  readonly instance?:string;
@@ -145,6 +148,11 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  /** The operator may produce frames without end (tpad stop=-1): command planners refuse it unless every output carries
   * a -frames, -t or -to bound. */
  unbounded?(step:T):boolean;
+ /** The option spelling named in the unbounded refusal ('stop=-1' when absent). */
+ readonly unboundedOption?:string;
+ /** The operator retains every frame it receives until its input ends (reverse): command planners refuse inputs whose decoded
+  * frames cannot fit the state budget before any output opens, when no rate operator upstream can add frames. */
+ buffersInput?(step:T):boolean;
  /** The operator generates frames of its own (tpad add mode): command planners refuse it on inputs that decode no frame,
   * where the CLI configures the graph at EOF with an activation order this runtime does not reproduce. */
  generates?(step:T):boolean;

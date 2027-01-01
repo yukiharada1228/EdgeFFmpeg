@@ -25,12 +25,12 @@ const INT64_MAX=(1n<<63n)-1n;
  * af_aresample.c filter_frame rescales each timestamp by in_rate*out_rate (av_rescale on the 1/rate link), which returns INT64_MIN
  * past int64, and swr_next_pts then substitutes its internal state. Such timestamps are refused rather than reproduced.
  */
-export async function* refuseConvertedTimestampOverflow(frames:AsyncIterable<AudioFrameData>,converted:boolean):AsyncIterable<AudioFrameData> {
+export async function* refuseConvertedTimestampOverflow(frames:AsyncIterable<AudioFrameData>,converted:boolean,filter='asetpts'):AsyncIterable<AudioFrameData> {
   for await(const frame of frames){
     if(converted&&frame.pts){
       const {value,timeBase:{num,den}}=frame.pts,rate=BigInt(frame.sampleRate),ticks=value*num*rate;
       const scaled=(ticks<0n?-ticks:ticks)*rate/(den<1n?1n:den);
-      if(scaled>INT64_MAX)throw new ExecutionError('unsupported-filter','asetpts timestamps whose sample-rate rescale overflows int64 before an automatic sample format, channel or rate conversion are not implemented');
+      if(scaled>INT64_MAX)throw new ExecutionError('unsupported-filter',`${filter} timestamps whose sample-rate rescale overflows int64 before an automatic sample format, channel or rate conversion are not implemented`);
     }
     yield frame;
   }
@@ -41,18 +41,18 @@ export async function* mapTimestampRefusals(frames:AsyncIterable<AudioFrameData>
   catch(error){if(error instanceof AudioTimestampRefusal)throw new ExecutionError('unsupported-filter',error.message);throw error;}
 }
 /**
- * Final retimed frames, before encoding: timestamp refusals become unsupported-filter, and for 'contiguous' outputs every frame must
+ * Final retimed frames (filter names the last retiming step), before encoding: timestamp refusals become unsupported-filter, and for 'contiguous' outputs every frame must
  * start where the previous one ended. Callers run this in a planning pass so the refusal precedes any output.
  */
-export async function* checkRetimedFrames(frames:AsyncIterable<AudioFrameData>,mode:RetimedOutputMode,format:string):AsyncIterable<AudioFrameData> {
+export async function* checkRetimedFrames(frames:AsyncIterable<AudioFrameData>,mode:RetimedOutputMode,format:string,filter='asetpts'):AsyncIterable<AudioFrameData> {
   let next:bigint|undefined;
   for await(const frame of mapTimestampRefusals(frames)){
     if(mode==='contiguous'){
-      if(!frame.pts)throw new ExecutionError('unsupported-filter',`asetpts output without timestamps is not implemented for ${format} output`);
+      if(!frame.pts)throw new ExecutionError('unsupported-filter',`${filter} output without timestamps is not implemented for ${format} output`);
       const {value,timeBase:{num,den}}=frame.pts,ticks=value*num*BigInt(frame.sampleRate);
-      if(den<1n||ticks%den!==0n)throw new ExecutionError('unsupported-filter',`asetpts timestamps that are not whole samples are not implemented for ${format} output`);
+      if(den<1n||ticks%den!==0n)throw new ExecutionError('unsupported-filter',`${filter} timestamps that are not whole samples are not implemented for ${format} output`);
       const pts=ticks/den;
-      if(next!==undefined&&pts!==next)throw new ExecutionError('unsupported-filter',`asetpts timestamps with gaps, overlaps or reordering are not implemented for ${format} output (not verified against how this muxer uses timestamps); use framecrc, raw PCM, integer PCM WAV or a data hash (md5, crc, hash, streamhash) output`);
+      if(next!==undefined&&pts!==next)throw new ExecutionError('unsupported-filter',`${filter} timestamps with gaps, overlaps or reordering are not implemented for ${format} output (not verified against how this muxer uses timestamps); use framecrc, raw PCM, integer PCM WAV or a data hash (md5, crc, hash, streamhash) output`);
       next=pts+BigInt(frame.samples);
     }
     yield frame;
