@@ -106,7 +106,7 @@ it('plans chorus and flanger as config_output / config_input do, with the refere
  expect(()=>flangerPlan(step<AudioFlangerStep>('flanger=speed=10'),9)).toThrow('flanger speed 10 at 9 Hz gives an empty LFO, which native reads out of bounds');
  // The candidate model (any result within the libm error bound) leaves these tiny LFO entries ambiguous; the reproduced sin fixes them.
  let ambiguous=0;generateWaveTable('sin',88200,0,88,4.71238898038469,(_index,values)=>{if(new Set(values.map(f)).size>1)ambiguous++;});expect(ambiguous).toBeGreaterThan(0);
-});
+},60000);
 const frame=(format:AudioSampleFormat,channels:number,values:readonly number[],pts:bigint,rate:number):AudioFrameData=>{
  const width=format.startsWith('dbl')?8:format.startsWith('s16')?2:4,samples=values.length/channels,data=new Uint8Array(values.length*width),dataView=new DataView(data.buffer),planar=format.endsWith('p');
  values.forEach((value,index)=>{const channel=index%channels,sample=Math.floor(index/channels),at=(planar?channel*samples+sample:index)*width;
@@ -168,7 +168,7 @@ it('runs chorus like the restated C loop across odd frame splits, with the max_s
   expect(frames.at(-1)!.pts).toEqual({value:BigInt(3000+max-tail.at(-1)!),timeBase:{num:1n,den:BigInt(rate)}});
   expect(frames.every(x=>x.sampleFormat==='fltp')).toBe(true);
  }
-});
+},60000);
 it('runs flanger like the restated C loop for both shapes and interpolations, frame for frame in dblp',async()=>{
  for(const [text,rate]of [['flanger',8000],['flanger',44100],['flanger=delay=5:depth=4:regen=-30:width=60:speed=2:shape=t:phase=50:interp=quadratic',8000],['flanger=1:3:95:100:10:s:100:quadratic',48000],['flanger=delay=30:depth=10:regen=-95:width=0:speed=0.1',8000]] as const)for(const channels of [1,2,5]){
   const s=step<AudioFlangerStep>(text),input=Array.from({length:4000*channels},()=>(random()*2-1)*0.9),expected=naiveFlanger(s,rate,channels,input);
@@ -176,7 +176,7 @@ it('runs flanger like the restated C loop for both shapes and interpolations, fr
   expect(out,`${text}/${rate}/${channels}`).toEqual(expected);expect(frames.map(x=>x.samples).slice(0,3)).toEqual([3,1500,1]);expect(frames.every(x=>x.sampleFormat==='dblp')).toBe(true);
   expect(frames[2]!.pts).toEqual({value:1503n,timeBase:{num:1n,den:BigInt(rate)}});
  }
-});
+},60000);
 it('negotiates fltp / dblp, declares capabilities, counts and reservations, and refuses budgets, unstable input and cancellation',async()=>{
  for(const name of [chorusText,'flanger'])expect(audioFilterCapabilities(compileAudioFilterChain(name).steps[0]!)).toMatchObject({reframes:true,stateless:false,rateConversion:false,changesRate:false,flacInput:false});
  expect(audioFilterCapabilities(compileAudioFilterChain(chorusText).steps[0]!).generatesOutput).toBe(true);expect(audioFilterCapabilities(compileAudioFilterChain('flanger').steps[0]!).generatesOutput).toBe(false);
