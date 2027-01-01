@@ -1,0 +1,19 @@
+FLV muxer (stream copy)
+
+src/flv-output.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2), the muxing around the
+flv muxer of the containers package (NOTICE-FLV): libavformat/flvenc.c's flvflags AVOption and muxer definition
+(av_guess_format by -f flv and the flv extension), libavformat/mux.c (init_muxer's codec tags and encoder metadata,
+guess_pkt_duration, ff_interleave_add_packet, interleave_compare_dts, ff_interleave_packet_per_dts and
+handle_avoid_negative_ts in its MAKE_NON_NEGATIVE mode), libavutil/mathematics.c av_rescale_delta (reused from the
+MPEG-TS muxer route), libavcodec/utils.c av_get_audio_frame_duration2 for the scoped audio codecs, libavutil/dict.c
+av_dict_set (through the containers package), fftools/ffmpeg_mux_init.c (stream selection, streamcopy_init's codec
+tag and avg_frame_rate, the global metadata copy with creation_time, company_name, product_name and product_version
+removed), fftools/ffmpeg_mux.c (of_streamcopy and mux_fixup_ts with the AVFMT_TS_NONSTRICT repair) and
+libavformat/mov.c's stream bit rate (reused from the ffprobe port). Copyright (c) 2000-2003 Fabrice Bellard and the
+FFmpeg developers.
+The h264 parser key_frame, the AAC decoder and the MP4 and MP3 demuxers are reused from the avcodec, containers and
+avformat packages (NOTICE-H264-PARSER-KEY-FRAME, NOTICE-AAC, NOTICE-MP4, NOTICE-MP3).
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.
+Encoding, bitstream filters, -metadata, the muxing AVOptions other than flvflags, and inputs other than MP4/MOV, MP3,
+FLV and the PCM backend's WAV/raw PCM are not adapted.

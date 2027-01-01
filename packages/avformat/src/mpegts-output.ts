@@ -334,7 +334,7 @@ function refuseAmbiguousAutomaticSelection(plan:MpegTsPlan,counts:{video:number;
  * H.264 decoder sets from the (cropped) SPS. With several video tracks every candidate must be H.264 with a readable SPS,
  * and the winner must not depend on whether the sample entry or the SPS dimensions are scored.
  */
-function automaticMp4Video(tracks:readonly Mp4TrackInfo[],maxSamples:number,maxBytes:number):Mp4TrackInfo[]{
+export function automaticMp4Video(tracks:readonly Mp4TrackInfo[],maxSamples:number,maxBytes:number):Mp4TrackInfo[]{
  const videos=tracks.filter(track=>track.type==='video');
  if(videos.length<2)return selectMp4Tracks(tracks,[],maxSamples,true,false);
  const decoded=tracks.map(track=>{

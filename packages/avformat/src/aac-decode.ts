@@ -226,6 +226,26 @@ export async function executeAacMatroskaDecode(command:ParsedCommand,context:Bac
  return runAacDecode(command,context,source,request,packetSource);
 }
 
+const FLV:AacInputFormat={label:'FLV',formats:['flv']};
+/** The decoded stream and its packets as openFlvInput leaves them (flv-input.ts), without importing that route. */
+export interface FlvAacStream {
+ readonly index:number;readonly extradata:Uint8Array;readonly sampleRate:number;readonly channels:number;
+ readonly packets:readonly {readonly data:Uint8Array}[];
+ readonly metadata:readonly {readonly key:string;readonly value:string}[];
+}
+/**
+ * FLV input whose selected stream is AAC, decoded to a PCM output. `videoSelected` is true when Native would also select a
+ * video stream (a video-capable output without -vn or a map to video): the caller refuses it.
+ */
+export async function executeAacFlvDecode(command:ParsedCommand,context:BackendContext,reader:ReadHandle,stream:FlvAacStream):Promise<readonly string[]>{
+ const request=compileRequest(command,FLV);
+ const label=METADATA_LABEL[request.outputConfiguration.format];
+ if(label&&!request.stripMetadata&&carriesMetadata({file:{metadata:stream.metadata.map(entry=>[entry.key,entry.value] as [string,string])}},label))unsupported(`Input metadata for the ${label} muxer is not implemented; use -map_metadata -1`);
+ const extradata=stream.extradata.slice();
+ const source:AacPacketSource={label:'FLV',extradata,sampleRate:stream.sampleRate,channels:stream.channels,signature:[stream.index,stream.packets.length,stream.sampleRate,stream.channels].join('/'),
+  packets(signal){return (async function*():AsyncGenerator<AacSourcePacket>{for(const packet of stream.packets){signal.throwIfAborted();yield {data:packet.data};}})();}};
+ return runAacDecode(command,context,reader,request,source);
+}
 const ADTS:AacInputFormat={label:'ADTS',formats:['aac']};
 /** adts_aac_probe on the probe buffer: AVPROBE_SCORE_EXTENSION + 1 when three frames follow each other from the start. */
 export function adtsProbeScore(buffer:Uint8Array):number{

@@ -1,0 +1,18 @@
+FLV input
+
+src/flv-input.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2), the demuxing layer
+above the flv demuxer of the containers package (NOTICE-FLV): libavformat/demux.c (read_frame_internal, parse_packet
+with the h264 parser's key_frame and the mpegaudio parser, compute_frame_duration with the parser's codec frame rate
+and repeat_pict, compute_pkt_fields' durations and key flags, update_initial_timestamps, update_initial_durations,
+the find_stream_info parameters of the AAC decoder and update_stream_timings' start time), libavcodec/h264_parser.c
+(the codec frame rate from the SPS VUI timing and the x264 build rule) and libavcodec/mpegaudio_parser.c with
+av_parser_init's zeroed ParseContext (through the MPEG-TS input port), fftools/ffmpeg_demux.c (ts_offset),
+fftools/ffmpeg_mux_init.c (map_auto_video/map_auto_audio), fftools/ffmpeg_mux.c (of_streamcopy and mux_fixup_ts),
+libavformat/mux.c (guess_pkt_duration and ff_interleave_packet_per_dts) and the framecrc/framemd5 writers
+(framecrcenc.c, hashenc.c, framehash.c). Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
+The AAC and mp3float decoders, the decoded-audio PCM outputs and the flv muxer route are reused (NOTICE-AAC,
+NOTICE-MP3, NOTICE-FLV-MUXER).
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.
+ff_rfps_calculate and the average frame rate estimate, H.264 decoding, PCM decoding, decoded-audio timestamps
+(ffmpeg_dec.c audio_ts_process), MP4 and MPEG-TS output of FLV input, ffprobe and seeking are not adapted.

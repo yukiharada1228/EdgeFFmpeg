@@ -115,6 +115,15 @@ from WAV or raw PCM into Ogg. Files are byte-identical to the pinned reference.
 Vorbis/Opus decoding and encoding, chained or multiplexed streams and other Ogg
 codecs are refused.
 
+[FLV input and output](docs/contributing/flv.md) (`-f flv`, `.flv`) are ports of
+the classic flv muxer and demuxer: stream copy of H.264, AAC, MP3 and
+`pcm_s16le`/`pcm_u8` from MP4/MOV, MP3, FLV and WAV/raw PCM inputs (with the
+onMetaData tag and its duration/filesize backfill), FLV framecrc/framemd5
+listings, FLV remuxes and AAC/MP3 decoding of FLV audio to PCM outputs. Files
+are byte-identical to the pinned reference. Enhanced FLV (HEVC/AV1/VP9 and other
+FourCC codecs), flv1/VP6 video, encoding, live RTMP and MP4 output of FLV input
+are refused.
+
 [MPEG-TS output](docs/contributing/mpegts-muxer.md) (`-f mpegts`, `.ts`) is written
 by a port of the mpegts muxer with its default options, for stream copy of H.264
 (with the auto-inserted `h264_mp4toannexb`), AAC (wrapped in ADTS) and MPEG audio

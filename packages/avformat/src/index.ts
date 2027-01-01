@@ -53,6 +53,8 @@ import {executeH264RawMp4} from './h264-raw-mp4.js';
 import {executeOggInput,probeOggInput,wantsOggInput} from './ogg-input.js';
 import {executeOggFlacCopy,oggOutputRequested,preflightOggOutput} from './ogg-output.js';
 import {executeMpegTsMp3,executeMpegTsMp4,executeMpegTsRemux,mpegTsOutputRequested,preflightMpegTsOutput} from './mpegts-output.js';
+import {executeFlvMp3,executeFlvMp4,flvOutputRequested,preflightFlvOutput} from './flv-output.js';
+import {executeFlvInput,wantsFlvInput} from './flv-input.js';
 import {executeMp3OutputFromMp3,executeMp3OutputFromMpegTs,mp3OutputRequested,preflightMp3Output} from './mp3-output.js';
 import {aacDecodeOutputRequested,acceptAdtsInput,executeAacAdtsDecode,executeAacMp4Decode} from './aac-decode.js';
 import {h264RawOutputRequested,preflightH264RawOutput} from './h264-raw-output.js';
@@ -166,6 +168,34 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         const mp3=await acceptMp3Input(command,context,source);
         if(mp3)return executeMpegTsMp3(command,context,mp3.reader,mp3.info);
         unsupported('MPEG-TS output is implemented for stream copy from MP4/MOV (ftyp first), MPEG-TS and MP3 inputs only');
+      }
+      // FLV output (-f flv, .flv) is stream copy from MP4/MOV and MP3 inputs here; WAV and raw PCM inputs continue to the
+      // registry's flv muxer (pcm_s16le/pcm_u8). Other inputs are refused before any output.
+      if(flvOutputRequested(command)&&command.inputs.length===1&&command.outputs.length===1&&command.inputs[0]!.url.startsWith('/')&&command.inputs[0]!.url!=='/'){
+        const input=command.inputs[0]!,declared=input.options.filter(option=>option.name==='-f').at(-1)?.value;
+        if(declared!==undefined&&declared!==null&&['mp4','mov','m4a','mp3','flv','live_flv'].includes(declared)){
+          const plan=preflightFlvOutput(command);
+          if(plan.declared==='mp4')return executeFlvMp4(command,context);
+          if(plan.declared==='flv')return executeFlvInput(command,context,{});
+        }
+        if(declared===undefined||declared==='mp3'){
+          context.signal.throwIfAborted();
+          const opened=await context.filesystem.openRead(input.url),probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
+          if(declared===undefined){
+            if(await probeMp4Ftyp(source,context.signal)){preflightFlvOutput(command);return executeFlvMp4(command,context,source);}
+            if(await wantsFlvInput(command,source,context))return executeFlvInput(command,context,{accepted:source});
+            if(await wantsMatroskaInput(command,source,context))unsupported('FLV output from Matroska input is not implemented');
+            if(await probeOggInput(source,context.signal)===100)unsupported('FLV output from Ogg input is not implemented (FLAC and Opus need enhanced FLV)');
+            if(await probeMpegTsInput(source,context.signal,Math.min(65536,context.budget.maxBufferBytes))>0)unsupported('FLV output from MPEG-TS input is not implemented');
+          }
+          const head=source.size>=12n?await source.readAt(0n,12,context.signal):new Uint8Array(0),tag=String.fromCharCode(...head.subarray(0,4));
+          const riff=tag==='RIFF'&&String.fromCharCode(...head.subarray(8,12))==='WAVE';
+          const mp3=riff||tag==='fLaC'?null:await acceptMp3Input(command,context,source);
+          if(mp3){preflightFlvOutput(command);return executeFlvMp3(command,context,mp3.reader,mp3.info);}
+          if(declared==='mp3')unsupported('FLV output from this -f mp3 input is not implemented');
+          if(tag==='fLaC')unsupported('FLV output from FLAC input is not implemented (FLAC needs enhanced FLV)');
+          const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(source):fs.openRead(url)}};
+        }
       }
       // MP3 output (-f mp3, .mp3) is MPEG audio layer III stream copy from MP3 and MPEG-TS inputs (the build has no MP3
       // encoder); other requests are refused before any output.
@@ -337,6 +367,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           if(await mp4HasJpegVideo(acceptedReader,context.signal,Math.min(16777216,context.budget.maxResidentBytes)))unsupported('MJPEG video in MOV/MP4 is not implemented (single JPEG images decode through jpeg_pipe)');
         }
       }
+      // FLV input (declared or flv_probe score 100) is copied (framecrc/framemd5, flv) or its AAC decoded by its own route.
+      if(!flacInput&&await wantsFlvInput(command,acceptedReader,context))return executeFlvInput(command,context,acceptedReader?{accepted:acceptedReader}:{});
       // Ogg input (declared or ogg_probe score 100) is demuxed, copied or decoded by its own route.
       if(!flacInput&&await wantsOggInput(command,acceptedReader,context))return executeOggInput(command,context,{...(acceptedReader?{accepted:acceptedReader}:{}),flac});
       // Matroska/WebM input (declared or matroska_probe score 100) is demuxed, copied or decoded by its own route.

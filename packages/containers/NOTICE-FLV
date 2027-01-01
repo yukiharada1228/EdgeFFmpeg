@@ -1,0 +1,29 @@
+FLV muxer and demuxer (classic FLV subset)
+
+At FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+
+src/flv/mux.ts adapts libavformat/flvenc.c for one H.264 video stream and one AAC, MP3, pcm_s16le or pcm_u8 audio
+stream with the flvflags defaults and the no_sequence_end, no_metadata and no_duration_filesize flags:
+get_audio_flags, put_amf_string, put_timestamp, put_eos_tag, put_amf_double, put_amf_bool, write_metadata (the
+onMetaData mixed array with the input metadata and the reserved-key list), flv_write_multichannel_header and
+flv_write_multichannel_body for an AV_CHANNEL_ORDER_NATIVE AAC layout, flv_write_codec_header's AVC and AAC sequence
+headers (ff_isom_write_avcc of an avcC record), flv_init, flv_write_header, flv_write_packet (the AVC NALU and AAC raw
+headers, the DTS order and packet size errors, the ADTS warning) and flv_write_trailer (the AVC end-of-sequence tags
+and the duration/filesize backfill). Copyright (c) 2003 The FFmpeg Project.
+src/flv/pcm.ts adapts the same muxer for the PCM backend's pcm_s16le/pcm_u8 streams, with fftools/ffmpeg_mux.c
+mux_fixup_ts (av_rescale_delta / av_packet_rescale_ts into the 1/1000 stream time base) and libavformat/mux.c's
+encoder metadata tag.
+src/flv/demux.ts adapts libavformat/flvdec.c: probe/flv_probe/live_flv_probe, create_stream, flv_same_audio_codec,
+flv_set_audio_codec (PCM on a little-endian host, PCM_LE, MP3, AAC), flv_set_video_codec (H.264), amf_get_string,
+amf_parse_object (duration, videodatarate, audiodatarate and framerate, the encoder/metadatacreator broken-size
+checks, the %.f/true/false/string values stored in s->metadata), flv_read_metabody, flv_read_header and
+flv_read_packet's classic tag walk (sequence headers as extradata, the sign-extended composition time, the
+AudioPacketTypeMultichannelConfig tag and its empty packet, the previous-tag-size check); libavutil/rational.c
+av_d2q and av_reduce. Copyright (c) 2003 The FFmpeg Project.
+
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.
+Enhanced FLV (HEVC, VVC, AV1, VP9, Opus, FLAC, AC-3 and E-AC-3 FourCC codecs, multitrack, ModEx, colorInfo
+metadata), flv1/VP6/screen video, ADPCM/Nellymoser/Speex/G.711 audio, the add_keyframe_index and
+aac_seq_header_detect flags, onTextData/onCaption subtitle and data streams, AMF dates, the keyframe index and
+seeking, resynchronisation, concatenated files, broken tag sizes and the live_flv and kux demuxers are not adapted.

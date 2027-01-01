@@ -9,6 +9,7 @@ export {avr} from './avr.js';
 export {crc} from './hash/hash-mux.js';
 export {epaf} from './epaf.js';
 export {flac} from './flac/encode-mux.js';
+export {flv} from './flv/pcm.js';
 export {framecrc} from './formats/framecrc.js';
 export {framehash} from './hash/hash-mux.js';
 export {framemd5} from './hash/hash-mux.js';
