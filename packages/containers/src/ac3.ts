@@ -76,7 +76,11 @@ export async function detectRawAc3(input:ReadHandle,options:Ac3DetectOptions):Pr
     if(last)return null;
   }
 }
-export interface RawAc3ReadOptions {readonly maxReadBytes:number;readonly signal?:AbortSignal;readonly maxFrameBytes:number}
+export interface RawAc3ReadOptions {
+  readonly maxReadBytes:number;readonly signal?:AbortSignal;readonly maxFrameBytes:number;
+  /** Called after the packets of each demuxer read (one 1024-byte chunk, then the EOF flush) have been yielded. */
+  readonly onReadEnd?:()=>void;
+}
 /** ff_raw_read_partial_packet (raw_packet_size 1024) through the AC-3 parser; yields every parser output packet. */
 export async function* readRawAc3Packets(input:ReadHandle,options:RawAc3ReadOptions):AsyncGenerator<Uint8Array>{
   const {maxReadBytes,signal,maxFrameBytes}=options,parser=new Ac3Parser();
@@ -84,8 +88,10 @@ export async function* readRawAc3Packets(input:ReadHandle,options:RawAc3ReadOpti
   for(let offset=0n;offset<input.size;){
     const length=Number(input.size-offset<1024n?input.size-offset:1024n),chunk=await readFully(input,offset,length,Math.min(maxReadBytes,1024),signal);offset+=BigInt(length);
     for(const frame of parser.push(chunk))yield check(frame);
+    options.onReadEnd?.();
   }
   for(const frame of parser.flush())yield check(frame);
+  options.onReadEnd?.();
 }
 export interface RawAc3MuxOptions {readonly maxWriteBytes:number;readonly signal?:AbortSignal}
 /** ff_raw_write_packet: packets concatenated, no header or trailer (AVFMT_NOTIMESTAMPS). Commits on success, aborts on failure. */

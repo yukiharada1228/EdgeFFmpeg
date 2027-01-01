@@ -135,10 +135,16 @@ export async function executeAc3(command:ParsedCommand,context:BackendContext,pr
  await assertOutputPolicy(context,plan.output,plan.overwrite,plan.noOverwrite);
  const group=await openOutputGroup(context.filesystem,[plan.output],plan.overwrite,signal),writer=group.writers[0]!;
  const timeBase={num:1n,den:BigInt(stream.sampleRate)};
- // Raw demuxer packets advance by floor(1536*90000/rate) in 1/90000; the decoder path rescales each frame pts
- // to 1/rate (av_rescale_delta's simple round), and wavenc's fact count is maxpts - minpts + last_duration.
- const tick=BigInt(Math.floor(1536*90000/stream.sampleRate)),rescale=(packet:number)=>(BigInt(packet)*tick*BigInt(stream.sampleRate)+45000n)/90000n;
- const factSamples=rescale(stream.lastPacket)-rescale(stream.firstPacket)+BigInt(stream.lastSamples);
+ // The decoder path rescales each packet pts (1/90000) to 1/rate (av_rescale_delta's simple round), and
+ // wavenc's fact count is maxpts - minpts + last_duration; packet pts follow the demuxer model below.
+ let factSamples:bigint|undefined;
+ if(plan.format==='wav'&&pcmCodec==='pcm_f32le'){
+  let stamps:readonly bigint[]|null=null;
+  try{stamps=await rawAc3PacketPts(reader,budget,signal,stream.sampleRate,stream.firstPacket,[stream.firstPacket,stream.lastPacket]);}catch(error){containerError(error);}
+  if(!stamps)unsupported('AC-3 WAV fact timestamps for this stream (no sample rate known before the first timestamped packet, or a sample rate change) are not implemented');
+  const rescale=(pts:bigint)=>(pts*BigInt(stream.sampleRate)+45000n)/90000n;
+  factSamples=rescale(stamps![1]!)-rescale(stamps![0]!)+BigInt(stream.lastSamples);
+ }
  async function* packets():AsyncGenerator<MediaPacket>{
   let position=0n;
   for await(const {frame} of decodeAll(reader,plan,context,true,streamRate)){
@@ -148,11 +154,57 @@ export async function executeAc3(command:ParsedCommand,context:BackendContext,pr
   }
  }
  try{
-  if(plan.format==='wav')await muxWav(writer,{codec:pcmCodec,channels:stream.channels,sampleRate:stream.sampleRate,channelMask:stream.channelLayout},packets(),{sampleCount:stream.samples,maxWriteBytes:budget.maxBufferBytes,signal,metadataProfile:'ffmpeg-9.0.2',bitexact:plan.bitexact,factSamples});
+  if(plan.format==='wav')await muxWav(writer,{codec:pcmCodec,channels:stream.channels,sampleRate:stream.sampleRate,channelMask:stream.channelLayout},packets(),{sampleCount:stream.samples,maxWriteBytes:budget.maxBufferBytes,signal,metadataProfile:'ffmpeg-9.0.2',bitexact:plan.bitexact,...(factSamples===undefined?{}:{factSamples})});
   else await muxRawPcm(writer,{codec:pcmCodec,channels:stream.channels,sampleRate:stream.sampleRate,channelMask:stream.channelLayout},packets(),{sampleCount:stream.samples,maxWriteBytes:budget.maxBufferBytes,signal});
   await group.commit();
  }catch(error){try{await group.abort(error);}catch{}containerError(error);}
  return [plan.output];
+}
+const RELATIVE_TS_BASE=(1n<<63n)-1n-(1n<<48n);
+/** av_rescale_rnd(a, b, c, AV_ROUND_NEAR_INF) for a >= 0 (the 64-bit split paths are exact). */
+const rescaleNear=(a:bigint,b:bigint,c:bigint)=>(a*b+c/2n)/c;
+/**
+ * Packet pts (1/90000, relative to the first packet) the raw ac3 demuxer gives the requested packet indices
+ * (libavformat/demux.c parse_packet + compute_pkt_fields + update_initial_durations):
+ * - the first packet the AC-3 parser times (got_frame header parse and CRC succeed; never byte-swapped 77 0B
+ *   frames) sets the stream sample rate and the parser duration, which is never reset: from then on every
+ *   packet lasts av_rescale_q_rnd(1536, 1/rate, 1/90000, AV_ROUND_DOWN);
+ * - packets before it get compute_frame_duration's exact 1536/rate, and cur_dts advances by
+ *   av_add_stable(1/90000, pts, 1536/rate, 1) from RELATIVE_TS_BASE, so their pts carry the fraction;
+ * - before any sample rate is known (only set by the parser or by avformat_find_stream_info decoding the
+ *   packets of the first read that yields any), packets are untimed and are later backfilled with the first
+ *   positive duration.
+ * Returns null where that model needs a sample rate it cannot know, or the rate changes.
+ */
+export async function rawAc3PacketPts(reader:ReadHandle,budget:{readonly maxBufferBytes:number},signal:AbortSignal,rate:number,firstDecoded:number,wanted:readonly number[]):Promise<bigint[]|null>{
+ const sampleRate=BigInt(rate),frameTicks=1536n*90000n,tick=frameTicks/sampleRate,stamps=new Map<number,bigint>();
+ let reads=0,firstRead=-1,firstReadPackets=0,index=-1,cur=RELATIVE_TS_BASE,known=false,parserTimed=false,untimed:number[]=[];
+ const last=Math.max(...wanted),stamp=(packet:number,pts:bigint)=>{if(wanted.includes(packet))stamps.set(packet,pts-RELATIVE_TS_BASE);};
+ for await(const packet of readRawAc3Packets(reader,{maxReadBytes:Math.min(65536,budget.maxBufferBytes),maxFrameBytes:budget.maxBufferBytes,signal,onReadEnd:()=>{reads++;}})){
+  index++;
+  if(firstRead<0)firstRead=reads;
+  if(reads===firstRead)firstReadPackets++;
+  // avformat_find_stream_info decodes the first read's packets after their fields were computed.
+  else if(!known){if(firstDecoded>=firstReadPackets)return null;known=true;}
+  const parserRate=ac3PacketSampleRate(packet);
+  if(parserRate!==null){if(parserRate!==rate)return null;known=true;parserTimed=true;}
+  if(!known){untimed.push(index);continue;}
+  if(untimed.length){
+   // update_initial_durations: the untimed packets restart from RELATIVE_TS_BASE one duration apart.
+   if(cur!==RELATIVE_TS_BASE)return null;
+   for(const packet of untimed){stamp(packet,cur);cur+=tick;}
+   untimed=[];
+  }
+  stamp(index,cur);
+  if(index>=last)break;
+  if(parserTimed||frameTicks%sampleRate===0n)cur+=tick;
+  else{
+   // av_add_stable(ts_tb=1/90000, ts, inc_tb=1536/rate, 1); av_rescale_q does not reduce its rationals.
+   const old=rescaleNear(cur,sampleRate,frameTicks),oldTs=rescaleNear(old,frameTicks,sampleRate);
+   cur=rescaleNear(old+1n,frameTicks,sampleRate)+cur-oldTs;
+  }
+ }
+ return wanted.every(packet=>stamps.has(packet))?wanted.map(packet=>stamps.get(packet)!):null;
 }
 /** A parser packet whose header is E-AC-3 (bsid > 10): the ac3 decoder/muxer pair here refuses it. */
 function refuseEac3Packet(packet:Uint8Array){

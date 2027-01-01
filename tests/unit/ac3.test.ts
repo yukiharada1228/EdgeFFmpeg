@@ -2,8 +2,8 @@ import {describe,expect,it} from 'vitest';
 import {createHash} from 'node:crypto';
 import {Ac3Decoder,Ac3Lfg,Ac3Parser,InverseMdct,ac3CalcBap,ac3CalcMask,ac3CalcPsd,ac3PacketSampleRate,crc16Ansi,findAc3Syncword,fmaf,kbdWindow,parseAc3Header,Ac3BitReader} from '@edge-ffmpeg/avcodec';
 import {fusedMultiplyAdd,convertFltpToS16Neon,interleaveFltp} from '@edge-ffmpeg/swresample';
-import {probeAc3Buffer} from '@edge-ffmpeg/containers';
-import {planAc3Command} from '../../packages/avformat/src/ac3-decode.js';
+import {probeAc3Buffer,readRawAc3Packets} from '@edge-ffmpeg/containers';
+import {planAc3Command,rawAc3PacketPts} from '../../packages/avformat/src/ac3-decode.js';
 import {parseArgv} from '@edge-ffmpeg/cli';
 import {BitWriter,Rng,crc16,naiveBap,synthesizeAc3} from '../helpers/ac3-synth.js';
 const f32=(rng:Rng)=>{const bits=new Uint32Array([rng.next()&0xbfffffff]);return new Float32Array(bits.buffer)[0]!;};
@@ -138,6 +138,38 @@ describe('AC-3 headers, parser framing and probe',()=>{
     const expected:number[]=[];for(let n=0;n<200;n++){const a=(state[(n-24)&63]!+state[(n-55)&63]!)>>>0;state[n&63]=a;expected.push(a);}
     const lfg=new Ac3Lfg(0);expect(Array.from({length:200},()=>lfg.next())).toEqual(expected);
     expect(expected.length).toBe(200);
+  });
+});
+describe('raw AC-3 demuxer packet timestamps',()=>{
+  const handle=(bytes:Uint8Array)=>({size:BigInt(bytes.length),readAt:async(offset:bigint,length:number)=>bytes.slice(Number(offset),Number(offset)+length)});
+  const swap=(bytes:Uint8Array)=>{const out=Uint8Array.from(bytes);for(let i=0;i+1<out.length;i+=2){out[i]=bytes[i+1]!;out[i+1]=bytes[i]!;}return out;};
+  const budget={maxBufferBytes:65536},signal=new AbortController().signal,all=(n:number)=>Array.from({length:n},(_,i)=>i);
+  // Independent restatement of av_add_stable through av_rescale_rnd's literal 64-bit split (a > INT_MAX: a/c*b + (a%c*b + c/2)/c).
+  const base=9223372036854775807n-(1n<<48n);
+  const rescale=(a:bigint,b:bigint,c:bigint)=>a<=2147483647n?(a*b+c/2n)/c:a/c*b+(a%c*b+c/2n)/c;
+  const addStable=(ts:bigint,rate:bigint)=>{const m=1536n*90000n,d=rate;if(m%d===0n)return ts+m/d;const old=rescale(ts,d,m),oldTs=rescale(old,m,d);return rescale(old+1n,m,d)+ts-oldTs;};
+  // 44.1 kHz, frmsizecod 12: 416-byte frames, so the first 1024-byte read yields two untimed packets.
+  const stream=synthesizeAc3({seed:51,frames:40,acmod:2,lfeon:0,fscod:1,frmsizecod:12});
+  it('reports each demuxer read so the packets of the first read can be counted',async()=>{
+    const counts:number[]=[];let current=0;
+    for await(const packet of readRawAc3Packets(handle(stream),{maxReadBytes:1024,maxFrameBytes:65536,onReadEnd:()=>{counts.push(current);current=0;}}))current+=packet.length?1:0;
+    expect(counts[0]).toBe(2);expect(counts.reduce((a,b)=>a+b,0)).toBe(40);expect(counts.length).toBe(Math.ceil(stream.length/1024)+1);
+  });
+  it('stamps normal-order packets by the floor tick and byte-swapped packets by av_add_stable after the backfilled first read',async()=>{
+    expect((await rawAc3PacketPts(handle(stream),budget,signal,44100,0,all(40)))!).toEqual(all(40).map(i=>BigInt(i)*3134n));
+    const swapped=(await rawAc3PacketPts(handle(swap(stream)),budget,signal,44100,0,all(40)))!;
+    // ffprobe -show_packets on the pinned Native binary for a two-packets-per-first-read swapped 44.1 kHz stream.
+    expect(swapped.slice(0,8)).toEqual([0n,3134n,6268n,9402n,12537n,15672n,18806n,21941n]);
+    let ts=base+2n*3134n;const expected=[0n,3134n];for(let i=2;i<40;i++){expected.push(ts-base);ts=addStable(ts,44100n);}
+    expect(swapped).toEqual(expected);
+    // Once a packet is parser-timed the parser duration stays set, so later swapped packets use the floor tick.
+    const frame=416,mixed=Buffer.concat([swap(stream.subarray(0,10*frame)),stream.subarray(10*frame,20*frame),swap(stream.subarray(20*frame))]);
+    const stamps=(await rawAc3PacketPts(handle(mixed),budget,signal,44100,0,all(40)))!;
+    expect(stamps.slice(0,11)).toEqual(expected.slice(0,11));
+    for(let i=11;i<40;i++)expect(stamps[i]!-stamps[i-1]!).toBe(3134n);
+    // No sample rate before the second read (nothing in the first read decoded), or a rate mismatch: unmodelled.
+    expect(await rawAc3PacketPts(handle(swap(stream)),budget,signal,44100,2,[0,39])).toBeNull();
+    expect(await rawAc3PacketPts(handle(stream),budget,signal,48000,0,[0,39])).toBeNull();
   });
 });
 describe('AC-3 decoder behaviour',()=>{

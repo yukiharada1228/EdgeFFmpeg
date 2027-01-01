@@ -6,6 +6,7 @@ import {join,resolve} from 'node:path';
 import {FFmpeg} from '@edge-ffmpeg/core';
 import {createMediaBackend} from '@edge-ffmpeg/avformat';
 import {createNodeFileSystem} from '@edge-ffmpeg/runtime-node';
+import {ac3HeaderFrame} from '@edge-ffmpeg/avcodec';
 import {synthesizeAc3} from '../helpers/ac3-synth.js';
 import type {SynthOptions} from '../helpers/ac3-synth.js';
 // Native is the pinned arm64 reference at its default cpuflags: the port reproduces its NEON
@@ -93,6 +94,39 @@ it('matches Native raw AC-3 parser framing: stream copy, leading junk, short and
     await compare(ffmpeg,root,'copy_c51.ac3',{after:['-c','copy'],ext:'ac3'},'autodetect-copy');
   }finally{rmSync(root,{recursive:true,force:true});}
 },300000);
+it('matches Native timestamps of byte-swapped (77 0B) and partly untimed streams in the pcm_f32le WAV fact count at 44.1 kHz and the reduced bsid 9/10 rates',async()=>{
+  // The AC-3 parser times only normal-order frames whose CRC checks; other packets advance by av_add_stable's
+  // exact 1536/rate, so the fact count differs from the fixed floor(1536*90000/rate) tick at non-divisor rates.
+  const {root,ffmpeg}=await setup('edgeffmpeg-ac3-swap-');
+  const swap=(bytes:Uint8Array)=>{const out=Uint8Array.from(bytes);for(let i=0;i+1<out.length;i+=2){out[i]=bytes[i+1]!;out[i+1]=bytes[i]!;}return out;};
+  try{
+    const fixtures:readonly (readonly [string,string,number,string,...string[]])[]=[['st44','stereo',44100,'192k'],['mono44','mono',44100,'64k'],['st44mid','stereo',44100,'96k'],['c51hi44','5.1',44100,'640k'],['st32','stereo',32000,'96k']];
+    const sources:Record<string,Uint8Array>={};
+    for(const fixture of fixtures){encode(root,fixture);sources[fixture[0]]=readFileSync(join(root,`${fixture[0]}.ac3`));}
+    const bsid9=synthesizeAc3({seed:11,frames:24,acmod:2,lfeon:0,bsid:9,fscod:1,blockSwitch:'mixed',dynrng:true});
+    const bsid10=synthesizeAc3({seed:12,frames:24,acmod:1,lfeon:0,bsid:10,fscod:1,blockSwitch:'mixed',coupling:false});
+    const st44=sources.st44!;let half=0;
+    while(half<st44.length/2)half+=ac3HeaderFrame(st44.subarray(half,half+32))!.frameSize;
+    const variants:Record<string,Uint8Array>={
+      sw_st44:swap(st44),sw_mono44:swap(sources.mono44!),sw_st44mid:swap(sources.st44mid!),sw_c51hi44:swap(sources.c51hi44!),sw_st32:swap(sources.st32!),
+      sw_bsid9:swap(bsid9),sw_bsid10:swap(bsid10),plain_bsid9:bsid9,plain_bsid10:bsid10,
+      // Normal frames first (parser-timed), then swapped frames (fractional durations) and the reverse.
+      mixed_tail:Buffer.concat([st44.subarray(0,half),swap(st44.subarray(half))]),mixed_head:Buffer.concat([swap(st44.subarray(0,half)),st44.subarray(half)]),
+      sw_lead:Buffer.concat([Uint8Array.from({length:300},(_,i)=>(i*37+5)&255),swap(sources.mono44!)]),
+    };
+    let compared=0;
+    for(const [name,bytes] of Object.entries(variants)){
+      writeFileSync(join(root,`${name}.ac3`),bytes);
+      // Leading junk defeats probing, so that input is forced with -f ac3.
+      const forced=name==='sw_lead'?['-f','ac3']:[];
+      await compare(ffmpeg,root,`${name}.ac3`,{before:forced,after:['-c:a','pcm_f32le'],ext:'wav'},`${name}-fltwav`);
+      await compare(ffmpeg,root,`${name}.ac3`,{before:['-f','ac3','-drc_scale','0'],after:['-c:a','pcm_f32le','-bitexact'],ext:'wav'},`${name}-fltwav-bitexact`);
+      await compare(ffmpeg,root,`${name}.ac3`,{before:forced,after:['-f','s16le'],ext:'s16'},`${name}-s16`);
+      compared+=3;
+    }
+    expect(compared).toBe(Object.keys(variants).length*3);
+  }finally{rmSync(root,{recursive:true,force:true});}
+},600000);
 it('matches Native output through the CLI launcher',async()=>{
   const root=mkdtempSync(join(tmpdir(),'edgeffmpeg-ac3-cli-'));
   try{
