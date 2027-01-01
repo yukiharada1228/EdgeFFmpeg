@@ -30158,9 +30158,13 @@
       "id": "filter.bwdif",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-bwdif.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/video-bwdif.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30168,7 +30172,8 @@
       "reference": {
         "name": "bwdif",
         "flags": "TS"
-      }
+      },
+      "notes": "bwdif: registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input, on the shared yadif_common.c converter (createYadifCommonConverter). C reference paths of bwdifdsp.c (FILTER_INTRA, FILTER1/SPAT_CHECK/FILTER_LINE/FILTER_EDGE/FILTER2 with the coef_lf/coef_hf/coef_sp tables, !diff shortcut, d+-diff and clip_max clamps) and vf_bwdif.c filter_slice/filter: filter_intra while current_field is YADIF_FIELD_END, filter_edge on y<4 and y+5>h with mirrored prefs/mrefs and spat off on y<2 and y+3>h, filter_line elsewhere, copied rows; output independent of job_start slices, -filter_threads and the aarch64 NEON filter_line3 (verified). current_field tracked as yadif_common.c sets it (zeroed END, END on the first clone, BACK_END before the EOF clone, END on its second field, NORMAL after filter()): intra first field of the first frame (normal when the input has a single frame) and intra second field of the last frame in send_field. Clock, pts doubling in send_field (second field cur+next), pts_multiplier 1 fallback, deint=interlaced clones, EOF duplication and guess_status_pts as yadif. Options mode (send_frame/send_field, default send_field, max 1)/parity/deint positional or named with the AV_OPT_TYPE_INT llrint rules; Native statuses 234/8/222 and config_props' 234 for fewer than 3 columns or lines and for planes of fewer than 3 columns or 4 lines (AV_CEIL_RSHIFT chroma). Formats: the 48 vf_bwdif.c pix_fmts declared in order; runs on gray, yuv420p, yuv422p, yuv444p, yuva420p, gbrp and yuvj links; other negotiated formats (gbrap from argb/rgba/abgr/bgra, yuv410p/411p/440p, yuva422p/444p, 9-16 bit) refused by name before output; the 16-bit kernels are unit-tested only. Frames flagged interlaced are refused where Native reads the flag (parity=auto, deint=interlaced). Explicitly refused: the media backend (linear/graph/stream paths and every decoded input, including H.264 and MJPEG), bwdif_cuda/bwdif_vulkan (absent from the pinned build; 'Unsupported video filter' before output), graphs with several inputs/outputs/split/join, enable= timeline, runtime commands, the generic threads/thread_type/extra_hw_frames options, general expressions, quoting and '/option' file values. Not covered: decoded inputs end to end (Native-decoded H.264 and MJPEG pictures are compared through declared rawvideo instead), framemd5 (the timed muxer writes framecrc and rawvideo), interlaced-flagged sources, closed captions. Byte-exact framecrc and rawvideo against pinned Native (-cpuflags 0 -filter_threads 1 unless noted): 704 CLI rows on the activation and pull schedulers and 176 on each of producer, read-frames, queued and scheduled (testsrc, smptebars and woven interlaced testsrc2 rawvideo in yuv420p/gray/yuv422p/yuv444p/yuva420p/gbrp/rgb24 at 16x12, 32x24, 13x9, 7x7 and 5x8, 10, 30000/1001 and 7/3 fps, 0/1/2/5 frames, 32 chains with yadif, fps, setpts, trim, format, scale, reverse, tpad, select and flips, 11 time profiles, -vf and -filter_complex), 1680 scoped-spelling runs, 40 runs against Native's default NEON path and 4 filter threads, 60 runs on Native-decoded H.264 (poc-0, poc-cycle-1, poc-mmco-0) and MJPEG (yuvj420p/yuvj422p/yuvj444p) pictures with and without -cpuflags 0, 12 syntax spellings, 16 option errors, 12 size cases, 14-format negotiation with 4 gbrap refusals, and media/H.264/MJPEG/-top/hardware refusals. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence. See docs/contributing/bwdif.md."
     },
     {
       "id": "filter.cas",

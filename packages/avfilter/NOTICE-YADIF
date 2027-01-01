@@ -26,3 +26,7 @@ their field order is not carried; the timeline (enable=), closed-caption
 passthrough (ccfifo), the generic threads, thread_type and extra_hw_frames
 options, general option expressions, quoting and '/option' file values are
 refused.
+
+The converter is shared with bwdif (src/video-bwdif.ts, NOTICE-BWDIF), which
+adds the current_field (YADIF_FIELD_END, YADIF_FIELD_BACK_END) tracking of
+yadif_common.c; vf_yadif.c never reads it.

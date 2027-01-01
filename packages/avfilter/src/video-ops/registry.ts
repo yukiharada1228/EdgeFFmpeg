@@ -61,6 +61,7 @@ import {overlayOperator} from './overlay.js';
 import {reverseOperator} from './reverse.js';
 import {loopOperator} from './loop.js';
 import {yadifOperator} from './yadif.js';
+import {bwdifOperator} from './bwdif.js';
 import {framestepOperator} from './framestep.js';
 import {thumbnailOperator} from './thumbnail.js';
 import {tileOperator} from './tile.js';
@@ -139,6 +140,7 @@ export const videoOperators=Object.freeze([
  reverseOperator,
  loopOperator,
  yadifOperator,
+ bwdifOperator,
  framestepOperator,
  thumbnailOperator,
  tileOperator,

@@ -139,7 +139,14 @@ export type {BlendMode,BlendComponent,BlendComponents,BlendKernel,BlendKernels} 
 export {createTblendConverter,tblendScalarBytes} from './video-tblend.js';
 export type {YadifStep} from './video-ops/yadif.js';
 export {createYadifConverter,yadifClock,yadifGeometry,yadifFilterRow,yadifFilterPlanes,yadifStorageFormats,yadifScalarBytes} from './video-yadif.js';
-export type {YadifSettings,YadifMode,YadifParity,YadifDeint,YadifClock,YadifConverterOptions} from './video-yadif.js';
+export type {YadifSettings,YadifMode,YadifParity,YadifDeint,YadifClock,YadifConverterOptions,YadifField,YadifDeinterlace} from './video-yadif.js';
+export {createYadifCommonConverter} from './video-yadif.js';
+export {parseYadifCommonOptions} from './video-ops/yadif.js';
+export type {YadifOptionTable} from './video-ops/yadif.js';
+export {parseBwdifOptions,bwdifPixelFormats} from './video-ops/bwdif.js';
+export type {BwdifStep} from './video-ops/bwdif.js';
+export {createBwdifConverter,bwdifGeometry,bwdifFilterIntraRow,bwdifFilterLineRow,bwdifFilterEdgeRow,bwdifFilterPlane,bwdifFilterPlanes,bwdifStorageFormats} from './video-bwdif.js';
+export type {BwdifSettings,BwdifMode} from './video-bwdif.js';
 export type {BufferedRateConverter} from './video-frame-buffer.js';
 export {parseAudioReverse,reverseAudio,reverseAudioSamples,audioReverseReservation} from './audio/areverse.js';
 export type {AudioReverseStep} from './audio/areverse.js';

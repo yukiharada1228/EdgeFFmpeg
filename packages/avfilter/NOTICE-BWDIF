@@ -1,0 +1,36 @@
+bwdif video filter descriptor (src/video-ops/bwdif.ts) and the deinterlacing
+kernels (src/video-bwdif.ts)
+
+Adapts FFmpeg libavfilter/bwdifdsp.c (the C FILTER_INTRA, FILTER1,
+SPAT_CHECK, FILTER_LINE, FILTER_EDGE and FILTER2 macros of
+ff_bwdif_filter_intra_c, ff_bwdif_filter_line_c, ff_bwdif_filter_edge_c,
+filter_intra_16bit, filter_line_c_16bit and filter_edge_16bit, the coef_lf,
+coef_hf and coef_sp tables, ff_bwdif_init_filter_line) with
+libavfilter/bwdifdsp.h (ff_bwdif_filter_line3_c) and libavfilter/vf_bwdif.c
+(job_start, filter_slice, filter, pix_fmts, config_props and
+bwdif_options), running on the YADIFContext converter adapted from
+libavfilter/yadif_common.c (see NOTICE-YADIF; current_field handling of
+return_frame, ff_yadif_filter_frame and ff_yadif_request_frame) at pinned
+commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream files carry
+the LGPL-2.1-or-later header. BobWeaver Deinterlacing Filter Copyright (C)
+2016 Thomas Mundt; based on YADIF, Copyright (C) 2006-2011 Michael
+Niedermayer and 2010 James Darnley; with use of the Weston 3 Field
+Deinterlacing Filter algorithm, Copyright (C) 2012 British Broadcasting
+Corporation (algorithm by Jim Easterbrook for BBC R&D, based on the process
+described by Martin Weston for BBC R&D), and the FFmpeg developers. See
+LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation ports the C reference paths only. The pinned arm64 build also
+selects the aarch64 NEON functions (vf_bwdif_neon.S, including filter_line3)
+unless -cpuflags 0 is given; they are not ported, and the differential tests
+show the C port matches Native output with and without them. The x86 asm and
+the hardware variants (vf_bwdif_cuda.c, vf_bwdif_vulkan.c, absent from the
+pinned build) are not ported. It runs on the eight-bit planar layouts with
+frame storage here (gray, yuv420p, yuv422p, yuv444p, yuva420p, gbrp and the
+yuvj links); the 16-bit row kernels are the same macros over 16-bit samples
+and are covered by unit tests only. Frames flagged interlaced are refused
+where Native reads the flag (parity=auto, deint=interlaced) because their
+field order is not carried; the timeline (enable=), closed-caption
+passthrough (ccfifo), the generic threads, thread_type and extra_hw_frames
+options, general option expressions, quoting and '/option' file values are
+refused.
