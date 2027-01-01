@@ -1,0 +1,28 @@
+yadif video filter descriptor (src/video-ops/yadif.ts) and the deinterlacing
+converter (src/video-yadif.ts)
+
+Adapts FFmpeg libavfilter/vf_yadif.c (the C FILTER and CHECK macros of
+filter_line_c, filter_edges, filter_line_c_16bit and filter_edges_16bit,
+filter_slice, filter, pix_fmts and config_output) and
+libavfilter/yadif_common.c (return_frame, ff_yadif_filter_frame,
+ff_yadif_request_frame, ff_yadif_config_output_common and ff_yadif_options),
+with libavfilter/yadif.h, the default activate, forward_status_change,
+ff_request_frame, request_frame_to_filter and guess_status_pts of
+libavfilter/avfilter.c, the option shorthand rules of libavfilter/avfilter.c
+ff_filter_opt_parse and the AV_OPT_TYPE_INT rules of libavutil/opt.c
+(set_string_number, write_number) at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream files carry the
+LGPL-2.1-or-later header. Copyright (C) 2006-2011 Michael Niedermayer,
+2010 James Darnley and the FFmpeg developers. See
+LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation ports the C reference paths only (the pinned arm64 build has
+no yadif assembly; the x86 asm is not ported). It runs on the eight-bit planar
+layouts with frame storage here (gray, yuv420p, yuv422p, yuv444p, yuva420p,
+gbrp and the yuvj links); the 16-bit row kernel is the same macro over 16-bit
+samples and is covered by unit tests only. Frames flagged interlaced are
+refused where Native reads the flag (parity=auto, deint=interlaced) because
+their field order is not carried; the timeline (enable=), closed-caption
+passthrough (ccfifo), the generic threads, thread_type and extra_hw_frames
+options, general option expressions, quoting and '/option' file values are
+refused.

@@ -47,6 +47,8 @@ export interface VideoRateConverterOptions<F> {
  release?(frame:F):void;
  /** The frame's AVFrame.duration in the input link time base (0 when unknown); converters that read it (reverse, loop) require it. */
  duration?(frame:F):bigint;
+ /** AV_FRAME_FLAG_INTERLACED of a pushed frame, for converters that read it (yadif parity=auto and deint=interlaced). */
+ interlaced?(frame:F):boolean;
  readonly signal?:AbortSignal;readonly maxStateBytes?:number;
  /** Filter instance name for configuration messages (Parsed_fps_0). */
  readonly instance?:string;
