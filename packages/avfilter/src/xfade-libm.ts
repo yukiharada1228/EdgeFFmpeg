@@ -2,7 +2,9 @@
 // Float32 arithmetic of the darwin-arm64 reference build for vf_xfade.c: a correctly rounded float fmaf (the fmadd
 // instructions clang contracts mix() and smoothstep() into), and the host libsystem_m sinf and powf results, which are
 // not correctly rounded. The sinf/powf algorithms and constants were read from the host libm the pinned ffmpeg links and
-// are verified against it by tests/differential/xfade-libm.test.ts. See ../NOTICE-XFADE.
+// are verified against it by tests/differential/xfade-libm.test.ts. See ../NOTICE-XFADE. vf_hsvkey.c also calls the host
+// cosf (the sinf code with the quadrant advanced) and atan2f, restated below and verified by
+// tests/differential/hsvkey-libm.test.ts. See ../NOTICE-KEYING.
 import {fusedMultiplyAdd} from '@edge-ffmpeg/swresample';
 const f=Math.fround,f64=new Float64Array(1),u32=new Uint32Array(f64.buffer),bits=new DataView(new ArrayBuffer(8));
 const doubles=(text:string):Float64Array=>Float64Array.from(text.trim().split(/\s+/),hex=>{bits.setBigUint64(0,BigInt('0x'+hex));return bits.getFloat64(0);});
@@ -59,6 +61,32 @@ export function hostSinf(x:number):number{
  }
  if(ax>=0x39800000){const z=x*x,r3=x*z;return f(dfma(z*r3,dfma(z,C(0x328),C(0x330)),dfma(r3,C(0x338),x)));}
  return f(fmaf(x,67108864,x)*1.4901161193847656e-8);
+}
+/** The shared quadrant tail of sinf and cosf for a reduced argument r and quadrant q: odd q takes the cosine
+ * polynomial, even q the sine polynomial; bit 1 of q flips the sign. */
+const quadrant=(r:number,q:number)=>{
+ const z=r*r,negative=((Math.floor(q/2)%2)+2)%2===1;let out:number;
+ if(Math.abs(q)%2===1)out=dfma(z,dfma(z*z,dfma(z,C(0x308),C(0x310)),dfma(z,C(0x318),C(0x320))),1);
+ else{const r3=r*z;out=dfma(z*r3,dfma(z,C(0x328),C(0x330)),dfma(r3,C(0x338),r));}
+ return f(negative?-out:out);
+};
+/** libsystem_m cosf on darwin-arm64: the sinf code on |x| with the quadrant advanced by one (a half added before the
+ * table reduction above 2^26), the cosine polynomial below pi/4 and 1 below 2^-12. The host result is not correctly
+ * rounded (fround(Math.cos) differs on about 0.05% of floats in [-8, 8]). Used by vf_hsvkey.c. */
+export function hostCosf(x:number):number{
+ f32[0]=x;const ax=i32[0]!&0x7fffffff,a=Math.abs(x);
+ if(ax>=0x7f800000)return NaN;
+ if(ax>=0x4c800000){
+  const index=(ax>>>24)-0x40,d4=a*sinTable[2*index]!+0.5,d5=a*sinTable[2*index+1]!,n=nearestEven(d4),r=(d4-n)+d5,signed=Math.abs(n)%2===1?-r:r,z=r*r;
+  return f((signed*dfma(z,z+C(0x340),C(0x350)))*(C(0x360)*dfma(z,z+C(0x348),C(0x358))));
+ }
+ if(ax>=0x3f490fdb){
+  const n=nearestEven(a*C(0x2f0));let r=dfma(-n,C(0x2f8),a);
+  if(ax>=0x42f00000)r=dfma(-n,C(0x300),r);
+  return quadrant(r,n+1);
+ }
+ if(ax>=0x39800000){const z=a*a;return f(dfma(z,dfma(z*z,dfma(z,C(0x308),C(0x310)),dfma(z,C(0x318),C(0x320))),1));}
+ return 1;
 }
 const logTable=doubles(`
  c0471559dca827eb 404ec71c53b3b1e8 c05715476529654c 40671547652aef42 3ff6c16c16c16c17 c05042bd4b9a7c99 3ff6a13cd1537290 c050014332be0033
@@ -125,4 +153,31 @@ export function hostPowf3(x:number):number{
  const ylogx=Math.max(Math.min(3*logx,32768),-32768),kd=Math.sign(ylogx)*Math.round(Math.abs(ylogx)),ki=BigInt(kd),rr=ylogx-kd;
  bits.setBigUint64(0,BigInt.asUintN(64,E(Number(BigInt.asUintN(64,ki)&127n))+(ki<<45n)));const s=bits.getFloat64(0);
  return f(dfma(dfma(expC0,rr,expC1)*rr,s,s));
+}
+const atanC=doubles('4002609372076e2c c00792d5bf17c0bc 40038f4c070b63c1 4015e43168d7c2b6 3f953db49b9fcf6b c013e370146726b3 400e4fa479729042 401ae0fb08f2dc00 3f680bc0fe23203d');
+const [A0,A1,B0,B1,C0,C1,D0,D1,E0]=atanC as unknown as [number,number,number,number,number,number,number,number,number];
+const atanPi=doubles('400921fb54442d18 3ff921fb54442d18 400921fb40080000 4002d97c7f3321d2 3fe921fb54442d18'),[PI,HALF_PI,PI_SHORT,THREE_QUARTER_PI,QUARTER_PI]=atanPi as unknown as [number,number,number,number,number];
+/** The host atan2f rational approximation of atan(t) for |t| <= 1 in double: two lanes of (z+a)z+b times (z+c)z+d
+ * with fused multiply-adds, scaled by e and by t. */
+const atanKernel=(t:number)=>{const z=t*t;return ((dfma(z+A0,z,B0)*dfma(z+C0,z,D0))*E0)*((dfma(z+A1,z,B1)*dfma(z+C1,z,D1))*t);};
+/** libsystem_m atan2f(y, x) on darwin-arm64: the quotient of the smaller by the larger magnitude in double, the kernel
+ * above, the octant offsets (pi/2, pi) and the exact diagonals, then one rounding to float. Not correctly rounded
+ * (fround(Math.atan2) differs on 3738 of the 65536 eight-bit chroma pairs of vf_hsvkey.c). Signed zeros follow the
+ * host: atan2f(+-0, +0) is y and atan2f(+-0, -0) is +-pi. */
+export function hostAtan2f(y:number,x:number):number{
+ if(Number.isNaN(y)||Number.isNaN(x))return NaN;
+ const negativeY=y<0||Object.is(y,-0);
+ if(y<x){
+  if(y>-x)return f(atanKernel(y/x));
+  if(y===-x)return f(-QUARTER_PI);
+  return f(-HALF_PI-atanKernel(x/y));
+ }
+ if(y===x){
+  if(y<0)return f(-THREE_QUARTER_PI);if(y>0)return f(QUARTER_PI);
+  return Object.is(x,-0)?f(negativeY?-PI_SHORT:PI_SHORT):y;
+ }
+ if(y>-x)return f(HALF_PI-atanKernel(x/y));
+ if(y===-x)return f(THREE_QUARTER_PI);
+ const t=y/x;if(Math.abs(t)<2.384185791015625e-7)return f(negativeY?-PI_SHORT:PI_SHORT);
+ return f(atanKernel(t)+(negativeY?-PI:PI));
 }

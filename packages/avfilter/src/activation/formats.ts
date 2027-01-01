@@ -25,7 +25,7 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
  const inputOrder=options.inputRegistrationOrder??sources.map((_,index)=>index);if(inputOrder.length!==sources.length||new Set(inputOrder).size!==sources.length||inputOrder.some(index=>!Number.isInteger(index)||index<0||index>=sources.length))throw new Error('Invalid input registration order');
  const trims=Array.isArray(options.inputTrim)?options.inputTrim:sources.map(()=>options.inputTrim===true);if(trims.length!==sources.length||trims.some(value=>typeof value!=='boolean'))throw new Error('Invalid input trim bindings');
  // Pseudo nodes (source, #ptsfloor, sink) are never registered operators and accept every format. #ptsfloor is the input -ss/-t/-to stage that drops frames before timestamp zero.
- const make=(step:NegotiatedStep,inputs:number,outputs:number):Node=>{const op=videoOperator(step.name),resize=op?.role==='resize',common=group(declaredFormats(op?.formats?.(step),op?.jpegSiblings,resize?scaleInputFormats:order));return {step,inputs:[],outputs:[],inputGroups:Array.from({length:inputs},(_,pad)=>{const own=pad?op?.inputFormats?.(step as never,pad):undefined;return own?group(declaredFormats(own,op?.jpegSiblings)):common;}),outputGroups:Array.from({length:outputs},()=>resize?group(scaleOutputFormats):common)};};
+ const make=(step:NegotiatedStep,inputs:number,outputs:number):Node=>{const op=videoOperator(step.name),resize=op?.role==='resize',common=group(declaredFormats(op?.formats?.(step),op?.jpegSiblings,resize?scaleInputFormats:order));return {step,inputs:[],outputs:[],inputGroups:Array.from({length:inputs},(_,pad)=>{const own=pad?op?.inputFormats?.(step as never,pad):undefined;return own?group(declaredFormats(own,op?.jpegSiblings)):common;}),outputGroups:Array.from({length:outputs},()=>{const own=op?.outputFormats?.(step as never);return resize?group(scaleOutputFormats):own?group(own):common;})};};
  const nodes=topology.nodes.map(node=>make(node.configuration,node.inputs,node.outputs)),registration=[...nodes],sourceBindings=new Map<Node,number>(),automaticNodes=new Set<Node>();
  const connect=(from:Node,fromPad:number,to:Node,toPad:number):Link=>{const link:Link={from,fromPad,to,toPad,selected:null,geometry:null};from.outputs[fromPad]=link;to.inputs[toPad]=link;return link;};
  for(const edge of topology.edges)connect(nodes[edge.from.node]!,edge.from.pad,nodes[edge.to.node]!,edge.to.pad);
@@ -61,13 +61,13 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
  // Refuse before geometry or output: a negotiated format without storage here is never substituted.
  // An operator's own refusal of its negotiated input format (a VideoFilterParseError from validate) names the operator first.
  for(const node of registration)for(const link of node.inputs)if(!packedFrameStorageFormat(link.selected!)){
-  if(!executableFormat(link.selected!))try{videoOperator(node.step.name)?.validate?.(link.selected!,node.step);}catch(error){if(error instanceof VideoFilterParseError)throw error;}
+  if(!executableFormat(link.selected!))try{videoOperator(node.step.name)?.validate?.(link.selected!,node.step,{numericProfile:options.numericProfile??'darwin-arm64'});}catch(error){if(error instanceof VideoFilterParseError)throw error;}
   requireExecutableFormat(link.selected!,node.step.name==='sink'?'Video output':`Video filter ${node.step.name} input`);
  }
  // Geometry follows dependencies independently of declaration/query registration.
  const remaining=new Set(registration);for(let round=0;remaining.size&&round<=registration.length;round++){
   let progressed=false;for(const node of remaining){if(node.inputs.some(link=>link.geometry===null))continue;const input=node.inputs[0]?.geometry??(node.step.name==='source'?node.step.geometry:sources[0]!);let width=input.width,height=input.height,aspect=input.sampleAspectRatio;
-   const op=videoOperator(node.step.name),inputs=node.inputs.map(link=>link.geometry!);op?.validate?.(input.format,node.step);
+   const op=videoOperator(node.step.name),inputs=node.inputs.map(link=>link.geometry!);op?.validate?.(input.format,node.step,{numericProfile:options.numericProfile??'darwin-arm64'});
    if(op?.timedGeometry){const upstream:string[]=[];for(let link=node.inputs[0];link&&upstream.length<=registration.length;link=link.from.inputs[0])upstream.push(link.from.step.name);const shape=op.timedGeometry(node.step,{input,inputs,outputFormat:node.outputs[0]?.selected??null,numericProfile:options.numericProfile??'darwin-arm64',upstream});width=shape.width;height=shape.height;aspect=shape.sampleAspectRatio;if(shape.step)node.step=shape.step as NegotiatedStep;}
    else if(op?.geometry)({width,height}=op.geometry(node.step,inputs));
    for(const link of node.outputs){pixelLayout(link.selected!,width,height);link.geometry=Object.freeze({format:link.selected!,width,height,...(aspect?{sampleAspectRatio:aspect}:{})});}

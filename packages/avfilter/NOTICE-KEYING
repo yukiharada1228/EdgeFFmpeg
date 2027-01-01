@@ -1,0 +1,59 @@
+Scoped keying and alpha-plane video filters: chromakey, hsvkey, lumakey,
+despill, alphamerge and alphaextract
+
+The option tables, pixel format lists, config_input/config_output
+computations and slice kernels in src/video-ops/chromakey.ts,
+src/video-ops/hsvkey.ts, src/video-ops/lumakey.ts and src/video-ops/despill.ts
+follow libavfilter/vf_chromakey.c (chromakey_options, chromakey_fmts,
+do_chromakey_pixel, get_pixel_uv, do_chromakey_slice, RGB_TO_U/RGB_TO_V,
+config_output; chromahold is not ported), libavfilter/vf_hsvkey.c
+(hsvkey_options, key_pixel_fmts, do_hsvkey_pixel, do_hsvkey_slice,
+filter_frame's key hue, config_output; hsvhold is not ported),
+libavfilter/vf_lumakey.c (lumakey_options, pixel_fmts, config_input,
+do_lumakey_slice8) and libavfilter/vf_despill.c (despill_options, pixel_fmts,
+do_despill_slice, config_output). src/video-ops/alphamerge.ts follows
+libavfilter/vf_alphamerge.c (query_formats, config_input_main, config_output,
+do_alphamerge) with the FRAMESYNC_DEFINE_CLASS options and
+ff_framesync_init_dualinput/ff_framesync_configure of libavfilter/framesync.c.
+src/video-ops/alphaextract.ts follows the alphaextract filter of
+libavfilter/vf_extractplanes.c (EIGHTBIT_FORMATS, HIGHDEPTH_FORMATS(LE),
+FLOAT_FORMATS(LE), query_formats' out8_pixfmts, config_input,
+extract_from_packed, extract_plane; extractplanes is not ported).
+src/video-ops/keying-common.ts holds the shared frame checks, the
+ff_slice_pos slice split and the generic enable= option of avfilter.c.
+The outputFormats descriptor member (src/video-ops/descriptor.ts, the three
+negotiators and src/video.ts) and the filterThreads plumbing of the actor
+frame context and the timed executor support these ports.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_chromakey.c: Copyright (c) 2015 Timo Rothenpieler. vf_lumakey.c and
+vf_despill.c: Copyright (c) 2017 Paul B Mahol. vf_hsvkey.c: Copyright (c)
+2021 Paul B Mahol.
+vf_alphamerge.c: Copyright (c) 2012 Steven Robertson. vf_extractplanes.c:
+Copyright (c) 2013 Paul B Mahol. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not the complete filters: only the
+eight-bit formats with frame storage here run (yuva420p for chromakey, hsvkey
+and lumakey; argb, rgba, abgr and bgra for despill; yuva420p and the four
+packed RGBA layouts as alphamerge main and alphaextract input, gray as the
+alphamerge key and alphaextract output). The other native formats
+(yuva422p, yuva444p, gbrap and the 9..16-bit and float members) are refused
+at plan time. enable= runs on the activation schedulers for chromakey,
+hsvkey, lumakey and despill (TIMELINE_GENERIC) and is refused elsewhere;
+alphamerge's TIMELINE_INTERNAL enable=, ts_sync_mode=nearest and every runtime
+command (process_command) are refused.
+
+Numeric notes: chromakey and lumakey run in binary64 like native (chromakey's
+3x3 chroma window keeps its state across a slice, so the slice count follows
+the graph thread profile); despill and hsvkey run in float32 with the fused
+multiply-adds clang contracts in the reference objects (vf_despill.o,
+vf_hsvkey.o), modelled with a correctly rounded float32 fmaf. hsvkey calls the
+host libsystem_m atan2f and cosf of the darwin-arm64 reference, which are not
+correctly rounded; src/xfade-libm.ts restates them (the sinf/cosf reduction
+tables and polynomials shared with sinf, the atan2f octant logic and its
+rational kernel) from the numeric behaviour and data of the host library the
+pinned ffmpeg links, and tests/differential/hsvkey-libm.test.ts compares them
+with that library on darwin-arm64. Only numeric results and constants are
+reproduced; no Apple source code is included. hsvkey is refused under the
+x86_64 arithmetic profile, whose reference links another libm.

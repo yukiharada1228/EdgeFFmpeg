@@ -55,36 +55,37 @@ function scanDouble(text:string):{readonly value:number;readonly end:number}|nul
 /** av_parse_color for an AV_OPT_TYPE_COLOR option: '#' or '0x' hex prefixes, bare six/eight-digit hex,
  * the 140-entry case-insensitive name table, and an '@' alpha suffix (0x hex or strtod in [0,1]).
  * random/bikeshed are refused: native draws from the random seed, so no byte-exact output exists. */
-export function parseAvColor(text:string):readonly [number,number,number,number]{
+export function parseAvColor(text:string,filter='colorkey'):readonly [number,number,number,number]{
+ const title=filter[0]!.toUpperCase()+filter.slice(1);
  const hexOffset=text[0]==='#'?1:text.startsWith('0x')?2:0;
  const body=text.slice(hexOffset).slice(0,127),at=body.indexOf('@'),name=at<0?body:body.slice(0,at),alpha=at<0?undefined:body.slice(at+1);
  const rgba:[number,number,number,number]=[0,0,0,255];
- if(name.toLowerCase()==='random'||name.toLowerCase()==='bikeshed')throw new VideoFilterParseError('Colorkey random colors are not implemented');
+ if(name.toLowerCase()==='random'||name.toLowerCase()==='bikeshed')throw new VideoFilterParseError(`${title} random colors are not implemented`);
  if(hexOffset||[...name].every(isHex)){
   const scanned=scanUintHex(name);
-  if(!scanned||scanned.end!==name.length||(name.length!==6&&name.length!==8))throw new VideoFilterParseError('Invalid colorkey color: malformed hex string');
+  if(!scanned||scanned.end!==name.length||(name.length!==6&&name.length!==8))throw new VideoFilterParseError(`Invalid ${filter} color: malformed hex string`);
   const value=uint32(scanned.digits,scanned.negative);
   if(name.length===8){rgba[3]=value&255;const shifted=value>>>8;rgba[0]=shifted>>>16&255;rgba[1]=shifted>>>8&255;rgba[2]=shifted&255;}
   else{rgba[0]=value>>>16&255;rgba[1]=value>>>8&255;rgba[2]=value&255;}
  }else{
   const named=colorNameLookup(name);
-  if(!named)throw new VideoFilterParseError(`Invalid colorkey color: cannot find color '${name}'`);
+  if(!named)throw new VideoFilterParseError(`Invalid ${filter} color: cannot find color '${name}'`);
   rgba[0]=named[0];rgba[1]=named[1];rgba[2]=named[2];
  }
  if(alpha!==undefined){
   let a:number;
   if(alpha.startsWith('0x')){
    const scanned=scanUintHex(alpha);
-   if(!scanned||scanned.end!==alpha.length)throw new VideoFilterParseError('Invalid colorkey color: malformed alpha');
+   if(!scanned||scanned.end!==alpha.length)throw new VideoFilterParseError(`Invalid ${filter} color: malformed alpha`);
    // strtoul saturates at ULONG_MAX; only values <=255 matter, larger results all fail the range check.
    let value=0,overflow=false;for(const character of scanned.digits){value=value*16+parseInt(character,16);if(value>255){overflow=true;break;}}
-   if(scanned.negative||overflow)throw new VideoFilterParseError('Invalid colorkey color: alpha out of range');
+   if(scanned.negative||overflow)throw new VideoFilterParseError(`Invalid ${filter} color: alpha out of range`);
    a=value;
   }else{
    const scanned=scanDouble(alpha);
-   if(!scanned||scanned.end!==alpha.length)throw new VideoFilterParseError('Invalid colorkey color: malformed alpha');
+   if(!scanned||scanned.end!==alpha.length)throw new VideoFilterParseError(`Invalid ${filter} color: malformed alpha`);
    const normalized=scanned.value,alphaValue=normalized<0||normalized>1?256:255*normalized;
-   if(alphaValue>255||alphaValue<0)throw new VideoFilterParseError('Invalid colorkey color: alpha out of range');
+   if(alphaValue>255||alphaValue<0)throw new VideoFilterParseError(`Invalid ${filter} color: alpha out of range`);
    // double -> uint8_t truncation; NaN slips the range checks in native and lands as 0 on arm64.
    a=Number.isNaN(alphaValue)?0:Math.trunc(alphaValue);
   }
