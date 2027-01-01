@@ -137,6 +137,9 @@ function validate(es:Elementary,idct:Mpeg12Idct,maxPixels:number,signal:AbortSig
  if(decoder.skippedPictures)unsupported(`${es.label} starting with an open GOP (B-frames without their forward reference) or P-frames before the first I-frame is not implemented: Native drops them and retimes the stream`);
  if(!info)unsupported(`${es.label} contains no decodable picture`);
  if(info!.frameRate.num<=0||info!.frameRate.den<=0)unsupported('MPEG-1/2 stream without a valid frame rate');
+ // The decoder substitutes 23.976 fps like mpeg1_decode_sequence, but for MPEG-2 the mpegvideo parser's 0/0 frame rate
+ // leaves Native's output clock to avformat's frame rate guess (a 4/99 time base for the raw demuxer).
+ if(decoder.invalidFrameRateIndex&&info!.codec==='mpeg2video')unsupported(`${es.label} with an invalid MPEG-2 frame_rate_index (0, 14 or 15) is not implemented: Native derives the output frame rate from avformat's guess, not the decoder`);
  if(es.timestamps)checkTimestamps(es,count,info!);
  return {count,info:info!};
 }

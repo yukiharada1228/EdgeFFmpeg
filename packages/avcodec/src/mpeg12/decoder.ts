@@ -5,7 +5,9 @@
 //   mpeg2_decode_block_intra, mpeg_decode_mb, mpeg_decode_postinit (sample aspect ratio, frame rate, has_b_frames),
 //   mpeg1_decode_picture, the sequence/sequence display/quant matrix/picture display/picture coding extensions,
 //   load_matrix, mpeg_field_start (repeat_pict, top_field_first), mpeg_decode_slice, slice_end (the one-picture
-//   reorder delay), mpeg1_decode_sequence, mpeg_decode_gop, decode_chunks and mpeg_decode_frame
+//   reorder delay), mpeg1_decode_sequence, mpeg_decode_gop, decode_chunks and mpeg_decode_frame, and the TMPGEXS
+//   signature detection of mpeg_decode_user_data (its DTG AFD, JP3D stereo3d and closed caption parsing only produce
+//   frame side data, which this decoder does not export)
 // - libavcodec/mpeg12.c: ff_mpeg1_decode_block_intra (and the VLCs in ./vlc.ts)
 // - libavcodec/mpegvideo_dec.c: ff_mpv_frame_start, ff_mpv_alloc_dummy_frames (the 0x80 grey reference),
 //   mpv_reconstruct_mb_internal for FMT_MPEG1 (idct_put for intra blocks, idct_add for coded inter blocks,
@@ -131,6 +133,10 @@ export class Mpeg12VideoDecoder {
  private last:Picture|null=null;private next:Picture|null=null;private cur:Picture|null=null;private codedCount=0;
  /** Pictures whose slices were skipped (open-GOP B-frames without a forward reference, P-frames before sync). */
  skippedPictures=0;
+ /** A sequence header carried frame_rate_index 0, 14 or 15 (mpeg1_decode_sequence substitutes index 1). */
+ invalidFrameRateIndex=false;
+ /** Mpeg1Context.tmpgexs: sticky once a user data chunk carries the TMPGEnc signature. */
+ private tmpgexs=false;
  // Macroblock state.
  private qscale=0;private mbX=0;private mbY=0;private mbSkipped=0;private mbIntra=0;private mvDir=0;private mvType=0;private interlacedDct=0;
  private readonly mv=[[[0,0],[0,0],[0,0],[0,0]],[[0,0],[0,0],[0,0],[0,0]]];
@@ -201,6 +207,7 @@ export class Mpeg12VideoDecoder {
      if(pictureStartCodeSeen&&this.pictureStructure===PICT_FRAME)break;
      pictureStartCodeSeen=true;
      if(this.width<=0||this.height<=0)throw new Mpeg12DecodeError(`Invalid frame dimensions ${this.width}x${this.height}.`);
+     if(this.tmpgexs){this.intraDcPrecision=3;this.intraMatrix[0]=1;}
      if(lastCode===0||lastCode===SLICE_MIN_START_CODE){
       this.postinit();
       if(!this.decodePictureHeader(new BitReader(buf,ptr,end)))this.pictType=0;
@@ -221,7 +228,7 @@ export class Mpeg12VideoDecoder {
      }
      break;
     }
-    case USER_START_CODE:break;
+    case USER_START_CODE:this.decodeUserData(buf,ptr,inputSize);break;
     case GOP_START_CODE:
      if(lastCode===0){this.firstField=0;this.decodeGop(new BitReader(buf,ptr,end));this.sync=1;}
      break;
@@ -255,7 +262,7 @@ export class Mpeg12VideoDecoder {
   const width=gb.read(12),height=gb.read(12);
   this.aspectRatioInfo=gb.read(4);
   this.frameRateIndex=gb.read(4);
-  if(this.frameRateIndex===0||this.frameRateIndex>13)this.frameRateIndex=1;
+  if(this.frameRateIndex===0||this.frameRateIndex>13){this.frameRateIndex=1;this.invalidFrameRateIndex=true;}
   this.bitRate=gb.read(18)*400;
   if(!gb.read1())throw new Mpeg12DecodeError('Marker bit missing in sequence header');
   gb.skip(10);gb.skip(1);
@@ -268,6 +275,12 @@ export class Mpeg12VideoDecoder {
   this.progressiveSequence=1;this.progressiveFrame=1;this.pictureStructure=PICT_FRAME;this.firstField=0;this.framePredFrameDct=1;this.chromaFormat=1;
   this.codec='mpeg1video';
   if(this.forceLowDelay)this.lowDelay=1;
+ }
+ /** mpeg_decode_user_data: the TMPGEXS test over the remaining buffer (input_size, not just this chunk). */
+ private decodeUserData(buf:Uint8Array,ptr:number,size:number):void{
+  if(size<=29)return;
+  const signature=[0,0x54,0x4d,0x50,0x47,0x45,0x58,0x53,0];
+  for(let i=0;i<20;i++)if(signature.every((byte,k)=>buf[ptr+i+k]===byte))this.tmpgexs=true;
  }
  private loadMatrix(gb:BitReader,matrix0:Uint16Array,matrix1:Uint16Array|null,intra:boolean):void{
   for(let i=0;i<64;i++){

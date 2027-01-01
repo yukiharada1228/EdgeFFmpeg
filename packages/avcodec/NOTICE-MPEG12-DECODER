@@ -9,7 +9,8 @@ adapts the pinned FFmpeg 9.0.2 sources at commit
   load_matrix, mpeg_decode_quant_matrix_extension,
   mpeg_decode_picture_coding_extension, mpeg_field_start (frame pictures),
   mpeg_decode_slice, slice_end, mpeg1_decode_sequence, mpeg_decode_gop,
-  decode_chunks and mpeg_decode_frame; libavcodec/mpeg12dec.h (decode_dc).
+  decode_chunks, mpeg_decode_frame and the TMPGEXS test of
+  mpeg_decode_user_data; libavcodec/mpeg12dec.h (decode_dc).
   Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2013 Michael Niedermayer.
 - libavcodec/mpeg12.c: mpeg12_init_vlcs, ff_init_2d_vlc_rl, the macroblock type
   tables and ff_mpeg1_decode_block_intra. Copyright (c) 2000, 2001 Fabrice

@@ -125,6 +125,41 @@ it('decodes the port\'s own mpeg1video/mpeg2video encoder output from raw, MPEG-
  for(const [source,args,extension] of cases){const name=await portClip(source,args,extension,18);await compare(['-i',name,'-f','framemd5'],'out.md5');}
  expect(cases.length).toBe(7);
 },900000);
+/** Inserts bytes before the first start code of the given value (the GOP header for 0xb8). */
+function insertBefore(name:string,code:number,insert:Uint8Array,out:string):string{
+ const bytes=readFileSync(join(root,name));let at=-1;
+ for(let i=0;i+3<bytes.length;i++)if(bytes[i]===0&&bytes[i+1]===0&&bytes[i+2]===1&&bytes[i+3]===code){at=i;break;}
+ expect(at).toBeGreaterThan(0);
+ writeFileSync(join(root,out),Buffer.concat([bytes.subarray(0,at),insert,bytes.subarray(at)]));
+ return out;
+}
+it('applies the TMPGEXS user data signature (intra_dc_precision 3, intra_matrix[0] 1) like mpeg_decode_user_data',async()=>{
+ const tmpg=(offset:number)=>Buffer.concat([Buffer.from([0,0,1,0xb2]),Buffer.alloc(offset),Buffer.from('\0TMPGEXS\0','latin1'),Buffer.alloc(30,0xff)]);
+ const cases:readonly (readonly [string,readonly string[],string,number])[]=[
+  ['testsrc=size=176x144:rate=25',m1(['-bf','1']),'m1v',0],['mandelbrot=size=160x112:rate=25',m1(['-bf','2','-g','5']),'m1v',7],
+  ['testsrc=size=176x144:rate=25',m2(['-bf','2']),'m2v',0],['testsrc2=size=170x98:rate=25',m1(['-g','1']),'m1v',19],
+ ];
+ let serialTmpg=0;
+ for(const [source,args,extension,offset] of cases){
+  const name=insertBefore(clip(source,args,extension,6),0xb8,tmpg(offset),`clip-${8000+serialTmpg++}.${extension}`);
+  await compare(['-i',name,'-f','framemd5'],'out.md5');
+ }
+ // Offsets 20 and beyond are outside the 20-position search window: the signature is ignored.
+ const late=insertBefore(clip('testsrc=size=176x144:rate=25',m1(['-bf','1']),'m1v',6),0xb8,tmpg(20),'clip-8100.m1v');
+ await compare(['-i',late,'-f','framemd5'],'out.md5');
+},600000);
+it('refuses MPEG-2 sequence headers with an invalid frame_rate_index and keeps the MPEG-1 substitution',async()=>{
+ const patch=(name:string,index:number,out:string):string=>{
+  const bytes=Buffer.from(readFileSync(join(root,name)));let headers=0;
+  for(let i=0;i+7<bytes.length;i++)if(bytes[i]===0&&bytes[i+1]===0&&bytes[i+2]===1&&bytes[i+3]===0xb3){bytes[i+7]=(bytes[i+7]!&0xf0)|index;headers++;}
+  expect(headers).toBeGreaterThan(0);writeFileSync(join(root,out),bytes);return out;
+ };
+ const two=clip('testsrc=size=176x144:rate=25',m2(['-bf','2']),'m2v',8),one=clip('testsrc=size=176x144:rate=25',m1(['-bf','2']),'m1v',8);
+ for(const index of [0,14,15]){
+  await refused(['-i',patch(two,index,`clip-${8200+index}.m2v`),'-f','framemd5'],'out.md5',/invalid MPEG-2 frame_rate_index/);
+  await compare(['-i',patch(one,index,`clip-${8300+index}.m1v`),'-f','framemd5'],'out.md5');
+ }
+},300000);
 it('refuses streams and options outside the ported subset, before any output',async()=>{
  const base=clip('testsrc=size=176x144:rate=25',m2(['-bf','2','-g','4']),'m2v',14);
  await refused(['-i',clip('testsrc=size=176x144:rate=25',['-c:v','mpeg2video','-pix_fmt','yuv422p'],'m2v',4),'-f','framemd5'],'out.md5',/4:2:2 chroma is not supported/);

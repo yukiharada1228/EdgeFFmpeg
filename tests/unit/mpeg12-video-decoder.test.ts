@@ -196,6 +196,34 @@ describe('MPEG-1/2 video decoder',()=>{
   expect(()=>new Mpeg12VideoDecoder({idct:'x' as never})).toThrow(TypeError);
   expect(()=>decodeStream(stream,new Mpeg12VideoDecoder({maxPixels:100}))).toThrow(/exceeds the configured budget/);
  });
+ it('applies the TMPGEXS signature like a naive restatement of mpeg_decode_user_data and flags invalid frame_rate_index',()=>{
+  // A flat intra picture: every block's DC is the component's coded DC, all AC zero.
+  const width=32,height=32,value=[200,60,180] as const,opts={...baseOptions,codec:'mpeg1video' as const,width,height,gopSize:1},encoder=new Mpeg12VideoEncoder(opts,{maxPacketBytes:1<<20});
+  const planes:[Uint8Array,Uint8Array,Uint8Array]=[new Uint8Array(width*height).fill(value[0]),new Uint8Array(width*height/4).fill(value[1]),new Uint8Array(width*height/4).fill(value[2])];
+  const packets:Mpeg12Packet[]=[];const first=encoder.encode({planes,linesizes:[width,width/2,width/2],pts:0});if(first)packets.push(first);
+  for(;;){const p=encoder.encode(null);if(!p)break;packets.push(p);}
+  const stream=new Uint8Array(packets.reduce((a,p)=>a+p.data.length,0));let at=0;for(const p of packets){stream.set(p.data,at);at+=p.data.length;}
+  const gop=startCodes(stream).find(c=>c.code===0xb8)!.at;
+  const withUser=(offset:number)=>new Uint8Array([...stream.subarray(0,gop),0,0,1,0xb2,...new Array<number>(offset).fill(0x20),0,...[...'TMPGEXS'].map(c=>c.charCodeAt(0)),0,...new Array<number>(30).fill(0xff),...stream.subarray(gop)]);
+  const plain=decodeStream(stream)[0]!;
+  for(let c=0;c<3;c++)for(const v of plain.planes[c]!)expect(Math.abs(v-value[c]!)).toBeLessThanOrEqual(4);
+  for(const offset of [0,19]){
+   const frame=decodeStream(withUser(offset))[0]!;
+   // Naive: the coded DC differentials (plain - 128 in pixel units at 8-bit precision) now add to a predictor of 128 << 3
+   // and are scaled by intra_matrix[0] = 1 instead of 8, so each flat plane reads 128 + (plain - 128) / 8.
+   for(let c=0;c<3;c++){const coded=plain.planes[c]![0]!-128;for(const v of frame.planes[c]!)expect(Math.abs(v-(128+coded/8)),`${offset} ${c}`).toBeLessThanOrEqual(1);}
+  }
+  // Outside the 20-position window the signature is ignored.
+  expect(decodeStream(withUser(20))[0]!.planes[0]).toEqual(plain.planes[0]);
+  // frame_rate_index 0/14/15 is replaced by index 1 and flagged.
+  const seq=startCodes(stream).find(c=>c.code===0xb3)!.at;
+  for(const index of [0,14,15,3]){
+   const patched=stream.slice();patched[seq+7]=(patched[seq+7]!&0xf0)|index;
+   const decoder=new Mpeg12VideoDecoder(),frame=decodeStream(patched,decoder)[0]!;
+   expect(decoder.invalidFrameRateIndex,String(index)).toBe(index!==3);
+   expect(frame.info.frameRate,String(index)).toEqual(index===3?{num:25,den:1}:{num:24000,den:1001});
+  }
+ });
  it('skips open-GOP B-pictures without a forward reference and counts them',()=>{
   const {stream}=encode({maxBFrames:2,gopSize:4},10);
   const gops=startCodes(stream).filter(c=>c.code===0xb8).map(c=>c.at);
