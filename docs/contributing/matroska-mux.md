@@ -11,7 +11,9 @@ A scoped port of pinned FFmpeg 9.0.2 `libavformat/matroskaenc.c` (`946fcce07b6dc
 | MP4/MOV (ISO BMFF, declared `-f mp4\|mov\|m4a` or an undeclared input whose first box is `ftyp`) | `-c copy` of `avc1` video | `V_MPEG4/ISO/AVC`, `CodecPrivate` = the avcC record, stream `HANDLER_NAME`/`ENCODER` tags, global `MAJOR_BRAND`/`MINOR_VERSION`/`COMPATIBLE_BRANDS` |
 | FLAC (`fLaC` magic or `-f flac`) | `-c copy` | `A_FLAC`, `CodecPrivate` = `fLaC` + last-block STREAMINFO header + the 34-byte STREAMINFO |
 
-The output format is `-f matroska`, or a `.mkv` path without `-f`, as `av_guess_format` picks. `.mka` selects the separate `matroska` audio muxer and is not claimed. `-f webm` and `.webm` are refused. The webm muxer is a separate muxer name (different DocType, codec list, no CRC32) and is not implemented.
+The output format is `-f matroska`, or a `.mkv` path without `-f`, as `av_guess_format` picks. `.mka` selects the separate `matroska` audio muxer and is not claimed. `-f webm` and `.webm` select the webm muxer, the same port in WebM mode. See [WebM muxer](webm-mux.md).
+
+Ogg Opus and Vorbis stream copy (`-c copy`) also goes to the matroska muxer as `A_OPUS`/`A_VORBIS`, with the track parameters of the WebM route (CodecDelay, SeekPreRoll, TOC BlockDurations and DiscardPadding for Opus, Xiph-laced CodecPrivate for Vorbis).
 
 ## What is ported
 
@@ -50,7 +52,7 @@ The muxer holds the whole output in memory until the trailer: a quarter of `maxR
 ## Refused (before any output is created)
 
 - Runs without an output `-bitexact` or `-fflags +bitexact`. Native SegmentUID and TrackUIDs come from `av_get_random_seed`, so such files cannot be matched. This is a documented known difference, not a silent fallback.
-- `-f webm`, `.webm`, and every muxer option (`-reserve_index_space`, `-cues_to_front`, `-cluster_size_limit`, `-cluster_time_limit`, `-live`, `-dash`, `-write_crc32`, `-default_mode`, `-allow_raw_vfw`, ...). The CLI parser rejects them as unsupported options. Default `reserve_index_space`, cluster limits and `live=0` seekable output are what is implemented.
+- Every muxer option (`-reserve_index_space`, `-cues_to_front`, `-cluster_size_limit`, `-cluster_time_limit`, `-live`, `-dash`, `-write_crc32`, `-default_mode`, `-allow_raw_vfw`, ...) on Matroska outputs. The cluster, live and dash options are accepted on WebM outputs only; the rest are unsupported CLI options. Default `reserve_index_space`, cluster limits and `live=0` seekable output are what is implemented.
 - PCM:
   - no `-c:a`, because the native default encoder is ac3 or vorbis;
   - codecs other than the four scoped ones (the native `A_MS/ACM` and big-endian mappings are not ported);

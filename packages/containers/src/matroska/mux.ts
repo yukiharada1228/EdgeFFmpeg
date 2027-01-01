@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// Port of the scoped pinned FFmpeg 9.0.2 libavformat/matroskaenc.c (Matroska v4, seekable, live=0,
-// write_crc32=1, default reserve_index_space/cluster_size_limit/cluster_time_limit, passthrough default_mode)
+// Port of the scoped pinned FFmpeg 9.0.2 libavformat/matroskaenc.c (the matroska muxer: Matroska v4, write_crc32=1; the
+// webm muxer: MODE_WEBM with DocType webm, no CRC32 and its element omissions; both seekable, live=0, default
+// reserve_index_space, cluster_size_limit/cluster_time_limit options, passthrough default_mode)
 // plus the packet clock of fftools/ffmpeg_mux.c mux_fixup_ts and libavformat/mux.c avoid_negative_ts.
 // Copyright (c) 2007 David Conrad and the FFmpeg developers. See ../../NOTICE-MATROSKA.
 import type {WriteHandle} from '@edge-ffmpeg/core';
 import {ExecutionError} from '@edge-ffmpeg/core';
 import {AV_ROUND_NEAR_INF,reduceBoundedRational,rescaleQRounding,rescaleRounding} from '@edge-ffmpeg/avutil';
 import type {Rational} from '@edge-ffmpeg/avutil';
+import {splitXiphHeaders,xiphLacing} from '../ogg/xiph.js';
 
 export class MatroskaMuxError extends ExecutionError {
  constructor(message:string,code='invalid-data'){super(code,message);}
@@ -29,7 +31,7 @@ export interface MatroskaVideo {
 }
 export interface MatroskaAudio {readonly channels:number;readonly sampleRate:number;readonly bitDepth:number}
 export interface MatroskaTrack {
- readonly type:'video'|'audio';
+ readonly type:'video'|'audio'|'subtitle';
  /** ff_mkv_codec_tags name, for example V_MPEG4/ISO/AVC. */
  readonly codecId:string;
  /** mkv_assemble_native_codecprivate output; empty writes no CodecPrivate. */
@@ -42,16 +44,28 @@ export interface MatroskaTrack {
  readonly defaultDuration:Rational|null;
  readonly video?:MatroskaVideo;
  readonly audio?:MatroskaAudio;
+ /** Subtitle TrackType (MATROSKA_TRACK_TYPE_SUBTITLE 17 or METADATA 33 for the WebM D_WEBVTT kinds). */
+ readonly subtitleTrackType?:17|33;
+ /** par->initial_padding in samples of audio.sampleRate: CodecDelay, the track ts_offset and lowest_ts_allowed. */
+ readonly initialPadding?:number;
  /** Output stream metadata in AVDictionary order, before ff_mkv_metadata_conv and the muxer's own name filter. */
  readonly tags:readonly (readonly [string,string])[];
 }
 /** One packet in the 1/1000 stream time base, after the generic muxing layer. */
 export interface MatroskaPacket {
  readonly track:number;readonly pts:bigint;readonly dts:bigint;readonly duration:bigint;readonly keyframe:boolean;readonly data:Uint8Array;
+ /** AV_RL32(side_data + 4) of AV_PKT_DATA_SKIP_SAMPLES (the end trim in samples), written as DiscardPadding when nonzero. */
+ readonly discardPadding?:number;
 }
 export interface MatroskaMuxOptions {
  /** Output file "metadata" in AVDictionary order (after fftools removed encoder under bitexact). */
  readonly globalTags:readonly (readonly [string,string])[];
+ /** The webm muxer (mkv->mode == MODE_WEBM): DocType webm, write_crc forced off, the WebM element omissions. */
+ readonly webm?:boolean;
+ /** -cluster_size_limit (bytes, default 5 MiB when seekable). */
+ readonly clusterSizeLimit?:number;
+ /** -cluster_time_limit (milliseconds, default 5000 when seekable). */
+ readonly clusterTimeLimit?:bigint;
  /** Whole output held until the trailer: the native seek-back updates need random access. */
  readonly maxOutputBytes:number;
  readonly maxWriteBytes:number;
@@ -59,7 +73,7 @@ export interface MatroskaMuxOptions {
 }
 
 const EBML_ID_HEADER=0x1A45DFA3,EBML_ID_EBMLVERSION=0x4286,EBML_ID_EBMLREADVERSION=0x42F7,EBML_ID_EBMLMAXIDLENGTH=0x42F2,EBML_ID_EBMLMAXSIZELENGTH=0x42F3,EBML_ID_DOCTYPE=0x4282,EBML_ID_DOCTYPEVERSION=0x4287,EBML_ID_DOCTYPEREADVERSION=0x4285,EBML_ID_VOID=0xEC,EBML_ID_CRC32=0xBF;
-const ID={SEGMENT:0x18538067,SEEKHEAD:0x114D9B74,SEEKENTRY:0x4DBB,SEEKID:0x53AB,SEEKPOSITION:0x53AC,INFO:0x1549A966,TIMECODESCALE:0x2AD7B1,TITLE:0x7BA9,MUXINGAPP:0x4D80,WRITINGAPP:0x5741,DURATION:0x4489,TRACKS:0x1654AE6B,TRACKENTRY:0xAE,TRACKNUMBER:0xD7,TRACKUID:0x73C5,TRACKFLAGLACING:0x9C,TRACKNAME:0x536E,TRACKLANGUAGE:0x22B59C,TRACKFLAGDEFAULT:0x88,CODECID:0x86,TRACKTYPE:0x83,TRACKDEFAULTDURATION:0x23E383,TRACKVIDEO:0xE0,VIDEOPIXELWIDTH:0xB0,VIDEOPIXELHEIGHT:0xBA,VIDEOFLAGINTERLACED:0x9A,VIDEODISPLAYUNIT:0x54B2,VIDEODISPLAYWIDTH:0x54B0,VIDEODISPLAYHEIGHT:0x54BA,VIDEOCOLORSPACE:0x2EB524,VIDEOCOLOR:0x55B0,VIDEOCOLORMATRIXCOEFF:0x55B1,VIDEOCOLORTRANSFERCHARACTERISTICS:0x55BA,VIDEOCOLORPRIMARIES:0x55BB,VIDEOCOLORRANGE:0x55B9,VIDEOCOLORCHROMASITINGHORZ:0x55B7,VIDEOCOLORCHROMASITINGVERT:0x55B8,TRACKAUDIO:0xE1,AUDIOCHANNELS:0x9F,AUDIOSAMPLINGFREQ:0xB5,AUDIOBITDEPTH:0x6264,TRACKMAXBLKADDID:0x55EE,CODECPRIVATE:0x63A2,TAGS:0x1254C367,TAG:0x7373,TAGTARGETS:0x63C0,TAGTARGETS_TRACKUID:0x63C5,SIMPLETAG:0x67C8,TAGNAME:0x45A3,TAGSTRING:0x4487,CLUSTER:0x1F43B675,CLUSTERTIMECODE:0xE7,SIMPLEBLOCK:0xA3,BLOCKGROUP:0xA0,BLOCK:0xA1,BLOCKDURATION:0x9B,BLOCKREFERENCE:0xFB,CUES:0x1C53BB6B,POINTENTRY:0xBB,CUETIME:0xB3,CUETRACKPOSITION:0xB7,CUETRACK:0xF7,CUECLUSTERPOSITION:0xF1,CUERELATIVEPOSITION:0xF0} as const;
+const ID={SEGMENT:0x18538067,SEEKHEAD:0x114D9B74,SEEKENTRY:0x4DBB,SEEKID:0x53AB,SEEKPOSITION:0x53AC,INFO:0x1549A966,TIMECODESCALE:0x2AD7B1,TITLE:0x7BA9,MUXINGAPP:0x4D80,WRITINGAPP:0x5741,DURATION:0x4489,TRACKS:0x1654AE6B,TRACKENTRY:0xAE,TRACKNUMBER:0xD7,TRACKUID:0x73C5,TRACKFLAGLACING:0x9C,TRACKNAME:0x536E,TRACKLANGUAGE:0x22B59C,TRACKFLAGDEFAULT:0x88,CODECID:0x86,TRACKTYPE:0x83,TRACKDEFAULTDURATION:0x23E383,TRACKVIDEO:0xE0,CODECDELAY:0x56AA,SEEKPREROLL:0x56BB,DISCARDPADDING:0x75A2,CUEDURATION:0xB2,VIDEOPIXELWIDTH:0xB0,VIDEOPIXELHEIGHT:0xBA,VIDEOFLAGINTERLACED:0x9A,VIDEODISPLAYUNIT:0x54B2,VIDEODISPLAYWIDTH:0x54B0,VIDEODISPLAYHEIGHT:0x54BA,VIDEOCOLORSPACE:0x2EB524,VIDEOCOLOR:0x55B0,VIDEOCOLORMATRIXCOEFF:0x55B1,VIDEOCOLORTRANSFERCHARACTERISTICS:0x55BA,VIDEOCOLORPRIMARIES:0x55BB,VIDEOCOLORRANGE:0x55B9,VIDEOCOLORCHROMASITINGHORZ:0x55B7,VIDEOCOLORCHROMASITINGVERT:0x55B8,TRACKAUDIO:0xE1,AUDIOCHANNELS:0x9F,AUDIOSAMPLINGFREQ:0xB5,AUDIOBITDEPTH:0x6264,TRACKMAXBLKADDID:0x55EE,CODECPRIVATE:0x63A2,TAGS:0x1254C367,TAG:0x7373,TAGTARGETS:0x63C0,TAGTARGETS_TRACKUID:0x63C5,SIMPLETAG:0x67C8,TAGNAME:0x45A3,TAGSTRING:0x4487,CLUSTER:0x1F43B675,CLUSTERTIMECODE:0xE7,SIMPLEBLOCK:0xA3,BLOCKGROUP:0xA0,BLOCK:0xA1,BLOCKDURATION:0x9B,BLOCKREFERENCE:0xFB,CUES:0x1C53BB6B,POINTENTRY:0xBB,CUETIME:0xB3,CUETRACKPOSITION:0xB7,CUETRACK:0xF7,CUECLUSTERPOSITION:0xF1,CUERELATIVEPOSITION:0xF0} as const;
 const MAX_SEEKHEAD_ENTRIES=7,MAX_SEEKENTRY_SIZE=21,MAX_CUETRACKPOS_SIZE=40,DURATION_STRING_LENGTH=19,DURATION_SIMPLETAG_SIZE=2+1+(2+1+8)+(2+1+DURATION_STRING_LENGTH);
 const INT64_MIN=-(1n<<63n),INT64_MAX=(1n<<63n)-1n;
 
@@ -141,9 +155,11 @@ const uint=(id:number,value:bigint|number):Element=>({id,type:'uint',value:BigIn
 
 interface TrackState {
  readonly info:MatroskaTrack;readonly uid:bigint;readonly trackNum:number;readonly trackNumSize:number;
+ /** track->ts_offset and lowest_ts_allowed (-ts_offset) in milliseconds, from the initial padding. */
+ readonly tsOffset:bigint;
  defaultDurationLow:bigint;defaultDurationHigh:bigint;lastTimestamp:bigint;duration:bigint;durationOffset:number;hasCue:boolean;
 }
-interface CuePoint {readonly pts:bigint;readonly stream:number;readonly clusterPos:number;readonly relativePos:number}
+interface CuePoint {readonly pts:bigint;readonly stream:number;readonly clusterPos:number;readonly relativePos:number;readonly duration:bigint}
 interface StoredMaster {bc:ByteBuffer|null;pos:number}
 
 /** ff_mkv_metadata_conv applied by ff_metadata_conv_ctx(s, ff_mkv_metadata_conv, NULL). */
@@ -176,13 +192,16 @@ export function matroskaDurationString(durationMs:bigint):string{
 
 function validateTrack(track:MatroskaTrack,index:number):void{
  const fail=(message:string):never=>{throw new MatroskaMuxError(`Invalid Matroska track ${index}: ${message}`,'invalid-arguments');};
- if(track.type!=='video'&&track.type!=='audio')fail('type');
+ if(track.type!=='video'&&track.type!=='audio'&&track.type!=='subtitle')fail('type');
  if(!/^[A-Z][A-Z0-9_/.]{1,63}$/.test(track.codecId))fail('codec id');
+ if(track.type==='subtitle'&&(track.video||track.audio||track.subtitleTrackType!==17&&track.subtitleTrackType!==33))fail('subtitle parameters');
+ if(track.type!=='subtitle'&&track.subtitleTrackType!==undefined)fail('subtitle track type');
+ if(track.initialPadding!==undefined&&(track.type!=='audio'||!Number.isSafeInteger(track.initialPadding)||track.initialPadding<0||track.initialPadding>0x7fffffff))fail('initial padding');
  if(!(track.codecPrivate instanceof Uint8Array)||track.codecPrivate.length>0x7fffff)fail('codec private');
  if(typeof track.language!=='string'||!/^[\x20-\x7e]*$/.test(track.language))fail('language');
  if(track.defaultDuration!==null&&(track.defaultDuration.num<=0n||track.defaultDuration.den<=0n||track.defaultDuration.num>0x7fffffffn||track.defaultDuration.den>0x7fffffffn))fail('default duration');
  if(track.type==='video'){const video=track.video;if(!video||track.audio||!Number.isSafeInteger(video.width)||!Number.isSafeInteger(video.height)||video.width<1||video.height<1||video.width>0xffff||video.height>0xffff||video.colourSpace&&video.colourSpace.length!==4||video.sampleAspectRatio&&(video.sampleAspectRatio.num<0n||video.sampleAspectRatio.den<=0n||video.sampleAspectRatio.num>0x7fffffffn||video.sampleAspectRatio.den>0x7fffffffn))fail('video parameters');}
- else{const audio=track.audio;if(!audio||track.video||!Number.isSafeInteger(audio.channels)||audio.channels<1||audio.channels>255||!Number.isSafeInteger(audio.sampleRate)||audio.sampleRate<1||audio.sampleRate>0x7fffffff||!Number.isSafeInteger(audio.bitDepth)||audio.bitDepth<0||audio.bitDepth>64)fail('audio parameters');}
+ else if(track.type==='audio'){const audio=track.audio;if(!audio||track.video||!Number.isSafeInteger(audio.channels)||audio.channels<1||audio.channels>255||!Number.isSafeInteger(audio.sampleRate)||audio.sampleRate<1||audio.sampleRate>0x7fffffff||!Number.isSafeInteger(audio.bitDepth)||audio.bitDepth<0||audio.bitDepth>64)fail('audio parameters');}
  validateMatroskaTags(track.tags,'stream');
 }
 
@@ -210,26 +229,32 @@ export async function muxMatroska(output:WriteHandle,tracks:readonly MatroskaTra
 async function buildMatroska(inputTracks:readonly MatroskaTrack[],packets:AsyncIterable<MatroskaPacket>,options:MatroskaMuxOptions):Promise<Uint8Array>{
  const limit=options.maxOutputBytes,signal=options.signal,pb=new ByteBuffer(limit,4096),tmp=new ByteBuffer(limit);
  // mkv_init with AVFMT_FLAG_BITEXACT: uid = i + 1; no attachments, so track numbers follow the stream index.
- const tracks:TrackState[]=inputTracks.map((info,i)=>({info,uid:BigInt(i+1),trackNum:i+1,trackNumSize:ebmlNumSize(BigInt(i+1)),defaultDurationLow:0n,defaultDurationHigh:0n,lastTimestamp:0n,duration:0n,durationOffset:0,hasCue:false}));
+ const webm=options.webm===true,writeCrc=!webm;
+ const tracks:TrackState[]=inputTracks.map((info,i)=>({info,uid:BigInt(i+1),trackNum:i+1,trackNumSize:ebmlNumSize(BigInt(i+1)),
+  tsOffset:info.initialPadding?rescaleQRounding(BigInt(info.initialPadding),{num:1n,den:BigInt(info.audio!.sampleRate)},{num:1n,den:1000n},AV_ROUND_NEAR_INF):0n,defaultDurationLow:0n,defaultDurationHigh:0n,lastTimestamp:0n,duration:0n,durationOffset:0,hasCue:false}));
  const haveVideo=inputTracks.some(track=>track.type==='video');
  const seekhead={filepos:0,entries:[] as {id:number;segmentpos:number}[],reservedSize:0};
  const info:StoredMaster={bc:null,pos:0},track:StoredMaster={bc:null,pos:0},tags:StoredMaster={bc:null,pos:0};
  let segmentOffset=0,durationOffset=0,muxDuration=0n,clusterBc:ByteBuffer|null=null,clusterPos=-1,clusterPts=0n;
  const cues:CuePoint[]=[];let curAudio:MatroskaPacket|null=null;
- const clusterTimeLimit=5000n,clusterSizeLimit=5*1024*1024;
+ // mkv_write_header: -1 (the option default) becomes 5000 ms / 5 MiB for seekable output.
+ const clusterTimeLimit=options.clusterTimeLimit===undefined||options.clusterTimeLimit<0n?5000n:options.clusterTimeLimit,clusterSizeLimit=options.clusterSizeLimit===undefined||options.clusterSizeLimit<0?5*1024*1024:options.clusterSizeLimit;
 
  const addSeekEntry=(id:number,filepos:number)=>{if(seekhead.entries.length>=MAX_SEEKHEAD_ENTRIES)throw new MatroskaMuxError('Matroska SeekHead overflow');seekhead.entries.push({id,segmentpos:filepos-segmentOffset});};
- const startCrc=(bc:ByteBuffer|null):ByteBuffer=>{const buffer=bc??new ByteBuffer(limit);putEbmlVoid(buffer,6);return buffer;};
+ const startCrc=(bc:ByteBuffer|null):ByteBuffer=>{const buffer=bc??new ByteBuffer(limit);if(writeCrc)putEbmlVoid(buffer,6);return buffer;};
  const endCrc=(dest:ByteBuffer,bc:ByteBuffer,id:number,lengthSize:number,addSeekentry:boolean)=>{
   const buf=bc.bytes();if(addSeekentry)addSeekEntry(id,dest.tell());
   putEbmlId(dest,id);putEbmlLength(dest,buf.length,lengthSize);
+  if(!writeCrc){dest.write(buf);return;}
   const content=buf.subarray(6),crc=crc32(content),crcBytes=Uint8Array.of(crc&255,(crc>>>8)&255,(crc>>>16)&255,crc>>>24);
   putEbmlBinary(dest,EBML_ID_CRC32,crcBytes);dest.write(content);
  };
  const endCrcTentatively=(stored:StoredMaster,id:number)=>{const buf=stored.bc!.bytes();stored.pos=pb.tell();addSeekEntry(id,stored.pos);putEbmlId(pb,id);putEbmlLength(pb,buf.length,0);pb.write(buf);};
 
- // mkv_write_header
- writeElement(pb,{id:EBML_ID_HEADER,type:'master',children:[uint(EBML_ID_EBMLVERSION,1),uint(EBML_ID_EBMLREADVERSION,1),uint(EBML_ID_EBMLMAXIDLENGTH,4),uint(EBML_ID_EBMLMAXSIZELENGTH,8),{id:EBML_ID_DOCTYPE,type:'str',value:text.encode('matroska')},uint(EBML_ID_DOCTYPEVERSION,4),uint(EBML_ID_DOCTYPEREADVERSION,2)]});
+ // mkv_write_header: DocTypeVersion 4, or 2 for WebM without Opus and without stereo_mode/alpha_mode metadata.
+ const hasModeTag=(tags:readonly (readonly [string,string])[])=>tags.some(([key])=>['stereo_mode','alpha_mode'].includes(key.toLowerCase()));
+ const version=!webm||hasModeTag(options.globalTags)||inputTracks.some(entry=>entry.codecId==='A_OPUS'||hasModeTag(entry.tags))?4:2;
+ writeElement(pb,{id:EBML_ID_HEADER,type:'master',children:[uint(EBML_ID_EBMLVERSION,1),uint(EBML_ID_EBMLREADVERSION,1),uint(EBML_ID_EBMLMAXIDLENGTH,4),uint(EBML_ID_EBMLMAXSIZELENGTH,8),{id:EBML_ID_DOCTYPE,type:'str',value:text.encode(webm?'webm':'matroska')},uint(EBML_ID_DOCTYPEVERSION,version),uint(EBML_ID_DOCTYPEREADVERSION,2)]});
  putEbmlId(pb,ID.SEGMENT);putEbmlSizeUnknown(pb,8);segmentOffset=pb.tell();
  seekhead.filepos=pb.tell();seekhead.reservedSize=MAX_SEEKHEAD_ENTRIES*MAX_SEEKENTRY_SIZE+14;putEbmlVoid(pb,seekhead.reservedSize);
  // mkv_write_info
@@ -245,7 +270,7 @@ async function buildMatroska(inputTracks:readonly MatroskaTrack[],packets:AsyncI
  // mkv_write_tracks
  {
   const bc=track.bc=startCrc(null);
-  tracks.forEach(state=>writeTrack(bc,state,tmp));
+  tracks.forEach(state=>writeTrack(bc,state,tmp,webm));
   endCrcTentatively(track,ID.TRACKS);
  }
  // mkv_write_tags
@@ -264,12 +289,13 @@ async function buildMatroska(inputTracks:readonly MatroskaTrack[],packets:AsyncI
 
  const endCluster=()=>{if(!haveVideo)for(const state of tracks)state.hasCue=false;clusterPos=-1;endCrc(pb,clusterBc!,ID.CLUSTER,0,false);clusterBc=null;};
  const writePacketInternal=(packet:MatroskaPacket)=>{
-  const state=tracks[packet.track]!,keyframe=packet.keyframe,duration=packet.duration>0n?packet.duration:0n,ts=packet.pts;
+  // All subtitle blocks are keyframes; ts = pts + track->ts_offset.
+  const state=tracks[packet.track]!,isSub=state.info.type==='subtitle',keyframe=isSub||packet.keyframe,duration=packet.duration>0n?packet.duration:0n,ts=packet.pts+state.tsOffset;
   if(clusterPos!==-1){const clusterTime=ts-clusterPts;if(BigInt.asIntN(16,clusterTime)!==clusterTime)endCluster();}
   if(clusterPos===-1){clusterBc=startCrc(null);clusterPos=pb.tell();const start=ts>0n?ts:0n;putEbmlUint(clusterBc,ID.CLUSTERTIMECODE,start);clusterPts=start;}
   const bc=clusterBc!,relativePacketPos=bc.tell(),relTs=Number(BigInt.asIntN(16,ts-clusterPts));
   writeBlock(bc,state,packet,keyframe,ts,duration,relTs);
-  if(keyframe&&(state.info.type==='video'||!haveVideo&&!state.hasCue)){if(ts>=0n){let idx=cues.length;while(idx>0&&cues[idx-1]!.pts>ts)idx--;cues.splice(idx,0,{pts:ts,stream:packet.track,clusterPos:clusterPos-segmentOffset,relativePos:relativePacketPos});}state.hasCue=true;}
+  if(keyframe&&(state.info.type==='video'||isSub||!haveVideo&&!state.hasCue)){if(ts>=0n){let idx=cues.length;while(idx>0&&cues[idx-1]!.pts>ts)idx--;cues.splice(idx,0,{pts:ts,stream:packet.track,clusterPos:clusterPos-segmentOffset,relativePos:relativePacketPos,duration:isSub?duration:0n});}state.hasCue=true;}
   state.lastTimestamp=ts;if(ts+duration>muxDuration)muxDuration=ts+duration;if(ts+duration>state.duration)state.duration=ts+duration;
  };
  let count=0;
@@ -277,13 +303,14 @@ async function buildMatroska(inputTracks:readonly MatroskaTrack[],packets:AsyncI
  for await(let packet of packets){
   if((++count&255)===0)signal?.throwIfAborted();
   const state=tracks[packet.track];
-  if(!state||typeof packet.pts!=='bigint'||typeof packet.dts!=='bigint'||typeof packet.duration!=='bigint'||packet.pts<INT64_MIN||packet.pts>INT64_MAX||!(packet.data instanceof Uint8Array))throw new MatroskaMuxError('Invalid Matroska packet');
-  // libavformat handle_avoid_negative_ts (make_non_negative, use_pts): the offset is fixed by the first written packet.
-  if(tsOffset===null){if(tracks.length>1&&packet.pts<0n)throw new MatroskaMuxError('Negative multi-track Matroska timestamps are not implemented','unsupported-command');tsOffset=packet.pts<0n?-packet.pts:0n;}
+  if(!state||typeof packet.pts!=='bigint'||typeof packet.dts!=='bigint'||typeof packet.duration!=='bigint'||packet.pts<INT64_MIN||packet.pts>INT64_MAX||!(packet.data instanceof Uint8Array)||packet.discardPadding!==undefined&&(state.info.type!=='audio'||!Number.isSafeInteger(packet.discardPadding)||packet.discardPadding<0||packet.discardPadding>0xffffffff))throw new MatroskaMuxError('Invalid Matroska packet');
+  // libavformat handle_avoid_negative_ts (make_non_negative, use_pts): the offset is fixed by the first written packet,
+  // measured from the stream's lowest_ts_allowed (-ts_offset).
+  if(tsOffset===null){const ts=packet.pts+state.tsOffset;if(tracks.length>1&&ts<0n)throw new MatroskaMuxError('Negative multi-track Matroska timestamps are not implemented','unsupported-command');tsOffset=ts<0n?-ts:0n;}
   if(tsOffset!==0n)packet={...packet,pts:packet.pts+tsOffset,dts:packet.dts+tsOffset};
   // mkv_write_packet
   if(clusterPos!==-1){
-   const clusterTime=packet.pts-clusterPts,clusterSize=clusterBc!.tell();
+   const clusterTime=packet.pts-clusterPts+state.tsOffset,clusterSize=clusterBc!.tell();
    if(clusterSize>clusterSizeLimit||clusterTime>clusterTimeLimit||state.info.type==='video'&&packet.keyframe&&clusterSize>4*1024)endCluster();
   }
   if(curAudio){writePacketInternal(curAudio);curAudio=null;}
@@ -299,7 +326,8 @@ async function buildMatroska(inputTracks:readonly MatroskaTrack[],packets:AsyncI
   for(let i=0;i<cues.length;){
    const pts=cues[i]!.pts;tmp.reset();putEbmlUint(tmp,ID.CUETIME,pts);
    for(const state of tracks)state.hasCue=false;
-   do{const entry=cues[i]!,state=tracks[entry.stream]!;if(!state.hasCue){state.hasCue=true;const positions=startEbmlMaster(tmp,ID.CUETRACKPOSITION,MAX_CUETRACKPOS_SIZE);putEbmlUint(tmp,ID.CUETRACK,state.trackNum);putEbmlUint(tmp,ID.CUECLUSTERPOSITION,entry.clusterPos);putEbmlUint(tmp,ID.CUERELATIVEPOSITION,entry.relativePos);endEbmlMaster(tmp,positions);}}while(++i<cues.length&&cues[i]!.pts===pts);
+   // Subtitle entries sharing a timestamp are all kept; other tracks get one CueTrackPositions per CuePoint.
+   do{const entry=cues[i]!,state=tracks[entry.stream]!;if(!state.hasCue||state.info.type==='subtitle'){state.hasCue=true;const positions=startEbmlMaster(tmp,ID.CUETRACKPOSITION,MAX_CUETRACKPOS_SIZE);putEbmlUint(tmp,ID.CUETRACK,state.trackNum);putEbmlUint(tmp,ID.CUECLUSTERPOSITION,entry.clusterPos);putEbmlUint(tmp,ID.CUERELATIVEPOSITION,entry.relativePos);if(entry.duration>0n)putEbmlUint(tmp,ID.CUEDURATION,entry.duration);endEbmlMaster(tmp,positions);}}while(++i<cues.length&&cues[i]!.pts===pts);
    putEbmlBinary(cuesBc,ID.POINTENTRY,tmp.bytes().slice());tmp.reset();
   }
   endCrc(pb,cuesBc,ID.CUES,0,true);endpos=pb.tell();
@@ -326,7 +354,7 @@ async function buildMatroska(inputTracks:readonly MatroskaTrack[],packets:AsyncI
  return pb.bytes();
 }
 
-function writeTrack(pb:ByteBuffer,state:TrackState,tmp:ByteBuffer):void{
+function writeTrack(pb:ByteBuffer,state:TrackState,tmp:ByteBuffer,webm:boolean):void{
  const track=state.info,master=startEbmlMaster(pb,ID.TRACKENTRY,0);
  putEbmlUint(pb,ID.TRACKNUMBER,state.trackNum);putEbmlUid(pb,ID.TRACKUID,state.uid);putEbmlUint(pb,ID.TRACKFLAGLACING,0);
  const title=track.tags.find(([key])=>key.toLowerCase()==='title');if(title)putEbmlString(pb,ID.TRACKNAME,title[1]);
@@ -342,8 +370,12 @@ function writeTrack(pb:ByteBuffer,state:TrackState,tmp:ByteBuffer):void{
   if(sar&&sar.num>0n){
    const width=BigInt(video.width),dWidth=rescaleRounding(width,sar.num,sar.den,AV_ROUND_NEAR_INF);
    if(dWidth>0x7fffffffn)throw new MatroskaMuxError('Overflow in display width','invalid-arguments');
-   if(dWidth!==width){const dar=reduceBoundedRational(width*sar.num,BigInt(video.height)*sar.den,1024n*1024n);children.push(uint(ID.VIDEODISPLAYWIDTH,dar.num),uint(ID.VIDEODISPLAYHEIGHT,dar.den),uint(ID.VIDEODISPLAYUNIT,3));}
-  }else children.push(uint(ID.VIDEODISPLAYUNIT,4));
+   // WebM stores the display size in pixels (no DisplayUnit); Matroska the reduced DAR with DisplayUnit 3.
+   if(dWidth!==width){
+    if(webm)children.push(uint(ID.VIDEODISPLAYWIDTH,dWidth),uint(ID.VIDEODISPLAYHEIGHT,video.height));
+    else{const dar=reduceBoundedRational(width*sar.num,BigInt(video.height)*sar.den,1024n*1024n);children.push(uint(ID.VIDEODISPLAYWIDTH,dar.num),uint(ID.VIDEODISPLAYHEIGHT,dar.den),uint(ID.VIDEODISPLAYUNIT,3));}
+   }
+  }else if(!webm)children.push(uint(ID.VIDEODISPLAYUNIT,4));
   if(video.colourSpace)children.push({id:ID.VIDEOCOLORSPACE,type:'bin',value:video.colourSpace});
   const colour:Element[]=[],c=video.colour;
   if(c.transfer!==undefined&&c.transfer!==2&&c.transfer>=0&&c.transfer<19)colour.push(uint(ID.VIDEOCOLORTRANSFERCHARACTERISTICS,c.transfer));
@@ -357,25 +389,38 @@ function writeTrack(pb:ByteBuffer,state:TrackState,tmp:ByteBuffer):void{
   }
   if(colour.length)children.push({id:ID.VIDEOCOLOR,type:'master',children:colour});
   writeElement(pb,{id:ID.TRACKVIDEO,type:'master',children});
- }else{
-  const audio=track.audio!;putEbmlUint(pb,ID.TRACKTYPE,2);if(track.defaultDuration)defaultDuration(track.defaultDuration);
+ }else if(track.type==='audio'){
+  const audio=track.audio!;
+  if(track.initialPadding){
+   // CodecDelay = av_rescale_q(initial_padding, 1/sample_rate, 1/1000000000).
+   putEbmlUint(pb,ID.CODECDELAY,rescaleQRounding(BigInt(track.initialPadding),{num:1n,den:BigInt(audio.sampleRate)},{num:1n,den:1000000000n},AV_ROUND_NEAR_INF));
+  }
+  if(track.codecId==='A_OPUS')putEbmlUint(pb,ID.SEEKPREROLL,OPUS_SEEK_PREROLL);
+  putEbmlUint(pb,ID.TRACKTYPE,2);if(track.defaultDuration)defaultDuration(track.defaultDuration);
   const subinfo=startEbmlMaster(pb,ID.TRACKAUDIO,6+4*9);putEbmlUint(pb,ID.AUDIOCHANNELS,audio.channels);putEbmlFloat(pb,ID.AUDIOSAMPLINGFREQ,audio.sampleRate);if(audio.bitDepth)putEbmlUint(pb,ID.AUDIOBITDEPTH,audio.bitDepth);endEbmlMaster(pb,subinfo);
- }
+ }else putEbmlUint(pb,ID.TRACKTYPE,track.subtitleTrackType!);
  // mkv_write_blockadditionmapping (seekable)
  putEbmlUint(pb,ID.TRACKMAXBLKADDID,0);if(track.type==='video')putEbmlVoid(pb,3+4+4);
- // mkv_put_codecprivate
- const size=track.codecPrivate.length;
+ // mkv_put_codecprivate (WebM WebVTT tracks have none).
+ const size=webm&&isWebvtt(track)?0:track.codecPrivate.length;
  if(size){const total=2+ebmlLengthSize(size)+size;let lengthSize=ebmlLengthSize(size),written=2+lengthSize+size;if(written+1===total){lengthSize++;written++;}putEbmlId(pb,ID.CODECPRIVATE);putEbmlLength(pb,size,lengthSize);pb.write(track.codecPrivate);if(written<total)putEbmlVoid(pb,total-written);}
  endEbmlMaster(pb,master);tmp.reset();
 }
 
 function writeBlock(pb:ByteBuffer,state:TrackState,packet:MatroskaPacket,keyframe:boolean,ts:bigint,duration:bigint,relTs:number):void{
- const data=packet.data,blockSize=state.trackNumSize+3+data.length;
+ const data=packet.data,blockSize=state.trackNumSize+3+data.length,track=state.info;
  let flags=0;
  const block:Element={id:ID.BLOCK,type:'block',size:blockSize,write:buffer=>{putEbmlNum(buffer,BigInt(state.trackNum),state.trackNumSize);buffer.wb16(relTs&0xffff);buffer.w8(flags);buffer.write(data);}};
  const children:Element[]=[block];
- if(duration>0n&&state.defaultDurationHigh>0n&&duration!==state.defaultDurationHigh&&duration!==state.defaultDurationLow)children.push(uint(ID.BLOCKDURATION,duration));
- if(children.length===1){(block as {id:number}).id=ID.SIMPLEBLOCK;if(keyframe)flags|=0x80;writeElement(pb,block);return;}
+ if(duration>0n&&(track.type==='subtitle'||state.defaultDurationHigh>0n&&duration!==state.defaultDurationHigh&&duration!==state.defaultDurationLow))children.push(uint(ID.BLOCKDURATION,duration));
+ else if(track.codecId==='A_OPUS'){
+  // parse_opus_packet_duration: an explicit duration when the TOC's differs (in the 1/1000 stream time base).
+  const samples=opusPacketSamples(data);
+  if(samples!==null&&rescaleQRounding(BigInt(samples),{num:1n,den:48000n},{num:1n,den:1000n},AV_ROUND_NEAR_INF)!==duration)children.push(uint(ID.BLOCKDURATION,duration));
+ }
+ if(packet.discardPadding)children.push({id:ID.DISCARDPADDING,type:'sint',value:rescaleQRounding(BigInt(packet.discardPadding),{num:1n,den:BigInt(track.audio!.sampleRate)},{num:1n,den:1000000000n},AV_ROUND_NEAR_INF)});
+ // The WebM spec requires WebVTT in BlockGroups (force_blockgroup).
+ if(children.length===1&&!isWebvtt(track)){(block as {id:number}).id=ID.SIMPLEBLOCK;if(keyframe)flags|=0x80;writeElement(pb,block);return;}
  if(!keyframe)children.push({id:ID.BLOCKREFERENCE,type:'sint',value:state.lastTimestamp-ts});
  writeElement(pb,{id:ID.BLOCKGROUP,type:'master',children});
 }
@@ -383,9 +428,20 @@ function writeBlock(pb:ByteBuffer,state:TrackState,packet:MatroskaPacket,keyfram
 /** Per-stream state of fftools mux_fixup_ts and libavformat avoid_negative_ts (make_non_negative, use_pts). */
 export interface MatroskaClock {
  /** Rescale one packet to 1/1000 and apply the native fixups; null timestamps are refused. */
- packet(track:number,packet:{readonly pts:bigint|null;readonly dts:bigint|null;readonly duration:bigint|null;readonly timeBase:Rational;readonly keyframe:boolean;readonly data:Uint8Array},kind:'video'|'audio',streamCopy:boolean):MatroskaPacket;
+ packet(track:number,packet:{readonly pts:bigint|null;readonly dts:bigint|null;readonly duration:bigint|null;readonly timeBase:Rational;readonly keyframe:boolean;readonly data:Uint8Array},kind:'video'|'audio'|'subtitle',streamCopy:boolean):MatroskaPacket;
 }
 const MS:Rational={num:1n,den:1000n};
+const OPUS_SEEK_PREROLL=80000000;
+/** ff_opus_frame_duration (48 kHz samples per frame for each TOC config). */
+const OPUS_FRAME_DURATION=[480,960,1920,2880,480,960,1920,2880,480,960,1920,2880,480,960,480,960,120,240,480,960,120,240,480,960,120,240,480,960,120,240,480,960];
+/** parse_opus_packet_duration: frame count from the TOC code times the config's frame duration; null is AVERROR_INVALIDDATA. */
+export function opusPacketSamples(buf:Uint8Array):number|null{
+ if(!buf.length)return null;
+ const code=buf[0]!&3,config=buf[0]!>>3;let frames:number;
+ if(code===0)frames=1;else if(code<3)frames=2;else{if(buf.length<=1)return null;frames=buf[1]!&0x3f;}
+ return frames*OPUS_FRAME_DURATION[config]!;
+}
+function isWebvtt(track:MatroskaTrack):boolean{return track.codecId.startsWith('D_WEBVTT/');}
 export function createMatroskaClock(tracks:number):MatroskaClock{
  const lastMuxDts:(bigint|null)[]=Array.from({length:tracks},()=>null);
  return {packet(track,packet,kind,streamCopy){
@@ -406,4 +462,15 @@ export function createMatroskaClock(tracks:number):MatroskaClock{
   if(pts<INT64_MIN||pts>INT64_MAX||dts<INT64_MIN||dts>INT64_MAX||duration<INT64_MIN||duration>INT64_MAX)throw new MatroskaMuxError('Matroska timestamp overflow');
   return {track,pts,dts,duration,keyframe:packet.keyframe,data:packet.data};
  }};
+}
+
+/**
+ * put_xiph_codecpriv: the Vorbis (first header size 30) or Theora (42) extradata split by avpriv_split_xiph_headers and
+ * written as 2, the Xiph lacing of the first two header sizes, then the three headers. null is "Extradata corrupt."
+ */
+export function matroskaXiphCodecPrivate(extradata:Uint8Array,firstHeaderSize:number):Uint8Array|null{
+ const headers=splitXiphHeaders(extradata,firstHeaderSize);if(!headers)return null;
+ const lacing=[...xiphLacing(headers[0].length),...xiphLacing(headers[1].length)],out=new Uint8Array(1+lacing.length+headers[0].length+headers[1].length+headers[2].length);
+ out[0]=2;out.set(lacing,1);let at=1+lacing.length;for(const header of headers){out.set(header,at);at+=header.length;}
+ return out;
 }

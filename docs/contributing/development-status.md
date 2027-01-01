@@ -1,5 +1,15 @@
 # Development status
 
+The webm muxer (`-f webm`, `.webm`) is the WebM mode of the Matroska port: DocType webm and its DocTypeVersion, no CRC32,
+the WebM display size, ff_webm_codec_tags with Native's codec failure, D_WEBVTT tracks, Opus CodecDelay/SeekPreRoll/TOC
+BlockDurations/DiscardPadding, Xiph-laced Vorbis, subtitle cues with CueDuration and the
+-cluster_size_limit/-cluster_time_limit/-live 0/-dash 0 options. It writes Ogg Opus/Vorbis stream copies (also into
+Matroska), WebVTT/SRT/ASS subtitles (copy and the webvtt encoder) and Matroska/WebM VP8/VP9/Opus stream copies, with the
+parser key frames, the VP9 decoder colour and the Opus skip samples of demux.c. 276 commands match the pinned reference
+byte for byte, and Native's failure for FLAC, MP4, PCM and SRT/ASS streams is reproduced. Non-bitexact runs, live/dash
+layouts, encoders other than webvtt, Vorbis/AV1 in Matroska input and the remaining WebM element cases are refused. See
+[WebM muxer](webm-mux.md).
+
 WebVTT joins the text subtitle path: ports of webvttdec.c/webvttenc.c in libavformat and libavcodec demux `.vtt` files
 (NOTE/STYLE/REGION skipping, cue identifiers and settings as packet side data, MM:SS and HH:MM:SS timings), decode cue
 text to ASS (b/i/u tags, escapes, character references, inline timestamps as {\kf} karaoke) and encode ASS back to

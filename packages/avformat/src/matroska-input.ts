@@ -23,6 +23,7 @@ import {assertH264RawStreams,h264RawCodecOption,h264RawOutputRequested,preflight
 import type {H264RawPlan} from './h264-raw-output.js';
 import {aacDecodeOutputRequested,executeAacMatroskaDecode} from './aac-decode.js';
 import {executeAlacMatroskaDecode} from './alac-decode.js';
+import {opusParserSamples,planWebmStream,vp8ParserFrame,vp9ParserFrame} from './matroska-webm-stream.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const declaredFormat=(options:readonly {readonly name:string;readonly value:string|null}[])=>options.filter(option=>option.name==='-f').at(-1)?.value??undefined;
@@ -107,15 +108,17 @@ export async function readMatroskaFrame(source:ReadHandle,frame:MatroskaFrame,pr
 }
 
 /** The scoped stream parameters of one kept track; anything the port does not reproduce is refused by name. */
-function planStream(track:MatroskaTrackInfo,file:MatroskaFile):MatroskaStreamPlan{
+function planStream(track:MatroskaTrackInfo,file:MatroskaFile,webmCopy:boolean):MatroskaStreamPlan{
   const num=file.timecodeScale,tb=reduceBoundedRational(num,1000000000n);
   if(track.type==='subtitle'||track.type==='metadata')unsupported(`Matroska ${track.type} tracks (${track.codecId}) are not implemented`);
   if(track.unsupportedEncoding)unsupported(`Matroska tracks with ${track.unsupportedEncoding} are not implemented`);
   if(track.timeScale!==1)unsupported('Matroska TrackTimecodeScale other than 1.0 is not implemented');
-  if(track.codecDelay||track.seekPreRoll)unsupported('Matroska CodecDelay/SeekPreRoll (initial padding and skip samples) are not implemented');
+  const webmCodec=webmCopy&&['vp8','vp9','opus'].includes(track.codec);
+  if((track.codecDelay||track.seekPreRoll)&&!(webmCodec&&track.codec==='opus'))unsupported('Matroska CodecDelay/SeekPreRoll (initial padding and skip samples) are not implemented');
   if(track.maxBlockAdditionId||track.blockAdditionMappings)unsupported('Matroska block additions (MaxBlockAdditionID, BlockAdditionMapping) are not implemented');
   const other=otherMatroskaCodecPrefix(track.codecId);
-  if(['vp8','vp9','av1','opus','vorbis'].includes(track.codec))unsupported(`Matroska ${track.codec} tracks are not implemented (no ${track.codec} decoder or stream copy timing in the port)`);
+  if(webmCodec)return planWebmStream(track,{num:tb.num,den:tb.den});
+  if(['vp8','vp9','av1','opus','vorbis'].includes(track.codec))unsupported(webmCopy?`Matroska ${track.codec} tracks are not implemented for WebM stream copy (VP8, VP9 and Opus are)`:`Matroska ${track.codec} tracks are not implemented (no ${track.codec} decoder; they are copied to WebM only)`);
   if(track.codec==='other')unsupported(`Matroska codec ${JSON.stringify(track.codecId)} is not implemented${other?'':' (unknown to the reference demuxer as well)'}`);
   const base={index:track.index,track,timeBase:{num:tb.num,den:tb.den},codec:track.codec,extradata:track.codecPrivate.length?track.codecPrivate:null,channels:0,layoutName:'',layoutMask:0n,width:0,height:0,
     sampleAspectRatio:{num:0n,den:1n},pixelFormat:null,videoDelay:0,nalLengthSize:0,sampleRate:0,pcmFrameBytes:0,prefixBytes:track.stripPrefix?.length??0,avgFrameRate:null};
@@ -176,18 +179,23 @@ function planStream(track:MatroskaTrackInfo,file:MatroskaFile):MatroskaStreamPla
   return {...base,kind:'video',width:video.pixelWidth,height:video.pixelHeight,sampleAspectRatio:sar,avgFrameRate,reorder,videoDelay:reorder,nalLengthSize:lengthSize};
 }
 
-/** Opens and validates a Matroska input; refusals name the unported feature and precede any output. */
-export async function openMatroskaInput(source:ReadHandle,context:BackendContext):Promise<MatroskaInput>{
+/**
+ * Opens and validates a Matroska input; refusals name the unported feature and precede any output. webmCopy admits the
+ * WebM stream copy subset (WebM DocType, VP8/VP9/Opus tracks, Opus CodecDelay and DiscardPadding).
+ */
+export async function openMatroskaInput(source:ReadHandle,context:BackendContext,options:{readonly webmCopy?:boolean}={}):Promise<MatroskaInput>{
   let file:MatroskaFile;
   try{file=await openMatroskaFile(source,{maxReadBytes:context.budget.maxBufferBytes,signal:context.signal,maxHeaderBytes:Math.min(16777216,Math.max(65536,Math.floor(context.budget.maxResidentBytes/8))),maxFrames:Math.max(1,Math.floor(context.budget.maxResidentBytes/128))});}
   catch(error){return demuxError(error);}
-  if(file.webm)unsupported('WebM input is not implemented (its codecs VP8/VP9/AV1/Opus/Vorbis have no decoder in the port)');
+  const webmCopy=options.webmCopy===true;
+  if(file.webm&&!webmCopy)unsupported('WebM input is not implemented here (VP8/VP9/Opus WebM is copied to WebM only; those codecs have no decoder in the port)');
   if(file.attachments)unsupported('Matroska attachments (attachment streams) are not implemented');
   if(file.blockAdditions)unsupported('Matroska BlockAdditions are not implemented');
-  if(file.discardPadding)unsupported('Matroska DiscardPadding (skip samples side data) is not implemented');
+  if(file.discardPadding&&!webmCopy)unsupported('Matroska DiscardPadding (skip samples side data) is not implemented');
   if(file.unknownTrackBlocks)unsupported('Matroska blocks for unknown track numbers (demuxer resynchronisation) are not implemented');
   if(!file.tracks.length)unsupported('Matroska input without supported tracks is not implemented');
-  const streams=file.tracks.map(track=>planStream(track,file));
+  const streams=file.tracks.map(track=>planStream(track,file,webmCopy));
+  if(webmCopy&&file.frames.some(frame=>frame.discardPadding&&streams[frame.stream]!.codec!=='opus'))unsupported('Matroska DiscardPadding on tracks other than Opus is not implemented');
   return {source,file,streams};
 }
 
@@ -208,6 +216,14 @@ async function parseFrames(input:MatroskaInput,context:BackendContext):Promise<(
       const blockSize=flacFrameBlockSize(head);
       if(!blockSize&&!frame.duration)unsupported('Matroska FLAC frames whose header the parser rejects are not implemented');
       out.push({key:true,pictType:0,blockSize});
+    }else if(stream.codec==='vp8'||stream.codec==='vp9'){
+      // vp8_parser/vp9_parser key_frame and pict_type from the first bytes (the container key flag is not carried).
+      const head=await readMatroskaFrame(input.source,{...frame,size:Math.min(frame.size,16)},stream.track.stripPrefix,context.budget.maxBufferBytes,context.signal);
+      out.push(stream.codec==='vp8'?vp8ParserFrame(head):vp9ParserFrame(head));
+    }else if(stream.codec==='opus'){
+      // opus_parser with PARSER_FLAG_COMPLETE_FRAMES: the TOC duration (48 kHz samples) when the block has none.
+      const head=await readMatroskaFrame(input.source,{...frame,size:Math.min(frame.size,2)},stream.track.stripPrefix,context.budget.maxBufferBytes,context.signal);
+      out.push({key:true,pictType:1,blockSize:opusParserSamples(head)});
     }else out.push(null);
   }
   return out;
@@ -299,7 +315,7 @@ async function executeMatroskaH264Raw(context:BackendContext,input:MatroskaInput
   return writeH264Raw(context,plan,stream.extradata,data());
 }
 /** Refuses inputs where one stream's DTS runs more than max_interleave_delta (10 s) ahead of a stream still waiting. */
-function refuseInterleaveGaps(packets:readonly MatroskaCopyPacket[],plans:readonly MatroskaStreamPlan[]):void{
+export function refuseInterleaveGaps(packets:readonly MatroskaCopyPacket[],plans:readonly MatroskaStreamPlan[]):void{
   const seconds=(packet:MatroskaCopyPacket)=>Number(packet.dts)*Number(plans[packet.stream]!.timeBase.num)/Number(plans[packet.stream]!.timeBase.den);
   const last=plans.map(()=>null as number|null);
   for(const packet of packets){

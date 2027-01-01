@@ -279,7 +279,7 @@ describe('webvtt route planning and ffprobe fields', () => {
   };
   it('refuses Matroska/WebM outputs, unknown encoders, undetected inputs and demuxer options before any output', async () => {
     for (const [args, pattern] of [
-      [['-i', '/a.vtt', '/o.mkv'], /Matroska/], [['-i', '/a.vtt', '-c', 'copy', '/o.webm'], /Matroska/], [['-i', '/a.vtt', '-c:s', 'mov_text', '/o.vtt'], /mov_text/],
+      [['-i', '/a.vtt', '/o.mkv'], /Matroska/], [['-i', '/a.vtt', '-c', 'copy', '/o.webm'], /WebM output requires -bitexact/], [['-i', '/a.vtt', '-c:s', 'mov_text', '/o.vtt'], /mov_text/],
       [['-i', '/plain.vtt', '/o.vtt'], /Cannot attribute/], [['-f', 'webvtt', '-kind', 'captions', '-i', '/a.vtt', '/o.vtt'], /kind/], [['-i', '/a.vtt', '/o.webvtt'], /\.vtt/],
       [['-i', '/a.vtt', '-i', '/a.vtt', '/o.vtt'], /one input and one output/],
     ] as const) {

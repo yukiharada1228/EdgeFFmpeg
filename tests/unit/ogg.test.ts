@@ -262,7 +262,7 @@ describe('backend routes over the committed Native fixtures',()=>{
     const cases:[Record<string,Uint8Array>,string[],RegExp][]=[
       [{'/a.ogg':fixture('vorbis-short.oga')},['-i','/a.ogg','/o.wav'],/Decoding Ogg Vorbis is not implemented/],
       [{'/a.ogg':fixture('opus-short.opus')},['-i','/a.ogg','-c:a','pcm_s16le','/o.wav'],/Decoding Ogg Opus/],
-      [{'/a.ogg':fixture('opus-short.opus')},['-i','/a.ogg','-c','copy','-bitexact','/o.mkv'],/Matroska output of Ogg Opus/],
+      [{'/a.ogg':fixture('opus-short.opus')},['-i','/a.ogg','-c','copy','/o.mkv'],/Matroska output requires -bitexact/],
       [{'/a.ogg':fixture('flac-short.ogg')},['-i','/a.ogg','-c','copy','-f','framecrc','-metadata','a=b','/o.crc'],/-metadata/],
       [{'/a.ogg':chained},['-i','/a.ogg','-c','copy','-f','framemd5','/o.md5'],/Chained Ogg streams/],
       [{'/a.ogg':concat([text('OggS'),new Uint8Array(40)])},['-f','ogg','-i','/a.ogg','-c','copy','-f','framemd5','/o.md5'],/./],

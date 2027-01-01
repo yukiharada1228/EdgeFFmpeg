@@ -7,26 +7,31 @@ import type {WriteHandle} from '@edge-ffmpeg/core';
 import type {MediaPacket,Rational} from '@edge-ffmpeg/avutil';
 import {createMatroskaClock,muxMatroska} from '@edge-ffmpeg/containers';
 import type {MatroskaTrack} from '@edge-ffmpeg/containers';
+import {webmOutputFormat} from './webm-output.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 /** Whole-output residency of muxMatroska: a quarter of the resident budget (growth doubles its buffer). */
 export function matroskaOutputBytes(maxResidentBytes:number):number{return Math.max(1024,Math.floor(maxResidentBytes/4));}
-/** -f matroska, or no -f and a .mkv path (av_guess_format). .mka selects the separate matroska audio muxer. */
+/**
+ * -f matroska, or no -f and a .mkv path (av_guess_format). .mka selects the separate matroska audio muxer. The routes
+ * asking here (rawvideo, concat) have no WebM codec, so a webm output is refused.
+ */
 export function matroskaOutputFormat(format:string|null|undefined,url:string):boolean{
- if(format==='webm'||(format===null||format===undefined)&&/\.webm$/i.test(url))unsupported('WebM output (the webm muxer) is not implemented; only -f matroska is');
+ if(webmOutputFormat(format,url))unsupported('WebM output of this route is not implemented (WebM is written by stream copy of VP8/VP9/Opus/Vorbis from Ogg and Matroska/WebM inputs and from WebVTT/SRT/ASS subtitles)');
  return format==='matroska'||(format===null||format===undefined)&&/\.mkv$/i.test(url);
 }
-/** One output that resolves to the matroska muxer. */
+/** One output that resolves to the matroska muxer (a webm output is not one: see webmOutputRequested). */
 export function matroskaOutputRequested(command:{readonly outputs:readonly {readonly url:string;readonly options:readonly {readonly name:string;readonly value:string|null}[]}[]}):boolean{
  const output=command.outputs[0];if(command.outputs.length!==1||!output)return false;
- return matroskaOutputFormat(output.options.filter(option=>option.name==='-f').at(-1)?.value??null,output.url);
+ const format=output.options.filter(option=>option.name==='-f').at(-1)?.value??null;
+ return !webmOutputFormat(format,output.url)&&matroskaOutputFormat(format,output.url);
 }
 /** The route-independent refusal for an undeclared input, before the input is opened and probed. */
 export function preflightMatroskaOutput(command:{readonly outputs:readonly {readonly options:readonly {readonly name:string;readonly value:string|null}[]}[]}):void{
  requireMatroskaBitexact(command.outputs[0]?.options.some(option=>option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??''))??false);
 }
-export function requireMatroskaBitexact(bitexact:boolean):void{
- if(!bitexact)unsupported('Matroska output requires -bitexact or -fflags +bitexact: native SegmentUID and TrackUID values are random otherwise');
+export function requireMatroskaBitexact(bitexact:boolean,webm=false):void{
+ if(!bitexact)unsupported(webm?'WebM output requires -bitexact or -fflags +bitexact: native TrackUID values are random otherwise':'Matroska output requires -bitexact or -fflags +bitexact: native SegmentUID and TrackUID values are random otherwise');
 }
 
 /**

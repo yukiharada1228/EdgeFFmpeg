@@ -1,0 +1,23 @@
+WebM output routes: source layout adapted from pinned FFmpeg fftools, libavformat and libavcodec
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2)
+Copyright (c) the FFmpeg developers. LGPL-2.1-or-later.
+See ../../LICENSES/LGPL-2.1-or-later.txt.
+
+src/webm-output.ts adapts av_guess_format's webm muxer selection, the matroska/webm muxer AVOptions as libavutil/opt.c
+av_opt_set applies them (int/int64 ranges with the "Value %f for parameter '%s' out of range [%g - %g]" failure, the
+bool names), the mkv_write_track WebM codec failure as fftools/ffmpeg_mux.c reports it, and the Ogg Opus/Vorbis track
+parameters (libavformat/oggparseopus.c initial padding, the fltp sample format of libavcodec/opus and vorbis decoders).
+
+src/matroska-webm.ts and src/matroska-webm-stream.ts adapt libavformat/matroskadec.c (VP9 CodecPrivate dropped, Opus
+CodecDelay to initial_padding and skip_samples, codec_delay_in_track_tb, DiscardPadding to AV_PKT_DATA_SKIP_SAMPLES),
+libavformat/demux.c (parse_packet's parser key frames and complete-frame durations, update_initial_timestamps' skip
+samples start time, try_decode_frame), libavcodec/vp8_parser.c, vp9_parser.c, opus/parser.c, vp9.c
+(read_colorspace_details), libavcodec/bsf/vp9_superframe.c (the passthrough rule), fftools/ffmpeg_mux_init.c
+(map_auto_video/map_auto_audio, copy_meta, set_dispositions) and libavformat/mux.c (encoder metadata removal under
+bitexact).
+
+src/subtitle-output.ts adds the webm muxer to the text subtitle route: the webvtt default subtitle encoder of the webm
+muxer (choose_encoder) and libavformat/matroskaenc.c webm_reformat_vtt for the block bodies.
+
+These files are part of FFmpeg; their original source and full notices remain in the pinned upstream submodule. This is
+a scoped TypeScript adaptation; see docs/contributing/webm-mux.md for the refused features.

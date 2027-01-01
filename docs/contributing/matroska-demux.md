@@ -50,7 +50,7 @@ Notices: `packages/containers/NOTICE-MATROSKA-DEMUX` and `packages/avformat/NOTI
 
 ## Refused before any output
 
-- WebM DocType inputs, VP8/VP9/AV1/Opus/Vorbis and every other codec, subtitle and metadata tracks, attachments.
+- WebM DocType inputs and VP8/VP9/Opus tracks, except as `-c copy` into the webm muxer ([WebM muxer](webm-mux.md), which ports the vp8/vp9/opus parsers, the VP9 decoder colour, CodecDelay and DiscardPadding); AV1/Vorbis and every other codec, subtitle and metadata tracks, attachments.
 - TrackTimecodeScale other than 1, CodecDelay/SeekPreRoll, MaxBlockAdditionID/BlockAdditionMapping, OutputSamplingFrequency, more than eight audio channels.
 - Video pixel cropping, StereoMode, Projection, FlagInterlaced 1, AlphaMode, missing pixel dimensions; V_UNCOMPRESSED ColourSpace outside the six formats; H.264 without avcC, with several SPS, without VUI `bitstream_restriction_flag`, field coding, without DefaultDuration, or whose in-band SPS changes the reorder depth.
 - Stream copy to other muxers, time options, mixed copy/encode, `-frames` with several copied streams, several mapped or decoded streams, `-filter_complex`.
