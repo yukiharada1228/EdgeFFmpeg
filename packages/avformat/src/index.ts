@@ -42,6 +42,7 @@ import {executeComplexVideo} from './complex-video.js';
 import {executeAudioSourceGraph,wantsAudioSourceGraph} from './audio-source-output.js';
 import {executeVideoSourceGraph,wantsVideoSourceGraph} from './video-source-output.js';
 import {executeShowWavesGraph,wantsShowWavesGraph} from './showwaves-output.js';
+import {executeShowSpectrumGraph,wantsShowSpectrumGraph} from './showspectrum-output.js';
 import {executeComplexAudio,wantsComplexAudio} from './complex-audio.js';
 import {executeConcat,wantsConcat} from './complex-concat.js';
 import {executeConcatDemuxer,wantsConcatDemuxer} from './concat-demuxer.js';
@@ -157,6 +158,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(wantsImage2Input(command))return createImage2InputBackend({arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment}).execute(command,context);
       // showwaves/showwavespic graphs (audio in, video out) own their whole pipeline.
       if(wantsShowWavesGraph(command))return executeShowWavesGraph(command,context,{pixelArithmetic,numericProfile,png:pngConfiguration,flac});
+      // showspectrum/showspectrumpic graphs (audio in, video out) own their whole pipeline.
+      if(wantsShowSpectrumGraph(command))return executeShowSpectrumGraph(command,context,{pixelArithmetic,numericProfile,png:pngConfiguration,flac});
       if(wantsConcat(command))return executeConcat(command,context,flac,numericProfile);
       if(wantsComplexAudio(command,description=>{try{return filterTopologyNames(description).some(isAudioGraphFilter);}catch{return false;}}))return executeComplexAudio(command,context,flac);
       for(const option of command.global)if(option.name==='-max_error_rate')parseNativeFloatOption(option.value??'',option.name,numericProfile);

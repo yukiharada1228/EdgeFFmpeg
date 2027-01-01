@@ -161,7 +161,7 @@ export type {AudioEbur128Step} from './audio/ebur128.js';
 export {LoudnormProcessor,parseLoudnorm,loudnormFrameSize,loudnormFormats} from './audio/loudnorm.js';
 export type {AudioLoudnormStep,LoudnormPrintFormat} from './audio/loudnorm.js';
 export {Ebur128State} from './audio/libebur128.js';
-export {darwinExp10,darwinExp2,darwinLog10,darwinLog2,darwinTan} from './audio/darwin-libm.js';
+export {darwinCos,darwinExp10,darwinExp2,darwinLog10,darwinLog2,darwinTan} from './audio/darwin-libm.js';
 export {AudioStatistics,astatsFormats,astatsWindowSamples,bitDepth as astatsBitDepth,parseAstats} from './audio/astats.js';
 export type {AudioStatsStep} from './audio/astats.js';
 export type {FpsStep,FpsSettings} from './video-ops/fps.js';
@@ -207,6 +207,10 @@ export type {VideoTransitionInstance,VideoTransitionPort,VideoTransitionActivati
 export {parseShowWaves,configureShowWaves,createShowWaves,createShowWavesPicture,showWavesHeight,showWavesDrawer,showWavesResidentBytes,isShowWavesFilter,showWavesFilterNames,showWavesModes,showWavesScales,showWavesDrawModes,showWavesFilterModes,showWavesPixelFormats} from './showwaves.js';
 export type {ShowWavesName,ShowWavesDefinition,ShowWavesInput,ShowWavesConfiguration,ShowWavesFrame,ShowWavesLimits,ShowWavesStream,ShowWavesPicture,ShowWavesPixelFormat} from './showwaves.js';
 export {darwinCbrtInteger} from './showwaves-cbrt.js';
+/** showspectrum and showspectrumpic (avf_showspectrum.c): audio in, yuv444p/yuvj444p/yuva444p video out. */
+export {parseShowSpectrum,configureShowSpectrum,createShowSpectrum,createShowSpectrumPicture,generateShowSpectrumWindow,showSpectrumResidentBytes,isShowSpectrumFilter,showSpectrumFilterNames,showSpectrumSlides,showSpectrumModes,showSpectrumColors,showSpectrumScales,showSpectrumFrequencyScales,showSpectrumOrientations,showSpectrumDataModes,showSpectrumWindows,showSpectrumPixelFormats} from './showspectrum.js';
+export type {ShowSpectrumName,ShowSpectrumDefinition,ShowSpectrumInput,ShowSpectrumConfiguration,ShowSpectrumFrame,ShowSpectrumLimits,ShowSpectrumStream,ShowSpectrumPicture,ShowSpectrumPixelFormat} from './showspectrum.js';
+export {darwinAtan2f,darwinCbrtfUnit,darwinCosf,darwinExp2f,darwinExpf,darwinHypotf,darwinLog10f,darwinLog2f,darwinPowf,darwinSincosf,darwinSinf} from './showspectrum-libm.js';
 export {parsePsnrOptions,psnrPixelFormats,createPsnrInstance} from './video-ops/psnr.js';
 export type {PsnrStep} from './video-ops/psnr.js';
 export {parseSsimOptions,ssimPixelFormats,createSsimInstance} from './video-ops/ssim.js';

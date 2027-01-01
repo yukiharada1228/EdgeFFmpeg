@@ -1,0 +1,46 @@
+Scoped showspectrum and showspectrumpic audio visualization filters
+
+The option tables, query_formats, config_output, run_channel_fft (with its
+zoom chirp-z branch), calc_channel_magnitudes, calc_channel_phases,
+acalc_magnitudes, scale_magnitudes, get_scale, get_iscale, color_range,
+pick_color and color_table, plot_channel_lin, plot_channel_log (bin_pos,
+inv_log_scale), plot_spectrum_column, draw_legend, drawtext, get_time, get_hz,
+log_scale, activate, showspectrumpic_filter_frame and
+showspectrumpic_request_frame in src/showspectrum.ts follow
+libavfilter/avf_showspectrum.c, and generateShowSpectrumWindow follows
+libavfilter/window_func.h (rect, hanning, hamming, blackman, bartlett, welch).
+src/showspectrum-font.ts copies the 8x8 CGA font (cga_font) of
+libavutil/xga_font_data.c. The transform is libavutil/tx's
+ff_tx_fft_sr_float_neon (and fft_float_c under -cpuflags 0) through the shared
+NeonSplitRadix/CSplitRadix of ../swresample (see ../swresample/NOTICE-TX-FLOAT).
+The CLI stages in ../avformat/src/showspectrum-output.ts follow
+fftools/ffmpeg_filter.c (input binding, choose_out_timebase,
+video_sync_process), fftools/ffmpeg_mux_init.c (fps_mode selection,
+map_manual) and libavfilter/avfilter.c (ff_inlink_consume_samples,
+ff_inlink_acknowledge_status).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+avf_showspectrum.c is Copyright (c) 2012-2013 Clément Bœsch, Copyright (c) 2013
+Rudolf Polzer and Copyright (c) 2015 Paul B Mahol, with later changes by the
+FFmpeg developers; window_func.h and xga_font_data.c are part of FFmpeg.
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+src/showspectrum-libm.ts reproduces the float functions of the pinned
+darwin-arm64 reference host's libsystem_m (expf, exp2f, log10f, log2f, powf,
+sinf, cosf, __sincosf_stret, atan2f, hypotf) and src/audio/darwin-libm.ts its
+cos(), instruction by instruction; src/showspectrum-libm-tables.ts holds the
+constants and tables read from that library next to the functions
+(tools/libm-probe/darwin-showspectrum.c records host values).
+
+This is a scoped TypeScript adaptation, not the complete filters: one filter
+node per -filter_complex graph fed by one WAV, raw PCM or FLAC input,
+yuv444p/yuvj444p/yuva444p pictures (RGB and gray targets through the
+auto-inserted scaler), the rawvideo, framecrc, framemd5, BMP and PNG outputs,
+no timeline (the filters have none) and no runtime commands. FFT lengths other
+than powers of two from 64 to 131072 (av_tx's other codelets), data=uphase
+(its unwrap reads one element past the phase array), the window functions
+other than the six above, legends that Native draws outside the picture, and
+the limited-range YUV targets of the scaler are refused.
+
+Divergences from native: none known on the accepted forms.
