@@ -1,0 +1,105 @@
+{
+ "generator": "Monkey's Audio SDK 13.74 console encoder (mac), file version 3990",
+ "files": {
+  "s16-stereo-c1000.ape": {
+   "bytes": 23144,
+   "sha256": "38934d6ca0e2bc30e435716d9cad848226db5c7e6e74550d8b8940f0b9a186d3"
+  },
+  "s16-stereo-c2000.ape": {
+   "bytes": 19744,
+   "sha256": "65d6857f7cd2986c102991fb79cfe054dbd2c4ae439921eddbacd543b94489cc"
+  },
+  "s16-stereo-c3000.ape": {
+   "bytes": 19996,
+   "sha256": "70fdd4dd946a421fa1924d98711e3bbc1206fef0b498a205d83be93f6e037055"
+  },
+  "s16-stereo-c4000.ape": {
+   "bytes": 21612,
+   "sha256": "3b65aa626da852b72085c3ae4ac06bed57a62800beb6d47bc5cebff260a31736"
+  },
+  "s16-stereo-c5000.ape": {
+   "bytes": 25644,
+   "sha256": "7ea9b0382d165f3cf4ab522a27ff581616ef6c4b33a1cac19ece7b6d408c1b7f"
+  },
+  "s16-mono-c1000.ape": {
+   "bytes": 9768,
+   "sha256": "0a4e2307d0fd2206812fa4124d27e5059ec7d807f91a1d258659fd3c1f2c1cd9"
+  },
+  "s16-mono-c3000.ape": {
+   "bytes": 8708,
+   "sha256": "9f022d0e8900381d1d98e3ede961857cf71dafcf13f0a6b9b6b4d5255585b80c"
+  },
+  "s16-mono-c5000.ape": {
+   "bytes": 10632,
+   "sha256": "e272288eb72cbffb9a98b821b8556b2683cf103a0da38243619ae7e10c2b2ec9"
+  },
+  "u8-stereo-c2000.ape": {
+   "bytes": 6012,
+   "sha256": "c7b7add1252e112afea87597be09e2831c02f3502dbec76a3ef6981dbe6969f9"
+  },
+  "u8-mono-c4000.ape": {
+   "bytes": 3108,
+   "sha256": "b1b98f7cc1b7eb888ce60a6913bf9e39fc4d2e30c75dc42a80857d2be03b61af"
+  },
+  "s24-stereo-c1000.ape": {
+   "bytes": 31220,
+   "sha256": "21ac670163afe0050634543431b6dc8dcc47a352f164f858b4ea74cb97ca4193"
+  },
+  "s24-stereo-c2000.ape": {
+   "bytes": 30184,
+   "sha256": "d912af727ae53d4e3847806dc0710ceebce4489a58da71d4c705ec499965daf9"
+  },
+  "s24-stereo-c4000.ape": {
+   "bytes": 30348,
+   "sha256": "99c6bd2beaef8a15d5ebdb700e0cf97e5b49e59710a9de6b4108160789f31109"
+  },
+  "s24-stereo-c5000.ape": {
+   "bytes": 31944,
+   "sha256": "682f5b851a77f5a2103d9f78b8c980d925031391f1e8aa31413f8ed2d2f02fe7"
+  },
+  "s24-mono-c3000.ape": {
+   "bytes": 15696,
+   "sha256": "b9a629e0e34aedd100ef27c1f18517c96d5312ba2aa11c7e4b7da6b06d86d157"
+  },
+  "s24-extreme-c2000.ape": {
+   "bytes": 30772,
+   "sha256": "43fba75f3af4ff0ae1bd51e7078505e35113e769bdf79b2898482cb5832a6190"
+  },
+  "s24-extreme-c4000.ape": {
+   "bytes": 30676,
+   "sha256": "f22c4747384621a3caf91f9df3db3f96cd15e2b2d439fa3d565d496e2ed95c58"
+  },
+  "s16-pseudo-c2000.ape": {
+   "bytes": 6604,
+   "sha256": "5c6c4d74623aefc823d393808f7173d21f00360e762819a06f737d89b5064998"
+  },
+  "s16-silence-c2000.ape": {
+   "bytes": 140,
+   "sha256": "fd6751ae34aae9f4f1aeb6cbb27f835a69aa571d4d973fb0e2ddf46c35c295be"
+  },
+  "s16-silence-mono-c3000.ape": {
+   "bytes": 140,
+   "sha256": "59f24dbb880a6c28b2b02968e701ee8b5a5c86069093fd98ae788d72672e036a"
+  },
+  "s16-frames-c2000.ape": {
+   "bytes": 91812,
+   "sha256": "0a810a99d5e297b285b17b10568a87c2721b5fb4ec107178f3f115f0be6e3a7e"
+  },
+  "s16-frames-mono-c1000.ape": {
+   "bytes": 46456,
+   "sha256": "007a4566cdbfadb3290c196132aa9dc1dbd17b287437d1605b85333f070a58d5"
+  },
+  "s24-frames-c3000.ape": {
+   "bytes": 63388,
+   "sha256": "ae437f06eb43650fbcace518984ae1f201e2fe823d86bda9b3a0968114d153e4"
+  },
+  "s16-short-c2000.ape": {
+   "bytes": 180,
+   "sha256": "bbf61607d59f6d29a30d7c2186b6b78dd9d9689c089f872b7316cfd4d5dac5b9"
+  },
+  "s16-tagged-c2000.ape": {
+   "bytes": 6471,
+   "sha256": "d5f51439ec6b06c733db76155f46b873467371bb9f557c326172278c529a412d"
+  }
+ }
+}

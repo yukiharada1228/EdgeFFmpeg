@@ -1,0 +1,29 @@
+Monkey's Audio (APE) decoder
+
+src/ape/ adapts the pinned FFmpeg 9.0.2 sources
+(commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8):
+
+- decoder.ts: libavcodec/apedec.c (ape_decode_init, ape_decode_frame,
+  ape_flush, the range coder, ape_decode_value_3860/3900/3990,
+  decode_array_0000, every entropy_decode_mono/stereo variant,
+  init_entropy_decoder, init_predictor_decoder, filter_fast_3320,
+  filter_3800, long_filter_high_3800, long_filter_ehigh_3830,
+  predictor_decode_mono/stereo_3800/3930/3950, predictor_update_3930,
+  predictor_update_filter with the 24-bit interim mode, do_apply_filter,
+  ape_apply_filters, ape_unpack_mono/stereo) with the safe big-endian
+  reader of libavcodec/get_bits.h and unary.h, the byte swap of
+  libavcodec/bswapdsp.c, and the C path of libavcodec/lossless_audiodsp.c
+  (scalarproduct_and_madd_int16_c, the implementation the pinned arm64
+  build selects).
+
+Copyright (c) 2007 Benjamin Zores, based upon libdemac from Dave Chapman,
+and other FFmpeg contributors. LGPL-2.1-or-later; see COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original sources and full notices
+remain in the pinned upstream submodule. FFmpeg is only a development
+reference and is not executed or linked into this code.
+
+Scope and divergences: only the default max_samples (4608) is modelled;
+CRCs are not verified (Native's default err_recognition is 0, so they have no
+effect there either); the 64-bit predictor state is held exactly in doubles
+and a state beyond 2^53, which encoder output never reaches, is reported as
+unsupported instead of approximated.

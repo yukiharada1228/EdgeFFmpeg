@@ -1,0 +1,17 @@
+Monkey's Audio (APE) demuxer
+
+src/ape.ts adapts the pinned FFmpeg 9.0.2 sources
+(commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8): libavformat/ape.c
+(ape_probe, ape_read_header with the 3980+ descriptor and the older header
+layouts, the seek table and the pre-3810 bit table, ape_read_packet,
+ape_read_seek over libavformat/seek.c ff_index_search_timestamp with
+AVSEEK_FLAG_BACKWARD) and reuses the libavformat/apetag.c reader
+(ff_ape_parse_tag, ape_tag_read_field for text items) of src/wv.ts.
+Copyright (c) 2007 Benjamin Zores, based upon libdemac from Dave Chapman
+(ape.c), (c) 2007 Benjamin Zores (apetag.c) and other FFmpeg contributors.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation over a seekable input: inputs with a
+leading ID3v2 tag (which avformat_open_input would skip and merge) and binary
+APE items (attachment streams and cover art) are refused.

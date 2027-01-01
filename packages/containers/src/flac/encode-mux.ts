@@ -66,13 +66,21 @@ export function flacChannelMaskTag(mask:number|bigint|null):string|null{
  return '0x'+value.toString(16);
 }
 function utf8(text:string):Uint8Array{return new TextEncoder().encode(text);}
-/** fLaC, STREAMINFO, VORBIS_COMMENT and the default 8192-byte padding, as flac_write_header/flac_finish_header write them. */
-export function flacEncodedHeader(streamInfo:Uint8Array,options:{readonly bitexact:boolean;readonly channelMask:number|bigint|null}):Uint8Array{
+/**
+ * fLaC, STREAMINFO, VORBIS_COMMENT and the default 8192-byte padding, as flac_write_header/flac_finish_header write them.
+ * `comments` replaces the default comment list (the encoder tag unless bitexact, then the mask tag) with the muxer's
+ * final global metadata after ff_metadata_conv, in dictionary order, as byte strings (one code unit per byte).
+ */
+export function flacEncodedHeader(streamInfo:Uint8Array,options:{readonly bitexact:boolean;readonly channelMask:number|bigint|null;readonly comments?:readonly (readonly [string,string])[]}):Uint8Array{
  if(streamInfo.length!==34)throw new RangeError('Invalid FLAC STREAMINFO');
  const vendor=utf8(options.bitexact?'ffmpeg':software),entries:Uint8Array[]=[];
- // ffmpeg sets the format-level encoder tag before avformat_init_output; flac_init appends the mask tag after it.
- if(!options.bitexact)entries.push(utf8('encoder='+software));
- const tag=flacChannelMaskTag(options.channelMask);if(tag)entries.push(utf8('WAVEFORMATEXTENSIBLE_CHANNEL_MASK='+tag));
+ if(options.comments){
+  for(const [key,value] of options.comments)entries.push(Uint8Array.from(key+'='+value,character=>{const code=character.charCodeAt(0);if(code>255)throw new RangeError('FLAC comments must be byte strings');return code;}));
+ }else{
+  // ffmpeg sets the format-level encoder tag before avformat_init_output; flac_init appends the mask tag after it.
+  if(!options.bitexact)entries.push(utf8('encoder='+software));
+  const tag=flacChannelMaskTag(options.channelMask);if(tag)entries.push(utf8('WAVEFORMATEXTENSIBLE_CHANNEL_MASK='+tag));
+ }
  const commentBytes=8+vendor.length+entries.reduce((sum,entry)=>sum+4+entry.length,0),padding=8192;
  const out=new Uint8Array(8+34+4+commentBytes+4+padding),view=new DataView(out.buffer);
  out.set([0x66,0x4c,0x61,0x43,0,0,0,34]);out.set(streamInfo,8);
@@ -96,7 +104,9 @@ async function* encoderFrames(packets:AsyncIterable<MediaPacket>,blockAlign:numb
  }
  if(used)yield {data:buffer.subarray(0,used),samples:used/blockAlign};
 }
-export interface FlacEncodeMuxOptions {readonly maxWriteBytes:number;readonly signal:AbortSignal;readonly encoding:ContainerEncoding}
+export interface FlacEncodeMuxOptions {readonly maxWriteBytes:number;readonly signal:AbortSignal;readonly encoding:ContainerEncoding;
+ /** The VORBIS_COMMENT entries (see flacEncodedHeader); absent, the default encoder and mask tags. */
+ readonly comments?:readonly (readonly [string,string])[]}
 /** Encode intermediate PCM packets to a complete native-layout .flac file, then commit; abort once on any failure. */
 export async function muxFlacEncoded(output:WriteHandle,stream:ContainerOutputStream,packets:AsyncIterable<MediaPacket>,options:FlacEncodeMuxOptions):Promise<void>{
  const {maxWriteBytes,signal,encoding}=options;
@@ -111,7 +121,7 @@ export async function muxFlacEncoded(output:WriteHandle,stream:ContainerOutputSt
   const streamInfo=planned.finish();
   if(samples!==stream.samples)throw new FlacEncoderError('invalid-arguments','FLAC encoder input differs from the planned sample count');
   const write=async(bytes:Uint8Array)=>{for(let at=0;at<bytes.length;at+=maxWriteBytes){signal.throwIfAborted();await output.write(bytes.slice(at,Math.min(bytes.length,at+maxWriteBytes)));}};
-  await write(flacEncodedHeader(streamInfo,{bitexact:stream.bitexact,channelMask:stream.layoutMask}));
+  await write(flacEncodedHeader(streamInfo,{bitexact:stream.bitexact,channelMask:stream.layoutMask,...(options.comments?{comments:options.comments}:{})}));
   // Pass 2: the frames, from an encoder in the same initial state.
   const encoder=create();
   for await(const frame of encoderFrames(packets,blockAlign,encoder.frameSize,signal))await write(encoder.encode(frame.data,frame.samples));

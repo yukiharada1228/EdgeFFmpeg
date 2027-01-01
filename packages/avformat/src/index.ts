@@ -2,6 +2,7 @@ import {probeImaWav,waitImaWavIo} from './ima-wav-probe.js';
 import {executeImaWavDecode} from './ima-wav-decode.js';import {executeMp3Decode,acceptMp3Input} from './mp3-decode.js';import {executeMpegAudioCopy,wantsMpegAudioCopy} from './mp3-copy.js';
 import {executeAc3,planAc3Command} from './ac3-decode.js';
 import {executeWavpack,planWavpackCommand,wavpackInputDeclared} from './wavpack-decode.js';
+import {apeInputDeclared,detectApeInput,executeApeDecode,planApeCommand} from './ape-decode.js';
 import {bmpProbeScore,probeBmpInput} from './bmp-probe.js';
 import {probePngInput} from './png-probe.js';
 import {probeGifInput} from './gif-probe.js';
@@ -517,6 +518,12 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         const input=command.inputs[0]!;
         if(wavpackInputDeclared(command)){planWavpackCommand(command);context.signal.throwIfAborted();return executeWavpack(command,context,acceptedReader??await waitImaWavIo(context.filesystem.openRead(input.url),context.signal));}
         if(!input.options.some(option=>option.name==='-f')&&acceptedReader&&await detectWv(acceptedReader,{maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),signal:context.signal}))return executeWavpack(command,context,acceptedReader);
+      }
+      // Monkey's Audio (ape.c): -f ape, or an undeclared input ape_probe claims ('MAC ' at offset 0, whatever its name).
+      if(!flacInput&&command.inputs.length===1){
+        const input=command.inputs[0]!;
+        if(apeInputDeclared(command)){planApeCommand(command);context.signal.throwIfAborted();return executeApeDecode(command,context,acceptedReader??await waitImaWavIo(context.filesystem.openRead(input.url),context.signal),{numericProfile});}
+        if(!input.options.some(option=>option.name==='-f')&&acceptedReader&&await detectApeInput(acceptedReader,context.signal))return executeApeDecode(command,context,acceptedReader,{numericProfile});
       }
       // Raw AC-3/E-AC-3: -f ac3/eac3, or an undeclared input the ac3_eac3_probe claims (it must begin with a syncword);
       // the probe picks the eac3 demuxer when any frame it counts has bsid > 10.

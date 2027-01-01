@@ -44,7 +44,7 @@ export async function detectWv(input:ReadHandle,options:{readonly maxReadBytes:n
  return probeWvBuffer(await reader.read(length))===100;
 }
 /** A seekable AVIOContext model: reads past the end return what exists and set eof, avio_r8/rl* return 0 there. */
-class AvioReader {
+export class AvioReader {
  pos=0n;eof=false;
  private cacheStart=0n;private cache:Uint8Array=new Uint8Array(0);
  constructor(private readonly input:ReadHandle,private readonly maxReadBytes:number,private readonly signal?:AbortSignal){}
@@ -170,7 +170,7 @@ async function readBlockHeader(pb:AvioReader,wc:BlockState):Promise<boolean>{
  return true;
 }
 /** ff_ape_parse_tag: the tag start (0 without a tag) and its text items; binary items are refused. */
-async function parseApeTag(pb:AvioReader,metadata:OggDict,messages:string[]):Promise<bigint>{
+export async function parseApeTag(pb:AvioReader,metadata:OggDict,messages:string[]):Promise<bigint>{
  const fileSize=pb.size;
  if(fileSize<BigInt(APE_TAG_FOOTER_BYTES))return 0n;
  pb.seek(fileSize-BigInt(APE_TAG_FOOTER_BYTES));
