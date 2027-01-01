@@ -42,3 +42,5 @@ export {aresample} from './aresample.js';
 export {volumedetect} from './volumedetect.js';
 export {silencedetect} from './silencedetect.js';
 export {silenceremove} from './silenceremove.js';
+export {ebur128} from './ebur128.js';
+export {loudnorm} from './loudnorm.js';

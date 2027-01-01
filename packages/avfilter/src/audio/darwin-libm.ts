@@ -1,5 +1,6 @@
 import {fusedMultiplyAdd} from '@edge-ffmpeg/swresample';
-/** exp() and log() of the pinned darwin-arm64 Native (libsystem_m), reproduced operation for operation.
+/** exp(), log(), sin(), and for ebur128/loudnorm log10(), __exp10(), exp2() and tan(), of the pinned darwin-arm64 Native (libsystem_m),
+ * reproduced operation for operation.
  * V8's Math.exp/Math.log (fdlibm) differ from it in the last bit for a few percent of arguments, and it is not
  * correctly rounded either, so neither replaces it where Native feeds a libm result into double output.
  *
@@ -9,6 +10,7 @@ import {fusedMultiplyAdd} from '@edge-ffmpeg/swresample';
  * - exp: T[j] = RD(2^(j/128)) to double, D[j] = RN(128*log2(2^(j/128)/T[j])), j = 0..127.
  * - log: c[j] = 1 + j/128, inv[j] = RN(1/c[j]) to 21 significant bits, L[j] = -ln(inv[j]) (- ln 2 when j >= 64),
  *   hi[j] = RN(L[j]) to 21 significant bits, lo[j] = RN(L[j] - hi[j]), j = 0..128.
+ * The log10 table is the exception: its reciprocals come from a search that is not reproduced, so it holds the reference's values (below).
  * Every fused operation of the reference is a fused operation here (fma below); every other one is one IEEE double operation.
  */
 const view=new DataView(new ArrayBuffer(8));
@@ -51,13 +53,37 @@ const EXP_HIGH=fromHex('40862e42fefa39f0'),EXP_LOW=-745.25,DBL_MAX=Number.MAX_VA
  */
 export function darwinExp(x:number):number {
   if(!(x>EXP_LOW&&x<EXP_HIGH))return x<0?0:x*DBL_MAX;
-  const t=x*EXP_INV_LN2_128,k=Math.floor(t),fraction=t-k;
-  const error=fma(-x,EXP_INV_LN2_128,t),low=fma(x,EXP_INV_LN2_128_LO,-error);
-  const j=k&127,scale=k>>7,table=EXP_TABLE[j*2]!;
-  const r=fraction+(EXP_TABLE[j*2+1]!+low);
+  return expKernel(x,EXP_INV_LN2_128,EXP_INV_LN2_128_LO);
+}
+const EXP10_LOG2_10_128=fromHex('407a934f0979a372'),EXP10_LOG2_10_128_LO=fromHex('bd2406db502402ca');
+const EXP10_HIGH=fromHex('40734413509f79ff'),EXP10_LOW=fromHex('c07439b746e36b53');
+/** libsystem_m __exp10() (what clang emits for pow(10.0, x) on Darwin): exp()'s kernel, tables and polynomial with x*128*log2(10)
+ * and its low part in place of x*128/ln2; below about -323.6 it returns 0, from about 308.25 up x*DBL_MAX.
+ */
+export function darwinExp10(x:number):number {
+  if(!(x>EXP10_LOW&&x<EXP10_HIGH))return x<0?0:x*DBL_MAX;
+  return expKernel(x,EXP10_LOG2_10_128,EXP10_LOG2_10_128_LO);
+}
+function expKernel(x:number,scale128:number,scale128Low:number):number {
+  const t=x*scale128,k=Math.floor(t),fraction=t-k;
+  const error=fma(-x,scale128,t),low=fma(x,scale128Low,-error);
+  const j=k&127;
   // The additive factors use the uncorrected fraction: the reference adds before folding in D[j] and the low term.
-  const a=fma(r,fraction+EXP_P0,EXP_P2),b=fma(r,fraction+EXP_P1,EXP_P3);
-  const p=r*EXP_P4*a*b;
+  return expTail(fraction,fraction+(EXP_TABLE[j*2+1]!+low),k,EXP_P0,EXP_P1,EXP_P2,EXP_P3,EXP_P4);
+}
+const EXP2_P0=fromHex('401ef1584af17ecd'),EXP2_P1=fromHex('bfe13b4d4879e55e'),EXP2_P2=fromHex('4034ffde7cc02cf4'),EXP2_P3=fromHex('4038b31b87eb8904'),EXP2_P4=fromHex('3f55e52272e0eaec');
+/** libsystem_m exp2(): k = trunc(x*128) less one for a negative sign bit (fcvtzs #7), the exact fraction x - k/128, T[k&127] with
+ * D[k&127]/128, exp()'s polynomial rescaled to the 1/128 fraction, and exp()'s tail; |x| from 1024 (1088 below zero) saturates. */
+export function darwinExp2(x:number):number {
+  const magnitude=Math.abs(x),negative=x<0||Object.is(x,-0);
+  if(!(magnitude<(negative?1088:1024)))return negative?0:x*DBL_MAX;
+  const k=Math.trunc(x*128)+(negative?-1:0),fraction=x-k/128,j=k&127;
+  return expTail(fraction,fraction+EXP_TABLE[j*2+1]!/128,k,EXP2_P0,EXP2_P1,EXP2_P2,EXP2_P3,EXP2_P4);
+}
+function expTail(fraction:number,r:number,k:number,p0:number,p1:number,p2:number,p3:number,p4:number):number {
+  const table=EXP_TABLE[(k&127)*2]!,scale=k>>7;
+  const a=fma(r,fraction+p0,p2),b=fma(r,fraction+p1,p3);
+  const p=r*p4*a*b;
   if(scale+1022>=0){
     // The reference adds scale to the exponent field; t can round up to 2^17 just below the overflow bound, giving scale 1024 on a value below 1.
     const value=fma(p,table,table);
@@ -125,6 +151,98 @@ export function darwinSin(x:number):number {
   }
   return negate?-result:result;
 }
+/** libsystem_m tan() for |x| below sin()'s large-argument threshold: |x| < pi/4 uses r = x; otherwise n = rint(x*2/pi) and
+ * r = hi + lo from sin()'s three-part Cody-Waite reduction (hi = (x - n*p1) - n*p2, lo = ((x - n*p1) - hi - n*p2) - n*p3).
+ * Both of sin()'s polynomials run on z = r*r: s = fma(r, z*S(z), r) and c = fma(z, C(z), 1); even n returns s/c, odd n c/(-s).
+ * The Payne-Hanek path is not reproduced: larger arguments throw. */
+export function darwinTan(x:number):number {
+  if(x===0)return x;
+  const magnitude=Math.abs(x);
+  if(!(magnitude<SIN_LIMIT))throw new RangeError('darwinTan argument outside the reproduced range');
+  let r=x,odd=false;
+  if(!(SIN_PIO4>magnitude)){
+    const n=nearestEven(x*SIN_TWO_OVER_PI),head=x-n*SIN_PIO2_1,second=n*SIN_PIO2_2,hi=head-second;
+    r=hi+(((head-hi)-second)-n*SIN_PIO2_3);
+    odd=((n|0)&1)===1;
+  }
+  const z=r*r;
+  let s=fma(z,SIN_S[0]!,SIN_S[1]!);
+  for(let i=2;i<6;i++)s=fma(z,s,SIN_S[i]!);
+  let c=fma(z,SIN_C[0]!,SIN_C[1]!);
+  for(let i=2;i<7;i++)c=fma(z,c,SIN_C[i]!);
+  const sine=fma(r,z*s,r),cosine=fma(z,c,1);
+  return odd?cosine/-sine:sine/cosine;
+}
+const LOG10_C0=fromHex('bfb49704e9bc168e'),LOG10_C1=fromHex('3fafc431f82b9b9d');
+const LOG10_2_HI=fromHex('3fd3441350000000'),LOG10_2_LO=fromHex('3e03ef3fde623e25');
+const INV_LN10=fromHex('3fdbcb7b1526e50e'),INV_LN10_HI=fromHex('3fdbcb7b18000000'),INV_LN10_LO=fromHex('be26c8d78e6acaa4');
+/** Clears the low 27 bits (the reference's and with 0xfffffffff8000000). */
+function head27(value:number):number {view.setFloat64(0,value);view.setUint32(4,view.getUint32(4)&0xf8000000);return view.getFloat64(0);}
+/** libsystem_m log10(): log()'s argument split (k counted from 0.7480, the table entry nearest the mantissa m, r = fma(m, inv, -1)) with
+ * its own table, the log() polynomial whose two leading coefficients are divided by ln 10, and log10(2) and 1/ln 10 in two parts:
+ * k != 0 adds ((k*lo2 + r/ln10) + (tail + p)) + fma(k, hi2, head); k == 0 rebuilds r from the exact product inv*m with a 26-bit head.
+ */
+export function darwinLog10(x:number):number {
+  let high:number,low:number;
+  if(x>=DBL_MIN&&x<Infinity){view.setFloat64(0,x);high=view.getUint32(0);low=view.getUint32(4);}
+  else{
+    if(Number.isNaN(x)||x===Infinity)return x;
+    if(x===0)return -Infinity;
+    if(x<0)return Number.NaN;
+    view.setFloat64(0,x*2**1022);high=(view.getUint32(0)-0x3fe00000)|0;low=view.getUint32(4);
+  }
+  const k=((high+0xc0181000)|0)>>20,mantissa=high&0xfffff,index=(mantissa+4096)>>13;
+  view.setUint32(0,mantissa|0x3ff00000);view.setUint32(4,low);const m=view.getFloat64(0);
+  const inv=LOG10_TABLE[index*2]!,entry=LOG10_TABLE[index*2+1]!;
+  const r=fma(m,inv,-1);
+  const p=r*r*fma(r,LOG10_C1,LOG10_C0)*fma(r,r+LOG_C3,LOG_C2)*fma(r,r+LOG_C5,LOG_C4);
+  if(k!==0){
+    const head=head27(entry),tail=entry-head;
+    return ((k*LOG10_2_LO+r*INV_LN10)+(tail+p))+fma(k,LOG10_2_HI,head);
+  }
+  const product=inv*m,shifted=product-1,error=fma(inv,m,-product),top=head27(r);
+  const sum=entry+top*INV_LN10_HI;
+  return ((fma((error+(shifted-top)),INV_LN10_HI,r*INV_LN10_LO)+(top*INV_LN10_HI-(sum-entry)))+p)+sum;
+}
+/** inv[j], L[j] pairs of libsystem_m log10() for the mantissa 1 + j/128 (j >= 64 stands for half of it, one more in k): L[j] = RN(-log10(inv[j]))
+ * (less log10(2) from j = 64). inv[j] lies within 2^16 ulp of 1/c[j] and was chosen by a search that is not reproduced here, so unlike the
+ * exp and log tables above the pairs are the reference's own values, recorded on the reference host (tools/libm-probe/darwin-log10.c,
+ * tests/fixtures/darwin-libm/README.md); each L[j] was checked against MPFR to be the correctly rounded value within 2^-12 ulp. */
+const LOG10_TABLE=hexTable([
+  '3ff00000000000000000000000000000 3fefc07f01fb38d43f6bafd4727c9364 3fef81f81f81a3e53f7b9476a50f6475 3fef44659e49d2b13f849b085150a16d',
+  '3fef07c1f07c31083f8b5e908eaf3398 3feecc07b30176013f910a83a84b1f39 3fee9131abf09b553f945f4f5acd2447 3fee573ac902a11f3f97adc3df306138',
+  '3fee1e1e1e1e0ae13f9af5f92b020224 3fede5d6e3f7cbaf3f9e3806acc7e0f9 3fedae6076b8f76b3fa0ba01a81b0d1d 3fed77b654b7b0b13fa25502c0ffd549',
+  '3fed41d41d4102883fa3ed1199ac1d02 3fed0cb58f6e27bc3fa58238eeb7e4d6 3fecd8568902fb3f3fa714834281fa6c 3feca4b3055ed9ba3fa8a3fadeb884d0',
+  '3fec71c71c70f4813faa30a9d6105e4b 3fec3f8f01c3ce793fabba9a058f4bc9 3fec0e0703826caa3fad41d5164a5b23 3febdd2b89930e8e3faec6647ebd4665',
+  '3febacf914c177b93fb02428c1f18d98 3feb7d6c3dd958253fb0e3d29d848db3 3feb4e81b4e7b01f3fb1a2344551cc7e 3feb2036406badd73fb25f5215eeba23',
+  '3feaf286bca2397c3fb31b3055c23663 3feac5701ac4d7c03fb3d5d335c7aa31 3fea98ef60696bd73fb48f3ed1e3553a 3fea6d01a6cfc64f3fb547773198a06b',
+  '3fea41a41a40b6e93fb5fe80488ee159 3fea16d3f97b18da3fb6b45df6f07593 3fe9ec8e951130113fb769140a20ed4f 3fe9c2d14ee59e3b3fb81ca63d015f6c',
+  '3fe99999999922783fb8cf1838884d6e 3fe970e4f80c4ba43fb9806d94167d88 3fe948b0fcd699073fba30a9d60b536d 3fe920fb49d1de513fbadfd074126264',
+  '3fe8f9c18f9b4e113fbb8de4d3aec4d9 3fe8d3018d2f1d8b3fbc3aea4a60d466 3fe8acb90f6c68a13fbce6e41e442e9e 3fe886e5f0abeab23fbd91d58669a0d9',
+  '3fe861861862484b3fbe3bc1ab0aa46f 3fe83c977ab327e63fbee4aba60f1033 3fe8181818173ae43fbf8c96834a7e48 3fe7f405fd00d9223fc019c2a066360c',
+  '3fe7d05f417c07743fc06cbd67a915cd 3fe7ad2208e0dbe03fc0bf3d0937ebc3 3fe78a4c817843973fc11142f081f8db 3fe767dce433bafd3fc162d082aed3fe',
+  '3fe745d1745de7ba3fc1b3e71ec75d90 3fe724287f468d6d3fc204881def4ac9 3fe702e05c0c18e33fc254b4d35d0f5f 3fe6e1f76b42428f3fc2a46e8caa0de1',
+  '3fe6c16c16c06c9b3fc2f3b691c81020 3fe6a13cd1528b5e3fc3428e2542415b 3fe681681681a1f63fc390f684497c90 3fe661ec6a5049d63fc3def0e6e1face',
+  '3fe642c8590aa5ef3fc42c7e7fe5304e 3fe623fa7701094f3fc479a07d3c4360 3fe605816057fe923fc4c65807e96e6b 3fe5e75bb8cfdcfb3fc512a64429fcb4',
+  '3fe5c9882b922e813fc55e8c518d5130 3fe5ac056b01183e3fc5aa0b4b0a3393 3fe58ed2308257233fc5f5244722cd0f 3fe571ed3c5148313fc63fd857fa0cf1',
+  '3fe555555555be48bfbffbfc2bbe9af4 3fe5390948f33af7bfbf68216c986b90 3fe51d07eae25fe5bfbed50a4a23c997 3fe501501501bd58bfbe42b4c16eed44',
+  '3fe4e5e0a72ea8cabfbdb11ed764c030 3fe4cab88726a83cbfbd204698d07526 3fe4afd6a051e80fbfbc902a19e1cbfd 3fe49539e3b27047bfbc00c776701e92',
+  '3fe47ae147ad26e5bfbb721cd16c4e1c 3fe460cbc7f6ce28bfbae428550f01d9 3fe446f8656250cabfba56e8325c6c50 3fe42d6625d45a4ebfb9ca5aa16e608d',
+  '3fe4141414137fcebfb93e7de0f90978 3fe3fb013fb1102fbfb8b3503651ddb3 3fe3e22cbce5a6b7bfb828cfed2f2caf 3fe3c995a47afe53bfb79efb57ad28ba',
+  '3fe3b13b13b04947bfb715d0ce3125d3 3fe3991c2c17b662bfb68d4eaf2263a3 3fe3813813803a55bfb605735ee3df92 3fe3698df3de9d20bfb57e3d47c709af',
+  '3fe3521cfb2b1096bfb4f7aad9b97441 3fe33ae45b573065bfb471ba8a7ab790 3fe323e34a2baef3bfb3ec6ad5440f5a 3fe30d190131cd5bbfb367ba3aafd5ee',
+  '3fe2f684bda0a126bfb2e3a740b43dff 3fe2e025c04c5430bfb2603072a73dd8 3fe2c9fb4d8060d5bfb1dd5460c3fb8b 3fe2b404ad01d56cbfb15b11a098953a',
+  '3fe29e4129e3187dbfb0d966cc5f2b50 3fe288b012898ed6bfb05852837b79c2 3fe27350b881d871bfafafa6d3a047d3 3fe25e22707fbbf8bfaeafd0502b92c7',
+  '3fe249249249e9cfbfadb11ed7700a68 3fe23456789bb267bfacb38fcce476e8 3fe21fb781227951bfabb7209d242ce5 3fe20b470c676cacbfaabbcebd80ef57',
+  '3fe1f7047dc1c36bbfa9c197abf7fb7a 3fe1e2ef3b3fd2c9bfa8c878eeb197cb 3fe1cf06ada1ee29bfa7d070145824fe 3fe1bb4a4045ee1fbfa6d97ab3addfcf',
+  '3fe1a7b961199740bfa5e3966b7356cb 3fe19453808caf9fbfa4eec0e24633c5 3fe181181181a457bfa3faf7c669fbf0 3fe16e0689430a4cbfa30838cdca801e',
+  '3fe15b1e5f74ca8fbfa21681b5c42118 3fe1485f0e0bc882bfa125d0433b42f6 3fe135c81135efedbfa0362241e83be8 3fe12358e75dd419bf9e8eeb0a0393c4',
+  '3fe1111111104099bf9cb38fccc387a4 3fe0fef010fe3855bf9ada2e8e2b8ccc 3fe0ecf56be75b6ebf9902c31d763f47 3fe0db20a89031a0bf972d4956e25992',
+  '3fe0c9714fbdd2a2bf9559bd2420786b 3fe0b7e6ec259ec9bf93881a7b81aa5e 3fe0a6810a68f2a2bf91b85d605c7d78 3fe0953f3900460bbf8fd503c36764ef',
+  '3fe084210841501dbf8c3d08374fd2e0 3fe073260a48f47fbf88a8c06be7337e 3fe0624dd2f253e0bf851824c77c8587 3fe05197f7d73005bf818b2dc8d1e1bf',
+  '3fe04104104183eebf7c03a80b1c8a49 3fe03091b51e60a3bf74f82051c84636 3fe0204081017ac2bf6be76bd7050239 3fe01010100fc088bf5bd96a1cf3fdd8',
+  '3fe00000000000000000000000000000',
+]);
 /** T[j], D[j] pairs (see the module comment). */
 const EXP_TABLE=hexTable([
   '3ff00000000000000000000000000000 3ff0163da9fb33353d13a4bc88ab6f0b 3ff02c9a3e7780603d25448c4f3a3faa 3ff04315e86e7f843d20cea8d139df85',

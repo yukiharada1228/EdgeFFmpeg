@@ -1,0 +1,54 @@
+loudnorm audio filter (src/audio/loudnorm.ts, src/audio/libebur128.ts)
+
+src/audio/loudnorm.ts adapts FFmpeg libavfilter/af_loudnorm.c:
+loudnorm_options, frame_size, init_gaussian_filter, gaussian_filter,
+detect_peak, true_peak_limiter, filter_frame (FIRST_FRAME, INNER_FRAME,
+FINAL_FRAME and LINEAR_MODE), flush_frame, activate, query_formats,
+config_input, init (the linear-mode decision) and uninit (the json and summary
+statistics).
+
+Copyright (c) 2016 Kyle Swanson <k@ylo.ph>
+
+src/audio/libebur128.ts adapts FFmpeg libavfilter/ebur128.c (ebur128_init_filter,
+ebur128_init_channel_map, init_histogram, ff_ebur128_init,
+ebur128_filter_double, ebur128_calc_gating_block,
+ebur128_add_frames_planar_double, ebur128_calc_relative_threshold,
+ebur128_gated_loudness, ff_ebur128_relative_threshold,
+ff_ebur128_loudness_global, ff_ebur128_loudness_shortterm,
+ff_ebur128_loudness_range_multiple, ff_ebur128_sample_peak,
+ff_ebur128_set_channel), itself based on libebur128.
+
+Copyright (c) 2011 Jan Kokemüller
+libebur128 is also available under the MIT license; ebur128.c carries both
+notices in the pinned upstream submodule.
+
+Dynamic mode requires 192 kHz: Native negotiates an automatic aresample in
+front of the filter, which src/audio/aresample.ts reproduces with the default
+swresample options.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 objects af_loudnorm.o and
+ebur128.o: the gain interpolation, the limiter envelopes, the Gaussian sum, the
+cascaded BS.1770 filter, the block energies and the gated sums are fused
+multiply-adds where the object code fuses them, the vectorised histogram sums
+multiply and add separately, the Gaussian weights and the filter constants are
+the values the compiler folded (the weights equal init_gaussian_filter computed
+with the host exp), and pow(10, x) is __exp10, which clang emits for it on
+Darwin. log10, __exp10 and tan are reproductions of the reference host's
+libsystem_m (src/audio/darwin-libm.ts). The log10 reproduction carries the
+reference's own 129-entry table of reciprocals and logarithms, recorded on the
+reference host (tools/libm-probe/darwin-loudness.c,
+tests/fixtures/darwin-libm/README.md), because its reciprocals come from a
+search that is not reproduced.
+
+This is a scoped adaptation: stats_file, generic filter options, timeline
+enable, quoting, expressions with function calls, FLAC input, dynamic mode
+anywhere but first in the chain or after a fixed 192 kHz output (Native
+resamples earlier), input -ss/-t/-to with that conversion, output -ar (write
+aresample=<rate> after loudnorm, which Native treats identically), output
+-t/-to/-frames limits, and filter state beyond the
+buffer budget (about 14 MB per channel in dynamic mode) are refused. The
+linux/x64 reference is not modelled.

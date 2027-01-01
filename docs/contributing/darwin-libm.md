@@ -1,6 +1,8 @@
-# darwin-libm: the reference host's exp(), log() and sin()
+# darwin-libm: the reference host's exp(), log(), sin(), log10(), __exp10(), exp2() and tan()
 
 `packages/avfilter/src/audio/darwin-libm.ts` exports `darwinExp`, `darwinLog`, `darwinSin` and `fma`. acompressor and agate need the first two because Native feeds `log()` and `exp()` results straight into double output. chorus and flanger need `darwinSin` for their `generate_wave_table.c` tables (see [chorus-flanger](chorus-flanger.md)). On the pinned darwin-arm64 reference these are libsystem_m's functions. They come from the host OS, not from the reference binary.
+
+ebur128 and loudnorm (see [ebur128 and loudnorm](ebur128-loudnorm.md)) add `darwinLog10`, `darwinExp10`, `darwinExp2` and `darwinTan`: `log10` for every loudness value, `pow(10, x)` (which clang compiles to libsystem_m's `__exp10` on Darwin) for loudnorm's gains and the BS.1770 histogram, `exp2` for f_ebur128.c's `ff_exp10` histogram and `tan` for the filter coefficients. On 4.8 million arguments V8's `Math` functions differ from these in the last bit (as do correctly rounded results: 346, 3,206, 3,239 and 770,383 of 2 million MPFR-checked `log10`, `pow(10, x)`, `exp2` and `tan` results differ from the host), while the ports match every one.
 
 ## Why not Math.exp/Math.log
 
@@ -18,12 +20,19 @@ So neither a correctly rounded implementation nor `Math` reproduces Native. The 
 
 - `sin` (|x| below the large-argument threshold `0x412000013be57a40`, about 2^19 + 0.6): zero returns itself. For |x| ≤ π/4 the pair is `(hi, lo) = (0, x)`. Otherwise `n = rint(x * 2/π)` (`frintn`), and the reduction uses three unfused products with the split π/2 = P1 + P2 + P3: `h = x - n*P1`, `hi = h - n*P2`, `lo = ((h - hi) - n*P2) - n*P3`. Even `n` takes the sin polynomial: `r = hi + lo`, `z = r*r`, a Horner chain of five `fmadd`s over six coefficients, and `fmadd(r, z*S, lo) + hi`. Odd `n` takes the cos polynomial: `z = fmadd(hi, hi, 2*hi*lo)`, six `fmadd`s over seven coefficients, and `fmadd(z, C, 1)`. Bit 1 of `n` flips the sign. The Payne-Hanek path for larger arguments is not reproduced, and `darwinSin` throws there.
 
+- `__exp10`: `exp`'s kernel with `128*log2(10)` (`0x407a934f0979a372`) and its low part (`0xbd2406db502402ca`) in place of `128/ln2`, the same tables and polynomial; arguments outside (about -323.607, 308.2547) return 0 or `x * DBL_MAX`.
+- `exp2`: `k = trunc(x*128)`, one less for a negative sign bit (`fcvtzs #7`), the exact fraction `x - k/128`, `r = fraction + D[k & 127]/128`, `exp`'s polynomial with its coefficients divided by powers of two, and `exp`'s tail; |x| ≥ 1024 (1088 below zero) saturates.
+- `tan` (|x| below `sin`'s threshold): `r = x` for |x| < π/4, otherwise `sin`'s reduction folded to one value `r = hi + lo`. Both of `sin`'s polynomials run on `z = r*r`: `s = fmadd(r, z*S(z), r)`, `c = fmadd(z, C(z), 1)`. Even `n` returns `s/c`, odd `n` returns `c/(-s)`.
+- `log10`: `log`'s argument split (the same `k`, index and `r = fmadd(m, inv, -1)`) with its own table of `(inv, L)` pairs, `log`'s polynomial with its first two coefficients divided by ln 10, and `log10(2)` and `1/ln 10` in two parts. `k ≠ 0` gives `((k*lo2 + r/ln10) + (tail + p)) + fmadd(k, hi2, head)` with `head` the table logarithm cut to 26 bits; `k = 0` rebuilds `r` from the exact product `inv*m` as `log` does.
+
 ## Provenance
 
 The instruction sequences, the 11 polynomial coefficients and the split constants (`128/ln2`, `ln2`) were read from libsystem_m on the reference host (macOS 26.5, Darwin 25.5.0, arm64). The tables were not copied. Their entries are the values of defining formulas, regenerated with 400-bit arithmetic and checked bit for bit against the host's tables:
 
 - `exp`: `T[j] = RD(2^(j/128))` and `D[j] = RN(128 * log2(2^(j/128) / T[j]))`, for j = 0–127.
 - `log`: `inv[j] = RN(1 / (1 + j/128))` to 21 significant bits, `L[j] = -ln(inv[j])` (minus `ln 2` for j ≥ 64), `hi[j] = RN(L[j])` to 21 significant bits and `lo[j] = RN(L[j] - hi[j])`, for j = 0–128.
+
+The `log10` table is different. Its 129 reciprocals lie within 2^16 ulp of `1/(1 + j/128)` and were chosen so that their logarithm lies within 2^-12 ulp of a double (Gal's accurate tables). The search rule behind them is not documented and could not be reproduced, so the table carries the reference's own values, read from the host's libsystem_m; every logarithm was checked with MPFR to be the correctly rounded `-log10(inv)` (less `log10 2` for j ≥ 64). `__exp10` and `exp2` reuse the `exp` tables (`exp2`'s corrections are `D[j]/128`, checked bit for bit against the host), and `tan` reuses `sin`'s constants.
 
 `sin` has no table. Its instruction sequence, the constants π/4, 2/π, the three π/2 parts, the threshold and the 6 + 7 polynomial coefficients were read from the same libsystem_m (`dyld_info -disassemble` and `-section_bytes __TEXT __text` on `/usr/lib/system/libsystem_m.dylib`).
 
@@ -43,6 +52,8 @@ Each `fmadd` of the reference is computed with one rounding. The fast path is Bo
 The acompressor/agate differential suite compares the end-to-end output bytes.
 
 `darwinSin` is checked in `tests/unit/chorus-flanger.test.ts` against 2,200 recorded host values in `tests/fixtures/darwin-libm/sin.json`. On 1,400 of them V8's `Math.sin` disagrees with the host, and on 1,280 the host result is not the correctly rounded one (the sets overlap). While it was written it also matched the host on about 24 million further arguments (see the fixture README). `tools/libm-probe/darwin-sin.c` records host values. The chorus/flanger differential suite compares the end-to-end output bytes.
+
+`darwinLog10`, `darwinExp10`, `darwinExp2` and `darwinTan` are checked in `tests/unit/ebur128-loudnorm.test.ts` against about 1,550 recorded host values each in `tests/fixtures/darwin-libm/loudness.json`, selected mostly where V8 disagrees (see the fixture README), plus their special paths. While they were written they matched the host on all 4.8 million arguments of the probe (`tools/libm-probe/darwin-loudness.c`). The ebur128/loudnorm differential suite compares the end-to-end output bytes and log lines.
 
 ## Scope
 

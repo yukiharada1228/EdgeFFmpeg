@@ -1,0 +1,45 @@
+ebur128 audio filter (src/audio/ebur128.ts)
+
+src/audio/ebur128.ts adapts FFmpeg libavfilter/f_ebur128.c for its audio output
+(video=0): ebur128_options, config_audio_input (the pre and RLB biquads and the
+100 ms framing), config_audio_output (channel weighting, the 400 ms and 3 s
+caches, the swresample context for true peaks), get_histogram, init (the
+framelog default), gate_update, ff_ebur128_filter_channels_c,
+ff_ebur128_find_peak_c, filter_frame (momentary, short-term and integrated
+loudness, LRA, the lavfi.r128.* metadata and the frame log line), activate
+(ff_inlink_consume_samples for 100 ms frames), query_formats and uninit (the
+Summary block). The option rules follow libavutil/opt.c (set_string_number
+including the AV_OPT_TYPE_FLAGS '+'/'-' terms, set_string_image_size, the
+read-only refusal of av_opt_set, write_number, set_string_bool) and
+libavfilter/avfilter.c (ff_filter_opt_parse); metadata follows libavutil/dict.c
+av_dict_set. src/audio-source/options.ts gains the flags, image-size and
+read-only rules for this use.
+
+Copyright (c) 2012 Clément Bœsch <u pkh me>
+
+True peaks oversample to 192 kHz through packages/swresample (swr_convert with
+default options, as the filter calls it); packages/avutil/src/timestamp.ts
+provides av_ts2timestr and C's %.*f.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 object f_ebur128.o: the biquad
+updates, the weighted channel sums, the integrated histogram sum and the LRA
+percentile products are fused multiply-adds as the object code computes them,
+the channel sums of eight or more channels multiply and add separately as its
+vectorised loop does, and Vh, Vb, M_PI*f0, -0.691, 1e-12 and the relative
+thresholds of a zero mean power are the constants the compiler folded. log10,
+exp2 (ff_exp10) and tan are reproductions of the reference host's libsystem_m
+(src/audio/darwin-libm.ts, see its notice there and
+tests/fixtures/darwin-libm/README.md).
+
+This is a scoped adaptation: video output (video=1, which draws the graph with
+the CGA/VGA bitmap fonts), verbose-level log lines (framelog=verbose, or
+metadata=1 without framelog=info, which Native prints only above its default
+log level), unknown channel orders, generic filter options, timeline enable,
+quoting, expressions with function calls, FLAC input, stateful or rate-changing
+neighbours other than clock steps, two frame-logging filters in one chain and
+output -t/-to/-frames limits are refused. The linux/x64 reference is not
+modelled.

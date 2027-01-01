@@ -82,7 +82,7 @@ const readers:Readonly<Record<string,Reader>>={
 };
 /** av_dict_set(&frame->metadata, key, value, 0) on an ordered entry list: an existing key (matched case-insensitively) is removed by
  * moving the last entry into its slot, then the new entry is appended. */
-function dictSet(entries:[string,string][],key:string,value:string):void {
+export function dictSet(entries:[string,string][],key:string,value:string):void {
   const upper=key.toUpperCase(),index=entries.findIndex(([name])=>name.toUpperCase()===upper);
   if(index>=0){const last=entries.pop()!;if(index<entries.length)entries[index]=last;}
   entries.push([key,value]);

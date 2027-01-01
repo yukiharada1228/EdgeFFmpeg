@@ -31203,9 +31203,14 @@
       "id": "filter.ebur128",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/ebur128-loudnorm.test.ts",
+        "tests/unit/audio-filter-registry.test.ts",
+        "tests/differential/ebur128-loudnorm.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31213,7 +31218,8 @@
       "reference": {
         "name": "ebur128",
         "flags": ".."
-      }
+      },
+      "notes": "ebur128: registered audio stream step (clock, retime, logs 'frame') in Native's dbl list on the PCM WAV and raw PCM CLI path and the library chain API, audio output only (video=0); samples pass through unchanged, in whole frames or, with metadata=1 or peak=true, in 100 ms frames (ff_inlink_consume_samples, a reassembled frame taking the first one's advanced timestamp). f_ebur128.c ported as written: the pre/RLB biquads and the 400 ms/3 s running sums fused as f_ebur128.o computes them, momentary and short-term loudness (the channel sums of eight or more channels unfused as the vectorised loop), gate_update and the integrated gate over the 8001-bin histogram (ff_exp10 = host exp2), LRA with the integer nb_powers products, lavfi.r128.M/S/I/LRA/LRA.low/LRA.high and sample/true peak keys (%.3f, peaks linear) on AudioFrameData.metadata in av_dict_set order, the frame line ('t: %-10s TARGET:%d LUFS    M:%6.1f ...' with SPK/FTPK/TPK in dBFS) and uninit's Summary block as one multi-line filter-log message; true peaks through SwrContext at 192 kHz with default options in dbl as swr_convert is called (19,200-sample buffer, never flushed). Channel weights from the layout (LFE 0; back, side, top-back and surround-direct 1.41). Options video (1 refused: the drawn graph needs bitmap fonts, and Native's -af refuses its second pad), size, meter, framelog (init()'s default rule), metadata, peak (AV_OPT_TYPE_FLAGS with +/- terms), dualmono, panlaw, target, gauge, scale and the read-only exports (EINVAL), with opt.c's messages and Native's statuses. log10/exp2/tan are bit-exact reproductions of the reference host's libsystem_m (darwin-libm.ts). Only info-level lines are printed (Native's default log level): framelog=verbose and metadata=1 without framelog=info print nothing. Refused: stateful or rate-changing neighbours other than clock steps, two frame-logging filters, output -t/-to/-frames, layouts without a native channel order, sample rates outside [3, INT_MAX/3], FLAC input, generic options, timeline enable, quoting, function-call expressions, -filter_complex and the timed video backend. Evidence: tests/differential/ebur128-loudnorm.test.ts, byte-exact against the pinned reference at test time on macOS arm64: 4,021 messages over 150 rows (ten option sets on mono/stereo/5.1/5.1(side)/4.0 s16/s32/f32/f64/u8 WAV at 8 to 192 kHz, raw, silent, empty, one-sample and 13 s inputs), 952 messages over 34 passthrough rows (framemd5, WAV, raw, neighbours, input time options, -ac), lavfi.r128.* metadata through the chain API against ametadata=mode=print, option errors, refusals and the CLI launcher; tests/unit/ebur128-loudnorm.test.ts restates the momentary/short-term stream naively; the shared negotiation test covers 39,900 cases. No workerd, production Cloudflare, linux-x64 or compatibility certification evidence."
     },
     {
       "id": "filter.edgedetect",
@@ -32649,9 +32655,14 @@
       "id": "filter.loudnorm",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/ebur128-loudnorm.test.ts",
+        "tests/unit/audio-filter-registry.test.ts",
+        "tests/differential/ebur128-loudnorm.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32659,7 +32670,8 @@
       "reference": {
         "name": "loudnorm",
         "flags": ".."
-      }
+      },
+      "notes": "loudnorm: registered audio stream step (clock, retime, logs 'uninit') in Native's dbl list on the PCM WAV and raw PCM CLI path and the library chain API. af_loudnorm.c and ebur128.c ported as written: init()'s linear-mode decision from measured_I/LRA/TP/thresh, dynamic mode at 192 kHz behind Native's automatic aresample (reproduced with aresample.ts and default swr options: fltp for s16/s32/flt input, dblp for dbl, NEON or -cpuflags 0 C kernels as Native), the 3 s lookahead, the thirty gains with the folded 21-tap Gaussian (equal to init_gaussian_filter with the host exp), the gain interpolation, the LRA clamp and above_threshold ramp, the true-peak limiter (detect_peak, attack/sustain/release envelopes fused as af_loudnorm.o), flush_frame's 2.9 s FINAL_FRAME, linear mode (also for inputs shorter than 3 s), Native's output frame sizes and timestamps, and uninit's print_format json/summary statistics as one filter-log message; libebur128 with the fused fifth-order filter, the 100 ms gating and 1 s short-term blocks, the __exp10 histograms, the vectorised relative threshold, the blocked gated sum and Tech 3342 LRA. pow(10, x) is __exp10, log10 and tan are bit-exact reproductions of the reference host's libsystem_m (darwin-libm.ts; the log10 table is the host's own). Options I/i, LRA/lra, TP/tp, measured_*, offset, linear, dual_mono, print_format with opt.c's messages and Native's statuses; stats_file without print_format fails with EINVAL as in Native. Refused: stats_file, dynamic mode anywhere but first in the chain or after a fixed 192 kHz output (Native resamples earlier; the new automaticInputRate hook), input -ss/-t/-to with that conversion (Native trims after it), output -ar (write aresample=<rate> after loudnorm, the same Native graph), output -t/-to/-frames, stateful non-clock neighbours, filter state beyond maxBufferBytes (about 14 MB per channel in dynamic mode), FLAC input, generic options, timeline enable, quoting, function-call expressions, -filter_complex and the timed video backend. Evidence: tests/differential/ebur128-loudnorm.test.ts, byte-exact against the pinned reference at test time on macOS arm64: 70 messages over 80 rows (eight option sets on ten inputs, pcm_f64le output with the NEON resampler), 75 messages over 15 rows (s16 framemd5 under -cpuflags 0, loudnorm,aresample=48000, 13 s, 4.0, 96 kHz s32 and 192 kHz inputs, linear mode, loudnorm measured by ebur128, input time options at 192 kHz), loudnorm samples through the chain API against framemd5, option errors, refusals, the CLI launcher and the buffer budget; tests/unit/ebur128-loudnorm.test.ts restates BS.1770 naively over six layouts and checks the Tech 3341 stimulus. No workerd, production Cloudflare, linux-x64 or compatibility certification evidence."
     },
     {
       "id": "filter.lowpass",
