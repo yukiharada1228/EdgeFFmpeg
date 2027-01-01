@@ -1,0 +1,32 @@
+Scoped rotate video filter
+
+The option table, init's fillcolor handling, the pix_fmts list,
+get_rotated_w/get_rotated_h, int_sin, interpolate_bilinear8, config_props,
+simple_rotate, filter_slice and filter_frame in src/video-ops/rotate.ts follow
+libavfilter/vf_rotate.c (rotate_options, RotContext, var_names, func1_names).
+The background fill reuses the ff_draw_color/ff_fill_rectangle adaptation of
+libavfilter/drawutils.c in src/video-pad.ts (see NOTICE-PAD), and the
+fillcolor option uses the av_parse_color port of libavutil/parseutils.c (see
+NOTICE-COLORS).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_rotate.c is Copyright (c) 2013 Stefano Sabatini and Copyright (c) 2008
+Vitor Sessak (partially based on the tests/rotozoom.c program).
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete rotate filter: only
+the eight-bit members with frame storage here (gbrp, argb, rgba, abgr, bgra,
+rgb24, bgr24, gray, yuv444p, yuvj444p, yuv420p, yuvj420p, yuva420p); the
+9/10/12/16-bit (interpolate_bilinear16), gbrap, yuva444p, yuv410p and padded
+RGB members are refused at plan time. enable= timelines, generic options,
+runtime angle/a commands, time() and print() expressions, fillcolor=none with
+an angle that varies across frames, and frame-varying angles on the stateless
+linear, graph and stream paths are refused.
+
+Numeric notes: int_sin and the 16.16 sample walk are integer-exact. angle_int
+is the reference build's fcvtzs (saturating int32 conversion of angle*2^20 on
+arm64). The reference object code computes angle_int + INT_PI/2 in wrapping
+int but folds int_sin's a < 0 test into angle_int < -INT_PI/2 and reduces
+with an unsigned division, so a cosine argument that overflows INT_MAX is
+reduced as its 64-bit two's complement; this is reproduced. rotw/roth take
+float sin/cos of the double angle, widened back to double.

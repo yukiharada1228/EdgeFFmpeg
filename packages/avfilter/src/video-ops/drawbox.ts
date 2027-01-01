@@ -55,7 +55,7 @@ const compiles=(text:string,constants:readonly string[])=>{try{compileExpression
 /** The expression compiles with var_names but not without name: it reads that variable. */
 const references=(text:string,name:string)=>compiles(text,drawboxVariables)&&!compiles(text,drawboxVariables.filter(variable=>variable!==name));
 /** av_parse_color's error lines for a colour colorkey's parser rejects, with Native's EINVAL. */
-function drawboxColor(text:string):readonly [number,number,number,number]|'invert'{
+export function drawboxColor(text:string):readonly [number,number,number,number]|'invert'{
  if(text==='invert')return 'invert';
  const hexOffset=text[0]==='#'?1:text.startsWith('0x')?2:0,body=text.slice(hexOffset).slice(0,127),at=body.indexOf('@'),name=at<0?body:body.slice(0,at);
  if(/^(random|bikeshed)$/i.test(name))throw refusal(`random ${name} colors are not implemented (native draws them from av_get_random_seed)`);

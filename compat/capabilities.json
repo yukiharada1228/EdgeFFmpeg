@@ -34131,9 +34131,13 @@
       "id": "filter.rotate",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-rotate.test.ts",
+        "tests/differential/video-rotate.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34141,7 +34145,8 @@
       "reference": {
         "name": "rotate",
         "flags": "TS"
-      }
+      },
+      "notes": "rotate: rotates by an angle expression (radians) around the centre with 16.16 fixed-point int_sin/cos and interpolate_bilinear8 (bilinear=1, default) or nearest (bilinear=0) sampling. Options angle|a, out_w|ow, out_h|oh (expressions over in_w/iw, in_h/ih, out_w/ow, out_h/oh, hsub, vsub, n, t with rotw()/roth(), which use float sin/cos of the double angle), fillcolor|c (av_parse_color, or none) and BOOL bilinear; positional order angle:out_w:out_h:fillcolor:bilinear. config_props runs at plan time on every path: the angle parse (EINVAL 'Error occurred parsing angle expression'), out_w unchecked then out_h then out_w with (int)(res+0.5), EINVAL on parse failure or NaN; an infinite or non-positive size reproduces Native's early return with ret 0 (output keeps the input size, frames are only filled), and a size in (0,0.5) falls back to the input dimension via config_links. Per frame: n = frame_count_out, t = pts*av_q2d(tb); angle_int is the saturating arm64 fcvtzs of angle*2^20; the cosine argument angle_int+INT_PI/2 reproduces the reference object code (wrapping int sum, a<0 test folded into angle_int<-INT_PI/2, unsigned modulo), verified against angles 2047/2048 and the vf_rotate.o disassembly. The four simple_rotate quarter-turn cases (FLT_EPSILON, per-plane sizes), the [-1,inw]x[-1,inh] sample window and wrapping 32-bit walks are ported literally; the walk is slice-independent and differential tests pin Native with -filter_threads 1. The fill is ff_draw_color over the whole frame (RGB as given, BT.601 MPEG range YUV, full range for gray, yuvj links and full-range frames); fillcolor=none leaves zero (av_buffer_allocz pool) only while the angle is frame-invariant and no later filter writes into rotate's output in place; after an in-place downstream filter (e.g. negate) Native's unwritten region carries recycled pool bytes and varies run to run, while this port writes zeros, so that case is not claimed as matching. formats() is native's pix_fmts in declared order (34); frames run in gbrp, argb, rgba, abgr, bgra, rgb24, bgr24, gray, yuv444p, yuvj444p, yuv420p, yuvj420p, yuva420p; gbrap, yuva444p, yuv410p, padded RGB and all 9/10/12/16-bit members (interpolate_bilinear16) are refused at plan time. Negotiation matches native on all 17 accepted sources with zero refusals. Paths: linear, graph and stream run a stateless frame() and refuse frame-varying angles (n, t, st/ld/random/randomi/gauss/while/taylor/root); actor and timed run one instance per stream whose angle expression persists across frames. Explicitly refused: enable= timelines (native TIMELINE_GENERIC), generic options, runtime angle/a commands (refusesCommands; native process_command re-parses without rotw/roth), time() and print(), fillcolor=none with a frame-varying angle. framemd5 is not a muxer here: CLI tests compare rawvideo/framecrc and the actor test compares Native's framemd5 per-frame MD5 lines. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.scale",
