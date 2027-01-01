@@ -8,7 +8,7 @@
 // for decoding, ffmpeg_mux.c mux_fixup_ts with its AVFMT_TS_NONSTRICT repair, the "Error opening input" and
 // "Error during demuxing" statuses). Scripts are parsed by @edge-ffmpeg/containers concat/script.ts. See
 // ../NOTICE-CONCAT.
-import {ExecutionError,InputNotFoundError} from '@edge-ffmpeg/core';
+import {ExecutionError,InputNotFoundError,InputReadError,PathNotDirectoryError,PermissionDeniedError} from '@edge-ffmpeg/core';
 import type {BackendContext,ReadHandle} from '@edge-ffmpeg/core';
 import type {Option,ParsedCommand} from '@edge-ffmpeg/cli';
 import type {AudioOutputCodec,MediaPacket,PacketSideData,PcmCodec} from '@edge-ffmpeg/avutil';
@@ -29,6 +29,9 @@ const STATUS={
   EINVAL:{text:'Invalid argument',exit:234,code:'invalid-arguments'},
   ERANGE:{text:'Result too large',exit:222,code:'invalid-arguments'},
   ENOENT:{text:'No such file or directory',exit:254,code:'input-not-found'},
+  ENOTDIR:{text:'Not a directory',exit:236,code:'path-not-directory'},
+  EISDIR:{text:'Is a directory',exit:235,code:'input-read-error'},
+  EACCES:{text:'Permission denied',exit:243,code:'permission-denied'},
   EIO:{text:'Input/output error',exit:251,code:'invalid-data'},
   PROTOCOL_NOT_FOUND:{text:'Protocol not found',exit:8,code:'invalid-arguments'}
 } as const;
@@ -59,14 +62,26 @@ export const fromLatin1=(text:string)=>new TextDecoder().decode(Uint8Array.from(
 /** The demuxer AVOptions (concat_class) after av_opt_set_dict: safe, auto_convert, segment_time_metadata, recursion_depth. */
 export interface ConcatOptions {readonly safe:boolean;readonly autoConvert:boolean;readonly segmentTimeMetadata:boolean;readonly recursionDepth:number}
 class OptionFailure extends Error {constructor(readonly status:Status,readonly log:readonly string[]){super(log.at(-1));}}
-/** set_string_bool: "auto" (-1), the true/false names (av_match_name, case-insensitive), else a whole strtol; outside [0, 1] fails. */
+/**
+ * set_string_bool: "auto" (-1), the true/false names (av_match_name, ASCII case-insensitive), else strtol(val, &end, 10)
+ * that must consume the whole value; the long (saturated on overflow) is stored in an int, then outside [0, 1] fails. So
+ * the empty string is 0 (strtol consumes nothing and end == val + strlen(val)) and 4294967297 truncates to 1.
+ */
 function parseBool(name:string,value:string):boolean{
-  const lower=value.toLowerCase();
+  const lower=value.replace(/[A-Z]/g,char=>char.toLowerCase());
   let n:number|null;
   if(value==='auto')n=-1;
   else if(['true','y','yes','enable','enabled','on'].includes(lower))n=1;
   else if(['false','n','no','disable','disabled','off'].includes(lower))n=0;
-  else n=/^[ \t\n\v\f\r]*[+-]?\d+$/.test(value)?Number(value.trim()):null;
+  else if(value==='')n=0;
+  else{
+    const match=/^[ \t\n\v\f\r]*([+-]?)(\d+)$/.exec(value);
+    if(match){
+      let long=BigInt(match[2]!);if(match[1]==='-')long=-long;
+      long=long>INT64_MAX?INT64_MAX:long<INT64_MIN?INT64_MIN:long;
+      n=Number(BigInt.asIntN(32,long));
+    }else n=null;
+  }
   if(n===null||n<0||n>1)throw new OptionFailure('EINVAL',[`Unable to parse "${name}" option value "${value}" as boolean`,`Error setting option ${name} to value ${value}.`]);
   return n===1;
 }
@@ -74,8 +89,14 @@ function parseBool(name:string,value:string):boolean{
 function parseDepth(value:string):number{
   if(!/^[+-]?\d+$/.test(value))unsupported(`concat demuxer: recursion_depth value '${value}' is not implemented (plain decimal integers only)`);
   const n=Number(value);
-  if(n<0||n>2147483647)throw new OptionFailure('ERANGE',[`Value ${n.toFixed(6)} for parameter 'recursion_depth' out of range [0 - 2.14748e+09]`,`Error setting option recursion_depth to value ${value}.`]);
+  if(n<0||n>2147483647)throw new OptionFailure('ERANGE',[`Value ${formatDoubleF(n)} for parameter 'recursion_depth' out of range [0 - 2.14748e+09]`,`Error setting option recursion_depth to value ${value}.`]);
   return n;
+}
+/** printf("%f") of a double with an integer value: the exact decimal expansion (toFixed turns exponential at 1e21), inf. */
+export function formatDoubleF(value:number):string{
+  if(!Number.isFinite(value))return Number.isNaN(value)?'nan':value<0?'-inf':'inf';
+  if(Number.isInteger(value))return `${Object.is(value,-0)?'-':''}${BigInt(value)}.000000`;
+  return value.toFixed(6);
 }
 /** The input options of a concat input: ffmpeg's format_opts dictionary, applied in dictionary order. */
 export function parseConcatOptions(options:readonly Option[]):{readonly pending:readonly (readonly [string,string])[]}{
@@ -114,15 +135,41 @@ async function wavByteRate(source:ReadHandle,signal:AbortSignal):Promise<number>
   }
   return 0;
 }
-/** Normalizes a file-protocol path the way the host file system resolves it (no symlinks in the VFS). */
-function vfsPath(url:string):string|null{
-  const parts:string[]=[];
-  for(const part of url.split('/')){
-    if(part===''||part==='.')continue;
-    if(part==='..'){if(!parts.length)return null;parts.pop();}
-    else parts.push(part);
+/** The errno an initial VFS open reports, or null for errors that are not open(2) failures. */
+function openErrno(error:unknown):Status|null{
+  if(error instanceof InputNotFoundError)return 'ENOENT';
+  if(error instanceof PathNotDirectoryError)return 'ENOTDIR';
+  if(error instanceof PermissionDeniedError)return 'EACCES';
+  if(error instanceof InputReadError&&error.message==='Is a directory')return 'EISDIR';
+  return null;
+}
+/**
+ * The path open(2) resolves for a file-protocol URL, walked one component at a time the way the kernel does (the VFS has
+ * no symbolic links): empty components are skipped, '.' and '..' need the path so far to be an existing directory
+ * (ENOENT when it is missing, ENOTDIR when it is a file), '..' then drops the last component. A trailing '/', '.' or
+ * '..' keeps a trailing slash, so the VFS open fails with ENOTDIR on a regular file. '..' above the VFS root is refused:
+ * Native would climb out of the host directory the VFS maps.
+ */
+async function vfsPath(url:string,context:BackendContext):Promise<{readonly path:string}|{readonly errno:Status}|null>{
+  const parts:string[]=[],segments=url.split('/');
+  let directoryTail=false;
+  for(let index=0;index<segments.length;index++){
+    const part=segments[index]!;
+    if(part===''){if(index===segments.length-1)directoryTail=true;continue;}
+    if(part==='.'||part==='..'){
+      if(parts.length){
+        context.signal.throwIfAborted();
+        try{await context.filesystem.openRead('/'+parts.join('/')+'/');}
+        catch(error){const errno=openErrno(error);if(errno===null)throw error;return {errno};}
+      }
+      if(part==='..'){if(!parts.length)return null;parts.pop();}
+      directoryTail=true;
+      continue;
+    }
+    parts.push(part);directoryTail=false;
   }
-  return '/'+parts.join('/');
+  if(!parts.length)return null;
+  return {path:'/'+parts.join('/')+(directoryTail?'/':'')};
 }
 async function openInner(entry:ConcatFileEntry,index:number,context:BackendContext):Promise<Opened>{
   const impossible=`Impossible to open '${fromLatin1(entry.url)}'`;
@@ -139,14 +186,18 @@ async function openInner(entry:ConcatFileEntry,index:number,context:BackendConte
     else return {failure:{log:[`Protocol '${protocol}' not on whitelist 'file,crypto,data'!`,impossible],status:'EINVAL'}};
   }else path=target.path;
   if(/[\\\0]/.test(path))return unsupported(`concat demuxer: '${fromLatin1(entry.url)}' contains a backslash, which virtual paths cannot name`);
-  const normalized=vfsPath(fromLatin1(path));
-  if(normalized===null)return unsupported(`concat demuxer: '${fromLatin1(entry.url)}' resolves above the virtual root`);
+  const resolved=await vfsPath(fromLatin1(path),context);
+  if(resolved===null)return unsupported(`concat demuxer: '${fromLatin1(entry.url)}' resolves to or above the virtual root`);
+  if('errno' in resolved)return {failure:{log:[impossible],status:resolved.errno}};
   context.signal.throwIfAborted();
-  let handle:ReadHandle;
-  try{handle=await context.filesystem.openRead(normalized);}
-  catch(error){if(error instanceof InputNotFoundError)return {failure:{log:[impossible],status:'ENOENT'}};throw error;}
+  let handle:ReadHandle,head:Uint8Array;
+  // file_open's open(2), then the first read of the probe (a directory opens and fails there with EISDIR).
+  try{
+    handle=await context.filesystem.openRead(resolved.path);
+    await handle.probeRead?.(context.signal);
+    head=handle.size>=20n?await handle.readAt(0n,20,context.signal):handle.size>0n?await handle.readAt(0n,Number(handle.size),context.signal):new Uint8Array(0);
+  }catch(error){const errno=openErrno(error);if(errno===null)throw error;return {failure:{log:[impossible],status:errno}};}
   const source:ReadHandle=Object.freeze({size:handle.size,readAt:handle.readAt.bind(handle)});
-  const head=source.size>=20n?await source.readAt(0n,20,context.signal):source.size>0n?await source.readAt(0n,Number(source.size),context.signal):new Uint8Array(0);
   if(concatProbeScore(head))return unsupported(`concat demuxer: nested concat script '${fromLatin1(entry.url)}' is not implemented`);
   const tag=String.fromCharCode(...head.subarray(0,4)),wave=String.fromCharCode(...head.subarray(8,12));
   const refuse=(why:string)=>unsupported(`concat demuxer: '${fromLatin1(entry.url)}' ${why} (the concat demuxer is implemented for PCM WAV inner files only)`);

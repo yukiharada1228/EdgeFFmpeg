@@ -5,7 +5,7 @@ import {parseArgv} from '@edge-ffmpeg/cli';
 import {createMediaBackend} from '@edge-ffmpeg/avformat';
 import {ConcatScriptError,ConcatScriptRefusal,avGetToken,concatDictSet,concatFindProtocol,concatMakeAbsoluteUrl,concatProbeScore,concatSafeFilename,concatScriptLines,concatStrtol,packConcatDictionary,parseConcatScript} from '@edge-ffmpeg/containers';
 import type {ConcatFileEntry} from '@edge-ffmpeg/containers';
-import {parseConcatOptions,planConcatTimeline,rescaleNear,wantsConcatDemuxer} from '../../packages/avformat/src/concat-demuxer.js';
+import {formatDoubleF,parseConcatOptions,planConcatTimeline,rescaleNear,wantsConcatDemuxer} from '../../packages/avformat/src/concat-demuxer.js';
 
 // ---- Independent naive restatements of the concatdec.c helpers (character loops and plain arithmetic), not the port. ----
 const random=(seed:number)=>{let state=seed>>>0;return ()=>{state=(Math.imul(state,1103515245)+12345)>>>0;return state/4294967296;};};
@@ -209,4 +209,28 @@ it('routes -f concat, parses its options and refuses unported requests before an
  expect(late.result.exitCode).toBe(0);expect(late.result.diagnostics.map(entry=>entry.message)).toEqual(['Impossible to open \'/nope.wav\'','Error during demuxing: No such file or directory']);
  const rows=new TextDecoder().decode(late.filesystem.written.get('/o.crc')!).split('\n').filter(line=>line.startsWith('0,'));
  expect(rows.length).toBe(Math.ceil(1000/512));
+ // set_string_bool: '' is strtol's 0, 4294967297 truncates to the int 1, LONG_MIN saturation truncates to 0.
+ for(const [value,expected] of [['',0],['4294967297',0],['-9223372036854775809',0],['  ',234],['1 ',234],['9223372036854775808',234]] as const){
+  const run=await exec(base,['-f','concat','-safe',value,'-i','/l.txt','-c','copy','/o.wav']);
+  expect(run.result.exitCode,`-safe '${value}'`).toBe(expected);
+ }
+ const depth=await exec(base,['-f','concat','-recursion_depth','1000000000000000000000000','-i','/l.txt','-c','copy','/o.wav']);
+ expect([depth.result.exitCode,depth.result.diagnostics[0]?.message]).toEqual([222,"Value 999999999999999983222784.000000 for parameter 'recursion_depth' out of range [0 - 2.14748e+09]"]);
+ // A '..' after a directory the file system does not have fails open(2) with ENOENT instead of being normalized away.
+ const parent=await exec({...base,'/l.txt':encode('file nodir/../a.wav\n')},['-f','concat','-safe','0','-i','/l.txt','-c','copy','/o.wav']);
+ expect([parent.result.exitCode,parent.result.diagnostics.map(entry=>entry.message)]).toEqual([254,["Impossible to open '/nodir/../a.wav'",'Error opening input: No such file or directory']]);
+ expect(parent.filesystem.written.size).toBe(0);
+});
+
+/** printf("%f") of an integer-valued double in prose: the IEEE-754 significand times its power of two, written in decimal. */
+function naivePrintfF(value:number):string{
+ const view=new DataView(new ArrayBuffer(8));view.setFloat64(0,value);
+ const bits=view.getBigUint64(0),negative=bits>>63n===1n,exponent=Number((bits>>52n)&2047n),fraction=bits&((1n<<52n)-1n);
+ if(exponent===2047)return fraction?'nan':negative?'-inf':'inf';
+ const significand=exponent?fraction|(1n<<52n):fraction,shift=(exponent||1)-1075;
+ const magnitude=shift>=0?significand<<BigInt(shift):significand>>BigInt(-shift);
+ return `${negative?'-':''}${magnitude}.000000`;
+}
+it('prints recursion_depth doubles like %f',()=>{
+ for(const value of [0,-1,2147483648,1e20,1e21,1e24,-1e24,123456789012345678901,2**80,1.7976931348623157e308,Infinity,-Infinity])expect(formatDoubleF(value),String(value)).toBe(naivePrintfF(value));
 });

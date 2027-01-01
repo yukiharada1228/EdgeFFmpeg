@@ -245,6 +245,62 @@ it('ends demuxing where Native does when a later file cannot be opened',async()=
  }
 },600000);
 
+it('resolves inner paths component by component like open(2): trailing slashes, dot components, missing parents, directories',async()=>{
+ const a=wav('pa',8000,1,'pcm_s16le',0.3,440),b=wav('pb',8000,1,'pcm_s16le',0.2,660);
+ // Native resolves against the relative script name, Edge against /: the first quoted name gains a leading slash.
+ const vfs=(line:string)=>line.replace("'","'/");
+ const first:readonly (readonly [string,string,string,number,readonly string[]])[]=[
+  ['file-slash',`file ${a}/\n`,'Not a directory',236,[]],
+  ['directory','file sub\n','Is a directory',235,[]],
+  ['directory-slash','file sub/\n','Is a directory',235,[]],
+  ['file-dot',`file ${a}/.\n`,'Not a directory',236,['-safe','0']],
+  ['directory-dot','file sub/.\n','Is a directory',235,['-safe','0']],
+  ['missing-parent',`file nodir/../${a}\n`,'No such file or directory',254,['-safe','0']],
+  ['file-parent',`file ${a}/../${a}\n`,'Not a directory',236,['-safe','0']],
+  ['later-missing-parent',`file sub/../nodir/../${a}\n`,'No such file or directory',254,['-safe','0']],
+ ];
+ for(const [name,text,errno,status,inputArgs] of first){
+  const script=list(`pp-${name}.txt`,text),shown=text.slice(5,-1);
+  await failsLikeNative(`pp-${name}`,script,`Error opening input: ${errno}`,status,[`Impossible to open '${shown}'`],{inputArgs,edge:vfs});
+ }
+ // Components the kernel resolves through existing directories.
+ for(const [name,text] of [['dot-parent',`file sub/./../${a}\nfile ${b}\n`],['doubled',`file sub//..//${a}\nfile .//${b}\n`],['repeated-parent',`file sub/../sub/../${a}\nfile sub/../${b}\n`]] as const){
+  await compare(`pp-${name}`,list(`pp-${name}.txt`,text),['-c','copy','-f','framecrc'],{extension:'crc',inputArgs:['-safe','0']});
+ }
+ // The same failures on a later file end demuxing with status 0 and the packets read so far.
+ const later:readonly (readonly [string,string,string,readonly string[]])[]=[
+  ['file-slash',`file ${a}\nfile ${b}/\nfile ${a}\n`,'Not a directory',[]],
+  ['directory',`file ${a}\nfile sub\nfile ${b}\n`,'Is a directory',[]],
+  ['missing-parent',`file ${a}\nfile nodir/../${b}\n`,'No such file or directory',['-safe','0']],
+  ['file-parent',`file ${a}\nfile ${a}/../${b}\n`,'Not a directory',['-safe','0']],
+ ];
+ for(const [name,text,errno,inputArgs] of later){
+  const script=list(`pl-${name}.txt`,text),shown=text.split('\n')[1]!.slice(5);
+  for(const [suffix,args,extension] of [['crc',['-c','copy','-f','framecrc'],'crc'],['wav',['-c','copy'],'wav']] as const){
+   const compared=await compare(`pl-${name}-${suffix}`,script,args,{extension,inputArgs});
+   expect(compared.stderr).toContain(`Impossible to open '${shown}'`);expect(compared.stderr).toContain(`Error during demuxing: ${errno}`);
+   expect(compared.diagnostics.slice(-2)).toEqual([vfs(`Impossible to open '${shown}'`),`Error during demuxing: ${errno}`]);
+  }
+ }
+},600000);
+
+it('parses -safe like set_string_bool and prints out-of-range recursion_depth doubles like %f',async()=>{
+ const a=wav('oa',8000,1,'pcm_s16le',0.2,440),b=wav('ob',8000,1,'pcm_s16le',0.1,660);
+ const ok=list('o2.txt',lines(a,b));
+ // strtol consumes nothing from '' (end == val + strlen), saturates at LONG_MAX/LONG_MIN, then the long is stored in an int.
+ for(const value of ['','4294967297','4294967296','-4294967295','-9223372036854775809',' 1','-0','TRUE','On'])
+  await compare(`ob-${value.trim()||'empty'}`,ok,['-c','copy','-f','framecrc'],{extension:'crc',inputArgs:['-safe',value]});
+ for(const value of ['  ','+','1 ','0x1','9223372036854775808','4294967298'])
+  await failsLikeNative(`ob-bad-${value.trim()||'spaces'}`,ok,'Error opening input: Invalid argument',234,[`Unable to parse "safe" option value "${value}" as boolean`,`Error setting option safe to value ${value}.`],{inputArgs:['-safe',value]});
+ for(const value of ['1000000000000000000000000','-1000000000000000000000000','123456789012345678901','99999999999999999999','9'.repeat(400)]){
+  const reference=run(['-f','concat','-recursion_depth',value,'-i',ok,'-c','copy','-f','md5','-']);
+  const line=reference.stderr.split('\n').find(entry=>entry.includes("for parameter 'recursion_depth'"))!;
+  const message=line.slice(line.indexOf('Value '));
+  expect(message).toMatch(/^Value (-?\d+\.000000|inf) for parameter 'recursion_depth' out of range \[0 - 2\.14748e\+09\]$/);
+  await failsLikeNative(`od-${value.length}-${value[0]}`,ok,'Error opening input: Result too large',222,[message],{inputArgs:['-recursion_depth',value]});
+ }
+},600000);
+
 it('refuses unported shapes before any output',async()=>{
  const a=wav('ra',8000,1,'pcm_s16le',0.3,440),b=wav('rb',16000,1,'pcm_s16le',0.3,440),s=wav('rs',8000,2,'pcm_s16le',0.3,440),u=wav('ru',8000,1,'pcm_u8',0.3,440);
  copyFileSync('tests/fixtures/mp3/s11-mono-cbr16.mp3',join(root,'x.mp3'));
