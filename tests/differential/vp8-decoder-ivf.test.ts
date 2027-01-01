@@ -167,6 +167,41 @@ it('refuses unported inputs and outputs explicitly before writing',async()=>{
   await refused(['-i','base.webm','-c','copy','-f','framemd5'],'out.md5',/WebM input is not implemented here/);
 },600000);
 
+it('maps only the VP8 track: repeated maps and maps that select another stream are refused, the track\'s own index is followed',async()=>{
+  // Native: a Matroska file whose stream 0 is the Opus track and stream 1 the VP8 track.
+  const remux=spawnSync(native,['-v','error','-y','-i',join(root,'vp8-opus.webm'),'-map','0:a','-map','0:v','-c','copy',join(root,'av.webm')]);expect(remux.status).toBe(0);
+  /** Native exits with `status`; the port refuses before writing anything, with an explicit message. */
+  const refusedNative=async(args:readonly string[],output:string,message:RegExp,status:number)=>{
+    const id=serial++,nativeDirectory=join(root,'native',String(id));mkdirSync(nativeDirectory,{recursive:true});mkdirSync(join(root,'port',String(id)),{recursive:true});
+    const run=spawnSync(native,['-v','quiet','-nostdin','-y',...args.map(arg=>isInput(arg)?join(root,arg):arg),join(nativeDirectory,output)],{encoding:'utf8',timeout:60000,cwd:root});
+    expect(run.status,`${args.join(' ')} native`).toBe(status);
+    const result=await api.exec(['-y',...args.map(arg=>isInput(arg)?'/'+arg:arg),`/port/${id}/${output}`]);
+    expect(result.exitCode,args.join(' ')).toBe(1);expect(result.outputs).toEqual([]);
+    expect(String((result.diagnostics.at(-1) as {message?:string}|undefined)?.message),args.join(' ')).toMatch(message);
+    expect(readdirSync(join(root,'port',String(id)))).toEqual([]);
+  };
+  // Each -map is its own output stream in Native (two framemd5/rawvideo streams, or an ivf muxer error).
+  await refused(['-i','base.ivf','-f','framemd5','-map','0:v:0','-map','0:v:0'],'out.md5',/Several -map options/);
+  await refused(['-i','base.webm','-map','0:v:0','-map','0:v:0','-f','framemd5'],'out.md5',/Several -map options/);
+  await refused(['-i','base.ivf','-map','0','-map','0','-f','rawvideo'],'out.yuv',/Several -map options/);
+  await refusedNative(['-i','base.ivf','-c','copy','-map','0','-map','0:v'],'out.ivf',/Several -map options/,234);
+  // 0:0 is the Opus track here: Native finds no video stream for framemd5/ivf and no audio encoder for rawvideo.
+  await refusedNative(['-i','av.webm','-map','0:0','-an','-f','framemd5'],'out.md5',/does not select the VP8 track/,234);
+  await refusedNative(['-i','av.webm','-map','0:0','-c','copy'],'out.ivf',/does not select the VP8 track/,234);
+  await refusedNative(['-i','av.webm','-map','0:0','-f','rawvideo'],'out.yuv',/does not select the VP8 track/,8);
+  // -map 0 maps the audio track too unless -an drops it.
+  await refusedNative(['-i','av.webm','-map','0','-f','rawvideo'],'out.yuv',/also maps the input's audio/,8);
+  await refusedNative(['-i','av.webm','-map','0','-c','copy'],'out.ivf',/also maps the input's audio/,234);
+  // The VP8 track's own index, and -map 0 with the audio disabled.
+  await compare(['-i','av.webm','-map','0:1','-an','-f','framemd5'],'out.md5');
+  await compare(['-i','av.webm','-map','0','-an','-f','framemd5'],'out.md5');
+  await compare(['-i','av.webm','-map','0:1','-f','rawvideo'],'out.yuv');
+  await compare(['-i','av.webm','-map','0:1','-c','copy'],'out.ivf');
+  await compare(['-i','av.webm','-map','0','-an','-c','copy'],'out.ivf');
+  await compare(['-i','base.ivf','-map','0:0','-f','framemd5'],'out.md5');
+  await compare(['-i','base.ivf','-map','0','-c','copy'],'out.ivf');
+},600000);
+
 it('runs through the Node CLI launcher like Native',()=>{
   const cli=mkdtempSync(join(root,'cli-'));
   copyFileSync(join(fixtures,'altref.ivf'),join(cli,'in.ivf'));copyFileSync(join(fixtures,'base.webm'),join(cli,'in.webm'));

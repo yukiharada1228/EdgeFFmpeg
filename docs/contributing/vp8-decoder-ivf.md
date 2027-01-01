@@ -64,7 +64,7 @@ Capabilities, all `partial`: `decoder.vp8`, `codec.vp8`, `demuxer.ivf`, `muxer.i
   - Frames keep their packet pts and duration (`video_duration_estimate` only extrapolates missing pts), shifted by the demuxer `ts_offset` (the format start time).
   - Frame rate: IVF time bases that `tb_unreliable` accepts (1/5..1/100 s) give `r_frame_rate` = 1/time base, and the packets last one tick. Matroska time bases are unreliable, so `ff_rfps_calculate` runs (through the rate probe shared with MOV), with `avg_frame_rate` from DefaultDuration for `av_guess_frame_rate`.
   - The encoder time base is 1/frame rate. `video_sync_process` runs as cfr for rawvideo, duplicating frames into the gaps that invisible altref frames leave, and as vfr for framecrc/framemd5, keeping the gaps. The framemd5 SAR is the Matroska display-size `sar_override` (0/1 for IVF).
-  - Accepted options: `-frames:v`/`-vframes`, `-pix_fmt yuv420p`, `-map 0:v`, `-an`, `-bitexact`. `-threads` and `-thread_type` (input and output) do not change Native's output and are accepted.
+  - Accepted options: `-frames:v`/`-vframes`, `-pix_fmt yuv420p`, `-map 0:v` (or `0`, `0:v:0`, `0:<track index>`; one `-map` only), `-an`, `-bitexact`. `-threads` and `-thread_type` (input and output) do not change Native's output and are accepted.
 - Stream copy into IVF (`-f ivf` or `.ivf` with `-c copy`):
   - VP8 or VP9 from IVF or WebM/Matroska. The header takes the input codec parameters' width/height (the IVF header or PixelWidth/PixelHeight, not the bitstream) and the input stream time base, and the frame count is the number of copied packets.
   - Packets are shifted by `ts_offset`, and packets before the first key frame are dropped (the vp8/vp9 parser key flags), as `of_streamcopy` does. `-frames:v` applies.
@@ -81,6 +81,7 @@ Refused before any output, with the reason in the message:
 - size changes, filters/scaling/pixel conversion, `-ss`/`-t`/`-to`, `-filter_complex`
 - IVF time bases outside 1/5..1/100 s for decoding (the packet durations and frame rate would come from `find_stream_info`'s estimation)
 - Matroska VP8 with other streams that the output would map (use `-an`), and several video tracks
+- more than one `-map` (each adds its own output stream in Native), `-map 0:N` where N is not the VP8 track's stream index (Matroska files whose stream 0 is audio), and `-map 0` when another stream is not disabled by `-an`/`-sn`/`-dn`
 - stream copy to other muxers, encoding to IVF, non-increasing copy timestamps (which `mux_fixup_ts` rewrites)
 
 ## Fixtures

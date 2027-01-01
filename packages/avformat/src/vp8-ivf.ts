@@ -38,7 +38,7 @@ const threadOption=(name:string)=>/^-threads(?::[v0](?::0)?)?$/.test(name)||/^-t
 const frameLimitOption=(name:string)=>['-frames','-frames:v','-frames:v:0','-frames:0','-vframes'].includes(name);
 const DECODE_FORMATS=['rawvideo','framecrc','framemd5'];
 const US:Rational={num:1n,den:1000000n};
-const MAPS=['0','0:0','0:v','0:v:0','0:v?','0:v:0?'];
+const VIDEO_MAPS=['0:v','0:v:0','0:v?','0:v:0?'];
 
 /** The ivf muxer for this output: -f ivf, or an undeclared .ivf name (the muxer's only extension). */
 export function ivfOutputRequested(command:ParsedCommand):boolean{
@@ -65,6 +65,8 @@ interface Vp8Stream {
   /** The sample aspect ratio ffmpeg_dec.c's sar_override puts on every frame (0/1 for none). */
   readonly sampleAspectRatio:Rational;
   readonly width:number;readonly height:number;
+  /** The input stream index of this track and the kinds of the input's other streams (for -map). */
+  readonly index:number;readonly otherKinds:readonly string[];
 }
 
 /** The reference profile: 'aarch64' (darwin-arm64, the NEON IDCT/WHT lane arithmetic) or a build without SIMD ('x86_64' is the --disable-x86asm linux-x64 pin). */
@@ -123,7 +125,7 @@ async function executeIvfInput(command:ParsedCommand,context:BackendContext,sour
   // compute_frame_duration: r_frame_rate (the time base for reliable time bases) or the time base, one tick either way.
   const reliable=tb.den<101n*tb.num&&tb.den>=5n*tb.num;
   const packets:Vp8Packet[]=file.frames.map(frame=>({pts:frame.pts,duration:reliable||tb.num*1000n>tb.den?1n:0n,read:()=>readRange(source,frame.offset,frame.size,context)}));
-  const stream:Vp8Stream={label:'IVF',codec:codec!,timeBase:tb,packets,startUs,sampleAspectRatio:{num:0n,den:1n},width:header.width,height:header.height,frameRate:()=>{
+  const stream:Vp8Stream={label:'IVF',codec:codec!,timeBase:tb,packets,startUs,sampleAspectRatio:{num:0n,den:1n},width:header.width,height:header.height,index:0,otherKinds:[],frameRate:()=>{
     // tb_unreliable (demux.c): VP8 has no codec frame rate, so the stream time base decides; reliable ones give r_frame_rate.
     if(!reliable)unsupported('IVF time bases outside 1/100..1/5 s are not implemented for decoding (find_stream_info estimates the frame rate and packet durations)');
     return {num:tb.den,den:tb.num};
@@ -160,7 +162,7 @@ async function executeMatroskaVp8(command:ParsedCommand,context:BackendContext,s
     return {pts:packet.pts!,duration:packet.duration,read:()=>readMatroskaFrame(source,packet.frame,track.track.stripPrefix,context.budget.maxBufferBytes,context.signal)};
   });
   for(let i=1;i<packets.length;i++)if(packets[i]!.pts<packets[i-1]!.pts)unsupported('Matroska VP8 tracks whose timestamps decrease are not implemented');
-  const stream:Vp8Stream={label:'Matroska VP8',codec:'vp8',timeBase:track.timeBase,packets,startUs,sampleAspectRatio:track.sampleAspectRatio,width:track.width,height:track.height,frameRate:()=>matroskaFrameRate(track,own.map(packet=>({dts:packet.dts??packet.pts,duration:packet.duration})))};
+  const stream:Vp8Stream={label:'Matroska VP8',codec:'vp8',timeBase:track.timeBase,packets,startUs,sampleAspectRatio:track.sampleAspectRatio,width:track.width,height:track.height,index:track.index,otherKinds:input.streams.filter(entry=>entry!==track).map(entry=>entry.kind),frameRate:()=>matroskaFrameRate(track,own.map(packet=>({dts:packet.dts??packet.pts,duration:packet.duration})))};
   return dispatch(command,context,stream,null,arithmetic);
 }
 
@@ -211,6 +213,26 @@ function inputOptions(command:ParsedCommand,stream:Vp8Stream,decoding:boolean):v
     unsupported(`Unsupported ${stream.label} input option: ${option.name}`);
   }
 }
+/**
+ * The -map options this route reproduces: at most one, selecting exactly the video track (the input's only video
+ * stream). Each -map adds its own output streams in Native, so a repeated map is refused; '0:N' is accepted only when N
+ * is the track's stream index, and '0' only when every other stream is disabled by -an/-sn/-dn.
+ */
+function checkMaps(options:readonly Option[],stream:Vp8Stream,target:string):void{
+  const maps=options.filter(option=>option.name==='-map');
+  if(!maps.length)return;
+  if(maps.length>1)unsupported(`Several -map options for ${target} are not implemented (Native maps each one to its own output stream)`);
+  const value=maps[0]!.value??'';
+  if(VIDEO_MAPS.includes(value)||value===`0:${stream.index}`||value===`0:${stream.index}?`)return;
+  if(value==='0'){
+    const disabled:Record<string,string>={audio:'-an',subtitle:'-sn',data:'-dn'};
+    const kept=stream.otherKinds.filter(kind=>!options.some(option=>option.name===disabled[kind]));
+    if(!kept.length)return;
+    unsupported(`-map 0 for ${target} also maps the input's ${kept.join(', ')} stream(s), which is not implemented`);
+  }
+  if(/^0:\d+\??$/.test(value))unsupported(`Stream mapping ${value} for ${target} does not select the ${stream.codec.toUpperCase()} track (input stream 0:${stream.index}); other streams are not implemented`);
+  unsupported(`Unsupported stream mapping for ${target}: ${value}`);
+}
 function checkPaths(command:ParsedCommand,label:string):void{
   const input=command.inputs[0]!,output=command.outputs[0]!;
   if(!output.url.startsWith('/')||output.url==='/'||output.url.replace(/\/{2,}/g,'/')===input.url.replace(/\/{2,}/g,'/'))unsupported(`${label} input requires distinct absolute virtual input and output paths`);
@@ -241,13 +263,14 @@ function planIvfCopy(command:ParsedCommand,stream:Vp8Stream):IvfCopyPlan{
   let limit:bigint|null=null;
   for(const option of command.outputs[0]!.options){
     if(anyCodecOption(option.name)||option.name==='-f'||threadOption(option.name)||bitexactOption(option))continue;
-    if(option.name==='-map'){if(!MAPS.includes(option.value??''))unsupported(`Unsupported stream mapping for IVF output: ${option.value}`);continue;}
+    if(option.name==='-map')continue;
     if(['-an','-sn','-dn'].includes(option.name))continue;
     if(frameLimitOption(option.name)){try{limit=parseFrameLimit(option.value??'');}catch(error){throw new ExecutionError('invalid-arguments',error instanceof Error?error.message:String(error));}continue;}
     if(option.name==='-vn')throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
     if(['-ss','-t','-to'].includes(option.name))unsupported(`${option.name} on IVF output is not implemented`);
     unsupported(`Unsupported IVF output option: ${option.name}`);
   }
+  checkMaps(command.outputs[0]!.options,stream,'IVF output');
   return {...common,limit};
 }
 async function executeIvfCopy(command:ParsedCommand,context:BackendContext,stream:Vp8Stream,header:IvfMuxHeader):Promise<readonly string[]>{
@@ -280,7 +303,7 @@ function isVp8Key(data:Uint8Array):boolean{
 }
 
 async function executeMatroskaIvfCopy(command:ParsedCommand,context:BackendContext,input:MatroskaInput,track:MatroskaStreamPlan):Promise<readonly string[]>{
-  const stream:Vp8Stream={label:'Matroska',codec:track.codec,timeBase:track.timeBase,packets:[],startUs:null,sampleAspectRatio:track.sampleAspectRatio,width:track.width,height:track.height,frameRate:()=>unsupported('unreachable')};
+  const stream:Vp8Stream={label:'Matroska',codec:track.codec,timeBase:track.timeBase,packets:[],startUs:null,sampleAspectRatio:track.sampleAspectRatio,width:track.width,height:track.height,index:track.index,otherKinds:input.streams.filter(entry=>entry!==track).map(entry=>entry.kind),frameRate:()=>unsupported('unreachable')};
   checkPaths(command,'Matroska');
   const output=command.outputs[0]!,codecs=output.options.filter(option=>anyCodecOption(option.name));
   if(!codecs.length||codecs.some(option=>option.value!=='copy'))unsupported('IVF output requires stream copy (-c copy); the VP8/VP9/AV1 encoders are not implemented');
@@ -312,7 +335,7 @@ function planDecode(command:ParsedCommand,stream:Vp8Stream):DecodePlan{
     if(option.name==='-f'||threadOption(option.name))continue;
     if(videoCodecOption(option.name)){if(option.value!=='rawvideo')unsupported(`Decoded ${stream.label} input is implemented for the rawvideo encoder only, not ${option.value}`);continue;}
     if(bitexactOption(option)){bitexact=true;continue;}
-    if(option.name==='-map'){if(!MAPS.includes(option.value??''))unsupported(`Unsupported stream mapping for decoded ${stream.label} input: ${option.value}`);continue;}
+    if(option.name==='-map')continue;
     if(['-an','-sn','-dn'].includes(option.name))continue;
     if(frameLimitOption(option.name)){try{limit=parseFrameLimit(option.value??'');}catch(error){throw new ExecutionError('invalid-arguments',error instanceof Error?error.message:String(error));}continue;}
     if(base==='-pix_fmt'){if(option.value?.replace(/^\+/,'')!=='yuv420p')unsupported(`Converting decoded VP8 to ${option.value} is not implemented (the decoder's yuv420p is)`);continue;}
@@ -321,6 +344,7 @@ function planDecode(command:ParsedCommand,stream:Vp8Stream):DecodePlan{
     if(option.name==='-vn')throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
     unsupported(`Unsupported output option for decoded ${stream.label} input: ${option.name}`);
   }
+  checkMaps(output.options,stream,`decoded ${stream.label} input`);
   const format=declaredFormat(output.options)??(/\.yuv$/i.test(output.url)?'rawvideo':null);
   if(format===null||!DECODE_FORMATS.includes(format))unsupported(`Decoded ${stream.label} input is implemented for ${DECODE_FORMATS.join(', ')} outputs only`);
   return {...common,format:format as DecodePlan['format'],bitexact,limit};
