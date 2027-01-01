@@ -169,3 +169,7 @@ export {probeAc3Buffer,detectRawAc3,readRawAc3Packets,muxRawAc3,Ac3ContainerErro
 export type {Ac3ProbeResult,Ac3DetectOptions,RawAc3ReadOptions,RawAc3MuxOptions} from './ac3.js';
 export {parseWvHeader,probeWvBuffer,detectWv,openWvDemux,muxWv,apeTag,matroskaWavpackBlock,WvContainerError,WV_HEADER_SIZE} from './wv.js';
 export type {WvHeader,WvStreamInfo,WvPacket,WvReadEnd,WvDemux,WvDemuxOptions,WvMuxOptions} from './wv.js';
+export {apeProbeScore,openApeDemux,ApeContainerError,APE_MIN_VERSION,APE_MAX_VERSION} from './ape.js';
+export type {ApeFrame,ApeStreamInfo,ApeReadEnd,ApePacket,ApeDemux,ApeDemuxOptions} from './ape.js';
+export {muxFlacEncoded,parseFlacEncoderOptions,usesLevinson,flacChannelMaskTag} from './flac/encode-mux.js';
+export type {FlacEncoderSettings,FlacEncodeMuxOptions} from './flac/encode-mux.js';

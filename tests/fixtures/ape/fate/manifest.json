@@ -1,0 +1,83 @@
+{
+ "origin": "FFmpeg FATE suite (rsync://fate-suite.ffmpeg.org/fate-suite/), leading byte ranges",
+ "files": {
+  "mac380-c2000.ape": {
+   "source": "fate-suite/lossless-audio/luckynight-mac380-c2000.ape",
+   "sourceSha256": "0e7ebad37905f2d52c578acf44ffcff799016640068d552e12a2a810cb16e5b7",
+   "bytes": 52000,
+   "sha256": "6b9ec70e5e6338b570706570cfcefbab4a63435ca7913f0118639d2befaee9fa"
+  },
+  "mac380-c4000.ape": {
+   "source": "fate-suite/lossless-audio/luckynight-mac380-c4000.ape",
+   "sourceSha256": "a82adead4ea0473d4691a1fc33e0660068d359077b6cba20005e0d94520c1b61",
+   "bytes": 138300,
+   "sha256": "d71a10e12f788aefa1e364fbf9e985fbecd7f4ed6f7825b62575394b83472f67"
+  },
+  "mac388-c2000.ape": {
+   "source": "fate-suite/lossless-audio/luckynight-mac388-c2000.ape",
+   "sourceSha256": "73d7dd1e452e2f02745e00e90a501a7f4612fde2b3448fcf9dfa3fa692aef42a",
+   "bytes": 52000,
+   "sha256": "afbf5c073e49613114c71a657214e6b6f24bcc2febb7a68442ce114e4c9eb316"
+  },
+  "mac388-c4000.ape": {
+   "source": "fate-suite/lossless-audio/luckynight-mac388-c4000.ape",
+   "sourceSha256": "747c0142d75c07850b1bd0a261bac24724c43c29eef10196fb2e46cdc0594225",
+   "bytes": 137300,
+   "sha256": "451b0502772866cc1404aa6b6cb7e9a687875efa72d4baaf32b1b3d967a28985"
+  },
+  "mac389b1-c2000.ape": {
+   "source": "fate-suite/lossless-audio/luckynight-mac389b1-c2000.ape",
+   "sourceSha256": "59cb325b9be8c8f7c6137ab6c4d3446b4288ea60574b8e688441f046308f4945",
+   "bytes": 52000,
+   "sha256": "bf0996b4aece1816ec9465e6aec5ac190699296532986cce50862a1dc773a73c"
+  },
+  "mac391b1-c2000.ape": {
+   "source": "fate-suite/lossless-audio/luckynight-mac391b1-c2000.ape",
+   "sourceSha256": "2a1063f472abab3d6a3669d05c426d2fbe8e9c7f4124725087dc248ae331b954",
+   "bytes": 140400,
+   "sha256": "fafb13fc997072cd7b8d9ebab24f24ea4844ffe20cd11017442904d71f2b3d33"
+  },
+  "mac394b1-c2000.ape": {
+   "source": "fate-suite/lossless-audio/luckynight-mac394b1-c2000.ape",
+   "sourceSha256": "c17918e48df298a648bc3efa23e948bcd055af8cc2a631af183b10e6a198c1bc",
+   "bytes": 50000,
+   "sha256": "553747bb7f771060c586ad17d4eb24d2b15c951b42b56ddd0a2a30def08a8eea"
+  },
+  "mac394b1-c4000.ape": {
+   "source": "fate-suite/lossless-audio/luckynight-mac394b1-c4000.ape",
+   "sourceSha256": "208fb2b75cdfb7ef9ae7dedda0df8ebbc121ef59a78dcdb2f907b977c0e62eec",
+   "bytes": 50000,
+   "sha256": "655198203f297989022b0373e5a77800a5ee384a652ceed376281d1d61804aab"
+  },
+  "nolegacy-cut.ape": {
+   "source": "fate-suite/lossless-audio/NoLegacy-cut.ape",
+   "sourceSha256": "7ca0fd5ef79665e1a5679ec7ffdbf6533a80839f1c5d3b177839a4ef31bf85da",
+   "bytes": 30000,
+   "sha256": "eb5d778867e2801e0f0dda2b46e1d34b071b6876d45a750f803c4e3109dcc357"
+  },
+  "24bit-interim-mono-continuation.ape": {
+   "source": "fate-suite/lossless-audio/24bit-interim-mono-continuation.ape",
+   "sourceSha256": "e7be00a57976b5932f37f3b4134b00a6fc4ca077e19a9039963e61e7b23cef62",
+   "bytes": 8604,
+   "sha256": "e7be00a57976b5932f37f3b4134b00a6fc4ca077e19a9039963e61e7b23cef62"
+  },
+  "24bit-interim-mono-fast.ape": {
+   "source": "fate-suite/lossless-audio/24bit-interim-mono-fast.ape",
+   "sourceSha256": "bb2a4c1e7f14d7f9f286304f39bcfc206606e87d78179f561a1b94eb3e2db550",
+   "bytes": 428,
+   "sha256": "bb2a4c1e7f14d7f9f286304f39bcfc206606e87d78179f561a1b94eb3e2db550"
+  },
+  "24bit-interim-stereo.ape": {
+   "source": "fate-suite/lossless-audio/24bit-interim-stereo.ape",
+   "sourceSha256": "70ed46104f583b37ae683405d0c06eb7cd58ad6cdb16d364d5d662b63f87d3b9",
+   "bytes": 6136,
+   "sha256": "70ed46104f583b37ae683405d0c06eb7cd58ad6cdb16d364d5d662b63f87d3b9"
+  },
+  "sine-24bit-mono-mac1326-c5000.ape": {
+   "source": "fate-suite/lossless-audio/sine-24bit-mono-mac1326-c5000.ape",
+   "sourceSha256": "264da3bd2b3fba7c84100aae472a291c9f26fa8b0feec1609e3abc1c39719ecc",
+   "bytes": 42526,
+   "sha256": "264da3bd2b3fba7c84100aae472a291c9f26fa8b0feec1609e3abc1c39719ecc"
+  }
+ }
+}

@@ -1450,9 +1450,12 @@
       "id": "codec.ape",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/ape.test.ts",
+        "tests/unit/ape.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -1460,7 +1463,8 @@
       "reference": {
         "name": "ape",
         "flags": "D.AI.S"
-      }
+      },
+      "notes": "Monkey's Audio decoding ported from apedec.c and lossless_audiodsp.c (C scalarproduct_and_madd_int16): file versions 3800-3990, every entropy coder (0000, 3860, 3900, 3930, 3990), the 3800/3930/3950 predictors, the NN filters of levels 1000-5000 and the 24-bit interim mode; u8p/s16p/s32p output as Native selects, 4608-sample frames per packet (whole frames before 3930), packet-dropping decode errors as Native. Output to raw PCM, WAV/AIFF/AU and framemd5 through the audioconvert.c conversions, and to FLAC through the flacenc.c port (encoder frame size from the first filtered frame, APEv2 tags as VORBIS_COMMENT after ff_metadata_conv), with input -ss (ape_read_seek then the accurate-seek trim), input -t/-to, output -t and -frames:a; byte-exact against complete Native files for 25 Monkey's Audio SDK 13.74 fixtures (levels 1000-5000, 8/16/24-bit, mono/stereo, pseudo-stereo, silence, interim mode, multi-frame) and 13 FATE samples (versions 3800, 3880, 3890, 3910, 3940, interim-mode and 3990 insane files), on Node and the CLI launcher. Refused before output: pre-3930 levels 1000/3000 (no Native-verified sample), more than two channels or other sample sizes (Native refuses them too), the max_samples option, filters and -ac/-ar/-sample_fmt, output -ss/-to, stream copy, metadata into WAV/AIFF/AU, decode errors leaving a timestamp gap, decode error rates above -max_error_rate. See docs/contributing/ape.md."
     },
     {
       "id": "codec.apng",
@@ -10749,9 +10753,12 @@
       "id": "decoder.ape",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/ape.test.ts",
+        "tests/unit/ape.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -10759,7 +10766,8 @@
       "reference": {
         "name": "ape",
         "flags": "A....D"
-      }
+      },
+      "notes": "Monkey's Audio decoding ported from apedec.c and lossless_audiodsp.c (C scalarproduct_and_madd_int16): file versions 3800-3990, every entropy coder (0000, 3860, 3900, 3930, 3990), the 3800/3930/3950 predictors, the NN filters of levels 1000-5000 and the 24-bit interim mode; u8p/s16p/s32p output as Native selects, 4608-sample frames per packet (whole frames before 3930), packet-dropping decode errors as Native. Output to raw PCM, WAV/AIFF/AU and framemd5 through the audioconvert.c conversions, and to FLAC through the flacenc.c port (encoder frame size from the first filtered frame, APEv2 tags as VORBIS_COMMENT after ff_metadata_conv), with input -ss (ape_read_seek then the accurate-seek trim), input -t/-to, output -t and -frames:a; byte-exact against complete Native files for 25 Monkey's Audio SDK 13.74 fixtures (levels 1000-5000, 8/16/24-bit, mono/stereo, pseudo-stereo, silence, interim mode, multi-frame) and 13 FATE samples (versions 3800, 3880, 3890, 3910, 3940, interim-mode and 3990 insane files), on Node and the CLI launcher. Refused before output: pre-3930 levels 1000/3000 (no Native-verified sample), more than two channels or other sample sizes (Native refuses them too), the max_samples option, filters and -ac/-ar/-sample_fmt, output -ss/-to, stream copy, metadata into WAV/AIFF/AU, decode errors leaving a timestamp gap, decode error rates above -max_error_rate. See docs/contributing/ape.md."
     },
     {
       "id": "decoder.aptx",
@@ -18316,9 +18324,12 @@
       "id": "demuxer.ape",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/ape.test.ts",
+        "tests/unit/ape.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -18327,7 +18338,8 @@
         "name": "ape",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "ape.c demuxer: ape_probe (score 100, any file name) or -f ape; ape_read_header for the 3980+ descriptor and the older layouts (peak level, seek elements, stored WAV header, pre-3810 bit table), the seek table with 4-byte frame alignment and the final frame sized from the file, ape_read_packet's nblocks/skip prefix and short reads at EOF, ape_read_seek (backward index search) for input -ss, APEv2 text items as global metadata (ff_ape_parse_tag with av_dict_set semantics). ffprobe -show_format -show_streams (tags, duration, nb_frames, decoder sample_fmt and bits_per_raw_sample) matches Native. Refused: leading ID3v2 tags (Native fails on them too), binary APE items (cover art/attachment streams), file versions outside 3800-3990 (Native's PATCHWELCOME). See docs/contributing/ape.md."
     },
     {
       "id": "demuxer.apm",

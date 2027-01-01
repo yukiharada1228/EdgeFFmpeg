@@ -30,6 +30,8 @@ import { image2UnopenedProbeScore } from '@edge-ffmpeg/containers';
 import type { ExpressionNumericProfile } from '@edge-ffmpeg/avutil';
 import { probeImage2 } from './image2.js';
 import { probeYuv4mpeg } from './yuv4mpeg.js';
+import { probeApe } from './ape.js';
+import { apeProbeScore } from '@edge-ffmpeg/containers';
 import { yuv4mpegProbe } from '@edge-ffmpeg/containers';
 import type { ProbedFile } from './wav.js';
 
@@ -254,6 +256,7 @@ export class FFprobe {
     if (forced === 'mp3') return probeMp3File(reader, url, 0);
     if (forced === 'ogg') return probeOgg(reader, 0);
     if (forced === 'yuv4mpegpipe') return probeYuv4mpeg(reader, 0);
+    if (forced === 'ape') return probeApe(reader, 0);
     if (handle.size === 0n) throw new ProbeInvalidData(null);
     const head = await reader.read(0n, 2048);
     // The srt, ass, webvtt, microdvd and mpl2 probes return AVPROBE_SCORE_MAX on their text signatures, which no other
@@ -264,6 +267,16 @@ export class FFprobe {
     if (oggProbeScore(head) === 100) return probeOgg(reader, 100);
     // yuv4_probe: AVPROBE_SCORE_MAX for the "YUV4MPEG2" magic, which no other reproduced probe matches.
     if (yuv4mpegProbe(head) === 100) return probeYuv4mpeg(reader, 100);
+    // ape_probe: AVPROBE_SCORE_MAX for "MAC " with a supported file version, which no other reproduced probe matches;
+    // the score 25 of other versions leaves the pick to probes that are not ported.
+    const ape = apeProbeScore(head);
+    if (ape === 100) return probeApe(reader, 100);
+    if (ape > 0) throw new FFprobeRefusal('Monkey\'s Audio input with an unsupported file version (ape_probe score 25) is not supported by the ffprobe port');
+    // av_probe_input_buffer2 skips a leading ID3v2 tag: a Monkey's Audio stream after one is not attributed to mp3.
+    if (head.length >= 10 && head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33 && !((head[6]! | head[7]! | head[8]! | head[9]!) & 0x80)) {
+      const after = BigInt(((head[6]! << 21) | (head[7]! << 14) | (head[8]! << 7) | head[9]!) + 10 + (head[5]! & 0x10 ? 10 : 0));
+      if (apeProbeScore(await reader.read(after, 6)) > 0) throw new FFprobeRefusal('Monkey\'s Audio input with a leading ID3v2 tag is not supported by the ffprobe port');
+    }
     const detected = detectFormat(head);
     if (detected === 'wav') return probeWav(reader, 99);
     if (detected === 'flac') return probeFlac(reader, 100);

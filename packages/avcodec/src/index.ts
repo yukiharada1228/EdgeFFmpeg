@@ -229,3 +229,6 @@ export type {Ffv1Encoder,Ffv1EncoderConfig,Ffv1EncodeOptions,Ffv1EncodedPacket,F
 export {WavpackDecoder,WavpackDecodeError} from './wavpack/decoder.js';
 export type {WavpackDecodedFrame,WavpackDecodeResult,WavpackSampleFormat} from './wavpack/decoder.js';
 export {wpExp2,wpLog2,WP_EXP2_TABLE,WP_LOG2_TABLE,WV_RATES} from './wavpack/tables.js';
+
+export {ApeDecoder,ApeDecodeError,scalarproductAndMaddInt16,APE_FILTER_ORDERS,APE_FILTER_FRACBITS,APE_BLOCKS_PER_LOOP} from './ape/decoder.js';
+export type {ApeDecoderConfig,ApeDecodedFrame,ApeDecodeStep,ApeSampleFormat} from './ape/decoder.js';

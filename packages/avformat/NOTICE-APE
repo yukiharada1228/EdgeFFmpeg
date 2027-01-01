@@ -1,0 +1,22 @@
+Monkey's Audio decoding to PCM and FLAC outputs
+
+src/ape-decode.ts adapts, from the pinned FFmpeg 9.0.2 sources
+(commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8), the fftools wiring of an
+APE input: the input seek of fftools/ffmpeg_demux.c (avformat_seek_file with
+the seek timestamp rescaled by av_rescale, the accurate-seek trim), the
+decode error accounting and -max_error_rate check of fftools/ffmpeg_dec.c,
+libavcodec/decode.c's partial packet consumption (decoder frames of one
+packet, pts only on the first), copy_meta and the muxer identification of
+fftools/ffmpeg_mux_init.c and libavformat/mux.c, the buffersink frame size
+fftools/ffmpeg_filter.c gives the flac encoder (the first filtered frame),
+flacenc.c's block size check, and libavformat/flacenc.c's VORBIS_COMMENT of the
+global metadata after ff_metadata_conv with ff_vorbiscomment_metadata_conv.
+src/ffprobe/ape.ts adapts the stream and format fields fftools/ffprobe.c
+prints for the ape demuxer (see NOTICE-FFPROBE for the shared printers).
+Copyright (c) the FFmpeg developers (the holders named in each pinned file).
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at
+runtime. Filters, channel/rate/sample-format conversion, output seeking,
+stream copy (FFmpeg has no APE muxer) and metadata into WAV/AIFF/AU are not
+adapted.

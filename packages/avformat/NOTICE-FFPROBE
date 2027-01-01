@@ -57,6 +57,9 @@ The ffprobe port under src/ffprobe/ is adapted from FFmpeg at fixed commit
 - libavformat/mpegts.c (the exported ts_id/ts_packetsize options) over the
   MPEG-TS demuxer port (see NOTICE-MPEGTS), and libavformat/mp3dec.c,
   id3v2.c, id3v1.c and replaygain.c through the containers mp3 demuxer.
+- libavformat/ape.c and apetag.c through the containers ape demuxer, and
+  libavcodec/apedec.c (ape_decode_init's sample_fmt and
+  bits_per_raw_sample) for Monkey's Audio inputs (see NOTICE-APE).
 - fftools/ffprobe.c print_private_data, print_pkt_side_data (type names) and
   the video branch of show_stream, and libavutil/rational.c (av_reduce for
   display_aspect_ratio).
@@ -69,7 +72,8 @@ Scope: -show_streams, -show_format, -show_entries (and the empty
 program tags) with the default, compact, csv, flat, ini, json and xml writers for
 WAV (RIFF PCM/float/G.711), raw FLAC with a fLaC header, forced raw PCM,
 Matroska audio, MP4/MOV (H.264, AAC-LC, MP3 and version-0 QuickTime PCM
-tracks), analysed MPEG-TS programs, MP3, Ogg and text subtitles.
+tracks), analysed MPEG-TS programs, MP3, Ogg, Monkey's Audio and text
+subtitles.
 Writer option errors print the [writer @ 0x...] context pointer as 0x0.
 Demuxer-context log lines print the context pointer as 0x0 where Native prints
 a heap address. Everything else is refused before any stdout is produced; see
