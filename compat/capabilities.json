@@ -27945,9 +27945,12 @@
       "id": "filter.acrossfade",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/acrossfade.test.ts",
+        "tests/differential/acrossfade.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -27955,7 +27958,8 @@
       "reference": {
         "name": "acrossfade",
         "flags": ".."
-      }
+      },
+      "notes": "acrossfade: audio graph filter on the -filter_complex CLI path (WAV, FLAC and raw PCM inputs; PCM, framecrc and framemd5 outputs) and the programmatic graph API. af_afade.c (9.0.2) acrossfade ported: inputs/n, nb_samples/ns, duration/d (config_output av_rescale), overlap/o, curve1/c1 and curve2/c2 by name or CurveType number; the afade sample_fmts list shared by every pad; the 9.0.2 activate() with xfade_idx over N inputs (pass_frame, pass_samples, the 2*nb_samples read-ahead for sandwiched clips), pass_crossfade with overlap (crossfade of min(queued0, queued1, nb_samples)) and overlap=0 (fade-out then fade-in through fade_samples), timestamps from 0. Gains reuse afadeGain; the arm64 reference's fused ipar (fmsub) is reproduced with fma64 and the sum is fmadd(s0, gain0, s1*gain1) in double; flt stores narrow, s16 stores keep the low 16 bits of the saturated truncation (gains above one wrap), s32 truncates. Implemented curves: nofade, tri, ipar, qua, cub, squ, par, desi, quat. Explicitly refused before output: libm curves (qsin, esin, hsin, log, cbr, exp, iqsin, ihsin, dese, losi, sinc, isinc, quatr, qsin2, hsin2), option expressions, timeline enable, inputs with different sample rates or channel layouts (Native inserts aresample), a duration rounding to zero samples, s32 results outside int32 (scalar and vectorised loops differ), non-finite samples; the shorter-than-crossfade warnings are not reproduced. Evidence: tests/differential/acrossfade.test.ts, byte-exact against the pinned reference at test time on macOS arm64: 148 CLI rows (ten curve pairs with ns/d/nb_samples spellings in both overlap modes over speech-like sine/anullsrc/concat bursts, positional and numeric forms, flt/dbl/s32/u8/mixed formats, full-scale s16 wrapping, stereo, short clips, long crossfades, three inputs, one input, FLAC and raw inputs, labelled pads, several outputs) as WAV/framemd5, one graph-API framemd5 run, and 30 refusal rows: 9 option errors where Native also fails, with Native's status; the rest are inputs Native accepts but Edge refuses before any output is opened (sample-rate and layout mismatches where Native inserts aresample, the libm curves by name or number, option expressions, s32 results outside int32 and similar). tests/unit/acrossfade.test.ts checks an independent restatement over 294 runs. No workerd, production Cloudflare, linux-x64 or compatibility certification evidence."
     },
     {
       "id": "filter.acrossover",
@@ -34746,9 +34750,14 @@
       "id": "filter.silenceremove",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/silenceremove.test.ts",
+        "tests/unit/audio-filter-registry.test.ts",
+        "tests/differential/silenceremove.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34756,7 +34765,8 @@
       "reference": {
         "name": "silenceremove",
         "flags": "T."
-      }
+      },
+      "notes": "silenceremove: registered audio filter with clock, retime and contentTiming on the PCM/G.711 WAV and raw PCM CLI path (FLAC input without time selection) and the library chain API. af_silenceremove.c and silenceremove_template.c (9.0.2) ported for flt and dbl (FILTER_SAMPLEFMTS flt, dbl; planar and integer inputs convert as Native negotiates): start_periods/start_duration/start_threshold/start_silence/start_mode, the stop_* equivalents (negative stop_periods sets restart), detection avg/rms/peak/median/ptp/dev (default rms), window (default 20 ms, at least one sample) and timestamp write/copy, parsed like set_string_number with the option units' named constants first and write_number's range text and statuses; config_input av_rescale sizes; queue_sample, flush (backwards from the queue position), the PEAKS monotonic queue with Native's initial state and value-equality eviction, filter_start, filter_stop (found_nonsilence, restart, stop_silence countdown), filter_frame (start pass then in-place stop pass), the activate pass-through shortcuts, next_pts/input pts stamping, empty frames dropped and no EOF flush. Arithmetic follows af_silenceremove.o: rms/dev contract cache += x*x and cache -= px*px into fmadd/fmsub (fma32/fma64), fmaxnm, scvtf window sizes, flt-narrowed thresholds. A dB threshold keeps its one-ulp neighbours (host exp2): a flt threshold that changes within them is refused, a dbl decision that differs across them fails in the planning pass. Explicitly refused: timeline enable, generic thread options, quoting, function-call expressions, non-finite samples, time bases other than 1/sample_rate, rate conversion, non-clock stateful neighbours, logging neighbours, FLAC time selection, framemd5 from FLAC input, FLAC encoding after -af, durations of 2^31 samples or more, state beyond the buffer budget, -filter_complex. Evidence: tests/differential/silenceremove.test.ts, byte-exact against the pinned reference at test time on macOS arm64: 132 CLI rows (the podcast invocation, start/stop periods, durations, kept silence, stop_periods=-1, every detection at three windows on flt and dbl, any/all modes on stereo, dB and linear thresholds, raw and FLAC input, timestamp=copy, time options, neighbours, WAV/framemd5/s16le/AIFF/md5/framecrc outputs) over speech-like sine/anullsrc/concat bursts, 3 chain-API framemd5 runs, 14 option errors with Native's status and 12 refusals; the shared negotiation test covers 36,400 cases. tests/unit/silenceremove.test.ts checks an independent restatement over 288 cases and three frame splits. No workerd, production Cloudflare, linux-x64 or compatibility certification evidence."
     },
     {
       "id": "filter.sinc",

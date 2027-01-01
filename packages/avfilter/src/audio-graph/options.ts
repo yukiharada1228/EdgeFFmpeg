@@ -4,24 +4,33 @@
  * set_string_number/set_string_bool value rules of libavutil/opt.c for constant values.
  * See packages/avfilter/NOTICE-AUDIO-GRAPH.
  */
+import {parseTimeDuration} from '@edge-ffmpeg/avutil';
 import {filterOptions} from '../video-syntax.js';
 import {AudioGraphError} from './frame.js';
 import {parseAmixWeights} from './amix.js';
 import type {AmixDuration} from './amix.js';
+import {acrossfadeCurve,acrossfadeCurveNames} from './acrossfade.js';
+import type {AcrossfadeSettings} from './acrossfade.js';
 import type {GraphLayout} from './layout.js';
 import {parseGraphLayout} from './layout.js';
 /** A refusal that mirrors a native option error (native rejects the same text). */
 export class AudioGraphOptionError extends AudioGraphError {}
-export type AudioGraphFilterName='amix'|'amerge'|'join'|'asplit';
-export const audioGraphFilterNames:readonly AudioGraphFilterName[]=Object.freeze(['amix','amerge','join','asplit']);
+export type AudioGraphFilterName='amix'|'amerge'|'join'|'asplit'|'acrossfade';
+export const audioGraphFilterNames:readonly AudioGraphFilterName[]=Object.freeze(['amix','amerge','join','asplit','acrossfade']);
 export interface AmixConfiguration {readonly filter:'amix';readonly inputs:number;readonly duration:AmixDuration;readonly dropoutTransition:number;readonly weights:readonly number[];readonly weightSum:number;readonly normalize:boolean}
 export interface AmergeConfiguration {readonly filter:'amerge';readonly inputs:number}
 export interface JoinConfiguration {readonly filter:'join';readonly inputs:number;readonly layout:GraphLayout;readonly map:string|null}
 export interface AsplitConfiguration {readonly filter:'asplit';readonly outputs:number}
-export type AudioGraphConfiguration=AmixConfiguration|AmergeConfiguration|JoinConfiguration|AsplitConfiguration;
+export interface AcrossfadeConfiguration extends AcrossfadeSettings {readonly filter:'acrossfade'}
+export type AudioGraphConfiguration=AmixConfiguration|AmergeConfiguration|JoinConfiguration|AsplitConfiguration|AcrossfadeConfiguration;
 const shorthands:Readonly<Record<AudioGraphFilterName,readonly string[]>>=Object.freeze({
-  amix:['inputs','duration','dropout_transition','weights','normalize'],amerge:['inputs','layout_mode'],join:['inputs','channel_layout','map'],asplit:['outputs']
+  amix:['inputs','duration','dropout_transition','weights','normalize'],amerge:['inputs','layout_mode'],join:['inputs','channel_layout','map'],asplit:['outputs'],
+  acrossfade:['inputs','nb_samples','duration','overlap','curve1','curve2']
 });
+/** AVOption aliases sharing a field with a shorthand option. */
+const aliases:Readonly<Partial<Record<AudioGraphFilterName,Readonly<Record<string,string>>>>>=Object.freeze({acrossfade:Object.freeze({n:'inputs',ns:'nb_samples',d:'duration',o:'overlap',c1:'curve1',c2:'curve2'})});
+/** The acrossfade "curve" unit constants. */
+const curveConstants:Readonly<Record<string,number>>=Object.freeze(Object.fromEntries([['nofade',-1],...acrossfadeCurveNames.map((name,index)=>[name,index] as const)]));
 /** set_string_number for AV_OPT_TYPE_INT: a decimal integer or a named constant of the option's unit. */
 function integer(filter:string,key:string,value:string,min:number,max:number,constants:Readonly<Record<string,number>>={}):number{
   let number:number;
@@ -38,6 +47,13 @@ function float(filter:string,key:string,value:string,min:number,max:number):numb
   if(!(number>=min&&number<=max))throw new AudioGraphOptionError(`Value ${number} for parameter '${key}' out of range [${min} - ${max}]`);
   return Math.fround(number);
 }
+/** AV_OPT_TYPE_DURATION: av_parse_time(duration=1), then the microsecond range check. */
+function durationValue(value:string,min:bigint,max:bigint):bigint{
+  let number:bigint;
+  try{number=parseTimeDuration(value);}catch{throw new AudioGraphOptionError(`Unable to parse "duration" option value "${value}" as duration`);}
+  if(number<min||number>max)throw new AudioGraphOptionError(`Value ${(Number(number)/1000000).toFixed(6)} for parameter 'duration' out of range [${Number(min)/1000000} - ${Number(max)/1000000}]`);
+  return number;
+}
 /** set_string_bool. */
 function bool(key:string,value:string):boolean{
   const lower=value.toLowerCase();
@@ -50,7 +66,8 @@ function bool(key:string,value:string):boolean{
 export function parseAudioGraphFilter(name:AudioGraphFilterName,text:string|null):AudioGraphConfiguration{
   const options=filterOptions(text,shorthands[name],rest=>new AudioGraphOptionError(`${name}: no option name near '${rest}'`));
   const values=new Map<string,string>();
-  for(const {key,value}of options){
+  for(const option of options){
+    const key=aliases[name]?.[option.key]??option.key,value=option.value;
     if(!shorthands[name].includes(key)){
       if(key==='enable')throw new AudioGraphOptionError(`${name} has no timeline support (option 'enable' not found)`);
       throw new AudioGraphOptionError(`Option '${key}' not found`);
@@ -81,6 +98,15 @@ export function parseAudioGraphFilter(name:AudioGraphFilterName,text:string|null
     case 'asplit':{
       const outputs=get('outputs')===undefined?2:integer(name,'outputs',get('outputs')!,1,2147483647);
       return Object.freeze({filter:name,outputs});
+    }
+    case 'acrossfade':{
+      const inputs=get('inputs')===undefined?2:integer(name,'inputs',get('inputs')!,1,2147483647);
+      const nbSamples=get('nb_samples')===undefined?44100:integer(name,'nb_samples',get('nb_samples')!,1,214748364);
+      const duration=get('duration')===undefined?0n:durationValue(get('duration')!,0n,60000000n);
+      const overlap=get('overlap')===undefined?true:bool('overlap',get('overlap')!);
+      const curve1=acrossfadeCurve(get('curve1')===undefined?0:integer(name,'curve1',get('curve1')!,-1,22,curveConstants));
+      const curve2=acrossfadeCurve(get('curve2')===undefined?0:integer(name,'curve2',get('curve2')!,-1,22,curveConstants));
+      return Object.freeze({filter:name,inputs,nbSamples,duration,overlap,curve1,curve2});
     }
   }
 }

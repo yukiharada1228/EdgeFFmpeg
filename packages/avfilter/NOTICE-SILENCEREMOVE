@@ -1,0 +1,38 @@
+silenceremove audio filter (src/audio/silenceremove.ts)
+
+src/audio/silenceremove.ts adapts FFmpeg libavfilter/af_silenceremove.c:
+silenceremove_options (start_periods, start_duration, start_threshold,
+start_silence, start_mode, the stop_* equivalents, detection, window and
+timestamp), init (a negative stop_periods sets restart), config_input,
+config_output, clear_windows, filter_frame and activate; and
+libavfilter/silenceremove_template.c for the flt and dbl instantiations:
+flush, queue_sample, compute_avg, compute_median, compute_peak, compute_ptp,
+compute_rms, compute_dev, the PEAKS macro, filter_start and filter_stop.
+The option rules follow libavutil/opt.c (set_string_number with the option
+unit's named constants, write_number, the AV_OPT_TYPE_DURATION setter) and
+libavfilter/avfilter.c (ff_filter_opt_parse). src/audio-source/options.ts
+gains unit constants for AV_OPT_TYPE_INT options for this use.
+
+Copyright (c) 2001 Heikki Leinonen
+Copyright (c) 2001 Chris Bagwell
+Copyright (c) 2003 Donnie Smith
+Copyright (c) 2014 Paul B Mahol
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 object af_silenceremove.o:
+compute_rms and compute_dev contract cache += x*x and cache -= px*px into
+fmadd/fmsub (one rounding each, in float for flt and double for dbl), FMAX is
+fmaxnm, the window size is converted with scvtf, and thresholds are narrowed
+to float for flt. The dB suffix of av_strtod uses V8 Math.pow for the host
+exp2, which may differ by one ulp: a flt threshold that changes within that
+ulp is refused, and a dbl decision that differs across it fails.
+
+This is a scoped adaptation: generic filter options, timeline enable, quoting,
+expressions with function calls, non-finite samples, time bases other than
+1/sample_rate, rate conversion, non-clock neighbours that are not stateless,
+logging filters in the same chain, FLAC input with time selection, framemd5
+output from FLAC input and FLAC encoding after the chain are refused. The
+linux/x64 reference is not modelled.
