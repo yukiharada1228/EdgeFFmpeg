@@ -117,6 +117,7 @@ export type {AdtsConfig,AdtsMuxOptions} from './adts.js';
 export {aacConfiguration,mp4AudioDecoderConfig} from './mp4/aac.js';
 export type {Mp4AudioDecoderConfig,AacConfiguration} from './mp4/aac.js';
 export {openMp3,probeMp3,Mp3DemuxError,MP3_TIME_BASE} from './mp3.js';
+export {id3v1Genres} from './mp3-genres.js';
 export {muxMpegAudioCopyListing} from './mp3-copy-listing.js';
 export type {MpegAudioCopyListingFormat,MpegAudioCopyListingOptions} from './mp3-copy-listing.js';
 export type {Mp3Options,Mp3Info,Mp3Packet,Mp3Input,Mp3ReplayGain} from './mp3.js';

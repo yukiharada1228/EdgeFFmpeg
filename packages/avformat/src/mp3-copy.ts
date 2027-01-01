@@ -56,7 +56,7 @@ export async function executeMpegAudioCopy(command:ParsedCommand,context:Backend
   else if(['-ss','-t','-to'].includes(option.name))unsupported('MPEG audio output time selection is not supported');
   else if(!['-vn','-sn','-dn'].includes(option.name))unsupported('Unsupported MPEG audio stream copy output option: '+option.name);
  }
- if(format!=='framecrc'&&format!=='framemd5')unsupported('MPEG audio stream copy currently requires -f framecrc or -f framemd5 (the mp2/mp3 muxers are not implemented)');
+ if(format!=='framecrc'&&format!=='framemd5')unsupported('MPEG audio stream copy currently requires -f framecrc or -f framemd5 (the mp2 muxer is not implemented; .mp3 and -f mp3 outputs take the mp3 muxer route)');
  if(!audio||maps.length>1||maps.some(map=>!['0','0:0','0:a','0:a:0','0:a?','0:a:0?'].includes(map)))unsupported('MPEG audio stream copy requires exactly one selected audio stream');
  const size=probed.size,readAt=probed.readAt.bind(probed),reader:ReadHandle=Object.freeze({size,readAt});
  let opened;

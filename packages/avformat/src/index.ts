@@ -51,6 +51,7 @@ import {executeMatroskaMp4Copy,probeMp4Ftyp} from './matroska-mp4.js';
 import {adtsDeclaredMp4Input,adtsOutputRequested,executeAdtsMp4Copy,preflightAdtsCopy} from './adts-output.js';
 import {executeH264RawMp4} from './h264-raw-mp4.js';
 import {executeMpegTsMp3,executeMpegTsMp4,executeMpegTsRemux,mpegTsOutputRequested,preflightMpegTsOutput} from './mpegts-output.js';
+import {executeMp3OutputFromMp3,executeMp3OutputFromMpegTs,mp3OutputRequested,preflightMp3Output} from './mp3-output.js';
 import {aacDecodeOutputRequested,acceptAdtsInput,executeAacAdtsDecode,executeAacMp4Decode} from './aac-decode.js';
 import {h264RawOutputRequested,preflightH264RawOutput} from './h264-raw-output.js';
 import {executeMatroskaFlacCopy,matroskaFlacCopyRequested} from './matroska-flac.js';
@@ -156,6 +157,23 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         const mp3=await acceptMp3Input(command,context,source);
         if(mp3)return executeMpegTsMp3(command,context,mp3.reader,mp3.info);
         unsupported('MPEG-TS output is implemented for stream copy from MP4/MOV (ftyp first), MPEG-TS and MP3 inputs only');
+      }
+      // MP3 output (-f mp3, .mp3) is MPEG audio layer III stream copy from MP3 and MPEG-TS inputs (the build has no MP3
+      // encoder); other requests are refused before any output.
+      if(mp3OutputRequested(command)){
+        const plan=preflightMp3Output(command);
+        if(plan.declared==='mpegts')return executeMp3OutputFromMpegTs(command,context,{probeScore:0});
+        context.signal.throwIfAborted();
+        const opened=await context.filesystem.openRead(plan.input.url),probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
+        if(plan.declared===null){
+          if(await probeMp4Ftyp(source,context.signal))unsupported('MP3 output from MP4/MOV input is not implemented (the MP4 demuxer does not read MPEG audio tracks)');
+          if(await wantsMatroskaInput(command,source,context))unsupported('MP3 output from Matroska input is not implemented (the Matroska demuxer does not read A_MPEG/L3 tracks)');
+          const tsScore=await probeMpegTsInput(source,context.signal,Math.min(65536,context.budget.maxBufferBytes));
+          if(tsScore>0)return executeMp3OutputFromMpegTs(command,context,{accepted:source,probeScore:tsScore});
+        }
+        const mp3=await acceptMp3Input(command,context,source);
+        if(mp3)return executeMp3OutputFromMp3(command,context,mp3.reader,mp3.info);
+        unsupported('MP3 output is implemented for MPEG audio stream copy from MP3 and MPEG-TS inputs only (the reference build has no MP3 encoder)');
       }
       // JPEG input (jpeg_pipe, image2pipe/image2 with mjpeg) decodes here, before any output adapter rewrites the command.
       const requestedOutputFormat=command.outputs.length===1?command.outputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value??null:null;
@@ -715,6 +733,9 @@ export {probeMpegTsInput,executeMpegTsInput} from './mpegts-input-cli.js';
 export {MpegTsMuxer,MpegTsMuxError} from './mpegts-mux.js';
 export type {MpegTsMuxStream,MpegTsMuxOptions} from './mpegts-mux.js';
 export {mpegTsOutputRequested,preflightMpegTsOutput} from './mpegts-output.js';
+export {mp3OutputRequested,preflightMp3Output,mp3OutputMetadata} from './mp3-output.js';
+export {Mp3Muxer,Mp3MuxError,writeId3v2,id3v1Tag,crc16AnsiLe} from './mp3-mux.js';
+export type {Mp3MuxOptions,Mp3MuxReplayGain,Mp3SkipSideData} from './mp3-mux.js';
 export {mpegTsStreamSections,mpegTsFormatSection} from './mpegts-input-probe.js';
 export type {H264BackendConfiguration} from './mp4-h264.js';
 

@@ -38226,9 +38226,12 @@
       "id": "muxer.mp3",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp3-muxer.test.ts",
+        "tests/differential/mp3-muxer.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38237,7 +38240,8 @@
         "name": "mp3",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "MP3 muxer (mp3enc.c with id3v2enc.c) for MPEG audio layer III stream copy (-f mp3 or .mp3, case-insensitive) into a seekable file: mp3_init's checks (ID3v2 version 0/3/4, exactly one mp3 audio stream, only audio and pictures), the ID3v2.3/2.4 tag (ff_id3v2_34/4_metadata_conv, id3v2_3_metadata_split_date with TYER/TDAT, text frames from ff_id3v2_tags and the version table, UTF-8 for 2.4, ISO-8859 or UTF-16LE with BOM for 2.3 through avio_put_str16le including its invalid-UTF-8 skipping, TXXX for other keys, PRIV frames from id3v2_priv.* keys with \\xXX escapes, the default 10-byte padding), the Xing/Info frame (dummy header with the closest bit rate that fits the 156-byte tag, TOC from lame's bag table, frames/size, the LAME tag encoder string from the stream metadata with the Lavc libmp3lame special case, ReplayGain from the stream's coded side data, encoder delay/padding from AV_PKT_DATA_SKIP_SAMPLES, music length, music and tag CRC-16) as mp3_update_xing rewrites it, Info for constant bit rates, and the optional ID3v1 tail (id3v1_create_tag over the converted metadata: field truncation, year fallbacks, atoi track, genre table). AVOptions -id3v2_version (set_string_number expressions with default/min/max/none/all, range error exit 222), -write_id3v1 and -write_xing (set_string_bool) in av_dict_set/av_opt_set_dict2 order. CLI layer: copy_meta (default global copy with creation_time/company_name/product_*/duration removals, -map_metadata 0/-1, default stream metadata copy), -metadata with global and audio-stream specifiers, init_muxer's encoder entry and encoder-* removal (with its skip after a swapped entry), -bitexact/-fflags bitexact, output -ss/-t through of_streamcopy's dts_est and -frames. Sources: MP3 files (declared or probed) and MPEG audio in MPEG-TS (declared or probed; map_auto_video takes only attached pictures, so video is not selected automatically). Byte-identical to pinned Native on the backend API and Node CLI launcher for 231 commands: all 29 MP3 fixtures, 5 inputs x 10 option sets, 14 metadata sets x 2 versions x ID3v1, stream encoder strings, -ss/-t/-frames on 4 inputs, 6 MPEG-TS inputs x 3 selections plus -t/-ss/-frames, 4 long (over 800 frames, bag halving) CBR/VBR/MPEG-2/MPEG-2.5 streams with small budgets, 11 command spellings. Native failures match message and status without output (Native leaves a 0-byte file): Automatic encoder selection failed / Unknown encoder (exit 8) for libmp3lame/mp3/libshine, Invalid audio stream for MP1/MP2 files, MP2 in MPEG-TS and two audio streams, Invalid ID3v2 version, AVOption range and parse errors, no stream, metadata without '='. Refused before output: encoding with an existing encoder, attached pictures (video streams, including explicitly mapped MPEG-TS video), pipe/non-seekable output, input -ss/-t/-to/-itsoffset, output -to, -metadata_header_padding, chapter/program metadata specifiers, -map_metadata other than 0/-1, creation_time metadata (ff_standardize_creation_time), MP4/MOV, Matroska and other inputs (their demuxers do not read MPEG audio), inputs whose codec bit rate Native averages (with -write_xing 1) and outputs of 2 GiB or more. See docs/contributing/mp3-muxer.md."
     },
     {
       "id": "muxer.mp4",
