@@ -6,6 +6,16 @@ adtsenc.c: AudioSpecificConfig parsing with Native's refusals, the one-time PCE,
 inputs, rewritten AudioSpecificConfigs and all 2525 frozen MP4 corpus inputs; refusals match Native's message and exit
 status. ID3v2/APE tags, encoding and non-MP4 inputs are refused. See [ADTS muxer](adts-muxer.md).
 
+Raw H.264 output (`-f h264`, `.h264`/`.264`) is written by a port of the raw
+`h264` muxer for stream copy from MP4/MOV, Matroska and MPEG-TS inputs. For AVCC
+input, the muxer's `check_bitstream` inserts a port of `h264_mp4toannexb` (avcC
+SPS/PPS before IDR slices, in-band and multiple parameter sets, the `-fflags`
+autobsf switch). Annex B MPEG-TS input passes through. The 26 frozen and 71
+edited MP4 inputs, 15 rewritten avcC records, and the Matroska and MPEG-TS
+fixtures match the pinned reference byte for byte. So do Native's encoder and
+stream-check errors. Encoding, time selection and pipe output are refused. See
+[raw H.264 muxer](h264-raw-muxer.md).
+
 Matroska input (H.264, PCM, FLAC and rawvideo tracks) now goes through a TypeScript
 port of the matroskadec.c subset the matroska muxer and typical mkvmerge files use:
 EBML header, SeekHead targets, Info, Tracks, Tags, SimpleBlock/BlockGroup and

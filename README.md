@@ -68,6 +68,12 @@ byte on the current darwin-arm64 host, including M2TS/FEC framing and the
 33-bit wrap. Seeking, other codecs, scrambled and multi-program inputs remain
 refused.
 
+[Raw H.264 output](docs/contributing/h264-raw-muxer.md) (`-f h264`, `.h264`/`.264`)
+is written by a port of the raw `h264` muxer for stream copy, with the
+`h264_mp4toannexb` bitstream filter auto-inserted for AVCC input (MP4/MOV,
+Matroska) and MPEG-TS Annex B input passed through. Files are byte-identical to
+the pinned reference. Encoding and time selection are refused.
+
 [MP3 input](docs/contributing/mp3.md) is now demuxed and decoded by TypeScript
 ports of the mp3 demuxer and the Layer III `mp3float` (default) and `mp3`
 decoders. Native comparisons on the current darwin-arm64 host are byte-exact

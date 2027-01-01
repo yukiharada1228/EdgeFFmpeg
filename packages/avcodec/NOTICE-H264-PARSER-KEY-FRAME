@@ -1,0 +1,23 @@
+h264 parser key_frame (AV_PKT_FLAG_KEY for AVSTREAM_PARSE_HEADERS demuxers)
+
+src/h264/parser-key-frame.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+- libavcodec/h264_parser.c: h264_parse (first-call ff_h264_decode_extradata, PARSER_FLAG_COMPLETE_FRAMES),
+  parse_nal_units up to the first slice (key_frame from IDR slices, recovery point SEI and the
+  ref_frame_count/ref_count I-slice heuristic, the 60/1000-byte slice RBSP limits, nal.size_bits 0) and
+  find_start_code;
+- libavcodec/h264_parse.c: ff_h264_decode_extradata, decode_extradata_ps and decode_extradata_ps_mp4 (the
+  complete-NAL, ignore_truncation and escaping retries);
+- libavcodec/h264_ps.c: ff_h264_decode_seq_parameter_set, decode_vui_parameters, decode_hrd_parameters,
+  decode_scaling_list, decode_scaling_matrices, remove_sps and ff_h264_decode_picture_parameter_set (their
+  failure conditions and the fields the key_frame decision reads);
+- libavcodec/h2645_vui.c ff_h2645_decode_common_vui_params; libavcodec/h264_sei.c ff_h264_sei_decode,
+  decode_recovery_point, decode_picture_timing and decode_buffering_period; libavcodec/h2645_sei.c
+  decode_unregistered_user_data;
+- libavcodec/h2645_parse.c ff_h2645_extract_rbsp, ff_h2645_packet_split, get_bit_length, get_nalsize;
+  libavcodec/golomb.c/golomb.h (ff_golomb_vlc_len, ff_ue_golomb_vlc_code, the Exp-Golomb readers);
+  libavcodec/get_bits.h (the checked bit reader); libavcodec/utils.c avpriv_find_start_code;
+- libavformat/demux.c parse_packet (key_frame to AV_PKT_FLAG_KEY, zero-size packets dropped).
+Copyright (c) 2003 Michael Niedermayer and the FFmpeg developers.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 in src/h264 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source
+and full notices remain in the pinned upstream submodule. This is a TypeScript adaptation that does not execute or
+link FFmpeg at runtime.
