@@ -1,0 +1,24 @@
+Vorbis decoding to PCM outputs
+
+src/vorbis-decode.ts and src/vorbis-frames.ts adapt, from the pinned FFmpeg
+9.0.2 sources, the libavcodec/decode.c discard_samples rules (the decoder's
+first-frame skip, skip_samples and discard_padding side data), the
+fftools/ffmpeg_dec.c decoded audio timestamps (audio_samplerate_update,
+audio_ts_process with libavutil/mathematics.c av_rescale_delta) and the
+decoder_thread -max_error_rate check, the fftools/ffmpeg_demux.c ts_offset
+(ts_fixup) and ts_discontinuity_detect limits, the libavformat/matroskadec.c
+A_VORBIS track rules (CodecPrivate as extradata, CodecDelay subtracted from
+block timecodes and injected as initial_padding/skip_samples with
+libavformat/demux.c update_initial_timestamps, DiscardPadding as skip samples
+side data per block) and the fftools option, stream selection and output rules
+of the AAC decode route. Ogg packets come from the oggdec.c/oggparsevorbis.c
+port (ogg-input.ts). src/ffprobe/matroska.ts reports single-track Matroska
+Vorbis streams with the decoder's parameters.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) the FFmpeg developers. LGPL-2.1-or-later.
+See ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at
+runtime. Time selection, filters, channel or rate conversion, -xerror and
+-max_error_rate, Ogg timestamp discontinuities and fact-chunk WAV output over
+decoded timestamp gaps are not adapted.

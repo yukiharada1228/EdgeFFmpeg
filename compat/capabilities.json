@@ -8632,9 +8632,12 @@
       "id": "codec.vorbis",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/vorbis.test.ts",
+        "tests/differential/vorbis.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8642,7 +8645,8 @@
       "reference": {
         "name": "vorbis",
         "flags": "DEAIL."
-      }
+      },
+      "notes": "Decoding only: the native vorbis decoder (see decoder.vorbis) from Ogg (oggparsevorbis.c timestamps, end trimming and ts_offset) and Matroska/WebM A_VORBIS (CodecPrivate extradata, CodecDelay as initial_padding and skip_samples, DiscardPadding per block) to WAV, AIFF (up to two channels), AU, raw PCM, framecrc and framemd5 with -c:a, -frames:a, -map, -map_metadata and -bitexact; frame timestamps follow decode.c discard_samples and ffmpeg_dec.c audio_ts_process (av_rescale_delta), gaps included; s16 targets use the swresample NEON float to s16 model. ffprobe -show_streams/-show_format for Ogg and single-track Matroska/WebM Vorbis. Corrupt, missing or lookup-type-2 setup headers fail with status 183 before any output like Native. Matroska ts_offset is minus the format start time (the minimum over every Vorbis track, as update_stream_timings computes it). Refused before any output: floor 0, non-Vorbis Matroska audio tracks next to the decoded Vorbis track, fact-chunk WAV codecs over timestamp gaps, decode error rates above -max_error_rate, time selection, filters, -ac/-ar and -cpuflags. The vorbis encoder is not ported. See docs/contributing/vorbis.md."
     },
     {
       "id": "codec.vp3",
@@ -16895,9 +16899,12 @@
       "id": "decoder.vorbis",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/vorbis.test.ts",
+        "tests/differential/vorbis.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16905,7 +16912,8 @@
       "reference": {
         "name": "vorbis",
         "flags": "A....D"
-      }
+      },
+      "notes": "Native vorbis decoder ported from vorbisdec.c, vorbis.c, xiph.c and vorbis_data.c (packages/avcodec/src/vorbis): avpriv_split_xiph_headers (xiph lacing and 16-bit lengths), the identification header (blocksizes 64-8192) and the whole setup header (dense, sparse and ordered codebooks with ff_vorbis_len2vlc and the single-entry case, lookup type 1 with sequence_p and the fused multiply-add of vorbisdec.o, lookup type 2 rejected like Native, floor 1 with subclasses and ff_vorbis_ready_floor1_list, residue types 0/1/2, submaps, coupling steps, modes), the checked little-endian bit reader and ff_vlc_init_sparse/get_vlc2 tables (int16 symbols, 8/11-bit roots), vorbis_floor1_decode with the uint16 clipping quirks and ff_vorbis_floor1_render_list, setup_classifs/FASTDIV, vorbis_residue_decode_internal (the libvorbis length quirk and the overread early return included), ff_vorbis_inverse_coupling_neon (bitwise; differs from the C routine at zero magnitudes), ff_vector_fmul_neon, av_tx inverse MDCT with scale -1 over ff_tx_fft_sr_ns_float_neon, ff_tx_fft32_ns_float_neon and ff_tx_fft16_ns_float_neon, ff_vector_fmul_window_neon overlap-add for every short/long transition, the first-frame skip and fltp output in the ff_vorbis_channel_layout_offsets order (mono to 7.1). Decode errors drop the packet like Native; type 5 packets after the setup header are decode errors (Not a Vorbis I audio packet), as in vorbis_decode_frame. Tables and 104 kernel cases match the pinned static libraries; 21 fixtures (reference-encoded stereo at 16-96 kHz and test-writer streams for mono, quad, 5.1 with submaps, 7.1, every block size and residue type) decode byte-exact. Refused: floor type 0 (host libm LSP synthesis), more than eight channels, in-band identification headers. See docs/contributing/vorbis.md."
     },
     {
       "id": "decoder.vp3",
@@ -20984,7 +20992,9 @@
         "tests/unit/alac.test.ts",
         "tests/differential/alac.test.ts",
         "tests/unit/webm-mux.test.ts",
-        "tests/differential/webm-mux.test.ts"
+        "tests/differential/webm-mux.test.ts",
+        "tests/unit/vorbis.test.ts",
+        "tests/differential/vorbis.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -20995,7 +21005,7 @@
         "kind": "demuxer",
         "flags": "D"
       },
-      "notes": "matroska,webm demuxer: scoped matroskadec.c port (EBML reader, matroska.h IDs, ff_mkv_codec_tags) for Matroska DocType files with V_MPEG4/ISO/AVC (avcC, VUI bitstream_restriction), A_PCM/INT/LIT|BIG and A_PCM/FLOAT/IEEE (BitDepth mapping to u8/s16/s24/s32/f32/f64), A_FLAC (STREAMINFO extradata, WAVEFORMATEXTENSIBLE_CHANNEL_MASK) and V_UNCOMPRESSED (I420/Y42B/Y800/NV12/NV21/RGBA) tracks; detected by matroska_probe score 100 or -f matroska/webm. Reads the EBML header checks, level-1 elements before the first Cluster plus SeekHead targets, Info (TimecodeScale, Duration, Title, MuxingApp), Tracks with EbmlSyntax defaults, header-stripping ContentEncoding, Tags (converted with matroska_convert_tag, ff_mkv_metadata_conv and av_dict_set order) and Chapters (read, not emitted), SimpleBlock/BlockGroup (BlockDuration, ReferenceBlock), Xiph/fixed/EBML lacing and unknown-size Segment/Clusters. Packet timing ports compute_pkt_fields (one-in-one-out DTS, av_add_stable for untimed laces, PCM/FLAC parser durations), the h264_parser keyframes and the find_stream_info has_b_frames/update_dts_from_pts DTS, ist_dts_update's first DTS, of_streamcopy, mux_fixup_ts and DTS interleaving. Routes: -c copy to framecrc/framemd5 (maps, auto selection, -vn/-an, one-stream -frames); decoding PCM through the PCM path (WAV/AIFF/AU/W64/raw PCM and hash/null outputs, -ar/-ac/-c:a; null and AVI select audio-only input like map_auto_audio), FLAC through the FLAC decoder, rawvideo through the rawvideo backend (rawvideo/framecrc/yuv4mpegpipe, conversions, the stream SAR as -aspect) and H.264 through the codec module (-fps_mode passthrough, rawvideo/framecrc); ffprobe -show_streams/-show_format for PCM/FLAC-only files. WebM DocType files and VP8/VP9/Opus tracks (parser key frames, VP9 decoder colour, Opus CodecDelay and DiscardPadding) are stream-copied into the webm muxer only (docs/contributing/webm-mux.md). Refused before any output: WebM DocType and VP8/VP9/Opus on other routes, AV1/Vorbis and other codecs, subtitle and metadata tracks, attachments, zlib/bzlib/lzo compression (zlib/bzlib are off in the reference, which passes compressed bytes through) and encryption, TrackTimecodeScale, CodecDelay/SeekPreRoll, block additions, DiscardPadding, DateUTC, resynchronisation (data before the Segment, blocks of unknown tracks), video cropping/stereo/projection/interlacing/alpha, H.264 without bitstream_restriction or DefaultDuration, time options and audio filters on decode, decoded audio to per-packet listings and to Matroska, AVI and FLAC outputs (Native keeps one frame per Matroska block, which the rewritten raw PCM input does not), output metadata the WAV/AIFF/AU muxers would write, fact-chunk WAV with irregular timestamps, AIFF beyond two channels, irregular rawvideo clocks, -filter_complex, ffprobe of video tracks. Evidence: byte-exact vs the pinned darwin-arm64 reference: tests/differential/matroska-demux.test.ts (169 copy listings incl. all 26 frozen H.264 inputs and 18 hand-built layouts, 248 decodes, 103 ffprobe outputs, refusals where Native succeeds incl. decoded PCM to Matroska/FLAC/AVI, null output exit status for audio-only inputs, Node CLI launchers, timed backend refusal), tests/unit/matroska-demux.test.ts (independent frame-index restatement, timing model units, committed fixture digests of 43 Native outputs). No Workers/R2 or production certification evidence. A_ALAC tracks are demuxed for the ALAC decoder (docs/contributing/alac.md)."
+      "notes": "matroska,webm demuxer: scoped matroskadec.c port (EBML reader, matroska.h IDs, ff_mkv_codec_tags) for Matroska DocType files with V_MPEG4/ISO/AVC (avcC, VUI bitstream_restriction), A_PCM/INT/LIT|BIG and A_PCM/FLOAT/IEEE (BitDepth mapping to u8/s16/s24/s32/f32/f64), A_FLAC (STREAMINFO extradata, WAVEFORMATEXTENSIBLE_CHANNEL_MASK) and V_UNCOMPRESSED (I420/Y42B/Y800/NV12/NV21/RGBA) tracks; detected by matroska_probe score 100 or -f matroska/webm. Reads the EBML header checks, level-1 elements before the first Cluster plus SeekHead targets, Info (TimecodeScale, Duration, Title, MuxingApp), Tracks with EbmlSyntax defaults, header-stripping ContentEncoding, Tags (converted with matroska_convert_tag, ff_mkv_metadata_conv and av_dict_set order) and Chapters (read, not emitted), SimpleBlock/BlockGroup (BlockDuration, ReferenceBlock), Xiph/fixed/EBML lacing and unknown-size Segment/Clusters. Packet timing ports compute_pkt_fields (one-in-one-out DTS, av_add_stable for untimed laces, PCM/FLAC parser durations), the h264_parser keyframes and the find_stream_info has_b_frames/update_dts_from_pts DTS, ist_dts_update's first DTS, of_streamcopy, mux_fixup_ts and DTS interleaving. Routes: -c copy to framecrc/framemd5 (maps, auto selection, -vn/-an, one-stream -frames); decoding PCM through the PCM path (WAV/AIFF/AU/W64/raw PCM and hash/null outputs, -ar/-ac/-c:a; null and AVI select audio-only input like map_auto_audio), FLAC through the FLAC decoder, rawvideo through the rawvideo backend (rawvideo/framecrc/yuv4mpegpipe, conversions, the stream SAR as -aspect) and H.264 through the codec module (-fps_mode passthrough, rawvideo/framecrc); ffprobe -show_streams/-show_format for PCM/FLAC-only files. WebM DocType files and VP8/VP9/Opus tracks (parser key frames, VP9 decoder colour, Opus CodecDelay and DiscardPadding) are stream-copied into the webm muxer only (docs/contributing/webm-mux.md). Refused before any output: WebM DocType and VP8/VP9/Opus on other routes, AV1 and other codecs (A_VORBIS decodes through decoder.vorbis, WebM included), subtitle and metadata tracks, attachments, zlib/bzlib/lzo compression (zlib/bzlib are off in the reference, which passes compressed bytes through) and encryption, TrackTimecodeScale, CodecDelay/SeekPreRoll, block additions, DiscardPadding, DateUTC, resynchronisation (data before the Segment, blocks of unknown tracks), video cropping/stereo/projection/interlacing/alpha, H.264 without bitstream_restriction or DefaultDuration, time options and audio filters on decode, decoded audio to per-packet listings and to Matroska, AVI and FLAC outputs (Native keeps one frame per Matroska block, which the rewritten raw PCM input does not), output metadata the WAV/AIFF/AU muxers would write, fact-chunk WAV with irregular timestamps, AIFF beyond two channels, irregular rawvideo clocks, -filter_complex, ffprobe of video tracks. Evidence: byte-exact vs the pinned darwin-arm64 reference: tests/differential/matroska-demux.test.ts (169 copy listings incl. all 26 frozen H.264 inputs and 18 hand-built layouts, 248 decodes, 103 ffprobe outputs, refusals where Native succeeds incl. decoded PCM to Matroska/FLAC/AVI, null output exit status for audio-only inputs, Node CLI launchers, timed backend refusal), tests/unit/matroska-demux.test.ts (independent frame-index restatement, timing model units, committed fixture digests of 43 Native outputs). No Workers/R2 or production certification evidence. A_ALAC tracks are demuxed for the ALAC decoder (docs/contributing/alac.md)."
     },
     {
       "id": "demuxer.mca",
@@ -21821,7 +21831,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/ogg.test.ts",
-        "tests/differential/ogg.test.ts"
+        "tests/differential/ogg.test.ts",
+        "tests/unit/vorbis.test.ts",
+        "tests/differential/vorbis.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -21832,7 +21844,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "ogg demuxer: oggdec.c port (page sync/CRC/version checks, packet assembly, ogg_get_length with save/restore/reset, ogg_calc_pts) with oggparseflac.c, oggparsevorbis.c (ff_vorbis_comment, truncated comment extradata, first/last page durations via vorbis_parser.c, the unsigned-duration wrap), oggparseopus.c (pre-skip, start/end trimming side data) and oggparseskeleton.c (fisbone start granules; the skeleton is a packetless data stream). demux.c compute_pkt_fields with the complete-frame flac parser. Routes: -c copy to ogg/oga/opus, framecrc/framemd5 (with Skip Samples/Strings Metadata side data), FLAC to Matroska, FLAC decoding through the FLAC backend, ffprobe -show_format/-show_streams/-show_packets. Byte-exact against the pinned reference on Native-encoded FLAC/Vorbis/Opus files and crafted page layouts. Refused: other codecs (Theora, Speex, VP8, OGM, old FLAC), chained/multiplexed streams, in-band header/comment updates, pictures, chapters, replay gain, Vorbis/Opus decoding, time selection on Ogg input, ffprobe of skeleton files."
+      "notes": "ogg demuxer: oggdec.c port (page sync/CRC/version checks, packet assembly, ogg_get_length with save/restore/reset, ogg_calc_pts) with oggparseflac.c, oggparsevorbis.c (ff_vorbis_comment, truncated comment extradata, first/last page durations via vorbis_parser.c, the unsigned-duration wrap), oggparseopus.c (pre-skip, start/end trimming side data) and oggparseskeleton.c (fisbone start granules; the skeleton is a packetless data stream). demux.c compute_pkt_fields with the complete-frame flac parser. Routes: -c copy to ogg/oga/opus, framecrc/framemd5 (with Skip Samples/Strings Metadata side data), FLAC to Matroska, FLAC decoding through the FLAC backend, Vorbis decoding through decoder.vorbis, ffprobe -show_format/-show_streams/-show_packets. Byte-exact against the pinned reference on Native-encoded FLAC/Vorbis/Opus files and crafted page layouts. Refused: other codecs (Theora, Speex, VP8, OGM, old FLAC), chained/multiplexed streams, in-band header/comment updates, pictures, chapters, replay gain, Opus decoding, time selection on Ogg input, ffprobe of skeleton files."
     },
     {
       "id": "demuxer.oma",

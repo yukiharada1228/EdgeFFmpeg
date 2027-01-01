@@ -7,8 +7,19 @@ BlockDurations/DiscardPadding, Xiph-laced Vorbis, subtitle cues with CueDuration
 Matroska), WebVTT/SRT/ASS subtitles (copy and the webvtt encoder) and Matroska/WebM VP8/VP9/Opus stream copies, with the
 parser key frames, the VP9 decoder colour and the Opus skip samples of demux.c. 299 commands match the pinned reference
 byte for byte, and Native's failure for FLAC, MP4, PCM and SRT/ASS streams is reproduced. Non-bitexact runs, live/dash
-layouts, encoders other than webvtt, Vorbis/AV1 in Matroska input and the remaining WebM element cases are refused. See
+layouts, encoders other than webvtt, Vorbis/AV1 stream copy from Matroska input and the remaining WebM element cases are refused. See
 [WebM muxer](webm-mux.md).
+
+Vorbis decoding: a port of vorbisdec.c (with vorbis.c, xiph.c and vorbis_data.c) in libavcodec reads the identification
+and setup headers (dense, sparse and ordered codebooks, lookup type 1, floor 1, residue types 0/1/2, submaps, coupling,
+modes) and decodes audio packets through the checked little-endian reader, the emulated VLC tables, the NEON inverse
+coupling, av_tx's inverse MDCT with scale -1 (now with the 16- and 32-point NEON codelets) and the NEON overlap-add.
+Ogg, Matroska and WebM inputs decode to WAV/AIFF/AU/raw PCM/framecrc/framemd5 with decode.c's skip and discard rules,
+Matroska CodecDelay/DiscardPadding and ffmpeg_dec.c's frame timestamps (gaps included); ffprobe covers Matroska Vorbis.
+The tables and 104 kernel cases match the pinned static libraries, and 21 fixtures (reference-encoded stereo and
+test-writer streams for mono, quad, 5.1, 7.1 and every block size) match the pinned reference byte for byte over 15
+output variants. Floor 0, fact-chunk WAV over timestamp gaps and high decode error rates are refused; corrupt setup
+headers fail with Native's status 183. See [Vorbis decoder](vorbis.md).
 
 WebVTT joins the text subtitle path: ports of webvttdec.c/webvttenc.c in libavformat and libavcodec demux `.vtt` files
 (NOTE/STYLE/REGION skipping, cue identifiers and settings as packet side data, MM:SS and HH:MM:SS timings), decode cue
