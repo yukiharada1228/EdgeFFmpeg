@@ -11,7 +11,9 @@ import type { FFprobeCommand } from './options.js';
 import { probeRawPcm } from './raw-pcm.js';
 import { probeMatroska } from './matroska.js';
 import { matroskaProbeScore } from '@edge-ffmpeg/containers';
-import { sections, showFormat, showStreams } from './show.js';
+import { sections, showFormat, showPackets, showStreams } from './show.js';
+import { probeOgg } from './ogg.js';
+import { oggProbeScore } from '@edge-ffmpeg/containers';
 import { TextFormatContext } from './textformat.js';
 import { probeWav, wavProbeScore } from './wav.js';
 import { movProbeScore, probeMp4 } from './mp4.js';
@@ -141,10 +143,11 @@ export class FFprobe {
       const url = command.inputFilename;
       try {
         probed = await this.#probe(command, url, signal);
+        if (command.showPackets && !('packets' in probed)) throw new FFprobeRefusal('-show_packets is implemented for Ogg inputs only in the ffprobe port');
       } catch (error) {
         signal?.throwIfAborted();
         if (error instanceof FFprobeRefusal) return { exitCode: 1, stdout: new Uint8Array(), stderr: error.message + '\n', error: new FFprobeError('unsupported-command', error.message) };
-        const text = error instanceof ProbeInvalidData ? 'Invalid data found when processing input' : inputErrorText(error);
+        const text = error instanceof ProbeInvalidData ? error.text : inputErrorText(error);
         if (text === null) throw error;
         // Native prints the demuxer context's heap address; the port has none and prints 0x0.
         if (error instanceof ProbeInvalidData && error.log !== null) logError(`[${error.demuxer} @ 0x0] ${error.log}`);
@@ -159,7 +162,10 @@ export class FFprobe {
       logError("Use -h to get full help or, even better, run 'man ffprobe'.");
       failure = new FFprobeError('invalid-arguments', 'You have to specify one input file.');
     } else if (probed) {
-      if (command.showStreams) showStreams(context, probed.streams, selected);
+      if (command.showPackets) showPackets(context, (probed as ProbedFile & { readonly packets?: Parameters<typeof showPackets>[1] }).packets ?? [], probed.streams, selected);
+      const packetRows = (probed as ProbedFile & { readonly packets?: Parameters<typeof showPackets>[1] }).packets ?? [];
+      const streams = command.showPackets ? probed.streams.map((stream, i) => selected[i] ? { ...stream, readPackets: BigInt(packetRows.filter(row => row.streamIndex === stream.index).length) } : stream) : probed.streams;
+      if (command.showStreams) showStreams(context, streams, selected);
       if (command.showFormat) showFormat(context, { ...probed.format, filename: utf8ByteString(command.inputFilename) });
     }
     context.sectionFooter();
@@ -177,8 +183,11 @@ export class FFprobe {
     if (forced === 'mov' || forced === 'mp4') return probeMp4(reader, 0);
     if (forced === 'mpegts') return probeMpegTs(reader, 0);
     if (forced === 'mp3') return probeMp3File(reader, url, 0);
+    if (forced === 'ogg') return probeOgg(reader, 0);
     if (handle.size === 0n) throw new ProbeInvalidData(null);
     const head = await reader.read(0n, 2048);
+    // ogg_probe: AVPROBE_SCORE_MAX for "OggS" and a version byte up to 7; no other reproduced probe matches that head.
+    if (oggProbeScore(head) === 100) return probeOgg(reader, 100);
     const detected = detectFormat(head);
     if (detected === 'wav') return probeWav(reader, 99);
     if (detected === 'flac') return probeFlac(reader, 100);
@@ -199,6 +208,6 @@ export class FFprobe {
     if (mp3.score > 0) throw new FFprobeRefusal(`MP3 detected only with the low probe score ${mp3.score}; Native probing against other formats is not reproduced`);
     // mov_probe's low scores (5 for a MOV-packed MPEG-PS or a JPEG 2000/XL ftyp brand): Native widens the probe window and may still pick mov.
     if (mov > 0) throw new FFprobeRefusal(`MP4/MOV detected only with the low probe score ${mov} (a MOV-packed MPEG-PS or a JPEG 2000/XL ftyp brand); Native probing against other formats is not reproduced`);
-    throw new FFprobeRefusal(unsupportedContainer(head) ?? `Cannot attribute '${url}' to a supported input format (WAV, FLAC, Matroska, MP4/MOV, MPEG-TS, MP3); use -f for raw PCM. Native probing of other formats is not reproduced`);
+    throw new FFprobeRefusal(unsupportedContainer(head) ?? `Cannot attribute '${url}' to a supported input format (WAV, FLAC, Matroska, MP4/MOV, MPEG-TS, MP3, Ogg); use -f for raw PCM. Native probing of other formats is not reproduced`);
   }
 }

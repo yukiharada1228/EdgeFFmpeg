@@ -2,6 +2,15 @@
 
 The MJPEG encoder writes `.jpg`/`.jpeg` image2 files, image2pipe and the raw `mjpeg` muxer (`-f mjpeg`, `.mjpg`/`.mjpeg`). It is a port of mjpegenc.c, mjpegenc_common.c, the package-merge optimal Huffman tables with AV_QSORT's tie order, and the mpegvideo intra quantizer at a fixed `-q:v`. Both forward DCTs are included: the AArch64 NEON one that `dct=auto` picks, and `jfdctint` for `-dct int` and `-cpuflags 0`. It takes declared rawvideo yuv420p/422p/444p (converted to full range like the JPEG-only color range negotiation does) and yuvj*, plus decoded JPEG input, including scale thumbnails. 400+ commands match the pinned darwin-arm64 reference byte for byte. Rate control without `-q:v`, slice threading, the linux-x64 SSE2 path, filters on rawvideo input, framecrc/AVI/Matroska/MP4 and non-JPEG decoded inputs are refused. See [MJPEG encoder](mjpeg-encoder.md).
 
+Ogg input and output (`-f ogg`, `.ogg`/`.oga`/`.opus`) now come from ports of oggdec.c (with the FLAC, Vorbis, Opus and
+skeleton parsers, the end-of-file duration pass, the Opus pre-skip and end trimming and the Vorbis first/last page rules)
+and oggenc.c (headers, VorbisComment, page filling with `page_duration`, granules, CRC, bitexact serial numbers). Ogg
+files are stream-copied into the ogg/oga/opus muxers and (FLAC) into Matroska, listed with framecrc/framemd5 (including
+packet side data), probed with ffprobe `-show_format`/`-show_streams`/`-show_packets`, and decoded (FLAC); FLAC files are
+copied and WAV/raw PCM encoded to FLAC into Ogg. Outputs match the pinned reference byte for byte on Native-encoded and
+crafted inputs (non-bitexact files apart from the random serial). Vorbis/Opus decoding and encoding, chained and
+multiplexed streams, other codecs and time selection on Ogg input are refused. See [Ogg](ogg.md).
+
 MPEG-TS output (`-f mpegts`, `.ts`/`.m2t`/`.mts`) now stream-copies H.264, AAC and MPEG audio through a port of
 mpegtsenc.c with its default options: PAT/PMT/SDT, the VBR PCR period, PES packets with adaptation-field stuffing, audio
 PES grouping, the 1.4 s timestamp offset, access unit delimiters and the nested adts muxer for raw AAC. The mux.c layer

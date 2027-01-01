@@ -1,0 +1,15 @@
+#format: frame checksums
+#version: 2
+#hash: MD5
+#extradata 0,                            3302, 2765599ebcabf7ded33c69ef4d974e88
+#software: Lavf63.1.102
+#tb 0: 1/44100
+#media_type 0: audio
+#codec_id 0: vorbis
+#sample_rate 0: 44100
+#channel_layout_name 0: stereo
+#stream#, dts,        pts, duration,     size, hash
+0,          0,          0,     1024,      182, 0e0f17d25c56b649d1951bab974b0a92, S=1,       20, e024f07be671f893e65c0ac070559ad2
+0,       1024,       1024,     1024,       76, 192fab2c167749350ee6796308b37373
+0,       2048,       2048,     1024,      175, cfa3a309242e82d3055874b484869ded
+0,       3072,       3072, 4294966464,      217, 178b971cd24efaf8cb4552366dbe18db, S=1,       10, ffc22f97d37bb7d986fac9d0c5692aaa

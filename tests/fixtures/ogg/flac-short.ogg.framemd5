@@ -1,0 +1,12 @@
+#format: frame checksums
+#version: 2
+#hash: MD5
+#extradata 0,                              34, 6a39e2d7ce5a01b95cc64177d47dc0db
+#software: Lavf63.1.102
+#tb 0: 1/44100
+#media_type 0: audio
+#codec_id 0: flac
+#sample_rate 0: 44100
+#channel_layout_name 0: mono
+#stream#, dts,        pts, duration,     size, hash
+0,          0,          0,      441,      186, ae256f7c985c13c751859af33cfdc429

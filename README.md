@@ -97,6 +97,15 @@ is written by a port of the raw `h264` muxer for stream copy, with the
 Matroska) and MPEG-TS Annex B input passed through. Files are byte-identical to
 the pinned reference. Encoding and time selection are refused.
 
+[Ogg input and output](docs/contributing/ogg.md) (`-f ogg`, `.ogg`/`.oga`/`.opus`)
+are ports of the ogg demuxer (FLAC, Vorbis and Opus streams, with the skeleton
+skipped) and the ogg/oga/opus muxers: stream copy between Ogg files, from FLAC
+files and (FLAC) into Matroska, framecrc/framemd5 listings, ffprobe
+`-show_format`/`-show_streams`/`-show_packets`, FLAC decoding, and FLAC encoding
+from WAV or raw PCM into Ogg. Files are byte-identical to the pinned reference.
+Vorbis/Opus decoding and encoding, chained or multiplexed streams and other Ogg
+codecs are refused.
+
 [MPEG-TS output](docs/contributing/mpegts-muxer.md) (`-f mpegts`, `.ts`) is written
 by a port of the mpegts muxer with its default options, for stream copy of H.264
 (with the auto-inserted `h264_mp4toannexb`), AAC (wrapped in ADTS) and MPEG audio

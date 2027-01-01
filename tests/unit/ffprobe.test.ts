@@ -87,7 +87,7 @@ describe('ffprobe option parsing',()=>{
   expect(parseFFprobeArgv(['-v','error','-f','s16le','-sample_rate','8000','-ch_layout','stereo','x']).formatOptions.get('sample_rate')).toBe('8000');
  });
  it('refuses every out-of-scope option, writer, log level and specifier before probing',()=>{
-  for(const option of ['-show_packets','-show_frames','-count_frames','-count_packets','-show_entries','-read_intervals','-show_error','-show_data','-show_chapters','-show_programs','-bitexact','-pretty','-unit','-sexagesimal','-show_private_data','-noprivate','-o','-c','-print_filename','-analyze_frames','-bogus'])
+  for(const option of ['-show_frames','-count_frames','-count_packets','-show_entries','-read_intervals','-show_error','-show_data','-show_chapters','-show_programs','-bitexact','-pretty','-unit','-sexagesimal','-show_private_data','-noprivate','-o','-c','-print_filename','-analyze_frames','-bogus'])
    expect(()=>parseFFprobeArgv(['-v','error',option,'x','in.wav']),option).toThrow(FFprobeRefusal);
   for(const writer of ['xml','csv','flat','ini','compact','mermaid'])expect(()=>parseFFprobeArgv(['-v','error','-of',writer,'in.wav'])).toThrow(/only default and json/);
   for(const level of ['info','warning','verbose','32','+level+error','repeat+error'])expect(()=>parseFFprobeArgv(['-v',level,'in.wav']),level).toThrow(FFprobeRefusal);

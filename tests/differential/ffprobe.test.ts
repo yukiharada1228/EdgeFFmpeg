@@ -115,8 +115,11 @@ it('runs the Node CLI launcher with the same stdout bytes and exit statuses as N
    expect(Buffer.from(cli.stdout).equals(native.stdout),args.join(' ')).toBe(true);
    expect(normalizeAddresses(cli.stderr.toString('latin1'))).toBe(normalizeAddresses(native.stderr));
   }
+  // -show_packets is implemented for Ogg inputs only (tests/differential/ogg.test.ts); a WAV input is still refused.
   const refused=spawnSync(process.execPath,[resolve('tools/cli/ffprobe.mjs'),'--root',root,'--','-v','error','-show_packets','tone.wav'],{timeout:60000});
-  expect(refused.status).toBe(1);expect(refused.stdout.length).toBe(0);expect(refused.stderr.toString()).toContain("Unsupported ffprobe option '-show_packets'");
+  expect(refused.status).toBe(1);expect(refused.stdout.length).toBe(0);expect(refused.stderr.toString()).toContain('-show_packets is implemented for Ogg inputs only');
+  const frames=spawnSync(process.execPath,[resolve('tools/cli/ffprobe.mjs'),'--root',root,'--','-v','error','-show_frames','tone.wav'],{timeout:60000});
+  expect(frames.status).toBe(1);expect(frames.stdout.length).toBe(0);expect(frames.stderr.toString()).toContain("Unsupported ffprobe option '-show_frames'");
  }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
 

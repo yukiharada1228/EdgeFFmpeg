@@ -21740,9 +21740,12 @@
       "id": "demuxer.ogg",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/ogg.test.ts",
+        "tests/differential/ogg.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -21751,7 +21754,8 @@
         "name": "ogg",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "ogg demuxer: oggdec.c port (page sync/CRC/version checks, packet assembly, ogg_get_length with save/restore/reset, ogg_calc_pts) with oggparseflac.c, oggparsevorbis.c (ff_vorbis_comment, truncated comment extradata, first/last page durations via vorbis_parser.c, the unsigned-duration wrap), oggparseopus.c (pre-skip, start/end trimming side data) and oggparseskeleton.c (fisbone start granules; the skeleton is a packetless data stream). demux.c compute_pkt_fields with the complete-frame flac parser. Routes: -c copy to ogg/oga/opus, framecrc/framemd5 (with Skip Samples/Strings Metadata side data), FLAC to Matroska, FLAC decoding through the FLAC backend, ffprobe -show_format/-show_streams/-show_packets. Byte-exact against the pinned reference on Native-encoded FLAC/Vorbis/Opus files and crafted page layouts. Refused: other codecs (Theora, Speex, VP8, OGM, old FLAC), chained/multiplexed streams, in-band header/comment updates, pictures, chapters, replay gain, Vorbis/Opus decoding, time selection on Ogg input, ffprobe of skeleton files."
     },
     {
       "id": "demuxer.oma",
@@ -38539,9 +38543,12 @@
       "id": "muxer.oga",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/ogg.test.ts",
+        "tests/differential/ogg.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38550,15 +38557,19 @@
         "name": "oga",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "oga muxer: the oggenc.c port (see muxer.ogg) under the oga name (.oga), strict DTS (no AVFMT_TS_NONSTRICT); FLAC encoding from WAV/raw PCM and stream copy from Ogg and FLAC files, byte-exact with bitexact."
     },
     {
       "id": "muxer.ogg",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/ogg.test.ts",
+        "tests/differential/ogg.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38567,7 +38578,8 @@
         "name": "ogg",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "ogg muxer: oggenc.c port for one FLAC, Vorbis or Opus stream (ogg_init serial numbers: index+serial_offset under bitexact, av_get_random_seed otherwise; FLAC/Opus/Vorbis header packets; ogg_write_vorbiscomment with vorbiscomment.c and the copied global metadata; page filling with the 255-segment/65025-byte limits and the page_duration flush; ogg_compare_granule; granule = pts + duration (+ Opus pre-skip); CRC; EOS). Routes: stream copy from Ogg and FLAC files (with the FLAC copy time selection), FLAC encoding from WAV/raw PCM (encoder.flac, one pass on the initial STREAMINFO), -serial_offset/-page_duration. Byte-exact with -fflags +bitexact; identical apart from the random serial otherwise. AVFMT_TS_NONSTRICT. Refused: other codecs and encoders, re-encoding Ogg/FLAC input, inputs other than Ogg/FLAC/WAV/raw PCM, -metadata on copy."
     },
     {
       "id": "muxer.ogv",
@@ -38607,9 +38619,12 @@
       "id": "muxer.opus",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/ogg.test.ts",
+        "tests/differential/ogg.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38618,7 +38633,8 @@
         "name": "opus",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "opus muxer: the oggenc.c port (see muxer.ogg) under the opus name (.opus), strict DTS; stream copy from Ogg and FLAC files, byte-exact with bitexact. Opus encoding (its default codec) is refused."
     },
     {
       "id": "muxer.pdv",

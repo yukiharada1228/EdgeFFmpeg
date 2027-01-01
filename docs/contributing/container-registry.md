@@ -249,6 +249,7 @@ These requests are dispatched before the PCM path and own their whole pipeline, 
 - image2pipe/BMP (`bmp-stream.ts`);
 - `-filter_complex` video.
 - ADTS output (`adts-output.ts`): AAC stream copy from MP4/MOV inputs (see [adts-muxer.md](adts-muxer.md));
+- Ogg input (`ogg-input.ts`: a declared `-f ogg` or `ogg_probe` score 100) and Ogg output of Ogg or FLAC inputs (`ogg-output.ts`); FLAC encoding into Ogg is the registry's `ogg`/`oga` descriptors (`ogg/encode-mux.ts`) on the PCM path (see [ogg.md](ogg.md));
 - MPEG-TS output (`mpegts-output.ts` with `mpegts-mux.ts`): H.264/AAC/MPEG audio stream copy from MP4/MOV, MP3/MP2 and MPEG-TS inputs (see [mpegts-muxer.md](mpegts-muxer.md));
 - Matroska output from MP4 (`matroska-mp4.ts`), FLAC (`matroska-flac.ts`) and rawvideo (`raw-video.ts` through `matroska-output.ts`) inputs; the PCM-backend `matroska` descriptor serves only WAV/AIFF/AU/raw PCM inputs (see [matroska-mux.md](matroska-mux.md)).
 - Matroska input (`matroska-input.ts`: a declared `-f matroska`/`webm` or an undeclared input with `matroska_probe` score 100, after the FLAC probe). Stream copy goes to framecrc/framemd5 there; decoded PCM tracks re-enter the PCM path as raw PCM over the track's frames (see [matroska-demux.md](matroska-demux.md)).

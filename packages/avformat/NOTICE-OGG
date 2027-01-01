@@ -1,0 +1,21 @@
+Ogg input and output routes
+
+At FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+
+src/ogg-input-timing.ts adapts libavformat/demux.c (parse_packet with a complete-frame parser, compute_pkt_fields,
+update_initial_timestamps and update_stream_timings' start time), libavcodec/flac.c ff_flac_decode_frame_header
+(Copyright (c) 2009 Justin Ruggles), libavcodec/flac_parser.c frame_header_is_valid and its complete-frame duration
+(Copyright (c) 2010 Michael Chinen), fftools/ffmpeg_demux.c (ts_fixup, ts_discontinuity_detect,
+ts_discontinuity_process, ist_dts_update) and fftools/ffmpeg_mux.c (of_streamcopy, mux_fixup_ts with
+libavutil/mathematics.c av_rescale_delta).
+src/ogg-input.ts adapts the stream parameters the flac, vorbis and opus decoders give find_stream_info
+(ff_flac_set_channel_layout, ff_vorbis_ch_layouts, ff_opus_parse_extradata's channel mapping families 0 and 1),
+fftools/ffmpeg_mux_init.c stream selection and metadata copying, and the framecrc/framemd5 listings of
+libavformat/framecrcenc.c, hashenc.c and framehash.c with packet side data.
+src/ogg-output.ts adapts av_guess_format's extension match for the ogg/oga/opus muxers, fftools/ffmpeg_mux_init.c
+copy_metadata and libavformat/mux.c's encoder tag handling.
+src/ffprobe/ogg.ts and the packet section of src/ffprobe/show.ts adapt fftools/ffprobe.c (show_packet,
+print_pkt_side_data, the packet sections and nb_read_packets).
+Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers. LGPL-2.1-or-later. See
+../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the pinned upstream
+submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.

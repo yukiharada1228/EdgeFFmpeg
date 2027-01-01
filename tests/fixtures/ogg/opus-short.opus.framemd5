@@ -1,0 +1,13 @@
+#format: frame checksums
+#version: 2
+#hash: MD5
+#extradata 0,                              19, f76fb31d15692de6d5f30906ebfca5b3
+#software: Lavf63.1.102
+#tb 0: 1/48000
+#media_type 0: audio
+#codec_id 0: opus
+#sample_rate 0: 48000
+#channel_layout_name 0: mono
+#stream#, dts,        pts, duration,     size, hash
+0,       -120,       -120,      960,      121, e926293ce274b96db803e91f60b3c56f, S=1,       10, 45676971e30bb346273d279f29219969
+0,        840,        840,      600,      121, ebcfe4341e585972ec5ada8c9b5306a3, S=1,       10, dbf41a80120ea1b564a838812aea66a1

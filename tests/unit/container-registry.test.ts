@@ -127,8 +127,9 @@ describe('registry-routed PCM CLI refusals',()=>{
   it('keeps every routing message and refuses before creating the output',async()=>{
     const raw=['-f','s16le','-ar','8000','-i','/in.raw'];
     for(const [args,message] of [
-      // .flac outputs are now the FLAC encoding muxer's (tests/unit/flac-encoder.test.ts); .ogg stays unrouted.
-      [[...raw,'/out.ogg'],`Output requires ${containerOutputListing} or an explicit raw PCM format`],
+      // .flac and .ogg/.oga outputs are now the FLAC encoding muxers' (tests/unit/flac-encoder.test.ts,
+      // tests/unit/ogg.test.ts); .wma (asf) stays unrouted.
+      [[...raw,'/out.wma'],`Output requires ${containerOutputListing} or an explicit raw PCM format`],
       [[...raw,'-f','aifc','/out.aifc'],`Output requires ${containerOutputListing} or an explicit raw PCM format`],
       [['-f','aifc','-i','/in.aifc','/out.wav'],'Unsupported input format: aifc'],
       [['-f','constructor','-i','/in.raw','/out.wav'],'Unsupported input format: constructor'],
