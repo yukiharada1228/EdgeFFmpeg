@@ -30346,9 +30346,12 @@
       "id": "filter.channelsplit",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/channelsplit.test.ts",
+        "tests/differential/channelsplit.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30356,7 +30359,8 @@
       "reference": {
         "name": "channelsplit",
         "flags": ".."
-      }
+      },
+      "notes": "channelsplit: splits one audio stream into per-channel mono planar streams. Options channel_layout (default stereo) and channels (default all) are parsed by a scoped port of av_channel_layout_from_string (layout names, A+B lists, 'N channels (list)', masks, Nc); pads are named after the channels and each output carries the mono layout of its channel (FC: mono; others e.g. '1 channels (FL)', written as WAVEFORMATEXTENSIBLE masks). CLI scope: -filter_complex/-lavfi with exactly one channelsplit, one PCM input (raw PCM or any registered PCM demuxer), every output pad labeled and mapped with -map '[label]' to its own wav, framecrc or raw PCM file; all outputs publish together; timestamps pass through and input EOF ends every output. Native init/binding failures are reported with native text and exit status (not-present channels, unparsable channel_layout/channels, unknown options, unconnected outputs, unknown or reused labels, invalid file index). Refused while native accepts: an input layout other than channel_layout (native remixes; an unknown layout of the same count is accepted), dbl input (native negotiates s64p), output codecs of another sample format, unlabeled outputs, output/input time and frame options, custom-order/unordered/ambisonic channel_layout, USR/AMBI/UNK/UNSD and named custom channels, any other filter in the graph (so splitting and recombining with amerge/join in one graph stays unavailable in the CLI, although amerge/join graphs alone have their own path), other muxers, FLAC input, and -af channelsplit (linear chains keep the channel count). Evidence and scope in docs/contributing/channelsplit.md."
     },
     {
       "id": "filter.chorus",

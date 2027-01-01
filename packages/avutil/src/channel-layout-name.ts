@@ -21,6 +21,8 @@ const map:readonly (readonly [string,bigint])[]=Object.freeze(([
  ['9.1.6','FL+FR+FC+LFE+BL+BR+FLC+FRC+SL+SR+TFL+TFR+TBL+TBR+TSL+TSR'],['hexadecagonal','FL+FR+FC+BL+BR+BC+SL+SR+TFL+TFC+TFR+TBL+TBC+TBR+WL+WR'],['binaural','BIL+BIR'],['downmix','DL+DR'],
  ['22.2','FL+FR+FC+LFE+BL+BR+FLC+FRC+BC+SL+SR+TC+TFL+TFC+TFR+TBL+TBC+TBR+LFE2+TSL+TSR+BFC+BFL+BFR']
 ] as const).map(([name,channels])=>Object.freeze([name,channels.split('+').reduce((mask,channel)=>mask|1n<<BigInt(ids.get(channel)!),0n)] as const)));
+/** channel_names lookup (av_channel_name for ids 0-62): the name, or undefined for an unnamed id. */
+export function channelNameOf(id:number):string|undefined{return Number.isInteger(id)&&id>=0&&id<63?names[id]:undefined;}
 /** Native description of a native-order channel mask (av_channel_layout_describe): a standard layout's name, otherwise '<n> channels (A+B+…)' in bit order. */
 export function channelLayoutName(mask:bigint):string {
   if(typeof mask!=='bigint'||mask<=0n||mask>=1n<<64n)throw new RangeError('Invalid channel mask');

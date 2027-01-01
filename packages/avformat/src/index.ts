@@ -47,6 +47,7 @@ import {executeComplexAudio,wantsComplexAudio} from './complex-audio.js';
 import {executeConcat,wantsConcat} from './complex-concat.js';
 import {executeConcatDemuxer,wantsConcatDemuxer} from './concat-demuxer.js';
 import {executeFfmetadataOutput,ffmetadataOutputRequested,routeFfmetadataInput} from './ffmetadata-output.js';
+import {executeComplexChannelSplit,wantsComplexChannelSplit} from './complex-channelsplit.js';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {rejectNativeNumericOptions} from './native-numeric.js';
@@ -160,6 +161,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(wantsShowWavesGraph(command))return executeShowWavesGraph(command,context,{pixelArithmetic,numericProfile,png:pngConfiguration,flac});
       // showspectrum/showspectrumpic graphs (audio in, video out) own their whole pipeline.
       if(wantsShowSpectrumGraph(command))return executeShowSpectrumGraph(command,context,{pixelArithmetic,numericProfile,png:pngConfiguration,flac});
+      // Graphs naming channelsplit (multi-output per channel) own their whole pipeline.
+      if(wantsComplexChannelSplit(command))return executeComplexChannelSplit(command,context);
       if(wantsConcat(command))return executeConcat(command,context,flac,numericProfile);
       if(wantsComplexAudio(command,description=>{try{return filterTopologyNames(description).some(isAudioGraphFilter);}catch{return false;}}))return executeComplexAudio(command,context,flac);
       for(const option of command.global)if(option.name==='-max_error_rate')parseNativeFloatOption(option.value??'',option.name,numericProfile);
