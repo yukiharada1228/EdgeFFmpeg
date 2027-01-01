@@ -6,9 +6,15 @@ import type {WriteHandle} from '@edge-ffmpeg/core';
 import type {ContainerFraming,ContainerOutputStream,ContainerMuxOptions} from '../registry-descriptor.js';
 import {containerRefusal} from '../registry-descriptor.js';
 import {createMatroskaClock,muxMatroska,MatroskaMuxError} from './mux.js';
+import type {MatroskaTrack} from './mux.js';
 
 /** The scoped PCM encodings with their Matroska codec id and av_get_bits_per_sample. */
 const PCM:Readonly<Partial<Record<PcmCodec,readonly [string,number]>>>={pcm_s16le:['A_PCM/INT/LIT',16],pcm_s24le:['A_PCM/INT/LIT',24],pcm_s32le:['A_PCM/INT/LIT',32],pcm_f32le:['A_PCM/FLOAT/IEEE',32]};
+/** The A_PCM track of an encoded PCM stream (set_encoder_id's "Lavc <encoder>" under bitexact, disposition 0); null when the codec has no Matroska PCM id here. */
+export function matroskaPcmTrack(codec:PcmCodec,channels:number,sampleRate:number):MatroskaTrack|null{
+ const entry=PCM[codec];if(!entry)return null;
+ return {type:'audio',codecId:entry[0],codecPrivate:new Uint8Array(0),language:'und',isDefault:false,defaultDuration:null,audio:{channels,sampleRate,bitDepth:entry[1]},tags:[['encoder','Lavc '+codec]]};
+}
 export function supportsMatroskaPcm(codec:AudioOutputCodec):codec is PcmCodec{return Object.hasOwn(PCM,codec);}
 export function validateMatroskaPcm(stream:ContainerOutputStream):void{
  if(!stream.bitexact)throw containerRefusal('Matroska output requires -bitexact or -fflags +bitexact: native SegmentUID and TrackUID values are random otherwise');

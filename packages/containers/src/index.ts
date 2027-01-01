@@ -10,6 +10,8 @@ export { muxFrameCrc, frameCrcChecksum, frameCrcListing, FrameCrcError } from '.
 export type { FrameCrcAudioFormat, FrameCrcOptions, PacketListing, PacketRowChecksum } from './framecrc.js';
 export {muxFrameMd5} from './framemd5.js';
 export type {FrameMd5Options} from './framemd5.js';
+export {muxFrameHashStreams} from './framehash-streams.js';
+export type {FrameHashStream,FrameHashStreamsOptions} from './framehash-streams.js';
 export { openAiff, muxAiff, supportsAiffCodec, validateAiffOutput, AiffError } from './aiff.js';
 export type { AiffCodec, AiffOptions, AiffInfo, AiffInput, AiffOutputFormat, AiffMuxOptions } from './aiff.js';
 export { detectAudioContainer } from './detect.js';
@@ -29,7 +31,7 @@ export type {Mp4Options,Mp4Input,Mp4TrackInfo,Mp4Packet,Mp4PacketHeader} from '.
 
 export {muxMatroska,createMatroskaClock,validateMatroskaTags,matroskaDurationString,MatroskaMuxError} from './matroska/mux.js';
 export type {MatroskaTrack,MatroskaVideo,MatroskaAudio,MatroskaColour,MatroskaPacket,MatroskaMuxOptions,MatroskaClock} from './matroska/mux.js';
-export {regroupPcmPackets,supportsMatroskaPcm} from './matroska/pcm.js';
+export {regroupPcmPackets,supportsMatroskaPcm,matroskaPcmTrack} from './matroska/pcm.js';
 export {openMatroskaFile,matroskaProbeScore,matroskaCodecOf,otherMatroskaCodecPrefix} from './matroska/demux.js';
 export type {MatroskaFile,MatroskaFrame,MatroskaTrackInfo,MatroskaVideoInfo,MatroskaAudioInfo,MatroskaCodec,MatroskaDemuxOptions} from './matroska/demux.js';
 export {MatroskaDemuxError} from './matroska/ebml.js';

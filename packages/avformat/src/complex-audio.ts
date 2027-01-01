@@ -23,10 +23,10 @@ const codecOption=(name:string)=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(name)||
 export function wantsComplexAudio(command:ParsedCommand,isAudioGraph:(description:string)=>boolean):boolean{
   return command.global.some(option=>(option.name==='-filter_complex'||option.name==='-lavfi')&&option.value!==null&&isAudioGraph(option.value));
 }
-interface InputFile {readonly url:string;readonly declared:string|null;readonly rate:number|null;readonly channels:number|null;readonly guessLayoutMax:number}
-interface PcmInput {readonly kind:'pcm';readonly file:InputFile;readonly reader:ReadHandle;readonly demuxer:ContainerDemuxer;readonly info:ContainerStreamInfo;readonly codec:PcmCodec;readonly stream:AudioGraphInput;readonly span:bigint;readonly samples:bigint}
-interface FlacInput {readonly kind:'flac';readonly file:InputFile;readonly reader:ReadHandle;readonly module:WebAssembly.Module;readonly maxReadBytes:number;readonly stream:AudioGraphInput;readonly span:bigint;readonly samples:bigint}
-type OpenedInput=PcmInput|FlacInput;
+export interface InputFile {readonly url:string;readonly declared:string|null;readonly rate:number|null;readonly channels:number|null;readonly guessLayoutMax:number}
+export interface PcmInput {readonly kind:'pcm';readonly file:InputFile;readonly reader:ReadHandle;readonly demuxer:ContainerDemuxer;readonly info:ContainerStreamInfo;readonly codec:PcmCodec;readonly stream:AudioGraphInput;readonly span:bigint;readonly samples:bigint}
+export interface FlacInput {readonly kind:'flac';readonly file:InputFile;readonly reader:ReadHandle;readonly module:WebAssembly.Module;readonly maxReadBytes:number;readonly stream:AudioGraphInput;readonly span:bigint;readonly samples:bigint}
+export type OpenedInput=PcmInput|FlacInput;
 interface OutputFile {readonly url:string;readonly codec:string|null;readonly format:string;readonly bitexact:boolean;readonly maps:readonly string[]}
 function positiveInteger(value:string|null,name:string):number{
   if(value===null||!/^\d+$/.test(value)||Number(value)<1||Number(value)>2147483647)throw new ExecutionError('invalid-arguments',`Invalid ${name}`);
@@ -78,7 +78,7 @@ function inputLayout(info:ContainerStreamInfo,guessLayoutMax:number):AudioGraphL
   return info.channels<=guessLayoutMax?defaultAudioGraphLayout(info.channels):{channels:info.channels,mask:null};
 }
 /** Regroups demuxed PCM into Native packet spans and decodes each packet to one graph frame. */
-function frameSource(input:OpenedInput,context:BackendContext):AudioGraphSource{
+export function frameSource(input:OpenedInput,context:BackendContext):AudioGraphSource{
   if(input.kind==='flac')return flacSource(input,context);
   let iterator:AsyncIterator<MediaPacket>|null=null,pending:Uint8Array[]=[],pendingBytes=0,position=0n,done=false;
   const {info,codec,stream,span}=input,block=info.blockAlign,spanBytes=Number(span)*block;
@@ -118,6 +118,52 @@ function flacSource(input:FlacInput,context:BackendContext):AudioGraphSource{
     async close(){await frames.close();}
   };
 }
+/** The input options of one audio file of an audio graph: -f, -ar, -ac, -guess_layout_max and bitexact flags. */
+export function parseAudioGraphInputFile(file:ParsedCommand['inputs'][number]):InputFile{
+    let declared:string|null=null,rate:number|null=null,channels:number|null=null,guessLayoutMax=2147483647;
+    for(const option of file.options){
+      if(option.name==='-f')declared=option.value;
+      else if(option.name==='-ar')rate=positiveInteger(option.value,'input sample rate');
+      else if(option.name==='-ac')channels=positiveInteger(option.value,'input channel count');
+      else if(option.name==='-guess_layout_max'){if(!/^\d+$/.test(option.value??'')||Number(option.value)>2147483647)throw new ExecutionError('invalid-arguments','Invalid layout guessing threshold');guessLayoutMax=Number(option.value);}
+      else if(option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??''))continue;
+      else unsupported(`Unsupported input option with an audio filter graph: ${option.name}`);
+    }
+    if(!file.url.startsWith('/')||file.url==='/')unsupported('Audio filter graphs require absolute virtual file paths');
+    const format=declared===null?undefined:containerFormat(declared);
+    if(declared!==null&&declared!=='wav'&&declared!=='flac'&&!format?.headerless)unsupported(`Only WAV, FLAC and raw PCM inputs are implemented with an audio filter graph: ${declared}`);
+    if(!format?.headerless&&(rate!==null||channels!==null))unsupported('Input rate/channel declarations currently require a raw PCM format');
+    return {url:file.url,declared,rate,channels,guessLayoutMax};
+  }
+/** Opens and probes one WAV, raw PCM or FLAC input of an audio graph; refuseMetadata refuses WAV metadata a muxer would copy. */
+export async function openAudioGraphInput(file:InputFile,context:BackendContext,flac:FlacBackendConfiguration|null,refuseMetadata:boolean):Promise<OpenedInput>{
+    context.signal.throwIfAborted();
+    const handle=await context.filesystem.openRead(file.url),accepted:ReadHandle=Object.freeze({size:handle.size,readAt:handle.readAt.bind(handle),...(handle.probeRead?{probeRead:handle.probeRead.bind(handle)}:{})});
+    const declared=file.declared===null||file.declared==='flac'?undefined:containerFormat(file.declared);
+    let reader=accepted;
+    if(declared?.headerless){const probe=await probeRawRead(accepted,context.signal);if(probe.failure)throw probe.failure;reader=probe.input;}
+    else if(file.declared==='flac'||accepted.size>=4n&&String.fromCharCode(...await accepted.readAt(0n,4,context.signal))==='fLaC'){
+      if(!flac)return unsupported('FLAC codec module is not configured; provide a trusted precompiled module');
+      const maxReadBytes=flac.maxReadBytes??65536,frames=decodeFlacAudioFrames(flac.module,reader,{resources:new ResourceContext(context.budget,context.signal),signal:context.signal,maxFrameBytes:context.budget.maxBufferBytes,maxReadBytes});
+      let metadata;try{metadata=await frames.prepare();}finally{await frames.close();}
+      if(metadata.sourceStartUs!==undefined&&metadata.sourceStartUs!==0n)unsupported('FLAC inputs with a nonzero start time are not implemented with an audio filter graph');
+      if(metadata.maxBlockSamples*metadata.channels*(metadata.sampleFormat==='s16'?2:4)>context.budget.maxBufferBytes)throw new ExecutionError('resource-budget','FLAC blocks exceed the buffer budget of the audio filter graph');
+      if(metadata.totalSamples===0n)unsupported('FLAC inputs without a total sample count are not implemented with an audio filter graph');
+      const layout=metadata.channelMask?audioGraphMaskLayout(metadata.channelMask):defaultAudioGraphLayout(metadata.channels);
+      return {kind:'flac',file,reader,module:flac.module,maxReadBytes,stream:{format:metadata.sampleFormat,sampleRate:metadata.sampleRate,layout},span:BigInt(Math.max(1,metadata.maxBlockSamples)),samples:metadata.totalSamples};
+    }
+    let name:string;
+    if(declared)name=declared.name;
+    else{try{name=await detectAudioContainer(reader,context.budget.maxBufferBytes,context.signal,file.url);}catch{return unsupported(`Only WAV and raw PCM inputs are implemented with an audio filter graph: ${file.url}`);}}
+    const format=containerFormat(name);
+    if(!format?.demux||(name!=='wav'&&!format.headerless))return unsupported(`Only WAV and raw PCM inputs are implemented with an audio filter graph: ${name}`);
+    const demuxer=format.demux,audio=await demuxer.open(reader,{maxReadBytes:context.budget.maxBufferBytes,signal:context.signal,declared:{channels:file.channels??1,sampleRate:file.rate??44100,guessLayout:(file.channels??1)<=file.guessLayoutMax},seek:0n});
+    const info=audio.info;
+    if(!isPcmCodec(info.codec))return unsupported(`Unsupported PCM codec: ${info.codec}`);
+    const codec=info.codec,sampleFormat=getPcmFormat(codec).sampleFormat as AudioGraphSampleFormat;
+    if(info.metadata&&refuseMetadata)unsupported('Input metadata is not implemented with an audio filter graph');
+    return {kind:'pcm',file,reader,demuxer,info,codec,stream:{format:sampleFormat,sampleRate:info.sampleRate,layout:inputLayout(info,file.guessLayoutMax)},span:demuxer.packetSpan?.(info)??pcmPacketSpan(info.sampleRate),samples:info.durationSamples};
+  }
 /** Bounded hand-off from the graph thread to one muxer. */
 class PacketChannel implements AsyncIterable<MediaPacket> {
   private readonly items:MediaPacket[]=[];private ended=false;private failure:unknown=null;private failed=false;
@@ -156,22 +202,7 @@ export async function executeComplexAudio(command:ParsedCommand,context:BackendC
   try{graph=compileAudioFilterComplex(description??'');}catch(error){return graphError(error);}
   if(!command.inputs.length)unsupported('An audio filter graph needs at least one input file');
   if(!command.outputs.length)unsupported('An audio filter graph needs at least one output file');
-  const inputs:InputFile[]=command.inputs.map(file=>{
-    let declared:string|null=null,rate:number|null=null,channels:number|null=null,guessLayoutMax=2147483647;
-    for(const option of file.options){
-      if(option.name==='-f')declared=option.value;
-      else if(option.name==='-ar')rate=positiveInteger(option.value,'input sample rate');
-      else if(option.name==='-ac')channels=positiveInteger(option.value,'input channel count');
-      else if(option.name==='-guess_layout_max'){if(!/^\d+$/.test(option.value??'')||Number(option.value)>2147483647)throw new ExecutionError('invalid-arguments','Invalid layout guessing threshold');guessLayoutMax=Number(option.value);}
-      else if(option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??''))continue;
-      else unsupported(`Unsupported input option with an audio filter graph: ${option.name}`);
-    }
-    if(!file.url.startsWith('/')||file.url==='/')unsupported('Audio filter graphs require absolute virtual file paths');
-    const format=declared===null?undefined:containerFormat(declared);
-    if(declared!==null&&declared!=='wav'&&declared!=='flac'&&!format?.headerless)unsupported(`Only WAV, FLAC and raw PCM inputs are implemented with an audio filter graph: ${declared}`);
-    if(!format?.headerless&&(rate!==null||channels!==null))unsupported('Input rate/channel declarations currently require a raw PCM format');
-    return {url:file.url,declared,rate,channels,guessLayoutMax};
-  });
+  const inputs:InputFile[]=command.inputs.map(parseAudioGraphInputFile);
   const outputs:OutputFile[]=command.outputs.map(file=>{
     let codec:string|null=null,format:string|null=null,bitexact=false;const maps:string[]=[];
     for(const option of file.options){
@@ -203,35 +234,7 @@ export async function executeComplexAudio(command:ParsedCommand,context:BackendC
   });
   // Open and probe every input before any output exists.
   const opened:OpenedInput[]=[];
-  for(const file of inputs){
-    context.signal.throwIfAborted();
-    const handle=await context.filesystem.openRead(file.url),accepted:ReadHandle=Object.freeze({size:handle.size,readAt:handle.readAt.bind(handle),...(handle.probeRead?{probeRead:handle.probeRead.bind(handle)}:{})});
-    const declared=file.declared===null||file.declared==='flac'?undefined:containerFormat(file.declared);
-    let reader=accepted;
-    if(declared?.headerless){const probe=await probeRawRead(accepted,context.signal);if(probe.failure)throw probe.failure;reader=probe.input;}
-    else if(file.declared==='flac'||accepted.size>=4n&&String.fromCharCode(...await accepted.readAt(0n,4,context.signal))==='fLaC'){
-      if(!flac)return unsupported('FLAC codec module is not configured; provide a trusted precompiled module');
-      const maxReadBytes=flac.maxReadBytes??65536,frames=decodeFlacAudioFrames(flac.module,reader,{resources:new ResourceContext(context.budget,context.signal),signal:context.signal,maxFrameBytes:context.budget.maxBufferBytes,maxReadBytes});
-      let metadata;try{metadata=await frames.prepare();}finally{await frames.close();}
-      if(metadata.sourceStartUs!==undefined&&metadata.sourceStartUs!==0n)unsupported('FLAC inputs with a nonzero start time are not implemented with an audio filter graph');
-      if(metadata.maxBlockSamples*metadata.channels*(metadata.sampleFormat==='s16'?2:4)>context.budget.maxBufferBytes)throw new ExecutionError('resource-budget','FLAC blocks exceed the buffer budget of the audio filter graph');
-      if(metadata.totalSamples===0n)unsupported('FLAC inputs without a total sample count are not implemented with an audio filter graph');
-      const layout=metadata.channelMask?audioGraphMaskLayout(metadata.channelMask):defaultAudioGraphLayout(metadata.channels);
-      opened.push({kind:'flac',file,reader,module:flac.module,maxReadBytes,stream:{format:metadata.sampleFormat,sampleRate:metadata.sampleRate,layout},span:BigInt(Math.max(1,metadata.maxBlockSamples)),samples:metadata.totalSamples});
-      continue;
-    }
-    let name:string;
-    if(declared)name=declared.name;
-    else{try{name=await detectAudioContainer(reader,context.budget.maxBufferBytes,context.signal,file.url);}catch{return unsupported(`Only WAV and raw PCM inputs are implemented with an audio filter graph: ${file.url}`);}}
-    const format=containerFormat(name);
-    if(!format?.demux||(name!=='wav'&&!format.headerless))return unsupported(`Only WAV and raw PCM inputs are implemented with an audio filter graph: ${name}`);
-    const demuxer=format.demux,audio=await demuxer.open(reader,{maxReadBytes:context.budget.maxBufferBytes,signal:context.signal,declared:{channels:file.channels??1,sampleRate:file.rate??44100,guessLayout:(file.channels??1)<=file.guessLayoutMax},seek:0n});
-    const info=audio.info;
-    if(!isPcmCodec(info.codec))return unsupported(`Unsupported PCM codec: ${info.codec}`);
-    const codec=info.codec,sampleFormat=getPcmFormat(codec).sampleFormat as AudioGraphSampleFormat;
-    if(info.metadata&&muxers.some(entry=>entry.muxer&&!entry.muxer.dropsMetadata))unsupported('Input metadata is not implemented with an audio filter graph');
-    opened.push({kind:'pcm',file,reader,demuxer,info,codec,stream:{format:sampleFormat,sampleRate:info.sampleRate,layout:inputLayout(info,file.guessLayoutMax)},span:demuxer.packetSpan?.(info)??pcmPacketSpan(info.sampleRate),samples:info.durationSamples});
-  }
+  for(const file of inputs)opened.push(await openAudioGraphInput(file,context,flac,muxers.some(entry=>entry.muxer!==null&&!entry.muxer.dropsMetadata)));
   // padOutputs[file] is the graph output pad of each file; plan inputs and outputs follow graph pad order.
   const fileOfPad=(pad:number)=>padOutputs.indexOf(pad);
   let plan:AudioGraphPlan;
