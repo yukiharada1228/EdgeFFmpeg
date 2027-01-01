@@ -225,6 +225,17 @@ Variations for the wave-1 formats:
 - **Seek-dependent refusals** (wve header duration). `open` receives `seek`. Refuse there, for example `seek>0n` with a header duration that differs from the physical sample count, until native's behaviour is probed and mirrored.
 - **Output-only muxers** also set `dropsMetadata:true` when the native muxer writes no tags (the hash muxers).
 
+## Encoding muxers
+
+A muxer can own its codec through `mux.encoder` (`ContainerEncoder`). The FLAC muxer is the only one so far (see [FLAC encoder](flac-encoder.md)). For such a muxer, the PCM path changes in these ways:
+
+- **Codec.** `-c` must be absent or equal to `encoder.codec`. Any other value throws `encoder.refuseCodec(codec)`.
+- **Refused options.** `-af`, `-ar`, `-ac`, any input or output `-ss` and `-frames` are refused as `<label> encoding with <option> is not implemented`.
+- **Encoder options** go in `mux.options`, so they reach `validate` and `write` as `stream.options`, like `-hash`.
+- **Encoder input.** After the input opens, `encoder.input(sourceCodec)` picks the intermediate PCM codec that carries the encoder's input sample format, for example pcm_s16le or pcm_s32le. A null result throws `encoder.refuseInput`. `encoder.refuseSource(inputDescriptor, info)` may then refuse the container or its metadata. `ContainerStreamInfo.tags` is set by demuxers that detect metadata beyond the software tag; so far only WAV does.
+- **Frame size.** It is the first frame's sample count: the input packet span, or the selection when that is shorter. The span is also used when the selection is empty. `encoder.validate(stream, frameSize, numericProfile)` runs after `mux.validate`. `encoder.scratchBytes(stream, frameSize)` replaces `mux.scratchBytes` in the memory plan.
+- **Writing.** `mux.write` receives `options.encoding = {frameSize, replay()}`. `replay()` decodes the same selected samples again, so a header that depends on the encoded stream can be computed before the output's first byte.
+
 ## Dedicated backends
 
 These requests are dispatched before the PCM path and own their whole pipeline, so they are outside the registry:

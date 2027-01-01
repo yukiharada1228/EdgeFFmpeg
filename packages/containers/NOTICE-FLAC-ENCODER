@@ -1,0 +1,18 @@
+Scoped FLAC encoding muxer
+
+src/flac/encode-mux.ts follows libavformat/flacenc.c (flac_init's
+WAVEFORMATEXTENSIBLE_CHANNEL_MASK tag, flac_write_header, flac_finish_header,
+flac_write_block_comment, flac_write_block_padding, flac_write_audio_packet and
+the seekable STREAMINFO rewrite in flac_write_trailer), flacenc_header.c
+(ff_flac_write_header, ff_flac_is_native_layout), vorbiscomment.c
+(ff_vorbiscomment_length/write) and the flac encoder AVOption table of
+libavcodec/flacenc.c.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+flacenc.c and flacenc_header.c: Copyright (c) 2006-2009 Justin Ruggles.
+vorbiscomment.c: Copyright (c) 2009 James Darnley. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete flac muxer: no
+attached pictures, chapters or input metadata (tagged inputs are refused), the
+default 8192-byte padding only, and the trailer rewrite is replaced by a first
+encoding pass that computes the flushed STREAMINFO before the header is written.

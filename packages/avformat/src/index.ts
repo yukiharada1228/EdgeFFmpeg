@@ -297,6 +297,15 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const foreignOption = formatOptions.find(option => !muxer.options?.includes(option.name));
       if (foreignOption) unsupported(`Unsupported output option: ${foreignOption.name}`);
       if (codec === null && muxer.nativeDefaultCodec !== undefined) unsupported(`${muxer.label} default audio codec ${muxer.nativeDefaultCodec} is not implemented; select an implemented codec with -c:a`);
+      // An encoding muxer (FLAC) takes the decoded samples unchanged: only its own codec, no filters, conversions, seeks or frame limits.
+      const muxEncoder = muxer.encoder;
+      if (muxEncoder) {
+        if (codec !== null && codec !== muxEncoder.codec) throw muxEncoder.refuseCodec(codec);
+        const seek = [...input.options, ...output.options].some(option => option.name === '-ss');
+        for (const [name, present] of [['-af', filterSpec !== null], ['-ar', outputRate !== null], ['-ac', outputChannels !== null], ['-frames', maxFrames !== null], ['-ss', seek]] as const)
+          if (present) unsupported(`${muxer.label} encoding with ${name} is not implemented`);
+        codec = muxer.defaultCodec;
+      }
       if (codec === null) codec = muxer.defaultCodec;
       // adpcm_ima_wav / adpcm_ms: the PCM chain converts to s16 exactly as for pcm_s16le (native's s16p / s16 encoder input is the
       // same samples); encodeImaWavPackets then regroups them into frame_size blocks. Paths whose native framing differs are refused below.
@@ -315,7 +324,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const acceptedSource = await context.filesystem.openRead(input.url);
       const rawProbe = declaredInput?.headerless ? await probeRawRead(acceptedSource,context.signal) : {input:acceptedSource,failure:null};
       const source = rawProbe.input;
-      const demuxer = declaredInput?.demux ?? containerFormat(await detectAudioContainer(source,context.budget.maxBufferBytes,context.signal,input.url))!.demux!;
+      const inputContainer = declaredInput ?? containerFormat(await detectAudioContainer(source,context.budget.maxBufferBytes,context.signal,input.url))!;
+      const demuxer = inputContainer.demux!;
       const audio = await demuxer.open(source,{maxReadBytes:context.budget.maxBufferBytes,signal:context.signal,declared:{channels:inputChannels??1,sampleRate:inputRate??44100,guessLayout:(inputChannels??1)<=guessLayoutMax},seek:inputTime.seek});
       const filteredRate = filters?.outputSampleRate(audio.info.sampleRate) ?? audio.info.sampleRate;
       const resultRate=outputRate??filteredRate,resampling=resultRate!==filteredRate;
@@ -332,7 +342,11 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(remixing&&filterSpec!==null)filters=compileAudioFilterChain(filterSpec,{outputSampleFormat:'flt',outputConversion:true});
       if (!rawProbe.failure && !demuxer.seekBeyondEnd && inputTime.seek > 0n && inputTime.seek * BigInt(audio.info.sampleRate) >= audio.info.durationSamples * 1000000n) throw new ExecutionError('unsupported-seek', 'Input seek at or beyond EOF requires unimplemented native I/O fallback semantics');
       const pcmCodec = requirePcm(audio.info.codec);
-      const outputCodec = requirePcm(codec === 'copy' ? pcmCodec : codec);
+      const encoderInput = muxEncoder ? muxEncoder.input(pcmCodec) : null;
+      if (muxEncoder && encoderInput === null) throw muxEncoder.refuseInput(pcmCodec);
+      const sourceRefusal = muxEncoder?.refuseSource?.(inputContainer, audio.info) ?? null;
+      if (sourceRefusal) throw sourceRefusal;
+      const outputCodec = encoderInput ?? requirePcm(codec === 'copy' ? pcmCodec : codec);
       let encoder: {readonly blockSize:number;readonly blockAlign:number;readonly frameSize:number;readonly extradata?:Uint8Array} | null = null;
       if (encoderCodec) {
         // Encoder options apply when the output opens (EINVAL/ERANGE), then adpcm_encode_init checks the geometry (EINVAL):
@@ -411,7 +425,13 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       }
       const filterMemory=filters?pcmFilterMemory(filters,{sampleRate:audio.info.sampleRate,channels:audio.info.channels,sampleFormat:sourceSampleFormat},{...filterCount,samples:inputRange.samples},{width:widestChannels*sampleBytes,maxBufferBytes:context.budget.maxBufferBytes,maxResidentBytes:context.budget.maxResidentBytes-(resamplePlan?.stateBytes??0)}):undefined;
       const payloadBudget=resamplePlan||filterMemory?.stateBytes?{...context.budget,maxResidentBytes:context.budget.maxResidentBytes-(resamplePlan?.stateBytes??0)-(filterMemory?.stateBytes??0)}:context.budget;
-      const memoryPlan=planPcmMemory({budget:payloadBudget,resample:resampling,channels:widestChannels,remix:remixing,inputBytesPerSample:getPcmFormat(pcmCodec).bytesPerSample,widestBytesPerSample:sampleBytes,copy:codec==='copy',volumeNodes:filterMemory?.volumeNodes??0,reframeSamples:filterBuffers,sourceSamples:range.samples===0n?0n:readRange.samples,generatedOutput:padding&&range.samples>0n&&readRange.samples===0n,inputHeaderBytes:demuxer.headerBytes,outputScratchBytes:muxer.scratchBytes+(encoder?encoder.frameSize*channels*2+encoder.blockAlign:0)});
+      // ffmpeg opens an encoder without AV_CODEC_CAP_VARIABLE_FRAME_SIZE with the first frame reaching it. An output -t 0 drops
+      // frames only after that encoder open (the first decoded frame, at most one input span), and a source with no samples
+      // sends close_output's dummy frame (nb_samples 0), so the encoder picks its own size (flac: select_blocksize).
+      const firstFrame=(samples:bigint,span:bigint)=>Number(samples<span?samples:span);
+      const encoderFrameSize=range.samples>0n?firstFrame(range.samples,range.span):firstFrame(inputRange.samples,inputSpan);
+      const outputScratchBytes=muxEncoder?muxEncoder.scratchBytes({codec:outputCodec,channels,sampleRate:resultRate,options:formatOptions},encoderFrameSize):muxer.scratchBytes+(encoder?encoder.frameSize*channels*2+encoder.blockAlign:0);
+      const memoryPlan=planPcmMemory({budget:payloadBudget,resample:resampling,channels:widestChannels,remix:remixing,inputBytesPerSample:getPcmFormat(pcmCodec).bytesPerSample,widestBytesPerSample:sampleBytes,copy:codec==='copy',volumeNodes:filterMemory?.volumeNodes??0,reframeSamples:filterBuffers,sourceSamples:range.samples===0n?0n:readRange.samples,generatedOutput:padding&&range.samples>0n&&readRange.samples===0n,inputHeaderBytes:demuxer.headerBytes,outputScratchBytes});
       const guessLayout = audio.info.channels <= guessLayoutMax;
       // A container mask other than the channel count's default reaches the filters under its native name, so layout constraints see it.
       const inputMask=audio.info.channelMask?BigInt(audio.info.channelMask):null,maskLayout=inputMask!==null&&inputMask!==defaultChannelLayout(audio.info.channels)?.mask?channelLayoutName(inputMask):null;
@@ -428,8 +448,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         }
       }
       const sourcePackets = selectedPackets();
-      async function* decoded():AsyncIterable<AudioFrameData> {
-        for await (const packet of sourcePackets) yield decodePcm(packet,{codec:pcmCodec,channels:audio.info.channels,sampleRate:audio.info.sampleRate,...(maskLayout ? {channelLayout:maskLayout} : !guessLayout && !audio.info.channelMask ? {channelLayout:`${audio.info.channels} channels`} : {})},{maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal});
+      async function* decoded(packets:AsyncIterable<MediaPacket>=sourcePackets):AsyncIterable<AudioFrameData> {
+        for await (const packet of packets) yield decodePcm(packet,{codec:pcmCodec,channels:audio.info.channels,sampleRate:audio.info.sampleRate,...(maskLayout ? {channelLayout:maskLayout} : !guessLayout && !audio.info.channelMask ? {channelLayout:`${audio.info.channels} channels`} : {})},{maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal});
       }
       async function* selectedFrames(frames:AsyncIterable<AudioFrameData>):AsyncIterable<AudioFrameData> {
         if(range.samples===0n)return;
@@ -498,10 +518,13 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const stream: ContainerOutputStream = {codec:muxedCodec,...(encoder?{coded:{blockAlign:encoder.blockAlign,frameSize:encoder.frameSize,...(encoder.extradata?{extradata:encoder.extradata}:{})}}:{}),channels,sampleRate:resultRate,channelMask,layoutMask:filteredLayout?filteredMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions};
       const framing = retimed||encoder ? undefined : {blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:clockedSections?{sections:clockedSections}:padding?{sections:paddingSections!}:{})};
       muxer.validate?.(stream,framing);
+      muxEncoder?.validate?.(stream,encoderFrameSize,numericProfile);
       context.signal.throwIfAborted();
       const destination = muxer.noFile ? discardedOutput() : await context.filesystem.openWrite(output.url, { overwrite });
       const packets = codec === 'copy' ? sourcePackets : retimed ? retimedPackets(encoded(),retimedMode!) : encoder ? encodeImaWavPackets(encoded(),{codec:encoderCodec!,channels,sampleRate:resultRate,blockSize:encoder.blockSize,startPts:range.pts,samples:range.samples,signal:context.signal}) : encoded();
-      await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,...(framing?{framing}:{})});
+      // The encoder path has no filters, conversions or retiming: a replay decodes and re-packs the same selected samples.
+      const encoding = muxEncoder ? {frameSize:encoderFrameSize,async *replay(){const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal};for await(const frame of decoded(selectedPackets()))yield encodePcm(frame,outputCodec,options);}} : undefined;
+      await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,...(encoding?{encoding}:{}),...(framing?{framing}:{})});
       return muxer.noFile ? [] : [output.url];
     }
   };

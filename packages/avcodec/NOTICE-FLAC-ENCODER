@@ -1,0 +1,42 @@
+Scoped FLAC encoder
+
+src/flac/encoder.ts follows libavcodec/flacenc.c (flac_encode_init,
+select_blocksize, flac_get_max_frame_size, write_streaminfo, init_frame,
+copy_samples, estimate_stereo_mode, channel_decorrelation, remove_wasted_bits,
+encode_residual_ch, encode_residual_fixed(_with_residual_limit),
+lpc_encode_choose_datapath, the Rice parameter search calc_rice_params,
+calc_sum_top, calc_sum_next, calc_optimal_rice_params, find_optimal_param,
+subframe_count_exact, count_frame_header, write_frame_header, write_subframes,
+write_frame_footer, update_md5_sum and flac_encode_frame including the flush
+STREAMINFO) and libavcodec/flacdata.c (sample rate and block size tables).
+src/flac/encoder-lpc.ts follows libavcodec/lpc.c (lpc_apply_welch_window_c,
+lpc_compute_autocorr_c, quantize_lpc_coefs, estimate_best_order,
+ff_lpc_calc_coefs for Levinson-Durbin), libavcodec/lpc_functions.h
+(compute_lpc_coefs) and libavcodec/flacdsp_lpc_template.c (flac_lpc_encode_c_16
+and _32). src/flac/encoder-bits.ts follows libavcodec/put_bits.h,
+libavutil/crc.c (AV_CRC_8_ATM, AV_CRC_16_ANSI) and libavutil/md5.c.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+flacenc.c, lpc.c and lpc_functions.h: Copyright (c) 2006 Justin Ruggles.
+flacdata.c: Copyright (c) 2003 Alex Beregszaszi. flacencdsp.c (which instantiates
+flacdsp_lpc_template.c, itself without a copyright line): Copyright (c) 2012
+Mans Rullgard.
+put_bits.h and crc.c: Copyright (c) 2004, 2006 Michael Niedermayer.
+md5.c: Copyright (C) 2006 Michael Niedermayer; (C) 2003-2005 Christopher R.
+Hertel. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete flac encoder: s16
+input and s32 input coded as 24 bits, compression levels 0 to 12, LPC types
+none/fixed/levinson and every prediction_order_method. Cholesky analysis
+(libavutil/lls.c), 32-bit (33-bit side) coding, exact_rice_parameters,
+multi_dim_quant, fixed ch_mode and the order/partition/precision overrides are
+refused.
+
+Floating point: lpc.c is modelled on the darwin-arm64 reference object code
+(Apple clang, -ffp-contract=on), where each contracted multiply-add is one
+fmadd/fmsub and the vectorized in-order reductions (the last autocorrelation
+lag, the Levinson reflection sum from order 9) add eight unfused products per
+iteration before a fused scalar tail. These sites were read from lpc.o and are
+reproduced exactly (encoder-fma.ts, with the exact BigInt fusedMultiplyAdd of
+@edge-ffmpeg/swresample deciding near-tie cases). No libm call is reached:
+the Welch window has no cos, lrintf is frintx after a float conversion.
