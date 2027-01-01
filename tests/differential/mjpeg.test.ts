@@ -139,13 +139,43 @@ it('probes undeclared inputs like av_probe_input_buffer2 and honours EXIF orient
  expect(native(exif(6),[],['-f','framemd5'],'/exif6n.jpg').status).toBe(0);
 },120000);
 
+it('falls back to the file name codec when the image2 codec probe rejects the data, like img_read_header',async()=>{
+ const small=fixture('yuvj420p-67x43'),big=fixture('yuvj420p-320x240'),tail=new TextEncoder().encode('junk after EOI');
+ const concat=(...parts:Uint8Array[])=>{const out=new Uint8Array(parts.reduce((sum,part)=>sum+part.length,0));let at=0;for(const part of parts){out.set(part,at);at+=part.length;}return out;};
+ // Two pictures: the second SOI inside the first 2048 bytes makes jpeg_probe return 0; junk before SOI makes it non-FFD8.
+ const pair=concat(small,small),junkLead=concat(Uint8Array.of(1,2,3,0xff,0xff),small);
+ const cases:Case[]=[
+  {name:'image2pipe rejected pair .jpg',input:pair,before:['-f','image2pipe'],after:['-f','framemd5'],url:'/pair.jpg'},
+  {name:'image2pipe rejected pair .jpeg rawvideo',input:pair,before:['-f','image2pipe'],after:['-f','rawvideo'],url:'/pair.jpeg'},
+  {name:'image2pipe rejected pair .JPG framecrc',input:pair,before:['-f','image2pipe'],after:['-f','framecrc'],url:'/pair.JPG'},
+  {name:'image2pipe rejected pair no extension',input:pair,before:['-f','image2pipe'],after:['-f','framemd5'],url:'/pair'},
+  {name:'image2pipe rejected pair stdin',input:pair,before:['-f','image2pipe'],after:['-f','framemd5'],url:'/pipe'},
+  {name:'image2pipe junk lead .jpg',input:junkLead,before:['-f','image2pipe'],after:['-f','framemd5'],url:'/junk-lead.jpg'},
+ ];
+ // The probed image2 demuxer takes its codec from jpeg_probe on the first 2048 bytes, not from a non-JPEG name.
+ for(const extension of ['png','bmp','tif','webp','pgm'])cases.push({name:`big .${extension} image2 probed mjpeg`,input:extension==='png'?concat(big,tail):big,before:[],after:['-f','framemd5'],url:`/big.${extension}`});
+ cases.push({name:'big .bmp image2 probed mjpeg rawvideo',input:big,before:[],after:['-f','rawvideo'],url:'/big-raw.bmp'});
+ expect(await compare(cases)).toBe(12);
+ // A rejected probe under a name for another codec: Native picks that decoder (none for png in the pinned build); Edge refuses.
+ const refused=await edge(pair,['-f','image2pipe'],['-f','framemd5'],'/pair.png');
+ expect([refused.exitCode,refused.output,JSON.stringify(refused.diagnostics)]).toEqual([1,null,expect.stringContaining('jpeg_probe rejects')]);
+ expect(native(pair,['-f','image2pipe'],['-f','framemd5'],'/pair.png').status).not.toBe(0);
+ // EOI past 2048 bytes (image2 wins) and a second SOI inside them (jpeg_probe rejects): the png name decides in Native.
+ const bigRejected=concat(big.subarray(0,1000),small,big.subarray(1000));
+ const refusedImage2=await edge(bigRejected,[],['-f','framemd5'],'/rejected.png');
+ expect([refusedImage2.exitCode,refusedImage2.output,JSON.stringify(refusedImage2.diagnostics)]).toEqual([1,null,expect.stringContaining('jpeg_probe rejects')]);
+ expect(native(bigRejected,[],['-f','framemd5'],'/rejected.png').status).not.toBe(0);
+},120000);
+
 it('runs through the Node CLI launcher like Native',()=>{
  const root=mkdtempSync(join(scratch,'cli-'));
  for(const name of ['yuvj422p-restart-160x120','yuvj420p-sar-3x2-40x30'])writeFileSync(join(root,name+'.jpg'),fixture(name));
+ const small=fixture('yuvj420p-67x43'),pair=new Uint8Array(small.length*2);pair.set(small);pair.set(small,small.length);writeFileSync(join(root,'pair.jpg'),pair);
  const commands:[string[],string[]][]=[
   [['-i','yuvj422p-restart-160x120.jpg'],['-f','framemd5']],
   [['-i','yuvj420p-sar-3x2-40x30.jpg'],['-vf','scale=30:30','-pix_fmt','rgb24','-f','framecrc']],
   [['-f','jpeg_pipe','-i','yuvj422p-restart-160x120.jpg'],['-f','rawvideo']],
+  [['-f','image2pipe','-i','pair.jpg'],['-f','framemd5']],
  ];
  let index=0;
  for(const [pre,post] of commands){
