@@ -184,6 +184,31 @@ it('matches native GIF bytes for BMP pipes (bgr24, bgra, pal8, gray, monob, rgb8
  expect(failures.join('\n'),String(failures.length)).toBe('');
  expect(counts).toEqual({accepted:formats.length*(variants.length+4),refused:0,scoped:1});
 },900000);
+it('fills zero packet durations like mux.c guess_pkt_duration (one avg_frame_rate period in 1/100) for the last frame\'s delay',async()=>{
+ // A coarse -enc_time_base rounds every frame duration to 0 before the muxer; Native then takes the last GCE delay from
+ // av_rescale_q(1, 1/avg_frame_rate, 1/100), not from the previous pts difference.
+ const root=mkdtempSync(join(tmpdir(),'edge-gif-duration-')),failures:string[]=[],counts=tally();
+ try{
+  const input=movingFrames('yuv420p',40,30,6,17),file=join(root,'input.raw');writeFileSync(file,input);const files=new Map([['/in',input]]);
+  const before=['-f','rawvideo','-pixel_format','yuv420p','-s','40x30','-framerate','25'];
+  const variants:readonly (readonly string[])[]=[
+   ['-enc_time_base','1/7'],['-enc_time_base','1/3'],['-enc_time_base','1/1'],['-enc_time_base','2/9'],['-r','30','-enc_time_base','1/7'],['-r','7','-enc_time_base','1/5'],
+   ['-fps_mode','cfr','-enc_time_base','1/7'],['-fps_mode','passthrough','-enc_time_base','1/7'],['-enc_time_base','1/7','-frames:v','1'],['-enc_time_base','1/7','-final_delay','9']
+  ];
+  for(const variant of variants){
+   const label=`raw ${variant.join(' ')}`,outcome=judge(label,native([...before,'-i',file,...variant,'-f','gif','-']),await runEdge(files,[...before,'-i','/in',...variant,'/out.gif']),failures);
+   if(outcome)counts[outcome]++;
+  }
+  // The BMP pipe carries the same clock through its encoder synchronisation.
+  const bmp=new Uint8Array(native(['-f','lavfi','-i','testsrc=s=24x18:r=25:d=0.24','-c:v','bmp','-f','image2pipe','-']).stdout);
+  for(const variant of [['-enc_time_base','1/7'],['-r','25','-enc_time_base','1/3']]){
+   const label=`bmp ${variant.join(' ')}`,outcome=judge(label,native(['-f','bmp_pipe','-framerate','25','-i','-',...variant,'-f','gif','-'],bmp),await runEdge(new Map([['/in',bmp]]),['-f','bmp_pipe','-framerate','25','-i','/in',...variant,'/out.gif']),failures);
+   if(outcome)counts[outcome]++;
+  }
+  expect(failures.join('\n'),String(failures.length)).toBe('');
+  expect(counts).toEqual({accepted:variants.length+2,refused:0,scoped:0});
+ }finally{rmSync(root,{recursive:true,force:true});}
+},300000);
 it('fails like native for rejected codecs, option values and empty streams, opening nothing',async()=>{
  const input=movingFrames('rgb24',16,12,3,5),files=new Map([['/in',input]]),root=mkdtempSync(join(tmpdir(),'edge-gif-refusal-')),failures:string[]=[],counts=tally();
  try{
@@ -203,6 +228,31 @@ it('fails like native for rejected codecs, option values and empty streams, open
   if(fast)counts[fast]++;
   expect(failures.join('\n'),String(failures.length)).toBe('');
   expect(counts).toEqual({accepted:0,refused:cases.length+1,scoped:0});
+ }finally{rmSync(root,{recursive:true,force:true});}
+},300000);
+it('leaves no file where native leaves an empty one after opening the output (muxer options, codec rejection, empty stream)',async()=>{
+ // Native opens the output before avformat_write_header, so muxer-option errors, the FF_OFMT_FLAG_ONLY_DEFAULT_CODECS
+ // rejection and the empty-stream trailer error leave a 0-byte file; encoder-option errors fail before it opens. Here the
+ // destination opens on the first byte: the exit status matches and no file is created in either case.
+ const root=mkdtempSync(join(tmpdir(),'edge-gif-empty-file-'));
+ try{
+  writeFileSync(join(root,'in.raw'),movingFrames('rgb24',16,12,3,5));
+  const filesystem=await createNodeFileSystem({root,maxReadBytes:1<<20,maxWriteBytes:1<<20}),frontend=new FFmpeg({filesystem,backend:createMediaBackend({pixelArithmetic:referencePixelArithmetic()}),budget:{maxResidentBytes:1<<26,maxBufferBytes:1<<20,maxPendingPackets:8,maxCpuTimeMs:60000}});
+  const before=['-f','rawvideo','-pixel_format','rgb24','-s','16x12'];
+  const cases:readonly (readonly [readonly string[],boolean])[]=[
+   [['-loop',''],true],[['-loop','70000'],true],[['-loop','abc'],true],[['-final_delay','abc'],true],[['-final_delay','-2'],true],[['-final_delay',''],true],
+   [['-c:v','rawvideo'],true],[['-c:v','bmp'],true],[['-frames:v','0'],true],[['-gifimage','2'],false],[['-gifflags','bogus'],false]
+  ];
+  for(const [index,[variant,nativeEmpty]] of cases.entries()){
+   const label=variant.join(' '),name=`case${index}.gif`;
+   const reference=spawnSync(ffmpeg,['-hide_banner','-nostdin','-v','error','-y',...before,'-i',join(root,'in.raw'),...variant,join(root,'native-'+name)]);
+   expect(reference.status,label).not.toBe(0);
+   expect(existsSync(join(root,'native-'+name)),label).toBe(nativeEmpty);
+   if(nativeEmpty)expect(readFileSync(join(root,'native-'+name)).length,label).toBe(0);
+   const result=await frontend.exec(['-y',...before,'-i','/in.raw',...variant,'/'+name]);
+   expect(result.exitCode,label+JSON.stringify(result.diagnostics)).toBe(reference.status);
+   expect(existsSync(join(root,name)),label).toBe(false);
+  }
  }finally{rmSync(root,{recursive:true,force:true});}
 },300000);
 it('refuses the unported GIF paths explicitly before any output opens',async()=>{

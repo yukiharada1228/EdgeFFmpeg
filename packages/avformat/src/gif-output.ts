@@ -14,6 +14,7 @@ import {GifMuxer,GifMuxError,gifMuxerTimeBase} from '@edge-ffmpeg/containers';
 import {chooseVideoPixelFormat} from '@edge-ffmpeg/avfilter';
 import {parseAvOptionFlags,parseAvOptionInt} from './video-codec-options.js';
 import {videoOptionMatches} from './video-output/stream-option.js';
+import {videoPacketDuration} from './video-output/packet-duration.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const invalid=(message:string,exitCode=234):never=>{throw new ExecutionError('invalid-arguments',message,{exitCode});};
@@ -202,8 +203,11 @@ export class GifOutputWriter {
   if(2*pixels+1000>budget.maxBufferBytes||this.encoder.packetBytes>budget.maxBufferBytes)throw new ExecutionError('resource-budget','GIF encoder buffers exceed the configured buffer budget');
   if(this.residentBytes+otherResidentBytes>budget.maxResidentBytes)throw new ExecutionError('resource-budget','GIF encoder state exceeds the configured payload budget');
  }
- /** Encodes one frame with pts/duration in timeBase (the encoder time base) and muxes it. */
- push(frame:Uint8Array,pts:bigint,duration:bigint,timeBase:Rational,signal?:AbortSignal):Uint8Array{
+ /**
+  * Encodes one frame with pts/duration in timeBase (the encoder time base) and muxes it. frameRate is the encoder
+  * framerate (the output filter's fps.framerate), which of_stream_init copies to the stream's avg_frame_rate.
+  */
+ push(frame:Uint8Array,pts:bigint,duration:bigint,timeBase:Rational,frameRate:Rational,signal?:AbortSignal):Uint8Array{
   let packet;
   try{packet=this.encoder.encode(frame,signal);}catch(error){if(error instanceof GifEncoderError)unsupported(error.message);throw error;}
   // av_packet_rescale_ts (durations only when positive), then the monotonic DTS repair; pts == dts for gif packets.
@@ -217,7 +221,10 @@ export class GifOutputWriter {
    }
   }
   this.lastDts=dts;this.packets++;
-  try{return this.muxer.write({data:packet.data,pts:muxPts,duration:muxDuration});}catch(error){if(error instanceof GifMuxError)invalid(error.message,error.exitCode);throw error;}
+  // write_packet_common's guess_pkt_duration: a negative duration becomes 0, and 0 becomes one avg_frame_rate period
+  // in the stream's 1/100 time base, or 1 tick without a known rate (1/100 is coarser than 1 ms).
+  const guessed=videoPacketDuration(muxDuration<0n?0n:muxDuration,frameRate,gifMuxerTimeBase);
+  try{return this.muxer.write({data:packet.data,pts:muxPts,duration:guessed});}catch(error){if(error instanceof GifMuxError)invalid(error.message,error.exitCode);throw error;}
  }
  /** gif_write_trailer; with no packet native fails with AVERROR(EINVAL) (and leaves an empty file, which is not created here). */
  finish():Uint8Array{

@@ -130,7 +130,7 @@ export async function executePnmDecode(context:BackendContext,options:PnmDecodeO
     if(options.format==='framecrc'||options.format==='framemd5'){
      let sum:string;if(listing){const row=listing.row();row.update(data,signal);sum=row.finish(1);}else sum='0x'+frameCrcChecksum(data,signal).toString(16).padStart(8,'0');
      const ts=String(stamp).padStart(10);await write(text.encode(`0, ${ts}, ${ts}, ${String(run.duration).padStart(8)}, ${String(data.length).padStart(8)}, ${sum}\n`));
-    }else if(gifWriter)await write(gifWriter.push(data,stamp,run.duration,timeBase,signal));
+    }else if(gifWriter)await write(gifWriter.push(data,stamp,run.duration,timeBase,options.rate,signal));
     else await write(data);
     count++;if(options.maxFrames!==null&&count>=options.maxFrames)frameEnded=true;
    }

@@ -182,7 +182,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   describeVideoOutput(context,output.url,{width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:muxTimeBase,sampleAspectRatio,configured:inputOnlyRange.frames>0n||inputOnlyRange.initializationStart!==undefined});
   if(gifWriter){
     if(!clock||!syncTimeBase)throw new Error('Missing GIF synchronization clock');
-    await muxGifVideo(destination,gifWriter,synchronizedPackets(),context);
+    await muxGifVideo(destination,gifWriter,synchronizedPackets(),clock.frameRate,context);
   }
   else if(avi){
     // ff_put_bmp_header: stream copy keeps the demuxer's bits_per_coded_sample (0 for rawvideo input, written as 24); rawvideodec's bit rate is frame bytes * 8 / time base.
@@ -204,11 +204,11 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   }finally{filterPlan?.dispose();}
 }
 /** The gif encoder and muxer over synchronized rawvideo packets (tight frames, encoder time base). */
-async function muxGifVideo(output:WriteHandle,writer:GifOutputWriter,packets:AsyncIterable<MediaPacket>,context:BackendContext):Promise<void>{
+async function muxGifVideo(output:WriteHandle,writer:GifOutputWriter,packets:AsyncIterable<MediaPacket>,frameRate:Rational,context:BackendContext):Promise<void>{
   const {signal}=context,limit=context.budget.maxBufferBytes;
   const write=async(data:Uint8Array)=>{for(let at=0;at<data.length;at+=limit){signal.throwIfAborted();await output.write(data.subarray(at,at+limit));signal.throwIfAborted();}};
   try{
-    for await(const packet of packets){signal.throwIfAborted();await write(writer.push(packet.data,packet.pts!,packet.duration??0n,packet.timeBase,signal));}
+    for await(const packet of packets){signal.throwIfAborted();await write(writer.push(packet.data,packet.pts!,packet.duration??0n,packet.timeBase,frameRate,signal));}
     await write(writer.finish());signal.throwIfAborted();await output.commit();
   }catch(error){try{await output.abort(error);}catch(cleanup){throw new AggregateError([error,cleanup],'GIF output and cleanup failed');}throw error;}
 }

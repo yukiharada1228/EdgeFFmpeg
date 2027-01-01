@@ -179,7 +179,7 @@ export function createBmpBackend(rleLineAlignment:NonNullable<BmpOptions['rleLin
    if(maxFrames!==null&&count>=maxFrames)return;
    if(deadline!==null&&codec!=='copy'&&pts>=deadline){encoderEnded=true;drainCredits=Math.min(drainCredits,5);return;}
    if(crcInfo){await header(outputBase);const checksum=frameCrcChecksum(data,context.signal).toString(16).padStart(8,'0');await writeBytes(text.encode(`0, ${String(dts).padStart(10)}, ${String(pts).padStart(10)}, ${String(duration).padStart(8)}, ${String(data.length).padStart(8)}, 0x${checksum}\n`));}
-   else if(gifWriter){await header(outputBase);await writeBytes(gifWriter.push(data,pts,duration,outputBase,context.signal));}
+   else if(gifWriter){await header(outputBase);await writeBytes(gifWriter.push(data,pts,duration,outputBase,outputRate,context.signal));}
    else{await header(outputBase);await writeBytes(data);}count++;
   };
   const emitRuns=async(runs:ReturnType<NonNullable<typeof sync>['push']>)=>{for(const run of runs)for(let i=0n;i<run.count;i++){if(encoderEnded||maxFrames!==null&&count>=maxFrames)return;context.signal.throwIfAborted();await emit(run.payload,run.firstPts+i,run.firstPts+i,videoPacketDuration(run.duration,outputRate,outputBase));}};

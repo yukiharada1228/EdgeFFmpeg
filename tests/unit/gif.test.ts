@@ -250,14 +250,23 @@ describe('gif output selection and options',()=>{
  it('rescales into the 1/100 muxer clock, repairs non-monotonic DTS unless -xerror, and refuses empty streams and budgets',()=>{
   const request:GifOutputRequest={url:'/o.gif',flags:3,image:false,globalPalette:true,loop:-1,finalDelay:-1,pixelFormat:null,exitOnError:false};
   const writer=new GifOutputWriter(request,{width:2,height:2,pixelFormat:'gray',sampleAspectRatio:{num:0n,den:1n}});
-  const timeBase={num:1n,den:300n},bytes=[writer.push(noise(4,1),0n,1n,timeBase),writer.push(noise(4,2),1n,1n,timeBase),writer.push(noise(4,3),2n,1n,timeBase),writer.finish()];
-  const stream=Uint8Array.from(bytes.flatMap(part=>[...part])),delays:number[]=[];
-  for(let i=0;i+5<stream.length;i++)if(stream[i]===0x21&&stream[i+1]===0xf9&&stream[i+2]===4)delays.push(stream[i+4]!|stream[i+5]!<<8);
-  // pts 0, 0.33, 0.67 centiseconds round to 0, 0, 1 and are bumped to 0, 1, 2; the last duration rounds to 0 and keeps the previous delay.
-  expect(delays).toEqual([1,1,1]);
+  const timeBase={num:1n,den:300n},rate={num:300n,den:1n},bytes=[writer.push(noise(4,1),0n,1n,timeBase,rate),writer.push(noise(4,2),1n,1n,timeBase,rate),writer.push(noise(4,3),2n,1n,timeBase,rate),writer.finish()];
+  const delaysOf=(parts:readonly Uint8Array[])=>{const stream=Uint8Array.from(parts.flatMap(part=>[...part])),found:number[]=[];for(let i=0;i+5<stream.length;i++)if(stream[i]===0x21&&stream[i+1]===0xf9&&stream[i+2]===4)found.push(stream[i+4]!|stream[i+5]!<<8);return found;};
+  // pts 0, 0.33, 0.67 centiseconds round to 0, 0, 1 and are bumped to 0, 1, 2; the last duration rounds to 0, the
+  // guessed 1/300 s period rounds to 0 as well, so the previous delay is kept.
+  expect(delaysOf(bytes)).toEqual([1,1,1]);
+  // guess_pkt_duration restated: a zero (or negative) muxer duration becomes round(100 / fps) centiseconds when the rate
+  // is known; with an unknown rate it becomes 1 tick, because the 1/100 time base is coarser than 1 ms.
+  const guessed=(fps:{num:bigint;den:bigint})=>fps.num>0n&&fps.den>0n?Math.floor((100*Number(fps.den))/Number(fps.num)+0.5):1;
+  for(const [fps,duration] of [[{num:25n,den:1n},0n],[{num:30000n,den:1001n},0n],[{num:7n,den:1n},-3n],[{num:0n,den:0n},0n],[{num:0n,den:1n},0n]] as const){
+   const coarse={num:1n,den:7n},clip=new GifOutputWriter(request,{width:2,height:2,pixelFormat:'gray',sampleAspectRatio:{num:0n,den:1n}});
+   // pts 0, 1, 2 in 1/7 s are 0, 14, 29 centiseconds: delays 14, 15, then the guessed last one.
+   const parts=[clip.push(noise(4,1),0n,duration,coarse,fps),clip.push(noise(4,2),1n,duration,coarse,fps),clip.push(noise(4,3),2n,duration,coarse,fps),clip.finish()];
+   expect(delaysOf(parts),`${fps.num}/${fps.den} ${duration}`).toEqual([14,15,guessed(fps)]);
+  }
   const strict=new GifOutputWriter({...request,exitOnError:true},{width:2,height:2,pixelFormat:'gray',sampleAspectRatio:{num:0n,den:1n}});
-  strict.push(noise(4,1),0n,1n,timeBase);
-  expect(failure(()=>strict.push(noise(4,2),1n,1n,timeBase))).toMatchObject({code:'invalid-arguments',exitCode:234});
+  strict.push(noise(4,1),0n,1n,timeBase,rate);
+  expect(failure(()=>strict.push(noise(4,2),1n,1n,timeBase,rate))).toMatchObject({code:'invalid-arguments',exitCode:234});
   expect(failure(()=>new GifOutputWriter(request,{width:2,height:2,pixelFormat:'gray',sampleAspectRatio:{num:0n,den:1n}}).finish())).toMatchObject({exitCode:234});
   expect(failure(()=>new GifOutputWriter(request,{width:70000,height:1,pixelFormat:'gray',sampleAspectRatio:{num:0n,den:1n}}))).toMatchObject({code:'unsupported-command'});
   expect(failure(()=>new GifOutputWriter(request,{width:2,height:2,pixelFormat:'rgb24',sampleAspectRatio:{num:0n,den:1n}}))).toMatchObject({code:'unsupported-command'});
@@ -266,7 +275,7 @@ describe('gif output selection and options',()=>{
   expect(failure(()=>big.assertBudget({maxBufferBytes:1<<30,maxResidentBytes:1<<20},0))).toMatchObject({code:'resource-budget'});
   expect(failure(()=>big.assertBudget({maxBufferBytes:1<<30,maxResidentBytes:1<<30},0))).toBeNull();
   const controller=new AbortController();controller.abort();
-  expect(()=>writer.push(noise(4,4),9n,1n,timeBase,controller.signal)).toThrow();
+  expect(()=>writer.push(noise(4,4),9n,1n,timeBase,rate,controller.signal)).toThrow();
  });
  it('defers opening the destination until the first byte and refuses unclaimed backends',async()=>{
   let opened=0;const sink=collectingOutput();

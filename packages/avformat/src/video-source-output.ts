@@ -294,7 +294,7 @@ async function writeVideoListing(output:Destination,muxer:'rawvideo'|'framecrc'|
 async function writeGif(output:Destination,writer:GifOutputWriter,packets:AsyncIterable<MediaPacket>,maxWriteBytes:number,signal:AbortSignal):Promise<void> {
  const write=async(data:Uint8Array)=>{for(let offset=0;offset<data.length;offset+=maxWriteBytes){signal.throwIfAborted();await output.write(data.subarray(offset,offset+maxWriteBytes));signal.throwIfAborted();}};
  try{
-  for await(const packet of packets){signal.throwIfAborted();await write(writer.push(packet.data,packet.pts!,packet.duration!,packet.timeBase,signal));}
+  for await(const packet of packets){signal.throwIfAborted();await write(writer.push(packet.data,packet.pts!,packet.duration!,packet.timeBase,{num:packet.timeBase.den,den:packet.timeBase.num},signal));}
   await write(writer.finish());
   signal.throwIfAborted();
   await output.commit();

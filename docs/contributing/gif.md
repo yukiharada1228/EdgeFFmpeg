@@ -52,9 +52,21 @@ Notices: `packages/avcodec/NOTICE-GIF`, `packages/containers/NOTICE-GIF` and `pa
   - `av_packet_rescale_ts` with rounding to nearest, where durations are rescaled only when positive.
   - The non-monotonic DTS repair to `last + 1`, for example above 100 fps.
   - Under `-xerror` the repair becomes EINVAL (exit 234), and nothing is published. Native leaves the part it had written.
+- `write_packet_common`'s `guess_pkt_duration` (mux.c) runs after that: a negative duration becomes 0, and a zero duration becomes `av_rescale_q(1, 1/avg_frame_rate, 1/100)`, where `avg_frame_rate` is the encoder framerate (the output filter's frame rate, or `-r`). Without a known rate it becomes 1, because 1/100 is coarser than 1 ms. A coarse `-enc_time_base` (for example 1/7 at 25 fps) rounds every frame duration to 0 before the muxer, so the last frame's delay is one frame period (4 cs at 25 fps), not the previous pts difference.
 - `loop` (default 0, range -1..65535) adds the `NETSCAPE2.0` application extension unless it is -1. It is written after the logical screen descriptor and global table of the first packet.
 - The GCE delay of each packet is `av_clip_uint16` of the next packet's pts minus its own, with the int64 difference first narrowed to int. For the last packet the delay is `final_delay` when it is at least 0, else that packet's duration (also narrowed), else the previous delay.
 - `gif_write_trailer` appends `0x3b`. With no packet at all (`-frames:v 0`, `-t 0`, an input `-ss` past the end, or no decodable BMP frame), Native fails with "Error writing trailer: Invalid argument" (exit 234) and leaves an empty file. Here the run exits 234 and no file is created.
+
+## Failures that leave an empty file in Native
+
+Native opens the output file before `avformat_write_header`. Some failures after that point leave a 0-byte file. Here the destination opens on the first byte, so the exit status is the same but no file is created:
+
+- Muxer options rejected by `avformat_write_header`: `-loop` or `-final_delay` out of range (exit 222), empty, or an undefined constant (exit 234).
+- The `FF_OFMT_FLAG_ONLY_DEFAULT_CODECS` rejection of codecs other than gif ("gif muxer supports only codec gif for type video", exit 234).
+- No packet reaching the muxer (the trailer error above).
+- The `-xerror` DTS repair failure above. In this case Native keeps the bytes it had already written, not an empty file.
+
+Encoder option errors (`-gifimage 2`, `-gifflags bogus`) fail before Native opens the output, so neither side creates a file.
 
 ## Options
 
@@ -87,6 +99,8 @@ These are pre-existing bugs in the rawvideo paths. Each one was reproduced on th
 | PPM (3 sizes), PGM and PAM (rgba, gray) on the `*_pipe`, `image2pipe -c:v` and probed routes (Native does not probe PAM on stdin) | 102 |
 | BMP (bgr24, bgra, pal8, gray, monob, rgb8) on the `bmp_pipe`, `image2pipe -c:v bmp` and probed routes | 108 accepted, 1 scoped (rgb555le) |
 | Native failures: codecs, option values, empty streams, `-xerror` with a DTS repair | 17 |
+| Zero muxer durations (`guess_pkt_duration`): rawvideo at 25 fps with `-enc_time_base` 1/7, 1/3, 1/1, 2/9, with `-r`, `-fps_mode cfr`/`passthrough`, `-frames:v 1` and `-final_delay`; BMP pipe with `-enc_time_base` | 12 |
+| Empty files on a real filesystem: Native leaves a 0-byte file for 9 muxer-option, codec and empty-stream failures and none for 2 encoder-option failures; here the exit status matches and no file is created | 11 |
 | Low-color rawvideo fixes: tail dither widths, bgr8 to pal8, per-stream diffusion on testsrc, PPM and BMP | 122 |
 | Scoped refusals (never opened), the timed backend, `.gif`/`.GIF`/`-f gif` on a real filesystem, and the Node launcher | 17 + 3 + 3 + 3 |
 
@@ -95,7 +109,7 @@ These are pre-existing bugs in the rawvideo paths. Each one was reproduced on th
 - Restates the LZW coder independently (a string-keyed dictionary) and compares it on row splits, table clears and every code width.
 - Restates the systematic palettes with explicit bit fields.
 - Decodes encoder output with an independent GIF89a decoder, for all six formats × flags × palette modes.
-- Checks the crop and GCE bytes, the muxer bytes (loop, delays, clipping, final_delay, the trailer and `gif_parse_packet`), option parsing, the format choice table, the DTS repair, the budget and cancellation refusals, and the lazy destination.
+- Checks the crop and GCE bytes, the muxer bytes (loop, delays, clipping, final_delay, the trailer and `gif_parse_packet`), option parsing, the format choice table, the DTS repair, the `guess_pkt_duration` fill (restated as round(100 / fps), or 1 without a rate), the budget and cancellation refusals, and the lazy destination.
 
 ## Unsupported (refused before any output opens)
 
