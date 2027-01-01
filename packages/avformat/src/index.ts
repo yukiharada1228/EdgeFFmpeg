@@ -32,7 +32,7 @@ import {executeMpegTsInput,probeMpegTsInput} from './mpegts-input-cli.js';
 import type {H264BackendConfiguration} from './mp4-h264.js';
 import {createBmpBackend} from './bmp-stream.js';
 import type {BmpOptions} from '@edge-ffmpeg/avcodec';
-import {wantsMp4Copy,executeMp4Copy,preflightMp4Copy,mp4CopyOutputMode} from './mp4-copy.js';
+import {wantsMp4Copy,wantsMp4TextMux,executeMp4Copy,preflightMp4Copy,mp4CopyOutputMode} from './mp4-copy.js';
 import {wantsHlsMux,executeHlsCopy,preflightHlsCopy} from './hls-copy.js';
 import {executeComplexVideo} from './complex-video.js';
 import {executeAudioSourceGraph,wantsAudioSourceGraph} from './audio-source-output.js';
@@ -155,6 +155,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(wantsHlsMux(command)){preflightHlsCopy(command,context,numericProfile);return executeHlsCopy(command,context,numericProfile);}
       // Text subtitles (SRT/ASS inputs, srt/ass/framecrc/framemd5 outputs) own their whole pipeline; an undeclared input
       // that does not probe as SRT/ASS falls through to the other routes when no subtitle output is requested.
+      // An MP4/MOV stream copy with a second, text subtitle input encoded to mov_text (MOV family outputs).
+      if(wantsMp4TextMux(command))return executeMp4Copy(command,context);
       if(subtitleRouteCandidate(command)){const outputs=await executeSubtitle(command,context);if(outputs)return outputs;}
       // The subtitle-only options are refused everywhere else.
       for(const file of [...command.inputs,...command.outputs])for(const option of file.options)if(['-itsoffset','-scodec','-sub_charenc'].includes(option.name.split(':')[0]!))unsupported(`${option.name} is implemented only for text subtitle (SRT/ASS) inputs`);

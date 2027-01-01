@@ -194,3 +194,6 @@ export type {AlacEncoderOptions,AlacSampleFormat,AlacDecodedFrame,AlacDecoderOpt
 export {createGifDecoder,isGifSignature,GifDecodeError,GifResourceError} from './gif-decode.js';
 export type {GifDecoder,GifDecoderOptions,GifDecodeErrorCode} from './gif-decode.js';
 export {GifLzwDecoder} from './lzw-decode.js';
+export {MovTextEncoder,MovTextDecoder,utf8Strlen as movTextUtf8Strlen} from './subtitles/mov-text.js';
+export {assSubtitleHeaderFull} from './subtitles/ass.js';
+export type {AssHeaderStyle} from './subtitles/ass.js';

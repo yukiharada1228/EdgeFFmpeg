@@ -42,6 +42,8 @@ export type {MovVariantMode,MovWriterMode,MovVariantCodec,MovVariantStream,MovVa
 export {inspectMovVariantSource} from './mp4/mov-variant-source.js';
 export type {MovVariantSource,MovVariantSourceTrack,MovVariantSourceOptions} from './mp4/mov-variant-source.js';
 export {describeMovVariantStreams,checkMovVariantCodecs,MovVariantRefusal} from './mp4/mov-variant-plan.js';
+export {applyMovTextSamples,movTextPackets,MOV_TEXT_END_SAMPLE} from './mp4/mov-text-mux.js';
+export type {MovTextLayout,MovTextWrite} from './mp4/mov-text-mux.js';
 export type {Mp4MuxOptions} from './mp4/mux.js';
 export type {Mp4MuxTrack,Mp4MuxSample} from './mp4/mux-metadata.js';
 

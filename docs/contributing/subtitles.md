@@ -2,7 +2,8 @@
 
 The first subtitle path in EdgeFFmpeg: ports of the pinned FFmpeg 9.0.2 (`946fcce07b6dcd0331c8cc609192aeff5e1924f8`) srt and ass demuxers and muxers, the subrip (`srt`) and ass (`ssa`) decoders, the subrip (`srt`), text and ass (`ssa`) encoders, the ffmpeg CLI's subtitle decode/encode/copy path and ffprobe's stream, format and packet listings for these inputs. Examples: `ffmpeg -i in.srt out.ass`, `-i in.ass out.srt`, `-i in.srt -c copy out.srt`, `-ss 2 -i in.srt -c copy out.srt`, `-itsoffset -1.5 -i in.ass out.ass`, `-i in.srt -map 0 -c copy -f framemd5 out.md5`, `ffprobe -show_packets -show_streams in.srt`. Outputs are byte-identical to the pinned reference on the scoped subset.
 
-WebVTT (`.vtt`) inputs and outputs use the same route; see [WebVTT subtitles](webvtt.md).
+WebVTT (`.vtt`) inputs and outputs use the same route; see [WebVTT subtitles](webvtt.md). mov_text (encoding into
+mp4/mov/ipod, decoding MP4/MOV tx3g/text tracks, stream copy) extends it; see [mov_text subtitles](mov-text.md).
 
 Provenance is in `packages/containers/NOTICE-SUBTITLES`, `packages/avcodec/NOTICE-SUBTITLES` and `packages/avformat/NOTICE-SUBTITLES`; the libc conversions are described in `packages/avutil/NOTICE`.
 
@@ -64,7 +65,7 @@ The route takes a request when an input or output names `srt`/`ass` with `-f`, o
 
 ## Refused
 
-Subtitles muxed into MP4/MOV, Matroska, MPEG-TS or AVI; subtitle burn-in (the `subtitles`/`ass` filters need libass, which the reference build lacks) and filter graphs; `-copyts`; `-fix_sub_duration` and other subtitle options the parser does not know; several inputs or outputs (mixing subtitle streams with audio/video is not scheduled); several or optional maps; encoders other than subrip/srt/text/ass/ssa; framehash; pipes; UTF-16 input; bitmap subtitles and other subtitle formats.
+Subtitles muxed into Matroska, MPEG-TS or AVI (mov_text into mp4/mov/ipod is implemented, see [mov_text subtitles](mov-text.md)); subtitle burn-in (the `subtitles`/`ass` filters need libass, which the reference build lacks) and filter graphs; `-copyts`; `-fix_sub_duration` and other subtitle options the parser does not know; several inputs or outputs (mixing subtitle streams with audio/video is not scheduled); several or optional maps; encoders other than subrip/srt/text/ass/ssa/webvtt/mov_text; framehash; pipes; UTF-16 input; bitmap subtitles and other subtitle formats.
 
 ## Tests
 

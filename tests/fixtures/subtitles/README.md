@@ -16,6 +16,7 @@ written byte for byte by `generate.py` (run `python3 tests/fixtures/subtitles/ge
 | `unordered.ass` | BOM, CRLF, V4 styles, `Marked=` layers, events out of order (ReadOrder reordering in the muxer), no final newline |
 | `no-events.ass` | a header without `[Events]` (the muxer adds its Format line) and an unknown style |
 | `short-style.ass` | a Style line shorter than its Format line (ass_split reads on into the next line), V4 alignment conversion, the legacy `\a` tag |
+| `movtext.ass` | mov_text encoder styles (`tests/differential/subtitles-mov-text.test.ts`): a Default style that is not the first, b/i/u, `\1c`, the ignored `\c`, `\1a`, `\fn`/`\fs`, `\r` with and without a style, UTF-8 positions, `\2c`/`\2a` highlight boxes, an event that encodes to nothing |
 
 WebVTT inputs for `tests/differential/subtitles-webvtt.test.ts` (also written by `generate.py`):
 

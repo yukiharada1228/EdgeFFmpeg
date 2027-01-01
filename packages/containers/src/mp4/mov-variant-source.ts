@@ -83,6 +83,8 @@ export async function inspectMovVariantSource(input:ReadHandle,options:MovVarian
 function checkUserData(data:Uint8Array,view:DataView,udta:Box){
  const boxes=(start:number,end:number)=>{const found:{type:string;data:number;end:number}[]=[];for(let at=start;at<end;){if(end-at<8)invalid('Truncated MOV source udta');const size=view.getUint32(at);if(size<8||size>end-at)invalid('Invalid MOV source udta bounds');found.push({type:text(data,at+4,4),data:at+8,end:at+size});at+=size;}return found;};
  for(const box of boxes(udta.data,udta.end)){
+  // A QuickTime \u00a9swr string atom is the same "encoder" metadata (mov_read_udta_string), replaced like the iTunes tag.
+  if(box.type==='\u00a9swr')continue;
   if(box.type!=='meta')unsupported('MOV-family copy of source user data '+box.type+' is not implemented');
   for(const inner of boxes(box.data+4,box.end)){
    if(inner.type==='hdlr'){if(inner.end-inner.data<12||text(data,inner.data+8,4)!=='mdir')unsupported('MOV-family copy of source mdta metadata is not implemented');continue;}

@@ -239,9 +239,9 @@ describe('CLI route planning', () => {
   };
   it('refuses unported shapes before any output is opened', async () => {
     for (const [args, pattern] of [
-      [['-i', '/in.srt', '/out.mkv'], /Matroska/], [['-i', '/in.srt', '/out.mp4'], /MP4/], [['-i', '/in.srt', '-f', 'framehash', '/o'], /framehash/],
+      [['-i', '/in.srt', '/out.mkv'], /Matroska/], [['-i', '/in.srt', '-c:s', 'mov_text', '/out.3gp'], /3gp/], [['-i', '/in.srt', '-f', 'framehash', '/o'], /framehash/],
       [['-i', '/in.srt', '-vf', 'subtitles=in.srt', '/out.srt'], /Unsupported output option/], [['-filter_complex', '[0:s]null', '-i', '/in.srt', '/out.srt'], /libass/],
-      [['-copyts', '-i', '/in.srt', '/out.srt'], /-copyts/], [['-i', '/in.srt', '-c:s', 'mov_text', '/out.srt'], /mov_text/], [['-i', '/in.srt', '-map', '0:s?', '/out.srt'], /Optional/],
+      [['-copyts', '-i', '/in.srt', '/out.srt'], /-copyts/], [['-i', '/in.srt', '-c:s', 'tx3g', '/out.srt'], /tx3g/], [['-i', '/in.srt', '-map', '0:s?', '/out.srt'], /Optional/],
       [['-i', '/in.srt', '-map', '0', '-map', '0', '/out.srt'], /Several -map/], [['-i', '/in.srt', '-i', '/in.srt', '/out.srt'], /one input and one output/],
       [['-i', '/in.srt', '/out.srt', '/out2.ass'], /one input and one output/], [['-i', '/in.srt', 'pipe:'], /absolute virtual paths|Text subtitle input is implemented/],
       [['-i', '/in.srt', '-flags', '+global_header', '/out.srt'], /only bitexact/],

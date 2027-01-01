@@ -71,3 +71,9 @@ Zero AAC explicit frequency is retained as unset codec metadata; fallback to
 MDHD time_scale when greater than1 follows pinned mov_finalize_stsd_codec.
 Unresolved zero-rate streams remain demuxable. Nominal duration filling is
 suppressed when no sample rate is known,as in demux.c compute_frame_duration.
+
+3GPP timed text tracks (opt-in through Mp4Options.subtitles) follow mov_read_hdlr ('sbtl'/'text' handlers),
+mov_codec_id with ff_codec_movsubtitle_tags ('tx3g'/'text' as mov_text), mov_parse_stsd_subtitle and
+mov_read_glbl (the extradata is the entry after its 16-byte header; a wrapped 'fiel' atom is refused), the
+tkhd size as the codec width/height, mov_fix_index on their edit list (the sample reaching the edit end is the
+last one), and update_stream_timings' text start time rule (libavformat/demux.c) for the input start time.

@@ -116,7 +116,10 @@ the subrip and ass decoders and the subrip, text and ass encoders: SRT to ASS, A
 to SRT, SRT to SRT, stream copy, `-map 0:s`, input and output `-ss`/`-t`/`-to`,
 `-itsoffset`, framecrc/framemd5 of subtitle packets and ffprobe
 `-show_streams`/`-show_format`/`-show_packets`. Files are byte-identical to the
-pinned reference. Subtitles in MP4/Matroska/MPEG-TS, burn-in (libass) and
+pinned reference. [mov_text](docs/contributing/mov-text.md) (3GPP timed text) is encoded
+into mp4/mov/ipod (`-c:s mov_text`), decoded from MP4/MOV tracks to SRT/ASS/WebVTT,
+copied between MP4/MOV files next to video and audio, and muxed from a second text
+input next to copied MP4 streams. Subtitles in Matroska/MPEG-TS, burn-in (libass) and
 `-sub_charenc` recoding (no iconv) are refused or fail like Native.
 
 [WebM output](docs/contributing/webm-mux.md) (`-f webm`, `.webm`) is the WebM mode of the

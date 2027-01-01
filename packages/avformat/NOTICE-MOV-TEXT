@@ -1,0 +1,17 @@
+mov_text subtitle streams on the CLI routes
+
+src/mov-text-output.ts, src/subtitle-output.ts and src/mp4-copy-text.ts adapt, at FFmpeg commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2), the parts of the ffmpeg CLI that carry mov_text streams:
+fftools/ffmpeg_mux_init.c (map_auto_subtitle with the MOV family's missing default subtitle encoder,
+choose_encoder, set_dispositions, the stream-copy codec tag choice), fftools/ffmpeg_enc.c (enc_open's subtitle
+header and dimensions, do_subtitle_out), fftools/ffmpeg_dec.c (transcode_subtitles, the "Error decoding subtitles"
+path), fftools/ffmpeg_demux.c (ifile_open's ts_offset with the input start time), fftools/ffmpeg_mux.c
+(mux_fixup_ts without AVFMT_TS_NONSTRICT), libavformat/mux.c (init_muxer's codec tag and
+FF_OFMT_FLAG_MAX_ONE_OF_EACH / FF_OFMT_FLAG_ONLY_DEFAULT_CODECS checks, interleave_packet_per_dts order),
+libavformat/demux.c (update_stream_timings' text start time) and libavformat/framecrcenc.c (the F= flags
+column). Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source and
+full notices remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not
+execute or link FFmpeg at runtime. Refused before any output: mov_text in the 3gp, 3g2 and psp muxers and in
+Matroska/WebM, re-encoding an MP4 mov_text track to mov_text, input -ss on MP4/MOV mov_text inputs, WebM
+output of MP4 mov_text tracks, several subtitle streams into the checksum muxers, and -movflags.

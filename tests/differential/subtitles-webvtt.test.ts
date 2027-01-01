@@ -103,7 +103,7 @@ it('matches Native for every WebVTT fixture across transcode, copy, checksum and
 
 it('matches Native converting SRT and ASS fixtures to WebVTT', async () => {
   const inputs = readdirSync(root).filter(name => /^[a-z].*\.(srt|ass)$/.test(name) && !/^[nef]\d/.test(name));
-  expect(inputs.length).toBe(11);
+  expect(inputs.length).toBe(12);
   for (const name of inputs) {
     const declare = name === 'malformed.srt' ? `-f ${name.split('.').at(-1)!} ` : '';
     for (const shape of ['o.vtt', '-map 0 -c:s webvtt -f framemd5 o.md5', '-ss 2.5 o.vtt', '-itsoffset -2.5 IN o.vtt', '-itsoffset 1 IN -t 3 o.vtt'])
@@ -167,8 +167,9 @@ it("reproduces Native's option, stream selection, codec and header failures with
 it('refuses unported shapes before any output', async () => {
   await refused(['-i', '/styled.vtt', '/o.mkv'], /Matroska/);
   await refused(['-i', '/styled.vtt', '-c', 'copy', '/o.webm'], /WebM output requires -bitexact/);
-  await refused(['-i', '/styled.vtt', '-c', 'copy', '/o.mp4'], /MP4/);
-  await refused(['-i', '/styled.vtt', '-c:s', 'mov_text', '/o.vtt'], /mov_text/);
+  // mov_text into mp4/mov/ipod and the Native failures of other codecs there are covered by subtitles-mov-text.test.ts.
+  await refused(['-i', '/styled.vtt', '-c:s', 'mov_text', '/o.3g2'], /3g2/);
+  await refused(['-i', '/styled.vtt', '-c:s', 'mov_text', '/o.mkv'], /Matroska/);
   await refused(['-kind', 'captions', '-i', '/styled.vtt', '/o.vtt'], /-kind/);
   await refused(['-i', '/styled.vtt', '-i', '/styled.srt', '/o.vtt'], /one input and one output/);
   // Native attributes a .vtt file without the signature to webvtt by extension (score 1) when nothing else claims it.
