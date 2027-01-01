@@ -39350,9 +39350,15 @@
       "id": "muxer.segment",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/segment-mux.test.ts",
+        "tests/differential/segment-mux.test.ts",
+        "tests/differential/segment-mux-corpus.test.ts",
+        "tests/integration/segment-mux-cli.test.ts",
+        "tests/workers/segment-mux.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -39361,7 +39367,8 @@
         "name": "segment",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "segment (AVFMT_NOFILE|AVFMT_GLOBALHEADER): splitting a stream copy into MPEG-TS segments: ports segment.c (seg_init option checks, parse_times/parse_frames, the list type from the list extension, select_reference_stream, set_segment_filename with ff_bprint_get_frame_filename, segment_start/segment_end numbering, wrapping and list entries, segment_list_open/segment_list_print_entry for flat, csv/ext (print_csv_escaped_str), m3u8 (MEDIA-SEQUENCE of the first entry, ALLOW-CACHE, ceil TARGETDURATION, ENDLIST) and ffconcat (av_escape backslash/whitespace), seg_write_packet cuts with segment_time/segment_times/segment_frames, segment_time_delta, min_seg_duration, break_non_keyframes, write_empty_segments and reset_timestamps) with every private AVOption parsed like opt.c (constants/av_expr, ranges 222, parse 234, bool and duration setters, av_dict_set order). Each segment is a fresh mpegts muxer (the -f mpegts port); the outer mux.c layer applies guess_pkt_duration, the make-non-negative shift and seg_check_bitstream's single outer h264_mp4toannexb; ff_write_chained interleaves with reset_timestamps (queued packets after segment_end's flush, inner avoid_negative_ts). Inputs: MP4/MOV, MPEG-TS and MP3/MP2 stream copy through the mpegts-output packet plans (H.264, AAC, MPEG audio). Segment files and lists are byte-exact with the pinned reference on 183 fixture jobs, 72 H.264 corpus jobs, 96 MPEG-TS/MP3 jobs and 2030/2039 of the 2596 MP4 corpus inputs (the rest are Native failures matched by status and MPEG-4 Part 2 refusals); Native's option, template, times/frames and reference stream errors are matched. Inner formats other than mpegts (mp4/mov, matroska/webm, adts, mp3, raw audio), .m2ts names (m2ts_mode), encoding, strftime, segment_atclocktime, increment_tc, segment_header_filename, individual_header_trailer/write_header_trailer 0, initial_offset, segment_format_options, protocol outputs and negative segment_times are refused before any output. All files are published together on success; with segment_wrap only the last segment of each name is written."
     },
     {
       "id": "muxer.smjpeg",
@@ -39477,9 +39484,15 @@
       "id": "muxer.ssegment",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/segment-mux.test.ts",
+        "tests/differential/segment-mux.test.ts",
+        "tests/differential/segment-mux-corpus.test.ts",
+        "tests/integration/segment-mux-cli.test.ts",
+        "tests/workers/segment-mux.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -39488,15 +39501,22 @@
         "name": "ssegment",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "ssegment, the alias of stream_segment (same AVOutputFormat, same implementation): splitting a stream copy into MPEG-TS segments: ports segment.c (seg_init option checks, parse_times/parse_frames, the list type from the list extension, select_reference_stream, set_segment_filename with ff_bprint_get_frame_filename, segment_start/segment_end numbering, wrapping and list entries, segment_list_open/segment_list_print_entry for flat, csv/ext (print_csv_escaped_str), m3u8 (MEDIA-SEQUENCE of the first entry, ALLOW-CACHE, ceil TARGETDURATION, ENDLIST) and ffconcat (av_escape backslash/whitespace), seg_write_packet cuts with segment_time/segment_times/segment_frames, segment_time_delta, min_seg_duration, break_non_keyframes, write_empty_segments and reset_timestamps) with every private AVOption parsed like opt.c (constants/av_expr, ranges 222, parse 234, bool and duration setters, av_dict_set order). Each segment is a fresh mpegts muxer (the -f mpegts port); the outer mux.c layer applies guess_pkt_duration, the make-non-negative shift and seg_check_bitstream's single outer h264_mp4toannexb; ff_write_chained interleaves with reset_timestamps (queued packets after segment_end's flush, inner avoid_negative_ts). Inputs: MP4/MOV, MPEG-TS and MP3/MP2 stream copy through the mpegts-output packet plans (H.264, AAC, MPEG audio). Segment files and lists are byte-exact with the pinned reference on 183 fixture jobs, 72 H.264 corpus jobs, 96 MPEG-TS/MP3 jobs and 2030/2039 of the 2596 MP4 corpus inputs (the rest are Native failures matched by status and MPEG-4 Part 2 refusals); Native's option, template, times/frames and reference stream errors are matched. Inner formats other than mpegts (mp4/mov, matroska/webm, adts, mp3, raw audio), .m2ts names (m2ts_mode), encoding, strftime, segment_atclocktime, increment_tc, segment_header_filename, individual_header_trailer/write_header_trailer 0, initial_offset, segment_format_options, protocol outputs and negative segment_times are refused before any output. All files are published together on success; with segment_wrap only the last segment of each name is written."
     },
     {
       "id": "muxer.stream_segment",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/segment-mux.test.ts",
+        "tests/differential/segment-mux.test.ts",
+        "tests/differential/segment-mux-corpus.test.ts",
+        "tests/integration/segment-mux-cli.test.ts",
+        "tests/workers/segment-mux.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -39505,7 +39525,8 @@
         "name": "stream_segment",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "stream_segment (AVFMT_NOFILE; identical to segment for stream copy, GLOBALHEADER only affects encoders): splitting a stream copy into MPEG-TS segments: ports segment.c (seg_init option checks, parse_times/parse_frames, the list type from the list extension, select_reference_stream, set_segment_filename with ff_bprint_get_frame_filename, segment_start/segment_end numbering, wrapping and list entries, segment_list_open/segment_list_print_entry for flat, csv/ext (print_csv_escaped_str), m3u8 (MEDIA-SEQUENCE of the first entry, ALLOW-CACHE, ceil TARGETDURATION, ENDLIST) and ffconcat (av_escape backslash/whitespace), seg_write_packet cuts with segment_time/segment_times/segment_frames, segment_time_delta, min_seg_duration, break_non_keyframes, write_empty_segments and reset_timestamps) with every private AVOption parsed like opt.c (constants/av_expr, ranges 222, parse 234, bool and duration setters, av_dict_set order). Each segment is a fresh mpegts muxer (the -f mpegts port); the outer mux.c layer applies guess_pkt_duration, the make-non-negative shift and seg_check_bitstream's single outer h264_mp4toannexb; ff_write_chained interleaves with reset_timestamps (queued packets after segment_end's flush, inner avoid_negative_ts). Inputs: MP4/MOV, MPEG-TS and MP3/MP2 stream copy through the mpegts-output packet plans (H.264, AAC, MPEG audio). Segment files and lists are byte-exact with the pinned reference on 183 fixture jobs, 72 H.264 corpus jobs, 96 MPEG-TS/MP3 jobs and 2030/2039 of the 2596 MP4 corpus inputs (the rest are Native failures matched by status and MPEG-4 Part 2 refusals); Native's option, template, times/frames and reference stream errors are matched. Inner formats other than mpegts (mp4/mov, matroska/webm, adts, mp3, raw audio), .m2ts names (m2ts_mode), encoding, strftime, segment_atclocktime, increment_tc, segment_header_filename, individual_header_trailer/write_header_trailer 0, initial_offset, segment_format_options, protocol outputs and negative segment_times are refused before any output. All files are published together on success; with segment_wrap only the last segment of each name is written."
     },
     {
       "id": "muxer.streamhash",

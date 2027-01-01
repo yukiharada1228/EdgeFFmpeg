@@ -196,8 +196,15 @@ function copyTimestamps(clock:CopyClock,packet:{pts:bigint|null;dts:bigint|null;
  return {pts,dts};
 }
 
-/** A packet in muxer order: `read` supplies its bytes, `key` its AV_PKT_FLAG_KEY as it reaches the muxer. */
-export interface MpegTsOrderedPacket {readonly stream:number;readonly pts:bigint|null;readonly dts:bigint;readonly key:boolean;read():Promise<Uint8Array>|Uint8Array}
+/**
+ * A packet in muxer order: `read` supplies its bytes, `key` its AV_PKT_FLAG_KEY as it reaches the muxer, `duration` its
+ * pkt->duration in 1/90000 after mux_fixup_ts (before mux.c guess_pkt_duration) where the input family provides one.
+ */
+export interface MpegTsOrderedPacket {readonly stream:number;readonly pts:bigint|null;readonly dts:bigint;readonly key:boolean;readonly duration?:bigint;read():Promise<Uint8Array>|Uint8Array}
+/** The muxing layer an input family hands its streams and packets to: writeMpegTs, or the segment muxer wrapping it. */
+export type MpegTsWriter=typeof writeMpegTs;
+/** Another muxer driving the mpegts muxer (the segment muxer): its MPEG-TS plan and its writer replace the defaults. */
+export interface MpegTsRoute {readonly plan:MpegTsPlan;readonly write:MpegTsWriter}
 /** AVFormatContext max_interleave_delta (options_table.h default 10 s; the ffmpeg CLI keeps it). */
 const MAX_INTERLEAVE_DELTA=10000000n;
 /**
@@ -354,8 +361,8 @@ export function automaticMp4Video(tracks:readonly Mp4TrackInfo[],maxSamples:numb
 const FRAME_SIZE_OBJECT_TYPES=new Set([1,2,3,4,17,23,39,42]);
 
 /** MP4/MOV input (declared mp4/mov/m4a or ftyp first): H.264 and AAC stream copy. */
-export async function executeMpegTsMp4(command:ParsedCommand,context:BackendContext,accepted?:ReadHandle):Promise<readonly string[]>{
- const plan=preflightMpegTsOutput(command),input=plan.input;
+export async function executeMpegTsMp4(command:ParsedCommand,context:BackendContext,accepted?:ReadHandle,route?:MpegTsRoute):Promise<readonly string[]>{
+ const plan=route?.plan??preflightMpegTsOutput(command),input=plan.input;
  for(const map of plan.maps)if(!validMp4Map(map))unsupported('Unsupported MP4 mapping: '+map);
  for(const option of plan.codecs)if(/^s/.test(option.spec))unsupported('Subtitle codec options are not implemented for MP4 input');
  const maxIndexBytes=Math.floor(context.budget.maxResidentBytes/8),maxSamples=Math.min(1048576,Math.floor(maxIndexBytes/128));
@@ -418,7 +425,7 @@ export async function executeMpegTsMp4(command:ParsedCommand,context:BackendCont
   const view=mapped(clockSource,selected,maxSamples);
   // One pass over the packets in demux order: the h264 parser's key_frame (mov.c sets AVSTREAM_PARSE_HEADERS: zero-size
   // samples never leave parse_packet), of_streamcopy and mux_fixup_ts. Audio packets are intra-only (always key).
-  const entries:{stream:number;sample:bigint;pts:bigint|null;dts:bigint;key:boolean}[]=[];
+  const entries:{stream:number;sample:bigint;pts:bigint|null;dts:bigint;key:boolean;duration:bigint}[]=[];
   // mpegts_init succeeded, so every AAC stream with extradata has a nested adts muxer configuration.
   const adtsConfigs=streams.map(stream=>stream.codec==='aac'&&stream.extradata?.length?adtsConfigFromExtradata(stream.extradata):null),pce=adtsConfigs.map(config=>config?.pce.length??0);
   try{
@@ -442,16 +449,18 @@ export async function executeMpegTsMp4(command:ParsedCommand,context:BackendCont
      }
     }
     if((entries.length+1)*64>context.budget.maxResidentBytes)throw new ExecutionError('resource-budget','MPEG-TS packet index exceeds the resident budget');
-    entries.push({stream:index,sample:packet.sampleIndex,pts:stamp.pts,dts:stamp.dts,key:stream.kind==='audio'?true:key});
+    // mux_fixup_ts: av_rescale_q of pkt->duration into the muxer time base (av_packet_rescale_ts for video).
+    const duration=rescaleQRounding(packet.duration??0n,packet.timeBase,TB90K,AV_ROUND_NEAR_INF);
+    entries.push({stream:index,sample:packet.sampleIndex,pts:stamp.pts,dts:stamp.dts,key:stream.kind==='audio'?true:key,duration});
    }
   }catch(error){throw error instanceof H264ParserRefusal?new ExecutionError('unsupported-command',error.message):error;}
   const order=interleaveByDts(entries,streams.length);
   async function* packets():AsyncIterable<MpegTsOrderedPacket>{
-   for(const entry of order)yield {stream:entry.stream,pts:entry.pts,dts:entry.dts,key:entry.key,read:async()=>{for await(const packet of view.packets(entry.stream,entry.sample,1n))return packet.data;throw new ExecutionError('invalid-data','MP4 sample vanished during MPEG-TS copy');}};
+   for(const entry of order)yield {stream:entry.stream,pts:entry.pts,dts:entry.dts,key:entry.key,duration:entry.duration,read:async()=>{for await(const packet of view.packets(entry.stream,entry.sample,1n))return packet.data;throw new ExecutionError('invalid-data','MP4 sample vanished during MPEG-TS copy');}};
   }
   return packets();
  };
- return writeMpegTs(context,plan,streams,prepare,{refusalAfterInit});
+ return (route?.write??writeMpegTs)(context,plan,streams,prepare,{refusalAfterInit});
 }
 
 /** av_dict_get(metadata, key, NULL, 0) over exact dictionary bytes: the first case-insensitive key match. */
@@ -466,8 +475,8 @@ export function mpegTsServiceMetadata(entries:readonly (readonly [Uint8Array,Uin
 }
 
 /** The mp3 demuxer's single MPEG audio stream (mp2/mp3 from .mp2/.mp3 files, declared or probed by the caller). */
-export async function executeMpegTsMp3(command:ParsedCommand,context:BackendContext,probed:ReadHandle,accepted:Mp3Info):Promise<readonly string[]>{
- const plan=preflightMpegTsOutput(command),input=plan.input;
+export async function executeMpegTsMp3(command:ParsedCommand,context:BackendContext,probed:ReadHandle,accepted:Mp3Info,route?:MpegTsRoute):Promise<readonly string[]>{
+ const plan=route?.plan??preflightMpegTsOutput(command),input=plan.input;
  for(const map of plan.maps)if(!['0','0:0','0:a','0:a:0','0?','0:a?','0:a:0?','0:0?'].includes(map))unsupported('Unsupported MP3 mapping for MPEG-TS output: '+map);
  if(!plan.audio)throw einval('Output file does not contain any stream');
  assertCopy(codecFor(plan,'audio',0,0),'audio');
@@ -492,19 +501,19 @@ export async function executeMpegTsMp3(command:ParsedCommand,context:BackendCont
     if(packet.data.length>context.budget.maxBufferBytes)throw new ExecutionError('resource-budget','MPEG audio packet exceeds the buffer budget');
     const stamp=copyTimestamps(clock,{pts:packet.pts+offset,dts:packet.pts+offset,key:true,size:packet.data.length});
     if(!stamp)continue;
-    yield {stream:0,pts:stamp.pts,dts:stamp.dts,key:true,read:()=>packet.data};
+    yield {stream:0,pts:stamp.pts,dts:stamp.dts,key:true,duration:rescaleQRounding(packet.duration,info.timeBase,TB90K,AV_ROUND_NEAR_INF),read:()=>packet.data};
    }
   }catch(error){if(error instanceof Mp3DemuxError)throw new ExecutionError(error.code==='unsupported'?'unsupported-command':'invalid-data',error.message);throw error;}
  }
- return writeMpegTs(context,plan,[stream],async()=>packets(),metadata);
+ return (route?.write??writeMpegTs)(context,plan,[stream],async()=>packets(),metadata);
 }
 
 /** MPEG-TS input (declared or probed): H.264 and MPEG audio stream copy (a remux). */
-export async function executeMpegTsRemux(command:ParsedCommand,context:BackendContext,options:{accepted?:ReadHandle;probeScore:number}):Promise<readonly string[]>{
+export async function executeMpegTsRemux(command:ParsedCommand,context:BackendContext,options:{accepted?:ReadHandle;probeScore:number;route?:MpegTsRoute}):Promise<readonly string[]>{
  try{return await remux(command,context,options);}catch(error){throw translateMpegTsError(error);}
 }
-async function remux(command:ParsedCommand,context:BackendContext,options:{accepted?:ReadHandle;probeScore:number}):Promise<readonly string[]>{
- const plan=preflightMpegTsOutput(command),input=plan.input;
+async function remux(command:ParsedCommand,context:BackendContext,options:{accepted?:ReadHandle;probeScore:number;route?:MpegTsRoute}):Promise<readonly string[]>{
+ const plan=options.route?.plan??preflightMpegTsOutput(command),input=plan.input;
  context.signal.throwIfAborted();
  const opened=options.accepted??await context.filesystem.openRead(input.url),reader:ReadHandle=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened)});
  const probeScore=options.probeScore||await probeMpegTsInput(reader,context.signal,Math.min(65536,context.budget.maxBufferBytes));
@@ -525,7 +534,7 @@ async function remux(command:ParsedCommand,context:BackendContext,options:{accep
  }
  const prepare=async():Promise<Iterable<MpegTsOrderedPacket>>=>{
   const fixer=createTimestampFixer(picked),indexOf=new Map(picked.map((stream,i)=>[stream.index,i]));
-  const queue:{stream:number;pts:bigint|null;dts:bigint;key:boolean;data:Uint8Array}[]=[];let queued=0;
+  const queue:{stream:number;pts:bigint|null;dts:bigint;key:boolean;duration:bigint;data:Uint8Array}[]=[];let queued=0;
   const NOPTS=-(1n<<63n);
   for await(const packet of ts.packets(new Set(picked.map(stream=>stream.index)))){
    context.signal.throwIfAborted();
@@ -534,12 +543,13 @@ async function remux(command:ParsedCommand,context:BackendContext,options:{accep
    if(!stamp)continue;
    queued+=packet.data.length+64;if(queued>context.budget.maxResidentBytes)throw new ExecutionError('resource-budget','MPEG-TS remux exceeds the resident budget');
    // Audio codecs are intra-only: prepare_input_packet sets the key flag on every packet.
-   queue.push({stream:out,pts:stamp.pts,dts:stamp.dts,key:streams[out]!.kind==='audio'||(packet.flags&1)!==0,data:packet.data});
+   // The stream time base is 1/90000 on both sides, so mux_fixup_ts keeps pkt->duration.
+   queue.push({stream:out,pts:stamp.pts,dts:stamp.dts,key:streams[out]!.kind==='audio'||(packet.flags&1)!==0,duration:packet.duration,data:packet.data});
   }
   const order=interleaveByDts(queue,streams.length).map(entry=>({...entry,read:()=>entry.data}));
   return order;
  };
- return writeMpegTs(context,plan,streams,prepare);
+ return (options.route?.write??writeMpegTs)(context,plan,streams,prepare);
 }
 function remuxStream(stream:TsStreamInfo):MpegTsMuxStream{
  if(stream.video)return {kind:'video',codec:'h264',extradata:stream.video.extradata,avgFrameRate:stream.video.avgFrameRate,language:stream.language};
