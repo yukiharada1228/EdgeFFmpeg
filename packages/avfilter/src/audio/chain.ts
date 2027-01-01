@@ -17,7 +17,7 @@ export interface AudioRateBoundary {
   readonly outputFormat:AudioSampleFormat;
 }
 export type AudioCountRateBoundary = Pick<AudioRateBoundary, 'beforeStep' | 'inputRate' | 'outputRate'>;
-export interface AudioCountOptions {readonly origin?:bigint|null|undefined;readonly rateBoundary?:AudioCountRateBoundary;readonly configuredInput?:boolean|undefined;readonly channels?:number|undefined}
+export interface AudioCountOptions {readonly origin?:bigint|null|undefined;readonly rateBoundary?:AudioCountRateBoundary;readonly configuredInput?:boolean|undefined;readonly channels?:number|undefined;readonly span?:bigint|undefined}
 export interface AudioStreamInsertion {
   readonly outputFormat?:AudioPadFormat;
   readonly beforeStep:number;
@@ -248,7 +248,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     if(typeof inputSamples!=='bigint'||inputSamples<0n)throw new AudioFilterError('Invalid input sample count');
     const boundary=insertion?{...insertion}:undefined;
     if(boundary&&(!Number.isInteger(boundary.beforeStep)||boundary.beforeStep<0||boundary.beforeStep>steps.length||![boundary.inputRate,boundary.outputRate].every(rate=>Number.isInteger(rate)&&rate>0&&rate<=2147483647)))throw new AudioFilterError('Invalid count rate boundary');
-    let count=inputSamples,rate=inputRate,origin=options.origin;
+    let count=inputSamples,rate=inputRate,origin=options.origin,span=options.span;
     if(origin!==undefined&&origin!==null&&typeof origin!=='bigint')throw new AudioFilterError('Invalid count clock origin');
     const buffers:number[]=[],stages:AudioFilterCountStage[]=[];
     for(let index=0;index<=steps.length;index++){
@@ -257,9 +257,12 @@ export function compileAudioFilterChain(description: string, negotiation: { read
         const inputSamples=count,inputOrigin=origin;count=resampledSampleCount(count,boundary.inputRate,boundary.outputRate);rate=boundary.outputRate;
         if(origin!==undefined&&origin!==null)origin=rescale(origin,{num:1n,den:BigInt(boundary.inputRate)},{num:1n,den:BigInt(boundary.outputRate)});
         stages.push(Object.freeze({step:null,inputSamples,outputSamples:count,inputRate:boundary.inputRate,outputRate:rate,...(inputOrigin!==undefined?{inputOrigin}:{}),...(origin!==undefined?{outputOrigin:origin}:{})}));
+        span=undefined;
       }
       const step=steps[index];if(!step)continue;
-      const node=nodes[index]!,before=count,rateBefore=rate,inputOrigin=origin,change=node.count?.(step,count,rate,{...options,origin});
+      const node=nodes[index]!,before=count,rateBefore=rate,inputOrigin=origin,change=node.count?.(step,count,rate,{...options,origin,span});
+      // Input frame boundaries are known only up to the first step that may regroup them.
+      if(!capabilities[index]!.stateless||change?.packets)span=undefined;
       visit?.(index,before,rateBefore,change);
       if(change){buffers.push(...change.buffers);count=change.samples;if(change.origin!==undefined){if(change.origin!==null&&typeof change.origin!=='bigint')throw new AudioFilterError('Invalid filter count clock origin');origin=change.origin;}}
       rate=node.outputRate?.(step)??rate;
@@ -311,7 +314,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     packetSections(inputSamples:bigint,inputSpan:bigint,inputRate?:number,configuredInput?:boolean,channels?:number,origin?:bigint|null){
       if(inputSamples<0n||inputSpan<1n)throw new AudioFilterError('Invalid packet section input');
       let sections:AudioPacketSection[]=inputSamples?[{samples:inputSamples,span:inputSpan}]:[];
-      const plan=planCounts(inputSamples,inputRate,{configuredInput,channels,origin});
+      const plan=planCounts(inputSamples,inputRate,{configuredInput,channels,origin,span:inputSpan});
       for(const stage of plan.stages){
         const count=stage.outputSamples,change=stage.packets;
         if(!change&&stage.inputSamples===stage.outputSamples)continue;

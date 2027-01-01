@@ -28350,9 +28350,12 @@
       "id": "filter.alimiter",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/alimiter.test.ts",
+        "tests/differential/alimiter.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28360,7 +28363,8 @@
       "reference": {
         "name": "alimiter",
         "flags": "T."
-      }
+      },
+      "notes": "alimiter: lookahead limiter in pinned packed dbl (FILTER_SINGLE_SAMPLEFMT). Options level_in/level_out [0.015625,64], limit [0.0625,1], attack [0.1,80] ms, release [1,8000] ms, asc_level [0,1] as plain decimals (AV_OPT_TYPE_DOUBLE range check and message), asc/level/latency as AV_OPT_TYPE_BOOL, positional in declaration order. init() scaling and asc_coeff (the reference compiles pow(0.5,asc_level-0.5)*2*-1 to exp2(0.5-asc_level)*-2, using the host-libm exp2 restatement of darwin-libm.ts); config_input geometry (obuffer_size, buffer_size rounded to whole frames, 'Attack is too small.'); the filter_frame loop literally (nextpos/nextdelta queue with C integer % and / arithmetic, get_rdelta with auto release, att/delta clamps, av_clipd, level/level_out); af_alimiter.o has no fused multiply-add. latency=1: in_trim, the MetaItem FIFO timestamp rule and request_frame's out_pad flush in frames of at most 1024 samples; the step then declares generatesOutput and count() packets (input clipped by the trim plus a trailing 1024-sample run), using the new AudioCountContext.span. Explicitly refused or not compared: option expressions/SI suffixes/constants; timeline enable (native TIMELINE_GENERIC) and runtime commands (native process_command); generic options (threads...); latency=1 when the first input frame is no longer than the trim (native flush timestamps then come from a lagging MetaItem or AV_NOPTS_VALUE) - refused at planning from the packet span, and in the stream at EOF otherwise; auto release reaching nextpos==-1 where native reads buffer[-1] (undefined behaviour) - refused when reached; automatic sample-rate conversion; FLAC input; non-timestamped frames. Native evidence: tests compare with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time: 477 byte-exact comparisons (f64le raw, s16/f32/f64 WAV files, framecrc; mono/stereo/5.1 from lavfi sine/amix/join in s16/s32/f32/f64; -t/-ss/-to/-frames:a; short inputs) and 39 refusals with native status; the 125 auto-release comparisons run on macOS arm64 only. Not run against the Linux x86_64 reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.allpass",
@@ -30183,9 +30187,13 @@
       "id": "filter.compand",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/compand.test.ts",
+        "tests/unit/audio-darwin-libm.test.ts",
+        "tests/differential/compand.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30193,7 +30201,8 @@
       "reference": {
         "name": "compand",
         "flags": ".."
-      }
+      },
+      "notes": "compand: compressor/expander in pinned dblp (FILTER_SINGLE_SAMPLEFMT). attacks/decays/points strings parsed like config_output (count_items, av_strtok ' |', min(count, channels) attacks/decays read, last value fills the remaining channels, attack/decay count check, non-decreasing points, plain decimal tokens); soft-knee [0.01,900], gain [-900,900], volume [-900,0], delay [0,20] as plain decimals. The transfer function (tail-off, colinear joins, gain and M_LN10/20 scaling, the soft-knee loop over every segment slot including the NaN padding slots), the channel coefficients, ff_exp10 initial volume, update_volume/get_volume and compand_nodelay/compand_delay/compand_drain (drain frames of at most 2048 samples, continuous clock from the first pts) are ported literally; the fmadd/fmsub sites of af_compand.o (update_volume, both get_volume multiply-adds, the S(0) tail-off, the soft-knee point and b updates) use single-rounding FMA. log/exp per sample and atan2/hypot/__sincos_stret/exp/exp2 at configuration use darwin-libm.ts, an instruction-level restatement of the macOS arm64e libsystem_m (Libm-3312.1) routines with their constant tables (darwin-libm-data.ts), matched bit for bit against the host on 3M exp/log and 400k exp2/atan2/hypot/sincos inputs (V8 Math.exp/log differ on ~10%/0.5% of inputs). delay>0 declares generatesOutput and count() packets (input clipped by min(input, delay_samples) plus a trailing 2048-sample drain). Explicitly refused or not compared: option expressions/SI suffixes; list tokens with hexadecimal, inf/nan or trailing text (native sscanf accepts); timeline enable (native refuses too); automatic sample-rate conversion; FLAC input; conversion of non-finite output to integer/f32 PCM (f64 output is compared); the Linux x86_64 glibc reference and other macOS Libm versions (not reproduced). The Libm tables are transcribed from the host library; their redistribution needs licensing review. Native evidence: tests compare with the pinned macOS arm64 reference (sha256 1b86106f...ab92) at test time, macOS arm64 only: 557 byte-exact comparisons (f64le raw, s16/f32/f64 WAV files, framecrc; mono/stereo/5.1 from lavfi sine/amix/join in s16/s32/f32/f64; 12 transfer functions, 6 delays, -t/-ss/-to/-frames:a, composed chains, short and empty inputs) and 22 refusals with native status. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.compensationdelay",

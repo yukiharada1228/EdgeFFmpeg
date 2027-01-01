@@ -26,3 +26,5 @@ export {stereowiden} from './stereowiden.js';
 export {aecho} from './aecho.js';
 export {atrim} from './atrim.js';
 export {asetpts} from './asetpts.js';
+export {alimiter} from './alimiter.js';
+export {compand} from './compand.js';

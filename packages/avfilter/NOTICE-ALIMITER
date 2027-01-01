@@ -1,0 +1,28 @@
+alimiter lookahead limiter (src/audio/alimiter.ts, src/audio/dynamics-options.ts)
+
+src/audio/alimiter.ts adapts FFmpeg libavfilter/af_alimiter.c: the level_in,
+level_out, limit, attack, release, asc, asc_level, level and latency
+AVOptions and their ranges, init()'s attack/release scaling and asc_coeff,
+config_input()'s obuffer/buffer_size geometry and latency trim/pad,
+get_rdelta(), the filter_frame() sample loop (lookahead buffer, nextpos/
+nextdelta queue, auto release, att/delta clamps, av_clipd and output
+level), its in_trim handling and MetaItem FIFO timestamp logic, request_frame()'s
+out_pad flush in frames of at most 1024 samples, and FILTER_SINGLE_SAMPLEFMT
+(AV_SAMPLE_FMT_DBL). src/audio/dynamics-options.ts restates the
+AV_OPT_TYPE_DOUBLE range check and message of libavutil/opt.c.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (C) 2001-2010 Krzysztof Foltman, Markus Schmidt, Thor Harald Johansen and others
+Copyright (c) 2015 Paul B Mahol
+LGPL-2.1-or-later. See LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The reference build compiles pow(0.5, asc_level - 0.5) * 2 * -1 to
+exp2(0.5 - asc_level) * -2 (af_alimiter.o); exp2 comes from
+src/audio/darwin-libm.ts (see NOTICE-COMPAND). af_alimiter.o contains no
+fused multiply-add. This is a scoped TypeScript adaptation: plain decimal
+option values only (expressions and SI suffixes refused), no timeline enable
+and no runtime commands, an explicit refusal where auto release reads
+buffer[-1] (undefined behaviour in C) and where a first input frame no longer
+than the latency trim makes Native's flush timestamps non-contiguous, explicit
+allocation limits and AbortSignal, and no FFmpeg runtime code.
