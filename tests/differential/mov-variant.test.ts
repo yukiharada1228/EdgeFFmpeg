@@ -128,3 +128,75 @@ it('refuses unported source properties and codec variants before opening any out
   expect(readdirSync(root).filter(name=>name.startsWith('edge'))).toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});}
 },600000);
+
+/** Container boxes along `path` ('type' or 'type#n'), each with its file offset; stsd/mp4v children follow their fixed prefixes. */
+function boxPath(data:Buffer,path:readonly string[]):{start:number;size:number}[]{
+ const out:{start:number;size:number}[]=[];let start=0,end=data.length;
+ for(const step of path){const [type,nth]=step.split('#');let k=Number(nth??0),found:{start:number;size:number}|undefined;
+  for(let at=start;at<end&&!found;){const size=data.readUInt32BE(at);if(data.toString('latin1',at+4,at+8)===type&&k--===0)found={start:at,size};at+=size;}
+  expect(found,step).toBeDefined();out.push(found!);start=found!.start+(type==='stsd'?16:type==='mp4v'?86:8);end=found!.start+found!.size;}
+ return out;
+}
+/** Replaces `length` bytes at `offset` and grows every enclosing box on `path` (moov follows mdat, so chunk offsets stay valid). */
+function splice(data:Buffer,path:readonly {start:number}[],offset:number,length:number,bytes:Buffer):Buffer{
+ expect(data.indexOf('moov')).toBeGreaterThan(data.indexOf('mdat'));const out=Buffer.concat([data.subarray(0,offset),bytes,data.subarray(offset+length)]),grow=bytes.length-length;
+ for(const box of path)out.writeUInt32BE(out.readUInt32BE(box.start)+grow,box.start);return out;
+}
+const sdtpBox=(entries:readonly number[])=>{const b=Buffer.alloc(12+entries.length);b.writeUInt32BE(b.length,0);b.write('sdtp',4,'latin1');Buffer.from(entries).copy(b,12);return b;};
+function withSdtp(data:Buffer,trak:number,entries:readonly number[]){const path=boxPath(data,['moov','trak#'+trak,'mdia','minf','stbl']),stbl=path.at(-1)!;return splice(data,path,stbl.start+stbl.size,0,sdtpBox(entries));}
+/** Rewrites the esds visual_object (89 13: video ID, no video_signal_type) to carry a BT.709 colour description. */
+function withMpeg4Colour(data:Buffer){
+ const path=boxPath(data,['moov','trak#0','mdia','minf','stbl','stsd','mp4v','esds']),esds=path.at(-1)!,at=data.indexOf(Buffer.from([0,0,1,0xb5,0x89,0x13]),esds.start);expect(at).toBeGreaterThan(esds.start);expect(at).toBeLessThan(esds.start+esds.size);
+ const out=splice(data,path,at+4,2,Buffer.from([0x89,0x1d,0x40,0x40,0x40,0x5f]));
+ // ES (tag 3), DecoderConfig (4) and DecoderSpecificInfo (5) descriptors use movenc.c's four-byte sizes.
+ for(const [tag,offset] of [[3,12],[4,20],[5,38]] as const){const p=esds.start+offset;expect([out[p],out[p+1],out[p+2],out[p+3]]).toEqual([tag,0x80,0x80,0x80]);out[p+4]!+=4;expect(out[p+4]!).toBeLessThan(0x80);}
+ return out;
+}
+const count=(data:Buffer,fourcc:string)=>{let n=0;for(let at=data.indexOf(fourcc);at>=0;at=data.indexOf(fourcc,at+1))n++;return n;};
+
+it('writes sdtp for disposable source samples like mov.c + movenc.c in every mode',async()=>{
+ verifyReference();const root=mkdtempSync(join(tmpdir(),'edge-mov-sdtp-'));const results:string[]=[];
+ try{
+  generate(root);const base=readFileSync(join(root,'x-stereo.mp4'));
+  const inputs:[string,Buffer,number][]=[
+   // 15 video samples: odd samples disposable (sample_is_depended_on = 2).
+   ['s-odd.mp4',withSdtp(base,0,Array.from({length:15},(_,i)=>i%2?0x08:0x00)),1],
+   // A shorter sdtp: samples past its entries carry no flag.
+   ['s-short.mp4',withSdtp(base,0,[0x00,0x18,0x08,0x24,0x08]),1],
+   // sample_is_depended_on 1 and 3 are not disposable: no sdtp is written.
+   ['s-none.mp4',withSdtp(base,0,Array.from({length:15},(_,i)=>i%2?0x04:0x0c)),0],
+   // Audio packets become disposable too, but movenc.c writes sdtp for video only.
+   ['s-audio.mp4',withSdtp(base,1,Array.from({length:30},()=>0x08)),0],
+  ];
+  for(const [name,data,boxes] of inputs){writeFileSync(join(root,name),data);
+   for(const [mode,extension] of MODES)for(const flags of [['-fflags','+bitexact'],[]] as const){
+    results.push(mode+':'+name+':'+await compare(root,name,['-c','copy',...flags,'-f',mode],name.replace(/\.\w+$/,'')+'.'+extension));
+    expect(count(readFileSync(join(root,'edge-'+name.replace(/\.\w+$/,'')+'.'+extension)),'sdtp'),mode+' '+name).toBe(boxes);
+   }
+  }
+  expect(results.filter(r=>r.endsWith(':same'))).toHaveLength(40);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},600000);
+
+it('refuses an MPEG-4 VOS colour description in mov (Native writes colr) and matches Native where colr is not written',async()=>{
+ verifyReference();const root=mkdtempSync(join(tmpdir(),'edge-mov-colr-'));
+ try{
+  generate(root);writeFileSync(join(root,'col.mp4'),withMpeg4Colour(readFileSync(join(root,'x-stereo.mp4'))));
+  const probe=spawnSync('.build/reference/ffprobe',['-v','error','-select_streams','v','-show_entries','stream=color_primaries,color_transfer,color_space','-of','csv=p=0',join(root,'col.mp4')],{encoding:'utf8'});expect(probe.stdout.trim()).toBe('bt709,bt709,bt709');
+  const n=runNative(['-i',join(root,'col.mp4'),'-c','copy','-fflags','+bitexact','-y',join(root,'native.mov')]);expect(n.status,n.stderr).toBe(0);expect(count(readFileSync(join(root,'native.mov')),'colr')).toBe(1);
+  const e=await edge(root,['-i','/col.mp4','-c','copy','-fflags','+bitexact','-y','/edge.mov']);
+  expect(e.exitCode).toBe(1);expect(e.diagnostics.map(d=>d.message)).toEqual(['MOV-family copy of MPEG-4 colour description is not implemented']);expect(existsSync(join(root,'edge.mov'))).toBe(false);
+  for(const [mode,extension] of MODES.filter(([mode])=>mode!=='mov'))expect(await compare(root,'col.mp4',['-c','copy','-fflags','+bitexact','-f',mode],'col.'+extension),mode).toBe('same');
+ }finally{rmSync(root,{recursive:true,force:true});}
+},600000);
+
+it('keeps the Pascal length byte of QuickTime handler names of 128 bytes or more like the pinned signed-char mov.c',async()=>{
+ verifyReference();const root=mkdtempSync(join(tmpdir(),'edge-mov-handler-'));const results:string[]=[];
+ try{
+  for(const length of [100,127,128,130,200]){
+   const name='h'+length+'.mov',r=runNative(['-f','lavfi','-i','testsrc=s=32x32:r=10:d=0.5','-c:v','mpeg4','-metadata:s:v','handler_name='+'H'.repeat(length),'-fflags','+bitexact','-flags','+bitexact','-y',join(root,name)]);expect(r.status,r.stderr).toBe(0);
+   for(const [mode,extension] of MODES.filter(([mode])=>mode!=='psp'))results.push(await compare(root,name,['-c','copy','-fflags','+bitexact','-f',mode],'h'+length+'.'+extension));
+  }
+  expect(results.filter(r=>r==='same')).toHaveLength(20);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},600000);

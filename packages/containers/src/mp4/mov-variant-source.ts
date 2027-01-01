@@ -20,6 +20,8 @@ export interface MovVariantSourceTrack {
  readonly stDuration:bigint;
  readonly tkhdWidth:number;
  readonly tkhdHeight:number;
+ /** mov_read_sdtp entries of the last stbl 'sdtp' (one byte per sample), absent without one. */
+ readonly sampleDependencies?:Uint8Array;
 }
 export interface MovVariantSource {readonly tracks:readonly MovVariantSourceTrack[]}
 export interface MovVariantSourceOptions {readonly maxReadBytes:number;readonly maxMoovBytes:number;readonly maxBoxes:number;readonly signal?:AbortSignal}
@@ -63,13 +65,16 @@ export async function inspectMovVariantSource(input:ReadHandle,options:MovVarian
   const mdia=child(trak,'mdia')!,mdhd=child(mdia,'mdhd')!;if(creation(mdhd)!==0n)unsupported('MOV-family copy of source creation_time metadata is not implemented');const mv=data[mdhd.data]!,mediaTimescale=u32(mdhd.data+(mv?20:12)),rawDuration=mv?view.getBigUint64(mdhd.data+24):BigInt(u32(mdhd.data+16)),mdhdDuration=rawDuration===(mv?0xffffffffffffffffn:0xffffffffn)?0n:rawDuration;const tkhdWidth=u32(tkhd.data+(tv?88:76))>>>16,tkhdHeight=u32(tkhd.data+(tv?92:80))>>>16;
   const minf=child(mdia,'minf')!,stbl=child(minf,'stbl')!;
   let handlerName:Uint8Array|undefined;const hdlr=(box:Box|undefined)=>{if(!box||handlerName!==undefined)return;const titleSize=box.end-box.data-24;if(titleSize<=0||data[box.data+24]===0)return;let value=data.subarray(box.data+24,box.end);// mov.c strips a Pascal length byte only for non-isom (QuickTime) sources.
-   const off=data[box.data+24]===titleSize-1?1:0;value=value.subarray(isomSource?0:off);const end=value.indexOf(0);handlerName=value.slice(0,end<0?value.length:end);};
+   // title_str is a plain (signed on the pinned arm64 Darwin reference) char: a Pascal length of 128+ never matches.
+   const length=data[box.data+24]!,off=length<0x80&&length===titleSize-1?1:0;value=value.subarray(isomSource?0:off);const end=value.indexOf(0);handlerName=value.slice(0,end<0?value.length:end);};
   hdlr(child(mdia,'hdlr',false));hdlr(child(minf,'hdlr',false));
   const stsz=child(stbl,'stsz',false),stz2=child(stbl,'stz2',false);if(!!stsz===!!stz2)invalid('Missing/duplicate MP4 sample sizes');const sizes=(stsz??stz2)!,constant=stsz?u32(sizes.data+4):0,samples=u32(sizes.data+8),field=stsz?32:data[sizes.data+7]!;if(![4,8,16,32].includes(field)||!constant&&12+Math.ceil(samples*field/8)>sizes.end-sizes.data)invalid('Invalid MP4 sample size table');
   let streamBytes=0n;if(constant)streamBytes=BigInt(constant)*BigInt(samples);else for(let i=0;i<samples;i++){const p=sizes.data+12;streamBytes+=BigInt(field===32?u32(p+i*4):field===16?view.getUint16(p+i*2):field===8?data[p+i]!:i%2?data[p+(i>>>1)]!&15:data[p+(i>>>1)]!>>>4);}
   const stts=child(stbl,'stts')!,entries=u32(stts.data+4);if(8+entries*8>stts.end-stts.data)invalid('Truncated MP4 stts');let sttsDuration=0n,sttsSamples=0n;for(let i=0;i<entries;i++){const n=BigInt(u32(stts.data+8+i*8)),d=BigInt(u32(stts.data+12+i*8));sttsDuration+=n*d;sttsSamples+=n;}
   const stDuration=sttsDuration&&sttsDuration<mdhdDuration?sttsDuration:mdhdDuration;
-  return Object.freeze({id,...(handlerName===undefined?{}:{handlerName}),streamBytes,sttsDuration,sttsSamples,mediaTimescale,stDuration,tkhdWidth,tkhdHeight});
+  // mov_read_sdtp: a duplicated box replaces the earlier entries; entries = atom.size - 4.
+  const sdtp=stbl.children.filter(box=>box.type==='sdtp').at(-1);if(sdtp&&sdtp.end-sdtp.data<4)invalid('Truncated MP4 sdtp');const sampleDependencies=sdtp?data.slice(sdtp.data+4,sdtp.end):undefined;
+  return Object.freeze({id,...(handlerName===undefined?{}:{handlerName}),streamBytes,sttsDuration,sttsSamples,mediaTimescale,stDuration,tkhdWidth,tkhdHeight,...(sampleDependencies?{sampleDependencies}:{})});
  });
  return Object.freeze({tracks:Object.freeze(tracks)});
 }

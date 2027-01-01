@@ -37,6 +37,8 @@ export interface MovVariantStream {
  readonly fieldOrder?:number;
  /** Stream avg_frame_rate (PSP profile box only). */
  readonly averageFrameRate?:{readonly num:bigint;readonly den:bigint};
+ /** Source stbl 'sdtp' bytes (video): sample i is AV_PKT_FLAG_DISPOSABLE when its sample_is_depended_on is 2. */
+ readonly sampleDependencies?:Uint8Array;
 }
 export interface MovVariantOptions {readonly mode:MovVariantMode;readonly bitexact:boolean;readonly maxMetadataBytes:number}
 export interface MovVariantLayout {readonly header:Uint8Array;readonly moov:Uint8Array;readonly mediaBytes:bigint}
@@ -139,6 +141,9 @@ function movie(plan:readonly Mp4MuxTrack[],streams:readonly MovVariantStream[],o
        const runs=(values:readonly number[])=>{const out:{count:number;value:number}[]=[];for(const v of values){const last=out.at(-1);if(last&&last.value===v)last.count++;else out.push({count:1,value:v});}return out;};
        const durations=track.samples.map(s=>s.muxDuration??s.duration),stts=runs(durations);stbl.box('stts',b=>{b.u32(0);b.u32(stts.length);for(const r of stts){b.u32(r.count);b.u32(r.value);}});
        const keys=clusters.filter(c=>c.key).length;if(video&&keys&&keys<clusters.length)stbl.box('stss',b=>{b.u32(0);b.u32(keys);clusters.forEach((c,i)=>{if(c.key)b.u32(i+1);});});
+       // mov_write_sdtp_tag when any sample is disposable: dependent NO for sync samples, reference NO for disposable ones.
+       const dependencies=stream.sampleDependencies,disposable=clusters.map((_,i)=>!!dependencies&&i<dependencies.length&&((dependencies[i]!>>>2)&3)===2);
+       if(video&&clusters.length&&disposable.some(Boolean))stbl.box('sdtp',b=>{b.u32(0);clusters.forEach((c,i)=>b.u8(((c.key?2:1)<<4)|((disposable[i]?2:0)<<2)));});
        if(video&&clusters.some(c=>c.cts!==0)){const ctts=runs(clusters.map(c=>c.cts));stbl.box('ctts',b=>{b.u32(0);b.u32(ctts.length);for(const r of ctts){b.u32(r.count);b.u32(r.value);}});}
        const stsc:Cluster[]=[];let previous=-1;for(const c of clusters)if(c.chunkNum&&c.samplesInChunk!==previous){stsc.push(c);previous=c.samplesInChunk;}
        stbl.box('stsc',b=>{b.u32(0);b.u32(stsc.length);for(const c of stsc){b.u32(c.chunkNum);b.u32(c.samplesInChunk);b.u32(1);}});

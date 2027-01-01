@@ -146,12 +146,12 @@ it('reproduces Native codec refusals and refuses unported codec variants',async(
 });
 
 /** A minimal nonfragmented MP4 with one video trak; `edit` mutates chosen boxes. */
-function movFile(options:{brand?:string;hdlrName?:number[];udta?:number[];ctime?:number;matrixB?:number}={}):Uint8Array{
+function movFile(options:{brand?:string;hdlrName?:number[];udta?:number[];ctime?:number;matrixB?:number;sdtp?:number[][]}={}):Uint8Array{
  const box=(type:string,...parts:number[][])=>{const body=parts.flat();return [...be32(8+body.length),...ascii(type),...body];};
  const matrix=[...be32(0x10000),...be32(options.matrixB??0),...be32(0),...be32(0),...be32(0x10000),...be32(0),...be32(0),...be32(0),...be32(0x40000000)];
  const tkhd=box('tkhd',be32(3),be32(options.ctime??0),be32(0),be32(1),be32(0),be32(512),new Array(8).fill(0),[0,0,0,0,0,0,0,0],matrix,be32(32<<16),be32(16<<16));
  const mdhd=box('mdhd',be32(0),be32(0),be32(0),be32(12800),be32(1024),[0x55,0xc4,0,0]),hdlr=box('hdlr',be32(0),be32(0),ascii('vide'),new Array(12).fill(0),options.hdlrName??[...ascii('VideoHandler'),0]);
- const stbl=box('stbl',box('stsd',be32(0),be32(0)),box('stts',be32(0),be32(1),be32(2),be32(512)),box('stsz',be32(0),be32(0),be32(2),be32(10),be32(20)),box('stsc',be32(0),be32(0)),box('stco',be32(0),be32(0)));
+ const stbl=box('stbl',box('stsd',be32(0),be32(0)),box('stts',be32(0),be32(1),be32(2),be32(512)),box('stsz',be32(0),be32(0),be32(2),be32(10),be32(20)),box('stsc',be32(0),be32(0)),box('stco',be32(0),be32(0)),...(options.sdtp??[]).map(entries=>box('sdtp',be32(0),entries)));
  const moov=box('moov',box('mvhd',be32(0),be32(0),be32(0),be32(1000),be32(80),new Array(80).fill(0)),box('trak',tkhd,box('mdia',mdhd,hdlr,box('minf',stbl))),...(options.udta?[box('udta',options.udta)]:[]));
  return new Uint8Array([...box('ftyp',ascii(options.brand??'isom'),be32(512)),...moov]);
 }
@@ -185,4 +185,47 @@ it('owns the output transaction: plan-ordered payloads, moov last, abort on mism
  const controller=new AbortController(),reason=new Error('stop'),cancelled=sink();cancelled.handle.write=async()=>{controller.abort(reason);};
  await expect(muxMovVariant(cancelled.handle,tracks,streams,(async function*(){yield*packets;})(),{mode:'mov',bitexact:false,maxMetadataBytes:65536,maxPacketBytes:16,maxWriteBytes:5,signal:controller.signal})).rejects.toBe(reason);expect(cancelled.state).toEqual({commits:0,aborts:1});
  expect(()=>layout(tracks,streams,'mov',false).moov.length).not.toThrow();expect(()=>buildMovVariant(tracks,streams,{mode:'mov',bitexact:true,maxMetadataBytes:64})).toThrow('MOV mux metadata limit');
+});
+
+it('reads the last sdtp, keeps Pascal bytes of 128+ handler names, and writes sdtp for disposable video samples',async()=>{
+ // mov_read_sdtp: entries = atom.size - 4; a duplicated box replaces the earlier one.
+ expect((await inspect(movFile({sdtp:[[8,0]]}))).tracks[0]!.sampleDependencies).toEqual(new Uint8Array([8,0]));
+ expect((await inspect(movFile({sdtp:[[8,0],[0,8,8]]}))).tracks[0]!.sampleDependencies).toEqual(new Uint8Array([0,8,8]));
+ expect((await inspect(movFile())).tracks[0]!.sampleDependencies).toBeUndefined();
+ // mov.c compares a signed char with title_size-1: Pascal lengths 128..255 never match, so the byte stays.
+ for(const length of [1,127,128,129,200,255]){
+  const name=[length,...new Array(length).fill(0x48)],signed=length>127?length-256:length;
+  expect((await inspect(movFile({brand:'qt  ',hdlrName:name}))).tracks[0]!.handlerName,String(length)).toEqual(new Uint8Array(signed===name.length-1?name.slice(1):name));
+ }
+ // mov_write_sdtp_tag: (dependent << 4) | (reference << 2); dependent NO(2)/YES(1) by sync, reference NO(2) when disposable.
+ const naive=(keys:boolean[],deps:number[])=>{const disposable=keys.map((_,i)=>i<deps.length&&((deps[i]!>>2)&3)===2);return disposable.some(Boolean)?keys.map((key,i)=>(key?0x20:0x10)|(disposable[i]?0x08:0)):undefined;};
+ for(const [keys,deps] of [[[true,false,false,true,false],[0,8,8,0x0c,8]],[[true,false,false],[0x18]],[[true,false,false],[0x04,0x0c,0x00]],[[true,false],[0,0,8,8]]] as [boolean[],number[]][]){
+  const tracks=plan([{type:'video',sizes:keys.map(()=>4),duration:512}]);tracks[0]={...tracks[0]!,samples:tracks[0]!.samples.map((sample,i)=>({...sample,flags:keys[i]?1:0}))};
+  for(const mode of ['mov','ipod','3gp','3g2'] as const){
+   const moov=parse(layout(tracks,[video({sampleDependencies:new Uint8Array(deps)})],mode).moov),sdtp=find(moov,'moov/trak/mdia/minf/stbl/sdtp'),expected=naive(keys,deps);
+   if(!expected){expect(sdtp).toHaveLength(0);continue;}
+   expect(Array.from(sdtp[0]!.body)).toEqual([0,0,0,0,...expected]);
+   // stbl order: stsd, stts, stss, sdtp, then the rest.
+   expect(find(moov,'moov/trak/mdia/minf/stbl')[0]!.children.map(b=>b.type).slice(0,4)).toEqual(['stsd','stts','stss','sdtp']);
+  }
+ }
+ // Audio streams never get sdtp.
+ expect(find(parse(layout(plan([{type:'audio',sizes:[5,6],duration:1024}]),[audio({sampleDependencies:new Uint8Array([8,8])})],'3gp').moov),'moov/trak/mdia/minf/stbl/sdtp')).toHaveLength(0);
+});
+
+it('refuses an MPEG-4 VOS colour description in mov only and sdtp on an edited track',async()=>{
+ const vol=[0,0,1,0x20,0x00,0x84],vos=(vo:number[])=>[0,0,1,0xb0,1,0,0,1,0xb5,...vo,...vol];
+ const entry=(dsi:number[])=>{const esds=[0,0,0,0,3,0x80,0x80,0x80,3+5+13+5+dsi.length+5+1,0,1,0,4,0x80,0x80,0x80,13+5+dsi.length,0x20,0x11,0,0,0,0,0,0,0,0,0,0,0,5,0x80,0x80,0x80,dsi.length,...dsi,6,0x80,0x80,0x80,1,2];const body=[...new Array(6).fill(0),0,1,...new Array(16).fill(0),0,32,0,16,0,0x48,0,0,0,0x48,0,0,0,0,0,0,0,1,...new Array(32).fill(0),0,0x18,0xff,0xff,...be32(8+esds.length),...ascii('esds'),...esds];return new Uint8Array([...be32(8+body.length),...ascii('mp4v'),...body]);};
+ const facts=(over:object={}):MovVariantSource=>({tracks:[{id:1,streamBytes:100n,sttsDuration:1024n,sttsSamples:2n,mediaTimescale:12800,stDuration:1024n,tkhdWidth:32,tkhdHeight:16,...over}]});
+ const describe=(vo:number[],mode:MovVariantMode,packet?:number[],over:Partial<Mp4TrackInfo>={},source=facts())=>describeMovVariantStreams([info('video',{sampleEntry:entry(vos(vo)),...over})],[1],source,mode,async()=>packet&&new Uint8Array(packet));
+ // 89 13: video ID, no video_signal_type. 89 1d 40 40 40 5f: BT.709 primaries/transfer/matrix. 89 1d 00: signal type without colour description; 0e a0 ..: BT.709 without a visual object identifier.
+ const colour=[0x89,0x1d,0x40,0x40,0x40,0x5f],plain=[0x89,0x13],rangeOnly=[0x89,0x1d,0x00],noIdentifier=[0x0e,0xa0,0x20,0x20,0x2f];
+ await expect(describe(plain,'mov')).resolves.toMatchObject([{codec:'mpeg4',width:32,height:16}]);
+ await expect(describe(rangeOnly,'mov')).resolves.toHaveLength(1);
+ for(const vo of [colour,noIdentifier])await expect(describe(vo,'mov')).rejects.toThrow('MOV-family copy of MPEG-4 colour description is not implemented');
+ // An in-band VOS in the first packet reaches the decoder too.
+ await expect(describe(plain,'mov',[0,0,1,0xb5,...colour,0,0,1,0xb6])).rejects.toThrow('MOV-family copy of MPEG-4 colour description is not implemented');
+ for(const mode of ['ipod','3gp','3g2'] as const)await expect(describe(colour,mode)).resolves.toHaveLength(1);
+ await expect(describe(plain,'3gp',undefined,{},facts({sampleDependencies:new Uint8Array([8])}))).resolves.toMatchObject([{sampleDependencies:new Uint8Array([8])}]);
+ await expect(describe(plain,'3gp',undefined,{packetCount:1n},facts({sampleDependencies:new Uint8Array([8])}))).rejects.toThrow('MOV-family copy of sdtp sample dependencies on an edited track is not implemented');
 });

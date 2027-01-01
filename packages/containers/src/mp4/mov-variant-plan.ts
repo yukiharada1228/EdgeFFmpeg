@@ -68,7 +68,9 @@ export async function describeMovVariantStreams(selected:readonly Mp4TrackInfo[]
    for(const c of children){if(c.type==='pasp'){if(c.body.length<8)invalid('Truncated MP4 pasp');const num=new DataView(c.body.buffer,c.body.byteOffset,8).getInt32(0),den=new DataView(c.body.buffer,c.body.byteOffset,8).getInt32(4);if(den!==0&&num!==0){const q=reduceBoundedRational(BigInt(num),BigInt(den));sar={num:Number(q.num),den:Number(q.den)};}}else if(c.type==='fiel'){if(c.body.length<2)invalid('Truncated MP4 fiel');if(((c.body[0]!<<8)|c.body[1]!)!==0x0100)unsupported('MOV-family copy of interlaced field order is not implemented');fieldOrder=1;}}
    // mov_parse_stsd_video: a Pascal compressor name becomes "encoder" stream metadata.
    const nameLength=Math.min(entry[50]!,31),rawName=entry.subarray(51,51+nameLength),nul=rawName.indexOf(0),compressorName=rawName.slice(0,nul<0?rawName.length:nul);if(compressorName.some(byte=>byte>=0x80))unsupported('MOV-family copy of a non-ASCII compressor name is not implemented');
-   const base={bitRate,compressorName,...(facts!.handlerName?{handlerName:facts!.handlerName}:{}),...(language?{language}:{})};
+   // mov_read_packet marks sdtp sample_is_depended_on==2 AV_PKT_FLAG_DISPOSABLE by index entry; with an edit list the index no longer maps to stbl samples 1:1.
+   const dependencies=facts!.sampleDependencies;if(dependencies&&info.packetCount!==undefined)unsupported('MOV-family copy of sdtp sample dependencies on an edited track is not implemented');
+   const base={bitRate,compressorName,...(facts!.handlerName?{handlerName:facts!.handlerName}:{}),...(language?{language}:{}),...(dependencies?{sampleDependencies:dependencies}:{})};
    if(sar&&sar.num!==sar.den)unsupported('MOV-family copy of a non-square sample aspect ratio is not implemented');
    if(tag==='avc1'){
     for(const c of children)if(!['avcC','pasp','btrt'].includes(c.type)&&!(c.type==='uuid'&&c.body.length===20&&c.body[0]===0x6b&&c.body[1]===0x68))unsupported('MOV-family copy of AVC sample entry child '+c.type+' is not implemented');
@@ -85,6 +87,8 @@ export async function describeMovVariantStreams(selected:readonly Mp4TrackInfo[]
     for(const c of children)if(!['esds','pasp','btrt'].includes(c.type))unsupported('MOV-family copy of MPEG-4 sample entry child '+c.type+' is not implemented');
     const esds=children.filter(c=>c.type==='esds');if(esds.length!==1)unsupported('MOV-family copy requires exactly one esds');const config=readEsds(esds[0]!.body);if(config.objectType!==0x20)unsupported('MOV-family copy of MPEG-4 object type '+config.objectType+' is not implemented');
     // ffmpeg stream copy: container SAR, else the MPEG-4 decoder's VOL aspect_ratio_info.
+    // mpeg4_decode_visual_object: a VOS colour description reaches codecpar, and movenc.c writes 'colr' in MODE_MOV.
+    if(mode==='mov'){const frame=await firstPacket(index);if(mpeg4ColourDescription(config.extradata)||(frame&&mpeg4ColourDescription(frame)))unsupported('MOV-family copy of MPEG-4 colour description is not implemented');}
     if(!sar){const decoded=mpeg4VolAspect(config.extradata);if(decoded===undefined)unsupported('MOV-family copy of MPEG-4 without a parsable VOL header is not implemented');if(decoded!.num&&decoded!.den){const q=reduceBoundedRational(BigInt(decoded!.num),BigInt(decoded!.den));sar={num:Number(q.num),den:Number(q.den)};if(sar.num!==sar.den)unsupported('MOV-family copy of a non-square sample aspect ratio is not implemented');}}
     described.push(Object.freeze({codec:'mpeg4',tag:'mp4v',extradata:config.extradata,width,height,...(sar?{sampleAspectRatio:sar}:{}),...base}));
    }else if(tag==='jpeg'){
@@ -111,6 +115,15 @@ export async function describeMovVariantStreams(selected:readonly Mp4TrackInfo[]
 function jpegComponents(frame:Uint8Array):number|undefined{
  for(let at=2;at+4<frame.length;){if(frame[at]!==0xff){at++;continue;}const marker=frame[at+1]!;if(marker===0xff){at++;continue;}if(marker===0xd8||(marker>=0xd0&&marker<=0xd7)||marker===0x01){at+=2;continue;}const length=(frame[at+2]!<<8)|frame[at+3]!;if(marker>=0xc0&&marker<=0xcf&&marker!==0xc4&&marker!==0xc8&&marker!==0xcc)return at+9<frame.length?frame[at+9]:undefined;if(marker===0xda)return undefined;at+=2+length;}
  return undefined;
+}
+/** mpeg4videodec.c mpeg4_decode_visual_object: true when any visual object start code carries colour_description. */
+function mpeg4ColourDescription(data:Uint8Array):boolean{
+ for(let at=0;at+4<data.length;at++){
+  if(data[at]!==0||data[at+1]!==0||data[at+2]!==1||data[at+3]!==0xb5)continue;
+  let bit=(at+4)*8;const read=(count:number)=>{let value=0;for(let i=0;i<count;i++,bit++)value=value*2+(bit<data.length*8?(data[bit>>>3]!>>>(7-(bit&7)))&1:0);return value;};
+  if(read(1))read(7);const type=read(4);if((type===1||type===2)&&read(1)){read(4);if(read(1))return true;}
+ }
+ return false;
 }
 /** mpeg4videodec.c decode_vol_header up to aspect_ratio_info (ff_h263_pixel_aspect). */
 function mpeg4VolAspect(extradata:Uint8Array):{num:number;den:number}|undefined{

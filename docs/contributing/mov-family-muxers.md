@@ -18,7 +18,8 @@ await ffmpeg.exec(['-i','/in.mp4','-map','0:a','-c','copy','/out.m4a']); // ipod
   `Lavf63.1.102`.
 - `mov-variant-source.ts`: `inspectMovVariantSource(handle, options)` reads the source `moov` again for the facts
   `mov.c` turns into codec parameters and metadata: `handler_name` (`mov_read_hdlr`, including the Pascal-length
-  strip for `qt  ` sources), the stsz/stz2 byte total and stts totals, the mdhd timescale, `st->duration` at
+  strip for `qt  ` sources; `title_str[0]` is a signed `char` on the pinned arm64 reference, so a Pascal length of
+  128 or more never matches and the byte stays in the name), the last stbl `sdtp` (`mov_read_sdtp`), the stsz/stz2 byte total and stts totals, the mdhd timescale, `st->duration` at
   `mov_build_index` time (mdhd clipped by stts; edit lists are applied later and do not change `bit_rate`), and the
   tkhd size.
 - `mov-variant-plan.ts`: `checkMovVariantCodecs(selected, mode)` and `describeMovVariantStreams(...)` produce the
@@ -56,7 +57,10 @@ await ffmpeg.exec(['-i','/in.mp4','-map','0:a','-c','copy','/out.m4a']); // ipod
   else 32767), the others the packed ISO-639 code. `hdlr`: MOV `mhlr` with a Pascal name plus a minf
   `dhlr`/`url `/`DataHandler`; the others a zero component type and a C string. The name is the source
   `handler_name`, else `VideoHandler`/`SoundHandler`. PSP ends every trak with `uuid USMT`.
-- **stbl.** stsd, stts, stss (video, only when not every sample is a sync sample), ctts (video with any
+- **stbl.** stsd, stts, stss (video, only when not every sample is a sync sample), sdtp (video, when any
+  sample is disposable: `mov_read_packet` flags a sample whose source `sdtp` `sample_is_depended_on` is 2 as
+  `AV_PKT_FLAG_DISPOSABLE`, and `mov_write_sdtp_tag` writes `dependent` 2/1 by sync sample and `reference` 2 for
+  disposable samples, every other field 0), ctts (video with any
   composition offset, version 0), stsc, stsz (one size when all are equal), stco/co64, and AAC `sgpd`/`sbgp`
   `roll` (distance -1) in every mode. Chunks follow `build_chunks`: file-contiguous samples of a track merge
   while the chunk stays below 1 MiB.
@@ -93,7 +97,10 @@ Refused as not implemented (exit 1), before the output opens:
   other than 0x20, AAC other than LC/1024, AAC with more than two channels, MOV SoundDescription v2 (rates above
   65535, e.g. 96 kHz AAC in MOV), monochrome H.264, H.264 colour descriptions, non-square sample aspect ratios
   (no tkhd width scaling or `tapt`), differing tkhd/entry/SPS dimensions, visual depth other than 24, colour
-  tables, MJPEG without a progressive `fiel` or with non-YCbCr frames, PSP MJPEG, PSP with audio before video.
+  tables, an MPEG-4 VOS `visual_object` colour description in MOV (the decoder sets the colour properties and
+  `movenc.c` writes `colr` in `MODE_MOV`; the other modes of this family write no `colr` and stay byte-exact),
+  a source `sdtp` on a track whose edit list drops samples (the demuxer index no longer maps 1:1 to stbl
+  samples), MJPEG without a progressive `fiel` or with non-YCbCr frames, PSP MJPEG, PSP with audio before video.
 - Video timescales below 10000 (`mov_init` doubles them; the copy plan keeps the source clock).
 - Source properties whose output is not ported: nonzero creation times, display matrices, movie/track user data
   other than an iTunes `©too` (replaced by `mux.c` anyway), top-level `meta`/`udta`, and extra trak/moov boxes.
@@ -104,7 +111,7 @@ Refused as not implemented (exit 1), before the output opens:
 Native reference `.build/reference/ffmpeg` (darwin-arm64 pin, sha256 `1b86106f…`), checked through
 `pinnedReference()` by every test.
 
-`tests/differential/mov-variant.test.ts` (8 tests; every byte-exact case compares the whole-file md5 and the Native
+`tests/differential/mov-variant.test.ts` (11 tests; every byte-exact case compares the whole-file md5 and the Native
 `-c copy -f framemd5` output of both files):
 
 - Pinned corpora: the 85 `compat/behavior-specs/mp4-demux` inputs and the 26 `compat/behavior-specs/h264` MP4
@@ -116,11 +123,19 @@ Native reference `.build/reference/ffmpeg` (darwin-arm64 pin, sha256 `1b86106f�
 - Extension selection (`.mov .m4a .m4v .m4b .3gp .3g2 .psp`, 7 byte-exact), `.mp4` staying on `mp4`, and the
   `-f m4a/3gp/3g2` demuxer aliases (3 byte-exact).
 - Seven refusals that open no output.
+- A Native bitexact MPEG-4 + AAC file with a spliced video `sdtp` (every other sample disposable, a short table,
+  no disposable entries) and one with an audio `sdtp`, in all five modes with and without `-fflags +bitexact`:
+  40 byte-exact outputs (the two disposable cases carry Native's `sdtp`).
+- The same file with a BT.709 VOS colour description (Native ffprobe reports bt709): MOV is refused without an
+  output while Native writes `colr`; ipod, 3gp, 3g2 and psp are byte-exact (4).
+- Native QuickTime sources with 100, 127, 128, 130 and 200-byte handler names in mov, ipod, 3gp and 3g2: 20
+  byte-exact outputs (128+ keep the Pascal length byte).
 
-`tests/unit/mov-variant.test.ts` (9 tests) restates the rules independently: the brand table, the 32/64-bit mdat
+`tests/unit/mov-variant.test.ts` (11 tests) restates the rules independently: the brand table, the 32/64-bit mdat
 and co64 switches at the exact limits, `build_chunks`/stsc/stsz/stco, esds bit rates and descriptor sizes,
 handler and sample-entry layouts per mode, `multichannel_as_mono`, languages, udta/PSP boxes, refusals, source
-inspection and the output transaction.
+inspection (including `sdtp` replacement and the signed-char Pascal strip), `sdtp` output, the MPEG-4 colour
+description check (extradata and in-band VOS) and the output transaction.
 
 Not covered: Workers/workerd runs (not executed in this change), files above 4 GiB against Native (unit-tested
 only), Linux reference evidence.
