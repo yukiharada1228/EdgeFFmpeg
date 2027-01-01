@@ -216,3 +216,5 @@ export { OpusDecoder, OpusError, OpusHeaderError } from './opus/decoder.js';
 export type { OpusDecodedFrame } from './opus/decoder.js';
 export { parseOpusExtradata, parseOpusPacket, newOpusPacket, opusPacketDuration } from './opus/parse.js';
 export type { OpusHeader, OpusPacket, OpusChannelMap } from './opus/parse.js';
+export {createFfv1Encoder,createFfv1Decoder,ffv1PixelFormat,Ffv1EncoderError,Ffv1DataError,Ffv1UnsupportedError} from './ffv1/index.js';
+export type {Ffv1Encoder,Ffv1EncoderConfig,Ffv1EncodeOptions,Ffv1EncodedPacket,Ffv1Decoder,Ffv1DecoderConfig,Ffv1DecodeOptions,Ffv1DecodedFrame,Ffv1PixelFormat} from './ffv1/index.js';

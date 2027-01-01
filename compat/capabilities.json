@@ -3138,9 +3138,13 @@
       "id": "codec.ffv1",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/ffv1.test.ts",
+        "tests/differential/ffv1.test.ts",
+        "tests/differential/ffv1-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -3148,7 +3152,8 @@
       "reference": {
         "name": "ffv1",
         "flags": "DEV..S"
-      }
+      },
+      "notes": "Adapted from pinned ffv1enc.c, ffv1enc_template.c, ffv1dec.c, ffv1dec_template.c, ffv1.c, ffv1_parse.c, rangecoder.c and the ffv1 golomb paths (NOTICE-FFV1). Scope: 8-bit yuv420p, yuv422p, yuv444p, yuva420p, gray and packed RGB32 (bgr0/bgra, the formats Native selects for gbrp) with the RCT; versions 0/1, experimental 2 (-strict -2) and the default version 3 (micro 4) with slices and slice CRC; coder 0 (Golomb-Rice with run mode), 1/2 (custom ver2 state table) and -2 (default table); context 0/1; qtable -1/0/1/2; GOP cadence and intra flag. Native parity (darwin-arm64 pinned reference): extradata/CodecPrivate and every packet byte and key flag for 18 option profiles x 7 formats x 2 geometries plus edge geometries and 720p slice layouts; the same extradata and packets are carried in Native Matroska and AVI files. Version 4 (RCT coefficients, remap, float, >8-bit, Bayer) and two-pass are refused. Matroska/AVI/NUT muxing and demuxing are not implemented: the CLI writes framecrc (with #extradata) or the raw packet stream from declared rawvideo input."
     },
     {
       "id": "codec.ffvhuff",
@@ -12151,9 +12156,13 @@
       "id": "decoder.ffv1",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/ffv1.test.ts",
+        "tests/differential/ffv1.test.ts",
+        "tests/differential/ffv1-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -12161,7 +12170,8 @@
       "reference": {
         "name": "ffv1",
         "flags": "VFS..D"
-      }
+      },
+      "notes": "Adapted from pinned ffv1enc.c, ffv1enc_template.c, ffv1dec.c, ffv1dec_template.c, ffv1.c, ffv1_parse.c, rangecoder.c and the ffv1 golomb paths (NOTICE-FFV1). Scope: 8-bit yuv420p, yuv422p, yuv444p, yuva420p, gray and packed RGB32 (bgr0/bgra, the formats Native selects for gbrp) with the RCT; versions 0/1, experimental 2 (-strict -2) and the default version 3 (micro 4) with slices and slice CRC; coder 0 (Golomb-Rice with run mode), 1/2 (custom ver2 state table) and -2 (default table); context 0/1; qtable -1/0/1/2; GOP cadence and intra flag. createFfv1Decoder decodes versions 0-3 from packets plus container extradata; Native-produced Matroska streams decode identically to Native rawvideo and framemd5 output. Damaged slices (CRC mismatch, broken slice chain, trailing-byte mismatch, invalid symbols) raise Ffv1DataError instead of Native error concealment; streams outside the subset (version 4, >8-bit, ya8, RGB48, Bayer) raise Ffv1UnsupportedError. No CLI decode path yet because Matroska/AVI/NUT demuxers are not implemented."
     },
     {
       "id": "decoder.ffvhuff",
@@ -25484,9 +25494,13 @@
       "id": "encoder.ffv1",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/ffv1.test.ts",
+        "tests/differential/ffv1.test.ts",
+        "tests/differential/ffv1-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -25494,7 +25508,8 @@
       "reference": {
         "name": "ffv1",
         "flags": "V.S..D"
-      }
+      },
+      "notes": "Adapted from pinned ffv1enc.c, ffv1enc_template.c, ffv1dec.c, ffv1dec_template.c, ffv1.c, ffv1_parse.c, rangecoder.c and the ffv1 golomb paths (NOTICE-FFV1). Scope: 8-bit yuv420p, yuv422p, yuv444p, yuva420p, gray and packed RGB32 (bgr0/bgra, the formats Native selects for gbrp) with the RCT; versions 0/1, experimental 2 (-strict -2) and the default version 3 (micro 4) with slices and slice CRC; coder 0 (Golomb-Rice with run mode), 1/2 (custom ver2 state table) and -2 (default table); context 0/1; qtable -1/0/1/2; GOP cadence and intra flag. createFfv1Encoder reproduces Native packets and extradata byte-exactly, including ff_ffv1_encode_determine_slices, the version/level/slicecrc negotiation and Native init errors and exit statuses (EINVAL 234, INVALIDDATA 183, ENOSYS 178). CLI: -f rawvideo input -> -c:v ffv1 with -level/-coder/-context/-g/-slices/-slicecrc/-qtable/-strict to -f framecrc or -f rawvideo, gbrp input auto-selected to bgr0 like Native. Refused before opening media: -pass/pass1/pass2/stats, remap options, version 4, >8-bit/float/Bayer formats, pixel conversions, Matroska/AVI/NUT output. Native emits a damaged packet after a 'Buffer too small' slice error; this port raises instead. No slice threading (output is thread-independent)."
     },
     {
       "id": "encoder.ffvhuff",

@@ -6134,3 +6134,15 @@ commands across all 225 wire pairs, plus 2,835 filter/time/seek commands.
 540 real CLI comparisons, 120 R2 failures after reconfiguration and four
 resource/cleanup units supplement this current-host scope. Fresh Linux and
 production conformance remain pending. See [PNG reconfiguration](png-dynamic.md).
+
+## FFV1 lossless codec (8-bit subset)
+
+The codec package now encodes and decodes FFV1 versions 0-3 for 8-bit
+yuv420p, yuv422p, yuv444p, yuva420p, gray and packed RGB32 (bgr0/bgra), with
+Golomb-Rice and both range-coder state tables, context models 0/1, slices and
+slice CRCs. Extradata and every packet byte match the pinned Native reference
+across 18 option profiles, and Native-produced Matroska streams decode to the
+same rawvideo/framemd5 output. Declared rawvideo input reaches `-c:v ffv1`
+through framecrc or raw bitstream output; Matroska/AVI/NUT muxing and demuxing,
+version 4, high bit depths and two-pass remain unimplemented and are refused.
+See [FFV1](ffv1.md).

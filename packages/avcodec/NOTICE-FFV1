@@ -1,0 +1,36 @@
+Scoped FFV1 lossless video encoder and decoder
+
+packages/avcodec/src/ffv1 is adapted from the pinned FFmpeg 9.0.2 source,
+commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+libavcodec/ffv1enc.c, ffv1enc_template.c, ffv1dec.c, ffv1dec_template.c,
+ffv1.c, ffv1.h, ffv1_template.c, ffv1_parse.c:
+  Copyright (c) 2003-2013 Michael Niedermayer <michaelni@gmx.at>
+libavcodec/rangecoder.c, rangecoder.h:
+  Copyright (c) 2004 Michael Niedermayer <michaelni@gmx.at>
+libavcodec/put_golomb.h, golomb.h (set_sr_golomb/get_sr_golomb, ffv1 variant):
+  Copyright (c) 2003 Michael Niedermayer <michaelni@gmx.at>;
+  Copyright (c) 2004 Alex Beregszaszi
+libavcodec/mathtables.c (ff_log2_run), libavcodec/put_bits.h, get_bits.h
+and libavutil/crc.c (AV_CRC_32_IEEE) supply the bit I/O, run table and CRC.
+The quant5_10bit, quant5, quant9_10bit, quant11 and ver2_state tables are
+copied from ffv1enc.c. LGPL-2.1-or-later. See COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not the complete FFV1 codec:
+8-bit yuv420p, yuv422p, yuv444p, yuva420p, gray and packed RGB32 (bgr0,
+bgra; the reversible color transform) at bitstream versions 0, 1, 2
+(experimental) and 3. Version 4 (RCT coefficient search, slice PCM fallback,
+remap/float coding), more than 8 bits per sample, YA8, Bayer and two-pass
+statistics (rc_stat, stats_in/stats_out, sort_stt, find_best_state) are
+refused. No FFmpeg library is linked into runtime code; the pinned Native
+reference binary is a development-only oracle.
+
+Divergences from native: Native preallocates a worst-case packet; this port
+grows per-slice buffers to what is written while keeping Native's capacity
+checks and slice share arithmetic. When a slice overflows that share Native
+logs "Buffer too small" and still emits the packet; this port raises
+Ffv1EncoderError. The decoder raises Ffv1DataError for damaged slices (CRC
+mismatch, broken slice chain, bytestream end mismatch, range-coder symbol
+overflow) instead of concealing them from the previous frame, and does not
+implement frame or slice threading (results are thread-independent).

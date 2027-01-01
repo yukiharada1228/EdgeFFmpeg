@@ -78,6 +78,7 @@ import {executeSubtitle,subtitleRouteCandidate} from './subtitle-output.js';
 import {MATROSKA_MUXER_OPTIONS,refuseWebmOutput,webmOutputFormat,webmOutputRequested} from './webm-output.js';
 import {executeMatroskaWebm} from './matroska-webm.js';
 import {executeMatroskaFlacCopy,matroskaFlacCopyRequested} from './matroska-flac.js';
+import {executeFfv1RawVideo,wantsFfv1RawVideo} from './ffv1-output.js';
 import {filteredPacketSchedule,slicePacketSchedule} from './packet-schedule.js';
 import {clipPacketSections,packetSectionSamplesForFrames} from './packet-sections.js';
 import {remixAudioFrame,remixInternalFormat,convertAudioFrame,resampleAudio,resampleInternalFormat,resampledSampleCount,planAudioResample} from '@edge-ffmpeg/swresample';
@@ -585,6 +586,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const noFile = isNoFileOutput(output.options);
       for (const file of noFile ? [input] : [input, output]) if (!file.url.startsWith('/') || file.url === '/') unsupported('PCM backend requires absolute virtual file paths');
       if (!noFile && input.url.replace(/\/{2,}/g, '/') === output.url.replace(/\/{2,}/g, '/')) unsupported('Input and output paths must differ');
+      if(wantsFfv1RawVideo(command))return executeFfv1RawVideo(command,context,numericProfile);
       if(input.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')return executeRawVideo(command,context,pixelArithmetic,numericProfile);
       let overwrite = false, noOverwrite = false, scalarConversion = false, bitexact = false, exitOnError = false;
       for (const option of command.global) {
