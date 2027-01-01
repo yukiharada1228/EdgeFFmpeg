@@ -11,12 +11,14 @@ import type { FFprobeCommand } from './options.js';
 import { probeRawPcm } from './raw-pcm.js';
 import { probeMatroska } from './matroska.js';
 import { matroskaProbeScore } from '@edge-ffmpeg/containers';
-import { sections, showFormat, showStreams } from './show.js';
+import { sections, showFormat, showPacket, showStreams } from './show.js';
 import { TextFormatContext } from './textformat.js';
 import { probeWav, wavProbeScore } from './wav.js';
 import { movProbeScore, probeMp4 } from './mp4.js';
 import { probeMpegTs } from './mpegts.js';
 import { probeMp3File } from './mp3.js';
+import { probeSubtitles } from './subtitles.js';
+import { assProbeScore, srtProbeScore } from '@edge-ffmpeg/containers';
 import { probeMpegTsInput } from '../mpegts-input-cli.js';
 import { probeMp3 } from '@edge-ffmpeg/containers';
 import type { ProbedFile } from './wav.js';
@@ -73,7 +75,7 @@ function matchStreams(specifier: string, streams: readonly ProbedFile['streams']
   const type = typed![1]!, wanted = typed![2] === undefined ? null : Number(typed![2]);
   let ordinal = 0;
   return streams.map(stream => {
-    const matches = (type === 'a' && stream.codecType === 'audio') || ((type === 'v' || type === 'V') && stream.codecType === 'video');
+    const matches = (type === 'a' && stream.codecType === 'audio') || ((type === 'v' || type === 'V') && stream.codecType === 'video') || (type === 's' && stream.codecType === 'subtitle');
     if (!matches) return false;
     if (wanted === null) return true;
     return ordinal++ === wanted;
@@ -159,6 +161,15 @@ export class FFprobe {
       logError("Use -h to get full help or, even better, run 'man ffprobe'.");
       failure = new FFprobeError('invalid-arguments', 'You have to specify one input file.');
     } else if (probed) {
+      if (command.showPackets) {
+        // read_packets: every packet in demuxing order, printed when its stream is selected.
+        context.sectionHeader(sections.packets);
+        for (const packet of probed.packets ?? []) {
+          const stream = probed.streams[packet.streamIndex]!;
+          if (selected[packet.streamIndex]) showPacket(context, packet, stream.codecType, stream.timeBase);
+        }
+        context.sectionFooter();
+      }
       if (command.showStreams) showStreams(context, probed.streams, selected);
       if (command.showFormat) showFormat(context, { ...probed.format, filename: utf8ByteString(command.inputFilename) });
     }
@@ -170,6 +181,15 @@ export class FFprobe {
     const handle = await openInput(this.#filesystem, url);
     const reader = new ProbeReader(handle, this.#maxReadBytes, this.#maxProbeBytes, signal);
     const forced = command.inputFormat;
+    if (command.showPackets && forced !== 'srt' && forced !== 'ass') {
+      const head = forced === null ? await reader.read(0n, 2048) : new Uint8Array();
+      if (assProbeScore(head) !== 100 && srtProbeScore(head) !== 100) throw new FFprobeRefusal('-show_packets is implemented for text subtitle (SRT/ASS) inputs only');
+    }
+    return this.#probeFormat(command, reader, handle, forced, url, signal);
+  }
+
+  async #probeFormat(command: FFprobeCommand, reader: ProbeReader, handle: ReadHandle, forced: string | null, url: string, signal: AbortSignal | undefined): Promise<ProbedFile> {
+    if (forced === 'srt' || forced === 'ass') return probeSubtitles(reader, forced, 0, command.showPackets);
     if (forced !== null && pcmDemuxers.has(forced)) return probeRawPcm(reader, forced, command.formatOptions);
     if (forced === 'wav') return probeWav(reader, 0);
     if (forced === 'flac') return probeFlac(reader, 0);
@@ -179,6 +199,9 @@ export class FFprobe {
     if (forced === 'mp3') return probeMp3File(reader, url, 0);
     if (handle.size === 0n) throw new ProbeInvalidData(null);
     const head = await reader.read(0n, 2048);
+    // The srt and ass probes return AVPROBE_SCORE_MAX on their text signatures, which no other reproduced probe reaches.
+    if (assProbeScore(head) === 100) return probeSubtitles(reader, 'ass', 100, command.showPackets);
+    if (srtProbeScore(head) === 100) return probeSubtitles(reader, 'srt', 100, command.showPackets);
     const detected = detectFormat(head);
     if (detected === 'wav') return probeWav(reader, 99);
     if (detected === 'flac') return probeFlac(reader, 100);

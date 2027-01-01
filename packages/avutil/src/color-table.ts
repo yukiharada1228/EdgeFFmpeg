@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // The av_parse_color name table of pinned FFmpeg libavutil/parseutils.c at
-// 946fcce07b6dcd0331c8cc609192aeff5e1924f8, transcribed verbatim. See ../../NOTICE-COLORS.
+// 946fcce07b6dcd0331c8cc609192aeff5e1924f8, transcribed verbatim. See ../../avfilter/NOTICE-COLORS (shared with the text subtitle decoder, ../../avcodec/NOTICE-SUBTITLES).
 /** ColorEntry rows in native table order; lookup is ASCII case-insensitive like av_strcasecmp. */
 export const colorNameTable:readonly (readonly [string,number,number,number])[]=Object.freeze([
  ['AliceBlue',0xF0,0xF8,0xFF],

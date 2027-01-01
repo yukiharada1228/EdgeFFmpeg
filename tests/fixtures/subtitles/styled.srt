@@ -1,0 +1,29 @@
+1
+00:00:00,500 --> 00:00:02,000
+<i>Italic</i> and <b>bold</b> and <u>under</u> and <s>strike</s>
+
+2
+00:00:02,000 --> 00:00:03,500
+<font color="#00ff00" size=20>green 20 <font size="30" face="Courier New">big</font> back</font>
+
+3
+00:00:03,500 --> 00:00:05,000
+{\an8}Top line<br/>second <BR> third
+
+4
+00:00:05,000 --> 00:00:06,000
+<<guillemets>> and <unknown attr>tag</unknown> and {\b1}override{\b0} and {Y:i}micro
+
+5
+00:00:06,000 --> 00:00:07,000
+<font color=red>named</font> <font color="##0000FF">double sharp</font> <font color="bad">bad</font>
+
+6
+00:00:07,000 --> 00:00:08,000
+  leading spaces   
+trailing spaces   
+
+7
+00:00:08,000 --> 00:00:09,000
+back\slash and {curly} and }brace
+

@@ -1,5 +1,16 @@
 # Development status
 
+Text subtitles are the first subtitle path: SRT and ASS inputs are demuxed (srtdec.c/assdec.c over subtitles.c, with the
+event-number cache, sorting, duplicate drop and queue seek), decoded (the subrip decoder's HTML-ish markup to ASS, the ass
+decoder), encoded (the subrip/srt encoder over ass_split.c with styles and the override-tag stack, the text and ass/ssa
+encoders) and muxed (srtenc.c, assenc.c with ReadOrder reordering), or stream-copied, into .srt/.ass/.ssa, framecrc and
+framemd5, with the CLI's subtitle timestamps (input seek and ts_offset, of_streamcopy, do_subtitle_out's unshifted pts,
+mux_fixup_ts, avoid_negative_ts for srt) and ffprobe -show_streams/-show_format/-show_packets. The C library conversions
+the ports rely on (sscanf, strtol, atoi) are reproduced and checked against recorded darwin-arm64 libc results. About
+2300 ffmpeg and 1070 ffprobe commands over fixtures and 320 generated hostile files match the pinned reference byte for
+byte. Subtitles in other containers, burn-in, -copyts, several maps and UTF-16 input are refused; -sub_charenc fails like
+Native (no iconv). See [Text subtitles](subtitles.md).
+
 MP3 output (`-f mp3`, `.mp3`) now stream-copies MPEG audio layer III from MP3 files and MPEG-TS inputs through a port of
 mp3enc.c and id3v2enc.c: the ID3v2.3/2.4 tag with the metadata conversions and UTF-16/UTF-8 text frames, TXXX and PRIV,
 the Xing/Info frame with its TOC, LAME tag, ReplayGain, encoder delay/padding and CRCs as the trailer rewrites it, the

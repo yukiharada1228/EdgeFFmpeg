@@ -68,3 +68,7 @@ export {clipPacketSections as clipAudioPacketSections,packetSectionSamplesForFra
 export type {AudioPacketSection} from './audio-packet-sections.js';
 
 export {rescaleRounding,rescaleQRounding,AV_ROUND_ZERO,AV_ROUND_INF,AV_ROUND_DOWN,AV_ROUND_UP,AV_ROUND_NEAR_INF,AV_ROUND_PASS_MINMAX} from './mathematics.js';
+
+export {colorNameTable,colorNameLookup} from './color-table.js';
+export {cSscanf,cStrto,cStrtol,cAtoi,cIsSpace,cString,toInt32,toUint32} from './c-scan.js';
+export type {CScanResult,CScanValue} from './c-scan.js';

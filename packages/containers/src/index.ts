@@ -126,3 +126,8 @@ export {id3v1Genres} from './mp3-genres.js';
 export {muxMpegAudioCopyListing} from './mp3-copy-listing.js';
 export type {MpegAudioCopyListingFormat,MpegAudioCopyListingOptions} from './mp3-copy-listing.js';
 export type {Mp3Options,Mp3Info,Mp3Packet,Mp3Input,Mp3ReplayGain} from './mp3.js';
+
+export {openSrt,openAss,srtProbeScore,assProbeScore,TextReader,SubtitleDemuxError,byteString,stringBytes,AV_NOPTS_VALUE as SUBTITLE_NOPTS} from './subtitles/demux.js';
+export type {SubtitleInput,SubtitlePacket,SubtitlePosition} from './subtitles/demux.js';
+export {SrtMuxer,AssMuxer,writeLines,padInt} from './subtitles/mux.js';
+export type {SubtitleMuxPacket} from './subtitles/mux.js';

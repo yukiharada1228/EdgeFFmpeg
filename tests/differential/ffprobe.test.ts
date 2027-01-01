@@ -116,7 +116,10 @@ it('runs the Node CLI launcher with the same stdout bytes and exit statuses as N
    expect(normalizeAddresses(cli.stderr.toString('latin1'))).toBe(normalizeAddresses(native.stderr));
   }
   const refused=spawnSync(process.execPath,[resolve('tools/cli/ffprobe.mjs'),'--root',root,'--','-v','error','-show_packets','tone.wav'],{timeout:60000});
-  expect(refused.status).toBe(1);expect(refused.stdout.length).toBe(0);expect(refused.stderr.toString()).toContain("Unsupported ffprobe option '-show_packets'");
+  // -show_packets is implemented for SRT/ASS inputs only and is refused for this WAV input at probe time.
+  expect(refused.status).toBe(1);expect(refused.stdout.length).toBe(0);expect(refused.stderr.toString()).toContain('-show_packets is implemented for text subtitle (SRT/ASS) inputs only');
+  const unported=spawnSync(process.execPath,[resolve('tools/cli/ffprobe.mjs'),'--root',root,'--','-v','error','-show_frames','tone.wav'],{timeout:60000});
+  expect(unported.status).toBe(1);expect(unported.stdout.length).toBe(0);expect(unported.stderr.toString()).toContain("Unsupported ffprobe option '-show_frames'");
  }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
 

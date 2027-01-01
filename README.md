@@ -97,6 +97,15 @@ is written by a port of the raw `h264` muxer for stream copy, with the
 Matroska) and MPEG-TS Annex B input passed through. Files are byte-identical to
 the pinned reference. Encoding and time selection are refused.
 
+[Text subtitles](docs/contributing/subtitles.md) (`.srt`, `.ass`/`.ssa`) are
+demuxed, decoded, encoded and muxed by ports of the srt/ass demuxers and muxers,
+the subrip and ass decoders and the subrip, text and ass encoders: SRT to ASS, ASS
+to SRT, SRT to SRT, stream copy, `-map 0:s`, input and output `-ss`/`-t`/`-to`,
+`-itsoffset`, framecrc/framemd5 of subtitle packets and ffprobe
+`-show_streams`/`-show_format`/`-show_packets`. Files are byte-identical to the
+pinned reference. Subtitles in MP4/Matroska/MPEG-TS, burn-in (libass) and
+`-sub_charenc` recoding (no iconv) are refused or fail like Native.
+
 [MPEG-TS output](docs/contributing/mpegts-muxer.md) (`-f mpegts`, `.ts`) is written
 by a port of the mpegts muxer with its default options, for stream copy of H.264
 (with the auto-inserted `h264_mp4toannexb`), AAC (wrapped in ADTS) and MPEG audio
@@ -276,7 +285,7 @@ allow explicit budgets for larger inputs.
 
 See [CLI execution scope](docs/contributing/cli-execution.md) for the TypeScript API, supported arguments, result semantics and remaining limitations. Unsupported codec/filter options fail explicitly.
 
-A scoped ffprobe entry point reproduces Native `-show_streams`/`-show_format` stdout byte for byte (default and json writers) for WAV, FLAC, raw PCM, Matroska audio, MP4/MOV (H.264, AAC-LC, MP3, QuickTime PCM), MPEG-TS and MP3; other inputs and options are refused. See [ffprobe entry point](docs/contributing/ffprobe.md):
+A scoped ffprobe entry point reproduces Native `-show_streams`/`-show_format` stdout byte for byte (default and json writers) for WAV, FLAC, raw PCM, Matroska audio, MP4/MOV (H.264, AAC-LC, MP3, QuickTime PCM), MPEG-TS, MP3 and SRT/ASS subtitles (which also support `-show_packets`); other inputs and options are refused. See [ffprobe entry point](docs/contributing/ffprobe.md):
 
 ```sh
 npm run ffprobe -- --root ./media -- -v error -of json -show_streams -show_format input.wav

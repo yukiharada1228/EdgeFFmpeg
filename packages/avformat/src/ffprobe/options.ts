@@ -20,6 +20,8 @@ export interface FFprobeCommand {
   readonly logLevel: number;
   readonly showFormat: boolean;
   readonly showStreams: boolean;
+  /** -show_packets (implemented for text subtitle inputs only). */
+  readonly showPackets: boolean;
   readonly formatter: FormatterName;
   readonly formatterOptions: FormatterOptions;
   readonly selectStreams: string | null;
@@ -57,7 +59,7 @@ export const pcmDemuxers: ReadonlyMap<string, { readonly codec: string; readonly
 
 /** Native ffprobe options that are deliberately outside the scoped subset. */
 const refused = new Map<string, string>([
-  ['show_packets', 'packet listing'], ['show_frames', 'frame listing'], ['count_frames', 'frame counting'], ['count_packets', 'packet counting'],
+  ['show_frames', 'frame listing'], ['count_frames', 'frame counting'], ['count_packets', 'packet counting'],
   ['show_entries', 'entry selection'], ['read_intervals', 'read intervals'], ['show_error', 'error sections'], ['show_data', 'data dumps'],
   ['show_data_hash', 'data hashes'], ['data_dump_format', 'data dumps'], ['show_programs', 'program sections'], ['show_chapters', 'chapter sections'],
   ['show_stream_groups', 'stream group sections'], ['show_private_data', 'private data toggling'], ['private', 'private data toggling'],
@@ -130,7 +132,7 @@ export function parseFFprobeArgv(argv: readonly string[]): FFprobeCommand {
 const streamSpecifier = /^(?:0|[1-9]\d*|[avsdtV](?::(?:0|[1-9]\d*))?)$/;
 
 function parseWithLevel(argv: readonly string[], setLevel: (level: number) => void): FFprobeCommand {
-  let logLevel = 32, showFormat = false, showStreams = false, formatter: FormatterName = 'default', formatterOptions: FormatterOptions = {};
+  let logLevel = 32, showFormat = false, showStreams = false, showPackets = false, formatter: FormatterName = 'default', formatterOptions: FormatterOptions = {};
   let formatterValue: string | null = null, selectStreams: string | null = null, inputFormat: string | null = null, inputFilename: string | null = null;
   const formatOptions = new Map<string, string>();
   const setInput = (url: string): void => {
@@ -155,6 +157,7 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
       case 'hide_banner': case 'nohide_banner': break;
       case 'show_format': showFormat = true; break;
       case 'show_streams': showStreams = true; break;
+      case 'show_packets': showPackets = true; break;
       case 'of': case 'print_format': case 'output_format': formatterValue = needArg(); break;
       case 'select_streams': {
         const value = needArg();
@@ -165,7 +168,7 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
       case 'i': setInput(needArg()); break;
       case 'f': {
         const value = needArg();
-        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'mpegts', 'mp3'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4, mpegts, mp3 and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
+        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'mpegts', 'mp3', 'srt', 'ass'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4, mpegts, mp3, srt, ass and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
         inputFormat = value;
         break;
       }
@@ -181,5 +184,5 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
   if (formatterValue !== null) { const parsed = parseFormatter(formatterValue); formatter = parsed.name; formatterOptions = parsed.options; }
   if (logLevel > 16) throw new FFprobeRefusal('Only -v error, fatal, panic or quiet (or numeric levels up to 16) are supported: Native banner, stream dump and warnings on stderr are not reproduced');
   if (formatOptions.size && (inputFormat === null || !pcmDemuxers.has(inputFormat))) throw new FFprobeRefusal('-sample_rate and -ch_layout are supported only with a forced raw PCM input format (-f s16le etc.)');
-  return { logLevel, showFormat, showStreams, formatter, formatterOptions, selectStreams, inputFormat, inputFilename, formatOptions };
+  return { logLevel, showFormat, showStreams, showPackets, formatter, formatterOptions, selectStreams, inputFormat, inputFilename, formatOptions };
 }

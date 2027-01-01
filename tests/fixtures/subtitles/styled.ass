@@ -1,0 +1,26 @@
+[Script Info]
+; a comment
+Title: fixture
+ScriptType: v4.00+
+PlayResX: 640
+PlayResY: 480
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,16,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,2,10,10,10,1
+Style: Fancy,Times New Roman,24,&H0000FFFF,&H000000FF,&H00000000,&H00000000,-1,-1,-1,0,100,100,0,0,1,1,0,8,10,10,10,1
+Style: Small,Arial,12,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,-1,0,0,100,100,0,0,1,1,0,2,10,10,10,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Plain {\i1}italic{\i0} and {\b1}bold{\b}\Nnew line
+Dialogue: 0,0:00:02.00,0:00:03.50,Fancy,Someone,0,0,0,,Styled by Fancy
+Dialogue: 1,0:00:03.00,0:00:04.00,Small,,0,0,0,,{\c&H0000FF&}red{\c} {\fnComic Sans}font{\fn} {\fs40}size{\fs}
+Dialogue: 0,0:00:04.00,0:00:05.00,Default,,0,0,0,,{\an7}top left {\pos(10,20)}{\blur2}{\u1}under{\u0}\nsoft
+Dialogue: 0,0:00:05.00,0:00:06.00,Fancy,,0,0,0,,{\rSmall}reset to Small{\r} back to Fancy
+Comment: 0,0:00:06.00,0:00:07.00,Default,,0,0,0,,a comment line
+Dialogue: 0,0:00:07.00,0:00:07.00,Default,,0,0,0,,zero duration goes to the header
+Dialogue: 0,0:00:08.00,0:00:09.00,Default,,0,0,0,,{\1c&HFF00&\3c&H0000FF&}two colours{\alpha&H80&} alpha {\a6}legacy
+Dialogue: 0,0:00:09.00,0:00:10.00,Default,,0,0,0,,{\move(1,2,3,4)}move {\org(5,6)}org {\k20}karaoke
+Dialogue: 0,0:00:10.00,0:00:11.00,Default,,0,0,0,,{\i1}unterminated override {\b1
+Dialogue: 0,0:00:11.00,0:00:12.00,Default,,0,0,0,,after the broken one

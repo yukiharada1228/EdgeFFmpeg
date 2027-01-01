@@ -1,0 +1,8 @@
+[Script Info]
+ScriptType: v4.00+
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, Bold, Italic, Alignment
+Style: Default,Arial,20,&H000000FF,1,0,5
+Dialogue: 0,0:00:00.50,0:00:01.50,Default,,0,0,0,,no events section
+Dialogue: 0,0:00:02.00,0:00:03.00,Other,,0,0,0,,unknown style
