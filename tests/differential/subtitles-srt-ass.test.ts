@@ -92,7 +92,7 @@ function shaped(shape: string, input: string, declare: boolean): string {
 }
 
 it('matches Native for every fixture across transcode, copy, checksum and time-selection shapes', async () => {
-  expect(fixtures.length).toBe(11);
+  expect(fixtures.length).toBe(12);
   for (const name of fixtures) for (const shape of SHAPES) await compare(shaped(shape, name, name === 'malformed.srt'));
 }, 600000);
 
@@ -157,9 +157,10 @@ it("reproduces Native's option, stream selection, codec and header failures with
 
 it('refuses unported shapes before any output', async () => {
   await refused(['-i', '/styled.srt', '/o.mkv'], /Matroska/);
-  await refused(['-i', '/styled.srt', '-c', 'copy', '/o.mp4'], /MP4/);
+  // mov_text into mp4/mov/ipod and the Native failures of other codecs there are covered by subtitles-mov-text.test.ts.
+  await refused(['-i', '/styled.srt', '-c:s', 'mov_text', '/o.3gp'], /3gp/);
   await refused(['-i', '/styled.srt', '-f', 'mpegts', '/o.ts'], /MPEG-TS/);
-  await refused(['-i', '/styled.srt', '-c:s', 'mov_text', '/o.srt'], /mov_text/);
+  await refused(['-i', '/styled.srt', '-c:s', 'mov_text', '/o.mkv'], /Matroska/);
   await refused(['-i', '/styled.srt', '-vf', 'subtitles=styled.srt', '/o.srt'], /Unsupported output option/);
   await refused(['-filter_complex', 'subtitles=styled.srt', '-i', '/styled.srt', '/o.srt'], /libass|filter/i);
   await refused(['-copyts', '-i', '/styled.srt', '/o.srt'], /-copyts/);

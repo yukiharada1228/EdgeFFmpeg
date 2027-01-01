@@ -7,7 +7,7 @@ import {Mp4Error} from './boxes.js';
 import {aacConfiguration} from './aac.js';
 import type {Mp4TrackInfo} from './index.js';
 import type {MovVariantSource} from './mov-variant-source.js';
-import type {MovVariantMode,MovVariantStream} from './mov-variant.js';
+import type {MovWriterMode,MovVariantStream} from './mov-variant.js';
 
 /** A Native-visible refusal (message and exit status reproduce ffmpeg's). */
 export class MovVariantRefusal extends Error {constructor(message:string,readonly exitCode:number){super(message);this.name='MovVariantRefusal';}}
@@ -38,7 +38,7 @@ function entryCodec(info:Mp4TrackInfo):EntryCodec|undefined{if(info.type==='vide
  * per-mode codec tag tables in stream order, then PSP's stream-count check
  * (mov_write_identification). Both exit with AVERROR(EINVAL) (234).
  */
-export function checkMovVariantCodecs(selected:readonly Mp4TrackInfo[],mode:MovVariantMode):void{
+export function checkMovVariantCodecs(selected:readonly Mp4TrackInfo[],mode:MovWriterMode):void{
  for(const[index,info]of selected.entries()){
   const codec=entryCodec(info);
   // codec_3gp_tags and codec_ipod_tags have no MJPEG entry; mov and mp4 (psp) tag tables do.
@@ -51,7 +51,7 @@ export function checkMovVariantCodecs(selected:readonly Mp4TrackInfo[],mode:MovV
  * pinned Native derives from data this path does not reproduce is refused.
  * `firstPacket` returns the first packet payload of a selected track.
  */
-export async function describeMovVariantStreams(selected:readonly Mp4TrackInfo[],sourceIds:readonly number[],source:MovVariantSource,mode:MovVariantMode,firstPacket:(streamIndex:number)=>Promise<Uint8Array|undefined>):Promise<readonly MovVariantStream[]>{
+export async function describeMovVariantStreams(selected:readonly Mp4TrackInfo[],sourceIds:readonly number[],source:MovVariantSource,mode:MovWriterMode,firstPacket:(streamIndex:number)=>Promise<Uint8Array|undefined>):Promise<readonly MovVariantStream[]>{
  checkMovVariantCodecs(selected,mode);const described:MovVariantStream[]=[];
  for(const[index,info]of selected.entries()){
   const facts=source.tracks.find(track=>track.id===sourceIds[index]);if(!facts)invalid('MOV source track facts are missing');
@@ -88,7 +88,7 @@ export async function describeMovVariantStreams(selected:readonly Mp4TrackInfo[]
     const esds=children.filter(c=>c.type==='esds');if(esds.length!==1)unsupported('MOV-family copy requires exactly one esds');const config=readEsds(esds[0]!.body);if(config.objectType!==0x20)unsupported('MOV-family copy of MPEG-4 object type '+config.objectType+' is not implemented');
     // ffmpeg stream copy: container SAR, else the MPEG-4 decoder's VOL aspect_ratio_info.
     // mpeg4_decode_visual_object: a VOS colour description reaches codecpar, and movenc.c writes 'colr' in MODE_MOV.
-    if(mode==='mov'){const frame=await firstPacket(index);if(mpeg4ColourDescription(config.extradata)||(frame&&mpeg4ColourDescription(frame)))unsupported('MOV-family copy of MPEG-4 colour description is not implemented');}
+    if(mode==='mov'||mode==='mp4'){const frame=await firstPacket(index);if(mpeg4ColourDescription(config.extradata)||(frame&&mpeg4ColourDescription(frame)))unsupported('MOV-family copy of MPEG-4 colour description is not implemented');}
     if(!sar){const decoded=mpeg4VolAspect(config.extradata);if(decoded===undefined)unsupported('MOV-family copy of MPEG-4 without a parsable VOL header is not implemented');if(decoded!.num&&decoded!.den){const q=reduceBoundedRational(BigInt(decoded!.num),BigInt(decoded!.den));sar={num:Number(q.num),den:Number(q.den)};if(sar.num!==sar.den)unsupported('MOV-family copy of a non-square sample aspect ratio is not implemented');}}
     described.push(Object.freeze({codec:'mpeg4',tag:'mp4v',extradata:config.extradata,width,height,...(sar?{sampleAspectRatio:sar}:{}),...base}));
    }else if(tag==='jpeg'){
@@ -99,6 +99,12 @@ export async function describeMovVariantStreams(selected:readonly Mp4TrackInfo[]
    }else unsupported('MOV-family copy of video sample entry '+JSON.stringify(tag)+' is not implemented');
    // mov_read_header: avg_frame_rate = av_reduce(time_scale*nb_frames_for_fps, duration_for_fps); otherwise find_stream_info guesses one.
    if(mode==='psp'){if(!facts!.sttsDuration||!facts!.sttsSamples)unsupported('PSP copy of a video track without stts frame-rate totals is not implemented');const reduced=reduceBoundedRational(BigInt(facts!.mediaTimescale)*facts!.sttsSamples,facts!.sttsDuration);described[described.length-1]={...described[described.length-1]!,averageFrameRate:{num:reduced.num,den:reduced.den}};}
+  }else if(info.type==='subtitle'){
+   // mov.c: 'tx3g' and QuickTime 'text' are mov_text, the extradata everything after the entry header. Stream copy keeps a
+   // codec tag the output tag table knows for mov_text (MOV and iPod: both, MP4: tx3g only); init_muxer sets tx3g otherwise.
+   if(tag!=='tx3g'&&tag!=='text')unsupported('MOV-family copy of subtitle sample entry '+JSON.stringify(tag)+' is not implemented');
+   if(mode!=='mp4'&&mode!=='mov'&&mode!=='ipod')unsupported('mov_text subtitles in the 3gp, 3g2 and psp muxers are not implemented');
+   described.push(Object.freeze({codec:'mov_text',tag:mode==='mp4'?'tx3g':tag,extradata:entry.slice(16),bitRate,width:info.width,height:info.height,compressorName:new Uint8Array(0),...(facts!.handlerName?{handlerName:facts!.handlerName}:{}),...(language?{language}:{})}));
   }else{
    if(tag!=='mp4a')unsupported('MOV-family copy of audio sample entry '+JSON.stringify(tag)+' is not implemented');
    const children=entryChildren(entry,36);for(const c of children)if(!['esds','btrt'].includes(c.type))unsupported('MOV-family copy of AAC sample entry child '+c.type+' is not implemented');

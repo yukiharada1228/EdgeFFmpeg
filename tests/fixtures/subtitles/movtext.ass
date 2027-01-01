@@ -1,0 +1,24 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 384
+PlayResY: 288
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Title,Georgia,28,&H4000FFFF,&H000000FF,&H00000000,&H80102030,-1,0,-1,0,100,100,0,0,1,1,0,8,10,10,10,1
+Style: Default,Verdana,20,&H00EEDDCC,&H000000FF,&H00000000,&H40332211,0,0,0,0,100,100,0,0,1,1,0,2,10,10,10,1
+Style: Alt,Verdana,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,-1,0,0,100,100,0,0,1,1,0,2,10,10,10,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.50,0:00:01.50,Default,,0,0,0,,plain {\b1}bold{\b0} {\i1}it{\u1}alic under{\i0}{\u0} end
+Dialogue: 0,0:00:01.50,0:00:02.50,Title,,0,0,0,,Title style {\b0}not bold{\b1} again
+Dialogue: 0,0:00:02.50,0:00:03.50,Default,,0,0,0,,{\1c&H0000FF&}red{\1c&HEEDDCC&} back {\c&H00FF00&}green ignored {\1a&H80&}half{\1a&H00&}
+Dialogue: 0,0:00:03.50,0:00:04.50,Default,,0,0,0,,{\fnGeorgia}georgia{\fnUnknown}unknown{\fn}{\fs30}big{\fs}
+Dialogue: 0,0:00:04.50,0:00:05.50,Alt,,0,0,0,,alt {\rTitle}as title{\r}alt again {\rMissing}missing
+Dialogue: 0,0:00:05.50,0:00:06.50,Default,,0,0,0,,café 日本 {\b1}語{\b0}\Nline two {\i1}ü{\i0}
+Dialogue: 0,0:00:06.50,0:00:07.50,Default,,0,0,0,,high{\2c&H00FFFF&}light{\2c&H00FF00&}end {\2a&H40&}alpha
+Dialogue: 0,0:00:07.50,0:00:08.50,Default,,0,0,0,,{\2a&H20&}alpha first{\2c&H123456&} then colour{\2c} {\alpha&H10&}all {\3c&H0000FF&}outline
+Dialogue: 0,0:00:08.50,0:00:09.50,Default,,0,0,0,,{\b1\i1\u1}all on{\r} off {\s1}strike{\s0} {\b}
+Dialogue: 0,0:00:09.50,0:00:10.00,Default,,0,0,0,,{\an8}{\pos(1,2)}
+Dialogue: 0,0:00:10.00,0:00:11.00,Default,,0,0,0,,{\1c&HFF&\1a&HFF&}both{\1c\1a} {\2a}bare

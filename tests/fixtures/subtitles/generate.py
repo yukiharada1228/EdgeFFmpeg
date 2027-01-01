@@ -175,6 +175,28 @@ files['nul.vtt'] = b'WEBVTT\n\n00:01.000 --> 00:02.000\nab\x00cd\n\n00:03.000 --
 # Invalid UTF-8: dropped by the decoder, kept by stream copy.
 files['latin1.vtt'] = b'WEBVTT\n\n00:01.000 --> 00:02.000\ncaf\xe9\n\n00:03.000 --> 00:04.000\nok\n'
 
+# mov_text encoder styles: bold/italic/underline/colour/alpha/font/size from the dialogue style and override tags (\1c,
+# \c (colour id 0, ignored), \1a, \alpha, \2c/\2a highlight boxes, \fn/\fs, \r with and without a style), UTF-8 text
+# positions, a style record per change and a default style (Default) that is not the first one.
+files['movtext.ass'] = (
+    '[Script Info]\nScriptType: v4.00+\nPlayResX: 384\nPlayResY: 288\n\n[V4+ Styles]\n'
+    'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n'
+    'Style: Title,Georgia,28,&H4000FFFF,&H000000FF,&H00000000,&H80102030,-1,0,-1,0,100,100,0,0,1,1,0,8,10,10,10,1\n'
+    'Style: Default,Verdana,20,&H00EEDDCC,&H000000FF,&H00000000,&H40332211,0,0,0,0,100,100,0,0,1,1,0,2,10,10,10,1\n'
+    'Style: Alt,Verdana,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,-1,0,0,100,100,0,0,1,1,0,2,10,10,10,1\n\n'
+    '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
+    'Dialogue: 0,0:00:00.50,0:00:01.50,Default,,0,0,0,,plain {\\b1}bold{\\b0} {\\i1}it{\\u1}alic under{\\i0}{\\u0} end\n'
+    'Dialogue: 0,0:00:01.50,0:00:02.50,Title,,0,0,0,,Title style {\\b0}not bold{\\b1} again\n'
+    'Dialogue: 0,0:00:02.50,0:00:03.50,Default,,0,0,0,,{\\1c&H0000FF&}red{\\1c&HEEDDCC&} back {\\c&H00FF00&}green ignored {\\1a&H80&}half{\\1a&H00&}\n'
+    'Dialogue: 0,0:00:03.50,0:00:04.50,Default,,0,0,0,,{\\fnGeorgia}georgia{\\fnUnknown}unknown{\\fn}{\\fs30}big{\\fs}\n'
+    'Dialogue: 0,0:00:04.50,0:00:05.50,Alt,,0,0,0,,alt {\\rTitle}as title{\\r}alt again {\\rMissing}missing\n'
+    'Dialogue: 0,0:00:05.50,0:00:06.50,Default,,0,0,0,,caf\u00e9 \u65e5\u672c {\\b1}\u8a9e{\\b0}\\Nline two {\\i1}\u00fc{\\i0}\n'
+    'Dialogue: 0,0:00:06.50,0:00:07.50,Default,,0,0,0,,high{\\2c&H00FFFF&}light{\\2c&H00FF00&}end {\\2a&H40&}alpha\n'
+    'Dialogue: 0,0:00:07.50,0:00:08.50,Default,,0,0,0,,{\\2a&H20&}alpha first{\\2c&H123456&} then colour{\\2c} {\\alpha&H10&}all {\\3c&H0000FF&}outline\n'
+    'Dialogue: 0,0:00:08.50,0:00:09.50,Default,,0,0,0,,{\\b1\\i1\\u1}all on{\\r} off {\\s1}strike{\\s0} {\\b}\n'
+    'Dialogue: 0,0:00:09.50,0:00:10.00,Default,,0,0,0,,{\\an8}{\\pos(1,2)}\n'
+    'Dialogue: 0,0:00:10.00,0:00:11.00,Default,,0,0,0,,{\\1c&HFF&\\1a&HFF&}both{\\1c\\1a} {\\2a}bare\n'
+)
 for name, content in files.items():
     data = content if isinstance(content, bytes) else content.encode('utf-8')
     with open(os.path.join(HERE, name), 'wb') as f:

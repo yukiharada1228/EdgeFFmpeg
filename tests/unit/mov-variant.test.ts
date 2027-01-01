@@ -168,7 +168,9 @@ it('inspects mov.c handler names, stream sizes and stts totals, and refuses unpo
  const too=[...be32(8+16+4),0xa9,...ascii('too'),...be32(16+4),...ascii('data'),0,0,0,1,0,0,0,0,...ascii('Lavf')];
  await expect(inspect(movFile({udta:meta(too)}))).resolves.toBeDefined();
  await expect(inspect(movFile({udta:meta([...be32(8+16+1),0xa9,...ascii('nam'),...be32(17),...ascii('data'),0,0,0,1,0,0,0,0,65])}))).rejects.toThrow('MOV-family copy of source iTunes metadata is not implemented');
- await expect(inspect(movFile({udta:[...be32(12),0xa9,...ascii('swr'),0,0,0,0]}))).rejects.toThrow('MOV-family copy of source user data ©swr is not implemented');
+ // A QuickTime \u00a9swr atom is the "encoder" metadata that mux.c replaces (like the iTunes \u00a9too item); other atoms are refused.
+ await expect(inspect(movFile({udta:[...be32(12),0xa9,...ascii('swr'),0,0,0,0]}))).resolves.toBeDefined();
+ await expect(inspect(movFile({udta:[...be32(12),0xa9,...ascii('nam'),0,0,0,0]}))).rejects.toThrow('MOV-family copy of source user data ©nam is not implemented');
  await expect(inspect(movFile({ctime:1}))).rejects.toThrow('MOV-family copy of source creation_time metadata is not implemented');
  await expect(inspect(movFile({matrixB:1}))).rejects.toThrow('MOV-family copy of a source display matrix is not implemented');
 });

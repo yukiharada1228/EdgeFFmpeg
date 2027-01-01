@@ -103,7 +103,8 @@ Refused as not implemented (exit 1), before the output opens:
   samples), MJPEG without a progressive `fiel` or with non-YCbCr frames, PSP MJPEG, PSP with audio before video.
 - Video timescales below 10000 (`mov_init` doubles them; the copy plan keeps the source clock).
 - Source properties whose output is not ported: nonzero creation times, display matrices, movie/track user data
-  other than an iTunes `©too` (replaced by `mux.c` anyway), top-level `meta`/`udta`, and extra trak/moov boxes.
+  other than an iTunes `©too` or a QuickTime `©swr` encoder atom (replaced by `mux.c` anyway), top-level
+  `meta`/`udta`, and extra trak/moov boxes.
 - `-movflags` (faststart, fragmentation): refused by the option parser, as for `mp4`.
 
 ## Evidence
@@ -144,5 +145,12 @@ only), Linux reference evidence.
 
 Encoded ALAC (`-c:a alac` from WAV) reuses this writer: `mov` and `ipod` write the ALAC sample entries of
 `mov_write_audio_tag` (v1 with `wave`/`chan` in MOV, v0 with `bits_per_raw_sample` and the cookie atom otherwise), and
-the added `mp4` writer mode (`MovWriterMode`, MODE_MP4 brands and `btrt`) serves only that path. The stream-copy scope
+the added `mp4` writer mode (`MovWriterMode`, MODE_MP4 brands and `btrt`) serves that path. The stream-copy scope
 above is unchanged (ALAC copy is not implemented). See [ALAC](alac.md).
+
+## mov_text
+
+mov_text (3GPP timed text) tracks are written by this writer: encoded from SRT/ASS/WebVTT (`-c:s mov_text`) into `mov`,
+`ipod` and `mp4`, copied from MP4/MOV inputs next to the streams above, and encoded from a second text input next to
+copied MP4 streams. A stream copy with a mov_text track uses the `mp4` writer mode too (`btrt` on every entry, the
+"encoder" compressor name in MP4 as in MOV); 3gp, 3g2 and psp refuse mov_text. See [mov_text subtitles](mov-text.md).

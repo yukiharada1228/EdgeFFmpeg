@@ -204,3 +204,6 @@ export {InverseMdct,NeonFft,fmaf} from './ac3/tx.js';
 export {calcPsd as ac3CalcPsd,calcMask as ac3CalcMask,calcBap as ac3CalcBap} from './ac3/bitalloc.js';
 export type {BitAllocParams as Ac3BitAllocParams} from './ac3/bitalloc.js';
 export {Lfg as Ac3Lfg} from './ac3/lfg.js';
+export {MovTextEncoder,MovTextDecoder,utf8Strlen as movTextUtf8Strlen} from './subtitles/mov-text.js';
+export {assSubtitleHeaderFull} from './subtitles/ass.js';
+export type {AssHeaderStyle} from './subtitles/ass.js';

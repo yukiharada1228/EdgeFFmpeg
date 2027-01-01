@@ -1,5 +1,15 @@
 # Development status
 
+mov_text (3GPP timed text) joins the subtitle path and the MOV family: ports of movtextenc.c/movtextdec.c encode
+SRT/ASS/WebVTT into mp4, mov (QuickTime `text`) and ipod with movenc.c's tx3g entry, handlers, `nmhd`/`gmhd` and
+subtitle end samples (style records for bold/italic/underline/colour/alpha/font/size, highlight boxes), decode MP4/MOV
+tx3g/text tracks (mov.c's entry and edit list, every modifier box) to SRT/ASS/WebVTT/framecrc/framemd5, copy mov_text
+tracks MP4->MP4/MOV/iPod next to copied H.264/MPEG-4/AAC (through the byte-exact MOV-family writer, now also in MP4
+mode), and mux a second text input encoded to mov_text next to copied MP4 streams. 844 commands match the pinned
+reference byte for byte, with Native's failures (missing codec tags and encoders, muxer stream limits, invalid
+durations) reproduced. 3gp/3g2/psp and Matroska mov_text, re-encoding MP4 mov_text and input seeking on MP4 subtitle
+inputs are refused. See [mov_text subtitles](mov-text.md).
+
 The webm muxer (`-f webm`, `.webm`) is the WebM mode of the Matroska port: DocType webm and its DocTypeVersion, no CRC32,
 the WebM display size, ff_webm_codec_tags with Native's codec failure, D_WEBVTT tracks, Opus CodecDelay/SeekPreRoll/TOC
 BlockDurations/DiscardPadding, Xiph-laced Vorbis, subtitle cues with CueDuration and the

@@ -1,0 +1,15 @@
+3GPP timed text subtitle encoder and decoder (mov_text)
+
+src/subtitles/mov-text.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2),
+libavcodec/movtextenc.c (encode_sample_description with its font table, mov_text_cleanup, encode_styl,
+encode_hlit, encode_hclr, mov_text_style_start and the style, colour, alpha, font name, font size,
+cancel_overrides, text, new_line and end callbacks, utf8_strlen and mov_text_encode_frame), Copyright (c) 2012
+Philip Langdale; and libavcodec/movtextdec.c (mov_text_tx3g, mov_text_parse_style_record, decode_styl,
+decode_hlit, decode_hclr, decode_twrp, styles_equivalent, get_utf8_length_at, text_to_ass, mov_text_init and
+mov_text_decode_frame), Copyright (c) 2012 Philip Langdale. src/subtitles/ass.ts gains
+ff_ass_subtitle_header_full of libavcodec/ass.c, Copyright (c) 2010 Aurelien Jacobs. The ASS helpers they use
+(ff_ass_get_dialog, ass_split) are described in NOTICE-SUBTITLES.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source and
+full notices remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not
+execute or link FFmpeg at runtime. The encoder's -height option (font scaling) and the decoder's -width/-height
+options are not ported (the font scale factor is 1 and the play resolution 384x288).

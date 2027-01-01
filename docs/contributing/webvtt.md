@@ -45,7 +45,7 @@ Stream selection, `-c`/`-map` spellings, `-sn`, `-ss`/`-t`/`-to`/`-itsoffset`, `
 
 ## Refused
 
-WebVTT in Matroska (`S_TEXT/WEBVTT`: the Matroska muxer and demuxer ports have no subtitle tracks; WebM output as `D_WEBVTT/SUBTITLES` is implemented, see [WebM muxer](webm-mux.md)) and MP4; `.webvtt` outputs (no muxer claims that extension; Native fails to choose a format); undeclared `.vtt` inputs without the signature; `-kind`; everything [subtitles.md](subtitles.md) refuses.
+WebVTT in Matroska (`S_TEXT/WEBVTT`: the Matroska muxer and demuxer ports have no subtitle tracks; WebM output as `D_WEBVTT/SUBTITLES` is implemented, see [WebM muxer](webm-mux.md)) and MP4 (WebVTT into mp4/mov/ipod fails like Native: no codec tag; `-c:s mov_text` converts, see [mov_text subtitles](mov-text.md)); `.webvtt` outputs (no muxer claims that extension; Native fails to choose a format); undeclared `.vtt` inputs without the signature; `-kind`; everything [subtitles.md](subtitles.md) refuses.
 
 ## Tests
 

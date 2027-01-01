@@ -15,8 +15,17 @@ mov_write_uuid_tag_psp, mov_init and mov_write_header), libavformat/isom.c
 The encoded ALAC path also uses MODE_MP4 (the mp4 ftyp brands and 'btrt' of
 mov_write_btrt_tag) and the ALAC branches of mov_write_audio_tag (SoundDescription
 v1 with 'wave' in MOV, bits_per_raw_sample and mov_write_extradata_tag elsewhere).
+mov_text (3GPP timed text) tracks follow mov_write_subtitle_tag (the tx3g/text entry
+with the extradata and MODE_MP4 'btrt'), mov_write_hdlr_tag ('sbtl'/'text',
+SubtitleHandler), mov_write_nmhd_tag and mov_write_gmhd_tag (QuickTime text),
+mov_write_tkhd_tag (subtitle width/height, alternate group 3), the subtitle end
+samples of mov_write_packet and mov_write_trailer with mov_write_subtitle_end_packet,
+check_pkt and ff_mov_write_packet's start_dts/track_duration/end_pts/elst_end_pts
+bookkeeping (src/mp4/mov-text-mux.ts), and the MP4 mode is also used for stream
+copies with mov_text tracks (btrt on every entry, find_compressor in MP4). mov_init's
+movie timescale falls back to MOV_TIMESCALE when av_gcd_q overflows.
 The source facts in src/mp4/mov-variant-source.ts and src/mp4/mov-variant-plan.ts
-follow libavformat/mov.c (mov_read_hdlr, mov_read_ftyp, mov_read_pasp,
+follow libavformat/mov.c (mov_read_hdlr, mov_read_ftyp, mov_read_pasp, mov_read_udta_string (©swr),
 mov_read_fiel, mov_parse_stsd_video, mov_build_index bit_rate, avg_frame_rate),
 libavformat/isom.c (ff_mp4_read_dec_config_descr), fftools/ffmpeg_mux_init.c
 (stream-copy sample aspect ratio) and libavcodec/mpeg4videodec.c
