@@ -39,6 +39,8 @@ export type {Geometry as VideoGraphGeometry} from './video-graph-formats.js';
 export {synchronizeFrames,synchronizationTimeBase} from './frame-sync.js';
 export {checkJoinClock,resolveJoinSync,joinOutputPts,joinOutputTimeBase,joinSyncTimeBase,stackJoinSync} from './join-sync.js';
 export type {VideoJoinSync,VideoJoinInputSync} from './join-sync.js';
+export {createFrameSyncCore,frameSyncEvents,frameSyncTimeBase,dualInputFrameSyncLayout} from './framesync-core.js';
+export type {FrameSyncLayout,FrameSyncInputLayout,FrameSyncExtension,FrameSyncOptions,FrameSyncResult} from './framesync-core.js';
 export type {SynchronizationSource,SynchronizationOptions,SynchronizationLease} from './frame-sync.js';
 export {createReplayVideoExecution} from './video-stream.js';
 export type {ReplayVideoSource,ReplayVideoBudget} from './video-stream.js';
@@ -82,8 +84,8 @@ export type {AudioPadState,AudioPadCheckpoint,AudioPadCheckpointDescriptor,Audio
 export {paddingDurationSamples} from './pad-checkpoint.js';
 export {videoOperators,videoOperator,supportsVideoPath,requireVideoPath,chainOnlyVideoOperator} from './video-ops/registry.js';
 export type {StaticVideoStep,TimedVideoStep,VideoOperatorName} from './video-ops/registry.js';
-export {videoExecutionPaths,VideoFilterParseError,rateOutputEvent} from './video-ops/descriptor.js';
-export type {VideoOperatorDescriptor,VideoExecutionPath,VideoOperatorRole,VideoStep,VideoJoinStep,VideoRetimeStep,VideoFrameSelector,VideoFrameInstance,VideoRateClock,VideoRateConverter,VideoRateConverterOptions,VideoRateOutput,VideoShape,VideoFrameOptions,ActorFrameContext,TimedGeometryContext} from './video-ops/descriptor.js';
+export {videoExecutionPaths,VideoFilterParseError,rateOutputEvent,filterInstanceName} from './video-ops/descriptor.js';
+export type {VideoOperatorDescriptor,VideoExecutionPath,VideoOperatorRole,VideoStep,VideoJoinStep,VideoRetimeStep,VideoFrameSelector,VideoFrameInstance,VideoRateClock,VideoRateConverter,VideoRateConverterOptions,VideoRateOutput,VideoShape,VideoFrameOptions,ActorFrameContext,TimedGeometryContext,VideoFilterReport,VideoSyncInstance,VideoJoinContext} from './video-ops/descriptor.js';
 export {configureVideoTrim,createVideoTrimSelector,rescaleMicroseconds,VideoTrimError} from './frame-trim.js';
 export type {VideoTrimOptions,VideoTrimConfiguration,VideoTrimDecision} from './frame-trim.js';
 export {parseVideoTrimOptions} from './video-ops/trim.js';
@@ -196,3 +198,7 @@ export type {VideoTransitionInstance,VideoTransitionPort,VideoTransitionActivati
 export {parseShowWaves,configureShowWaves,createShowWaves,createShowWavesPicture,showWavesHeight,showWavesDrawer,showWavesResidentBytes,isShowWavesFilter,showWavesFilterNames,showWavesModes,showWavesScales,showWavesDrawModes,showWavesFilterModes,showWavesPixelFormats} from './showwaves.js';
 export type {ShowWavesName,ShowWavesDefinition,ShowWavesInput,ShowWavesConfiguration,ShowWavesFrame,ShowWavesLimits,ShowWavesStream,ShowWavesPicture,ShowWavesPixelFormat} from './showwaves.js';
 export {darwinCbrtInteger} from './showwaves-cbrt.js';
+export {parsePsnrOptions,psnrPixelFormats,createPsnrInstance} from './video-ops/psnr.js';
+export type {PsnrStep} from './video-ops/psnr.js';
+export {parseSsimOptions,ssimPixelFormats,createSsimInstance} from './video-ops/ssim.js';
+export type {SsimStep} from './video-ops/ssim.js';

@@ -48,6 +48,7 @@ The step types come from the registry. `StaticVideoStep` is the union of every d
 | split | fanout | – | yes | yes | yes | yes |
 | nullsink | sink | – | yes | yes | yes | yes |
 | hstack, vstack | join | – | yes | yes | yes | yes |
+| psnr, ssim | join (`framesync`, `joinInstance`) | – | yes | yes | yes | yes |
 | crop | frame (`instance` on timed, `actorFrame` on actor, `geometryCommands` on actor only) | yes | yes | yes | yes | yes |
 | setsar, setdar | frame | – | – | – | yes | – |
 | setpts | retime | – | – | – | yes | yes |
@@ -81,7 +82,7 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `sink` | not allowed | no output | nullsink callback | drained |
 | `resize` | resize stage (`geometry`) | converter (`geometry`) | dynamic scale | converter |
 | `frame` | operation stage (`frame`, `bypass`, `validate`, `stageFields`) | `frame` unless `bypass` | `actorFrame`, else `instance`, else `frame` unless `bypass` | `instance`, else `frame` unless `bypass` |
-| `join` | not allowed | timestamp sync, then `combine` | sync engine, then `combine` | timed synchronization, then `combine` |
+| `join` | not allowed | timestamp sync, then `combine`; with `framesync`, the framesync-core port and the node's `joinInstance` | sync engine, then `combine`; with `framesync`, the framesync-core port and one `joinInstance` per node | timed synchronization, then `combine`; with `framesync`, the framesync-core port and one `joinInstance` per node |
 | `retime` | not allowed | not allowed | PTS transform (`VideoRetimeStep`) | setpts stream |
 | `select` | not allowed | not allowed | `selector` decision per consumed frame, given the timestamp and the frame information (`intraFrameInfo`: key, picture type, interlacing, size); the end decision closes the input and sets the output EOF status to that frame's timestamp | the same decisions on the pull stream; the end decision returns the input stream and yields an `eof` end with that timestamp |
 | `transition` | not allowed | not allowed | `transition` instance per node, built with the output clock and the negotiated shape; one `activate(ports, wanted)` per activation over both input links (peek, consume, acknowledge, close), whose outcome forwards a frame with a new pts, blends a pair, sets the output status, requests one input or re-schedules the node; a closed output closes both inputs | the same instance per opened stream, driven with an always-wanting output: each request pulls one event from that input, and an input the instance closes stops being read |
@@ -104,6 +105,9 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `combine(frames, step, options)` | join roles. An input is `null` when the join's synchronization profile runs the event without it (EXT_NULL). | – |
 | `joinSync(step, inputs)` | every join executor (graph batch clock, stream `synchronizeFrames`, actor `createTimedSynchronizationStep`, timed `createTimedSynchronization`) and the three clock planners: per-input framesync `sync`/`before`/`after` and the output clock (`sync`: framesync time base; `first`: the first input's time base and frame rate, event pts rescaled with `av_rescale_q`, frame duration kept). A `first` profile may carry `refuseSyncTimeBase`: `checkJoinClock` then refuses, in every executor and clock planner, input time bases whose framesync time base differs from the first input's (vf_blend). | vf_stack's profile: every input sync 1, EXT_STOP before, EXT_STOP after with `shortest`, else EXT_INFINITY; clock `sync` |
 | `inputFormats(step, pad)` | the frame-graph and timed negotiators: a separate candidate list for join input pad `pad` ≥ 1 (vf_overlay's overlay pad); pad 0 shares `formats()` with the output. | every pad shares `formats()` |
+| `frameSyncLayout(step)` | every join executor (psnr, ssim), a separate synchronization model from `joinSync` and from `framesync`/`primaryClock`/`joinInstance`: the configured per-input framesync layout (sync level, EXT_STOP/EXT_NULL/EXT_INFINITY before and after, `ts_sync_mode`), run by `framesync-core.ts`, a literal port of `framesync.c`. The output link takes the framesync time base, the main input's frame rate and the main frame's duration (psnr, ssim `config_output`). Needs `syncInstance` and no `combine`, `joinInstance`, `framesync`, `primaryClock`, `joinSync` or `padFormats`. | the other join models |
+| `syncInstance(step, context)` | with `frameSyncLayout`: one stateful instance per node and execution (graph plan, replay flow, actor node, timed node): `combine(values, options)` takes the framesync values (null where an input has no frame) and `finish()` runs Native uninit (summary logs) however the node ends. `context.report` carries `VideoFilterReport` (`log`, `openStats`); the replay executor refuses a node whose output is replayed for several outputs. | – |
+| `outputFiles(step)` | command planners, which validate the paths, refuse collisions with inputs and outputs and publish the files (overwrite, as `fopen(path, "w")`) after the graph finished; `'-'` becomes `filter-stdout` diagnostics | none |
 | `stageFields(step)` | extra public fields of `VideoFilterStage` (transpose `direction`, negate `negate`) | none |
 | `instance(step, timeBase)` | the activation actors (one per node, built with its input link time base) and the timed executor (one per opened stream), which call its `frame(frame, options)` instead of `frame` and `bypass`. It holds constant per-instance state such as fade's frame counter and latched start, and reports `stateBytes`. Allowed only with role `frame`. A descriptor with `instance` flags only the `actor` and `timed` paths, or also provides `frame`, which the stateless scoped paths run (crop). The actors prefer `actorFrame` when both are present. | `frame` and `bypass` |
 | `actorFrame(frame, step, context)` | the activation callback, with node services: the consumed event, the configured output, the current link geometries, timeline re-evaluation and crop state | `frame` and `bypass` |
@@ -136,7 +140,7 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 - **Role members.**
   - A `frame` flag needs `frame`, or `instance` on `actor` and `timed`, or `actorFrame` on `actor` only.
   - `instance` on a scoped path needs `frame` too.
-  - A `join` needs `combine` or `joinInstance`, and `geometry`.
+  - A `join` needs `geometry` and `combine` or `joinInstance`, or `frameSyncLayout` with `syncInstance` (and then no `combine`, `joinInstance`, `framesync`, `primaryClock`, `joinSync` or `padFormats`).
   - A `resize` needs `geometry`.
   - A `select` needs `selector`.
   - A `rate` needs `rateClock` and `rateConverter`, and must set `chainOnly` and `refusesCommands`.
@@ -319,6 +323,7 @@ Each planned operator fits the contract as one module plus the two registry line
 | overlay | join (`refusesCommands`) | `formats` (main and output), `inputFormats` (the overlay pad's own list), `geometry` (main size; placement refusals), `combine` (null overlay passes main), `joinSync` (framesync dual-input settings after eof_action/shortest/repeatlast, output clock `first`). See [overlay.md](overlay.md). |
 | blend | join (`refusesCommands`) | `formats` (vf_blend pix_fmts), `geometry` (equal sizes, Native's EINVAL; eight-bit storage refusal), `combine` (null bottom passes top), `joinSync` (framesync dual-input settings, clock `first` with `refuseSyncTimeBase`: inputs whose framesync time base is not top's are refused by `checkJoinClock`). All 40 modes at depth 8 with the fmadd contraction, the bleach vector-loop saturation and the host cosf table. See [blend.md](blend.md). |
 | tblend | rate (`chainOnly`, `refusesCommands`) | `formats`, `validate` (eight-bit storage), `rateClock` (input clock), `rateConverter` (`video-tblend.ts`: the first frame held as prev_frame, each later frame blended over it with its own pts and duration). See [blend.md](blend.md). |
+| psnr, ssim | join (`refusesCommands`) | `formats`, `geometry`, `frameSyncLayout` (dual-input layout after `ff_framesync_configure`), `syncInstance` (config_input_ref geometry, do_psnr/do_ssim, uninit summary), `outputFiles` (stats_file). Frame metadata `lavfi.psnr.*`/`lavfi.ssim.*`, stats lines and summary logs match Native byte for byte. |
 | pixelize | frame | `formats`, `frame` |
 | shuffleplanes | frame | `formats(step)` computed from the maps (throw if none qualifies), `frame` |
 | chromashift | frame | `formats`, `validate` (refuses yuva420p), `frame` (repeats the check) |

@@ -34,10 +34,11 @@ export function planMultiCommand(command:ParsedCommand,budget:Readonly<ResourceB
 
  const bound=new Set<number>(),destinations=new Set<string>();
  const outputs=command.outputs.map((file,outputIndex)=>{
-  const declaredFormat=file.options.filter(option=>option.name==='-f').at(-1)?.value,gif=planOptions.gif?.url===file.url;if(declaredFormat!=='rawvideo'&&declaredFormat!=='framecrc'&&declaredFormat!=='framemd5')unsupported('Unsupported output format');
-  // The gif and framemd5 muxers are AVFMT_VARIABLE_FPS, like framecrc (VSYNC_VFR).
-  const timing=parseVideoOutputOptions(file.options,gif||declaredFormat!=='rawvideo'?'framecrc':'rawvideo',{copyTs:videoTimestampOptions(command.global).copyTs,directVideoSource:hasDirectVideoSource(file),numericProfile});
-  const outputPath=path(file.url);if(sources.some(source=>source.path===outputPath)||destinations.has(outputPath))invalid('Input and output paths must be distinct');destinations.add(outputPath);
+  const declaredFormat=file.options.filter(option=>option.name==='-f').at(-1)?.value,gif=planOptions.gif?.url===file.url;if(declaredFormat!=='rawvideo'&&declaredFormat!=='framecrc'&&declaredFormat!=='framemd5'&&declaredFormat!=='null')unsupported('Unsupported output format');
+  // The gif and framemd5 muxers are AVFMT_VARIABLE_FPS, like framecrc (VSYNC_VFR). The null muxer
+  // (AVFMT_NOFILE|AVFMT_VARIABLE_FPS|AVFMT_NOTIMESTAMPS) opens no file and selects passthrough synchronization by default.
+  const discard=declaredFormat==='null',parsed=parseVideoOutputOptions(file.options,gif||declaredFormat!=='rawvideo'?'framecrc':'rawvideo',{copyTs:videoTimestampOptions(command.global).copyTs,directVideoSource:hasDirectVideoSource(file),numericProfile}),timing=discard&&!file.options.some(option=>option.name.split(':')[0]==='-fps_mode')&&!parsed.outputFrameRate&&!parsed.outputMaxFrameRate?{...parsed,mode:'passthrough' as const}:parsed;
+  const outputPath=discard?file.url:path(file.url);if(!discard){if(sources.some(source=>source.path===outputPath)||destinations.has(outputPath))invalid('Input and output paths must be distinct');destinations.add(outputPath);}
   const time=timeOptions();let map:string|null=null,codec='rawvideo',format:string|null=null,pixelFormat:string|null=null,size:{width:number;height:number}|null=null,frames:bigint|null=null,bitexact=false;
   for(const option of timing.remaining){if(setTimeOption(time,option.name,option.value))continue;
    if(option.name==='-map'){if(map!==null)unsupported('One mapped video stream per output is implemented');map=option.value;}
@@ -48,13 +49,14 @@ export function planMultiCommand(command:ParsedCommand,budget:Readonly<ResourceB
    else if(option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??''))bitexact=true;
    else if(!['-an','-sn','-dn'].includes(option.name))unsupported(`Unsupported complex rawvideo output option: ${option.name}`);
   }
-  if(codec!=='rawvideo')unsupported('Complex video output requires rawvideo encoding');if(format!=='rawvideo'&&format!=='framecrc'&&format!=='framemd5')unsupported('Complex video output requires rawvideo, framecrc or framemd5 muxing');
+  if(discard&&codec==='rawvideo'&&!file.options.some(option=>['-c','-codec','-c:v','-codec:v','-c:v:0','-codec:v:0','-c:0','-codec:0','-vcodec'].includes(option.name)))codec='wrapped_avframe';
+  if(codec!=='rawvideo'&&!(discard&&codec==='wrapped_avframe'))unsupported('Complex video output requires rawvideo encoding');if(format!=='rawvideo'&&format!=='framecrc'&&format!=='framemd5'&&format!=='null')unsupported('Complex video output requires rawvideo, framecrc, framemd5 or null muxing');
   let pad:number;
   // Unlabeled graph outputs go to the first output file when it maps nothing (ffmpeg_filter.c binds them to output 0).
   if(map===null&&outputIndex===0&&graph.graph.outputs.some((output,index)=>output.label===null&&!bound.has(index)))pad=graph.graph.outputs.findIndex((output,index)=>output.label===null&&!bound.has(index));
   else{if(map===null||!/^\[[^\0\]]+\]$/.test(map))unsupported('A named complex output map is required');const label=map!.slice(1,-1);pad=graph.graph.outputs.findIndex((output,index)=>output.label===label&&!bound.has(index));if(pad<0)invalid('Complex output label is absent or already bound');}
   bound.add(pad);resolveDuration(time);
-  return Object.freeze({...timing,path:outputPath,pad,format:(gif?'gif':format) as 'rawvideo'|'framecrc'|'framemd5'|'gif',pixelFormat,size:size?Object.freeze({...size}):null,time:Object.freeze({...time}),frames,bitexact,outputSeekSet:file.options.some(option=>option.name==='-ss')});
+  return Object.freeze({...timing,path:outputPath,pad,format:(gif?'gif':format) as 'rawvideo'|'framecrc'|'framemd5'|'gif'|'null',discard,pixelFormat,size:size?Object.freeze({...size}):null,time:Object.freeze({...time}),frames,bitexact,outputSeekSet:file.options.some(option=>option.name==='-ss')});
  });
  if(bound.size!==graph.graph.outputs.length)invalid('Every external graph output must be mapped');
  // A GIF sink takes the gif encoder's format: -pix_fmt, else pick_format over the encoder list from the natural format.
@@ -65,5 +67,5 @@ export function planMultiCommand(command:ParsedCommand,budget:Readonly<ResourceB
  if(outputs.length>budget.maxPendingPackets||reserved>=BigInt(budget.maxResidentBytes))throw new ExecutionError('resource-budget','Aggregate output queues exceed budget');
  const replayBudget=Object.freeze({maxFrameBytes:budget.maxBufferBytes,maxStateBytes:budget.maxResidentBytes,maxResidentBytes:budget.maxResidentBytes-Number(reserved),maxSourceTraversals:4096});
  let payload:number,traversals:number;try{const preflight=createReplayVideoExecution(description!,ordered.map(source=>({geometry:source.geometry,timeBase:{num:source.parameters.frameRate.den,den:source.parameters.frameRate.num},readBufferBytes:3*source.frameBytes,async *open(){}})),targets,replayBudget,{arithmetic,filterThreads,inputTrim:ordered.map(source=>source.inputTrim),outputSizes:sizes});payload=preflight.requiredPayloadBytes;traversals=preflight.sourceTraversals;}catch(error){throw new ExecutionError('resource-budget',error instanceof Error?error.message:String(error));}
- return Object.freeze({description:description!,sources:Object.freeze(sources),bindings:Object.freeze(bindings),outputs:Object.freeze(outputs),targets:Object.freeze(targets),sizes:Object.freeze(sizes),graphPlan:plan,filterThreads,arithmetic,replayBudget,sourceTraversals:traversals,overwrite,noOverwrite,requiredPayloadBytes:BigInt(payload)+reserved});
+ return Object.freeze({description:description!,graph:graph.graph,sources:Object.freeze(sources),bindings:Object.freeze(bindings),outputs:Object.freeze(outputs),targets:Object.freeze(targets),sizes:Object.freeze(sizes),graphPlan:plan,filterThreads,arithmetic,replayBudget,sourceTraversals:traversals,overwrite,noOverwrite,requiredPayloadBytes:BigInt(payload)+reserved});
 }

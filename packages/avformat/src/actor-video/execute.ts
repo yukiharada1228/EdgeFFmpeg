@@ -3,7 +3,8 @@ import {createPixelResizeContext,pixelResizeStateBytes} from '@edge-ffmpeg/swsca
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import type {Geometry} from "@edge-ffmpeg/avfilter";
-import {createSetptsStream,createTimedSynchronization,requireVideoPath,intraFrameInfo,rateOutputEvent,resolveJoinSync,joinOutputPts} from '@edge-ffmpeg/avfilter';
+import {createSetptsStream,createTimedSynchronization,requireVideoPath,intraFrameInfo,rateOutputEvent,resolveJoinSync,joinOutputPts,createFrameSyncCore,frameSyncEvents,filterInstanceName} from '@edge-ffmpeg/avfilter';
+import type {VideoFilterReport,TimedSynchronizationInput} from '@edge-ffmpeg/avfilter';
 import type {VideoJoinStep,VideoRetimeStep,VideoRateOutput} from '@edge-ffmpeg/avfilter';
 import type {TimedVideoOutputEvent,TimedVideoSourceEvent,TimedVideoFrameEvent,TimedVideoOutputEnd} from '@edge-ffmpeg/avfilter';
 import type {ExpressionNumericProfile,ExpressionPrint} from '@edge-ffmpeg/avutil';
@@ -14,7 +15,7 @@ import type {planTimedVideoGraph} from "@edge-ffmpeg/avfilter";
 type Plan=ReturnType<typeof planTimedVideoGraph>;
 type Factory=(signal:AbortSignal)=>AsyncIterable<TimedVideoOutputEvent>;
 /** Prototype DAG executor. Store factories must be lazy and perform no I/O at creation. */
-export async function createTimedGraphExecution(plan:Plan,sources:readonly Factory[],stores:(node:number)=>Store<TimedVideoOutputEvent>,options:{numericProfile:ExpressionNumericProfile;onPrint?(node:number,entry:ExpressionPrint):void;logLevel?:number;maxFrameBytes:number;maxStateBytes:number;arithmetic:PixelArithmetic;maxEvents:number;maxSyncResidentBytes:number;maxOperatorSteps:number;signal?:AbortSignal;frame(output:number,event:TimedVideoFrameEvent):Promise<void>;terminal?(output:number,event:TimedVideoOutputEnd):Promise<void>;diagnostics?(records:ReturnType<ReturnType<typeof createExecutionFailures>['snapshot']>):Promise<void>}){
+export async function createTimedGraphExecution(plan:Plan,sources:readonly Factory[],stores:(node:number)=>Store<TimedVideoOutputEvent>,options:{numericProfile:ExpressionNumericProfile;onPrint?(node:number,entry:ExpressionPrint):void;logLevel?:number;maxFrameBytes:number;maxStateBytes:number;arithmetic:PixelArithmetic;maxEvents:number;maxSyncResidentBytes:number;maxOperatorSteps:number;filterThreads?:number;report?:VideoFilterReport;signal?:AbortSignal;frame(output:number,event:TimedVideoFrameEvent):Promise<void>;terminal?(output:number,event:TimedVideoOutputEnd):Promise<void>;diagnostics?(records:ReturnType<ReturnType<typeof createExecutionFailures>['snapshot']>):Promise<void>}){
  options={...options};sources=[...sources];
  const graph=plan.graph,order=filterTopologyOrder(graph);
  if(graph.nodes.some(node=>node.configuration.enableExpression!==undefined||node.configuration.scaleWidthExpression!==undefined))throw new Error('Inline dynamic filter expressions currently require activation execution');
@@ -45,7 +46,21 @@ export async function createTimedGraphExecution(plan:Plan,sources:readonly Facto
    // Identity, fanout and sink roles forward the prepared input; every other role has one branch.
    // Frame operators get the negotiated configuration (timedGeometry may complete it, as pad's config_input does).
    const op=operators[index]!,step=op.role==='frame'?plan.registration.find(entry=>entry.originalIndex===index)?.step as typeof node.configuration??node.configuration:node.configuration;if(op.role==='frame'||op.role==='resize')output=signal=>({async *[Symbol.asyncIterator](){const convert=converter(),instance=op.instance?.(step,geometry.inputs[0]!.timeBase);for await(const event of prepared(signal)){if(event.kind!=='frame'){yield event;continue;}let frame=event.frame;if(op.role==='resize')frame=convert(frame,geometry.outputs[0]!);else if(instance)frame=instance.frame(frame,pixels);else if(!op.bypass?.(step,frame.width,frame.height))frame=op.frame!(frame,step,pixels);yield {...event,frame};}}});
-   if(op.role==='join'){
+   if(op.role==='join'&&op.frameSyncLayout){
+    // Framesync joins (psnr, ssim): the framesync.c port over the prepared inputs and one stateful instance per node;
+    // the output is spooled, so the node runs once per execution.
+    const layout=op.frameSyncLayout(step),bases=geometry.inputs.map(input=>input.timeBase),instance=op.syncInstance!(step,{instance:filterInstanceName(node,index),inputs:geometry.inputs,filterThreads:options.filterThreads??16,timeBases:bases,...(options.report?{report:options.report}:{})});
+    output=signal=>({async *[Symbol.asyncIterator](){
+     const core=createFrameSyncCore<TimedVideoFrameEvent>(bases,layout,{maxResidentBytes:options.maxSyncResidentBytes,maxSteps:options.maxOperatorSteps,timestamp:event=>event.frame.pts,retain(event,available){const bytes=event.frame.planes.reduce((sum,plane)=>sum+plane.byteLength,0);if(bytes>available)throw new Error('Join lease budget exceeded');return {value:event,bytes,release(){}};}});
+     const iterators=preparedInputs.map(factory=>(async function*():AsyncGenerator<TimedSynchronizationInput<TimedVideoFrameEvent>>{for await(const event of factory(signal)){if(event.kind==='frame')yield {kind:'frame',value:event};else if(event.status==='eof')yield {kind:'end',status:'eof',pts:event.pts};else yield {kind:'end',status:'error',pts:event.pts,error:event.error};}})());
+     try{for await(const result of frameSyncEvents(core,iterators,signal)){
+      if(result.kind==='end'){instance.finish();yield {kind:'end' as const,status:'eof' as const,pts:result.pts,rawPts:result.rawPts,inputPts:null,secondaryErrors:[]};return;}
+      const pts={...result.pts,value:result.pts.value===-(1n<<63n)?result.pts.value+1n:result.pts.value},main=result.values[0]!;
+      yield {...main,frame:instance.combine(result.values.map(value=>value&&{...value.frame,pts}),pixels)};
+     }}finally{try{core.dispose();}finally{try{for(const iterator of iterators)await iterator.return(undefined);}finally{instance.finish();}}}
+    }});
+   }
+   else if(op.role==='join'){
     const profile=resolveJoinSync(op,step as never,node.inputs),first=profile.clock==='first',mainBase=geometry.inputs[0]!.timeBase;
     const join=createTimedSynchronization<TimedVideoFrameEvent,TimedVideoFrameEvent|null>(preparedInputs.map((factory,pad)=>({timeBase:geometry.inputs[pad]!.timeBase,open(signal:AbortSignal){return {async *[Symbol.asyncIterator](){for await(const event of factory(signal)){if(event.kind==='frame')yield {kind:'frame' as const,value:event};else if(event.status==='eof')yield {kind:'end' as const,status:'eof' as const,pts:event.pts};else yield {kind:'end' as const,status:'error' as const,pts:event.pts,error:event.error};}}};}})),{shortest:(step as VideoJoinStep).shortest,sync:profile,maxResidentBytes:options.maxSyncResidentBytes,maxPendingFrames:node.inputs*2,maxOperatorSteps:options.maxOperatorSteps,signal:controller.signal,timestamp:event=>event.frame.pts,retain(event,available){const bytes=event.frame.planes.reduce((sum,plane)=>sum+plane.byteLength,0);if(bytes>available)throw new Error('Join lease budget exceeded');return {value:{...event,frame:{...event.frame,planes:event.frame.planes.map(plane=>plane.slice()),linesizes:[...event.frame.linesizes],metadata:{...event.frame.metadata}}},bytes,release(){}};}});
     joins.push(join);ledger.register('join:'+index,join.completion);

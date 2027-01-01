@@ -8,8 +8,10 @@ import type {createCrop} from '../activation/crop.js';
 import type {VideoFrameInfo} from '../frame-select.js';
 import type {VideoJoinSync} from '../join-sync.js';
 import type {XfadePort,XfadeActivation} from '../video-xfade.js';
+import type {FrameSyncLayout} from '../framesync-core.js';
 export type {VideoFrameInfo} from '../frame-select.js';
 export type {VideoJoinSync,VideoJoinInputSync} from '../join-sync.js';
+export type {FrameSyncLayout,FrameSyncInputLayout,FrameSyncExtension} from '../framesync-core.js';
 /** diagnostic, when set, is the CLI diagnostic code a command layer reports with exitCode (Native option errors, explicit refusals and
  * resource-budget refusals of operators that buffer frames, such as reverse). */
 export class VideoFilterParseError extends Error {constructor(message:string,readonly exitCode=234,readonly diagnostic?:'invalid-arguments'|'unsupported-filter'|'resource-budget'){super(message);}}
@@ -106,6 +108,18 @@ export interface ActorFrameContext {
  /** Crop expression state shared with crop geometry commands. */
  crop():ReturnType<typeof createCrop>;
 }
+/** Filter-side outputs of an executing graph: av_log lines of filter instances (the text without the context prefix,
+ * instance naming the filter as Native's context does) and per-instance statistics files. openStats is called at plan time
+ * (Native init opens the file); '-' names standard output. Executors without a report refuse operators that need one. */
+export interface VideoFilterReport {log?(instance:string,level:number,text:string):void;openStats?(instance:string,path:string):(text:string)=>void}
+/** A stateful join instance of one filter node for one execution: combine takes the framesync values (null where an input
+ * has no frame, per the layout's extensions) in the output time base and returns the output frame; finish runs Native's
+ * uninit work (summary logs) once the node's output has ended. */
+export interface VideoSyncInstance {readonly stateBytes:number;combine(values:readonly (VideoFrameData|null)[],options:VideoFrameOptions):VideoFrameData;finish():void}
+/** timeBases, when known at configuration, are the input link time bases (config_output compares them with the framesync time base). */
+export interface VideoJoinContext {readonly instance:string;readonly inputs:readonly VideoShape[];readonly filterThreads:number;readonly timeBases?:readonly Rational[];readonly report?:VideoFilterReport}
+/** The Native context name of a parsed filter node. */
+export const filterInstanceName=(node:{readonly name:string;readonly instanceName:string|null},index:number)=>node.instanceName===null?`Parsed_${node.name}_${index}`:`${node.name}@${node.instanceName}`;
 /** Optional members are absent behaviour, never implicit pass-through: registry validation
  * rejects a path flag whose role needs a member the descriptor does not provide. */
 export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends VideoStep=S> {
@@ -158,6 +172,15 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  /** Role join: a fresh per-instance combiner holding state across events (the palette loaded once, the previous frames of
   * a difference mode); it replaces combine on the graph and stream paths. */
  joinInstance?(step:S|T):VideoJoinInstance;
+ /** Role join: the configured framesync-core layout (framesync.c per-input sync level and extensions, the framesync
+  * options). With it every executor runs the framesync-core port and calls syncInstance instead of combine; it is a
+  * separate synchronization model from joinSync and from the framesync/primaryClock/joinInstance parameters. */
+ frameSyncLayout?(step:S|T):FrameSyncLayout;
+ /** Files the operator writes through VideoFilterReport.openStats (stats_file), so command planners can validate and open
+  * them with the outputs; '-' is standard output. */
+ outputFiles?(step:S|T):readonly string[];
+ /** Role join with frameSyncLayout: a fresh stateful instance per node and execution. */
+ syncInstance?(step:S|T,context:VideoJoinContext):VideoSyncInstance;
  /** Extra public fields of a linear VideoFilterStage. */
  stageFields?(step:S):Readonly<Record<string,unknown>>;
  /** Activation per-frame callback; absent uses frame and bypass. */

@@ -9,6 +9,9 @@ import {parseFilterTopology,filterTopologyOrder} from './filter-topology.js';
 import {requireVideoPath} from './video-ops/registry.js';
 import {resolveVideoFilter} from './video-graph-resolver.js';
 import {negotiateVideoTopology} from './video-graph-formats.js';
+import {filterInstanceName} from './video-ops/descriptor.js';
+import type {VideoFilterReport,VideoSyncInstance} from './video-ops/descriptor.js';
+import {dryJoinReport} from './join-instance.js';
 import type {Geometry} from './video-graph-formats.js';
 export interface GraphFrameBudget{readonly maxFrameBytes:number;readonly maxStateBytes:number;readonly maxResidentBytes:number;readonly signal?:AbortSignal}
 function validate(frame:VideoFrameData,maxFrameBytes:number):number{
@@ -25,7 +28,7 @@ const same=(a:Geometry,b:Geometry)=>a.format===b.format&&a.width===b.width&&a.he
 export function compileMultiFrameGraph(description:string){
  const graph=parseFilterTopology(description,resolveVideoFilter),order=filterTopologyOrder(graph);if(!graph.inputs.length||graph.inputs.length>32)throw new Error('Only one to thirty-two external frame sources are implemented');
  const operators=Object.freeze(graph.nodes.map(node=>requireVideoPath(node.configuration.name,'graph')));
- return Object.freeze({graph,plan(sources:readonly Geometry[],targets:readonly (string|null)[],options:{readonly filterThreads?:number;readonly arithmetic?:PixelArithmetic;readonly inputTrim?:boolean|readonly boolean[];readonly inputRegistrationOrder?:readonly number[];readonly outputRegistrationOrder?:readonly number[];readonly outputSizes?:readonly ({readonly width:number;readonly height:number}|null)[]}={}){
+ return Object.freeze({graph,plan(sources:readonly Geometry[],targets:readonly (string|null)[],options:{readonly filterThreads?:number;readonly arithmetic?:PixelArithmetic;readonly inputTrim?:boolean|readonly boolean[];readonly inputRegistrationOrder?:readonly number[];readonly outputRegistrationOrder?:readonly number[];readonly outputSizes?:readonly ({readonly width:number;readonly height:number}|null)[];readonly report?:VideoFilterReport}={}){
   const filterThreads=filterThreadProfile(options.filterThreads),arithmetic=options.arithmetic??'aarch64';if(!['aarch64','scalar','x86_64'].includes(arithmetic))throw new Error('Invalid graph arithmetic');
   if(sources.length!==graph.inputs.length)throw new Error('Source geometry binding count mismatch');
   const layouts=sources.map(source=>pixelLayout(source.format,source.width,source.height));sources=Object.freeze(layouts.map(layout=>Object.freeze({format:layout.pixelFormat,width:layout.width,height:layout.height})));
@@ -38,7 +41,7 @@ export function compileMultiFrameGraph(description:string){
   for(const index of order){const node=graph.nodes[index]!,op=operators[index]!,step=node.configuration,plan=negotiated.nodes[index]!,input=plan.inputs[0]!,output=plan.outputs[0];
    for(const [pad,geometry]of plan.inputs.entries()){const edge=incoming[index]![pad];account(edge?negotiated.nodes[edge.node]!.outputs[edge.pad]!:sources[sourceFor(index,pad)]!,geometry);}
    // Joins and frame operators materialize owned frames; resizes add converter state.
-   if(op.role==='join')account(input,output!,true);
+   if(op.role==='join'){account(input,output!,true);if(op.frameSyncLayout){op.frameSyncLayout(step);op.syncInstance!(step,{instance:filterInstanceName(node,index),inputs:plan.inputs,filterThreads,report:dryJoinReport});}}
    else if(op.role==='frame'){op.validate?.(input.format,step);if(!op.bypass?.(step,input.width,input.height))account(input,output!,true);}
    else if(op.role==='resize')account(input,output!);
    else if(op.role!=='identity'&&op.role!=='fanout'&&op.role!=='sink')throw new Error(`Video filter ${step.name} has no frame graph role`);
@@ -47,6 +50,9 @@ export function compileMultiFrameGraph(description:string){
   const required=sourceBytes+allocated+state;if(required>BigInt(Number.MAX_SAFE_INTEGER)||state>BigInt(Number.MAX_SAFE_INTEGER))throw new Error('Graph payload allocation exceeds safe size');
   const checkBudget=(budget:GraphFrameBudget,storage=Number(sourceBytes))=>{if(!Number.isSafeInteger(budget.maxFrameBytes)||budget.maxFrameBytes<maxFrameBytes||!Number.isSafeInteger(budget.maxStateBytes)||budget.maxStateBytes<Number(state)||!Number.isSafeInteger(budget.maxResidentBytes)||budget.maxResidentBytes<Number(required)+storage-Number(sourceBytes))throw new Error('Graph typed payload exceeds configured budget');};
   const resizeContexts:ReturnType<typeof createPixelResizeContext>[]=[],joinInstances=new Map<number,import('./video-ops/descriptor.js').VideoJoinInstance>();
+  // Stateful framesync-core joins (frameSyncLayout descriptors) get one instance per plan, created at the first batch; finish() runs their uninit.
+  const syncInstances=new Map<number,VideoSyncInstance>();let joinsFinished=false;
+  const finishJoins=()=>{if(joinsFinished)return;joinsFinished=true;for(const index of order){const instance=syncInstances.get(index);if(instance)instance.finish();}};
   const applyBatch=(frames:readonly VideoFrameData[],budget:GraphFrameBudget):readonly VideoFrameData[]=>{
    budget.signal?.throwIfAborted();if(frames.length!==sources.length)throw new Error('Source frame binding count mismatch');let storage=0n;
    for(const [index,frame]of frames.entries()){storage+=BigInt(validate(frame,budget.maxFrameBytes));if(!same({format:pixelLayout(frame.pixelFormat,frame.width,frame.height).pixelFormat,width:frame.width,height:frame.height},sources[index]!))throw new Error('Frame does not match configured graph source');}
@@ -55,6 +61,11 @@ export function compileMultiFrameGraph(description:string){
    let conversionIndex=0;const pixels={maxFrameBytes:budget.maxFrameBytes,maxStateBytes:budget.maxStateBytes,arithmetic,filterThreads,...(budget.signal?{signal:budget.signal}:{})},convert=(value:VideoFrameData,target:Geometry)=>{const index=conversionIndex++;if(same({format:pixelLayout(value.pixelFormat,value.width,value.height).pixelFormat,width:value.width,height:value.height},target))return value;const resize=resizeContexts[index]??=createPixelResizeContext();return resize(value,target.width,target.height,{...pixels,outputPixelFormat:target.format});},values=new Map<number,VideoFrameData>();
    for(const index of order){budget.signal?.throwIfAborted();const node=graph.nodes[index]!,op=operators[index]!,plan=negotiated.nodes[index]!,inputs=plan.inputs.map((geometry,pad)=>{const edge=incoming[index]![pad];return convert(edge?values.get(edge.node)!:frames[sourceFor(index,pad)]!,geometry);});let current=inputs[0]!;const step=node.configuration;
     if(op.role==='join'){
+     if(op.frameSyncLayout){
+      const stamp=inputs[0]!.pts,clock=stamp?synchronizationTimeBase(inputs.map(input=>input.pts!.timeBase)):null;
+      const synchronized=clock?inputs.map(input=>({...input,pts:{value:rescale(input.pts!.value,input.pts!.timeBase,clock),timeBase:clock}})):inputs;
+      if(joinsFinished)throw new Error('Graph plan already finished');let instance=syncInstances.get(index);if(!instance){instance=op.syncInstance!(step,{instance:filterInstanceName(node,index),inputs:plan.inputs,filterThreads,...(inputs.every(input=>input.pts)?{timeBases:inputs.map(input=>input.pts!.timeBase)}:{}),...(options.report?{report:options.report}:{})});syncInstances.set(index,instance);}current=instance.combine(synchronized,pixels);
+     }else{
      const stamp=inputs[0]!.pts,instance=op.joinInstance?joinInstances.get(index)??joinInstances.set(index,op.joinInstance(step)).get(index)!:null;
      if(op.primaryClock){
       // The output keeps the main link clock: the main pts goes through the framesync time base and back.
@@ -67,6 +78,7 @@ export function compileMultiFrameGraph(description:string){
       const synchronized=clock?inputs.map(input=>{const value=rescale(input.pts!.value,input.pts!.timeBase,clock);return {...input,pts:profile.clock==='first'?{value:joinOutputPts(profile,value,clock,stamp!.timeBase),timeBase:stamp!.timeBase}:{value,timeBase:clock}};}):inputs;
       current=instance?instance.combine(synchronized,pixels):op.combine!(synchronized,step,pixels);
      }
+     }
     }
     else if(op.role==='frame'){if(!op.bypass?.(step,current.width,current.height))current=op.frame!(current,step,pixels);}
     else if(op.role==='resize')current=convert(current,plan.outputs[0]!);
@@ -75,9 +87,11 @@ export function compileMultiFrameGraph(description:string){
    return Object.freeze(graph.outputs.map((pad,index)=>clone(convert(values.get(pad.node)!,negotiated.sinks[index]!),budget)));
   };
   return Object.freeze({sources,negotiated,arithmetic,filterThreads,maxFrameBytes,stateBytes:Number(state),allocatedFrameBytes:Number(allocated),requiredPayloadBytes:Number(required),applyBatch,
+   /** Ends every stateful join instance (Native uninit: summary logs); later batches are refused. */
+   finish:finishJoins,
    async *processBatches(frames:AsyncIterable<readonly VideoFrameData[]>,budget:GraphFrameBudget):AsyncIterable<readonly VideoFrameData[]> {
     const snapshot={...budget};snapshot.signal?.throwIfAborted();checkBudget(snapshot);const iterator=frames[Symbol.asyncIterator]();let finished=false,failed=false;
-    try{for(;;){snapshot.signal?.throwIfAborted();const next=await iterator.next();snapshot.signal?.throwIfAborted();if(next.done){finished=true;return;}yield applyBatch(next.value,snapshot);}}
+    try{for(;;){snapshot.signal?.throwIfAborted();const next=await iterator.next();snapshot.signal?.throwIfAborted();if(next.done){finished=true;finishJoins();return;}yield applyBatch(next.value,snapshot);}}
     catch(error){failed=true;throw error;}
     finally{if(!finished)try{await iterator.return?.();}catch(error){if(!failed)throw error;}}
    }

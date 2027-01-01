@@ -33806,9 +33806,12 @@
       "id": "filter.psnr",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-psnr-ssim.test.ts",
+        "tests/differential/video-psnr-ssim.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -33816,7 +33819,8 @@
       "reference": {
         "name": "psnr",
         "flags": "TS"
-      }
+      },
+      "notes": "psnr: two-input PSNR with frame metadata lavfi.psnr.mse.<c>/psnr.<c>/mse_avg/psnr_avg, stats_file lines (stats_version 1/2, output_max header and max fields) and the uninit summary 'PSNR y:.. u:.. v:.. average:.. min:.. max:..' byte-exact against the pinned reference (metadata=print:file=, stats file and stderr text compared). Options: stats_file/f (string, '-' = stdout), stats_version INT [1,2], output_max BOOL (needs stats_version 2 when stats_file is set: EINVAL), framesync eof_action repeat/endall/pass, shortest, repeatlast, ts_sync_mode default/nearest; shorthand stats_file:stats_version:output_max (the f alias is skipped as in ff_filter_opt_parse); Native statuses 222 (ERANGE), 234 (EINVAL) and 8 (option not found). Synchronization runs framesync-core.ts, a literal port of framesync.c with ff_framesync_init_dualinput's layout after ff_framesync_configure normalization; the output takes the framesync time base, main frame rate and main frame duration, and the 'not matching timebases' warning is logged. Kernel: sse_line_8bit unsigned line sums, double comp_mse, mse = sum comp_mse*planeweight contracted to fmadd (verified in vf_psnr.o), get_psnr 10*log10(65025/(mse/n)) with inf for identical inputs, set_meta float cast, %f/%0.2f exact with ties to even. formats() is the 54-format pix_fmts list; frames run in gray, yuv420p, yuv422p, yuv444p, yuva420p and gbrp (rgba_map r/g/b); packed RGBA sources negotiate gbrap and, like the high-bit-depth and yuv410p/411p/440p/yuva422p/yuva444p members, are refused at plan time by name. Paths graph (split sources, one instance per plan), stream (replay; a node replayed for several outputs is refused), actor and timed; CLI on createMediaBackend (-lavfi with -f null -, single unlabeled output auto-bound, mapped rawvideo/framecrc) and createTimedVideoBackend (producer/pull/activation), logs as filter-log diagnostics, stats_file=- as filter-stdout diagnostics, stats files published with overwrite after success. Refused: enable= timeline (Native accepts), runtime commands, mismatched sizes (Native message), stats_file without a report sink. Not reproduced: the color range warning (no per-frame color range here); Native's frame count under output frame limits is nondeterministic and not compared. log10 is correctly rounded from 256-bit arithmetic while the darwin libm misrounds ~1.2e-4 of arguments by one ulp (visible only at a float/decimal boundary). Native evidence: tests compare with the reference binary at test time on macOS arm64 (pinned reference sha256 1b86106f...). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.qp",
@@ -35098,9 +35102,12 @@
       "id": "filter.ssim",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-psnr-ssim.test.ts",
+        "tests/differential/video-psnr-ssim.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35108,7 +35115,8 @@
       "reference": {
         "name": "ssim",
         "flags": "TS"
-      }
+      },
+      "notes": "ssim: two-input SSIM with frame metadata lavfi.ssim.<C>/All/dB, stats_file lines 'n:.. Y:%f U:%f V:%f All:%f (%f)' and the uninit summary 'SSIM Y:.. (..) .. All:.. (..)' byte-exact against the pinned reference (metadata=print:file=, stats file and stderr text compared). Options: stats_file/f (string, '-' = stdout, the only shorthand slot) and the framesync options eof_action/shortest/repeatlast/ts_sync_mode with Native statuses. Synchronization runs framesync-core.ts (literal framesync.c port, dual-input layout after ff_framesync_configure). Kernel: the C paths ssim_4x4xn_8bit, ssim_end1 (int32 sums, float32 casts/products/quotient) and ssim_endn_8bit (double row sums), ssim_plane's slice partition nb_jobs=min((planeheight[1]+3)>>2, nb_threads) with ff_slice_pos bounds and per-job scores summed in job order (matches Native under any pinned -filter_threads), c=score/(((w>>2)-1)*((h>>2)-1)) with 0/0 -> nan for planes under eight pixels, All = sum coef*c contracted to fmadd (verified in vf_ssim.o), ssim_db with inf. formats() is the 38-format pix_fmts list; frames run in gray, yuv420p, yuv422p, yuv444p and gbrp (rgba_map R/G/B); yuva420p and packed RGBA sources negotiate yuv420p/gbrp as Native does; high-bit-depth and yuv410p/411p/440p members are refused at plan time by name. Paths graph, stream, actor and timed, with the same CLI integration as psnr (filter-log/filter-stdout diagnostics and stats files on both backends; -f null on createMediaBackend only, createTimedVideoBackend refuses it before any output opens). Refused: enable= timeline (Native accepts), runtime commands, mismatched sizes, stats_file without a report sink. x86 SIMD paths are not ported (the arm64 reference runs the C paths). log10 is correctly rounded from 256-bit arithmetic (darwin libm misrounds ~1.2e-4 of arguments by one ulp). Native evidence: tests compare with the reference binary at test time on macOS arm64 (pinned reference sha256 1b86106f...). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.ssim360",
