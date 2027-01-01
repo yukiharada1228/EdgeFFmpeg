@@ -148,6 +148,8 @@ export type {MjpegEncoderOptions,MjpegHuffman,MjpegForwardDct} from './mjpeg-enc
 export {Mpeg12VideoEncoder,Mpeg12EncoderError,mpeg12FrameRateIndex} from './mpeg12/encoder.js';
 export type {Mpeg12Codec,Mpeg12EncoderOptions,Mpeg12Frame,Mpeg12Packet} from './mpeg12/encoder.js';
 export {mpeg12FrameRates,mpeg2FrameRates} from './mpeg12/tables.js';
+export {Mpeg12VideoDecoder,Mpeg12DecodeError,Mpeg12UnsupportedError,splitMpeg12Frames,findStartCode as findMpeg12StartCode} from './mpeg12/decoder.js';
+export type {Mpeg12DecoderOptions,Mpeg12DecodedFrame,Mpeg12StreamInfo,Mpeg12Idct,Mpeg12DecoderCodec,Mpeg12Rational} from './mpeg12/decoder.js';
 export {simpleIdctAddC,simpleIdctAddNeon} from './mjpeg-idct.js';
 export {jpegFdctIslow8,fdctNeon} from './mjpeg-fdct.js';
 export {optimalHuffmanTable,buildHuffmanCodes} from './mjpeg-huffman-encode.js';

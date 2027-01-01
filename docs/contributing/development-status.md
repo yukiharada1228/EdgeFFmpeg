@@ -268,6 +268,16 @@ at a fixed `-q:v` and with the default `-b:v` rate control, `-bf`, `-g`, `-threa
 16-CPU profile. Interlaced coding, 4:2:2, trellis, RD macroblock decisions, 4MV/qpel,
 two-pass and VBV rate control and the program stream muxers are refused. See
 [MPEG-1/2 video encoders](mpeg12-video-encoder.md).
+The mpeg1video and mpeg2video decoders port mpeg12dec.c, mpeg12.c and the mpegvideo
+decoding, motion compensation and reference handling for 4:2:0 frame pictures (I/P/B,
+half-pel, MPEG-2 interlaced DCT and field prediction inside frame pictures, alternate
+scan, the non-linear quantiser, loaded matrices) with the NEON simple IDCT of the arm64
+reference (the C IDCT under `-idct simple`/`-cpuflags 0`). Raw `.m1v`/`.m2v` input
+(`mpegvideo_probe`, the mpegvideo parser split) and MPEG video in MPEG-TS and Matroska
+decode to rawvideo, framecrc and framemd5 byte-exact with the reference, including the
+port's own encoder output. Field pictures, dual-prime, 4:2:2/4:4:4, scalable extensions,
+D-pictures, soft telecine, open-GOP starts, error concealment, filters and stream copy
+are refused. See [MPEG-1/2 video decoder](mpeg12-video-decoder.md).
 
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.

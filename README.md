@@ -198,6 +198,10 @@ The [mpeg1video and mpeg2video encoders](docs/contributing/mpeg12-video-encoder.
 mpeg12enc.c and the mpegvideo encoder core (EPZS motion estimation, B-frames, the one-pass
 rate control and slice contexts) for lavfi video sources and rawvideo input, and write raw
 `.m1v`/`.m2v`, MPEG-TS and Matroska byte-exact with native for 4:2:0 progressive video.
+The [mpeg1video and mpeg2video decoders](docs/contributing/mpeg12-video-decoder.md) port
+mpeg12dec.c and the mpegvideo decoding core for 4:2:0 frame pictures, and decode raw
+`.m1v`/`.m2v` (the mpegvideo demuxer), MPEG-TS and Matroska input to rawvideo, framecrc and
+framemd5 byte-exact with native.
 
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte

@@ -1,0 +1,43 @@
+The MPEG-1 and MPEG-2 video decoder in src/mpeg12/decoder.ts and src/mpeg12/vlc.ts
+adapts the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/mpeg12dec.c: mpeg_decode_motion, mpeg1_decode_block_inter,
+  mpeg2_decode_block_non_intra, mpeg2_decode_block_intra, mpeg_decode_mb,
+  mpeg_decode_postinit, mpeg1_decode_picture, mpeg_decode_sequence_extension,
+  mpeg_decode_sequence_display_extension, mpeg_decode_picture_display_extension,
+  load_matrix, mpeg_decode_quant_matrix_extension,
+  mpeg_decode_picture_coding_extension, mpeg_field_start (frame pictures),
+  mpeg_decode_slice, slice_end, mpeg1_decode_sequence, mpeg_decode_gop,
+  decode_chunks and mpeg_decode_frame; libavcodec/mpeg12dec.h (decode_dc).
+  Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2013 Michael Niedermayer.
+- libavcodec/mpeg12.c: mpeg12_init_vlcs, ff_init_2d_vlc_rl, the macroblock type
+  tables and ff_mpeg1_decode_block_intra. Copyright (c) 2000, 2001 Fabrice
+  Bellard; (c) 2002-2004 Michael Niedermayer.
+- libavcodec/mpegvideo_dec.c (ff_mpv_frame_start, ff_mpv_alloc_dummy_frames,
+  color_frame, mpv_reconstruct_mb_internal for FMT_MPEG1),
+  libavcodec/mpegvideo_motion.c (mpeg_motion_internal with is_mpeg12,
+  mpeg_motion, mpeg_motion_field and the 16x16/field cases of
+  mpv_motion_internal), libavcodec/mpegvideo.c (ff_mpv_init_context_frame,
+  ff_init_block_index), libavcodec/mpegvideodec.h (mpeg_get_qscale) and
+  libavcodec/mpegvideodata.c (ff_mpeg2_non_linear_qscale,
+  ff_alternate_vertical_scan). Copyright (c) 2000-2004 Fabrice Bellard, Michael
+  Niedermayer and contributors.
+- libavcodec/get_bits.h (the unchecked bit reader, get_xbits,
+  skip_1stop_8data_bits) and libavcodec/startcode.c (avpriv_find_start_code).
+  Copyright (c) 2004 Michael Niedermayer.
+- libavcodec/mpegvideo_parser.c (mpeg1_find_frame_end with ff_combine_frame, as
+  splitMpeg12Frames). Copyright (c) 2003 Fabrice Bellard; (c) 2003 Michael
+  Niedermayer.
+- The IDCTs (ff_simple_idct_neon with FF_IDCT_PERM_PARTTRANS and the C simple
+  IDCT) and the half-pel kernels are shared with the MJPEG decoder and the
+  MPEG-1/2 encoders; see NOTICE-MJPEG and NOTICE-MPEG12-ENCODER.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.
+
+Field pictures, dual-prime prediction, 4:2:2/4:4:4 chroma, the scalable
+extensions, MPEG-1 D-pictures and error concealment are not ported: the decoder
+raises Mpeg12UnsupportedError or Mpeg12DecodeError where Native would decode or
+conceal them.

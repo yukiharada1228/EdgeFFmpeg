@@ -4778,9 +4778,12 @@
       "id": "codec.mpeg1video",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/mpeg12-video-decoder.test.ts",
+        "tests/unit/mpeg12-video-decoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -4788,15 +4791,19 @@
       "reference": {
         "name": "mpeg1video",
         "flags": "DEV.L."
-      }
+      },
+      "notes": "mpeg1video/mpeg2video: encoding see encoder.mpeg1video/encoder.mpeg2video, decoding see decoder.mpeg1video/decoder.mpeg2video (4:2:0 frame pictures from raw .m1v/.m2v, MPEG-TS and Matroska to rawvideo/framecrc/framemd5, byte-exact against the pinned Native ffmpeg; field pictures, dual-prime, 4:2:2/4:4:4, scalable extensions and error concealment refused). See docs/contributing/mpeg12-video-decoder.md and docs/contributing/mpeg12-video-encoder.md."
     },
     {
       "id": "codec.mpeg2video",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/mpeg12-video-decoder.test.ts",
+        "tests/unit/mpeg12-video-decoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -4804,7 +4811,8 @@
       "reference": {
         "name": "mpeg2video",
         "flags": "DEV.L."
-      }
+      },
+      "notes": "mpeg1video/mpeg2video: encoding see encoder.mpeg1video/encoder.mpeg2video, decoding see decoder.mpeg1video/decoder.mpeg2video (4:2:0 frame pictures from raw .m1v/.m2v, MPEG-TS and Matroska to rawvideo/framecrc/framemd5, byte-exact against the pinned Native ffmpeg; field pictures, dual-prime, 4:2:2/4:4:4, scalable extensions and error concealment refused). See docs/contributing/mpeg12-video-decoder.md and docs/contributing/mpeg12-video-encoder.md."
     },
     {
       "id": "codec.mpeg4",
@@ -13747,9 +13755,12 @@
       "id": "decoder.mpeg1video",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/mpeg12-video-decoder.test.ts",
+        "tests/unit/mpeg12-video-decoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -13757,15 +13768,19 @@
       "reference": {
         "name": "mpeg1video",
         "flags": "V.S.BD"
-      }
+      },
+      "notes": "Port of the mpeg12dec.c/mpeg12.c C paths with mpegvideo_dec.c reconstruction and mpegvideo_motion.c motion compensation for 4:2:0 frame pictures (packages/avcodec/src/mpeg12/decoder.ts, NOTICE-MPEG12-DECODER): MPEG-1 I/P/B with half-pel and full_pel vectors, MPEG-2 Main/Simple frame pictures in progressive and interlaced sequences (interlaced DCT and field prediction inside frame pictures), intra_dc_precision 0-3, linear and non-linear q_scale_type, both intra VLC tables, zigzag and alternate scan, default and loaded quant matrices, MPEG-1 oddification and MPEG-2 mismatch control on int16 blocks, concealment vectors, P/B skipped macroblocks, the one-picture reorder delay with the 0x80 dummy reference and open-GOP B skipping, repeat_pict/top_field_first/interlaced/key frame flags, mpeg_decode_postinit aspect (av_d2q MPEG-1 table, MPEG-2 display/pan-scan rules, av_image_check_sar) and frame rate with the MPEG-2 extension. IDCT: ff_simple_idct_put/add_neon with PARTTRANS (idct auto on darwin-arm64) or the C simple IDCT (-idct simple, -cpuflags 0); the linux-x64 SSE2 IDCT is refused. CLI: raw .m1v/.m2v (demuxer.mpegvideo), MPEG-TS stream types 0x01/0x02 and Matroska V_MPEG1/V_MPEG2 decoded to rawvideo, framecrc and framemd5 through the rawvideo backend at the decoder rate and SAR (Matroska display-size sar_override), -frames:v, -t, -idct, -cpuflags 0, -an. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg12-video-decoder.test.ts: 33 raw MPEG-2 and 16 raw MPEG-1 Native-encoded clips over GOP/B-frame/quantiser/VLC/scan/dc/interlaced variants, 19 frame-rate/aspect clips, rawvideo/framecrc/frame-limit/IDCT commands, 6 MPEG-TS/Matroska files with declared and probed formats, 7 files written by the port's own encoders, 10 refusals and the Node CLI launcher; naive restatements in tests/unit/mpeg12-video-decoder.test.ts). Refused before any output: field pictures, dual-prime and 16x8 prediction, 4:2:2/4:4:4, scalable extensions, MPEG-1 D-pictures, repeat_first_field (soft telecine) streams, open-GOP starts and P-frames before sync (skipped pictures), damaged data where Native conceals (missing macroblocks, invalid codes, out-of-boundary vectors), mid-stream sequence changes, container timestamps that are not the constant-rate sequence, filters/scaling/pixel conversion, stream copy, input seeking, other encoders. See docs/contributing/mpeg12-video-decoder.md."
     },
     {
       "id": "decoder.mpeg2video",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/mpeg12-video-decoder.test.ts",
+        "tests/unit/mpeg12-video-decoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -13773,7 +13788,8 @@
       "reference": {
         "name": "mpeg2video",
         "flags": "V.S.BD"
-      }
+      },
+      "notes": "Port of the mpeg12dec.c/mpeg12.c C paths with mpegvideo_dec.c reconstruction and mpegvideo_motion.c motion compensation for 4:2:0 frame pictures (packages/avcodec/src/mpeg12/decoder.ts, NOTICE-MPEG12-DECODER): MPEG-1 I/P/B with half-pel and full_pel vectors, MPEG-2 Main/Simple frame pictures in progressive and interlaced sequences (interlaced DCT and field prediction inside frame pictures), intra_dc_precision 0-3, linear and non-linear q_scale_type, both intra VLC tables, zigzag and alternate scan, default and loaded quant matrices, MPEG-1 oddification and MPEG-2 mismatch control on int16 blocks, concealment vectors, P/B skipped macroblocks, the one-picture reorder delay with the 0x80 dummy reference and open-GOP B skipping, repeat_pict/top_field_first/interlaced/key frame flags, mpeg_decode_postinit aspect (av_d2q MPEG-1 table, MPEG-2 display/pan-scan rules, av_image_check_sar) and frame rate with the MPEG-2 extension. IDCT: ff_simple_idct_put/add_neon with PARTTRANS (idct auto on darwin-arm64) or the C simple IDCT (-idct simple, -cpuflags 0); the linux-x64 SSE2 IDCT is refused. CLI: raw .m1v/.m2v (demuxer.mpegvideo), MPEG-TS stream types 0x01/0x02 and Matroska V_MPEG1/V_MPEG2 decoded to rawvideo, framecrc and framemd5 through the rawvideo backend at the decoder rate and SAR (Matroska display-size sar_override), -frames:v, -t, -idct, -cpuflags 0, -an. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg12-video-decoder.test.ts: 33 raw MPEG-2 and 16 raw MPEG-1 Native-encoded clips over GOP/B-frame/quantiser/VLC/scan/dc/interlaced variants, 19 frame-rate/aspect clips, rawvideo/framecrc/frame-limit/IDCT commands, 6 MPEG-TS/Matroska files with declared and probed formats, 7 files written by the port's own encoders, 10 refusals and the Node CLI launcher; naive restatements in tests/unit/mpeg12-video-decoder.test.ts). Refused before any output: field pictures, dual-prime and 16x8 prediction, 4:2:2/4:4:4, scalable extensions, MPEG-1 D-pictures, repeat_first_field (soft telecine) streams, open-GOP starts and P-frames before sync (skipped pictures), damaged data where Native conceals (missing macroblocks, invalid codes, out-of-boundary vectors), mid-stream sequence changes, container timestamps that are not the constant-rate sequence, filters/scaling/pixel conversion, stream copy, input seeking, other encoders. See docs/contributing/mpeg12-video-decoder.md."
     },
     {
       "id": "decoder.mpeg4",
@@ -21544,9 +21560,12 @@
       "id": "demuxer.mpegvideo",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/mpeg12-video-decoder.test.ts",
+        "tests/unit/mpeg12-video-decoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -21555,7 +21574,8 @@
         "name": "mpegvideo",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "libavformat/mpegvideodec.c mpegvideo_probe (51 for several pictures, 25 for one, 12 with PES headers, retried over 1 MiB) and the raw demuxer of rawdec.c with the mpegvideo parser frame split (mpeg1_find_frame_end, splitMpeg12Frames) in packages/avformat/src/mpeg-video-input.ts (NOTICE-MPEG12-DECODER). Routed for -f mpegvideo or one undeclared .m1v/.m2v/.mpv input the probe claims (and the MPEG-TS probe does not outscore); the packets are decoded by decoder.mpeg1video/mpeg2video to rawvideo, framecrc and framemd5 byte-exact with Native (tests/differential/mpeg12-video-decoder.test.ts). Stream copy, input seeking, filters and other outputs are refused. See docs/contributing/mpeg12-video-decoder.md."
     },
     {
       "id": "demuxer.mpjpeg",
