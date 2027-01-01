@@ -52,6 +52,7 @@ import {executeConcat,wantsConcat} from './complex-concat.js';
 import {executeConcatDemuxer,wantsConcatDemuxer} from './concat-demuxer.js';
 import {executeFfmetadataOutput,ffmetadataOutputRequested,routeFfmetadataInput} from './ffmetadata-output.js';
 import {executeComplexChannelSplit,wantsComplexChannelSplit} from './complex-channelsplit.js';
+import {executeAacEncode,wantsAacEncode} from './aac-encode.js';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {rejectNativeNumericOptions} from './native-numeric.js';
@@ -265,6 +266,17 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       }
       // ADTS output (-f adts, .aac/.adts) is AAC stream copy from MP4/MOV inputs; other requests are refused before any I/O.
       if(adtsOutputRequested(command)){
+        // The adts muxer's default (or an explicit -c:a aac) encoder is the native aac encoder: PCM inputs are encoded; a
+        // declared or ftyp-probed MP4/MOV input stays on the stream copy route below, which refuses AAC re-encoding.
+        const adtsInputFormat=command.inputs.length===1?command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value??undefined:undefined;
+        if(wantsAacEncode(command)&&!(adtsInputFormat!==undefined&&['mp4','mov','m4a'].includes(adtsInputFormat))){
+          if(adtsInputFormat!==undefined||!command.inputs[0]!.url.startsWith('/')||command.inputs[0]!.url==='/')return executeAacEncode(command,context,numericProfile);
+          context.signal.throwIfAborted();
+          const opened=await context.filesystem.openRead(command.inputs[0]!.url),probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
+          if(!await probeMp4Ftyp(source,context.signal))return executeAacEncode(command,context,numericProfile);
+          preflightAdtsCopy(command);
+          return executeAdtsMp4Copy(command,context,source);
+        }
         preflightAdtsCopy(command);
         if(adtsDeclaredMp4Input(command))return executeAdtsMp4Copy(command,context);
         context.signal.throwIfAborted();
@@ -484,6 +496,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const rawH264Input=command.inputs.length===1?command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value??undefined:undefined;
       if(rawH264Input!==undefined&&['mp4','mov','m4a'].includes(rawH264Input)&&h264RawOutputRequested(command))return executeH264RawMp4(command,context);
       if(command.inputs.length===1&&rawH264Input===undefined&&h264RawOutputRequested(command)&&command.inputs[0]!.url.startsWith('/'))preflightH264RawOutput(command,'this');
+      if(wantsAacEncode(command))return executeAacEncode(command,context,numericProfile);
       // An undeclared input is magic probed (opened) below. A request already routed to MP4 copy is checked first, so its refusals open nothing.
       if(command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&!wantsMp4H264Decode(command)&&wantsMp4Copy(command))preflightMp4Copy(command,context);
       const probeFilesystem=context.filesystem,probeUrl=command.inputs[0]?.url;

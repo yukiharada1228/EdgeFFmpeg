@@ -232,3 +232,5 @@ export {wpExp2,wpLog2,WP_EXP2_TABLE,WP_LOG2_TABLE,WV_RATES} from './wavpack/tabl
 
 export {ApeDecoder,ApeDecodeError,scalarproductAndMaddInt16,APE_FILTER_ORDERS,APE_FILTER_FRACBITS,APE_BLOCKS_PER_LOOP} from './ape/decoder.js';
 export type {ApeDecoderConfig,ApeDecodedFrame,ApeDecodeStep,ApeSampleFormat} from './ape/decoder.js';
+export {AacEncoder,AacEncoderError,AAC_SAMPLE_RATES,LIBAVCODEC_IDENT} from './aacenc/encoder.js';
+export type {AacEncoderOptions,AacPacket} from './aacenc/encoder.js';

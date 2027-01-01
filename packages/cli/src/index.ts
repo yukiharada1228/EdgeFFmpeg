@@ -11,7 +11,9 @@ const values = new Set(["-dialnorm", "-dsur_mode", "-center_mixlev", "-surround_
   // MPEG program stream muxer settings (packetsize, muxrate, preload); the program stream routes refuse -muxdelay/-muxpreload explicitly.
   "-packetsize", "-muxrate", "-preload", "-muxdelay", "-muxpreload",
   // ffv1 encoder AVOptions; the ffv1 backend refuses the unsupported ones (two-pass, remap) explicitly.
-  "-level", "-coder", "-context", "-qtable", "-slicecrc", "-slices", "-g", "-pass", "-passlogfile", "-remap_mode", "-remap_optimizer"]);
+  "-level", "-coder", "-context", "-qtable", "-slicecrc", "-slices", "-g", "-pass", "-passlogfile", "-remap_mode", "-remap_optimizer",
+  // native aac encoder AVOptions; the AAC encode job refuses the unimplemented ones (fast coder, PCE) explicitly.
+  "-aac_coder", "-aac_ms", "-aac_is", "-aac_pns", "-aac_tns", "-aac_pce"]);
 /**
  * libavutil/hash.c names av_hash_alloc accepts (av_strcasecmp, ASCII folding) whose digests are not ported: refused here, before any
  * backend runs. md5, sha160, sha224, sha256, crc32 and adler32 pass; other values pass too and the muxer refuses them as av_hash_alloc does.

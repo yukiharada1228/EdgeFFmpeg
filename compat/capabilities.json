@@ -24836,9 +24836,12 @@
       "id": "encoder.aac",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/aac-encoder.test.ts",
+        "tests/differential/aac-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -24846,7 +24849,8 @@
       "reference": {
         "name": "aac",
         "flags": "A....D"
-      }
+      },
+      "notes": "aac: native AAC-LC encoder (aacenc.c, twoloop coder of aaccoder.c/aaccoder_twoloop.h/aaccoder_trellis.h, aacpsy.c 3GPP psy model with LAME block switching, aacenc_tns.c with the binary64 lpc.c reflection search, aacenc_is.c, mid/side and PNS). Scope: aac_low (default) and mpeg2_aac_low (PNS off, as Native), fltp mono/stereo, the 13 MPEG-4 sample rates, -b:a ABR rate control and -q:a QSCALE, aac_ms auto/0/1, aac_is, aac_pns, aac_tns, -bitexact/-flags +bitexact (drops the Lavc63.1.102 fill element Native writes in packet 1 and every 256th encode call). Byte-identical to the pinned darwin-arm64 reference for ffmpeg -i in.wav -c:a aac out.adts (20 CLI jobs at 44.1/48 kHz, 64k-192k, -q:a, option variants, every PCM input sample format) and packet-identical through the AacEncoder API. Arithmetic follows the arm64 object code: binary32 with fmadd exactly where the reference fuses (unfused vectorised reductions), the MDCT over an instruction-level emulation of ff_tx_fft_sr_ns_float_neon, and replicas of the non-correctly-rounded darwin libm expf/exp2f/logf/powf/atanf/cos; init-computed tables are captured from the reference (tools/codecs/aac-encoder/generate-tables.mjs). Refused before output: aac_coder fast (Native encodes; not ported), aac_pce and every layout beyond mono/stereo (5.1 needs a PCE), input rates needing resampling, filters/time options, and mp4/mov/ipod/matroska muxing of encoded AAC (only ADTS is wired). aac_main/aac_ltp/other profiles fail with Profile not supported! (exit 234) and invalid option values with Native's statuses: -b:a/aac_coder through set_string_number (av_expr_parse_and_eval, EINVAL 234 / ERANGE 222), aac_ms/aac_is/aac_pns/aac_tns/aac_pce through set_string_bool (EINVAL 234), -q:a through parse_number (234); only the final value of each codec option key is parsed, as the fftools dictionary does. A bare -b is b:v in fftools and is ignored with the ambiguity warning, as in Native. -q:a values whose FF_QP2LAMBDA*q overflows int are refused. The AacEncoder API rejects any frame after a short one (encode.c last_audio_frame)."
     },
     {
       "id": "encoder.ac3",
@@ -36758,7 +36762,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/adts-muxer.test.ts",
-        "tests/differential/adts-muxer.test.ts"
+        "tests/differential/adts-muxer.test.ts",
+        "tests/unit/aac-encoder.test.ts",
+        "tests/differential/aac-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -36769,7 +36775,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "AAC stream copy from MP4/MOV (declared mp4/mov/m4a or ftyp-first) into adtsenc.c, byte-exact with the pinned reference: adts_decode_extradata over a literal avpriv_mpeg4audio_get_config2 (SBR/PS, AOT/rate escapes, sync extensions) with every AOT/escape-index/channelConfiguration/960/core-coder/extension refusal (exit 183), the one-time ff_copy_pce_data PCE for channelConfiguration 0, the 7-byte CRC-less header incl. ADTS_MAX_FRAME_BYTES 16383 with put_bits folding bit 13 into copyright_identification_start, bare payloads without extradata, write_mpeg2 and set_string_bool parsing of the three AVOptions. mov.c codec parameters (ff_mp4_obj_type, mp4_audio_types, ASC rate with time-scale fallback, open failures), default audio-only selection scored by the AAC decoder's channel count (mono with PS signalled, or SBR signalled on an AAC-LC core, scores stereo as after find_stream_info; selection that would depend on implicit in-band SBR in an unsignalled mono AAC-LC track, or on a PCE track, is refused), of_streamcopy keyframe start and init_muxer refusals (sample rate not set, video, non-AAC, more than one audio; exit 234). Native leaves 0-byte/partial files on header and frame-size failures; here status and message match with no file. write_id3v2/write_apetag=1, encoding, non-MP4 inputs (Matroska/MPEG-TS do not demux AAC), version-1/2 sound entries and other options are refused before output. See docs/contributing/adts-muxer.md."
+      "notes": "AAC stream copy from MP4/MOV (declared mp4/mov/m4a or ftyp-first) into adtsenc.c, byte-exact with the pinned reference: adts_decode_extradata over a literal avpriv_mpeg4audio_get_config2 (SBR/PS, AOT/rate escapes, sync extensions) with every AOT/escape-index/channelConfiguration/960/core-coder/extension refusal (exit 183), the one-time ff_copy_pce_data PCE for channelConfiguration 0, the 7-byte CRC-less header incl. ADTS_MAX_FRAME_BYTES 16383 with put_bits folding bit 13 into copyright_identification_start, bare payloads without extradata, write_mpeg2 and set_string_bool parsing of the three AVOptions. mov.c codec parameters (ff_mp4_obj_type, mp4_audio_types, ASC rate with time-scale fallback, open failures), default audio-only selection scored by the AAC decoder's channel count (mono with PS signalled, or SBR signalled on an AAC-LC core, scores stereo as after find_stream_info; selection that would depend on implicit in-band SBR in an unsignalled mono AAC-LC track, or on a PCE track, is refused), of_streamcopy keyframe start and init_muxer refusals (sample rate not set, video, non-AAC, more than one audio; exit 234). Native leaves 0-byte/partial files on header and frame-size failures; here status and message match with no file. Native aac encoding (the adts default codec, or -c:a aac) of PCM inputs goes through the same adts_decode_extradata/adts_write_frame_header with the encoder AudioSpecificConfig (see encoder.aac). write_id3v2/write_apetag=1, AAC re-encoding of MP4/MOV inputs, other non-MP4 stream copy inputs (Matroska/MPEG-TS do not demux AAC), version-1/2 sound entries and other options are refused before output. See docs/contributing/adts-muxer.md."
     },
     {
       "id": "muxer.adx",

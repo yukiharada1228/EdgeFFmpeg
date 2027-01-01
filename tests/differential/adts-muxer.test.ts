@@ -246,7 +246,7 @@ it('refuses unported requests before any output and runs through the Node CLI la
  const created=['encode.aac','encode-aac.aac','wav.aac','wav-declared.aac','two-a.aac','two-b.aac','time.aac','metadata.aac','cli-encode.aac'];
  for(const [name,args,message] of [
   ['encode',['-i','/'+input,'/encode.aac'],/requires stream copy/],['encode-aac',['-i','/'+input,'-c:a','aac','/encode-aac.aac'],/requires stream copy/],
-  ['wav',['-i','/pcm.wav','-c:a','copy','/wav.aac'],/MP4\/MOV inputs \(ftyp first\) only/],['wav-declared',['-f','wav','-i','/pcm.wav','/wav-declared.aac'],/MP4\/MOV inputs only, not -f wav/],
+  ['wav',['-i','/pcm.wav','-c:a','copy','/wav.aac'],/MP4\/MOV inputs \(ftyp first\) only/],['wav-declared',['-f','wav','-i','/pcm.wav','-c:a','copy','/wav-declared.aac'],/MP4\/MOV inputs only, not -f wav/],
   ['two-outputs',['-i','/'+input,'-c:a','copy','/two-a.aac','-c:a','copy','/two-b.aac'],/one input and one output/],
   ['time',['-i','/'+input,'-c:a','copy','-t','0.1','/time.aac'],/Unsupported ADTS stream copy output option: -t/],
   ['metadata',['-i','/'+input,'-c:a','copy','-metadata','title=x','/metadata.aac'],/Unsupported ADTS stream copy output option: -metadata/],

@@ -16,6 +16,9 @@ libavformat/mov.c (mov_finalize_stsd_codec), libavformat/mux.c (init_muxer's
 FF_OFMT_FLAG_MAX_ONE_OF_EACH / FF_OFMT_FLAG_ONLY_DEFAULT_CODECS checks),
 libavutil/opt.c (set_string_bool) and fftools/ffmpeg_mux_init.c and
 ffmpeg_mux.c (stream selection and of_streamcopy).
+../avformat/src/aac-encode.ts frames the native aac encoder's packets with the same
+adts_decode_extradata and adts_write_frame_header adaptations (adts_write_packet's
+empty-packet skip; the encoder's AudioSpecificConfig carries no PCE).
 See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
 The original source and full notices remain in the pinned upstream submodule.
 This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at
