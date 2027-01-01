@@ -1,0 +1,38 @@
+Scoped psnr and ssim video filters and the framesync port
+
+The option tables, config_input_ref geometry (plane sizes, weights, rgba_map,
+average_max), do_psnr/do_ssim, set_meta, the stats_file lines, uninit's
+summary log and the pix_fmts lists in src/video-ops/psnr.ts and
+src/video-ops/ssim.ts follow libavfilter/vf_psnr.c, libavfilter/psnr.c
+(sse_line_8bit) and libavfilter/vf_ssim.c (ssim_4x4xn_8bit, ssim_end1,
+ssim_endn_8bit, ssim_plane, ssim_db). The framesync state machine in
+src/framesync-core.ts (framesync_advance, framesync_inject_frame,
+framesync_inject_status, framesync_sync_level_update, consume_from_fifos,
+ff_framesync_configure, ff_framesync_init_dualinput) and the framesync
+option table (eof_action, shortest, repeatlast, ts_sync_mode) follow
+libavfilter/framesync.c. ff_fill_rgba_map's planar RGB map follows
+libavfilter/drawutils.c.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_psnr.c: Copyright (c) 2011 Roger Pau Monné, (c) 2011 Stefano Sabatini,
+(c) 2013 Paul B Mahol. psnr.c: Copyright (c) 2015 Ronald S. Bultje.
+vf_ssim.c: Copyright (c) 2003-2013 Loren Merritt, (c) 2015 Paul B Mahol.
+framesync.c: Copyright (c) 2013 Nicolas George. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not the complete filters: only the
+eight-bit formats with frame storage here run (gray, yuv420p, yuv422p,
+yuv444p, gbrp, and yuva420p for psnr); the high-bit-depth, yuv410p/411p/440p,
+yuva422p/444p and gbrap members of the lists are negotiated as Native does
+and then refused at plan time. The x86 SIMD paths are not ported (the
+reference build is arm64 and runs the C paths). Timeline (enable=) and
+runtime commands are refused. The master/reference color range warning is
+not emitted (frames here carry no color range).
+
+Divergences from native: log10 is evaluated correctly rounded from a 256-bit
+computation; the darwin libm log10 of the reference build misrounds about
+1.2e-4 of random arguments by one ulp, which changes the printed text only
+at a float or decimal rounding boundary. The mse and ssim weighted sums and
+psnr's scalar average_max contract to fmadd in the reference build
+(verified in vf_psnr.o and vf_ssim.o) and are modelled with
+fusedMultiplyAdd.

@@ -1,6 +1,6 @@
 import {parseFilterTopology,filterTopologyOrder} from "../filter-topology.js";
 import {resolveVideoFilter} from "./resolver.js";import {negotiateVideoTopology} from "./formats.js";
-import {synchronizationTimeBase} from '../frame-sync.js';import type {Rational} from '@edge-ffmpeg/avutil';import type {Geometry} from "./formats.js";
+import {synchronizationTimeBase} from '../frame-sync.js';import {frameSyncTimeBase} from '../framesync-core.js';import type {Rational} from '@edge-ffmpeg/avutil';import type {Geometry} from "./formats.js";
 import {supportsVideoPath,videoOperator} from "../video-ops/registry.js";
 import {VideoFilterParseError} from "../video-ops/descriptor.js";
 export interface SourceDescription {geometry:Geometry;timeBase:Rational;frameRate:Rational}
@@ -17,7 +17,8 @@ export function planTimedVideoGraph(description:string,sources:readonly SourceDe
  const formats=negotiateVideoTopology(description,sources.map(source=>source.geometry),targets,options),bindings=new Map(graph.inputs.map((pad,index)=>[`${pad.node}:${pad.pad}`,index])),incoming=graph.nodes.map(node=>Array.from({length:node.inputs},()=>null as {node:number;pad:number}|null));for(const edge of graph.edges)incoming[edge.to.node]![edge.to.pad]=edge.from;
  const clocks=new Map<number,Clock>(),nodeInputs=new Map<number,readonly Clock[]>();
  for(const index of order){const node=graph.nodes[index]!,step=node.configuration,op=videoOperator(step.name)!,inputs=incoming[index]!.map((edge,pad)=>edge?clocks.get(edge.node)!:declared[bindings.get(`${index}:${pad}`)!]!);nodeInputs.set(index,inputs);let clock:Clock=inputs[0]!;
- if(op.role==='join'){const rate=inputs.every(input=>input.frameRate.num===inputs[0]!.frameRate.num&&input.frameRate.den===inputs[0]!.frameRate.den)?inputs[0]!.frameRate:Object.freeze({num:1n,den:0n});clock={timeBase:synchronizationTimeBase(inputs.map(input=>input.timeBase)),frameRate:rate,durationSource:null,demuxSource:null};}
+ if(op.role==='join'&&op.framesync){const main=inputs[0]!;clock={timeBase:frameSyncTimeBase(inputs.map(input=>input.timeBase),op.framesync(step)),frameRate:main.frameRate,durationSource:main.durationSource,demuxSource:main.demuxSource};}
+ else if(op.role==='join'){const rate=inputs.every(input=>input.frameRate.num===inputs[0]!.frameRate.num&&input.frameRate.den===inputs[0]!.frameRate.den)?inputs[0]!.frameRate:Object.freeze({num:1n,den:0n});clock={timeBase:synchronizationTimeBase(inputs.map(input=>input.timeBase)),frameRate:rate,durationSource:null,demuxSource:null};}
  else if(op.role==='rate'){
   // config_props of a rate operator (vf_fps.c): the output link gets the converted frame rate and its inverse as time base.
   // A rate operator after an invalid clock (an earlier zero or infinite rate) would rescale every timestamp to AV_NOPTS_VALUE.

@@ -4,7 +4,7 @@ import {assertOutputPolicy} from './output-policy.js';
 import {ExecutionExit} from '@edge-ffmpeg/core';
 import {videoTimestampFlag} from './video-output/timestamp-options.js';
 import {hasForcedVideoRate} from './video-output/option-order.js';
-import {compileMultiInputVideoFilterGraph} from '@edge-ffmpeg/avfilter';
+import {compileMultiInputVideoFilterGraph,videoOperator} from '@edge-ffmpeg/avfilter';
 import {PacketQueue} from '@edge-ffmpeg/core';
 import type {BackendContext,MediaPacket} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
@@ -21,7 +21,7 @@ import {executeMultiVideo} from './multi-video.js';
 /** Staged single-source complex graph runner. All output muxers prepare before publication. */
 export async function executeComplexVideo(command:ParsedCommand,context:BackendContext,arithmetic:PixelArithmetic='aarch64',numericProfile:ExpressionNumericProfile=arithmetic==='x86_64'?'linux-x64':'darwin-arm64'):Promise<readonly string[]>{
  const description=command.global.find(option=>['-filter_complex','-lavfi'].includes(option.name))?.value;
- if(command.global.some(option=>videoTimestampFlag(option.name))||[...command.inputs,...command.outputs].some(file=>file.options.some(option=>['-ss','-to'].includes(option.name)&&option.value?.startsWith('-')))||command.inputs.some(hasForcedVideoRate)||command.inputs.length!==1||command.outputs.some(file=>file.options.some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name.split(':')[0]!)))||description&&compileMultiInputVideoFilterGraph(description).graph.inputs.length!==1)return executeMultiVideo(command,context,arithmetic,numericProfile);
+ if(command.global.some(option=>videoTimestampFlag(option.name))||[...command.inputs,...command.outputs].some(file=>file.options.some(option=>['-ss','-to'].includes(option.name)&&option.value?.startsWith('-')))||command.inputs.some(hasForcedVideoRate)||command.inputs.length!==1||command.outputs.some(file=>file.options.some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name.split(':')[0]!)))||description&&compileMultiInputVideoFilterGraph(description).graph.inputs.length!==1||description&&compileMultiInputVideoFilterGraph(description).graph.nodes.some(node=>videoOperator(node.configuration.name)?.framesync!==undefined)||command.outputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='null'))return executeMultiVideo(command,context,arithmetic,numericProfile);
  const plan=planComplexCommand(command,context.budget,arithmetic,numericProfile),controller=new AbortController(),onAbort=()=>controller.abort(context.signal.reason);context.signal.addEventListener('abort',onAbort,{once:true});if(context.signal.aborted)onAbort();const signal=controller.signal;
  let group:Awaited<ReturnType<typeof openOutputGroup>>|undefined;const tasks:Promise<unknown>[]=[],queues:PacketQueue<MediaPacket>[]=[];
  const stop=(error:unknown):never=>{if(!signal.aborted)controller.abort(error);throw error;};

@@ -48,6 +48,8 @@ import {fadeOperator} from './fade.js';
 import {fpsOperator} from './fps.js';
 import {tpadOperator} from './tpad.js';
 import {unsharpOperator} from './unsharp.js';
+import {psnrOperator} from './psnr.js';
+import {ssimOperator} from './ssim.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -97,6 +99,8 @@ export const videoOperators=Object.freeze([
  fpsOperator,
  tpadOperator,
  unsharpOperator,
+ psnrOperator,
+ ssimOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;
@@ -119,7 +123,7 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
   const scoped=path==='linear'||path==='graph'||path==='stream';
   if(scoped?!op.parse:!op.parse&&!op.parseTimed)invalid(`no parser for ${path}`);
   if(op.role==='frame'&&!op.frame&&!(op.instance&&(path==='actor'||path==='timed'))&&(path!=='actor'||!op.actorFrame))invalid(`no frame function for ${path}`);
-  if(op.role==='join'&&(!op.combine||!op.geometry))invalid(`no join functions for ${path}`);
+  if(op.role==='join'&&(!(op.framesync?op.joinInstance:op.combine)||!op.geometry))invalid(`no join functions for ${path}`);
   if(op.role==='resize'&&!op.geometry)invalid(`no resize geometry for ${path}`);
   if(op.role==='select'&&!op.selector)invalid(`no selector for ${path}`);
   if(op.role==='rate'&&(!op.rateClock||!op.rateConverter))invalid(`no rate converter for ${path}`);
@@ -134,6 +138,7 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
  if(op.unbounded&&op.role!=='rate')invalid('unbounded needs role rate');
  if(op.generates&&op.role!=='rate')invalid('generates needs role rate');
  if(op.combine&&op.role!=='join')invalid('combine needs role join');
+ if((op.framesync||op.joinInstance)&&(op.role!=='join'||!op.framesync||!op.joinInstance||op.combine))invalid('framesync and joinInstance need each other, role join and no combine');
  if(op.selector&&op.role!=='select')invalid('selector needs role select');
  if((op.rateClock||op.rateConverter)&&op.role!=='rate')invalid('rate converter needs role rate');
  // Rate operators change the clock of everything downstream; they are proven on single chains only and answer no command.

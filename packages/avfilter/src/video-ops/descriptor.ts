@@ -6,7 +6,9 @@ import type {FilterToken,FilterPads} from '../filter-topology.js';
 import type {FrameEvent} from '../setpts/stream.js';
 import type {createCrop} from '../activation/crop.js';
 import type {VideoFrameInfo} from '../frame-select.js';
+import type {FrameSyncLayout} from '../framesync-core.js';
 export type {VideoFrameInfo} from '../frame-select.js';
+export type {FrameSyncLayout,FrameSyncInputLayout,FrameSyncExtension} from '../framesync-core.js';
 /** diagnostic, when set, is the CLI diagnostic code a command layer reports with exitCode (Native option errors and explicit refusals). */
 export class VideoFilterParseError extends Error {constructor(message:string,readonly exitCode=234,readonly diagnostic?:'invalid-arguments'|'unsupported-filter'){super(message);}}
 /** linear: compileVideoFilterChain; graph: compileVideoFilterGraph/compileMultiInputVideoFilterGraph;
@@ -82,6 +84,18 @@ export interface ActorFrameContext {
  /** Crop expression state shared with crop geometry commands. */
  crop():ReturnType<typeof createCrop>;
 }
+/** Filter-side outputs of an executing graph: av_log lines of filter instances (the text without the context prefix,
+ * instance naming the filter as Native's context does) and per-instance statistics files. openStats is called at plan time
+ * (Native init opens the file); '-' names standard output. Executors without a report refuse operators that need one. */
+export interface VideoFilterReport {log?(instance:string,level:number,text:string):void;openStats?(instance:string,path:string):(text:string)=>void}
+/** A stateful join instance of one filter node for one execution: combine takes the framesync values (null where an input
+ * has no frame, per the layout's extensions) in the output time base and returns the output frame; finish runs Native's
+ * uninit work (summary logs) once the node's output has ended. */
+export interface VideoJoinInstance {readonly stateBytes:number;combine(values:readonly (VideoFrameData|null)[],options:VideoFrameOptions):VideoFrameData;finish():void}
+/** timeBases, when known at configuration, are the input link time bases (config_output compares them with the framesync time base). */
+export interface VideoJoinContext {readonly instance:string;readonly inputs:readonly VideoShape[];readonly filterThreads:number;readonly timeBases?:readonly Rational[];readonly report?:VideoFilterReport}
+/** The Native context name of a parsed filter node. */
+export const filterInstanceName=(node:{readonly name:string;readonly instanceName:string|null},index:number)=>node.instanceName===null?`Parsed_${node.name}_${index}`:`${node.name}@${node.instanceName}`;
 /** Optional members are absent behaviour, never implicit pass-through: registry validation
  * rejects a path flag whose role needs a member the descriptor does not provide. */
 export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends VideoStep=S> {
@@ -113,6 +127,15 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  bypass?(step:S|T,width:number,height:number):boolean;
  frame?(frame:VideoFrameData,step:S|T,options:VideoFrameOptions):VideoFrameData;
  combine?(frames:readonly VideoFrameData[],step:S|T,options:VideoFrameOptions):VideoFrameData;
+ /** Role join: the configured framesync layout (framesync.c per-input sync level and extensions). Absent, every input has
+  * sync 1, EXT_STOP before and EXT_INFINITY after (EXT_STOP with shortest), as vf_stack.c configures it. With it every
+  * executor runs the framesync-core port and calls joinInstance instead of combine. */
+ framesync?(step:S|T):FrameSyncLayout;
+ /** Files the operator writes through VideoFilterReport.openStats (stats_file), so command planners can validate and open
+  * them with the outputs; '-' is standard output. */
+ outputFiles?(step:S|T):readonly string[];
+ /** Role join with framesync: a fresh stateful instance per node and execution. */
+ joinInstance?(step:S|T,context:VideoJoinContext):VideoJoinInstance;
  /** Extra public fields of a linear VideoFilterStage. */
  stageFields?(step:S):Readonly<Record<string,unknown>>;
  /** Activation per-frame callback; absent uses frame and bypass. */
