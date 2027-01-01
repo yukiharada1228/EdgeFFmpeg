@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Writes the hand-made SRT/ASS fixtures of tests/fixtures/subtitles (see README.md). Byte-exact: every file is spelled out
+# Writes the hand-made SRT/ASS/WebVTT/MicroDVD/MPL2/LRC fixtures of tests/fixtures/subtitles (see README.md). Byte-exact: every file is spelled out
 # here, including CRLF line breaks, BOMs, missing final newlines and Latin-1 bytes. Run from the repository root.
 import os
 
@@ -196,6 +196,110 @@ files['movtext.ass'] = (
     'Dialogue: 0,0:00:08.50,0:00:09.50,Default,,0,0,0,,{\\b1\\i1\\u1}all on{\\r} off {\\s1}strike{\\s0} {\\b}\n'
     'Dialogue: 0,0:00:09.50,0:00:10.00,Default,,0,0,0,,{\\an8}{\\pos(1,2)}\n'
     'Dialogue: 0,0:00:10.00,0:00:11.00,Default,,0,0,0,,{\\1c&HFF&\\1a&HFF&}both{\\1c\\1a} {\\2a}bare\n'
+)
+# MicroDVD: the {1}{1}fps line, a {DEFAULT}{} header with style/colour/size/font/position tags, per-line and persistent
+# tags ({y:}/{Y:}, {c:$BBGGRR}/{C:}, {f:}/{F:}, {s:}/{S:}, {P:0}/{P:1}, {o:x,y}, {H:}), the '/' italic marker, '|' line
+# splits, unknown and mid-line tags (kept as text), an unterminated tag, an open end, events out of order, an empty text.
+files['styled.sub'] = (
+    '{1}{1}25.000\n'
+    '{DEFAULT}{}{y:b}{c:$0000ff}{s:20}{f:Courier New}\n'
+    '{10}{50}Hello {y:i}world|second line\n'
+    '{60}{100}{y:ib}Bold italic|{c:$00FF00}green {f:Courier}font\n'
+    '{110}{}Open end\n'
+    '{120}{150}{P:0}top|/italic slash\n'
+    '{155}{170}{Y:u}{C:$FF0000}persistent|still {s:30}sized|{S:12}done\n'
+    '{175}{190}{o:10,20}{P:1}at a position\n'
+    '{195}{210}{x:unknown} tag|{y:i\n'
+    '{215}{230}{H:cp1250}{y:ibus}all styles|{F:Arial}{f:Times}fonts\n'
+    '{90}{95}out of order\n'
+    '{240}{250}\n'
+    '{255}{265}{c:#-10}{s:abc}bad values|{c:$zz}{o:1}\n'
+)
+# MicroDVD without a frame rate line (23.976 default, or -subfps), BOM, CRLF and lone CR, blank lines, a duplicate (dropped),
+# a non-numeric end frame, an invalid event line (warning), a whitespace text, a reversed and a negative frame.
+files['nofps.sub'] = (
+    '﻿{10}{40}First\r\n'
+    '\r\n'
+    '{50}{80}Second|line\r'
+    '{50}{80}Second|line\n'
+    '{90}{abc}non-numeric end\n'
+    'not an event\n'
+    '{100}{95}reversed\n'
+    '{-20}{10}negative start\n'
+    '{120}{130} \n'
+    '{140}{}last open end'
+)
+# A frame rate line after a {DEFAULT} line (the first three lines are checked), an out-of-range fps that stays text.
+files['fps.sub'] = (
+    '{DEFAULT}{}/{P:0}{s:24}\n'
+    '{0}{}29.970\n'
+    '{1}{1}120.0\n'
+    '{30}{60}at 29.97 fps\n'
+    '{90}{120}{y:u}under\n'
+)
+# MPL2: decisecond timing, / \ _ markers per line (with {\r} before the next line), an open end, a leading space, blanks
+# inside the brackets, a reversed event, an event without text (skipped), garbage lines, BOM and CRLF.
+files['styled.mpl2'] = (
+    '﻿[10][25]/Italic line|normal\r\n'
+    '[30][50]\\Bold|_under|plain\r\n'
+    '[60][] open end with a leading space\r\n'
+    '[ 70][ 90]spaces in brackets\r\n'
+    '[95][92]reversed\r\n'
+    '[100][110]\r\n'
+    'garbage\r\n'
+    '[120][130]/\\_all three|\r\n'
+    '[140][150]{braces} and \\\\ backslashes\r\n'
+    '[160][180]|leading bar\r\n'
+)
+files['plain.txt'] = (
+    '[0][12]MPL2 in a .txt file\n'
+    '[15][30]/second\n'
+    '[15][30]/second\n'
+    '[40][]third\n'
+)
+# LRC: metadata (ti, ar, al, by, au, re, ve, length, an unknown key, an upper-case key, an empty value), offset, several
+# timestamps per line, negative and out-of-range timestamps, centi- and milli-second fractions (one rounding up to .100),
+# enhanced word times (text), empty lyrics, leading blanks, a text starting with '[', CRLF, no final newline.
+files['tags.lrc'] = (
+    '[ti:The Title]\r\n'
+    '[ar:Artist]\r\n'
+    '[al:Album]\r\n'
+    '[by:Maker]\r\n'
+    '[au:Author]\r\n'
+    '[re:Some Editor]\r\n'
+    '[ve:1.0]\r\n'
+    '[length: 03:20]\r\n'
+    '[xy:unknown key]\r\n'
+    '[AR:Upper Artist]\r\n'
+    '[empty:]\r\n'
+    '[offset:+250]\r\n'
+    '[00:00.9995]rounds up\r\n'
+    '[00:01.00][00:05.50]two stamps\r\n'
+    '[00:03.123]milliseconds\r\n'
+    '[-00:01.00]negative\r\n'
+    '[00:61.00]out of range\r\n'
+    '  [00:07.00]  leading blanks\r\n'
+    '[00:08.00]<00:08.00>enhanced <00:08.50>words\r\n'
+    '[00:09.00]\r\n'
+    '[00:10.00][x]bracket text\r\n'
+    '[01:00.00][00:10.00]repeat'
+)
+# LRC starting with a timestamp (probe score 50), a negative offset, duplicate events, a text starting with '['.
+files['plain.lrc'] = (
+    '[00:12.00]Line one\n'
+    '[00:15.30]Line two\n'
+    '[offset:-1500]\n'
+    '[00:15.30]Line two\n'
+    '[00:20.00]\n'
+    '[00:21.00][not a stamp\n'
+    '[02:03.456]last\n'
+)
+# LRC starting with offset: (probe score 40).
+files['offset.lrc'] = (
+    '[offset:500]\n'
+    '[ti:Offset first]\n'
+    '[00:01.00]one\n'
+    '[00:02.00]two\n'
 )
 for name, content in files.items():
     data = content if isinstance(content, bytes) else content.encode('utf-8')

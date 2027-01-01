@@ -2,8 +2,10 @@
 // The C library conversions FFmpeg's text subtitle code relies on (sscanf, strtol, strtoul, atoi) for byte strings, as
 // the darwin-arm64 reference's libc (FreeBSD-derived vfscanf and strtol) performs them on LP64: integer conversions
 // collect the longest valid prefix (bounded by the field width, a bare "0x" keeps the 0 and pushes the x back), convert
-// it with strtoimax/strtoumax saturation and narrow to 32 bits. Used by the ports of libavformat/srtdec.c, assdec.c,
-// assenc.c and libavcodec/ass_split.c, htmlsubtitles.c; see ../NOTICE.
+// it with strtoimax/strtoumax saturation and narrow to 32 bits (or keep 64 bits with the ll modifier), and %lf collects
+// the longest floating prefix of FreeBSD's parsefloat state machine before strtod. Used by the ports of
+// libavformat/srtdec.c, assdec.c, assenc.c, microdvddec.c, mpl2dec.c, lrcdec.c and libavcodec/ass_split.c,
+// htmlsubtitles.c; see ../NOTICE.
 //
 // Strings are "byte strings": one UTF-16 code unit per byte (0-255). A NUL byte ends the input as in C.
 
@@ -56,8 +58,11 @@ export const cStrtol = (text: string, start = 0): StrtoResult => cStrto(text, st
 /** atoi: (int)strtol(nptr, NULL, 10). */
 export const cAtoi = (text: string, start = 0): number => toInt32(cStrtol(text, start).value);
 
-/** One sscanf result value: numbers for %d/%u/%x/%n (already narrowed to int/unsigned), strings for %[ and %c. */
-export type CScanValue = number | string;
+/**
+ * One sscanf result value: numbers for %d/%u/%x/%n (already narrowed to int/unsigned) and %lf, bigints for %lld/%llu
+ * (int64/uint64), strings for %[ and %c.
+ */
+export type CScanValue = number | string | bigint;
 export interface CScanResult {
   /** The sscanf return value: assigned conversions, or -1 (EOF) for an input failure before any conversion. */
   readonly count: number;
@@ -85,9 +90,9 @@ function scanset(format: string, at: number): { readonly test: (c: string) => bo
 }
 
 /**
- * sscanf over a byte string with the conversions FFmpeg's text subtitle code uses: %d %u %x %X (optionally width-limited
- * and suppressed with *), %c, %[...] (ranges and ^), %n and literal/whitespace directives. Floating conversions are not
- * implemented (throw), so callers must not depend on them.
+ * sscanf over a byte string with the conversions FFmpeg's text subtitle code uses: %d %u %x %X (optionally width-limited,
+ * suppressed with * and 64-bit with ll), %lf (optionally width-limited), %c, %[...] (ranges and ^), %n and
+ * literal/whitespace directives.
  */
 export function cSscanf(inputText: string, format: string): CScanResult {
   const input = cString(inputText);
@@ -120,7 +125,23 @@ export function cSscanf(inputText: string, format: string): CScanResult {
     if (format[f] === '*') { suppress = true; f++; }
     let width = 0;
     while (format[f] !== undefined && format[f]! >= '0' && format[f]! <= '9') width = width * 10 + Number(format[f++]);
+    let size = 0;
+    while (format[f] === 'l') { size++; f++; }
     const conversion = format[f++];
+    if (conversion === 'f' || conversion === 'e' || conversion === 'g') {
+      if (size !== 1) throw new Error('Only %lf floating conversions are implemented in the sscanf port');
+      while (cIsSpace(input[pos])) pos++;
+      if (pos >= input.length) return inputFailure();
+      // vfscanf: a zero or oversized width becomes sizeof(buf) - 1 (512).
+      const taken = parseFloatPrefix(input, pos, width === 0 || width > 512 ? 512 : width);
+      if (!taken) return matchFailure();
+      const value = strtod(input.slice(pos, pos + taken));
+      pos += taken;
+      if (!suppress) { values.push(value); assigned++; }
+      conversions++;
+      continue;
+    }
+    if (size > 2 || (size && conversion !== 'd' && conversion !== 'u' && conversion !== 'x' && conversion !== 'X')) throw new Error(`Unsupported sscanf length modifier for %${conversion ?? ''}`);
     if (conversion === 'n') { if (!suppress) values.push(pos); continue; }
     if (conversion === 'c') {
       const count = width || 1;
@@ -168,11 +189,112 @@ export function cSscanf(inputText: string, format: string): CScanResult {
       const text = input.slice(begin, p);
       const unsigned = conversion !== 'd';
       const value = cStrto(text, 0, base, unsigned).value;
-      if (!suppress) { values.push(unsigned ? toUint32(value) : toInt32(value)); assigned++; }
+      // LP64: %d/%u store int/unsigned, %ld/%lld store long/long long (64 bits).
+      if (!suppress) { values.push(size ? value : unsigned ? toUint32(value) : toInt32(value)); assigned++; }
       conversions++;
       continue;
     }
     throw new Error(`Unsupported sscanf conversion %${conversion ?? ''}`);
   }
   return { count: assigned, values };
+}
+
+const isDigit = (c: string | undefined): boolean => c !== undefined && c >= '0' && c <= '9';
+const isXDigit = (c: string | undefined): boolean => isDigit(c) || (c !== undefined && /^[a-fA-F]$/.test(c));
+const isAlnum = (c: string | undefined): boolean => c !== undefined && /^[0-9A-Za-z]$/.test(c);
+/**
+ * FreeBSD vfscanf parsefloat in the "C" locale: the number of characters of `input` from `start` (at most `width`) that
+ * form the committed floating prefix (0 when none): sign, inf/infinity, nan[(...)], 0x hex mantissas with p exponents,
+ * decimal mantissas with e exponents. Characters read past the last commit point are pushed back.
+ */
+export function parseFloatPrefix(input: string, start: number, width: number): number {
+  type State = 'start' | 'sign' | 'inf' | 'nan' | 'done' | 'maybehex' | 'digits' | 'decpt' | 'frac' | 'exp' | 'expdigits';
+  let state: State = 'start', commit = -1, infnanpos = 0, gotmantdig = false, ishex = false, p = 0;
+  for (; p < width && start + p < input.length; p++) {
+    const c = input[start + p]!;
+    let consumed = false;
+    for (let again = true; again;) {
+      again = false;
+      switch (state) {
+        case 'start': state = 'sign'; if (c === '-' || c === '+') consumed = true; else again = true; break;
+        case 'sign':
+          if (c === '0') { state = 'maybehex'; commit = p; consumed = true; }
+          else if (c === 'I' || c === 'i') { state = 'inf'; consumed = true; }
+          else if (c === 'N' || c === 'n') { state = 'nan'; consumed = true; }
+          else { state = 'digits'; again = true; }
+          break;
+        case 'inf':
+          if (infnanpos > 6 || (c !== 'nfinity'[infnanpos] && c !== 'NFINITY'[infnanpos])) return commit + 1;
+          if (infnanpos === 1 || infnanpos === 6) commit = p;
+          infnanpos++; consumed = true;
+          break;
+        case 'nan':
+          if (infnanpos === 0) { if (c !== 'A' && c !== 'a') return commit + 1; }
+          else if (infnanpos === 1) { if (c !== 'N' && c !== 'n') return commit + 1; commit = p; }
+          else if (infnanpos === 2) { if (c !== '(') return commit + 1; }
+          else if (c === ')') { commit = p; state = 'done'; }
+          else if (!isAlnum(c) && c !== '_') return commit + 1;
+          infnanpos++; consumed = true;
+          break;
+        case 'done': return commit + 1;
+        case 'maybehex':
+          state = 'digits';
+          if (c === 'X' || c === 'x') { ishex = true; consumed = true; } else { gotmantdig = true; again = true; }
+          break;
+        case 'digits':
+          if ((ishex && isXDigit(c)) || isDigit(c)) { gotmantdig = true; commit = p; consumed = true; }
+          else { state = 'decpt'; again = true; }
+          break;
+        case 'decpt':
+          if (c === '.') { state = 'frac'; if (gotmantdig) commit = p; consumed = true; }
+          else { state = 'frac'; again = true; }
+          break;
+        case 'frac':
+          if (((c === 'E' || c === 'e') && !ishex) || ((c === 'P' || c === 'p') && ishex)) {
+            if (!gotmantdig) return commit + 1;
+            state = 'exp'; consumed = true;
+          } else if ((ishex && isXDigit(c)) || isDigit(c)) { commit = p; gotmantdig = true; consumed = true; }
+          else return commit + 1;
+          break;
+        case 'exp': state = 'expdigits'; if (c === '-' || c === '+') consumed = true; else again = true; break;
+        case 'expdigits': if (isDigit(c)) { commit = p; consumed = true; } else return commit + 1; break;
+      }
+    }
+    if (!consumed) break;
+  }
+  return commit + 1;
+}
+
+/** strtod of a complete parsefloat prefix (correctly rounded, as the libc conversion). */
+export function strtod(text: string): number {
+  let i = 0, sign = 1;
+  if (text[i] === '+' || text[i] === '-') { if (text[i] === '-') sign = -1; i++; }
+  const body = text.slice(i);
+  const lower = body.toLowerCase();
+  if (lower.startsWith('inf')) return sign * Infinity;
+  if (lower.startsWith('nan')) return NaN;
+  if (lower.startsWith('0x')) {
+    const match = /^0x([0-9a-f]*)(?:\.([0-9a-f]*))?(?:p([+-]?\d+))?$/.exec(lower);
+    if (!match || (!match[1] && !match[2])) return sign * 0;
+    const digits = (match[1] ?? '') + (match[2] ?? '');
+    const mantissa = BigInt('0x' + (digits || '0'));
+    let exponent = BigInt(match[3] ?? '0') - 4n * BigInt((match[2] ?? '').length);
+    if (mantissa === 0n) return sign * 0;
+    // Scale exactly with BigInts; Number(bigint) and division round to nearest even only for representable ranges.
+    if (exponent > 2000n) return sign * Infinity;
+    if (exponent < -2200n) return sign * 0;
+    if (exponent >= 0n) return sign * Number(mantissa << exponent);
+    // Round mantissa / 2^-exponent to 53 significant bits, then scale (exact power of two).
+    const shift = -exponent;
+    let bits = 0n, m = mantissa;
+    while (m > 0n) { bits++; m >>= 1n; }
+    const keep = 64n;
+    let scaled = mantissa, extra = 0n;
+    if (bits > keep) { extra = bits - keep; const sticky = (mantissa & ((1n << extra) - 1n)) !== 0n ? 1n : 0n; scaled = (mantissa >> extra) | sticky; }
+    exponent = extra - shift;
+    let value = Number(scaled);
+    for (let e = exponent; e < 0n; e += 1000n) value *= 2 ** Number(e < -1000n ? -1000n : e);
+    return sign * value;
+  }
+  return sign * Number(body);
 }

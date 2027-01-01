@@ -193,3 +193,110 @@ export function randomVtt(seed: number): string {
   if (rand(5) === 0) out = out.replace(/(\r\n|\n|\r)+$/, '');
   return Buffer.from(out, 'utf8').toString('latin1');
 }
+
+const microdvdTags = ['{y:i}', '{y:b}', '{y:u}', '{y:s}', '{y:ibus}', '{Y:i}', '{Y:bu}', '{c:$0000FF}', '{c:$00ff00}', '{C:$FF0000}', '{c:#123456}', '{c:$$ABC}', '{c:$-1}', '{c:}', '{f:Arial}',
+  '{F:Courier New}', '{f:}', '{s:20}', '{S:8}', '{s:-3}', '{s:}', '{s:4294967296}', '{P:0}', '{P:1}', '{P:}', '{P:01}', '{o:10,20}', '{o:-5,7}', '{o:1}', '{H:cp1250}', '{x:y}', '{y:i', '{', '/', '//'];
+/**
+ * One random MicroDVD file as a byte string (UTF-8 encoded text): frame rate lines, {DEFAULT} headers, events with open or
+ * reversed ends, tags at line starts and mid-line, '|' splits, the '/' marker, invalid lines and mixed line breaks.
+ */
+export function randomMicrodvd(seed: number): string {
+  const rand = subtitleRandom(seed);
+  const eol = pick(rand, ['\n', '\n', '\r\n', '\r\n', '\r']);
+  let out = rand(5) === 0 ? '﻿' : '';
+  if (rand(2) === 0) out += pick(rand, ['{1}{1}25', '{1}{1}23.976', '{0}{}29.97', '{1}{1}30.000', '{1}{1}59.94', '{1}{1}2.5', '{1}{1}150', '{2}{2}25', '{1}{1}25.000000']) + eol;
+  if (rand(3) === 0) out += '{DEFAULT}{}' + Array.from({length: 1 + rand(3)}, () => pick(rand, microdvdTags)).join('') + eol;
+  const count = 2 + rand(8);
+  let clock = rand(100);
+  for (let i = 0; i < count; i++) {
+    if (rand(10) === 0) out += pick(rand, ['garbage', '{12}', '', ' ', '{a}{b}c']) + eol;
+    const start = rand(6) === 0 ? clock - rand(50) : clock;
+    const end = rand(5) === 0 ? '' : rand(8) === 0 ? 'x' : String(rand(6) === 0 ? start - rand(20) : start + rand(80));
+    let text = '';
+    const lines = rand(8) === 0 ? 0 : 1 + rand(3);
+    for (let l = 0; l < lines; l++) {
+      if (l) text += '|';
+      const pieces = 1 + rand(5);
+      for (let p = 0; p < pieces; p++) text += rand(3) === 0 ? pick(rand, microdvdTags) : (p ? ' ' : '') + pick(rand, words);
+    }
+    out += `{${start}}{${end}}${text}${eol}`;
+    if (rand(10) === 0) out += `{${start}}{${end}}${text}${eol}`;
+    clock += rand(60);
+  }
+  if (rand(5) === 0) out = out.replace(/(\r\n|\n|\r)+$/, '');
+  return Buffer.from(out, 'utf8').toString('latin1');
+}
+
+/** One random MPL2 file as a byte string: decisecond timings (open, reversed, blank-padded), / \ _ markers, '|' splits. */
+export function randomMpl2(seed: number): string {
+  const rand = subtitleRandom(seed);
+  const eol = pick(rand, ['\n', '\n', '\r\n', '\r\n', '\r']);
+  let out = rand(5) === 0 ? '﻿' : '';
+  const count = 3 + rand(8);
+  let clock = rand(100);
+  for (let i = 0; i < count; i++) {
+    if (rand(10) === 0) out += pick(rand, ['garbage', '[12]', '', '[a][b]c']) + eol;
+    const start = rand(6) === 0 ? clock - rand(50) : clock;
+    const end = rand(5) === 0 ? '' : String(rand(6) === 0 ? start - rand(20) : start + rand(80));
+    let text = rand(6) === 0 ? ' ' : '';
+    const lines = rand(8) === 0 ? 0 : 1 + rand(3);
+    for (let l = 0; l < lines; l++) {
+      if (l) text += '|';
+      if (rand(3) === 0) text += pick(rand, ['/', '\\', '_', '/\\', '_/', '//']);
+      const pieces = 1 + rand(4);
+      for (let p = 0; p < pieces; p++) text += (p ? ' ' : '') + pick(rand, [...words, '{x}', '\\N', '|']);
+    }
+    out += `[${rand(8) === 0 ? ' ' : ''}${start}][${end}]${text}${eol}`;
+    if (rand(10) === 0) out += `[${start}][${end}]${text}${eol}`;
+    clock += rand(60);
+  }
+  if (rand(5) === 0) out = out.replace(/(\r\n|\n|\r)+$/, '');
+  return Buffer.from(out, 'utf8').toString('latin1');
+}
+
+const lrcKeys = ['ti', 'ar', 'al', 'au', 'by', 're', 've', 'length', 'offset', 'TI', 'Ar', 'xx', 'title', 'encoder', 'encoder-x', 'duration'];
+function lrcStamp(rand: (n: number) => number, cs: number): string {
+  const negative = cs < 0, v = Math.abs(cs), m = Math.floor(v / 6000), s = Math.floor(v / 100) % 60, f = v % 100;
+  switch (rand(12)) {
+    case 0: return `[${negative ? '-' : ''}${pad(m, 2)}:${pad(s, 2)}.${pad(f * 10 + rand(10), 3)}]`;
+    case 1: return `[${negative ? '-' : ''}${m}:${s}]`;
+    case 2: return `[${negative ? '-' : ''}${pad(m, 2)}:${pad(s, 2)}.${pad(f, 2)}${rand(10)}${rand(10)}]`;
+    case 3: return `[${pad(m, 2)}:6${rand(10)}.00]`;
+    case 4: return `[ ${pad(m, 2)}:${pad(s, 2)}.${pad(f, 2)}]`;
+    case 5: return `[${pad(m, 2)}:${pad(s, 2)}:${pad(f, 2)}]`;
+    default: return `[${negative ? '-' : ''}${pad(m, 2)}:${pad(s, 2)}.${pad(f, 2)}]`;
+  }
+}
+/**
+ * One random LRC file as a byte string: metadata lines (known, unknown, mixed-case, offsets), one or several timestamps per
+ * line (negative, out of range, millisecond and long fractions, malformed), enhanced word times, blank lyrics, leading
+ * blanks and mixed line breaks. The first line is a timestamp or a metadata item (lrc_probe above the retry score).
+ */
+export function randomLrc(seed: number): string {
+  const rand = subtitleRandom(seed);
+  const eol = pick(rand, ['\n', '\n', '\r\n', '\r\n', '\r']);
+  let out = rand(5) === 0 ? '﻿' : '';
+  if (rand(3) === 0) out += eol;
+  const count = 2 + rand(10);
+  let clock = rand(500);
+  out += rand(2) ? `[ti:${pick(rand, words)}]${eol}` : `${lrcStamp(rand, clock)}${pick(rand, words)}${eol}`;
+  for (let i = 0; i < count; i++) {
+    if (rand(4) === 0) {
+      const key = pick(rand, lrcKeys);
+      const value = key === 'offset' ? pick(rand, ['250', '-1500', '+30', 'x', '', ' 12', '99999999999999999999']) : pick(rand, [...words, '', 'a:b', 'x]y']);
+      out += `${rand(8) === 0 ? ' ' : ''}[${key}:${value}]${eol}`;
+      continue;
+    }
+    if (rand(12) === 0) out += pick(rand, ['garbage', '[', '[]', '[12', 'text [00:01.00]']) + eol;
+    const start = rand(8) === 0 ? -rand(300) : clock;
+    let stamps = lrcStamp(rand, start);
+    if (rand(4) === 0) stamps += (rand(3) === 0 ? ' ' : '') + lrcStamp(rand, start + rand(2000));
+    let text = rand(8) === 0 ? '' : (rand(6) === 0 ? ' ' : '');
+    const pieces = rand(8) === 0 ? 0 : 1 + rand(4);
+    for (let p = 0; p < pieces; p++) text += rand(5) === 0 ? pick(rand, ['<00:01.00>', '{\\i1}', '\\N', '{', '\\', '[x]', '[00:02.00]']) : (p ? ' ' : '') + pick(rand, words);
+    out += `${rand(10) === 0 ? '  ' : ''}${stamps}${text}${eol}`;
+    clock += rand(800);
+  }
+  if (rand(5) === 0) out = out.replace(/(\r\n|\n|\r)+$/, '');
+  return Buffer.from(out, 'utf8').toString('latin1');
+}

@@ -1,0 +1,19 @@
+MicroDVD, MPL2 and LRC subtitle demuxers and the microdvd and lrc muxers
+
+src/subtitles/text-formats.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2),
+libavformat/microdvddec.c (microdvd_probe, get_pts, get_duration, microdvd_read_header with the frame rate line, the
+{DEFAULT} extradata and the subfps option), Copyright (c) 2010 Aurelien Jacobs, (c) 2012 Clément Bœsch;
+libavformat/mpl2dec.c (mpl2_probe, read_ts, mpl2_read_header), Copyright (c) 2012 Clément Bœsch; libavformat/lrcdec.c
+(find_header, count_ts, read_ts, read_line, lrc_probe, lrc_read_header), Copyright (c) 2014 Star Brilliant; with
+libavformat/lrc.c (ff_lrc_metadata_conv), Copyright (c) 2014 Star Brilliant, libavformat/metadata.c (ff_metadata_conv),
+Copyright (c) 2009 Aurelien Jacobs, libavformat/aviobuf.c (ff_get_line) and libavformat/subtitles.h
+(ff_subtitles_next_line), Copyright (c) 2000-2003 Fabrice Bellard and 2012-2013 Clément Bœsch, the av_dict_set rules
+of libavutil/dict.c, Copyright (c) 2009 Anton Khirnov, and the %lf conversion of libavutil/avsscanf.c (from musl libc,
+MIT, Copyright (c) 2005-2014 Rich Felker et al.) for LRC timestamps. The subtitle queue shared with the srt/ass/webvtt
+demuxers is described in NOTICE-SUBTITLES.
+src/subtitles/mux.ts adapts libavformat/microdvdenc.c (microdvd_write_header, microdvd_write_packet,
+FF_OFMT_FLAG_ONLY_DEFAULT_CODECS), Copyright (c) 2010 Aurelien Jacobs, and libavformat/lrcenc.c (lrc_write_header,
+lrc_write_packet, the precision option), Copyright (c) 2014 Star Brilliant.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at
+runtime. Hexadecimal LRC timestamp seconds are refused.

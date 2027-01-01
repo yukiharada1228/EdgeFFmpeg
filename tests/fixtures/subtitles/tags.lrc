@@ -1,0 +1,22 @@
+[ti:The Title]
+[ar:Artist]
+[al:Album]
+[by:Maker]
+[au:Author]
+[re:Some Editor]
+[ve:1.0]
+[length: 03:20]
+[xy:unknown key]
+[AR:Upper Artist]
+[empty:]
+[offset:+250]
+[00:00.9995]rounds up
+[00:01.00][00:05.50]two stamps
+[00:03.123]milliseconds
+[-00:01.00]negative
+[00:61.00]out of range
+  [00:07.00]  leading blanks
+[00:08.00]<00:08.00>enhanced <00:08.50>words
+[00:09.00]
+[00:10.00][x]bracket text
+[01:00.00][00:10.00]repeat

@@ -4491,9 +4491,12 @@
       "id": "codec.microdvd",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-microdvd-mpl2-lrc.test.ts",
+        "tests/differential/subtitles-microdvd-mpl2-lrc.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -4501,7 +4504,8 @@
       "reference": {
         "name": "microdvd",
         "flags": "D.S..."
-      }
+      },
+      "notes": "MicroDVD subtitle codec: microdvd demuxer stream copy into the microdvd muxer and framecrc/framemd5 (with the {DEFAULT} extradata), decoding through the microdvd decoder (see decoder.microdvd) into srt/ass/webvtt/lrc/framecrc/framemd5 outputs; no encoder exists (like Native). Byte-identical to pinned Native on the API and the Node CLI launcher for 8 MicroDVD/MPL2/LRC fixtures in up to 22 shapes, 57 option spellings and 150 generated hostile files of each format in 8 shapes, declared and probed (about 2090 commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 1280 commands byte-identical. See docs/contributing/microdvd-mpl2-lrc.md."
     },
     {
       "id": "codec.mimic",
@@ -4849,9 +4853,12 @@
       "id": "codec.mpl2",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-microdvd-mpl2-lrc.test.ts",
+        "tests/differential/subtitles-microdvd-mpl2-lrc.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -4859,7 +4866,8 @@
       "reference": {
         "name": "mpl2",
         "flags": "D.S..."
-      }
+      },
+      "notes": "MPL2 subtitle codec: mpl2 demuxer stream copy into framecrc/framemd5 (copy into srt/lrc/microdvd fails like Native), decoding through the mpl2 decoder (see decoder.mpl2) into srt/ass/webvtt/lrc/framecrc/framemd5 outputs; no encoder exists (like Native: -c:s mpl2 is an unknown encoder, exit 8). Byte-identical to pinned Native on the API and the Node CLI launcher for 8 MicroDVD/MPL2/LRC fixtures in up to 22 shapes, 57 option spellings and 150 generated hostile files of each format in 8 shapes, declared and probed (about 2090 commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 1280 commands byte-identical. See docs/contributing/microdvd-mpl2-lrc.md."
     },
     {
       "id": "codec.msa1",
@@ -8040,9 +8048,12 @@
       "id": "codec.text",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-microdvd-mpl2-lrc.test.ts",
+        "tests/differential/subtitles-microdvd-mpl2-lrc.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8050,7 +8061,8 @@
       "reference": {
         "name": "text",
         "flags": "DES..."
-      }
+      },
+      "notes": "Raw UTF-8 text subtitle codec: the lrc demuxer's stream, copied into lrc/srt/framecrc/framemd5 outputs, decoded by the text decoder (see decoder.text) and encoded by the text encoder (see encoder.text). Byte-identical to pinned Native on the API and the Node CLI launcher for 8 MicroDVD/MPL2/LRC fixtures in up to 22 shapes, 57 option spellings and 150 generated hostile files of each format in 8 shapes, declared and probed (about 2090 commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 1280 commands byte-identical. See docs/contributing/microdvd-mpl2-lrc.md."
     },
     {
       "id": "codec.tgq",
@@ -13333,9 +13345,12 @@
       "id": "decoder.microdvd",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-microdvd-mpl2-lrc.test.ts",
+        "tests/differential/subtitles-microdvd-mpl2-lrc.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -13343,7 +13358,8 @@
       "reference": {
         "name": "microdvd",
         "flags": "S....."
-      }
+      },
+      "notes": "microdvd decoder (libavcodec/microdvddec.c): microdvd_load_tags at each line start ({y:}/{Y:} styles ibus, {c:$BBGGRR}/{C:} through strtol base 16 masked to 24 bits, {f:}/{F:}, {s:}/{S:}, {H:} parsed, {P:0|1}, {o:x,y}, the '/' italic marker; unknown or unterminated tags stay text), microdvd_open_tags in the cfshyYpo order, microdvd_close_no_persistent_tags at each '|' (\\N), ff_ass_add_rect with ReadOrder, the ASS header from the {DEFAULT} extradata tags (font, size, colour, bold/italic/underline, alignment 8; Lavc version unless input -bitexact), utf8_check. Byte-identical to pinned Native on the API and the Node CLI launcher for 8 MicroDVD/MPL2/LRC fixtures in up to 22 shapes, 57 option spellings and 150 generated hostile files of each format in 8 shapes, declared and probed (about 2090 commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 1280 commands byte-identical. See docs/contributing/microdvd-mpl2-lrc.md."
     },
     {
       "id": "decoder.mimic",
@@ -13785,9 +13801,12 @@
       "id": "decoder.mpl2",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-microdvd-mpl2-lrc.test.ts",
+        "tests/differential/subtitles-microdvd-mpl2-lrc.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -13795,7 +13814,8 @@
       "reference": {
         "name": "mpl2",
         "flags": "S....."
-      }
+      },
+      "notes": "mpl2 decoder (libavcodec/mpl2dec.c): mpl2_event_to_ass (one leading space dropped, / \\ _ at each line start as {\\i1} {\\b1} {\\u1}, '|' as \\N with {\\r} after a styled line, CR/LF dropped), a dialogue for every packet with a non-empty C string (even when the text is empty), ff_ass_subtitle_header_default (Lavc version unless input -bitexact), utf8_check. Byte-identical to pinned Native on the API and the Node CLI launcher for 8 MicroDVD/MPL2/LRC fixtures in up to 22 shapes, 57 option spellings and 150 generated hostile files of each format in 8 shapes, declared and probed (about 2090 commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 1280 commands byte-identical. See docs/contributing/microdvd-mpl2-lrc.md."
     },
     {
       "id": "decoder.msa1",
@@ -16451,9 +16471,12 @@
       "id": "decoder.text",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-microdvd-mpl2-lrc.test.ts",
+        "tests/differential/subtitles-microdvd-mpl2-lrc.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16461,7 +16484,8 @@
       "reference": {
         "name": "text",
         "flags": "S....."
-      }
+      },
+      "notes": "text decoder (libavcodec/textdec.c): ff_ass_bprint_text_event without custom line breaks ({ as \\{{}, \\ followed by U+2060 unless already followed by it, both skipped with keep_ass_markup; inner line feeds as \\N, CR LF pairs and a final line feed dropped; the packet ends at its size or first NUL), a dialogue per packet with a non-empty C string, ff_ass_subtitle_header_default (Lavc version unless input -bitexact), the keep_ass_markup option (set_string_bool: names, 0/1; invalid values fail like Native when the decoder is opened, exit 234; unused on other decoders and stream copy), utf8_check. Byte-identical to pinned Native on the API and the Node CLI launcher for 8 MicroDVD/MPL2/LRC fixtures in up to 22 shapes, 57 option spellings and 150 generated hostile files of each format in 8 shapes, declared and probed (about 2090 commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 1280 commands byte-identical. See docs/contributing/microdvd-mpl2-lrc.md."
     },
     {
       "id": "decoder.theora",
@@ -20936,9 +20960,12 @@
       "id": "demuxer.lrc",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-microdvd-mpl2-lrc.test.ts",
+        "tests/differential/subtitles-microdvd-mpl2-lrc.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -20947,7 +20974,8 @@
         "name": "lrc",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "lrc demuxer (libavformat/lrcdec.c over subtitles.c): lrc_probe (50 for a first [mm:ss.xx] line, 40 for offset: or a known metadata item; the bare-bracket score 5 is refused unless -f lrc), time base 1/1000000, byte-wise lines without CR keeping the line feed (and the NUL appended at the end of the file) in payloads, [key:value] header lines into the format metadata (av_dict_set case-insensitive replacement, key from the line's second byte), offset:<int> as the timestamp offset in ticks (clipped to INT64_MAX/4), every leading timestamp (av_sscanf %2[[-]%u:%lf] with musl floatscan, seconds in [0, 60], llrint, [- negation) as one event with duration -1, the queue sort/repair/duplicate drop (C-string comparison) and seek, and the native-to-generic metadata conversion (ti/ar/al/au/by/re/ve to title/artist/album/author/creator/encoder/encoder_version) shown as ffprobe format tags. Hexadecimal seconds are refused. Byte-identical to pinned Native on the API and the Node CLI launcher for 8 MicroDVD/MPL2/LRC fixtures in up to 22 shapes, 57 option spellings and 150 generated hostile files of each format in 8 shapes, declared and probed (about 2090 commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 1280 commands byte-identical. See docs/contributing/microdvd-mpl2-lrc.md."
     },
     {
       "id": "demuxer.luodat",
@@ -21119,9 +21147,12 @@
       "id": "demuxer.microdvd",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-microdvd-mpl2-lrc.test.ts",
+        "tests/differential/subtitles-microdvd-mpl2-lrc.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -21130,7 +21161,8 @@
         "name": "microdvd",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "microdvd demuxer (libavformat/microdvddec.c over subtitles.c): microdvd_probe (three {n}{}c, {n}{m}c or {DEFAULT}{}c lines after an optional BOM, score 100), ff_get_line reading (2047-byte lines, a NUL at a line start ends the read, a BOM removed from any line), the {n}{}fps/{n}{m}fps line among the first three non-empty lines (%6lf through FreeBSD parsefloat, n <= 1, 3 < fps < 100, av_d2q at 100000), the first {DEFAULT}{} line as extradata, events {start}{end}text with the start frame as pts and end - start (or -1) as duration, invalid-event warnings, the time base 1/fps (23.976 default) or the subfps rational (num/den, num:den, decimals; range errors like Native, exit 222; Option subfps not found on other demuxers, exit 8), the queue sort/repair/duplicate drop and seek. -subfps expressions and undeclared files Native cannot probe are refused. Byte-identical to pinned Native on the API and the Node CLI launcher for 8 MicroDVD/MPL2/LRC fixtures in up to 22 shapes, 57 option spellings and 150 generated hostile files of each format in 8 shapes, declared and probed (about 2090 commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 1280 commands byte-identical. See docs/contributing/microdvd-mpl2-lrc.md."
     },
     {
       "id": "demuxer.mj2",
@@ -21536,9 +21568,12 @@
       "id": "demuxer.mpl2",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-microdvd-mpl2-lrc.test.ts",
+        "tests/differential/subtitles-microdvd-mpl2-lrc.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -21547,7 +21582,8 @@
         "name": "mpl2",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "mpl2 demuxer (libavformat/mpl2dec.c over subtitles.c): mpl2_probe (two [start][end]c or [start][]c lines with data after them, score 100), time base 1/10, the leading BOM skipped (avio_rb24 then seek back), 4095-byte ff_get_line lines, read_ts with %lld fields ([start][]c gives duration -1, reversed or overflowing ends -1), the text from the %c character, the queue sort/repair/duplicate drop and seek. Native's extension fallback for undeclared .mpl2/.txt files that do not probe (score 1) is refused; -f mpl2 reads them. Byte-identical to pinned Native on the API and the Node CLI launcher for 8 MicroDVD/MPL2/LRC fixtures in up to 22 shapes, 57 option spellings and 150 generated hostile files of each format in 8 shapes, declared and probed (about 2090 commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 1280 commands byte-identical. See docs/contributing/microdvd-mpl2-lrc.md."
     },
     {
       "id": "demuxer.mpsub",
@@ -27609,9 +27645,14 @@
       "id": "encoder.text",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-microdvd-mpl2-lrc.test.ts",
+        "tests/differential/subtitles-microdvd-mpl2-lrc.test.ts",
+        "tests/differential/subtitles-srt-ass.test.ts",
+        "tests/differential/subtitles-webvtt.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -27619,7 +27660,8 @@
       "reference": {
         "name": "text",
         "flags": "S....."
-      }
+      },
+      "notes": "text encoder (libavcodec/srtenc.c text variant over ass_split.c): the text and new_line callbacks only (override tags dropped), used for -c:s text into srt, lrc and framecrc/framemd5 outputs from SRT, ASS, WebVTT, MicroDVD, MPL2 and LRC inputs; into the microdvd muxer it fails like Native in avformat_write_header. SRT/ASS/WebVTT coverage is in tests/differential/subtitles-srt-ass.test.ts and subtitles-webvtt.test.ts. Byte-identical to pinned Native on the API and the Node CLI launcher for 8 MicroDVD/MPL2/LRC fixtures in up to 22 shapes, 57 option spellings and 150 generated hostile files of each format in 8 shapes, declared and probed (about 2090 commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 1280 commands byte-identical. See docs/contributing/microdvd-mpl2-lrc.md."
     },
     {
       "id": "encoder.tiff",
@@ -38385,9 +38427,12 @@
       "id": "muxer.lrc",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-microdvd-mpl2-lrc.test.ts",
+        "tests/differential/subtitles-microdvd-mpl2-lrc.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38396,7 +38441,8 @@
         "name": "lrc",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "lrc muxer (libavformat/lrcenc.c): subrip/text codecs only (others fail with 'Unsupported subtitle codec: <name>', exit 234), time base 1/1000000 with AVFMT_TS_NEGATIVE, the output metadata of ffmpeg's copy_meta (input global metadata without overwriting, duration removed with an output -t/-to, creation_time/company_name/product_name/product_version removed), -metadata key=value (empty deletes; no '=' fails, exit 234), mux.c's encoder tag and encoder-* removal (bitexact removes encoder) and lrc_write_header's generic-to-LRC conversion and ve tag, written as [key:value] lines with CR/LF as spaces, then one [mm:ss.ff] line per payload line with av_rescale_q rounding to the precision option (1..6, default 2; range errors like Native, exit 222), which can print .100 for 0.9995 s as Native does, and negative times with '-'. Outputs from LRC (copy or text/subrip re-encode), SRT, ASS, WebVTT, MicroDVD and MPL2 inputs. -map_metadata, creation_time tags and non-integer -precision are refused. Byte-identical to pinned Native on the API and the Node CLI launcher for 8 MicroDVD/MPL2/LRC fixtures in up to 22 shapes, 57 option spellings and 150 generated hostile files of each format in 8 shapes, declared and probed (about 2090 commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 1280 commands byte-identical. See docs/contributing/microdvd-mpl2-lrc.md."
     },
     {
       "id": "muxer.m4v",
@@ -38488,9 +38534,12 @@
       "id": "muxer.microdvd",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-microdvd-mpl2-lrc.test.ts",
+        "tests/differential/subtitles-microdvd-mpl2-lrc.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38499,7 +38548,8 @@
         "name": "microdvd",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "microdvd muxer (libavformat/microdvdenc.c): {DEFAULT}{}extradata line, {pts}{pts+duration} or {} and the payload per packet, AVFMT_NOTIMESTAMPS (no mux_fixup_ts or avoid_negative_ts), the invalid 0/0 time base from avg_frame_rate ignored so packets keep the input time base (Native's warning reported). Only stream copy of microdvd reaches it: FFmpeg has no microdvd encoder, so without -c:s no stream is created (Output file does not contain any stream, exit 234, also for -c copy), -map 0 fails selecting the default encoder and -c:s microdvd is an unknown encoder (exit 8), other codecs fail with 'microdvd muxer supports only codec microdvd for type subtitle' (exit 234), all reproduced by message and status. Byte-identical to pinned Native on the API and the Node CLI launcher for 8 MicroDVD/MPL2/LRC fixtures in up to 22 shapes, 57 option spellings and 150 generated hostile files of each format in 8 shapes, declared and probed (about 2090 commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 1280 commands byte-identical. See docs/contributing/microdvd-mpl2-lrc.md."
     },
     {
       "id": "muxer.mjpeg",

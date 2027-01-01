@@ -1,0 +1,10 @@
+﻿[10][25]/Italic line|normal
+[30][50]\Bold|_under|plain
+[60][] open end with a leading space
+[ 70][ 90]spaces in brackets
+[95][92]reversed
+[100][110]
+garbage
+[120][130]/\_all three|
+[140][150]{braces} and \\ backslashes
+[160][180]|leading bar

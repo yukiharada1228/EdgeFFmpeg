@@ -148,6 +148,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       refuseMediaFrameSelection(command);
       // The matroska/webm muxer options are implemented for WebM outputs only.
       for(const file of [...command.inputs,...command.outputs])for(const option of file.options)if(MATROSKA_MUXER_OPTIONS.includes(option.name)&&(command.inputs.includes(file)||!webmOutputFormat(file.options.filter(entry=>entry.name==='-f').at(-1)?.value??null,file.url)))throw new ExecutionError('unsupported-command',`${option.name} is implemented only for WebM outputs`);
+      // The microdvd demuxer's subfps, the text decoder's keep_ass_markup and the lrc muxer's precision belong to the text subtitle route.
+      if(!subtitleRouteCandidate(command))for(const file of [...command.inputs,...command.outputs])for(const option of file.options)if(['-subfps','-keep_ass_markup','-precision'].includes(option.name))throw new ExecutionError('unsupported-command',`${option.name} is implemented only for text subtitle (MicroDVD/LRC) inputs and outputs`);
       // -f ffmetadata outputs (ffmetaenc.c) own their whole pipeline; an ffmetadata input (ffmetadec.c) as the second
       // input of an MP4 stream copy feeds -map_metadata/-map_chapters, and is refused everywhere else.
       if(ffmetadataOutputRequested(command))return executeFfmetadataOutput(command,context);
@@ -175,7 +177,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(wantsMp4TextMux(command))return executeMp4Copy(command,context);
       if(subtitleRouteCandidate(command)){const outputs=await executeSubtitle(command,context);if(outputs)return outputs;}
       // The subtitle-only options are refused everywhere else.
-      for(const file of [...command.inputs,...command.outputs])for(const option of file.options)if(['-itsoffset','-scodec','-sub_charenc'].includes(option.name.split(':')[0]!))unsupported(`${option.name} is implemented only for text subtitle (SRT/ASS) inputs`);
+      for(const file of [...command.inputs,...command.outputs])for(const option of file.options)if(['-itsoffset','-scodec','-sub_charenc','-subfps','-keep_ass_markup','-precision'].includes(option.name.split(':')[0]!))unsupported(`${option.name} is implemented only for text subtitle (SRT/ASS/WebVTT/MicroDVD/MPL2/LRC) inputs`);
       // ALAC encoding (-c:a alac) of WAV input into the MOV family, Matroska and frame hash outputs owns its whole pipeline.
       if(alacEncodeRequested(command))return executeAlacEncode(command,context,numericProfile);
       // AC-3 encoding (-c:a ac3/ac3_fixed, or the ac3 default codec of the ac3 and matroska muxers) of WAV input owns its pipeline.
