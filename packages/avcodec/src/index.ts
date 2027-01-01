@@ -161,3 +161,5 @@ export {Mp3Decoder,Mp3Error} from './mp3/decoder.js';
 export type {Mp3DecoderOptions,Mp3DecodedFrame} from './mp3/decoder.js';
 export {checkMpaHeader,decodeMpaHeader,emptyMpaHeader,MP3_MASK} from './mp3/header.js';
 export type {MpaHeader} from './mp3/header.js';
+export {mpeg4audioGetConfig,mpeg4audioGetConfigGb,Mpeg4AudioConfigError,copyPceData,BitReader,BitWriter,mpeg4audioSampleRates,mpeg4audioChannels,MAX_PCE_SIZE} from './aac/mpeg4audio.js';
+export type {Mpeg4AudioConfig} from './aac/mpeg4audio.js';
