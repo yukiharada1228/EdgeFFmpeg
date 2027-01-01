@@ -47,11 +47,29 @@ it('matches Native ffprobe -show_streams/-show_format byte for byte on MP4/MOV, 
     expect(result.exitCode,name).toBe(1);expect(result.stdout.length,name).toBe(0);expect(result.error?.code,name).toBe('unsupported-command');expect(result.stderr,name).toMatch(/not (supported|implemented)/);
    }
   }
+  // mov_probe's MOV-packed MPEG-PS check: Native opens the file with probe_score=5; the port refuses without output.
+  for(const name of fixtures.lowScore){
+   const expected=nativeProbe(root,['-v','error','-show_format',name]);
+   expect(expected.status,name).toBe(0);expect(expected.stdout.toString('latin1'),name).toContain('probe_score=5\n');
+   for(const probe of [node,memory]){
+    const result=await probe.exec(['-v','error','-show_streams','-show_format',name]);
+    expect(result.exitCode,name).toBe(1);expect(result.stdout.length,name).toBe(0);expect(result.error?.code,name).toBe('unsupported-command');expect(result.stderr,name).toMatch(/low probe score 5/);
+   }
+  }
+  // The no-edit-list fixtures really have an mvhd duration unlike Native's format duration (which they match above).
+  for(const name of ['av-aac-noeditlist.mp4','mp3-only-noeditlist.mp4']){
+   const bytes=fixtures.files.get(name)!,at=Buffer.from(bytes).indexOf('mvhd'),view=new DataView(bytes.buffer,bytes.byteOffset+at+4);
+   expect(view.getUint8(0),name).toBe(0);
+   const mvhd=(view.getUint32(16)/view.getUint32(12)).toFixed(6),native=/duration=([\d.]+)/.exec(nativeProbe(root,['-v','error','-show_entries','format=duration',name]).stdout.toString('latin1'))![1];
+   expect(mvhd,name).not.toBe(native);
+  }
   // The Node CLI launcher prints the same stdout bytes and exit statuses.
-  for(const args of [['-v','error','-show_streams','-show_format','multi-track.mp4'],['-v','error','-of','json','-show_streams','-show_format','h264-b2-mp3-44k.m2t'],['-v','error','-of','json','-show_format','s44-tags-cbr96.mp3'],['-v','error','-show_format','nomoov.mp4']]){
+  for(const args of [['-v','error','-show_streams','-show_format','multi-track.mp4'],['-v','error','-of','json','-show_streams','-show_format','h264-b2-mp3-44k.m2t'],['-v','error','-of','json','-show_format','s44-tags-cbr96.mp3'],['-v','error','-show_format','nomoov.mp4'],['-v','error','-show_streams','-show_format','av-aac-noeditlist.mp4']]){
    const expected=nativeProbe(root,args),cli=spawnSync(process.execPath,[resolve('tools/cli/ffprobe.mjs'),'--root',root,'--',...args],{timeout:60000,maxBuffer:16<<20});
    expect(cli.status,args.join(' ')).toBe(expected.status);expect(Buffer.from(cli.stdout).equals(expected.stdout),args.join(' ')).toBe(true);expect(normalizeAddresses(cli.stderr.toString('latin1'))).toBe(normalizeAddresses(expected.stderr));
   }
-  console.log(`ffprobe containers differential: ${compared} command lines x 2 paths, ${fixtures.supported.length} supported and ${fixtures.refused.length} refused fixtures`);
+  {const cli=spawnSync(process.execPath,[resolve('tools/cli/ffprobe.mjs'),'--root',root,'--','-v','error','-show_format','mpegps.mov'],{timeout:60000,maxBuffer:16<<20});
+   expect(cli.status).toBe(1);expect(cli.stdout.length).toBe(0);expect(cli.stderr.toString('latin1')).toMatch(/low probe score 5/);}
+  console.log(`ffprobe containers differential: ${compared} command lines x 2 paths, ${fixtures.supported.length} supported and ${fixtures.refused.length} refused and ${fixtures.lowScore.length} low-score fixtures`);
  }finally{rmSync(root,{recursive:true,force:true});}
 },600000);

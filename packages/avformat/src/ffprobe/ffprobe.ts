@@ -197,6 +197,8 @@ export class FFprobe {
     const mp3 = await probeMp3(view, { maxReadBytes: this.#maxReadBytes, url, ...(signal ? { signal } : {}) });
     if (mp3.strong) return probeMp3File(reader, url, mp3.score);
     if (mp3.score > 0) throw new FFprobeRefusal(`MP3 detected only with the low probe score ${mp3.score}; Native probing against other formats is not reproduced`);
+    // mov_probe's low scores (5 for a MOV-packed MPEG-PS or a JPEG 2000/XL ftyp brand): Native widens the probe window and may still pick mov.
+    if (mov > 0) throw new FFprobeRefusal(`MP4/MOV detected only with the low probe score ${mov} (a MOV-packed MPEG-PS or a JPEG 2000/XL ftyp brand); Native probing against other formats is not reproduced`);
     throw new FFprobeRefusal(unsupportedContainer(head) ?? `Cannot attribute '${url}' to a supported input format (WAV, FLAC, Matroska, MP4/MOV, MPEG-TS, MP3); use -f for raw PCM. Native probing of other formats is not reproduced`);
   }
 }

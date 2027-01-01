@@ -22,14 +22,20 @@ const render=(name:'default'|'json',print:(context:TextFormatContext)=>void,opti
 /** Independent restatement of mov_probe's tag table: walk boxes with plain arithmetic and a lookup of per-tag scores. */
 function naiveMovProbe(buffer:Uint8Array):number{
  const table:Record<string,number>={moov:100,mdat:100,pnot:100,udta:100,ftyp:100,ediw:95,wide:95,free:95,junk:95,pict:95,skip:50,uuid:50,prfl:50};
- let best=0;
+ let best=0,moov=-1;
  for(let at=0;at+8<=buffer.length;){
   const view=new DataView(buffer.buffer,buffer.byteOffset+at);let size=view.getUint32(0),min=8;
   if(size===1&&at+16<=buffer.length){size=Number(view.getBigUint64(8));min=16;}else if(size===0)size=buffer.length-at;
   if(size<min){at+=4;continue;}
   const type=String.fromCharCode(...buffer.subarray(at+4,at+8));let score=table[type]??(type==='\x82\x82\x7f\x7d'?45:0);
   if(type==='ftyp'&&['jp2 ','jpx ','jxl '].includes(String.fromCharCode(...buffer.subarray(at+8,at+12))))score=5;
+  if(type==='moov')moov=at+4;
   best=Math.max(best,score);at+=size;
+ }
+ // MOV-packed MPEG-PS: an 'hdlr' .... 'mhlr' 'MPEG' pattern at an even distance from the last moov tag.
+ if(best>50&&moov>=0)for(let at=moov;at+16<buffer.length;at+=2){
+  const text=String.fromCharCode(...buffer.subarray(at,at+16));
+  if(text.startsWith('hdlr')&&text.slice(8)==='mhlrMPEG')return 5;
  }
  return best;
 }
@@ -41,14 +47,24 @@ describe('mov_probe',()=>{
   expect(movProbeScore(concat(box('free',new Uint8Array(4)),box('skip',new Uint8Array(0))))).toBe(95);
   expect(movProbeScore(box('skip',new Uint8Array(12)))).toBe(50);
   expect(movProbeScore(new Uint8Array(64))).toBe(0);
+  const mpegHdlr=box('hdlr',ascii('\0\0\0\0mhlrMPEG\0\0\0\0'));
+  expect(movProbeScore(concat(box('ftyp',ascii('qt  \0\0\x02\0')),box('moov',box('mdia',mpegHdlr))))).toBe(5);
+  expect(movProbeScore(concat(box('moov',box('mdia',box('hdlr',ascii('\0\0\0\0mhlrvide\0\0\0\0'))))))).toBe(100);
+  expect(movProbeScore(concat(box('mdat',mpegHdlr),box('free',new Uint8Array(4))))).toBe(100); // no moov
+  expect(movProbeScore(concat(mpegHdlr,box('moov',new Uint8Array(8))))).toBe(100); // the pattern before moov
+  expect(movProbeScore(concat(box('skip',new Uint8Array(0)),mpegHdlr))).toBe(50); // no moov
+  expect(movProbeScore(concat(box('moov',new Uint8Array(1)),mpegHdlr))).toBe(100); // odd distance from the moov tag
   let seed=7;const next=()=>{seed=(Math.imul(seed,1103515245)+12345)>>>0;return seed;};
-  const types=['ftyp','moov','mdat','free','wide','skip','uuid','junk','abcd','pict','prfl','udta','\x82\x82\x7f\x7d'];
+  const types=['ftyp','moov','mdat','free','wide','skip','uuid','junk','abcd','pict','prfl','udta','hdlr','\x82\x82\x7f\x7d'];
+  let packed=0;
   for(let round=0;round<400;round++){
    const parts:Uint8Array[]=[];const count=next()%4;
-   for(let i=0;i<count;i++){const payload=new Uint8Array(next()%24);for(let j=0;j<payload.length;j++)payload[j]=next()&255;parts.push(box(types[next()%types.length]!,payload,next()%9===0?next()%7:8+payload.length));}
+   for(let i=0;i<count;i++){const payload=new Uint8Array(next()%24);for(let j=0;j<payload.length;j++)payload[j]=next()&255;if(payload.length>=12&&next()%2)payload.set(ascii('mhlrMPEG'),4);parts.push(box(types[next()%types.length]!,payload,next()%9===0?next()%7:8+payload.length));}
    const buffer=concat(...parts,Uint8Array.from({length:next()%9},()=>next()&255));
-   expect(movProbeScore(buffer),`round ${round}`).toBe(naiveMovProbe(buffer));
+   const expected=naiveMovProbe(buffer);if(expected===5&&parts.some(p=>String.fromCharCode(...p.subarray(4,8))==='moov'))packed++;
+   expect(movProbeScore(buffer),`round ${round}`).toBe(expected);
   }
+  expect(packed).toBeGreaterThan(0);
  });
 });
 

@@ -15,13 +15,15 @@ export interface ContainerFixtures {
  readonly supported:readonly string[];
  /** Files Native probes but the port refuses with no output (unported fields). */
  readonly refused:readonly string[];
+ /** Files Native opens only with a low probe score, which the port refuses before any output. */
+ readonly lowScore:readonly string[];
  /** Every file name to its bytes, for the in-memory VFS. */
  readonly files:ReadonlyMap<string,Uint8Array>;
 }
 
 /** Builds every fixture under `root`, the Node VFS root. */
 export function buildContainerFixtures(root:string):ContainerFixtures{
- const files=new Map<string,Uint8Array>(),supported:string[]=[],refused:string[]=[];
+ const files=new Map<string,Uint8Array>(),supported:string[]=[],refused:string[]=[],lowScore:string[]=[];
  const keep=(name:string,list:string[])=>{files.set(name,new Uint8Array(readFileSync(join(root,name))));list.push(name);};
  const corpus=loadH264Mp4Corpus();
  for(const input of corpus.inputs){writeFileSync(join(root,`${input.id}.mp4`),Buffer.from(input.data,'base64'));keep(`${input.id}.mp4`,supported);}
@@ -44,6 +46,10 @@ export function buildContainerFixtures(root:string):ContainerFixtures{
  build('multi-video.mp4',['-i',video,'-i',main,'-map','0:v','-map','1:v','-c','copy','-metadata:s:v:1','handler_name=Second']);
  build('sar.mp4',['-i',video,'-c','copy','-aspect','16:9']);
  build('video-only-nolang.mp4',['-i',main,'-c','copy','-metadata:s:v','language=']);
+ // Without edit lists the mvhd duration (the longest track duration) differs from the stream extent
+ // (video start_time + duration); Native's format duration ignores mvhd.
+ build('av-aac-noeditlist.mp4',['-i',join(root,'av-aac.mp4'),'-c','copy','-use_editlist','0']);
+ build('mp3-only-noeditlist.mp4',['-i',join(root,'mp3-only.mp4'),'-c','copy','-use_editlist','0']);
  // Refusals: fields or metadata the port does not reproduce.
  build('rotated.mp4',['-display_rotation','90','-i',video,'-c','copy'],refused);
  build('title.mp4',['-i',video,'-c','copy','-metadata','title=Edge'],refused);
@@ -54,9 +60,16 @@ export function buildContainerFixtures(root:string):ContainerFixtures{
  build('av-aac-stereo48.mov',['-i',video,...sine(0.6,48000,2),'-c:v','copy','-c:a','aac','-b:a','96k','-f','mov'],refused);
  // An ftyp and a free box without moov: Native's "moov atom not found" failure.
  {const head=files.get('av-aac.mp4')!,size=new DataView(head.buffer,head.byteOffset).getUint32(0),bytes=new Uint8Array(size+16);bytes.set(head.subarray(0,size));bytes.set([0,0,0,16,0x66,0x72,0x65,0x65],size);writeFileSync(join(root,'nomoov.mp4'),bytes);files.set('nomoov.mp4',bytes);}
+ // mov_probe's MOV-packed MPEG-PS check: a faststart MOV whose first media handler subtype is patched to 'MPEG'.
+ // Native still opens it as mov, but only with probe_score=5 after widening the probe window.
+ {native(['-i',main,'-c','copy','-f','mov','-movflags','+faststart',join(root,'mpegps.mov')]);
+  const bytes=new Uint8Array(readFileSync(join(root,'mpegps.mov'))),text=Buffer.from(bytes).toString('latin1');
+  let at=text.indexOf('hdlr');while(at>=0&&text.slice(at+8,at+12)!=='mhlr')at=text.indexOf('hdlr',at+1);
+  if(at<0||at>=2048)throw new Error('mpegps.mov: no mhlr handler inside the probe buffer');
+  bytes.set([0x4d,0x50,0x45,0x47],at+12);writeFileSync(join(root,'mpegps.mov'),bytes);files.set('mpegps.mov',bytes);lowScore.push('mpegps.mov');}
  for(const name of readdirSync(resolve('tests/fixtures/mpegts')).filter(n=>n.endsWith('.m2t')).sort()){
   writeFileSync(join(root,name),readFileSync(resolve('tests/fixtures/mpegts',name)));keep(name,name==='h264-aac.m2t'?refused:supported);
  }
  for(const name of readdirSync(mp3).filter(n=>/\.mp[23]$/.test(n)).sort()){writeFileSync(join(root,name),readFileSync(join(mp3,name)));keep(name,supported);}
- return {supported,refused,files};
+ return {supported,refused,lowScore,files};
 }

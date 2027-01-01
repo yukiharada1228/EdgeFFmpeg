@@ -42,9 +42,12 @@ const cString = (bytes: Uint8Array): string => { const end = bytes.indexOf(0); r
 const hex2 = (value: number): string => value.toString(16).padStart(2, '0');
 const narrow = (q: { readonly num: bigint; readonly den: bigint }): ProbeRational => ({ num: Number(q.num), den: Number(q.den) });
 
-/** mov_probe over the probe buffer: AVPROBE_SCORE_MAX for ftyp/moov/mdat/pnot/udta boxes, less for the weaker tags. */
+/**
+ * mov_probe over the probe buffer: AVPROBE_SCORE_MAX for ftyp/moov/mdat/pnot/udta boxes, less for the
+ * weaker tags, and 5 for a MOV-packed MPEG-PS (an 'hdlr' .... 'mhlr' 'MPEG' atom after the last moov).
+ */
 export function movProbeScore(buffer: Uint8Array): number {
-  let score = 0, offset = 0;
+  let score = 0, offset = 0, moovOffset = -1;
   while (offset + 8 <= buffer.length) {
     let size = rb32(buffer, offset), minimum = 8;
     if (size === 1 && offset + 16 <= buffer.length) {
@@ -54,6 +57,7 @@ export function movProbeScore(buffer: Uint8Array): number {
     } else if (size === 0) size = buffer.length - offset;
     if (size < minimum) { offset += 4; continue; }
     const type = String.fromCharCode(...buffer.subarray(offset + 4, offset + 8));
+    if (type === 'moov') moovOffset = offset + 4;
     if (['moov', 'mdat', 'pnot', 'udta', 'ftyp'].includes(type)) {
       const brand = offset + 12 <= buffer.length ? String.fromCharCode(...buffer.subarray(offset + 8, offset + 12)) : '';
       score = type === 'ftyp' && ['jp2 ', 'jpx ', 'jxl '].includes(brand) ? Math.max(score, 5) : 100;
@@ -61,6 +65,12 @@ export function movProbeScore(buffer: Uint8Array): number {
     else if (type === '\x82\x82\x7f\x7d') score = Math.max(score, 45);
     else if (['skip', 'uuid', 'prfl'].includes(type)) score = Math.max(score, 50);
     offset += size;
+  }
+  if (score > 50 && moovOffset !== -1) {
+    // moov atom in the header: make sure this is not a MOV-packed MPEG-PS.
+    for (let at = moovOffset; at < buffer.length - 16; at += 2) {
+      if (rb32(buffer, at) === 0x68646c72 && rb32(buffer, at + 8) === 0x6d686c72 && rb32(buffer, at + 12) === 0x4d504547) return 5; // 'hdlr', 'mhlr', 'MPEG'
+    }
   }
   return score;
 }
@@ -279,8 +289,10 @@ export function mp4ProbedFile(source: Mp4Input, size: bigint, probeScore: number
   }
   if (metadata?.creationTime) { const value = boxCreationTime(metadata.creationTime); if (value) tags.set('creation_time', value); }
   if (metadata?.encoder) tags.set('encoder', cString(metadata.encoder));
-  // mov_read_mvhd: fc->duration = av_rescale(duration, AV_TIME_BASE, time_scale).
-  const timing: FormatTiming = { startTime: AV_NOPTS_VALUE, duration: rescaleNearInf(info.duration, 1000000n, info.timeBase.den), bitRate: 0n };
+  // mov_read_mvhd stores the movie duration only in MOVContext.duration, which nothing reads, and
+  // mov_read_header leaves fc->duration at AV_NOPTS_VALUE: update_stream_timings derives it from the
+  // stream extents (max of the stream durations and end_time - start_time), not from mvhd.
+  const timing: FormatTiming = { startTime: AV_NOPTS_VALUE, duration: AV_NOPTS_VALUE, bitRate: 0n };
   const timings: StreamTiming[] = streams.map(stream => ({ timeBase: stream.timeBase, startTime: stream.startTime, duration: stream.duration, bitRate: stream.bitRate }));
   estimateTimings(timings, timing, size, 0n);
   streams.forEach((stream, index) => { const value = timings[index]!; Object.assign(stream, { startTime: value.startTime, duration: value.duration }); });
@@ -288,12 +300,6 @@ export function mp4ProbedFile(source: Mp4Input, size: bigint, probeScore: number
     streams,
     format: { nbStreams: streams.length, formatName: MOV_DEMUXER, formatLongName: 'QuickTime / MOV', startTime: timing.startTime, duration: timing.duration, size, bitRate: timing.bitRate, probeScore, tags: tags.count ? tags : null },
   };
-}
-
-/** av_rescale (AV_ROUND_NEAR_INF) for nonnegative operands. */
-function rescaleNearInf(value: bigint, multiplier: bigint, divisor: bigint): bigint {
-  if (divisor <= 0n) return AV_NOPTS_VALUE;
-  return (value * multiplier + divisor / 2n) / divisor;
 }
 
 /**
