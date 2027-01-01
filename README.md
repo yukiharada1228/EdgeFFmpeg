@@ -203,6 +203,10 @@ The [MPEG program stream muxers](docs/contributing/mpegps-muxer.md) (`mpeg`, `vo
 encoded MPEG-1/2 video (alone or with mp2 audio from a WAV input), mp2 and AC-3 encodes of
 WAV input and `-c copy` from MPEG-TS and MP2/MP3 files; the program stream demuxer is not
 ported.
+The [mpeg1video and mpeg2video decoders](docs/contributing/mpeg12-video-decoder.md) port
+mpeg12dec.c and the mpegvideo decoding core for 4:2:0 frame pictures, and decode raw
+`.m1v`/`.m2v` (the mpegvideo demuxer), MPEG-TS and Matroska input to rawvideo, framecrc and
+framemd5 byte-exact with native.
 
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte

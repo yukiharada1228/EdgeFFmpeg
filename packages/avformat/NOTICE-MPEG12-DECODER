@@ -1,0 +1,16 @@
+src/mpeg-video-input.ts adapts, from the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavformat/mpegvideodec.c (mpegvideo_probe and the raw mpegvideo demuxer)
+  and libavformat/rawdec.c (ff_raw_video_read_header with AVSTREAM_PARSE_FULL).
+  Copyright (c) 2002-2003 Fabrice Bellard; (c) 2005-2006 Alex Beregszaszi.
+- libavformat/mpegts.c (MPEG-1/2 video elementary streams, stream types 0x01
+  and 0x02) and libavformat/matroskadec.c (V_MPEG1/V_MPEG2 tracks, the display
+  size sample aspect ratio of mkv_parse_video); see NOTICE-MPEGTS and
+  ../containers/NOTICE-MATROSKA-DEMUX.
+- fftools/ffmpeg_dec.c (sar_override, the idct and cpuflags choice passed to
+  the decoder). Copyright (c) 2000-2003 Fabrice Bellard and contributors.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

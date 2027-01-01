@@ -278,6 +278,16 @@ encodes of WAV input and `-c copy` from MPEG-TS (H.264, MPEG audio) and MP2/MP3 
 byte-exact with the reference, with `-packetsize`, `-muxrate` and `-preload`. The mpegps
 demuxer, subtitle/LPCM/DTS streams, MP4/Matroska inputs and the other muxing options are
 refused. See [MPEG program stream muxers](mpegps-muxer.md).
+The mpeg1video and mpeg2video decoders port mpeg12dec.c, mpeg12.c and the mpegvideo
+decoding, motion compensation and reference handling for 4:2:0 frame pictures (I/P/B,
+half-pel, MPEG-2 interlaced DCT and field prediction inside frame pictures, alternate
+scan, the non-linear quantiser, loaded matrices) with the NEON simple IDCT of the arm64
+reference (the C IDCT under `-idct simple`/`-cpuflags 0`). Raw `.m1v`/`.m2v` input
+(`mpegvideo_probe`, the mpegvideo parser split) and MPEG video in MPEG-TS and Matroska
+decode to rawvideo, framecrc and framemd5 byte-exact with the reference, including the
+port's own encoder output. Field pictures, dual-prime, 4:2:2/4:4:4, scalable extensions,
+D-pictures, soft telecine, open-GOP starts, error concealment, filters and stream copy
+are refused. See [MPEG-1/2 video decoder](mpeg12-video-decoder.md).
 
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.

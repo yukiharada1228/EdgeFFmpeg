@@ -31,6 +31,7 @@ import {probeRawRead} from './raw-read-probe.js';
 import {assertOutputPolicy} from './output-policy.js';
 import {createMp4H264Backend,wantsMp4H264Decode} from './mp4-h264.js';
 import {executeMpegTsInput,probeMpegTsInput} from './mpegts-input-cli.js';
+import {executeMpegVideoContainer,executeMpegVideoInput,mpegVideoDecodeOutput,mpegVideoInputCandidate} from './mpeg-video-input.js';
 import {executeH264RawInput,h264RawInputDeclared,h264RawInputNamed,probeH264RawInput} from './h264-raw-input-cli.js';
 import {executeYuv4mpegInput,probeYuv4mpegInput,yuv4mpegInputDeclared,yuv4mpegInputNamed} from './yuv4mpeg-input.js';
 import type {H264BackendConfiguration} from './mp4-h264.js';
@@ -56,7 +57,7 @@ import {attachAviVideoOutput,prepareAviVideoOutput} from './avi-output.js';
 import {attachImage2Output,prepareImage2Output} from './image2-output.js';
 import {attachGifOutput,gifInputCandidate,prepareGifOutput,refuseUnportedGif} from './gif-output.js';
 import {executeAviInput,probeAviInput} from './avi-input.js';
-import {executeMatroskaInput,wantsMatroskaInput} from './matroska-input.js';
+import {executeMatroskaInput,probeMatroskaInput,wantsMatroskaInput} from './matroska-input.js';
 import {attachYuv4mpegOutput,prepareYuv4mpegOutput,yuv4mpegNoStreamError} from './video-output/yuv4mpeg-output.js';
 import {matroskaOutputRequested,preflightMatroskaOutput} from './matroska-output.js';
 import {executeMatroskaMp4Copy,probeMp4Ftyp} from './matroska-mp4.js';
@@ -233,6 +234,30 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(source):fs.openRead(url)}};
           const score=await probeH264RawInput(source,context.signal,maxRead);
           if(score>0&&!await probeMp4Ftyp(source,context.signal)&&await probeMpegTsInput(source,context.signal,maxRead)<=score)return executeH264RawInput(command,context,{accepted:source,h264:options.h264,probeScore:score});
+        }
+      }
+      // MPEG-1/2 video (mpegvideodec.c): -f mpegvideo, or one undeclared .m1v/.m2v/.mpv input that mpegvideo_probe claims;
+      // MPEG-TS and Matroska inputs carrying MPEG video decoded to rawvideo/framecrc/framemd5.
+      {
+        const candidate=mpegVideoInputCandidate(command);
+        if(candidate==='declared')return (await executeMpegVideoInput(command,context,{pixelArithmetic,numericProfile}))!;
+        const input=command.inputs[0];
+        const containerFormat=input?input.options.filter(option=>option.name==='-f').at(-1)?.value:undefined;
+        if(input&&(candidate==='named'||mpegVideoDecodeOutput(command)&&(containerFormat===undefined||containerFormat==='mpegts'||containerFormat==='matroska'))&&input.url.startsWith('/')&&input.url!=='/'){
+          context.signal.throwIfAborted();
+          let opened:ReadHandle|null=null;
+          try{opened=await context.filesystem.openRead(input.url);}catch{opened=null;}
+          if(opened){
+            const probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
+            const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(source):fs.openRead(url)}};
+            const routeOptions={accepted:source,pixelArithmetic,numericProfile};
+            if(candidate==='named'){const outputs=await executeMpegVideoInput(command,context,routeOptions);if(outputs)return outputs;}
+            else{
+              const maxRead=Math.min(65536,context.budget.maxBufferBytes);
+              const kind=containerFormat==='mpegts'||containerFormat===undefined&&await probeMpegTsInput(source,context.signal,maxRead)>0?'mpegts':containerFormat==='matroska'||containerFormat===undefined&&await probeMatroskaInput(source,context.signal,maxRead)>0?'matroska':null;
+              if(kind){const outputs=await executeMpegVideoContainer(command,context,source,kind,routeOptions);if(outputs)return outputs;}
+            }
+          }
         }
       }
       // ADTS output (-f adts, .aac/.adts) is AAC stream copy from MP4/MOV inputs; other requests are refused before any I/O.

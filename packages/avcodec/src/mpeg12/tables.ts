@@ -29,3 +29,11 @@ export const mpeg2Aspect:readonly (readonly [number,number])[]=[[0,1],[1,1],[4,3
 export const mpeg12FrameRates:readonly (readonly [number,number])[]=[[0,0],[24000,1001],[24,1],[25,1],[30000,1001],[30,1],[50,1],[60000,1001],[60,1],[15,1],[5,1],[10,1],[12,1],[15,1],[0,0]];
 /** ff_mpeg2_frame_rate_tab: every rate the MPEG-2 encoder lists (CODEC_FRAMERATES_ARRAY). */
 export const mpeg2FrameRates:readonly (readonly [number,number])[]=[[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[8,1],[9,1],[10,1],[12,1],[15,1],[16,1],[18,1],[20,1],[24,1],[25,1],[30,1],[32,1],[36,1],[40,1],[45,1],[48,1],[50,1],[60,1],[72,1],[75,1],[80,1],[90,1],[96,1],[100,1],[120,1],[150,1],[180,1],[200,1],[240,1],[750,1001],[800,1001],[960,1001],[1000,1001],[1200,1001],[1250,1001],[1500,1001],[1600,1001],[1875,1001],[2000,1001],[2400,1001],[2500,1001],[3000,1001],[3750,1001],[4000,1001],[4800,1001],[5000,1001],[6000,1001],[7500,1001],[8000,1001],[10000,1001],[12000,1001],[15000,1001],[20000,1001],[24000,1001],[30000,1001],[60000,1001]];
+/** ff_mpeg1_default_non_intra_matrix (flat 16) in natural order. */
+export const mpeg1DefaultNonIntraMatrix=new Uint16Array(64).fill(16);
+/** ff_mpeg2_non_linear_qscale (libavcodec/mpegvideodata.c): quantiser_scale for q_scale_type 1. */
+export const mpeg2NonLinearQscale=Uint8Array.of(0,1,2,3,4,5,6,7,8,10,12,14,16,18,20,22,24,28,32,36,40,44,48,52,56,64,72,80,88,96,104,112);
+/** ff_alternate_vertical_scan (libavcodec/mpegvideodata.c). */
+export const alternateVerticalScan=Uint8Array.of(
+ 0,8,16,24,1,9,2,10,17,25,32,40,48,56,57,49,41,33,26,18,3,11,4,12,19,27,34,42,50,58,35,43,
+ 51,59,20,28,5,13,6,14,21,29,36,44,52,60,37,45,53,61,22,30,7,15,23,31,38,46,54,62,39,47,55,63);
