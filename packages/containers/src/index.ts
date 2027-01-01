@@ -29,7 +29,7 @@ export type {RawVideoParameters,RawVideoOptions,RawVideoInfo,RawVideoInput,RawVi
 export {openMp4,Mp4Error} from './mp4/index.js';
 export type {Mp4Options,Mp4Input,Mp4TrackInfo,Mp4TrackProbe,Mp4Packet,Mp4PacketHeader} from './mp4/index.js';
 
-export {muxMatroska,createMatroskaClock,validateMatroskaTags,matroskaDurationString,MatroskaMuxError} from './matroska/mux.js';
+export {muxMatroska,createMatroskaClock,validateMatroskaTags,matroskaDurationString,MatroskaMuxError,matroskaXiphCodecPrivate,opusPacketSamples} from './matroska/mux.js';
 export type {MatroskaTrack,MatroskaVideo,MatroskaAudio,MatroskaColour,MatroskaPacket,MatroskaMuxOptions,MatroskaClock} from './matroska/mux.js';
 export {regroupPcmPackets,supportsMatroskaPcm,matroskaPcmTrack} from './matroska/pcm.js';
 export {openMatroskaFile,matroskaProbeScore,matroskaCodecOf,otherMatroskaCodecPrefix} from './matroska/demux.js';

@@ -64,6 +64,8 @@ import {executeAlacMp4Decode} from './alac-decode.js';
 import {alacEncodeRequested,executeAlacEncode} from './alac-encode.js';
 import {h264RawOutputRequested,preflightH264RawOutput} from './h264-raw-output.js';
 import {executeSubtitle,subtitleRouteCandidate} from './subtitle-output.js';
+import {MATROSKA_MUXER_OPTIONS,refuseWebmOutput,webmOutputFormat,webmOutputRequested} from './webm-output.js';
+import {executeMatroskaWebm} from './matroska-webm.js';
 import {executeMatroskaFlacCopy,matroskaFlacCopyRequested} from './matroska-flac.js';
 import {filteredPacketSchedule,slicePacketSchedule} from './packet-schedule.js';
 import {clipPacketSections,packetSectionSamplesForFrames} from './packet-sections.js';
@@ -134,6 +136,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       command={global:command.global.map(option=>({...option})),inputs:command.inputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))})),outputs:command.outputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))}))};
       rejectNativeNumericOptions(command,numericProfile);
       refuseMediaFrameSelection(command);
+      // The matroska/webm muxer options are implemented for WebM outputs only.
+      for(const file of [...command.inputs,...command.outputs])for(const option of file.options)if(MATROSKA_MUXER_OPTIONS.includes(option.name)&&(command.inputs.includes(file)||!webmOutputFormat(file.options.filter(entry=>entry.name==='-f').at(-1)?.value??null,file.url)))throw new ExecutionError('unsupported-command',`${option.name} is implemented only for WebM outputs`);
       // -f concat inputs (concatdec.c) own their whole pipeline.
       if(wantsConcatDemuxer(command))return executeConcatDemuxer(command,context);
       // showwaves/showwavespic graphs (audio in, video out) own their whole pipeline.
@@ -387,8 +391,21 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&await wantsFlvInput(command,acceptedReader,context))return executeFlvInput(command,context,acceptedReader?{accepted:acceptedReader}:{});
       // Ogg input (declared or ogg_probe score 100) is demuxed, copied or decoded by its own route.
       if(!flacInput&&await wantsOggInput(command,acceptedReader,context))return executeOggInput(command,context,{...(acceptedReader?{accepted:acceptedReader}:{}),flac});
-      // Matroska/WebM input (declared or matroska_probe score 100) is demuxed, copied or decoded by its own route.
+      // Matroska/WebM input (declared or matroska_probe score 100) is demuxed, copied or decoded by its own route; WebM
+      // output of it is the VP8/VP9/Opus stream copy route.
+      if(!flacInput&&webmOutputRequested(command)&&await wantsMatroskaInput(command,acceptedReader,context))return executeMatroskaWebm(command,context,acceptedReader);
       if(!flacInput&&await wantsMatroskaInput(command,acceptedReader,context))return executeMatroskaInput(command,context,{...(acceptedReader?{accepted:acceptedReader}:{}),pixelArithmetic,numericProfile,flac,h264:options.h264?Object.freeze({...options.h264}):null,reenter:(rewritten,routed)=>backend.execute(rewritten,routed)});
+      // WebM output of any other input: Native's mkv_write_track failure for the codecs it would copy or encode, else a refusal.
+      if(webmOutputRequested(command)){
+        const declared=command.inputs.length===1?command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value:undefined;
+        let kind:'flac'|'mp4'|'pcm'|'other'='other';
+        if(command.inputs.length!==1)kind='other';
+        else if(flacInput)kind='flac';
+        else if(declared==='mp4'||declared==='mov'||declared==='m4a'||declared===undefined&&acceptedReader&&await probeMp4Ftyp(acceptedReader,context.signal))kind='mp4';
+        else if(declared===undefined&&acceptedReader){try{kind=['wav','aiff','au'].includes(await detectAudioContainer(acceptedReader,context.budget.maxBufferBytes,context.signal))?'pcm':'other';}catch{kind='other';}}
+        else if(declared==='wav'||declared==='aiff'||declared==='au')kind='pcm';
+        return refuseWebmOutput(command,context,{kind});
+      }
       // MPEG-TS: -f mpegts, or an undeclared input the mpegts probe accepts; copied or decoded here.
       if(!flacInput&&command.inputs.length===1){
         const declared=command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value;

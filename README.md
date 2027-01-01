@@ -113,6 +113,11 @@ to SRT, SRT to SRT, stream copy, `-map 0:s`, input and output `-ss`/`-t`/`-to`,
 pinned reference. Subtitles in MP4/Matroska/MPEG-TS, burn-in (libass) and
 `-sub_charenc` recoding (no iconv) are refused or fail like Native.
 
+[WebM output](docs/contributing/webm-mux.md) (`-f webm`, `.webm`) is the WebM mode of the
+matroskaenc.c port. It writes Opus/Vorbis stream copies from Ogg, WebVTT/SRT/ASS subtitles
+and VP8/VP9/Opus stream copies from Matroska/WebM, byte-identical to the pinned reference with
+`-bitexact`. Codecs outside WebM fail with Native's message and status.
+
 [Ogg input and output](docs/contributing/ogg.md) (`-f ogg`, `.ogg`/`.oga`/`.opus`)
 are ports of the ogg demuxer (FLAC, Vorbis and Opus streams, with the skeleton
 skipped) and the ogg/oga/opus muxers: stream copy between Ogg files, from FLAC

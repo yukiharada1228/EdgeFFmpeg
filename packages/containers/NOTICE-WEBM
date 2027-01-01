@@ -1,0 +1,20 @@
+Scoped WebM muxer: the MODE_WEBM paths of pinned FFmpeg libavformat/matroskaenc.c
+upstream/ffmpeg/libavformat/matroskaenc.c, matroska.c (ff_webm_codec_tags), libavcodec/xiph.c (avpriv_split_xiph_headers),
+libavcodec/opus/frame_duration_tab.c (ff_opus_frame_duration)
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2)
+Copyright (c)2007 David Conrad and the FFmpeg developers. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+
+src/matroska/mux.ts adapts, for the webm muxer (mkv->mode == MODE_WEBM, write_crc forced to 0 by mkv_init): the
+DocType and DocTypeVersion choice of mkv_write_header/ebml_write_header (version 2, or 4 for Opus and stereo_mode/
+alpha_mode metadata), start/end_ebml_master_crc32 without the CRC32 element, the WebM display size of
+mkv_write_track_video (DisplayWidth/DisplayHeight in pixels, no DisplayUnit), the ff_webm_codec_tags and D_WEBVTT
+codec IDs of mkv_write_track (subtitle TrackType, no CodecPrivate), the audio CodecDelay/SeekPreRoll and track
+ts_offset/lowest_ts_allowed, parse_opus_packet_duration and the BlockDuration/DiscardPadding elements of mkv_write_block,
+the forced WebVTT BlockGroup and subtitle key frames of mkv_write_packet_internal, subtitle cue points with CueDuration
+(mkv_add_cuepoint, mkv_assemble_cues), put_xiph_codecpriv/put_xiph_size, and the cluster_size_limit/cluster_time_limit
+options. LGPL-2.1-or-later.
+
+This is a scoped TypeScript adaptation of the webm muxer: seekable bitexact output only, no live/dash mode, no
+attachments, chapters, block additions, lacing, codec private updates or random UIDs, and codecs limited to VP8/VP9 and
+Opus stream copy from Matroska/WebM, Opus/Vorbis stream copy from Ogg and WebVTT subtitles.

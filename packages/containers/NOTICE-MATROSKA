@@ -21,7 +21,7 @@ colour and chroma location), fftools/ffmpeg_mux_init.c (set_encoder_id, set_disp
 libavformat/mux.c (bitexact encoder metadata removal), LGPL-2.1-or-later. These files are part of FFmpeg; their
 original source and full notices remain in the pinned upstream submodule.
 
-This is a scoped TypeScript adaptation, not the complete matroska/webm muxer: no webm mode, live/dash/non-seekable
-output, muxer options, attachments, chapters, subtitles, block additions, codec private updates, lacing, random UIDs
-or codecs beyond H.264 copy, PCM s16le/s24le/s32le/f32le, FLAC copy and rawvideo. The whole output is held in memory
+This is a scoped TypeScript adaptation, not the complete matroska/webm muxer: no live/dash/non-seekable output,
+attachments, chapters, block additions, codec private updates, lacing, random UIDs or codecs beyond H.264 copy, PCM
+s16le/s24le/s32le/f32le, FLAC copy, rawvideo and Ogg Opus/Vorbis copy. The webm mode is described in NOTICE-WEBM. The whole output is held in memory
 until the trailer so the native seek-back updates can be replayed on a sequential WriteHandle.

@@ -16,10 +16,12 @@ import {assertOutputPolicy} from './output-policy.js';
 import {openOutputGroup,OutputGroupError} from './output-group.js';
 import {OggTimingRefusal,oggCopyClock,oggDemuxClock,oggFormatStartUs} from './ogg-input-timing.js';
 import type {OggCopyPacket,OggDemuxedPacket} from './ogg-input-timing.js';
+import type {MatroskaTrack} from '@edge-ffmpeg/containers';
 import {executeFlacDecode} from './flac-decode.js';
 import type {FlacBackendConfiguration} from './flac-decode.js';
 import {matroskaOutputBytes,matroskaOutputRequested,requireMatroskaBitexact} from './matroska-output.js';
 import {muxOggCopy,oggOutputRequested,preflightOggOutput} from './ogg-output.js';
+import {MATROSKA_MUXER_OPTIONS,failWebmCodecs,oggAudioTrack,outputStreamCodec,parseWebmMuxerOptions,webmOutputRequested} from './webm-output.js';
 import type {OggOutputPlan} from './ogg-output.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
@@ -227,28 +229,40 @@ async function executeOggListing(command:ParsedCommand,context:BackendContext,in
   return [output.url];
 }
 
-/** -c copy of Ogg FLAC into Matroska (A_FLAC with the STREAMINFO CodecPrivate). */
-async function executeOggMatroska(command:ParsedCommand,context:BackendContext,input:OggInput,options:CopyOptions):Promise<readonly string[]>{
-  if(options.format!==null&&options.format!=='matroska')unsupported('Matroska output requires -f matroska');
-  if(input.stream.codec!=='flac')unsupported(`Matroska output of Ogg ${input.stream.codec === 'vorbis' ? 'Vorbis' : 'Opus'} is not implemented (the matroska muxer port writes A_FLAC, PCM, rawvideo and H.264 tracks only)`);
-  requireMatroskaBitexact(options.bitexact);
+/**
+ * -c copy of Ogg into Matroska (A_FLAC with the STREAMINFO CodecPrivate, A_VORBIS, A_OPUS) or WebM (Vorbis and Opus;
+ * FLAC fails in mkv_write_track as Native does).
+ */
+async function executeOggMatroska(command:ParsedCommand,context:BackendContext,input:OggInput,options:CopyOptions,webm:boolean):Promise<readonly string[]>{
+  if(options.format!==null&&options.format!==(webm?'webm':'matroska'))unsupported(webm?'WebM output requires -f webm':'Matroska output requires -f matroska');
+  if(!webm||input.stream.codec!=='flac')requireMatroskaBitexact(options.bitexact,webm);
   if(!selectOggStream(input.file,input.stream,options.maps,options.audio))throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
-  if(options.limit!==null)unsupported('-frames on Ogg to Matroska stream copy is not implemented');
+  if(options.limit!==null)unsupported(`-frames on Ogg to ${webm?'WebM':'Matroska'} stream copy is not implemented`);
   const stream=input.stream;
-  if(stream.channels>2)unsupported('Matroska output of Ogg FLAC with more than two channels is not implemented');
-  if(stream.sampleRate<1000)unsupported('Matroska output of Ogg FLAC below 1000 Hz is not implemented');
+  if(stream.codec==='flac'&&!webm){
+    if(stream.channels>2)unsupported('Matroska output of Ogg FLAC with more than two channels is not implemented');
+    if(stream.sampleRate<1000)unsupported('Matroska output of Ogg FLAC below 1000 Hz is not implemented');
+  }
   const packets=copyPackets(input,stream.timeBase,false,null);
-  const extradata=new Uint8Array(42);extradata.set([0x66,0x4c,0x61,0x43,0x80,0,0,0x22]);extradata.set(stream.extradata.subarray(0,34),8);
   // The stream metadata the CLI copies to the output stream; matroskaenc writes it as the track Tag.
   const tags=stream.metadata.map(entry=>[new TextDecoder().decode(byteStringBytes(entry.key)),new TextDecoder().decode(byteStringBytes(entry.value))] as const);
-  if(stream.metadata.some(entry=>/[^\x20-\x7e]/.test(entry.key+entry.value)))unsupported('Non-ASCII Ogg stream tags for Matroska output are not implemented');
+  if(stream.metadata.some(entry=>/[^\x20-\x7e]/.test(entry.key+entry.value)))unsupported(`Non-ASCII Ogg stream tags for ${webm?'WebM':'Matroska'} output are not implemented`);
+  let track:MatroskaTrack;
+  if(stream.codec==='flac'){
+    const extradata=new Uint8Array(42);extradata.set([0x66,0x4c,0x61,0x43,0x80,0,0,0x22]);extradata.set(stream.extradata.subarray(0,34),8);
+    track={type:'audio',codecId:'A_FLAC',codecPrivate:extradata,language:'und',isDefault:false,defaultDuration:null,audio:{channels:stream.channels,sampleRate:stream.sampleRate,bitDepth:stream.bitsPerRawSample},tags};
+  }else track=oggAudioTrack({codec:stream.codec,extradata:stream.extradata,sampleRate:stream.sampleRate,channels:stream.channels,initialPadding:stream.initialPadding},tags);
   const output=command.outputs[0]!;
   await assertOutputPolicy(context,output.url,options.overwrite,options.noOverwrite);
+  const settings=webm?parseWebmMuxerOptions(options.muxerOptions,context):null;
+  if(webm&&stream.codec==='flac')failWebmCodecs(context);
   const clock=createMatroskaClock(1);
-  async function* muxed(){for(const packet of packets)yield clock.packet(0,{pts:packet.pts,dts:packet.dts,duration:packet.duration,timeBase:stream.timeBase,keyframe:true,data:packet.data},'audio',true);}
+  // AV_PKT_DATA_SKIP_SAMPLES: the end trim (AV_RL32 at offset 4) becomes DiscardPadding.
+  const discard=(packet:OggCopyPacket)=>{const side=packet.sideData.find(entry=>entry.type==='skip-samples');return side&&side.data.length>=10?new DataView(side.data.buffer,side.data.byteOffset,side.data.byteLength).getUint32(4,true):0;};
+  async function* muxed(){for(const packet of packets){const muxedPacket=clock.packet(0,{pts:packet.pts,dts:packet.dts,duration:packet.duration,timeBase:stream.timeBase,keyframe:(packet.flags&1)!==0,data:packet.data},'audio',true),padding=discard(packet);yield padding?{...muxedPacket,discardPadding:padding}:muxedPacket;}}
   const group=await openOutputGroup(context.filesystem,[output.url],options.overwrite,context.signal);
   try{
-    await muxMatroska(group.writers[0]!,[{type:'audio',codecId:'A_FLAC',codecPrivate:extradata,language:'und',isDefault:false,defaultDuration:null,audio:{channels:stream.channels,sampleRate:stream.sampleRate,bitDepth:stream.bitsPerRawSample},tags}],muxed(),{globalTags:[],maxOutputBytes:matroskaOutputBytes(context.budget.maxResidentBytes),maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
+    await muxMatroska(group.writers[0]!,[track],muxed(),{globalTags:[],...(settings?{webm:true,clusterSizeLimit:settings.clusterSizeLimit,clusterTimeLimit:settings.clusterTimeLimit}:{}),maxOutputBytes:matroskaOutputBytes(context.budget.maxResidentBytes),maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
     await group.commit();return [output.url];
   }catch(error){if(error instanceof OutputGroupError)throw error;try{await group.abort(error);}catch(cleanup){throw new OutputGroupError('Matroska output cleanup failed',group.effects(),error,[cleanup]);}throw error;}
 }
@@ -307,22 +321,25 @@ export async function executeOggInput(command:ParsedCommand,context:BackendConte
   if(command.inputs.length!==1||command.outputs.length!==1)unsupported('Ogg input currently requires one input and one output');
   if(command.global.some(option=>option.name==='-filter_complex'||option.name==='-lavfi'))unsupported('Ogg input to -filter_complex graphs is not implemented');
   const output=command.outputs[0]!,codecs=output.options.filter(option=>/^-(c|codec)(?::[va](?::\d+)?|:\d+)?$/.test(option.name)||option.name==='-vcodec'||option.name==='-acodec');
-  const copy=codecs.length>0&&codecs.every(option=>option.value==='copy');
-  if(!copy&&codecs.some(option=>option.value==='copy'))unsupported('Mixed Ogg stream copy and decoding is not implemented');
-  const oggPlan=oggOutputRequested(command)?preflightOggOutput(command):null;
+  // Only the audio stream is output (output index 0, audio stream 0); it takes the last matching codec option
+  // (opt_match_per_stream), so -c:v copy alone leaves it to the muxer's default encoder rather than copying it.
+  const copy=outputStreamCodec(output.options,'audio',0,0)==='copy';
+  if(!copy&&codecs.some(option=>option.value==='copy'))unsupported('No -c copy option applies to the Ogg audio stream: Native re-encodes it with the default encoder (or mixes copy and encoding), which is not implemented');
+  const oggPlan=oggOutputRequested(command)?preflightOggOutput(command):null,webm=webmOutputRequested(command);
   let copyPlan:CopyOptions|null=null;
   if(copy){
-    copyPlan=copyOptions(command,oggPlan?['-serial_offset','-page_duration']:[]);
+    copyPlan=copyOptions(command,oggPlan?['-serial_offset','-page_duration']:webm?MATROSKA_MUXER_OPTIONS:[]);
     distinctPaths(command,'Ogg stream copy');
     const format=copyPlan.format;
-    if(!oggPlan&&!matroskaOutputRequested(command)&&format!=='framecrc'&&format!=='framemd5')unsupported('Ogg stream copy is implemented to the ogg/oga/opus muxers, Matroska (FLAC) and framecrc/framemd5');
+    if(!oggPlan&&!webm&&!matroskaOutputRequested(command)&&format!=='framecrc'&&format!=='framemd5')unsupported('Ogg stream copy is implemented to the ogg/oga/opus muxers, Matroska, WebM and framecrc/framemd5');
   }else if(oggPlan)unsupported('Ogg output of Ogg input requires stream copy (-c copy): re-encoding is not implemented');
+  else if(webm)unsupported('WebM output of Ogg input requires stream copy (-c copy): the default vorbis encoder and Opus/Vorbis decoding are not implemented');
   context.signal.throwIfAborted();
   const opened=options.accepted??await context.filesystem.openRead(command.inputs[0]!.url),source:ReadHandle=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened)});
   const input=await openOggInput(source,context);
   if(copyPlan){
     if(oggPlan)return executeOggCopy(command,context,input,copyPlan,oggPlan);
-    if(matroskaOutputRequested(command))return executeOggMatroska(command,context,input,copyPlan);
+    if(webm||matroskaOutputRequested(command))return executeOggMatroska(command,context,input,copyPlan,webm);
     return executeOggListing(command,context,input,copyPlan,copyPlan.format as 'framecrc'|'framemd5');
   }
   return executeOggDecode(command,context,input,options.flac);

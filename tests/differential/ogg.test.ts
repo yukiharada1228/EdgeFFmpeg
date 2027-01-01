@@ -298,8 +298,6 @@ it('refuses unported Ogg requests before any output, where Native succeeds',asyn
   const cases:[readonly string[],RegExp,string][]=[
     [['-i','v44.ogg'],/Decoding Ogg Vorbis is not implemented/,'r-vorbis.wav'],
     [['-i','o1.opus'],/Decoding Ogg Opus is not implemented/,'r-opus.wav'],
-    [['-i','v44.ogg','-c','copy','-bitexact'],/Matroska output of Ogg Vorbis is not implemented/,'r-vorbis.mkv'],
-    [['-i','o1.opus','-c','copy','-bitexact'],/Matroska output of Ogg Opus is not implemented/,'r-opus.mkv'],
     [['-i','f44.ogg','-c:a','flac','-fflags','+bitexact'],/requires stream copy/,'r-reencode.ogg'],
     [['-i','tl.flac','-fflags','+bitexact'],/requires stream copy/,'r-flac-reencode.ogg'],
     [['-i','f44.ogg','-ss','1','-c','copy','-fflags','+bitexact'],/-ss on Ogg stream copy is not implemented/,'r-ss.ogg'],
@@ -313,6 +311,9 @@ it('refuses unported Ogg requests before any output, where Native succeeds',asyn
     expect(run([...args,'-y',`native-${output}`]).status,output).toBe(0);
     await refuse(args,message,output);
   }
+  // Ogg Vorbis and Opus stream copy into Matroska is implemented (docs/contributing/webm-mux.md): byte-exact with Native.
+  await compare('mkv-vorbis',['-i','v44.ogg','-c','copy','-bitexact'],'mkv');
+  await compare('mkv-opus',['-i','o1.opus','-c','copy','-bitexact'],'mkv');
   // Chained and multiplexed logical streams, and codecs outside FLAC/Vorbis/Opus.
   const f44=readFileSync(join(root,'f44.ogg')),o1=readFileSync(join(root,'o1.opus'));
   const relink=(bytes:Uint8Array,delta:number)=>concat(readPages(bytes).map(page=>writePage({serial:page.serial+delta,flags:page.flags,granule:page.granule,sequence:page.sequence,segments:page.segments,data:page.data})));

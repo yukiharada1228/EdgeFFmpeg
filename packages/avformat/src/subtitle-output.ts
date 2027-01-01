@@ -7,16 +7,19 @@
 // iconv-less -sub_charenc failure), fftools/ffmpeg_enc.c (do_subtitle_out: the output -ss drop, check_recording_time,
 // the unshifted packet pts), fftools/ffmpeg_mux.c (of_streamcopy, mux_fixup_ts) and libavformat/mux.c
 // (prepare_input_packet's intra-only key flag, handle_avoid_negative_ts), with libavformat/framecrcenc.c,
-// libavformat/hashenc.c (framemd5) and libavformat/framehash.c for the checksum listings. See ../NOTICE-SUBTITLES and
-// ../NOTICE-WEBVTT.
+// libavformat/hashenc.c (framemd5) and libavformat/framehash.c for the checksum listings, and the webm muxer
+// (libavformat/matroskaenc.c: D_WEBVTT tracks with webm_reformat_vtt blocks). See ../NOTICE-SUBTITLES, ../NOTICE-WEBVTT and
+// ../NOTICE-WEBM.
 import {ExecutionError, InputNotFoundError} from '@edge-ffmpeg/core';
 import type {BackendContext, ReadHandle} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {parseTimeDuration, rescaleQRounding, AV_ROUND_NEAR_INF, AV_ROUND_UP} from '@edge-ffmpeg/avutil';
 import type {Rational} from '@edge-ffmpeg/avutil';
 import {AssDecoder, AssEncoder, SrtEncoder, SubripDecoder, SubtitleCodecError, SubtitleConversionRefusal, WebvttDecoder, WebvttEncoder, utf8Check} from '@edge-ffmpeg/avcodec';
-import {AssMuxer, SrtMuxer, SubtitleDemuxError, WebvttMuxer, assProbeScore, createDigest, digestHex, frameCrcChecksum, openAss, openSrt, openWebvtt, srtProbeScore, stringBytes, webvttProbeScore} from '@edge-ffmpeg/containers';
-import type {SubtitleInput, SubtitlePosition} from '@edge-ffmpeg/containers';
+import {AssMuxer, SrtMuxer, SubtitleDemuxError, WebvttMuxer, assProbeScore, createDigest, digestHex, frameCrcChecksum, muxMatroska, openAss, openSrt, openWebvtt, srtProbeScore, stringBytes, webvttProbeScore} from '@edge-ffmpeg/containers';
+import type {MatroskaPacket, SubtitleInput, SubtitlePosition} from '@edge-ffmpeg/containers';
+import {MATROSKA_MUXER_OPTIONS, failWebmCodecs, parseWebmMuxerOptions} from './webm-output.js';
+import {matroskaOutputBytes, requireMatroskaBitexact} from './matroska-output.js';
 import {assertOutputPolicy} from './output-policy.js';
 import {openOutputGroup, OutputGroupError} from './output-group.js';
 
@@ -26,18 +29,19 @@ const INT64_MAX = (1n << 63n) - 1n, NOPTS = -(1n << 63n);
 const US: Rational = Object.freeze({num: 1n, den: 1000000n}), MS: Rational = Object.freeze({num: 1n, den: 1000n});
 const rescale = (value: bigint, from: Rational, to: Rational) => rescaleQRounding(value, from, to, AV_ROUND_NEAR_INF);
 
-type Muxer = 'srt' | 'ass' | 'webvtt' | 'framecrc' | 'framemd5';
+type Muxer = 'srt' | 'ass' | 'webvtt' | 'framecrc' | 'framemd5' | 'webm';
 type Demuxer = 'srt' | 'ass' | 'webvtt';
 const DEMUXERS: readonly string[] = ['srt', 'ass', 'webvtt'];
 type File = ParsedCommand['outputs'][number];
 const formatOf = (file: File) => file.options.filter(option => option.name === '-f').at(-1)?.value ?? null;
-/** av_guess_format for the output: -f, else the srt, ass/ssa and vtt extensions (av_match_ext is case-insensitive). */
+/** av_guess_format for the output: -f, else the srt, ass/ssa, vtt and webm extensions (av_match_ext is case-insensitive). */
 function outputMuxer(file: File): Muxer | 'other' | null {
   const format = formatOf(file);
-  if (format !== null) return format === 'srt' || format === 'ass' || format === 'webvtt' || format === 'framecrc' || format === 'framemd5' ? format : 'other';
+  if (format !== null) return format === 'srt' || format === 'ass' || format === 'webvtt' || format === 'framecrc' || format === 'framemd5' || format === 'webm' ? format : 'other';
   if (/\.srt$/i.test(file.url)) return 'srt';
   if (/\.(ass|ssa)$/i.test(file.url)) return 'ass';
   if (/\.vtt$/i.test(file.url)) return 'webvtt';
+  if (/\.webm$/i.test(file.url)) return 'webm';
   return null;
 }
 /** The demuxer extensions (srt; ass, ssa; vtt, webvtt) and the muxer ones (srt; ass, ssa; vtt). */
@@ -64,6 +68,8 @@ interface Plan {
   readonly outputTimeOptions: readonly {readonly name: string; readonly value: string | null}[];
   readonly subCharenc: boolean; readonly decoderBitexact: boolean; readonly muxerBitexact: boolean;
   readonly maps: readonly string[]; readonly codecs: readonly {readonly spec: string; readonly value: string}[]; readonly subtitleDisabled: boolean;
+  /** The webm muxer's private options (webm output only). */
+  readonly muxerOptions: readonly {readonly name: string; readonly value: string | null}[];
 }
 
 /** av_parse_time for -ss/-t/-to/-itsoffset; a syntax error is Native's "Invalid duration for option" (EINVAL). */
@@ -137,7 +143,7 @@ function preflight(command: ParsedCommand, report: (message: string) => void): P
     else if (option.name === '-fflags') bitexactFlag(option.value, false, 'input -fflags');
     else unsupported('Unsupported input option for text subtitles: ' + option.name);
   }
-  const maps: string[] = [], codecs: {spec: string; value: string}[] = [], outputTimeOptions: {name: string; value: string | null}[] = [];
+  const maps: string[] = [], codecs: {spec: string; value: string}[] = [], outputTimeOptions: {name: string; value: string | null}[] = [], muxerOptions: {name: string; value: string | null}[] = [];
   let subtitleDisabled = false;
   for (const option of output.options) {
     const codec = /^-(?:c|codec)(?::(.+))?$/.exec(option.name);
@@ -155,12 +161,13 @@ function preflight(command: ParsedCommand, report: (message: string) => void): P
     else if (option.name === '-bitexact') muxerBitexact = true;
     else if (option.name === '-fflags') muxerBitexact = bitexactFlag(option.value, muxerBitexact, 'output -fflags');
     else if (option.name === '-flags' || option.name === '-flags:s') bitexactFlag(option.value, false, '-flags');
+    else if (kind === 'webm' && MATROSKA_MUXER_OPTIONS.includes(option.name)) muxerOptions.push({name: option.name, value: option.value});
     else unsupported('Unsupported output option for text subtitles: ' + option.name);
   }
   // ifile_open's -t/-to checks run before the input is opened; the output options are parsed afterwards.
   inputTimes.recording = resolveTimes(inputTimes, true, report);
   if (maps.length > 1) unsupported('Several -map options on one text subtitle output are not implemented (the srt/ass/webvtt muxers take one subtitle stream)');
-  return {input, output, muxer: kind as Muxer, declared, overwrite, noOverwrite, inputTimes, outputTimeOptions, itsoffset, subCharenc, decoderBitexact, muxerBitexact, maps, codecs, subtitleDisabled};
+  return {input, output, muxer: kind as Muxer, declared, overwrite, noOverwrite, inputTimes, outputTimeOptions, itsoffset, subCharenc, decoderBitexact, muxerBitexact, maps, codecs, subtitleDisabled, muxerOptions};
 }
 
 /** Opens the input (Native's avio_open happens before probing). */
@@ -222,9 +229,9 @@ function checkMaps(plan: Plan, report: (message: string) => void): void {
 function selectStream(plan: Plan): boolean {
   if (plan.subtitleDisabled) return false;
   if (plan.maps.length) return true;
-  // map_auto_subtitle: the muxer's default subtitle encoder, or a -c:s/-scodec name.
+  // map_auto_subtitle: the muxer's default subtitle encoder (webm: webvtt), or a -c:s/-scodec name.
   const named = plan.codecs.some(codec => codec.spec === 's');
-  return isTextMuxer(plan.muxer) || named;
+  return isTextMuxer(plan.muxer) || plan.muxer === 'webm' || named;
 }
 /** The codec option that applies to the one subtitle stream (input index 0, subtitle ordinal 0). */
 function codecFor(plan: Plan): string | null {
@@ -240,7 +247,7 @@ function chooseCodec(plan: Plan, report: (message: string) => void): OutputCodec
   if (name === null) {
     if (plan.muxer === 'srt') return 'subrip';
     if (plan.muxer === 'ass') return 'ass';
-    if (plan.muxer === 'webvtt') return 'webvtt';
+    if (plan.muxer === 'webvtt' || plan.muxer === 'webm') return 'webvtt';
     report(`Automatic encoder selection failed Default encoder for format ${plan.muxer} (codec none) is probably disabled. Please choose an encoder manually.`);
     report('Error selecting an encoder');
     throw new ExecutionError('invalid-arguments', 'Error opening output files: Encoder not found', {exitCode: ENCODER_NOT_FOUND});
@@ -363,8 +370,16 @@ export async function executeSubtitle(command: ParsedCommand, context: BackendCo
   const streamCodec = copy ? input.codec : codec;
   const extradata = copy ? input.extradata : encoder instanceof AssEncoder ? encoder.extradata : null;
   // avformat_write_header: the srt/ass/webvtt muxers refuse other codecs (FF_OFMT_FLAG_ONLY_DEFAULT_CODECS for ass and webvtt).
+  let webmSettings: {readonly clusterSizeLimit: number; readonly clusterTimeLimit: bigint} | null = null;
   const headerError = plan.muxer === 'srt' ? SrtMuxer.checkCodec(streamCodec) : plan.muxer === 'ass' ? AssMuxer.checkCodec(streamCodec) : plan.muxer === 'webvtt' ? WebvttMuxer.checkCodec(streamCodec) : null;
   await assertOutputPolicy(context, plan.output.url, plan.overwrite, plan.noOverwrite);
+  if (plan.muxer === 'webm') {
+    // init_muxer applies the muxer options, then mkv_write_track checks the codec; the random UIDs need bitexact.
+    const settings = parseWebmMuxerOptions(plan.muxerOptions, context);
+    if (streamCodec !== 'webvtt') failWebmCodecs(context);
+    requireMatroskaBitexact(plan.muxerBitexact, true);
+    webmSettings = settings;
+  }
   if (headerError !== null) {
     report(headerError);
     throw new ExecutionError('invalid-arguments', 'Could not write header (incorrect codec parameters ?): Invalid argument', {exitCode: EINVAL});
@@ -440,6 +455,7 @@ export async function executeSubtitle(command: ParsedCommand, context: BackendCo
 
   // mux_fixup_ts, then mux.c's avoid_negative_ts for srt, and the muxer.
   const packetTb = copy ? inTb : US;
+  if (webmSettings) return writeWebm(plan, context, packets, packetTb, webmSettings, copy, report);
   let lastMuxDts = NOPTS, avoidKnown = false, muxOffset = 0n;
   const srt = new SrtMuxer(), ass = new AssMuxer(), vtt = new WebvttMuxer(), hash = plan.muxer === 'framecrc' || plan.muxer === 'framemd5' ? new FrameHashWriter(plan.muxer, plan.muxerBitexact) : null;
   let text = plan.muxer === 'ass' ? ass.header(extradata) : hash ? hash.header(outTb, streamCodec, extradata) : plan.muxer === 'webvtt' ? vtt.header() : srt.header();
@@ -492,6 +508,49 @@ export async function executeSubtitle(command: ParsedCommand, context: BackendCo
   } catch (error) {
     if (error instanceof OutputGroupError) throw error;
     try { await group.abort(error); } catch (cleanup) { throw new OutputGroupError('Subtitle output cleanup failed', group.effects(), error, [cleanup]); }
+    throw error;
+  }
+}
+
+/**
+ * The webm muxer for the one WebVTT stream: mux_fixup_ts in the 1/1000 stream time base, then muxMatroska with a
+ * D_WEBVTT/SUBTITLES track (no CodecPrivate, BlockGroups with BlockDuration, CueDuration) whose blocks are
+ * webm_reformat_vtt's identifier, newline, settings, newline and cue payload. avoid_negative_ts (make_non_negative on the
+ * first pts) is the muxer's. An encoded stream carries the ENCODER tag fftools sets under bitexact.
+ */
+async function writeWebm(plan: Plan, context: BackendContext, packets: readonly OutPacket[], packetTb: Rational, settings: {readonly clusterSizeLimit: number; readonly clusterTimeLimit: bigint}, copy: boolean, report: (message: string) => void): Promise<readonly string[]> {
+  const muxed: MatroskaPacket[] = [];
+  let lastMuxDts = NOPTS;
+  for (const pkt of packets) {
+    if (pkt.pts === NOPTS || pkt.dts === NOPTS) unsupported('WebM output of subtitle packets without timestamps is not implemented');
+    let pts = rescale(pkt.pts, packetTb, MS), dts = rescale(pkt.dts, packetTb, MS);
+    const duration = pkt.duration > 0n ? rescale(pkt.duration, packetTb, MS) : pkt.duration;
+    if (dts > pts) {
+      report(`Invalid DTS: ${dts} PTS: ${pts}, replacing by guess`);
+      const last = lastMuxDts + 1n, min = [pts, dts, last].reduce((a, b) => (a < b ? a : b)), max = [pts, dts, last].reduce((a, b) => (a > b ? a : b));
+      pts = dts = pts + dts + last - min - max;
+    }
+    if (lastMuxDts !== NOPTS && dts < lastMuxDts) {
+      report(`Non-monotonic DTS; previous: ${lastMuxDts}, current: ${dts}; changing to ${lastMuxDts}. This may result in incorrect timestamps in the output file.`);
+      if (pts >= dts) pts = pts > lastMuxDts ? pts : lastMuxDts;
+      dts = lastMuxDts;
+    }
+    lastMuxDts = dts;
+    const id = stringBytes(pkt.identifier ?? ''), cueSettings = stringBytes(pkt.settings ?? ''), payload = stringBytes(pkt.data);
+    const data = new Uint8Array(id.length + cueSettings.length + payload.length + 2);
+    data.set(id); data[id.length] = 10; data.set(cueSettings, id.length + 1); data[id.length + 1 + cueSettings.length] = 10; data.set(payload, id.length + cueSettings.length + 2);
+    muxed.push({track: 0, pts, dts, duration, keyframe: true, data});
+  }
+  async function* source(): AsyncGenerator<MatroskaPacket> { for (const packet of muxed) { context.signal.throwIfAborted(); yield packet; } }
+  const group = await openOutputGroup(context.filesystem, [plan.output.url], plan.overwrite, context.signal);
+  try {
+    await muxMatroska(group.writers[0]!, [{type: 'subtitle', codecId: 'D_WEBVTT/SUBTITLES', subtitleTrackType: 17, codecPrivate: new Uint8Array(0), language: 'und', isDefault: false, defaultDuration: null, tags: copy ? [] : [['encoder', 'Lavc webvtt']]}], source(),
+      {globalTags: [], webm: true, clusterSizeLimit: settings.clusterSizeLimit, clusterTimeLimit: settings.clusterTimeLimit, maxOutputBytes: matroskaOutputBytes(context.budget.maxResidentBytes), maxWriteBytes: Math.max(1, Math.min(65536, context.budget.maxBufferBytes)), signal: context.signal});
+    await group.commit();
+    return [plan.output.url];
+  } catch (error) {
+    if (error instanceof OutputGroupError) throw error;
+    try { await group.abort(error); } catch (cleanup) { throw new OutputGroupError('WebM output cleanup failed', group.effects(), error, [cleanup]); }
     throw error;
   }
 }

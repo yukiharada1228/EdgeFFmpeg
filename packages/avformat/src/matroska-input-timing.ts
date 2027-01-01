@@ -27,6 +27,8 @@ export interface MatroskaTimingStream {
   readonly avgFrameRate:Rational|null;
   /** H.264: SPS num_reorder_frames (bitstream_restriction_flag is required). */
   readonly reorder?:number;
+  /** sti->skip_samples (Opus initial padding from CodecDelay), added to the audio stream start_time. */
+  readonly skipSamples?:number;
 }
 /** Parser output for one frame: H.264 key_frame/pict_type (AV_PICTURE_TYPE_*), FLAC complete-frame block size. */
 export interface MatroskaParsedFrame {readonly key:boolean;readonly pictType:number;readonly blockSize:number}
@@ -64,8 +66,8 @@ export function matroskaDemuxClock(frames:readonly MatroskaFrame[],parsed:readon
     const frame=frames[i]!,info=parsed[i]??null,stream=streams[frame.stream]!,st=state[frame.stream]!;
     if(fsi&&readSize>=FIND_STREAM_INFO_PROBESIZE)fsi=false;
     let pts=frame.pts,dts:bigint|null=null,duration=frame.duration,key=frame.key;
-    if(stream.codec==='flac'&&info){if(!duration&&info.blockSize>0)duration=rescaleQRounding(BigInt(info.blockSize),{num:1n,den:BigInt(stream.sampleRate)},stream.timeBase,AV_ROUND_DOWN);}
-    if(stream.codec==='h264'&&info)key=info.key;
+    if((stream.codec==='flac'||stream.codec==='opus')&&info){if(!duration&&info.blockSize>0)duration=rescaleQRounding(BigInt(info.blockSize),{num:1n,den:BigInt(stream.sampleRate)},stream.timeBase,AV_ROUND_DOWN);}
+    if((stream.codec==='h264'||stream.codec==='vp8'||stream.codec==='vp9')&&info)key=info.key;
     if(stream.kind==='audio'||stream.codec==='rawvideo')key=true;
     if(stream.codec==='h264'){
       const reorder=stream.reorder!;
@@ -123,7 +125,9 @@ export function matroskaStreamStartTimes(packets:readonly MatroskaDemuxedPacket[
   return streams.map((_,index)=>{
     const own=packets.filter(packet=>packet.stream===index);
     if(!own.some(packet=>packet.dts!==null))return null;
-    return own.find(packet=>packet.pts!==null)?.pts??null;
+    const start=own.find(packet=>packet.pts!==null)?.pts??null,stream=streams[index]!;
+    // update_initial_timestamps: start_time += av_rescale_q(skip_samples, 1/sample_rate, time_base) for audio.
+    return start!==null&&stream.kind==='audio'&&stream.sampleRate&&stream.skipSamples?start+rescaleQRounding(BigInt(stream.skipSamples),{num:1n,den:BigInt(stream.sampleRate)},stream.timeBase,AV_ROUND_NEAR_INF):start;
   });
 }
 /** update_stream_timings: the smallest stream start_time in AV_TIME_BASE units (null when none is known). */

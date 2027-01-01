@@ -166,7 +166,7 @@ it("reproduces Native's option, stream selection, codec and header failures with
 
 it('refuses unported shapes before any output', async () => {
   await refused(['-i', '/styled.vtt', '/o.mkv'], /Matroska/);
-  await refused(['-i', '/styled.vtt', '-c', 'copy', '/o.webm'], /Matroska/);
+  await refused(['-i', '/styled.vtt', '-c', 'copy', '/o.webm'], /WebM output requires -bitexact/);
   await refused(['-i', '/styled.vtt', '-c', 'copy', '/o.mp4'], /MP4/);
   await refused(['-i', '/styled.vtt', '-c:s', 'mov_text', '/o.vtt'], /mov_text/);
   await refused(['-kind', 'captions', '-i', '/styled.vtt', '/o.vtt'], /-kind/);

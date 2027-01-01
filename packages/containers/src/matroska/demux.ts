@@ -5,6 +5,7 @@
 // matroska_parse_block, matroska_parse_laces and the lace timestamps of matroska_parse_frame) with ff_mkv_codec_tags
 // and ff_mkv_metadata_conv from libavformat/matroska.c. See ../../NOTICE-MATROSKA-DEMUX.
 import type {ReadHandle} from '@edge-ffmpeg/core';
+import {AV_ROUND_NEAR_INF,rescaleQRounding} from '@edge-ffmpeg/avutil';
 import {ID,MatroskaDemuxError,UNKNOWN_LENGTH,WindowReader,children,invalid,readEbmlNumber,readFloat,readSint,readString,readUint,refuse} from './ebml.js';
 
 export interface MatroskaDemuxOptions {readonly maxReadBytes:number;readonly signal?:AbortSignal;
@@ -15,7 +16,9 @@ export interface MatroskaDemuxOptions {readonly maxReadBytes:number;readonly sig
 export type MatroskaCodec='h264'|'flac'|'rawvideo'|'pcm_s16le'|'pcm_s24le'|'pcm_s32le'|'pcm_u8'|'pcm_s16be'|'pcm_s24be'|'pcm_s32be'|'pcm_f32le'|'pcm_f64le'|'vp8'|'vp9'|'av1'|'opus'|'vorbis'|'other';
 export interface MatroskaVideoInfo {readonly pixelWidth:number;readonly pixelHeight:number;readonly displayWidth:bigint;readonly displayHeight:bigint;readonly displayUnit:bigint;
   readonly interlaced:bigint;readonly fieldOrder:bigint;readonly stereoMode:bigint;readonly alphaMode:bigint;readonly colourSpace:Uint8Array|null;readonly frameRate:number;
-  readonly crop:boolean;readonly colour:boolean;readonly projection:boolean}
+  readonly crop:boolean;readonly colour:boolean;readonly projection:boolean;
+  /** The element IDs inside Colour, in file order (empty without Colour). */
+  readonly colourIds:readonly number[]}
 export interface MatroskaAudioInfo {readonly samplingFrequency:number;readonly outputSamplingFrequency:number;readonly bitDepth:number;readonly channels:bigint}
 export interface MatroskaTrackInfo {
   /** The AVStream index (tracks native skips are absent). */
@@ -35,7 +38,9 @@ export interface MatroskaTrackInfo {
   readonly metadata:readonly (readonly [string,string])[];
 }
 /** One frame as matroska_parse_frame queues it: payload range, pts in the stream time base (null is AV_NOPTS_VALUE) and the lace duration. */
-export interface MatroskaFrame {readonly stream:number;readonly offset:number;readonly size:number;readonly pts:bigint|null;readonly duration:bigint;readonly key:boolean;readonly position:number}
+export interface MatroskaFrame {readonly stream:number;readonly offset:number;readonly size:number;readonly pts:bigint|null;readonly duration:bigint;readonly key:boolean;readonly position:number;
+  /** The BlockGroup's nonzero DiscardPadding in nanoseconds (every lace of the block carries it). */
+  readonly discardPadding?:bigint}
 export interface MatroskaFile {
   readonly size:bigint;readonly docType:string;readonly webm:boolean;readonly segmentStart:number;
   /** TimecodeScale in ns (zero replaced by 1000000). */
@@ -159,7 +164,7 @@ interface ParsedTrack {number:bigint;uid:bigint;type:bigint;codecId:string|null;
   flagDefault:bigint;flagForced:bigint;flagComment:bigint;flagHearing:bigint;flagVisual:bigint;flagText:bigint;flagOriginal:bigint|null;codecDelay:bigint;seekPreRoll:bigint;maxBlockAdditionId:bigint;mappings:number;
   encodings:{scope:bigint;type:bigint;algo:bigint|null;settings:Uint8Array;encryption:boolean}[];video:MatroskaVideoInfo|null;audio:MatroskaAudioInfo|null;operation:boolean}
 function parseVideo(data:Uint8Array):MatroskaVideoInfo{
-  let pixelWidth=0n,pixelHeight=0n,displayWidth=-1n,displayHeight=-1n,displayUnit=0n,interlaced=0n,fieldOrder=2n,stereoMode=15n,alphaMode=0n,frameRate=0;let colourSpace:Uint8Array|null=null,crop=false,colour=false,projection=false;
+  let pixelWidth=0n,pixelHeight=0n,displayWidth=-1n,displayHeight=-1n,displayUnit=0n,interlaced=0n,fieldOrder=2n,stereoMode=15n,alphaMode=0n,frameRate=0;let colourSpace:Uint8Array|null=null,crop=false,colour=false,projection=false;const colourIds:number[]=[];
   for(const child of children(data)){
     switch(child.id){
       case ID.VIDEOPIXELWIDTH:pixelWidth=readUint(child.data);break;
@@ -174,12 +179,12 @@ function parseVideo(data:Uint8Array):MatroskaVideoInfo{
       case ID.VIDEOCOLORSPACE:colourSpace=child.data.slice();break;
       case ID.VIDEOFRAMERATE:frameRate=readFloat(child.data);break;
       case ID.VIDEOPIXELCROPB:case ID.VIDEOPIXELCROPT:case ID.VIDEOPIXELCROPL:case ID.VIDEOPIXELCROPR:if(readUint(child.data)!==0n)crop=true;break;
-      case ID.VIDEOCOLOR:colour=true;break;
+      case ID.VIDEOCOLOR:colour=true;for(const field of children(child.data))colourIds.push(field.id);break;
       case ID.VIDEOPROJECTION:projection=true;break;
     }
   }
   if(pixelWidth>0x7fffffffn||pixelHeight>0x7fffffffn)invalid('Invalid Matroska video dimensions');
-  return {pixelWidth:Number(pixelWidth),pixelHeight:Number(pixelHeight),displayWidth,displayHeight,displayUnit,interlaced,fieldOrder,stereoMode,alphaMode,colourSpace,frameRate,crop,colour,projection};
+  return {pixelWidth:Number(pixelWidth),pixelHeight:Number(pixelHeight),displayWidth,displayHeight,displayUnit,interlaced,fieldOrder,stereoMode,alphaMode,colourSpace,frameRate,crop,colour,projection,colourIds};
 }
 function parseAudio(data:Uint8Array):MatroskaAudioInfo{
   let samplingFrequency=8000,outputSamplingFrequency=0,bitDepth=0n,channels=1n;
@@ -404,7 +409,7 @@ export async function openMatroskaFile(input:ReadHandle,options:MatroskaDemuxOpt
   let blockAdditions=false,discardPadding=false,unknownTrackBlocks=false,unknownSizeClusters=false;
   const pushFrame=(frame:MatroskaFrame)=>{if(frames.length>=maxFrames)throw new MatroskaDemuxError('resource-limit','Matroska frame index exceeds budget');frames.push(frame);};
   /** matroska_parse_block for a Block/SimpleBlock payload at [offset, offset+size). */
-  const parseBlock=async(offset:number,size:number,clusterTime:bigint,blockDuration:bigint|null,keyframe:boolean|null)=>{
+  const parseBlock=async(offset:number,size:number,clusterTime:bigint,blockDuration:bigint|null,keyframe:boolean|null,discard:bigint)=>{
     const head=await reader.upTo(offset,Math.min(size,12));
     const number=readEbmlNumber(head,0,8);
     if(head.length<number.length+3)invalid('Matroska block is too short');
@@ -416,7 +421,9 @@ export async function openMatroskaFile(input:ReadHandle,options:MatroskaDemuxOpt
     let timecode:bigint|null=null;
     if(blockTime>=0n||clusterTime>=-blockTime){
       const clusterInTrack=track.timeScale===1?clusterTime:BigInt(Math.trunc(Number(clusterTime)/track.timeScale));
-      timecode=BigInt.asUintN(64,clusterInTrack+blockTime);
+      // codec_delay_in_track_tb = av_rescale_q(CodecDelay, 1/1000000000, time base).
+      const delay=track.codecDelay?rescaleQRounding(track.codecDelay,{num:1n,den:1000000000n},{num:timecodeScale,den:1000000000n},AV_ROUND_NEAR_INF):0n;
+      timecode=BigInt.asUintN(64,clusterInTrack+blockTime-delay);
     }
     let dataAt=offset+number.length+3,dataSize=size-number.length-3;const laceType=(flags&0x06)>>1,sizes:number[]=[];
     if(!laceType)sizes.push(dataSize);
@@ -453,7 +460,7 @@ export async function openMatroskaFile(input:ReadHandle,options:MatroskaDemuxOpt
     if(!duration&&track.defaultDuration)duration=track.defaultDuration*laces/timecodeScale;
     for(let n=0;n<sizes.length;n++){
       const lace=duration*BigInt(n+1)/laces-duration*BigInt(n)/laces;
-      pushFrame({stream:track.index,offset:dataAt,size:sizes[n]!,pts:timecode===null?null:BigInt.asIntN(64,timecode),duration:lace,key,position:offset-0});
+      pushFrame({stream:track.index,offset:dataAt,size:sizes[n]!,pts:timecode===null?null:BigInt.asIntN(64,timecode),duration:lace,key,position:offset-0,...(discard?{discardPadding:discard}:{})});
       if(timecode!==null)timecode=lace?timecode+lace:null;
       dataAt+=sizes[n]!;
     }
@@ -483,10 +490,10 @@ export async function openMatroskaFile(input:ReadHandle,options:MatroskaDemuxOpt
       if(child.id===ID.CLUSTERTIMECODE)clusterTime=readUint(await reader.exact(child.dataOffset,child.size));
       else if(child.id===ID.SIMPLEBLOCK||child.id===ID.BLOCKGROUP){
         if(clusterTime===null)refuse('Matroska blocks before the cluster Timecode are not supported');
-        if(child.id===ID.SIMPLEBLOCK)await parseBlock(child.dataOffset,child.size,clusterTime!,null,null);
+        if(child.id===ID.SIMPLEBLOCK)await parseBlock(child.dataOffset,child.size,clusterTime!,null,null,0n);
         else{
           if(child.size>maxHeader)throw new MatroskaDemuxError('resource-limit','Matroska BlockGroup exceeds the header budget');
-          let block:{offset:number;size:number}|null=null,blockDuration:bigint|null=null,references=0,groupAt=child.dataOffset;
+          let block:{offset:number;size:number}|null=null,blockDuration:bigint|null=null,references=0,groupAt=child.dataOffset,discard=0n;
           while(groupAt<childEnd){
             const field=await reader.header(groupAt);
             if(field.size===UNKNOWN_LENGTH||field.dataOffset+field.size>childEnd)invalid('Invalid Matroska BlockGroup');
@@ -494,10 +501,10 @@ export async function openMatroskaFile(input:ReadHandle,options:MatroskaDemuxOpt
             else if(field.id===ID.BLOCKDURATION)blockDuration=readUint(await reader.exact(field.dataOffset,field.size));
             else if(field.id===ID.BLOCKREFERENCE)references++;
             else if(field.id===ID.BLOCKADDITIONS)blockAdditions=true;
-            else if(field.id===ID.DISCARDPADDING){if(readSint(await reader.exact(field.dataOffset,field.size))!==0n)discardPadding=true;}
+            else if(field.id===ID.DISCARDPADDING){discard=readSint(await reader.exact(field.dataOffset,field.size));if(discard!==0n)discardPadding=true;}
             groupAt=field.dataOffset+field.size;
           }
-          if(block&&block.size>0)await parseBlock(block.offset,block.size,clusterTime!,blockDuration,references===0);
+          if(block&&block.size>0)await parseBlock(block.offset,block.size,clusterTime!,blockDuration,references===0,discard);
         }
       }
       cursor=childEnd;

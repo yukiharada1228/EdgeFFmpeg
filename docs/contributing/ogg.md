@@ -40,6 +40,7 @@ Provenance: `packages/containers/NOTICE-OGG` (oggdec.c and oggparsevorbis.c also
 | Ogg | `-c copy` to `ogg`, `oga`, `opus` (`-f` or extension) | Stream metadata is copied; `-frames`, `-map 0`, `0:0`, `0:a`, `0:a:0` (optional `?`), `-an`, `-page_duration`, `-serial_offset`. |
 | Ogg | `-c copy -f framecrc` / `-f framemd5` | With the skip-samples, strings-metadata side data columns. |
 | Ogg FLAC | `-c copy` to Matroska (`-bitexact`) | `A_FLAC` through the matroska muxer port, stream tags as the track Tag. |
+| Ogg Vorbis, Opus | `-c copy` to Matroska or WebM (`-bitexact`) | `A_VORBIS`/`A_OPUS` through the matroska port (see [WebM muxer](webm-mux.md)); Ogg FLAC to WebM fails like Native. |
 | Ogg FLAC | decoded PCM outputs | The frames behind `fLaC` + STREAMINFO go through the FLAC backend (needs the FLAC codec module). |
 | FLAC file | `-c copy` to `ogg`, `oga`, `opus` | The FLAC copy route's selection and `-ss`/`-t`/`-to` timing; the Vorbis comments are global metadata, which `ogg_init` copies into the stream's comment header. |
 | WAV (no tags beyond ISFT), raw PCM | `ogg`, `oga` (FLAC, the default codec) | The FLAC encoder with every option it supports; one pass, because `ogg_build_flac_headers` uses the encoder's initial STREAMINFO and `ogg_write_packet` drops the final extradata-only packet. |
@@ -57,7 +58,7 @@ Provenance: `packages/containers/NOTICE-OGG` (oggdec.c and oggparsevorbis.c also
 
 - Theora, Speex, VP8, Dirac, OGM, old-style `fLaC` streams and streams without a known magic; Ogg files with more than one audio stream, or data streams other than the skeleton; chained streams; in-band header or comment packets after the headers (restarted streams, metadata updates).
 - `METADATA_BLOCK_PICTURE` (attached pictures), `CHAPTERxxx` (chapters) and `REPLAYGAIN_*` comments; Opus channel mapping families other than 0 and 1; Vorbis with more than eight channels; STREAMINFO the FLAC decoder rejects; FLAC packets whose header the parser rejects; a first packet without a timestamp; packets without a timestamp or duration; a packet the codec parser rejects mid-stream (Native stops demuxing there).
-- Decoding Vorbis or Opus (no decoders in the port); Matroska output of Vorbis/Opus; re-encoding Ogg or FLAC input into Ogg (no `-c copy`); Opus, Vorbis or other encoders; the `ogv` and `spx` muxers; Ogg output from inputs other than Ogg, FLAC, WAV and raw PCM; Ogg input with `-ss`/`-t`/`-to`/`-itsoffset` (Ogg seeking is not ported), `-metadata`, `-map_metadata`, mixed copy and decoding, several outputs, `-filter_complex`; decoded Ogg FLAC to framecrc/framemd5/Matroska/AVI/FLAC/Ogg and `-frames` on decoded audio; non-decimal or out-of-range `-serial_offset`/`-page_duration` (Native's range error, exit 222); pipes.
+- Decoding Vorbis or Opus (no decoders in the port); re-encoding Ogg or FLAC input into Ogg (no `-c copy`); Opus, Vorbis or other encoders; the `ogv` and `spx` muxers; Ogg output from inputs other than Ogg, FLAC, WAV and raw PCM; Ogg input with `-ss`/`-t`/`-to`/`-itsoffset` (Ogg seeking is not ported), `-metadata`, `-map_metadata`, mixed copy and decoding, several outputs, `-filter_complex`; decoded Ogg FLAC to framecrc/framemd5/Matroska/AVI/FLAC/Ogg and `-frames` on decoded audio; non-decimal or out-of-range `-serial_offset`/`-page_duration` (Native's range error, exit 222); pipes.
 - ffprobe: Ogg files with a skeleton or several logical streams; `-show_packets` on other inputs.
 
 ## Known differences
@@ -74,7 +75,7 @@ Provenance: `packages/containers/NOTICE-OGG` (oggdec.c and oggparsevorbis.c also
   - their framemd5 and framecrc listings (45);
   - 14 FLAC encodes from WAV and raw PCM (rates, 6 channels, 12 s, `page_duration`, `serial_offset`, compression levels, `-lpc_type`, `-t`, a 44-sample file, an ISFT-tagged WAV) and 8 FLAC-file copies (tags, 24-bit, time selection, the opus muxer);
   - 6 non-bitexact outputs identical after zeroing the serial number and CRC, with fresh serials per run;
-  - 3 Matroska copies and 7 FLAC decodes;
+  - 5 Matroska copies (FLAC, Vorbis, Opus) and 7 FLAC decodes;
   - 48 crafted inputs (re-paged with 7-segment pages, one packet per page and three packets per page, resync garbage, a corrupt page, a truncated end, a cut stream starting mid-way, a skeleton) through framemd5 and copy (94 identical, 2 Native `End of file` failures reproduced);
   - 384 ffprobe command lines in six writer/option variants on the Node filesystem and an in-memory filesystem with 1000-byte reads (stdout and status; stderr where Native logs no CRC mismatch), the Node ffprobe launcher, and the skeleton/`-show_packets` refusals;
-  - the Node CLI launcher on six routes, and 15 refusals of commands Native completes (Vorbis/Opus decoding and Matroska output, re-encoding, time options, `-metadata`, Opus/Vorbis encoding, chained, multiplexed and Theora inputs) plus the `-serial_offset` range error.
+  - the Node CLI launcher on six routes, and 13 refusals of commands Native completes (Vorbis/Opus decoding, re-encoding, time options, `-metadata`, Opus/Vorbis encoding, chained, multiplexed and Theora inputs) plus the `-serial_offset` range error.
