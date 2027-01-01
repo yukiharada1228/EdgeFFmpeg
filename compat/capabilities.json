@@ -28531,9 +28531,12 @@
       "id": "filter.aeval",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/audio-aeval.test.ts",
+        "tests/differential/audio-aeval.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28541,15 +28544,20 @@
       "reference": {
         "name": "aeval",
         "flags": "T."
-      }
+      },
+      "notes": "aeval: per-output-channel expressions over the input samples with val(ch) (FFMIN((int)ch, nb_in_channels-1), saturating conversion), ch, n (counting across frames), t = t0 + i*(double)1/sample_rate with t0 = TS2T(pts) per frame, nb_in_channels, nb_out_channels and s; options exprs and channel_layout|c through both av_get_token levels. channel_layout=same keeps the input layout (expressions fitted at configuration, checked before output); otherwise the output is FF_COUNT2LAYOUT(nb_channels), an unspecified order, as aeval_query_formats declares. Input and output AV_SAMPLE_FMT_DBLP; declared nativeFrames because t restarts at every frame pts. Byte-exact in -af chains with pcm_f64le and pcm_s16le output. Refused: enable=, generic options, time(), print(), sinh/cosh/tanh/atan/asin/acos; val() of a negative channel (an out-of-bounds read in Native) fails at run time."
     },
     {
       "id": "filter.aevalsrc",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/audio-aeval.test.ts",
+        "tests/differential/audio-aeval.test.ts",
+        "tests/differential/audio-sources.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28557,7 +28565,8 @@
       "reference": {
         "name": "aevalsrc",
         "flags": ".."
-      }
+      },
+      "notes": "aevalsrc: '|'-separated per-channel expressions (av_strtok, the last repeated up to an explicit layout's channel count, each channel with its own expression state) over n, t = n/sample_rate, s, nb_out_channels, nb_in_channels (NaN) and ch (0); options exprs, nb_samples|n, sample_rate|s (ff_parse_sample_rate on decimal literals), duration|d and channel_layout|c, positional in that order; default layout av_channel_layout_default of the expression count; activate's av_rescale duration cut and frame sizes; output AV_SAMPLE_FMT_DBLP converted to the encoder format by the existing swresample port. libm calls use the libsystem_m ports (sin, cos, tan, exp, log, hypot, atan2; pow kept after 440k probed samples agreed). Runs as the single node of a zero-input -filter_complex graph into one PCM output (WAV, raw PCM, framecrc, framemd5...), byte-exact in pcm_f64le/f32le/s32le/s16le. Refused: missing exprs (Native ENOMEM), nb_samples=0, SI/hex sample rates, unspecified default layouts, sinh/cosh/tanh/atan/asin/acos, time(), print(), generic options; enable= fails as in Native."
     },
     {
       "id": "filter.aexciter",
@@ -32200,9 +32209,12 @@
       "id": "filter.geq",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-geq.test.ts",
+        "tests/differential/video-geq.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32210,7 +32222,8 @@
       "reference": {
         "name": "geq",
         "flags": "TS"
-      }
+      },
+      "notes": "geq: per-sample expressions over X, Y, W, H, N (frame_count_out), SW, SH and T (pts*av_q2d(tb)) with the func2 tables lum/cb/cr/alpha/p and lumsum/cbsum/crsum/alphasum/psum (YCbCr mode) or g/b/r/alpha/p and gsum/bsum/rsum/alphasum/psum (RGB mode). Options lum_expr|lum, cb_expr|cb, cr_expr|cr, alpha_expr|a, red_expr|r, green_expr|g, blue_expr|b and interpolation|i (nearest/n, bilinear/b; default bilinear); positional order lum, cb, cr, alpha, red, green, blue, interpolation. geq_init is literal: the mandatory and exclusivity errors, chroma fallbacks, g(X,Y)/b(X,Y)/r(X,Y) defaults and the alpha default \"0\" (formatted before config_props sets bps; probed on yuva444p and gbrap). getpix clips with av_clipd (fmaxnm/fminnm, NaN to 0) and the darwin-arm64 bilinear blend is contracted to three fmadd as in vf_geq.o (linux-x64 rounds each operation); getpix_integrate uses lrint(av_clipd(x,-w,2w)) and the mirrored summed-area recursion; the 8-bit store is fcvtzs w (saturating, NaN 0) then strb. Each slice job (FFMIN(height, FFMIN(32, filter threads)), ff_slice_pos rows) evaluates its own AVExpr copy, so stateful expressions (st/ld/random/randomi) are reproduced per thread count (verified at 1, 3 and 16 threads); stateless ones are slice-independent. The scoped linear/graph/stream paths run stateless frames and refuse N, T and stateful functions; actor and timed run one instance per stream. Runs the eight-bit formats with frame storage: yuv444p, yuv422p, yuv420p, yuva420p, gray and gbrp; the 9..16-bit/float members and yuv411p, yuv410p, yuv440p, yuva444p, yuva422p, gbrap are refused by negotiation (packed RGBA sources negotiate yuva444p/gbrap and are refused). The evaluator gained av_expr_parse's func2 table and a libm table filled with the libsystem_m ports (sin, cos, tan, exp for exp/gauss/squish, log, hypot, atan2); sinh, cosh, tanh, atan, asin, acos (no port; V8 differs in the last bit), time(), print(), enable=, generic options, runtime commands and sums Native reads from an unfilled table (a NULL dereference) are refused before output."
     },
     {
       "id": "filter.gradfun",

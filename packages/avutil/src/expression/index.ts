@@ -1,5 +1,7 @@
 import {compileExpressionBody} from './parser.js';
 import type {NumericProfile} from './numeric-profile.js';
+import type {ExpressionLibm} from './parser.js';
+export type {ExpressionLibm} from './parser.js';
 export type ExpressionNumericProfile=NumericProfile;
 export interface ExpressionPrint {readonly value:number;readonly level:number;readonly text:string}
 export interface ExpressionOptions {
@@ -10,6 +12,10 @@ export interface ExpressionOptions {
  readonly logLevel?:number;
  /** av_expr_parse funcs1: unary functions looked up after the built-in names. */
  readonly functions1?:Readonly<Record<string,(value:number)=>number>>;
+ /** av_expr_parse funcs2: binary functions looked up after the built-in names and functions1 (geq's p(), lum(), psum()...). */
+ readonly functions2?:Readonly<Record<string,(a:number,b:number)=>number>>;
+ /** Platform libm replacements (the darwin-arm64 libsystem_m ports), winning over V8 and glibcLibm. */
+ readonly libm?:ExpressionLibm;
  /** Use the glibc ports of log, hypot and the dB suffix's exp2 on the darwin-arm64 profile as well (linux-x64 always does). The
   * V8 stand-ins of the darwin-arm64 profile differ from the reference's libm by an ulp on some inputs; the glibc ports matched it on
   * the probed lut tables. Every other libm function stays V8's. */

@@ -83,7 +83,7 @@ it('reports native diagnostics and statuses before any output for invalid descri
   [['-filter_complex','sine=d=0.02','-c:a','copy'],234],[['-filter_complex','sine=d=0.1','-ss','0.05','-to','0.02'],234],
   // Native-valid, not ported: endless output, conversions, chains, several sources, other sources, stateful expressions, custom layouts, lavfi.
   [['-filter_complex','sine=d=0.02','-ac','2'],0],[['-filter_complex','sine=d=0.02','-ar','8000'],0],[['-filter_complex','anullsrc,anull','-t','0.01'],0],
-  [['-filter_complex','sine=d=0.02;anullsrc=d=0.01'],0],[['-filter_complex','testsrc=d=0.1'],0],[['-filter_complex','aevalsrc=0:d=0.1'],0],[['-filter_complex','sine=d=0.02:samples_per_frame=random(0)*100'],0],[['-filter_complex','sine=f=0/0:d=0.02'],234],
+  [['-filter_complex','sine=d=0.02;anullsrc=d=0.01'],0],[['-filter_complex','testsrc=d=0.1'],0],[['-filter_complex','anoisesrc=d=0.1'],0],[['-filter_complex','sine=d=0.02:samples_per_frame=random(0)*100'],0],[['-filter_complex','sine=f=0/0:d=0.02'],234],
   [['-filter_complex','anullsrc=d=0.02:cl=3c'],0],[['-filter_complex','anullsrc=d=0.02:cl=FR+FL'],0],[['-f','lavfi','-i','sine=d=0.02'],0],[['-filter_complex','sine=d=0.02:threads=2'],0],[['-filter_complex','anullsrc=cl=5.1:d=0.02','-f','aiff'],0]
  ];
  for(const [args,status]of cases){

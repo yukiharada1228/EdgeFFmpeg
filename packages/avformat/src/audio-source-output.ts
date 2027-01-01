@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// Zero-input -filter_complex graphs fed by one audio source filter (sine, anullsrc), with the fftools output stages adapted from
+// Zero-input -filter_complex graphs fed by one audio source filter (sine, anullsrc, aevalsrc), with the fftools output stages adapted from
 // pinned FFmpeg fftools/ffmpeg_filter.c (configure_output_audio_filter: the encoder aformat, insert_trim, ts_offset),
 // fftools/ffmpeg_enc.c (check_recording_time) and fftools/ffmpeg_mux_init.c (map_manual, -t/-to). See ../../avfilter/NOTICE-AUDIO-SOURCES.
 import {ExecutionError,ResourceContext} from '@edge-ffmpeg/core';
@@ -39,7 +39,7 @@ const frameOptions=new Set(['-frames','-frames:a','-frames:a:0','-frames:0','-af
 interface Plan {readonly frames:bigint;readonly samples:bigint}
 /**
  * One audio source chain in -filter_complex with no input file, written to one PCM output. Native links the source to the encoder's
- * aformat (sine's s16 converts to the codec's sample format, anullsrc negotiates it directly), inserts atrim for output -ss/-t/-to,
+ * aformat (sine's s16 and aevalsrc's dblp convert to the codec's sample format, anullsrc negotiates it directly), inserts atrim for output -ss/-t/-to,
  * shifts by -ss and stops at the recording time and -frames. A planning pass over the same frame sizes fixes the output sample count
  * and every refusal before the output opens.
  */
@@ -58,7 +58,7 @@ export async function executeAudioSourceGraph(command:ParsedCommand,context:Back
   graph=parseFilterTopology(description!,token=>{
    if(isAudioSource(token.name))return {inputs:0,outputs:1,outputTypes:['audio'],configuration:token};
    if(videoSourceNames.includes(token.name))throw new ExecutionError('unsupported-filter',`Video source filters in -filter_complex are not implemented: ${token.name}`);
-   if(unportedAudioSourceNames.includes(token.name))throw new ExecutionError('unsupported-filter',`Audio source filter ${token.name} is not implemented (implemented: sine, anullsrc)`);
+   if(unportedAudioSourceNames.includes(token.name))throw new ExecutionError('unsupported-filter',`Audio source filter ${token.name} is not implemented (implemented: sine, anullsrc, aevalsrc)`);
    throw new ExecutionError('unsupported-filter',`Filters after or beside an audio source in -filter_complex are not implemented: ${token.name}`);
   });
  }catch(error){
@@ -113,7 +113,7 @@ export async function executeAudioSourceGraph(command:ParsedCommand,context:Back
  if(time.duration===null&&time.stop!==null&&time.stop<=time.seek)throw new ExecutionError('invalid-arguments','-to value smaller than -ss; aborting.',{exitCode:234});
  const recording=resolveDuration(time),seek=outputSeek?time.seek:null;
  if(source.durationSamples===null&&recording===null&&maxFrames===null)unsupported(`${source.name} without a duration needs an output -t, -to or -frames limit: Native would run without end`);
- const target=getPcmFormat(outputCodec),sourceFormat=source.sampleFormat??target.sampleFormat,sourceBytes=sourceFormat==='s16'?2:target.frameBytesPerSample;
+ const target=getPcmFormat(outputCodec),sourceFormat=source.sampleFormat??target.sampleFormat,sourceBytes=sourceFormat==='s16'?2:sourceFormat==='dblp'?8:target.frameBytesPerSample;
  const sampleBytes=Math.max(sourceBytes,target.frameBytesPerSample)*source.channels;
  const mask=source.channelMask,layoutName=channelLayoutName(mask);
  if(mask>0xffffffffn&&!['wav','w64','framecrc','framemd5','framehash','md5','hash','streamhash','crc','null'].includes(format!)&&!muxer.label.startsWith('raw'))unsupported(`Channel layouts beyond 32 mask bits are not implemented for ${muxer.label} output`);
@@ -136,6 +136,13 @@ export async function executeAudioSourceGraph(command:ParsedCommand,context:Back
    if(source.sampleFormat==='s16'){
     if(payload){const samples=new Int16Array(size.samples);instance.render(size.samples,samples);plane=new Uint8Array(samples.buffer);}
     else{instance.render(size.samples,new Int16Array(size.samples));if(shared.length<bytes)shared=new Uint8Array(bytes);plane=shared.subarray(0,bytes);}
+   }else if(source.sampleFormat==='dblp'){
+    // Planar doubles, one plane per channel; the planning pass only sizes frames (the values never change a frame size).
+    const planes:Uint8Array[]=[];
+    if(payload){const outputs=Array.from({length:source.channels},()=>new Float64Array(size.samples));instance.renderPlanar!(size.samples,size.pts,outputs);for(const output of outputs)planes.push(new Uint8Array(output.buffer));}
+    else{const planeBytes=size.samples*8;if(shared.length<planeBytes)shared=new Uint8Array(planeBytes);for(let channel=0;channel<source.channels;channel++)planes.push(shared.subarray(0,planeBytes));}
+    yield {sampleRate:source.sampleRate,channels:source.channels,channelLayout:layoutName,sampleFormat:'dblp',samples:size.samples,planes,pts:{value:size.pts,timeBase:{num:1n,den:BigInt(source.sampleRate)}}};
+    continue;
    }else if(payload){plane=new Uint8Array(bytes);if(silenceByte)plane.fill(silenceByte);}
    else{if(shared.length<bytes){shared=new Uint8Array(bytes);if(silenceByte)shared.fill(silenceByte);}plane=shared.subarray(0,bytes);}
    yield {sampleRate:source.sampleRate,channels:source.channels,channelLayout:layoutName,sampleFormat:sourceFormat,samples:size.samples,planes:[plane],pts:{value:size.pts,timeBase:{num:1n,den:BigInt(source.sampleRate)}}};
