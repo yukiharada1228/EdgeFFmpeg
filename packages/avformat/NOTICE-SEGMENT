@@ -1,0 +1,39 @@
+Scoped segment and stream_segment,ssegment muxers with MPEG-TS segments
+
+src/segment-mux.ts follows libavformat/segment.c (the options[] table, seg_init,
+parse_times, parse_frames, select_reference_stream, set_segment_filename,
+segment_start, segment_end, segment_list_open, segment_list_print_entry,
+print_csv_escaped_str, seg_write_packet, seg_write_trailer), the option
+setters of libavutil/opt.c (set_string_number, write_number, set_string_bool,
+set_string_duration), ff_bprint_get_frame_filename of libavformat/utils.c,
+av_basename and av_match_name of libavutil/avstring.c, av_bprint_escape of
+libavutil/bprint.c and av_match_ext of libavformat/format.c.
+segment.c: Copyright (c) 2011, Luca Barbato.
+
+src/segment-output.ts follows fftools/ffmpeg_mux_init.c (stream selection with
+the av_guess_codec segment special case of libavformat/format.c) and
+libavformat/mux.c (guess_pkt_duration, ff_interleave_add_packet,
+interleave_compare_dts, ff_interleave_packet_per_dts,
+handle_avoid_negative_ts, ff_write_chained) around the mpegts muxer of
+src/mpegts-mux.ts (see NOTICE-MPEGTS-MUXER) and the stream-copy packet plans of
+src/mpegts-output.ts.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+All of these files are part of FFmpeg, LGPL-2.1-or-later. See
+COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original sources and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not the complete segment muxer: the
+inner muxer is mpegts (segment names ending in .ts/.m2t/.mts, or
+segment_format mpegts with explicit maps), fed by stream copy from MP4/MOV,
+MPEG-TS and MP3 inputs. Other inner formats (mp4/mov, matroska/webm, adts,
+mp3, raw audio and the rest), m2ts_mode, encoding, segment_atclocktime and its
+clock options' effects, strftime names, increment_tc, segment_header_filename,
+individual_header_trailer 0, write_header_trailer 0, initial_offset,
+segment_format_options, protocol outputs and negative segment_times are
+refused before any output is opened.
+
+Divergences from native: every file is published together when the job
+succeeds (native writes each segment and rewrites the list as it goes, and
+leaves an opened list file behind when seg_init fails later); with
+segment_wrap only the last segment of each reused name is written.

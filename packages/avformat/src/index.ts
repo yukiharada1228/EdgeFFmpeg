@@ -58,6 +58,7 @@ import {executeH264RawMp4} from './h264-raw-mp4.js';
 import {executeOggInput,probeOggInput,wantsOggInput} from './ogg-input.js';
 import {executeOggFlacCopy,oggOutputRequested,preflightOggOutput} from './ogg-output.js';
 import {executeMpegTsMp3,executeMpegTsMp4,executeMpegTsRemux,mpegTsOutputRequested,preflightMpegTsOutput} from './mpegts-output.js';
+import {preflightSegmentOutput,segmentOutputRequested,segmentRoute} from './segment-output.js';
 import {executeFlvMp3,executeFlvMp4,flvOutputRequested,preflightFlvOutput} from './flv-output.js';
 import {executeFlvInput,wantsFlvInput} from './flv-input.js';
 import {executeMp3OutputFromMp3,executeMp3OutputFromMpegTs,mp3OutputRequested,preflightMp3Output} from './mp3-output.js';
@@ -176,6 +177,26 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         const opened=await context.filesystem.openRead(command.inputs[0]!.url),probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
         if(!await probeMp4Ftyp(source,context.signal))unsupported('ADTS output is implemented for AAC stream copy from MP4/MOV inputs (ftyp first) only');
         return executeAdtsMp4Copy(command,context,source);
+      }
+      // Segment output (-f segment/stream_segment/ssegment, or any segment muxer option) is stream copy from MP4/MOV into
+      // mpegts segments; other requests are refused before any output.
+      if(segmentOutputRequested(command)){
+        const plan=preflightSegmentOutput(command,numericProfile),route=segmentRoute(plan);
+        // opt_map: a non-optional map that matches nothing fails option parsing with EINVAL.
+        const mapFailure=(error:unknown)=>{throw error instanceof ExecutionError&&error.message==='MP4 map matches no streams'?new ExecutionError('invalid-arguments',"Stream map '' matches no streams.",{exitCode:234}):error;};
+        if(plan.mpegts.declared==='mp4')return executeMpegTsMp4(command,context,undefined,route).catch(mapFailure);
+        if(plan.mpegts.declared==='mpegts')return executeMpegTsRemux(command,context,{probeScore:0,route});
+        context.signal.throwIfAborted();
+        const opened=await context.filesystem.openRead(plan.mpegts.input.url),probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
+        if(plan.mpegts.declared===null){
+          if(await probeMp4Ftyp(source,context.signal))return executeMpegTsMp4(command,context,source,route).catch(mapFailure);
+          if(await wantsMatroskaInput(command,source,context))unsupported('Segment output from Matroska input is not implemented');
+          const tsScore=await probeMpegTsInput(source,context.signal,Math.min(65536,context.budget.maxBufferBytes));
+          if(tsScore>0)return executeMpegTsRemux(command,context,{accepted:source,probeScore:tsScore,route});
+        }
+        const mp3=await acceptMp3Input(command,context,source);
+        if(mp3)return executeMpegTsMp3(command,context,mp3.reader,mp3.info,route);
+        unsupported('Segment output is implemented for stream copy from MP4/MOV (ftyp first), MPEG-TS and MP3 inputs only');
       }
       // MPEG-TS output (-f mpegts, .ts/.m2t/.mts) is stream copy from MP4/MOV, MPEG-TS and MP3 inputs; other requests are
       // refused before any output.
