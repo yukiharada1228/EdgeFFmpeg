@@ -13,7 +13,7 @@ import type {Mp4MuxTrack} from './mux-metadata.js';
 export type MovVariantMode='mov'|'ipod'|'3gp'|'3g2'|'psp';
 /** Writer modes: the stream-copy MOV family plus MODE_MP4, which only the encoded ALAC path uses. */
 export type MovWriterMode=MovVariantMode|'mp4';
-export type MovVariantCodec='h264'|'mpeg4'|'aac'|'mjpeg'|'alac'|'mov_text'|'ac3';
+export type MovVariantCodec='h264'|'hevc'|'mpeg4'|'aac'|'mjpeg'|'alac'|'mov_text'|'ac3';
 /** Output codec parameters: what ffmpeg stream copy hands to movenc.c for one stream. */
 export interface MovVariantStream {
  readonly codec:MovVariantCodec;
@@ -30,6 +30,8 @@ export interface MovVariantStream {
  readonly sampleAspectRatio?:{readonly num:number;readonly den:number};
  /** Stream "encoder" metadata bytes copied from the source compressor name. */
  readonly compressorName:Uint8Array;
+ /** AVStream.sample_aspect_ratio when a route models it: outside MOV mode, mov_write_tkhd_tag scales the track width by it. */
+ readonly streamSampleAspectRatio?:{readonly num:number;readonly den:number};
  /** Stream "handler_name" metadata bytes. */
  readonly handlerName?:Uint8Array;
  readonly language?:string;
@@ -133,7 +135,7 @@ function movie(plan:readonly Mp4MuxTrack[],streams:readonly MovVariantStream[],o
    const chunkCount=buildChunks(clusters),trackDuration=timing.mdhdDuration;
    moov.box('trak',trak=>{
     const tv=timing.tkhdDuration<2147483647n?0:1;
-    trak.box('tkhd',b=>{b.u8(tv);b.u24(2|(timing.enabled?1:0));if(tv){b.u64(0n);b.u64(0n);}else{b.u32(0);b.u32(0);}b.u32(trackId);b.u32(0);if(tv)b.u64(timing.tkhdDuration);else b.u32(timing.tkhdDuration);b.u32(0);b.u32(0);b.u16(0);b.u16(timing.group);b.u16(kind==='audio'?0x100:0);b.u16(0);matrix(b);if(video||subtitle){b.u32(BigInt(stream.width)*0x10000n>UINT32_MAX?0n:BigInt(stream.width)*0x10000n);b.u32(stream.height>0xffff?0:BigInt(stream.height)*0x10000n);}else{b.u32(0);b.u32(0);}});
+    trak.box('tkhd',b=>{b.u8(tv);b.u24(2|(timing.enabled?1:0));if(tv){b.u64(0n);b.u64(0n);}else{b.u32(0);b.u32(0);}b.u32(trackId);b.u32(0);if(tv)b.u64(timing.tkhdDuration);else b.u32(timing.tkhdDuration);b.u32(0);b.u32(0);b.u16(0);b.u16(timing.group);b.u16(kind==='audio'?0x100:0);b.u16(0);matrix(b);if(video||subtitle){b.u32(trackWidth1616(stream,mode));b.u32(stream.height>0xffff?0:BigInt(stream.height)*0x10000n);}else{b.u32(0);b.u32(0);}});
     const ev=timing.editDuration<2147483647n&&timing.delay<2147483647n?0:1,entry=(value:bigint)=>{if(ev)trak.u64(value);else trak.u32(value);};
     const elstCount=timing.delay>0n?2:1,elstSize=24+elstCount*(ev?20:12);trak.u32(elstSize);trak.fourcc('edts');trak.u32(elstSize-8);trak.fourcc('elst');trak.u8(ev);trak.u24(0);trak.u32(elstCount);
     if(timing.delay>0n){entry(timing.delay);entry(-1n);trak.u32(0x10000);}entry(timing.editDuration);entry(timing.editStart);trak.u32(0x10000);
@@ -192,6 +194,8 @@ function videoEntry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,trackId:
   const name=new Uint8Array(32);if(mode==='mov'||mode==='mp4')name.set(stream.compressorName.subarray(0,31));const length=name.indexOf(0);b.u8(length);b.bytes(name.subarray(0,31));
   b.u16(0x18);b.u16(0xffff);
   if(stream.codec==='mpeg4')esds(b,stream,trackId,clusters,scale,trackDuration);
+  // mov_write_hvcc_tag: extradata holds the record ff_isom_write_hvcc produced.
+  else if(stream.codec==='hevc')b.box('hvcC',c=>c.bytes(stream.extradata));
   else if(stream.codec==='h264'){b.box('avcC',c=>c.bytes(stream.extradata));if(mode==='ipod'){b.u32(28);b.fourcc('uuid');b.u32(0x6b6840f2);b.u32(0x5f244fc5);b.u32(0xba39a51b);b.u32(0xcf0323f3);b.u32(0);}}
   else if(stream.extradata.length)b.box('glbl',c=>c.bytes(stream.extradata));
   if(stream.codec==='mjpeg'&&stream.fieldOrder!==undefined&&stream.fieldOrder!==0){const fiel=[0x0000,0x0100,0x0201,0x0206,0x0209,0x020e][stream.fieldOrder];if(fiel!==undefined){b.u32(10);b.fourcc('fiel');b.u16(fiel);}}
@@ -215,6 +219,16 @@ function audioEntry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,trackId:
    if(!skipChan&&(channels===1||channels===2))b.box('chan',c=>{c.u32(0);c.u32(channels===1?0x640001:0x650002);c.u32(0);c.u32(0);});
   }else{esds(b,stream,trackId,clusters,scale,trackDuration);if(mode==='mp4')btrt(b,clusters,scale,trackDuration,stream);}
  });
+}
+/** mov_write_tkhd_tag's track_width_1616: av_rescale by the stream sample aspect ratio outside MOV mode, 0 when too large. */
+function trackWidth1616(stream:MovVariantStream,mode:MovWriterMode):bigint{
+ const plain=BigInt(stream.width)*0x10000n,sar=stream.streamSampleAspectRatio;
+ let width=plain;
+ if(mode!=='mov'&&sar&&sar.num){
+  const num=BigInt(sar.num),den=BigInt(sar.den);width=den?(num*plain+den/2n)/den:0n;
+  if(!width||width>UINT32_MAX)width=plain;
+ }
+ return width>UINT32_MAX?0n:width;
 }
 /** mov_write_btrt_tag (write_btrt defaults to MODE_MP4): skipped when every rate is zero. */
 function btrt(w:Writer,clusters:readonly Cluster[],scale:bigint,trackDuration:bigint,stream:MovVariantStream){

@@ -1,0 +1,12 @@
+hevc_mp4toannexb bitstream filter
+
+src/bsf/hevc-mp4toannexb.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+- libavcodec/bsf/hevc_mp4toannexb.c: hevc_mp4toannexb_init (the MIN_HEVCC_LENGTH and Annex B extradata tests),
+  hevc_extradata_to_annexb (the hvcC array walk, its NAL type and size checks and the "No parameter sets" warning) and
+  hevc_mp4toannexb_filter (the IRAP/parameter-set prescan and the extradata inserted before the first IRAP or parameter
+  set of a packet);
+- libavcodec/bytestream.h (the zero-returning reads past the end of the extradata);
+- libavformat/rawenc.c hevc_check_bitstream (the first-packet start code test).
+Copyright (c) 2015 Anton Khirnov and the FFmpeg developers.
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the pinned
+upstream submodule. This is a TypeScript adaptation that does not execute or link FFmpeg at runtime.

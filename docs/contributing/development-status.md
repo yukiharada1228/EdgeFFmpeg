@@ -191,6 +191,17 @@ fixtures match the pinned reference byte for byte. So do Native's encoder and
 stream-check errors. Encoding, time selection and pipe output are refused. See
 [raw H.264 muxer](h264-raw-muxer.md).
 
+Raw HEVC input (`-f hevc`, `.hevc`/`.h265`/`.265`) is demuxed by a port of the
+raw `hevc` demuxer with the hevc parser (`hevc_find_frame_end`, the VPS/SPS/PPS
+parsers) and the stream parameters the decoder exports during
+`find_stream_info`. It is copied to framecrc/framemd5, hevc, mp4 (`hev1`,
+`ff_isom_write_hvcc`), matroska and mpegts (stream type 0x24 with AUD insertion),
+and read by ffprobe. The raw `hevc` muxer also takes MP4 `hvc1`/`hev1` and
+Matroska `V_MPEGH/ISO/HEVC` input through a port of `hevc_mp4toannexb`.
+`-f mp4` and `-f mj2` name the mov demuxer. 17 libx265 fixtures and their
+reference MP4/Matroska copies match the pinned reference byte for byte (315
+comparisons). There is no HEVC decoder. See [raw HEVC](hevc-raw.md).
+
 Baseline JPEG input now decodes through a TypeScript port of mjpegdec.c (marker
 walk, DQT/DHT/SOF/SOS/DRI/APPn/COM, restart segments, the pixel format switch)
 with the C and AArch64 NEON simple IDCTs, the mjpeg_parser framing of jpeg_pipe

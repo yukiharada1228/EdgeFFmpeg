@@ -229,3 +229,12 @@ export type {Ffv1Encoder,Ffv1EncoderConfig,Ffv1EncodeOptions,Ffv1EncodedPacket,F
 export {WavpackDecoder,WavpackDecodeError} from './wavpack/decoder.js';
 export type {WavpackDecodedFrame,WavpackDecodeResult,WavpackSampleFormat} from './wavpack/decoder.js';
 export {wpExp2,wpLog2,WP_EXP2_TABLE,WP_LOG2_TABLE,WV_RATES} from './wavpack/tables.js';
+/** HEVC parameter sets, the hevc parser's NAL walk and picture analysis (no decoder). */
+export {HevcParamSets,HevcParserRefusal,hevcComputePoc} from './hevc/ps.js';
+export {BitReader as H2645BitReader} from './h2645/bits.js';
+export type {HevcPtl,HevcVps,HevcSps,HevcPps,HevcVui,HevcWindow} from './hevc/ps.js';
+export {HevcParserCore,HEVC_NAL,hevcPacketSplit,hevcNalReader,extractHevcExtradata,hevcSeiPayloadTypes} from './hevc/parser.js';
+export type {HevcNal,HevcParsedPicture,HevcPictType} from './hevc/parser.js';
+/** The hevc_mp4toannexb bitstream filter and the raw hevc muxer's check_bitstream decision. */
+export {HevcMp4ToAnnexB,HevcBitstreamFilterError,hevcNeedsMp4ToAnnexB} from './bsf/hevc-mp4toannexb.js';
+export type {HevcMp4ToAnnexBOptions} from './bsf/hevc-mp4toannexb.js';

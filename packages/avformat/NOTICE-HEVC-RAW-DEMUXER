@@ -1,0 +1,33 @@
+Raw HEVC Annex B demuxer (hevcdec.c) and its stream copy routes
+
+src/hevc-raw-input.ts, src/hevc-raw-input-cli.ts, src/hevc-hvcc.ts and src/ffprobe/hevc.ts adapt, at FFmpeg commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+- libavformat/hevcdec.c: hevc_probe and FF_DEF_RAWVIDEO_DEMUXER(hevc) (extensions hevc,h265,265);
+- libavformat/rawdec.c: ff_raw_video_read_header (AVSTREAM_PARSE_FULL_RAW, avg_frame_rate from the framerate option,
+  time base 1/1200000), ff_raw_read_partial_packet and raw_options (raw_packet_size 1024, framerate default 25);
+- libavformat/format.c av_probe_input_buffer2 (probe sizes from 2048 doubling to 1 MiB, AVPROBE_SCORE_RETRY);
+- libavcodec/hevc/parser.c: hevc_parse, hevc_find_frame_end (over libavcodec/parser.c ff_combine_frame and its
+  state64), parse_nal_units and hevc_parse_slice_header (key_frame, pict_type, sizes, pixel format, profile, level, the
+  VPS/VUI frame rate and the POC); the parameter sets are src/hevc/ps.ts in the avcodec package (NOTICE-HEVC-PARSER);
+- libavcodec/hevc/hevcdec.c export_stream_params (the size, has_b_frames, profile, level, colour range, chroma location
+  and frame rate find_stream_info's decoder writes) and libavcodec/profiles.c ff_hevc_profiles;
+- libavcodec/bsf/extract_extradata.c extract_extradata_h2645 for HEVC (VPS/SPS/PPS with 4-byte start codes);
+- libavformat/demux.c: parse_packet, compute_frame_duration and compute_pkt_fields for AVFMT_NOTIMESTAMPS (HEVC has no
+  AV_CODEC_PROP_FIELDS), tb_unreliable and avformat_find_stream_info (codec_info_duration_fields, max_ts_probe,
+  max_analyze_duration, extract_extradata, r_frame_rate);
+- libavformat/hevc.c ff_isom_write_hvcc (write_configuration_record, hvcc_add_nal_unit, hvcc_parse_vps/sps/pps,
+  hvcc_parse_ptl, hvcc_update_ptl, hvcc_parse_vui, skip_hrd_parameters, parse_rps, skip_scaling_list_data, hvcc_write)
+  and libavformat/nal.c ff_nal_unit_extract_rbsp and nal_parse_units;
+- libavformat/movenc.c (the hev1 tag, mov_write_hvcc_tag, ff_hevc_annexb2mp4 without parameter-set filtering and
+  mov_write_tkhd_tag's sample-aspect-ratio track width), libavformat/matroskaenc.c (V_MPEGH/ISO/HEVC, the hvcC
+  CodecPrivate, mkv_reformat_h2645) and libavformat/mpegtsenc.c (stream type 0x24, the HEVC registration descriptor,
+  check_h26x_startcode, the HEVC access unit delimiter insertion and h26x_prefix_aud);
+- libavformat/mux.c compute_muxer_pkt_fields and guess_pkt_duration;
+- fftools/ffmpeg_demux.c ist_dts_update and the "Decoding requested, but no decoder found" refusal,
+  fftools/ffmpeg_mux.c of_streamcopy and mux_fixup_ts;
+- fftools/ffprobe.c show_stream/show_format/show_packet for the stream the demuxer leaves, and
+  libavformat/codecstring.c av_mime_codec_str (no string for a raw stream without an hvc1 tag).
+Copyright (c) 2000-2003 Fabrice Bellard, (c) 2003 Michael Niedermayer, (c) 2012 Guillaume Martres, (c) 2014 Tim Walker
+and the FFmpeg developers. LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full
+notices remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link
+FFmpeg at runtime.

@@ -1,0 +1,110 @@
+{
+ "encoder": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+ "reference": "1b86106f46cfa087eec387b83bc37ba95bdea5043e738259cac9b7c01c2eab92",
+ "files": {
+  "main-b0.hevc": {
+   "bytes": 6166,
+   "sha256": "c773d850bb1d02c465ae3bb632af4e5f96e3f762d8200fe27bba0d06312b28c7"
+  },
+  "main-b4.hevc": {
+   "bytes": 6318,
+   "sha256": "3c1e7b4973c08633c8648afe4a426535a53d993311141c144f8458bfbfb27e5c"
+  },
+  "main-b2-open-gop.hevc": {
+   "bytes": 9307,
+   "sha256": "c4e5e4d243e8913b8d331bf6de7c47376aaafab3099c943120d441c2ce64d755"
+  },
+  "main10-crop.hevc": {
+   "bytes": 3440,
+   "sha256": "4e207348543ff09961bcc892a0522a2f3e15858e5d9c615e95d4271604384022"
+  },
+  "main422-10.hevc": {
+   "bytes": 3166,
+   "sha256": "82a0b20756f7e572dcf71d1bcf24f59c9178dc12fce20f2e9709769065718da1"
+  },
+  "main444-8.hevc": {
+   "bytes": 3044,
+   "sha256": "b9baad4a5fb2a34bcb369950310d5997bbac554976d133b54cbe3fabbd7529ab"
+  },
+  "main444-12.hevc": {
+   "bytes": 2899,
+   "sha256": "09808d99506ba9055212dcea6b9500dd6807989561d892840110a97dcd6305db"
+  },
+  "gray.hevc": {
+   "bytes": 2845,
+   "sha256": "03ac7d101e346848b56db0994935685ce9ca64155441edd04d833f1cd5670929"
+  },
+  "long-ntsc.hevc": {
+   "bytes": 12042,
+   "sha256": "63e22567437b092d7991b40884855c12479717ca9b9ff5e02bd7d22809f9e225"
+  },
+  "no-timing.hevc": {
+   "bytes": 15000,
+   "sha256": "aa68bc069da14d0ab2262e83bf11e8fa18d1fddce513c357059fd5e66d3658ac"
+  },
+  "no-timing-b.hevc": {
+   "bytes": 3393,
+   "sha256": "858f0fdf4f6d9e4b8e6f283520a728868529e3164e19b245bc388e0490b967ec"
+  },
+  "aud-headers-hash.hevc": {
+   "bytes": 6796,
+   "sha256": "e3e88299e1fb7e1ee320bd23a0d60d8b9bb5f94d5675d3b2b09847a58e6c50e2"
+  },
+  "full-range-sar.hevc": {
+   "bytes": 3134,
+   "sha256": "0845c5420d562b61e4e4b477fbddcfb7939b59582c9971cad53523a6317be434"
+  },
+  "hrd.hevc": {
+   "bytes": 3458,
+   "sha256": "997db135e5c84de43f3996461e743d60aede4dca1466e3bc29a24c43bf1c213b"
+  },
+  "slices.hevc": {
+   "bytes": 8338,
+   "sha256": "4293621bc6aaf4d4d3cccf37117525de88dd6a1e23820628ef603cf1212fb949"
+  },
+  "intra.hevc": {
+   "bytes": 19016,
+   "sha256": "6e2f4c4827870c30092c130119657f63d3dcdbefa19ef116f809cc16d3f99e9e"
+  },
+  "temporal.hevc": {
+   "bytes": 3404,
+   "sha256": "53f02fe561648adeee36a46c10b71dfb9f653da059c5a65102c825b9c26fa08f"
+  },
+  "x265-hev1.mp4": {
+   "bytes": 4853,
+   "sha256": "edeb9a24ce9018ebee4f46d5ae43d1541ba895c693aa6770a71170e5b566a7d4"
+  },
+  "x265-hvc1.mp4": {
+   "bytes": 4853,
+   "sha256": "d8c0922ee0eaae130a4f8cd45dea3c6820b8fab11a26837de8f984949c1acfb8"
+  },
+  "x265-open-gop.mp4": {
+   "bytes": 5679,
+   "sha256": "47575515317b1d965c3ad480783b4482c54f8881c40f484708ec3587cfc63a9d"
+  },
+  "x265.mkv": {
+   "bytes": 4453,
+   "sha256": "2cca99c9b3d5ee72d52c96c0d3fc22942c6473e9ea6c735de3375592bdf27814"
+  },
+  "x265-b0.mkv": {
+   "bytes": 4634,
+   "sha256": "8fd7d01da8254e65acb63db4f144500587c1a49c459defd52e23a2185d28844c"
+  },
+  "main-b0.mp4": {
+   "bytes": 7101,
+   "sha256": "8d30126a8e14296e7ed9727c7896c7b6fe14db325e4cda46b11b72ab4c5abab1"
+  },
+  "main-b0.mkv": {
+   "bytes": 6851,
+   "sha256": "3751e2dd77a25df802d4dedb54d94495d01422944056b122ad9b039be56381df"
+  },
+  "main10-crop.mp4": {
+   "bytes": 4363,
+   "sha256": "e2a38bc0991b1c561022c760dfae5bb2ebc6280e32c33fa484ae5c5ac68da0c0"
+  },
+  "main10-crop.mkv": {
+   "bytes": 4093,
+   "sha256": "63f460abd31502f3725a1ec74becacbc8f3941610d64ef7f8e7c27e20782dcd4"
+  }
+ }
+}

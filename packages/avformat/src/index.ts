@@ -34,6 +34,7 @@ import {createMp4H264Backend,wantsMp4H264Decode} from './mp4-h264.js';
 import {executeMpegTsInput,probeMpegTsInput} from './mpegts-input-cli.js';
 import {executeMpegVideoContainer,executeMpegVideoInput,mpegVideoDecodeOutput,mpegVideoInputCandidate} from './mpeg-video-input.js';
 import {executeH264RawInput,h264RawInputDeclared,h264RawInputNamed,probeH264RawInput} from './h264-raw-input-cli.js';
+import {executeHevcRawInput,hevcRawInputDeclared,hevcRawInputNamed,probeHevcRawInput} from './hevc-raw-input-cli.js';
 import {executeYuv4mpegInput,probeYuv4mpegInput,yuv4mpegInputDeclared,yuv4mpegInputNamed} from './yuv4mpeg-input.js';
 import type {H264BackendConfiguration} from './mp4-h264.js';
 import {createBmpBackend} from './bmp-stream.js';
@@ -64,6 +65,9 @@ import {matroskaOutputRequested,preflightMatroskaOutput} from './matroska-output
 import {executeMatroskaMp4Copy,probeMp4Ftyp} from './matroska-mp4.js';
 import {adtsDeclaredMp4Input,adtsOutputRequested,executeAdtsMp4Copy,preflightAdtsCopy} from './adts-output.js';
 import {executeH264RawMp4} from './h264-raw-mp4.js';
+import {executeHevcRawMp4,MOV_DEMUXER_NAMES} from './hevc-raw-mp4.js';
+import {executeMatroskaHevcRaw} from './hevc-raw-matroska.js';
+import {hevcRawOutputRequested,preflightHevcRawOutput} from './hevc-raw-output.js';
 import {executeOggInput,probeOggInput,wantsOggInput} from './ogg-input.js';
 import {executeOggFlacCopy,oggOutputRequested,preflightOggOutput} from './ogg-output.js';
 import {executeMpegTsMp3,executeMpegTsMp4,executeMpegTsRemux,mpegTsOutputRequested,preflightMpegTsOutput} from './mpegts-output.js';
@@ -235,6 +239,20 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(source):fs.openRead(url)}};
           const score=await probeH264RawInput(source,context.signal,maxRead);
           if(score>0&&!await probeMp4Ftyp(source,context.signal)&&await probeMpegTsInput(source,context.signal,maxRead)<=score)return executeH264RawInput(command,context,{accepted:source,h264:options.h264,probeScore:score});
+        }
+      }
+      // Raw HEVC (hevcdec.c): -f hevc, or one undeclared input named .hevc/.h265/.265 that the hevc probe claims (and the
+      // MP4 and MPEG-TS probes, which score higher, and the h264 probe, registered first with the same score, do not).
+      if(hevcRawInputDeclared(command))return executeHevcRawInput(command,context,{probeScore:0});
+      if(hevcRawInputNamed(command)){
+        context.signal.throwIfAborted();
+        const input=command.inputs[0]!;let opened:ReadHandle|null=null;
+        try{opened=await context.filesystem.openRead(input.url);}catch{opened=null;}
+        if(opened){
+          const probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})}),maxRead=Math.min(65536,context.budget.maxBufferBytes);
+          const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(source):fs.openRead(url)}};
+          const score=await probeHevcRawInput(source,context.signal,maxRead);
+          if(score>0&&!await probeMp4Ftyp(source,context.signal)&&await probeMpegTsInput(source,context.signal,maxRead)<=score&&await probeH264RawInput(source,context.signal,maxRead)<score)return executeHevcRawInput(command,context,{accepted:source,probeScore:score});
         }
       }
       // MPEG-1/2 video (mpegvideodec.c): -f mpegvideo, or one undeclared .m1v/.m2v/.mpv input that mpegvideo_probe claims;
@@ -482,6 +500,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const rawH264Input=command.inputs.length===1?command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value??undefined:undefined;
       if(rawH264Input!==undefined&&['mp4','mov','m4a'].includes(rawH264Input)&&h264RawOutputRequested(command))return executeH264RawMp4(command,context);
       if(command.inputs.length===1&&rawH264Input===undefined&&h264RawOutputRequested(command)&&command.inputs[0]!.url.startsWith('/'))preflightH264RawOutput(command,'this');
+      // Raw HEVC output (-f hevc, .hevc/.h265/.265) of a declared MOV-family or Matroska input: stream copy with the
+      // auto-inserted hevc_mp4toannexb.
+      if(rawH264Input!==undefined&&MOV_DEMUXER_NAMES.includes(rawH264Input)&&hevcRawOutputRequested(command))return executeHevcRawMp4(command,context);
+      if(command.inputs.length===1&&rawH264Input===undefined&&hevcRawOutputRequested(command)&&command.inputs[0]!.url.startsWith('/'))preflightHevcRawOutput(command,'this');
       // An undeclared input is magic probed (opened) below. A request already routed to MP4 copy is checked first, so its refusals open nothing.
       if(command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&!wantsMp4H264Decode(command)&&wantsMp4Copy(command))preflightMp4Copy(command,context);
       const probeFilesystem=context.filesystem,probeUrl=command.inputs[0]?.url;
@@ -497,6 +519,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(deferredImage2!==null&&(flacInput||!acceptedReader||!await probeJpegInput(acceptedReader,command.inputs[0]!.url,context.signal)))throw deferredImage2;
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&matroskaOutputRequested(command)&&await probeMp4Ftyp(acceptedReader,context.signal))return executeMatroskaMp4Copy(command,context,acceptedReader);
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&h264RawOutputRequested(command)&&await probeMp4Ftyp(acceptedReader,context.signal))return executeH264RawMp4(command,context,acceptedReader);
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&hevcRawOutputRequested(command)&&await probeMp4Ftyp(acceptedReader,context.signal))return executeHevcRawMp4(command,context,acceptedReader);
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeGifInput(acceptedReader,context.signal)){
         // The output adapters above rewrite the command to rawvideo; the GIF route is verified for its own outputs only.
         if(image2||gif||yuv4mpeg||aviVideo)unsupported('GIF input is implemented for rawvideo, framecrc, framemd5 and image2pipe (bmp/qoi) outputs only');
@@ -564,6 +587,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&await wantsOggInput(command,acceptedReader,context))return executeOggInput(command,context,{...(acceptedReader?{accepted:acceptedReader}:{}),flac});
       // Matroska/WebM input (declared or matroska_probe score 100) is demuxed, copied or decoded by its own route; WebM
       // output of it is the VP8/VP9/Opus stream copy route.
+      if(!flacInput&&hevcRawOutputRequested(command)&&await wantsMatroskaInput(command,acceptedReader,context))return executeMatroskaHevcRaw(command,context,acceptedReader);
       if(!flacInput&&webmOutputRequested(command)&&await wantsMatroskaInput(command,acceptedReader,context))return executeMatroskaWebm(command,context,acceptedReader);
       if(!flacInput&&await wantsMatroskaInput(command,acceptedReader,context))return executeMatroskaInput(command,context,{...(acceptedReader?{accepted:acceptedReader}:{}),pixelArithmetic,numericProfile,flac,h264:options.h264?Object.freeze({...options.h264}):null,reenter:(rewritten,routed)=>backend.execute(rewritten,routed)});
       // WebM output of any other input: Native's mkv_write_track failure for the codecs it would copy or encode, else a refusal.
@@ -1030,6 +1054,12 @@ export {MpegTsInput} from './mpegts-input-demux.js';
 export {H264RawInput,h264ProbeScore,probeH264RawInput,H264_RAW_TIME_BASE,H264_RAW_PACKET_SIZE,H264_PROBE_SCORE} from './h264-raw-input.js';
 export type {H264RawInputInfo,H264RawStreamInfo,H264RawPacket as H264RawInputPacket,H264RawInputOptions} from './h264-raw-input.js';
 export {createDtsEstimator,createDecodedFrameClock,h264RawFramerate} from './h264-raw-input-cli.js';
+export {HevcRawInput,HevcParser,hevcProbeScore,probeHevcRawInput,HEVC_RAW_TIME_BASE,HEVC_PROBE_SCORE} from './hevc-raw-input.js';
+export type {HevcRawInputInfo,HevcRawStreamInfo,HevcRawPacket as HevcRawInputPacket,HevcRawInputOptions} from './hevc-raw-input.js';
+export {createHevcDtsEstimator,hevcRawFramerate} from './hevc-raw-input-cli.js';
+export {isomHvcConfiguration,HvccConfigurationError} from './hevc-hvcc.js';
+export {isHevcRawOutput} from './hevc-raw-output.js';
+export {readMp4HevcConfiguration,MOV_DEMUXER_NAMES} from './hevc-raw-mp4.js';
 export {annexBToLengthPrefixed,annexBUnits,isomAvcConfiguration,AvcConfigurationError} from './avc-annexb.js';
 export type {TsInputInfo,TsStreamInfo,TsPacket} from './mpegts-input-demux.js';
 export {MpegTsDemuxer,MpegTsError,mpegTsProbeScore,mpegCrc32} from './mpegts-input-ts.js';

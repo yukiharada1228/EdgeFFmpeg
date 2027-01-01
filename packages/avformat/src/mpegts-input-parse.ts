@@ -9,11 +9,14 @@
 // parameter-set extraction. Copyright (c) 2003 Fabrice Bellard, 2003 Michael
 // Niedermayer. See ../NOTICE-MPEGTS.
 import {MpegTsError} from './mpegts-input-ts.js';
-const NOPTS=-(1n<<63n),END_NOT_FOUND=-100,PTS_NB=4;
+const NOPTS=-(1n<<63n),PTS_NB=4;
+export const END_NOT_FOUND=-100;
 const unsupported=(message:string):never=>{throw new MpegTsError('unsupported',message);};
-/** ParseContext with ff_combine_frame. */
-class ParseContext {
- buffer=new Uint8Array(0);index=0;lastIndex=0;overread=0;overreadIndex=0;state=0xffffffff;frameStartFound=false;
+/** ParseContext with ff_combine_frame. state64 is kept as two 32-bit halves (hevc_find_frame_end reads it). */
+export class ParseContext {
+ buffer=new Uint8Array(0);index=0;lastIndex=0;overread=0;overreadIndex=0;state=0xffffffff;state64Hi=0xffffffff;state64Lo=0xffffffff;frameStartFound=false;
+ /** pc->state64 = (pc->state64 << 8) | byte. */
+ pushState64(byte:number){this.state64Hi=((this.state64Hi<<8)|(this.state64Lo>>>24))>>>0;this.state64Lo=((this.state64Lo<<8)|byte)>>>0;}
  private ensure(size:number){if(this.buffer.length<size){const next=new Uint8Array(Math.max(size,this.buffer.length*2));next.set(this.buffer);this.buffer=next;}}
  /** Returns the frame (or null when more data is needed) and the updated buffer view. */
  combine(next:number,buf:Uint8Array,size:number):{ok:boolean;buf:Uint8Array;size:number}{
@@ -25,12 +28,12 @@ class ParseContext {
   const outSize=this.index+next;this.overreadIndex=outSize;let out=buf;
   if(this.index){this.ensure(next+this.index+64);if(next>-64){const copy=buf.subarray(0,Math.min(next+64,buf.length));this.buffer.set(copy,this.index);this.buffer.fill(0,this.index+copy.length,this.index+next+64);}this.index=0;out=this.buffer;}
   if(next< -8){this.overread+=-8-next;next=-8;}
-  for(;next<0;next++){this.state=((this.state<<8)|this.buffer[this.lastIndex+next]!)>>>0;this.overread++;}
+  for(;next<0;next++){this.state=((this.state<<8)|this.buffer[this.lastIndex+next]!)>>>0;this.pushState64(this.buffer[this.lastIndex+next]!);this.overread++;}
   return {ok:true,buf:out,size:outSize};
  }
 }
 export interface ParserOutput {readonly data:Uint8Array;readonly pts:bigint;readonly dts:bigint;readonly pos:number}
-interface CodecParser {parse(parser:ParserState,buf:Uint8Array,size:number,flush:boolean):{next:number;out:Uint8Array|null;outSize:number}}
+export interface CodecParser {parse(parser:ParserState,buf:Uint8Array,size:number,flush:boolean):{next:number;out:Uint8Array|null;outSize:number}}
 /** AVCodecParserContext timestamp bookkeeping. */
 export class ParserState {
  curOffset=0;nextFrameOffset=0;frameOffset=0;fetched=false;fetchTimestamp=true;curFrameStart=0;
