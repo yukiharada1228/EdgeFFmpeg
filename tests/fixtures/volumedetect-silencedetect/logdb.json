@@ -1,0 +1,8 @@
+{
+ "source": "tools/volumedetect-probe/logdb.c on the darwin-arm64 reference host",
+ "histogramSha256": "39ca2c8805ddf25ad20208e99fe9528aba316d10a9f76ed6349d34b96ea413b1",
+ "histogramLines": 32769,
+ "sensitivePowers": [
+  "1073741824 0.0"
+ ]
+}
