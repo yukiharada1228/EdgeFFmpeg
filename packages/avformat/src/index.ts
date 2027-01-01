@@ -1,5 +1,6 @@
 import {probeImaWav,waitImaWavIo} from './ima-wav-probe.js';
 import {executeImaWavDecode} from './ima-wav-decode.js';
+import {executeAc3,planAc3Command} from './ac3-decode.js';
 import {probeBmpInput} from './bmp-probe.js';
 import {probePngInput} from './png-probe.js';
 import type {QoiBackendConfiguration} from './qoi-stream.js';
@@ -49,7 +50,7 @@ import { decodePcm, encodePcm, isIntegerPcm, getPcmFormat, isPcmCodec as isPcm }
 import { ExecutionError, ResourceContext } from '@edge-ffmpeg/core';
 import { negotiateFilterRate } from './filter-rate-refusal.js';
 import type { ReadHandle, ExecutionBackend } from '@edge-ffmpeg/core';
-import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,outputContainerFor} from '@edge-ffmpeg/containers';
+import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,detectRawAc3,outputContainerFor} from '@edge-ffmpeg/containers';
 import type {ContainerOption,ContainerOutputStream} from '@edge-ffmpeg/containers';
 function requirePcm(codec: string | null): PcmCodec {
   if (codec === null || !isPcm(codec)) throw new ExecutionError('unsupported-command', `Unsupported PCM codec: ${codec}`);
@@ -126,6 +127,16 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true,qoiConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeBmpInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
+      // Raw AC-3: -f ac3/eac3, or an undeclared input the AC-3 probe claims (it must begin with a syncword).
+      if(!flacInput&&command.inputs.length===1){
+        const input=command.inputs[0]!,declared=input.options.filter(option=>option.name==='-f').at(-1)?.value;
+        if(declared==='ac3'||declared==='eac3'){planAc3Command(command);context.signal.throwIfAborted();return executeAc3(command,context,await waitImaWavIo(context.filesystem.openRead(input.url),context.signal));}
+        if(declared===undefined&&acceptedReader){
+          const found=await detectRawAc3(acceptedReader,{maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),signal:context.signal});
+          if(found?.codec==='eac3')unsupported('E-AC-3 input requires the unimplemented eac3 demuxer and decoder');
+          if(found)return executeAc3(command,context,acceptedReader);
+        }
+      }
       if(flacInput){
         const codecs=command.outputs[0]?.options.filter(option=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec')??[];
         if(codecs.at(-1)?.value==='copy'){

@@ -80,3 +80,5 @@ export {readFlacSeekTimestamp} from './flac/seek-timestamp.js';
 export type {FlacSeekTimestamp} from './flac/seek-timestamp.js';
 export {seekFlacTimestamp} from './flac/seek.js';
 export type {FlacSeekOptions} from './flac/seek.js';
+export {probeAc3Buffer,detectRawAc3,readRawAc3Packets,muxRawAc3,Ac3ContainerError} from './ac3.js';
+export type {Ac3ProbeResult,Ac3DetectOptions,RawAc3ReadOptions,RawAc3MuxOptions} from './ac3.js';

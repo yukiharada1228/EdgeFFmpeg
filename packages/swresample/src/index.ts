@@ -7,3 +7,4 @@ export type { AudioResampleOptions, AudioResamplePlan, ResampleSampleFormat } fr
 export { createAudioResampleState, serializeAudioResampleCheckpoint, deserializeAudioResampleCheckpoint } from './resample-state.js';
 export type { AudioResampleState, AudioResampleCheckpoint, AudioResampleCheckpointPlan, AudioResampleCheckpointFormat, AudioResampleCheckpointLimits } from './resample-state.js';
 export { fusedMultiplyAdd } from './fma.js';
+export { convertFltpToS16Neon, interleaveFltp } from './neon-convert.js';
