@@ -167,3 +167,5 @@ export {readMp4UserDataTags,mp4CreationTimeString} from './mp4/udta-tags.js';
 export type {Mp4UserDataTag} from './mp4/udta-tags.js';
 export {probeAc3Buffer,detectRawAc3,readRawAc3Packets,muxRawAc3,Ac3ContainerError} from './ac3.js';
 export type {Ac3ProbeResult,Ac3DetectOptions,RawAc3ReadOptions,RawAc3MuxOptions} from './ac3.js';
+export {parseWvHeader,probeWvBuffer,detectWv,openWvDemux,muxWv,apeTag,matroskaWavpackBlock,WvContainerError,WV_HEADER_SIZE} from './wv.js';
+export type {WvHeader,WvStreamInfo,WvPacket,WvReadEnd,WvDemux,WvDemuxOptions,WvMuxOptions} from './wv.js';

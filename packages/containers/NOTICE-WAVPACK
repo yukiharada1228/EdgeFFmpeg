@@ -1,0 +1,20 @@
+Scoped raw WavPack demuxer and muxer
+
+src/wv.ts adapts the pinned FFmpeg 9.0.2 sources
+(commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8): libavformat/wvdec.c
+(wv_probe, wv_read_block_header, wv_read_header, wv_read_packet),
+libavformat/wv.c (ff_wv_parse_header), libavformat/wvenc.c
+(wv_write_packet, wv_write_trailer over a sequential output with the total
+known in advance), libavformat/apetag.c (ff_ape_parse_tag,
+ape_tag_read_field for text items, ff_ape_write_tag) and
+libavformat/matroskaenc.c (mkv_reformat_wavpack).
+Copyright (c) 2006,2011 Konstantin Shishkov (wvdec.c), (c) 2013 Konstantin
+Shishkov and (c) 2012 Paul B Mahol (wvenc.c), (c) 2007 Benjamin Zores
+(apetag.c) and other FFmpeg contributors.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation: DSD streams, binary APE items
+(attachment streams and cover art), ID3v1 tags and creation_time
+standardization are refused by the callers; there is no seeking or
+generic index, and the input is always seekable.
