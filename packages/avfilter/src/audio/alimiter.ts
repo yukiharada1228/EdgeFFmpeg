@@ -110,7 +110,8 @@ export function createAudioLimiter(step:AudioLimiterStep,sampleRate:number,chann
         if(att<=0.){att=0.0000000000001;delta=(1.0-att)/(sampleRate*release);}
         if(att!==1.&&(1.-att)<0.0000000000001)att=1.;
         if(delta!==0.&&Math.abs(delta)<0.00000000000001)delta=0.;
-        for(let c=0;c<channels;c++){const value=samples[offset+c]!,clipped=value>limit?limit:value<-limit?-limit:value;samples[offset+c]=clipped*level*levelOut;}
+        // av_clipd_c is FFMIN(FFMAX(a, -limit), limit): a NaN sample becomes -limit.
+        for(let c=0;c<channels;c++){const value=samples[offset+c]!,low=value>-limit?value:-limit,clipped=low>limit?limit:low;samples[offset+c]=clipped*level*levelOut;}
         pos=at;
       }
     }

@@ -92,3 +92,21 @@ it('refuses a lookahead buffer above the buffer budget before opening output',as
     expect(totals()).toEqual({compared:0,refused:1});
   }finally{dispose();}
 },60000);
+it('clips non-finite samples like av_clipd (FFMIN(FFMAX(a, -limit), limit)): NaN becomes -limit, infinities the nearest bound',async()=>{
+  const {root,compare,totals,dispose}=await harness('edgeffmpeg-alimiter-nan-');
+  try{
+    // f64le 8000 Hz sines with NaN, +inf and -inf samples; the output clip sees each one after the lookahead delay.
+    const write=(name:string,channels:number,special:readonly (readonly [number,number])[])=>{
+      const frames=4000,view=new DataView(new ArrayBuffer(frames*channels*8));
+      for(let i=0;i<frames*channels;i++)view.setFloat64(i*8,Math.sin(i*0.07)*0.9,true);
+      for(const [index,value]of special)view.setFloat64(index*8,value,true);
+      writeFileSync(join(root,name),new Uint8Array(view.buffer));
+    };
+    write('nan.f64',1,[[100,Number.NaN],[2000,Number.POSITIVE_INFINITY]]);
+    write('nan2.f64',2,[[11,Number.NaN],[12,Number.NaN],[501,Number.NEGATIVE_INFINITY],[3001,Number.NaN],[7999,Number.NaN]]);
+    for(const [input,channels]of [['nan.f64','1'],['nan2.f64','2']]as const)
+      for(const chain of ['alimiter','alimiter=limit=0.5','alimiter=level_in=2:level_out=0.5:limit=0.25:attack=0.3:release=1','alimiter=latency=1','alimiter=level=0:limit=0.7'])
+        await compare(['-f','f64le','-ar','8000','-ac',channels],input,['-af',chain,'-c:a','pcm_f64le','-f','f64le'],`${input}/${chain}`);
+    expect(totals()).toEqual({compared:10,refused:0});
+  }finally{dispose();}
+},120000);

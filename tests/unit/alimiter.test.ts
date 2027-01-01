@@ -57,7 +57,7 @@ function naiveLimiter(o:{level_in:number;level_out:number;limit:number;attack:nu
       if(s.att<=0.){s.att=0.0000000000001;s.delta=(1.0-s.att)/(rate*s.release);}
       if(s.att!==1.&&(1.-s.att)<0.0000000000001)s.att=1.;
       if(s.delta!==0.&&Math.abs(s.delta)<0.00000000000001)s.delta=0.;
-      for(let c=0;c<channels;c++){const v=dst[n*channels+c]!;dst[n*channels+c]=Math.min(Math.max(v,-limit),limit)*level*o.level_out;}
+      for(let c=0;c<channels;c++){const v=dst[n*channels+c]!;const lo=v>-limit?v:-limit;dst[n*channels+c]=(lo>limit?limit:lo)*level*o.level_out;}// av_clipd_c: FFMIN(FFMAX(a,amin),amax)
       s.pos=(s.pos+channels)%s.buffer_size;
     }
     s.fifo.push({pts,n:n_samples});
@@ -124,6 +124,19 @@ it('matches the naive restatement sample for sample across options, channel coun
     }
   }
   expect(compared).toBe(8*3000*9);
+});
+it('clips NaN to -limit and infinities to the nearest bound like av_clipd_c, matching the naive restatement',()=>{
+  for(const chain of ['alimiter','alimiter=limit=0.5:level=0','alimiter=level_in=2:limit=0.25:attack=0.3:release=1'])for(const channels of [1,2]){
+    const rate=8000,step=parseAudioLimiter(chain),ours=createAudioLimiter(step,rate,channels),naive=naiveLimiter(options(step),rate,channels);
+    const part=Array.from({length:2000*channels},(_,i)=>Math.sin(i*0.07)*0.9);
+    part[100]=Number.NaN;part[101]=Number.NaN;part[900]=Number.POSITIVE_INFINITY;part[1501]=Number.NEGATIVE_INFINITY;
+    const samples=Float64Array.from(part);ours.process(samples,2000);
+    expect([...samples],`${chain} ${channels}`).toEqual(naive.filter_frame(part,0n)!.samples);
+    expect(samples.some(Number.isNaN),`${chain} ${channels}`).toBe(false);
+  }
+  // A NaN lookahead sample leaves the gain finite; the clip turns it into exactly -limit * level * level_out.
+  const ours=createAudioLimiter(parseAudioLimiter('alimiter=limit=0.5:level=0'),8000,1),samples=new Float64Array(400);samples[10]=Number.NaN;
+  ours.process(samples,400);expect(samples[10+39]).toBe(-0.5);
 });
 it('streams latency=1 like filter_frame/request_frame: trimmed first frames, MetaItem timestamps and the 1024-sample flush',async()=>{
   for(const [rate,channels,sizes]of [[8000,1,[500,500,37]],[22050,2,[4096,4096,1000]],[44100,1,[4096,300]]] as const){

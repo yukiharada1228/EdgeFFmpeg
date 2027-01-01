@@ -22,7 +22,7 @@ function naiveTransfer(points:string,curve_dB:number,gain_dB:number) {
   S(0).x=fma(curve_dB,-2,S(1).x);S(0).y=S(1).y;num++;
   for(let i=2;i<num;i++){
     const g1=(S(i-1).y-S(i-2).y)*(S(i-0).x-S(i-1).x),g2=(S(i-0).y-S(i-1).y)*(S(i-1).x-S(i-2).x);
-    if(Math.abs(g1-g2))continue;
+    if(Math.abs(g1-g2)!==0)continue;// C truthiness: NaN is true
     num--;for(let j=--i;j<num;j++)Object.assign(S(j),S(j+1));
   }
   for(let i=0;i<nb_segments;i+=2){segments[i]!.y+=gain_dB;segments[i]!.x*=Math.LN10/20;segments[i]!.y*=Math.LN10/20;}
@@ -62,7 +62,9 @@ it('parses defaults, positional and named options and keeps list strings for con
 });
 it('builds the transfer function like config_output for tail-off, colinear joins, gain and soft knees',()=>{
   const cases:readonly (readonly [string,number,number])[]=[['-70/-70|-60/-20|1/0',0.01,0],['-90/-60|-60/-40|-40/-30|-20/-20',6,0],['-80/-80|-12/-12|0/-6',2,3],['-900/-900|-20/-20|0/-10|20/-10',0.01,0],
-    ['-40/-40|-30/-30|-20/-20|0/0',0.01,0],['-20/-10',6,-5],['-90/-90|-6/-6|0/-3|10/-3',900,-900],['0/0',0.01,0],['-50/-50|-50/-10|0/0',0.01,900],['-70/-70 -60/-20 1/0',3,1]];
+    ['-40/-40|-30/-30|-20/-20|0/0',0.01,0],['-20/-10',6,-5],['-90/-90|-6/-6|0/-3|10/-3',900,-900],['0/0',0.01,0],['-50/-50|-50/-10|0/0',0.01,900],['-70/-70 -60/-20 1/0',3,1],
+    // g1/g2 overflow to NaN (inf*0, inf-inf): C keeps these segments unjoined.
+    ['-1e308/-1e308|1e308/-20',0.01,0],['-90/-90|-1/-1|1e308/-1e308',0.01,0],['-1e308/-1e308|-30/-10|-20/-20|1e308/0',0.01,0],['-1e308/5|-1e307/-1e307|0/-3',0.01,0]];
   for(const [points,knee,gain]of cases){
     const ours=compandTransfer(points,knee,gain),naive=naiveTransfer(points,knee,gain);
     expect(ours.x.length,points).toBe(naive.segments.length);

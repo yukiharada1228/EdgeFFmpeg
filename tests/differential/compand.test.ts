@@ -74,3 +74,16 @@ it('refuses a delay ring above the buffer budget before opening output',async()=
     expect(totals()).toEqual({compared:0,refused:1});
   }finally{dispose();}
 },60000);
+it.runIf(darwinArm64)('keeps segments whose colinearity products overflow to NaN unjoined, as C truthiness of fabs(g1 - g2) does',async()=>{
+  const {root,compare,totals,dispose}=await harness('edgeffmpeg-compand-nan-join-');
+  try{
+    const frames=4000,view=new DataView(new ArrayBuffer(frames*8));
+    for(let i=0;i<frames;i++)view.setFloat64(i*8,Math.sin(i*0.05)*0.8,true);
+    writeFileSync(join(root,'sine.f64'),new Uint8Array(view.buffer));
+    // inf*0 or inf-inf in g1/g2: C continues (NaN is true) where a JS truthiness test would join the segments.
+    const points=['-1e308/-1e308|1e308/-20','-90/-90|-1/-1|1e308/-1e308','-1e308/-1e308|-30/-10|-20/-20|1e308/0','-1e308/5|-1e307/-1e307|0/-3'];
+    for(const value of points)for(const extra of ['',':soft-knee=0.01'])
+      await compare(['-f','f64le','-ar','8000','-ac','1'],'sine.f64',['-af',`compand=points=${value}${extra}`,'-c:a','pcm_f64le','-f','f64le'],`${value}${extra}`);
+    expect(totals()).toEqual({compared:8,refused:0});
+  }finally{dispose();}
+},120000);

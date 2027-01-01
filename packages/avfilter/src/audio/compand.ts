@@ -43,7 +43,8 @@ export function compandTransfer(points:string,curveDb:number,gainDb:number):Comp
   x[S(0)]=fma(curveDb,-2,x[S(1)]!);y[S(0)]=y[S(1)]!;num++;
   for(let i=2;i<num;i++){
     const g1=(y[S(i-1)]!-y[S(i-2)]!)*(x[S(i)]!-x[S(i-1)]!),g2=(y[S(i)]!-y[S(i-1)]!)*(x[S(i-1)]!-x[S(i-2)]!);
-    if(Math.abs(g1-g2))continue;
+    // C truthiness of fabs(g1 - g2): NaN (inf*0 or inf-inf products) is true, so those segments are not joined.
+    if(Math.abs(g1-g2)!==0)continue;
     num--;
     for(let j=--i;j<num;j++){const from=S(j+1),to=S(j);x[to]=x[from]!;y[to]=y[from]!;a[to]=a[from]!;b[to]=b[from]!;}
   }
