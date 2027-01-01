@@ -1,0 +1,27 @@
+framerate video filter descriptor (src/video-ops/framerate.ts) and the frame
+rate conversion converter and kernels (src/video-framerate.ts)
+
+Adapts FFmpeg libavfilter/vf_framerate.c (framerate_options, pix_fmts,
+get_scene_score, filter_slice, blend_frames, process_work_frame, config_input,
+activate, config_output and blend_frames8_c), libavfilter/framerate.h
+(FrameRateContext, BLEND_FACTOR_DEPTH), libavfilter/scene_sad.c
+(ff_scene_sad_c), the AV_OPT_TYPE_VIDEO_RATE/INT/DOUBLE/FLAGS rules of
+libavutil/opt.c (set_string_video_rate, set_string_number, write_number) and
+the option shorthand rules of ff_filter_opt_parse at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream files carry the
+LGPL-2.1-or-later header. Copyright (C) 2012 Mark Himsley, get_scene_score()
+Copyright (c) 2011 Stefano Sabatini, and the FFmpeg developers. See
+LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation ports the C paths the pinned darwin-arm64 reference build runs
+(it has no x86 framerate or scene SAD assembly): the 1/128 integer blend of
+blend_frames8_c, the double mafd and the float av_clipf scene score computed
+lazily per frame pair, av_rescale rounding of the interpolation positions,
+the output status taking the input link's current pts unchanged, and
+Native's warnings for frames without a pts, with a repeated pts and for pts
+discontinuities. It runs on the eight-bit 4:2:0, 4:2:2 and 4:4:4 layouts with
+frame storage here (and their yuvj links); 4:2:0 at an odd height (where
+filter_slice leaves the last chroma row of blended frames uninitialised), the
+other listed layouts and the 9-12 bit blend_frames16_c path, the timeline
+(Native fails it), runtime commands and the generic threads, thread_type and
+extra_hw_frames options are refused.

@@ -1,0 +1,50 @@
+tmix video filter descriptor (src/video-ops/tmix.ts) and the temporal mix
+kernels and converter (src/video-tmix.ts)
+
+Adapts FFmpeg libavfilter/vf_mix.c (tmix_options, query_formats, init,
+parse_weights, config_output, mix_frames with FAST_TMIX_SLICE and MIX_SLICE at
+depth 8, tmix_filter_frame), av_strtok of libavutil/avstring.c, the default
+activate of libavfilter/avfilter.c, the option shorthand rules of
+ff_filter_opt_parse and the AV_OPT_TYPE_INT/FLOAT/FLAGS rules of
+libavutil/opt.c (set_string_number, write_number) at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream files carry the
+LGPL-2.1-or-later header. Copyright (c) 2017 Paul B Mahol and the FFmpeg
+developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+The weight scan (scanTmixWeight) follows the "%f" conversion of
+libavutil/avsscanf.c at the same commit (musl vfscanf, floatscan, decfloat and
+scanexp), which carries this notice:
+
+  Copyright (c) 2005-2014 Rich Felker, et al.
+
+  Permission is hereby granted, free of charge, to any person obtaining
+  a copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to
+  the following conditions:
+
+  The above copyright notice and this permission notice shall be
+  included in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+  IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+  CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+  TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+  SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The adaptation ports the C paths the pinned darwin-arm64 reference build runs:
+the uint16 running sums of the equal-weight fast path (wrapping like the C
+stores, the integer division rounded by frames / 2), and the weighted path's
+binary32 accumulation with one fmadd per frame, the float wfactor multiply and
+lrintf as frintx plus a saturating fcvtzs narrowed to int before
+av_clip_uint8 (read from the reference vf_mix.o). It runs on the eight-bit
+layouts with frame storage here (planar, semi-planar and packed alike, byte by
+byte as mix_frames does); the 9-16 bit and float kernels, hexadecimal,
+infinite and NaN weights, weights beyond 1e30 in magnitude or on a binary32
+rounding boundary of their binary64 value, the timeline (enable=), runtime
+commands, the mix filter and the generic threads, thread_type and
+extra_hw_frames options are refused.
