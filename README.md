@@ -59,7 +59,12 @@ and changes made after the historical full validation below.
 ports of the mp3 demuxer and the Layer III `mp3float` (default) and `mp3`
 decoders. Native comparisons on the current darwin-arm64 host are byte-exact
 for decoder output, ffprobe fields and packets, and the WAV/raw/AIFF/AU/framecrc
-CLI outputs. Seeking, time selection, filters and Layer I/II remain refused.
+CLI outputs. Seeking, time selection and filters remain refused. Layer I and
+Layer II input ([MP1/MP2](docs/contributing/mp2.md)) decodes through the same
+template port. By default it uses the fixed `mp1`/`mp2` decoders, as the
+reference CLI does, and `mp1float`/`mp2float` on request. `-c copy` writes
+framecrc/framemd5 for every layer. All of these are byte-exact with native on
+28 fixtures.
 
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte

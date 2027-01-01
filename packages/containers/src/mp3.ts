@@ -1,4 +1,4 @@
-// MP3 (MPEG audio Layer III) demuxing after the pinned FFmpeg 9.0.2
+// MPEG audio (Layer I/II/III, the "mp3" demuxer) demuxing after the pinned FFmpeg 9.0.2
 // libavformat/mp3dec.c, id3v2.c, id3v1.c, replaygain.c, the generic ID3v2
 // handling and probing of format.c/demux.c and libavcodec/mpegaudio_parser.c.
 // LGPL-2.1-or-later.
@@ -22,6 +22,8 @@ export interface Mp3Options {
 export interface Mp3ReplayGain {readonly trackGain:number|null;readonly trackPeak:number;readonly albumGain:number|null;readonly albumPeak:number}
 /** What ffprobe -show_format/-show_streams reports for the scoped demuxer. */
 export interface Mp3Info {
+ /** Codec id the mpegaudio parser derives from the frame headers (ff_mpa_decode_header). */
+ readonly codec:'mp1'|'mp2'|'mp3';
  readonly sampleRate:number;readonly channels:number;readonly samplesPerFrame:number;readonly lsf:boolean;readonly layer:number;
  readonly timeBase:Readonly<{num:bigint;den:bigint}>;
  /** Stream start_time and duration in timeBase units. */
@@ -429,8 +431,7 @@ export async function openMp3(input:ReadHandle,options:Mp3Options):Promise<Mp3In
   if(head.length>=4&&decodeMpaHeader(stream,rb32(head,0))===1)throw new Mp3DemuxError('unsupported','Free-format MP3 bitrate is not supported');
   throw new Mp3DemuxError('invalid-data','No MPEG audio frame at the MP3 data offset');
  }
- if(stream.layer!==3)throw new Mp3DemuxError('unsupported',`MPEG audio layer ${stream.layer} is not supported (mp1/mp2 decoding is separate work)`);
- const samplesPerFrame=stream.lsf?576:1152;
+ const samplesPerFrame=mpaFrameSamples(stream);
  // Stream bit rate: Xing VBR header value, else the parser's running mean of
  // frame bit rates, which is exact only when every frame shares one bit rate.
  const constantRate=await isConstantBitRate(bytes,dataOffset,stream.bitRate);
@@ -447,7 +448,7 @@ export async function openMp3(input:ReadHandle,options:Mp3Options):Promise<Mp3In
   if(formatDurationUs>0n)formatBitRate=Math.trunc(Number(size)*8*1000000/Number(formatDurationUs));
  }
  const info:Mp3Info=Object.freeze({
-  sampleRate:stream.sampleRate,channels:stream.nbChannels,samplesPerFrame,lsf:stream.lsf===1,layer:stream.layer,timeBase:MP3_TIME_BASE,
+  codec:stream.layer===1?'mp1':stream.layer===2?'mp2':'mp3',sampleRate:stream.sampleRate,channels:stream.nbChannels,samplesPerFrame,lsf:stream.lsf===1,layer:stream.layer,timeBase:MP3_TIME_BASE,
   startPts,durationTs,bitRate:streamBitRate,formatStartTimeUs:startUs,formatDurationUs,formatBitRate,size,probeScore:probe.score>0?probe.score:null,
   dataOffset,startSkipSamples:startSkip,firstDiscardSample:firstDiscard,lastDiscardSample:lastDiscard,vbr,
   tags:textEntries(dict.entries),tagBytes:byteEntries(dict.entries),streamTags:textEntries(streamTags),streamTagBytes:byteEntries(streamTags),replayGain
@@ -464,6 +465,8 @@ async function isConstantBitRate(bytes:Bytes,start:bigint,rate:number):Promise<b
   at+=BigInt(h.frameSize);
  }
 }
+/** Samples per frame as ff_mpa_decode_header reports them. */
+const mpaFrameSamples=(h:MpaHeader)=>h.layer===1?384:h.layer===2||!h.lsf?1152:576;
 const SAME_HEADER_MASK=(0xffe00000|(3<<17)|(3<<10)|(3<<19))>>>0;
 /** The mpegaudio parser over the demuxer byte stream from data_offset. */
 async function* mp3Packets(bytes:Bytes,info:Mp3Info,stream:MpaHeader):AsyncIterable<Mp3Packet>{
@@ -479,14 +482,14 @@ async function* mp3Packets(bytes:Bytes,info:Mp3Info,stream:MpaHeader):AsyncItera
    const rest=await bytes.read(at,Number(size-at<256n?size-at:256n));
    const text=String.fromCharCode(...rest.subarray(0,8));
    if((text.startsWith('TAG')&&size-at>=BigInt(ID3v1_TAG_SIZE))||(text==='APETAGEX'&&size-at>=BigInt(APE_TAG_FOOTER_BYTES)))return;
-   if(await hasLaterFrame(bytes,at))throw new Mp3DemuxError('unsupported','Junk between MP3 frames is not supported');
+   if(await hasLaterFrame(bytes,at,stream.layer))throw new Mp3DemuxError('unsupported','Junk between MP3 frames is not supported');
    return;
   }
   if(firstHeader!==null&&((header&SAME_HEADER_MASK)>>>0)!==((firstHeader&SAME_HEADER_MASK)>>>0))throw new Mp3DemuxError('unsupported','MPEG audio parameter changes within the stream are not supported');
   if(h.nbChannels!==stream.nbChannels)throw new Mp3DemuxError('unsupported','MPEG audio channel count changes within the stream are not supported');
   firstHeader??=header;
   const length=Number(size-at<BigInt(h.frameSize)?size-at:BigInt(h.frameSize)),data=await bytes.read(at,length);
-  const duration=rescale(BigInt(h.lsf?576:1152),14112000n,rate);
+  const duration=rescale(BigInt(mpaFrameSamples(h)),14112000n,rate);
   let discard=0;
   if(info.firstDiscardSample){
    const sample=toSamples(pts),dur=toSamples(duration),endSample=sample+dur;
@@ -497,8 +500,8 @@ async function* mp3Packets(bytes:Bytes,info:Mp3Info,stream:MpaHeader):AsyncItera
   skip=0;pts+=duration;at+=BigInt(length);
  }
 }
-async function hasLaterFrame(bytes:Bytes,at:bigint):Promise<boolean>{
+async function hasLaterFrame(bytes:Bytes,at:bigint,layer:number):Promise<boolean>{
  const rest=await bytes.read(at,Number(bytes.size-at<65536n?bytes.size-at:65536n));
- for(let i=0;i+4<=rest.length;i++){const h=emptyMpaHeader();if(decodeMpaHeader(h,rb32(rest,i))===0&&h.layer===3)return true;}
+ for(let i=0;i+4<=rest.length;i++){const h=emptyMpaHeader();if(decodeMpaHeader(h,rb32(rest,i))===0&&h.layer===layer)return true;}
  return false;
 }

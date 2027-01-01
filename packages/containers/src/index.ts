@@ -6,7 +6,7 @@ export { createWavMuxState, serializeWavMuxState, deserializeWavMuxState, wavMux
 export type { WavMuxState, WavMuxStateOptions, WavMuxSnapshot, WavMuxPatch, WavMuxTrailer } from './wav-mux-state.js';
 export { openRawPcm, muxRawPcm, rawPcmCodec, RawPcmError } from './raw-pcm.js';
 export type { RawPcmFormat, RawPcmParameters, RawPcmOptions, RawPcmInfo, RawPcmInput, RawPcmMuxOptions } from './raw-pcm.js';
-export { muxFrameCrc, frameCrcChecksum, FrameCrcError } from './framecrc.js';
+export { muxFrameCrc, frameCrcChecksum, frameCrcListing, FrameCrcError } from './framecrc.js';
 export type { FrameCrcAudioFormat, FrameCrcOptions, PacketListing, PacketRowChecksum } from './framecrc.js';
 export {muxFrameMd5} from './framemd5.js';
 export type {FrameMd5Options} from './framemd5.js';
@@ -106,4 +106,6 @@ export type {AviAudioCodec,AviPcmInfo} from './avi.js';
 export {GifMuxer,GifMuxError,gifMuxerTimeBase,gifDelayOffset} from './gif.js';
 export type {GifMuxerOptions,GifMuxPacket} from './gif.js';
 export {openMp3,probeMp3,Mp3DemuxError,MP3_TIME_BASE} from './mp3.js';
+export {muxMpegAudioCopyListing} from './mp3-copy-listing.js';
+export type {MpegAudioCopyListingFormat,MpegAudioCopyListingOptions} from './mp3-copy-listing.js';
 export type {Mp3Options,Mp3Info,Mp3Packet,Mp3Input,Mp3ReplayGain} from './mp3.js';

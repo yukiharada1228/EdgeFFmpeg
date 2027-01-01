@@ -3,9 +3,10 @@ import {openMp3,Mp3DemuxError} from '@edge-ffmpeg/containers';import type {Mp3In
 import {Mp3Decoder,Mp3Error} from '@edge-ffmpeg/avcodec';import type {AudioFrameData} from '@edge-ffmpeg/avutil';
 import {convertFloatPlanarToS16} from '@edge-ffmpeg/swresample';
 import type {DecodedAudioMetadata,DecodedAudioSource,DecodedAudioSourceOptions} from './decoded-audio-source.js';
-/** mp3float decodes to fltp, mp3 to s16p. `s16` converts mp3float frames with
- * the reference swresample profile before any frame is split. */
-export interface Mp3SourceConfiguration {readonly decoder:'mp3float'|'mp3';readonly scalar:boolean;readonly s16:boolean;readonly url:string}
+/** The float decoders (mp1float/mp2float/mp3float) decode to fltp, the fixed
+ * ones (mp1/mp2/mp3) to s16p. `s16` converts float frames with the reference
+ * swresample profile before any frame is split. */
+export interface Mp3SourceConfiguration {readonly decoder:'mp1'|'mp1float'|'mp2'|'mp2float'|'mp3'|'mp3float';readonly scalar:boolean;readonly s16:boolean;readonly url:string}
 const signature=(info:Mp3Info)=>[info.size,info.dataOffset,info.sampleRate,info.channels,info.samplesPerFrame,info.startSkipSamples,info.firstDiscardSample,info.lastDiscardSample,info.durationTs].join('/');
 /** Typed-array planes are reinterpreted as little-endian PCM bytes. */
 const littleEndian=new Uint8Array(Uint16Array.of(1).buffer)[0]===1;
@@ -14,6 +15,7 @@ const asBytes=(plane:Float32Array|Int16Array)=>{if(!littleEndian)throw new Execu
  * decode.c. Borrowed frames stay valid until the next call or close. */
 export function decodeMp3AudioFrames(input:ReadHandle,accepted:Mp3Info,configuration:Mp3SourceConfiguration,options:DecodedAudioSourceOptions):DecodedAudioSource{
  const {resources,signal,maxBytesPerSample=1,inputSeekUs}=options,readBound=Math.min(options.maxReadBytes??65536,resources.budget.maxBufferBytes,65536);
+ const fixed=!configuration.decoder.endsWith('float');
  const maxFrameBytes=Math.min(options.maxFrameBytes,resources.budget.maxBufferBytes),size=input.size,readAt=input.readAt.bind(input),acceptedSignature=signature(accepted);
  if(!Number.isSafeInteger(readBound)||readBound<1||!Number.isSafeInteger(maxFrameBytes)||maxFrameBytes<1||!Number.isSafeInteger(maxBytesPerSample)||maxBytesPerSample<1||maxBytesPerSample>8)throw new ExecutionError('resource-budget','Invalid MP3 frame bounds');
  if(inputSeekUs!==undefined)throw new ExecutionError('unsupported-seek','MP3 input seeking is not supported');
@@ -35,10 +37,10 @@ export function decodeMp3AudioFrames(input:ReadHandle,accepted:Mp3Info,configura
    if(signature(opened.info)!==acceptedSignature)throw new ExecutionError('invalid-data','MP3 metadata changed between decode passes');
    const info=opened.info,mask=info.channels===1?4n:3n,rate=BigInt(info.sampleRate);
    packets=opened.packets()[Symbol.asyncIterator]();
-   decoder=new Mp3Decoder({arithmetic:configuration.decoder==='mp3'?'fixed':'float',scalar:configuration.scalar});
+   decoder=new Mp3Decoder({arithmetic:fixed?'fixed':'float',scalar:configuration.scalar});
    const total=info.durationTs===null?0n:info.durationTs*rate/14112000n;
-   const sampleFormat=configuration.decoder==='mp3'?'s16p' as const:configuration.s16?'s16' as const:'fltp' as const;
-   metadata=Object.freeze({channels:info.channels,sampleRate:info.sampleRate,bitsPerSample:configuration.decoder==='mp3'||configuration.s16?16:32,totalSamples:total,maxBlockSamples:info.samplesPerFrame,channelMask:mask,channelLayout:info.channels===1?'mono':'stereo',sampleFormat,timeBase:Object.freeze({num:1n,den:rate}),sourceStartUs:0n});return metadata;
+   const sampleFormat=fixed?'s16p' as const:configuration.s16?'s16' as const:'fltp' as const;
+   metadata=Object.freeze({channels:info.channels,sampleRate:info.sampleRate,bitsPerSample:fixed||configuration.s16?16:32,totalSamples:total,maxBlockSamples:info.samplesPerFrame,channelMask:mask,channelLayout:info.channels===1?'mono':'stereo',sampleFormat,timeBase:Object.freeze({num:1n,den:rate}),sourceStartUs:0n});return metadata;
   })().catch(error=>{const translated=translate(error);stop(translated);throw translated;});void preparing.catch(()=>{});}
   return preparing;
  }

@@ -250,7 +250,7 @@ describe('mp3 CLI decoding against native command output',()=>{
    copyFileSync(join(fixtures,'s44-layer2.mp2'),join(directory,'layer2.mp2'));
    const crc=readFileSync(join(fixtures,'s44-joint-cbr128-crc.mp3')),first=(await openMp3(handle(new Uint8Array(crc)),{maxReadBytes:4096})).info.dataOffset,damaged=Buffer.from(crc);damaged[Number(first)+8]!^=0x10;writeFileSync(join(directory,'crc.mp3'),damaged);
    copyFileSync(join(fixtures,'s44-tags-cbr96.mp3'),join(directory,'tags.mp3'));
-   const cases:[string[],RegExp][]=[[['-i','/layer2.mp2','/out.wav'],/layer 2/],[['-i','/crc.mp3','/out.wav'],/CRC mismatch/],[['-i','/tags.mp3','/out.wav'],/map_metadata -1/]];
+   const cases:[string[],RegExp][]=[[['-i','/layer2.mp2','-c','copy','/out.wav'],/framecrc or -f framemd5/],[['-i','/crc.mp3','/out.wav'],/CRC mismatch/],[['-i','/tags.mp3','/out.wav'],/map_metadata -1/]];
    for(const [args,message] of cases){
     const result=await frontend.exec(['-y',...args]);
     expect(result.exitCode).not.toBe(0);expect(JSON.stringify(result.diagnostics)).toMatch(message);expect(existsSync(join(directory,'out.wav'))).toBe(false);

@@ -6,7 +6,11 @@ packet reads), id3v2.c (text, comment and genre frames, unsynchronisation,
 metadata conversion and date merge), id3v1.c (tag fields and genre list),
 replaygain.c, metadata.c, the ID3v2 and probe handling of format.c and
 demux.c (skip_samples and discard_padding side data, stream timings), the
-dictionary semantics of libavutil/dict.c and libavcodec/mpegaudio_parser.c.
+dictionary semantics of libavutil/dict.c and libavcodec/mpegaudio_parser.c
+(with ff_mpa_decode_header's per-layer codec id and frame duration, so Layer
+I/II streams demux as mp1/mp2). src/mp3-copy-listing.ts writes stream-copied
+packets as framecrc/framemd5 rows (libavformat/framehash.c, framecrcenc.c,
+hashenc.c) with the skip side data of demux.c.
 Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
 Copyright (c)2003 Fabrice Bellard; (c)2003,2009 Michael Niedermayer.
 LGPL-2.1-or-later.
