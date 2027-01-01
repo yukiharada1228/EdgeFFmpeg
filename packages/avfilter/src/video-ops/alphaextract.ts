@@ -5,7 +5,7 @@ import {filterOptions} from '../video-syntax.js';
 import type {FilterToken} from '../filter-topology.js';
 import {VideoFilterParseError,defineVideoOperator,singlePad} from './descriptor.js';
 import type {VideoFrameOptions} from './descriptor.js';
-import {negotiableDescriptors} from './formats.js';
+import {frameStorageFormat,negotiableDescriptors} from './formats.js';
 import {checkFrame} from './keying-common.js';
 export type AlphaextractStep={readonly name:'alphaextract'};
 const eight='yuv410p yuv411p yuv440p yuv420p yuva420p yuv422p yuva422p yuvj420p yuvj422p yuvj440p yuvj444p yuvj411p yuv444p yuva444p gray ya8 rgb24 bgr24 rgba bgra argb abgr rgb0 bgr0 0rgb 0bgr gbrp gbrap';
@@ -30,10 +30,14 @@ export function parseAlphaextractOptions(options:string|null):AlphaextractStep{
  }
  return Object.freeze({name:'alphaextract'});
 }
-/** config_input: requested_planes is PLANE_A, so a negotiated format without AV_PIX_FMT_FLAG_ALPHA fails with EINVAL. */
+/** config_input: requested_planes is PLANE_A, so a negotiated format without AV_PIX_FMT_FLAG_ALPHA fails with EINVAL.
+ * Any other alpha format with frame storage here but no extraction port is refused before output. That is ya8: it is
+ * packed but not RGB, so map[0] stays 3 and extract_from_packed reads src[x * 2 + 3], the next pixel's alpha, and for the
+ * last column the byte past the row, whose value depends on the upstream buffer's linesize and padding. */
 export function validateAlphaextractFormat(pixelFormat:string):void{
  const descriptor=negotiableDescriptors.find(entry=>entry.name===pixelFormat);
  if(descriptor&&!(descriptor.flags&ALPHA))throw new VideoFilterParseError('Requested planes not available.',234);
+ if(descriptor&&frameStorageFormat(pixelFormat)&&!Object.hasOwn(alphaSources,pixelFormat))throw new VideoFilterParseError(`alphaextract input ${pixelFormat} is not implemented`,1,'unsupported-filter');
 }
 /** extract_plane for output 0 (map[0] = 3): a gray frame of the input size with the input's properties and
  * AVCOL_RANGE_JPEG, from the packed alpha byte (extract_from_packed, depth 1, step 4) or the alpha plane. */

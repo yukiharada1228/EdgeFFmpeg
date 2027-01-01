@@ -103,6 +103,9 @@ export interface VideoFrameOptions {readonly filterThreads?:number;readonly maxF
 export interface TimedGeometryContext {readonly input:VideoShape;readonly inputs:readonly VideoShape[];readonly outputFormat:string|null;readonly numericProfile:ExpressionNumericProfile;readonly upstream:readonly string[]}
 export interface TimedGeometry {readonly width:number;readonly height:number;readonly sampleAspectRatio:Rational|undefined;readonly step?:VideoStep}
 /** Activation node services for one consumed frame. */
+/** The run's platform for plan-time validation: linux-x64 is the x86_64 pixel arithmetic of the scoped paths and the
+ * numeric profile of the activation paths. */
+export interface VideoValidateContext {readonly numericProfile:ExpressionNumericProfile}
 export interface ActorFrameContext {
  readonly event:FrameEvent;readonly maxFrameBytes:number;readonly configured:VideoShape;
  /** The graph's filter thread profile (ff_filter_get_nb_threads), for slice-dependent kernels. */
@@ -158,8 +161,8 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  geometry?(step:S|T,inputs:readonly VideoShape[]):VideoSize;
  /** Timed output size and aspect; absent uses geometry and keeps the input aspect. */
  timedGeometry?(step:T,context:TimedGeometryContext):TimedGeometry;
- /** Plan-time validation against the negotiated input format, on every path. */
- validate?(pixelFormat:string,step:S|T):void;
+ /** Plan-time validation against the negotiated input format and the run's platform, on every path (every planner passes context). */
+ validate?(pixelFormat:string,step:S|T,context?:VideoValidateContext):void;
  /** Frame passes unchanged for this configured input size. */
  bypass?(step:S|T,width:number,height:number):boolean;
  frame?(frame:VideoFrameData,step:S|T,options:VideoFrameOptions):VideoFrameData;

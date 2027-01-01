@@ -208,3 +208,36 @@ it('refuses runtime commands addressed to alphamerge and alphaextract on the act
   }finally{actors.dispose();}
  }
 });
+it('refuses a ya8 alphaextract input before opening any output on every path, where native reads past each pixel',async()=>{
+ // ya8 is packed but not RGB, so native keeps map[0] = 3 and extract_from_packed reads src[x * 2 + 3]: the next pixel's
+ // alpha, and for the last column the byte past the row (the next row's first alpha, or the zeroed packet padding after
+ // the last row of a rawvideo frame). That value depends on the upstream buffer layout, so the input is refused.
+ const root=mkdtempSync(join(tmpdir(),'edge-alphaextract-ya8-'));let count=0;
+ try{
+  const input=raw('ya8',7,5,2,51),rgba=raw('rgba',7,5,2,52),files=new Map([['/in',input.data],['/rgba',rgba.data]]),file=join(root,'in.raw');writeFileSync(file,input.data);
+  const native=spawnSync(ffmpeg,['-v','error',...rawArgs(input,file),'-vf','alphaextract','-f','rawvideo','-'],{timeout:10000});
+  expect(native.status,String(native.stderr)).toBe(0);
+  const frameBytes=7*5*2,expected=Uint8Array.from({length:7*5*2},(_,index)=>{const n=Math.floor(index/35),at=index%35,y=Math.floor(at/7),x=at%7,offset=n*frameBytes+y*14+x*2+3;return offset<(n+1)*frameBytes?input.data[offset]!:0;});
+  expect(new Uint8Array(native.stdout)).toEqual(expected);
+  const message=/alphaextract input ya8 is not implemented|negotiates ya8, which is not implemented/;
+  expect(()=>compileVideoFilterChain('alphaextract').plan('ya8',7,5,{arithmetic:'scalar'})).toThrow('alphaextract input ya8 is not implemented');
+  expect(()=>compileVideoFilterChain('format=ya8,alphaextract').plan('rgba',7,5,{arithmetic:'scalar'})).toThrow('alphaextract input ya8 is not implemented');
+  const replay:ReplayVideoSource={geometry:{format:'ya8',width:7,height:5},timeBase:{num:1n,den:25n},open(){return {async *[Symbol.asyncIterator](){yield frame(input.data,'ya8',7,5,0);}};}};
+  expect(()=>createReplayVideoExecution('[in]alphaextract[out]',[replay],[null],{maxFrameBytes:1<<16,maxStateBytes:1<<20,maxResidentBytes:1<<22,maxSourceTraversals:4},{arithmetic:'scalar'})).toThrow(message);
+  const tail=['-fps_mode','passthrough','-enc_time_base','filter','-c:v','rawvideo','-f','rawvideo'];
+  const runs:readonly (readonly [string,ExecutionBackend,readonly string[]])[]=[
+   ['linear',media(),[...rawArgs(input,'/in'),'-vf','alphaextract','-f','rawvideo']],
+   ['linear-converted',media(),[...rawArgs(rgba,'/rgba'),'-vf','format=ya8,alphaextract','-f','rawvideo']],
+   ['graph',media(),[...rawArgs(input,'/in'),'-filter_complex','[0:v]split[a][b];[a]alphaextract[x];[b]alphaextract,negate[y];[x][y]hstack[o]','-map','[o]','-f','rawvideo']],
+   ['stream',media(),[...rawArgs(input,'/in'),...rawArgs(input,'/in'),'-filter_complex','[0:v]alphaextract[o];[1:v]nullsink','-map','[o]','-f','rawvideo']],
+   ['producer',timed('producer'),[...rawArgs(input,'/in'),'-vf','alphaextract',...tail]],
+   ['pull',timed('pull'),[...rawArgs(input,'/in'),'-vf','alphaextract',...tail]],
+   ['activation',timed('activation'),[...rawArgs(input,'/in'),'-vf','alphaextract',...tail]],
+  ];
+  for(const [mode,backend,args]of runs){
+   let opened=0;const result=await frontend(files,backend,()=>{opened++;return collectingOutput().output;}).exec(['-y',...args,'/out']);
+   expect(result.exitCode,mode).not.toBe(0);expect(opened,mode).toBe(0);expect(JSON.stringify(result.diagnostics),mode).toMatch(message);count++;
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
+ expect(count).toBe(7);
+},120000);

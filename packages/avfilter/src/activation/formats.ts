@@ -61,13 +61,13 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
  // Refuse before geometry or output: a negotiated format without storage here is never substituted.
  // An operator's own refusal of its negotiated input format (a VideoFilterParseError from validate) names the operator first.
  for(const node of registration)for(const link of node.inputs)if(!packedFrameStorageFormat(link.selected!)){
-  if(!executableFormat(link.selected!))try{videoOperator(node.step.name)?.validate?.(link.selected!,node.step);}catch(error){if(error instanceof VideoFilterParseError)throw error;}
+  if(!executableFormat(link.selected!))try{videoOperator(node.step.name)?.validate?.(link.selected!,node.step,{numericProfile:options.numericProfile??'darwin-arm64'});}catch(error){if(error instanceof VideoFilterParseError)throw error;}
   requireExecutableFormat(link.selected!,node.step.name==='sink'?'Video output':`Video filter ${node.step.name} input`);
  }
  // Geometry follows dependencies independently of declaration/query registration.
  const remaining=new Set(registration);for(let round=0;remaining.size&&round<=registration.length;round++){
   let progressed=false;for(const node of remaining){if(node.inputs.some(link=>link.geometry===null))continue;const input=node.inputs[0]?.geometry??(node.step.name==='source'?node.step.geometry:sources[0]!);let width=input.width,height=input.height,aspect=input.sampleAspectRatio;
-   const op=videoOperator(node.step.name),inputs=node.inputs.map(link=>link.geometry!);op?.validate?.(input.format,node.step);
+   const op=videoOperator(node.step.name),inputs=node.inputs.map(link=>link.geometry!);op?.validate?.(input.format,node.step,{numericProfile:options.numericProfile??'darwin-arm64'});
    if(op?.timedGeometry){const upstream:string[]=[];for(let link=node.inputs[0];link&&upstream.length<=registration.length;link=link.from.inputs[0])upstream.push(link.from.step.name);const shape=op.timedGeometry(node.step,{input,inputs,outputFormat:node.outputs[0]?.selected??null,numericProfile:options.numericProfile??'darwin-arm64',upstream});width=shape.width;height=shape.height;aspect=shape.sampleAspectRatio;if(shape.step)node.step=shape.step as NegotiatedStep;}
    else if(op?.geometry)({width,height}=op.geometry(node.step,inputs));
    for(const link of node.outputs){pixelLayout(link.selected!,width,height);link.geometry=Object.freeze({format:link.selected!,width,height,...(aspect?{sampleAspectRatio:aspect}:{})});}

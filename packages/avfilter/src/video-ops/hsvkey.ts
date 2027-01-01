@@ -53,10 +53,13 @@ export function hsvkeyPixel(y:number,u:number,v:number,hueKey:number,satKey:numb
  if(!(blend>FLT_MIN))return 255;
  const ratio=f(f(diff-similarity)/blend);return Math.trunc(f((ratio<0?0:ratio>1?1:ratio)*255));
 }
+/** The kernel reproduces the darwin-arm64 reference's libsystem_m atan2f and cosf; the linux-x64 reference links glibc's,
+ * which are not ported, so that platform is refused at plan time (validate) on every path and again per frame. */
+const refuseLinux=():never=>{throw new VideoFilterParseError('hsvkey depends on the host libm atan2f and cosf and is implemented for the darwin-arm64 profile only',1,'unsupported-filter');};
 /** do_hsvkey_slice over the whole frame: the kernel is per pixel, so slices do not change the result. */
 export function hsvkeyVideoFrame(frame:VideoFrameData,step:HsvkeyStep,options:VideoFrameOptions):VideoFrameData{
  options.signal?.throwIfAborted();checkStep(step);
- if(options.arithmetic==='x86_64')throw new VideoFilterParseError('hsvkey depends on the host libm atan2f and cosf and is implemented for the darwin-arm64 profile only',1,'unsupported-filter');
+ if(options.arithmetic==='x86_64')refuseLinux();
  const layout=checkFrame(frame,executable,options.maxFrameBytes,'Hsvkey'),owned=ownedCopy(frame,layout,options.signal);
  const [luma,uPlane,vPlane,alpha]=owned.planes as [Uint8Array,Uint8Array,Uint8Array,Uint8Array],[lumaStride,chromaStride,,alphaStride]=owned.strides as [number,number,number,number];
  const hue=hsvkeyHue(step.hue),keyProduct=f(f(step.sat*step.sat)*f(step.val*step.val));
@@ -76,5 +79,6 @@ export const hsvkeyOperator=defineVideoOperator<HsvkeyStep,TimedHsvkeyStep>({nam
  parse:(token:FilterToken)=>singlePad(withoutTimeline(parseHsvkeyOptions(token.options)) as HsvkeyStep),
  parseTimed:(token:FilterToken)=>singlePad(parseHsvkeyOptions(token.options,true)),
  formats:()=>hsvkeyPixelFormats,
+ validate:(_pixelFormat,_step,context)=>{if(context?.numericProfile==='linux-x64')refuseLinux();},
  frame:(frame,step,options)=>hsvkeyVideoFrame(frame,step,options),
  actorFrame:(frame,step,context)=>context.enabled(frame)?hsvkeyVideoFrame(frame,step,{maxFrameBytes:context.maxFrameBytes}):frame});

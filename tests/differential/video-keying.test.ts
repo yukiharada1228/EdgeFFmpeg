@@ -223,7 +223,7 @@ it('fails like native for invalid options and refuses unimplemented forms before
 it('refuses runtime commands addressed to the keying filters on the actor command API',()=>{
  let count=0;
  for(const [filter,format]of [['chromakey','yuva420p'],['hsvkey','yuva420p'],['lumakey','yuva420p'],['despill','rgba']] as const){
-  const actors=createFrameActors(`${filter}`,{maxSteps:256,maxQueuedFrames:4,maxQueuedBytes:1<<16,arithmetic:'scalar',numericProfile:'linux-x64',inputs:[{timeBase:{num:1n,den:25n},frameRate:{num:25n,den:1n},geometry:{format,width:4,height:4}}]});
+  const actors=createFrameActors(`${filter}`,{maxSteps:256,maxQueuedFrames:4,maxQueuedBytes:1<<16,arithmetic:'scalar',numericProfile:filter==='hsvkey'?'darwin-arm64':'linux-x64',inputs:[{timeBase:{num:1n,den:25n},frameRate:{num:25n,den:1n},geometry:{format,width:4,height:4}}]});
   try{
    expect(()=>actors.sendFilterCommand(filter,'similarity','0.5'),filter).toThrow(`${filter} runtime commands are not implemented`);
    expect(()=>actors.sendEnableCommand('all','0'),filter).toThrow(`${filter} runtime commands are not implemented`);
@@ -234,8 +234,9 @@ it('refuses runtime commands addressed to the keying filters on the actor comman
 });
 it('negotiates every accepted source as native does and refuses the yuva444p picks before output on every path',async({signal})=>{
  const yuva={yuv420p:'yuva420p',nv12:'yuva420p',nv21:'yuva420p',yuva420p:'yuva420p',yuvj420p:'yuva420p'};
- for(const vf of [chromakeys[1]!,hsvkeys[1]!,lumakeys[1]!]){
-  const outcome=await nativeNegotiationOutcome(vf,negotiationSources,signal);
+ // hsvkey runs under the host profile only (the linux-x64 one is refused at plan time), so its actor and timed paths use it.
+ for(const vf of [chromakeys[1]!,...(darwin?[hsvkeys[1]!]:[]),lumakeys[1]!]){
+  const outcome=await nativeNegotiationOutcome(vf,negotiationSources,signal,8,6,vf===hsvkeys[1]?'darwin-arm64':'linux-x64');
   expect(outcome.matched,vf).toEqual(yuva);
   expect(outcome.refused,vf).toEqual(Object.fromEntries(negotiationSources.filter(source=>!(source in yuva)).map(source=>[source,outcome.refused[source]!])));
   expect(Object.keys(outcome.refused).length+Object.keys(outcome.matched).length,vf).toBe(negotiationSources.length);
@@ -249,3 +250,32 @@ it('hashes stay stable for the testsrc framemd5 fixtures (guards against silent 
  try{const fixtures=lavfiFixtures(root);expect(fixtures.map(fixture=>fixture.data.length)).toEqual([40*30*3/2*3,48*32*5/2*3,40*30*4*3,32*24*4*3]);expect(new Set(fixtures.map(fixture=>createHash('md5').update(fixture.data).digest('hex'))).size).toBe(4);}
  finally{rmSync(root,{recursive:true,force:true});}
 });
+it('refuses hsvkey under the x86_64 arithmetic and linux-x64 numeric profile at plan time, before any output, on every path',async()=>{
+ // The linux-x64 reference links glibc's atan2f and cosf, which are not ported. Native (this host's reference) succeeds.
+ const root=mkdtempSync(join(tmpdir(),'edge-hsvkey-linux-'));let count=0;
+ try{
+  const description=hsvkeys[1]!,input=pattern(pixelLayout('yuva420p',8,6).bytes*2,77),files=new Map([['/in',input]]),file=join(root,'in.raw');writeFileSync(file,input);
+  const source=(path:string)=>['-f','rawvideo','-pixel_format','yuva420p','-video_size','8x6','-framerate','25','-i',path];
+  const native=spawnSync(ffmpeg,['-v','error','-filter_threads','1',...source(file),'-vf',description,'-f','rawvideo','-'],{timeout:10000});
+  expect(native.status,String(native.stderr)).toBe(0);expect(native.stdout.length).toBe(pixelLayout('yuva420p',8,6).bytes*2);
+  const message=/hsvkey depends on the host libm atan2f and cosf and is implemented for the darwin-arm64 profile only/;
+  expect(()=>compileVideoFilterChain(description).plan('yuva420p',8,6,{arithmetic:'x86_64'})).toThrow(message);
+  expect(()=>createFrameActors(description,{maxSteps:256,maxQueuedFrames:4,maxQueuedBytes:1<<16,arithmetic:'scalar',numericProfile:'linux-x64',inputs:[{timeBase:{num:1n,den:25n},frameRate:{num:25n,den:1n},geometry:{format:'yuva420p',width:8,height:6}}]})).toThrow(message);
+  const x86=()=>createMediaBackend({pixelArithmetic:'x86_64',png:{module:png}});
+  const linux=(scheduler:TimedVideoScheduler)=>createTimedVideoBackend({storage:memoryStore,limits:{numericProfile:'linux-x64',maxEvents:256,scheduler}});
+  const timedTail=['-fps_mode','passthrough','-enc_time_base','filter','-c:v','rawvideo','-f','rawvideo'];
+  const runs:readonly (readonly [string,ExecutionBackend,readonly string[]])[]=[
+   ['linear',x86(),[...source('/in'),'-vf',description,'-f','rawvideo']],
+   ['graph',x86(),[...source('/in'),'-filter_complex',`[0:v]split[a][b];[a]${description}[x];[b]null[y];[x][y]hstack[o]`,'-map','[o]','-f','rawvideo']],
+   ['stream',x86(),[...source('/in'),...source('/in'),'-filter_complex',`[0:v]${description}[o];[1:v]nullsink`,'-map','[o]','-f','rawvideo']],
+   ['producer',linux('producer'),[...source('/in'),'-vf',description,...timedTail]],
+   ['pull',linux('pull'),[...source('/in'),'-vf',description,...timedTail]],
+   ['activation',linux('activation'),[...source('/in'),'-vf',description,...timedTail]],
+  ];
+  for(const [mode,backend,args]of runs){
+   let opened=0;const result=await frontend(files,backend,()=>{opened++;return collectingOutput().output;}).exec(['-y',...args,'/out']);
+   expect(result.exitCode,mode).not.toBe(0);expect(opened,mode).toBe(0);expect(JSON.stringify(result.diagnostics),mode).toMatch(message);count++;
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
+ expect(count).toBe(6);
+},120000);

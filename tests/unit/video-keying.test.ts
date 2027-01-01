@@ -121,7 +121,7 @@ it('extracts and merges alpha planes like an independent restatement, with the f
  }
  const yuva=frame('yuva420p',6,4,5),key=frame('gray',6,4,6);expect([...alphaextractVideoFrame(yuva,{maxFrameBytes:1<<16}).planes[0]!]).toEqual(tight(yuva)[3]);
  expect(alphamergeVideoFrames(yuva,key,{maxFrameBytes:1<<16}).planes.map(plane=>[...plane])).toEqual([...tight(yuva).slice(0,3),tight(key)[0]]);
- for(const format of ['yuv420p','rgb24','gray','gbrp','yuv444p','ya8','gbrap','yuva444p'])if(['ya8','gbrap','yuva444p'].includes(format))expect(()=>validateAlphaextractFormat(format)).not.toThrow();else expect(()=>validateAlphaextractFormat(format),format).toThrow('Requested planes not available.');
+ for(const format of ['yuv420p','rgb24','gray','gbrp','yuv444p','ya8','gbrap','yuva444p'])if(format==='ya8')expect(()=>validateAlphaextractFormat(format)).toThrow('alphaextract input ya8 is not implemented');else if(['gbrap','yuva444p'].includes(format))expect(()=>validateAlphaextractFormat(format)).not.toThrow();else expect(()=>validateAlphaextractFormat(format),format).toThrow('Requested planes not available.');
  expect(parseAlphamergeOptions(null)).toEqual({name:'alphamerge',eofAction:'repeat',shortest:false,repeatlast:true});
  expect(alphamergeJoinSync(parseAlphamergeOptions(null)).inputs).toEqual([{sync:2,before:'stop',after:'infinity'},{sync:1,before:'null',after:'infinity'}]);
  expect(alphamergeJoinSync(parseAlphamergeOptions('shortest=1')).inputs).toEqual([{sync:2,before:'stop',after:'stop'},{sync:1,before:'null',after:'stop'}]);
@@ -169,7 +169,18 @@ it('plans the operators on every path, changes the format through alphaextract a
  expect(compileVideoFilterGraph('[0:v]alphaextract[o]').plan({format:'argb',width:8,height:8},[null]).negotiated.sinks[0]!.format).toBe('gray');
  const merge=compileMultiInputVideoFilterGraph('[0:v][1:v]alphamerge[o]').plan([{format:'yuv420p',width:8,height:8},{format:'rgb24',width:8,height:8}],[null]).negotiated.nodes[0]!;expect(merge.inputs.map(input=>input.format)).toEqual(['yuva420p','gray']);
  expect(()=>compileVideoFilterChain('alphamerge')).toThrow();
- const actors=createFrameActors('hsvkey=hue=120',{maxSteps:64,maxQueuedFrames:2,maxQueuedBytes:1<<14,maxFrameBytes:1<<16,numericProfile:'linux-x64',inputs:[{timeBase:{num:1n,den:25n},frameRate:{num:25n,den:1n},geometry:{format:'yuva420p',width:8,height:8}}]});
+ // hsvkey runs under the darwin-arm64 profile only: the linux-x64 one is refused when the actors plan, as on the scoped paths.
+ const geometry={timeBase:{num:1n,den:25n},frameRate:{num:25n,den:1n},geometry:{format:'yuva420p',width:8,height:8}};
+ expect(()=>createFrameActors('hsvkey=hue=120',{maxSteps:64,maxQueuedFrames:2,maxQueuedBytes:1<<14,maxFrameBytes:1<<16,numericProfile:'linux-x64',inputs:[geometry]})).toThrow('implemented for the darwin-arm64 profile only');
+ expect(()=>compileVideoFilterChain('hsvkey').plan('yuva420p',8,8,{arithmetic:'x86_64'})).toThrow('implemented for the darwin-arm64 profile only');
+ expect(()=>compileVideoFilterGraph('[0:v]hsvkey[o]').plan({format:'yuva420p',width:8,height:8},[null],{arithmetic:'x86_64'})).toThrow('implemented for the darwin-arm64 profile only');
+ expect(()=>hsvkeyOperator.validate!('yuva420p',parseHsvkeyOptions(null),{numericProfile:'linux-x64'})).toThrow('implemented for the darwin-arm64 profile only');
+ expect(()=>hsvkeyOperator.validate!('yuva420p',parseHsvkeyOptions(null),{numericProfile:'darwin-arm64'})).not.toThrow();
+ // ya8 has frame storage and alpha but no extraction port (native reads past each two-byte pixel): refused at plan time.
+ expect(()=>validateAlphaextractFormat('ya8')).toThrow('alphaextract input ya8 is not implemented');
+ expect(()=>compileVideoFilterChain('alphaextract').plan('ya8',8,8)).toThrow('alphaextract input ya8 is not implemented');
+ for(const format of ['rgba','bgra','argb','abgr','yuva420p','gbrap','yuva444p','rgba64le'])expect(()=>validateAlphaextractFormat(format),format).not.toThrow();
+ const actors=createFrameActors('hsvkey=hue=120',{maxSteps:64,maxQueuedFrames:2,maxQueuedBytes:1<<14,maxFrameBytes:1<<16,numericProfile:'darwin-arm64',inputs:[{timeBase:{num:1n,den:25n},frameRate:{num:25n,den:1n},geometry:{format:'yuva420p',width:8,height:8}}]});
  try{for(const [command,argument]of [['hue','10'],['sat','0.2'],['enable','0']] as const)expect(()=>actors.sendFilterCommand('hsvkey',command,argument),command).toThrow('hsvkey runtime commands are not implemented');
   const source=frame('yuva420p',8,8,2);actors.sendFrameInput(0,{kind:'frame',duration:1n,frame:source});actors.endInput(0,-541478725,1n);const result=await actors.readFrame(0);expect(result.code).toBe(0);
   expect([...result.event!.frame.planes[3]!]).toEqual([...hsvkeyVideoFrame(source,parseHsvkeyOptions('hue=120'),{maxFrameBytes:1<<16}).planes[3]!]);}finally{actors.dispose();}
