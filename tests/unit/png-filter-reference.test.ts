@@ -9,7 +9,7 @@ it('rejects changed PNG filter source flags metadata and artifact declarations',
 it('declares every scoped video operator and the Native negate LUT dependency',()=>{// Frame-selecting (trim) and chain-only (pad) operators run only on the timed rawvideo backend and are refused for PNG input; the pinned oracle recipe predates them.
  // Operators registered after the pinned oracle was built are not in its recipe (changing it would change the pinned identity); their PNG input is not compared.
  // lut was in the recipe before it was registered (Native negate depends on it); lutyuv and lutrgb are not.
- const afterOracle=['unsharp','avgblur','bitplanenoise','monochrome','dblur','colorchannelmixer','colorbalance','colorlevels','colorize','selectivecolor','colortemperature','colorkey','colorhold','sobel','prewitt','roberts','scharr','kirsch','lutyuv','lutrgb','median','hue','drawbox','drawgrid','paletteuse','overlay','xstack','xfade'];
+ const afterOracle=['unsharp','avgblur','bitplanenoise','monochrome','dblur','colorchannelmixer','colorbalance','colorlevels','colorize','selectivecolor','colortemperature','colorkey','colorhold','sobel','prewitt','roberts','scharr','kirsch','lutyuv','lutrgb','median','hue','drawbox','drawgrid','paletteuse','overlay','xstack','xfade','blend'];
  expect([...pngFilterNames].sort()).toEqual([...videoOperators.filter(op=>!chainOnlyVideoOperator(op.name)&&!afterOracle.includes(op.name)).map(op=>op.name)].sort());expect(new Set(pngFilterNames).size).toBe(pngFilterNames.length);for(const name of ['copy','negate','lut','setsar','setdar','transpose'])expect(pngFilterFlags).toContain('--enable-filter='+name);});
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';

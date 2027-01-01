@@ -49,6 +49,7 @@ import {fadeOperator} from './fade.js';
 import {fpsOperator} from './fps.js';
 import {tpadOperator} from './tpad.js';
 import {unsharpOperator} from './unsharp.js';
+import {blendOperator,tblendOperator} from './blend.js';
 import {sobelOperator,prewittOperator,robertsOperator,scharrOperator,kirschOperator} from './convolution-edges.js';
 import {lutOperator,lutyuvOperator,lutrgbOperator} from './lut.js';
 import {medianOperator} from './median.js';
@@ -116,6 +117,8 @@ export const videoOperators=Object.freeze([
  fpsOperator,
  tpadOperator,
  unsharpOperator,
+ blendOperator,
+ tblendOperator,
  sobelOperator,
  prewittOperator,
  robertsOperator,

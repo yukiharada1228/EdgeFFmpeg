@@ -29989,9 +29989,13 @@
       "id": "filter.blend",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-blend.test.ts",
+        "tests/differential/video-blend.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29999,7 +30003,8 @@
       "reference": {
         "name": "blend",
         "flags": "TS"
-      }
+      },
+      "notes": "blend: two-input blend of top and bottom through framesync; registered video operator with role join on the graph, stream, actor and timed paths (-filter_complex only), refusesCommands. Options follow vf_blend.c in shorthand order c0_mode..c3_mode, all_mode, c0_expr..all_expr, c0_opacity..all_opacity with the 42 mode-unit constants (aliases addition128, difference128), expressions over them rounded with llrint, all_mode >= 0 and all_opacity < 1 overriding every component, plus the framesync child options eof_action, shortest, repeatlast and ts_sync_mode (default only); Native statuses 234 (Unable to parse), 222 (Result too large) and 8 (Option not found), and config_output's EINVAL for differing input sizes. Kernels: every one of the 40 modes of blend_modes.c at DEPTH 8 and ff_blend_init's copy-top/copy-bottom selection, with the reference build's fmadd contraction of top + (EXPR - top) * opacity and of blend_normal, truncating conversion to the low byte, bleach's fcvtzu saturation in the 16-pixel vector loop (columns below width & ~15), and the darwin-arm64 host libsystem_m cosf results for interpolate recorded as a 256-entry table (not correctly rounded; compared with the host libm by the tests). Synchronization: ff_framesync_init_dualinput/ff_framesync_configure (top sync 2 EXT_STOP/EXT_INFINITY, bottom sync 1 EXT_NULL/EXT_INFINITY, repeatlast=0 or eof_action=pass and shortest=1 or eof_action=endall as Native); events without a bottom frame pass top through. Clock: the output takes top's time base, frame rate and frame durations, which equals Native's framesync time base when the bottom is unsynchronized or its time base is an integer multiple of top's; other time base pairs (e.g. top 25 fps over bottom 10 fps, Native 1/50) are refused before output on every path by checkJoinClock (follow-up). Formats: vf_blend.c pix_fmts declared in order; runs on gray, yuv420p, yuv422p, yuv444p, yuva420p and gbrp (rgb24/bgr24 negotiate gbrp, nv12/nv21 yuv420p); gbrap (packed RGB with alpha) and yuva444p picks are refused before output and 9-16 bit/float inputs have no storage (their kernels are a follow-up). Explicitly refused: c0_expr..c3_expr and all_expr (follow-up), enable= timeline, ts_sync_mode=nearest, runtime commands, the generic threads/thread_type/extra_hw_frames options, quoting, and the linear path (-vf blend). Byte-exact against pinned Native (-filter_threads 1 / -filter_complex_threads 1; slices split rows only): every mode over all 65536 top/bottom byte pairs at six opacities (256x256 gray) plus 19- and 7-column tails at two, 216 graph-path rows (nine format pairs x 24 option spellings), 21 replay-stream timing rows with timestamps, 9 media CLI cases with testsrc, color and rawvideo inputs in framecrc, rawvideo and framemd5 hashes, 48 actor/timed rows, 18-source negotiation and 95 refusal rows shared with tblend. Native evidence: the tests compare with the reference binary at test time on macOS arm64 against the pinned reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.blockdetect",
@@ -35202,9 +35207,13 @@
       "id": "filter.tblend",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-blend.test.ts",
+        "tests/differential/video-blend.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35212,7 +35221,8 @@
       "reference": {
         "name": "tblend",
         "flags": "TS"
-      }
+      },
+      "notes": "tblend: blends every frame (top) with its predecessor (bottom); registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input. Same option table, mode constants, overrides, kernels (all 40 modes at DEPTH 8 with the fmadd contraction, bleach vector saturation and host cosf table) and formats as blend, without the framesync options (eof_action, shortest, repeatlast and ts_sync_mode fail with Option not found, status 8). tblend_filter_frame under the default activate: the first frame becomes prev_frame with no output; each later frame is blended over prev_frame into a fresh frame with its own pts and duration; the input status passes through with guess_status_pts; the output keeps the input clock. Runs on gray, yuv420p, yuv422p, yuv444p, yuva420p and gbrp; gbrap and yuva444p picks are refused by name before output, 9-16 bit inputs have no storage. Explicitly refused: expressions (follow-up), enable= timeline, runtime commands, generic thread options, quoting, the media backend and graphs with several inputs/outputs/split/join. Byte-exact framecrc and rawvideo against pinned Native (-filter_threads 1): 88 CLI rows over 11 chains (tblend beside setpts, fps, trim, format, hflip/vflip and a second tblend) with testsrc and rawvideo inputs including 0- and 1-frame inputs, -vf and -filter_complex, on the producer and pull schedulers; negotiation for 18 sources and option/format refusals with Native's statuses. Native evidence: the tests compare with the reference binary at test time on macOS arm64 against the pinned reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.telecine",

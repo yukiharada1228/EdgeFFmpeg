@@ -1,0 +1,31 @@
+blend and tblend video filter descriptors (src/video-ops/blend.ts), the blend
+kernels (src/video-blend.ts) and the temporal blend converter
+(src/video-tblend.ts)
+
+Adapts FFmpeg libavfilter/vf_blend.c (blend_options, config_params,
+config_output, blend_frame, filter_slice, blend_frame_for_dualinput,
+tblend_filter_frame and pix_fmts), libavfilter/blend_modes.c at DEPTH 8 (the
+fn() kernel template and every mode expression), libavfilter/vf_blend_init.h
+(ff_blend_init, the copy kernels and blend_normal) and libavfilter/blend.h
+(enum BlendMode), with the framesync options and ff_framesync_init_dualinput,
+ff_framesync_configure and ff_framesync_dualinput_get of
+libavfilter/framesync.c, the default activate, ff_request_frame and
+guess_status_pts of libavfilter/avfilter.c, the option shorthand rules of
+ff_filter_opt_parse and the AV_OPT_TYPE_INT/DOUBLE/BOOL rules of
+libavutil/opt.c (set_string_number, write_number) at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream files carry the
+LGPL-2.1-or-later header. Copyright (c) 2013 Paul B Mahol, Copyright (c) 2013
+Nicolas George and the FFmpeg developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation ports the C paths the pinned darwin-arm64 reference build runs
+(it has no x86 blend assembly): the contracted fmadd of top + (EXPR - top) *
+opacity and of blend_normal, conversion by truncation with the fcvtzu
+saturation of bleach's 16-pixel vector loop (read from the reference
+vf_blend.o), and the host libsystem_m cosf results for the interpolate mode,
+recorded as a 256-entry table and compared with the host libm by the tests.
+It runs on the eight-bit planar layouts with frame storage here (gray,
+yuv420p, yuv422p, yuv444p, yuva420p, gbrp and the yuvj links); the 9-16 bit
+and float kernels, the c0_expr..c3_expr and all_expr expressions, the
+timeline (enable=), ts_sync_mode=nearest, runtime commands, blend inputs whose
+framesync time base is not the top input's and the generic threads,
+thread_type and extra_hw_frames options are refused.
