@@ -42,7 +42,8 @@ export interface VideoRateClock {readonly timeBase:Rational;readonly frameRate:R
 /** An output of a rate converter: a pushed frame (forwarded, repeated or cloned), or a frame the converter generated
  * (tpad's solid-colour frames) with no pushed frame behind it. pts is in outputClock. duration is the output frame
  * duration in outputClock: absent is 1 (fps), null keeps the pushed frame's own duration. */
-export type VideoRateOutput<F>={readonly frame:F;readonly generated?:undefined;readonly pts:bigint;readonly duration?:bigint|null}|{readonly frame?:undefined;readonly generated:VideoFrameData;readonly pts:bigint;readonly duration:bigint};
+/** metadata, on a pushed frame, is av_dict_set on the outgoing frame: the entries are added after the frame's own, in order. */
+export type VideoRateOutput<F>={readonly frame:F;readonly generated?:undefined;readonly pts:bigint;readonly duration?:bigint|null;readonly metadata?:Readonly<Record<string,string>>}|{readonly frame?:undefined;readonly generated:VideoFrameData;readonly pts:bigint;readonly duration:bigint};
 export interface VideoRateConverterOptions<F> {
  /** Payload bytes of a retained frame, added to stateBytes while held. */
  bytes?(frame:F):number;
@@ -57,6 +58,8 @@ export interface VideoRateConverterOptions<F> {
  readonly signal?:AbortSignal;readonly maxStateBytes?:number;
  /** Filter instance name for configuration messages (Parsed_fps_0). */
  readonly instance?:string;
+ /** The executing graph's filter log sink (blackdetect, freezedetect and scdet av_log lines); absent drops them. */
+ readonly report?:VideoFilterReport;
  /** The negotiated output link shape and the frame allocation bound; converters that generate frames require them. */
  readonly geometry?:VideoShape;readonly maxFrameBytes?:number;
 }
@@ -213,6 +216,12 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  /** The operator may produce frames without end (tpad stop=-1): command planners refuse it unless every output carries
   * a -frames, -t or -to bound. */
  unbounded?(step:T):boolean;
+ /** The operator logs at uninit (vf_blackdetect.c's open interval): planTimedVideoGraph refuses a graph with two such
+  * instances, since avfilter_graph_free's order (instance 0, then the highest index down) is not reproduced. */
+ readonly uninitLog?:boolean;
+ /** The operator reports on every frame it receives (the detection filters): command planners refuse output -frames,
+  * -t and -to bounds, past which Native's filter still receives frames the output drops, depending on its scheduling. */
+ readonly reportsFrames?:boolean;
  /** The option spelling named in the unbounded refusal ('stop=-1' when absent). */
  readonly unboundedOption?:string;
  /** The operator retains every frame it receives until its input ends (reverse): command planners refuse inputs whose decoded
@@ -236,7 +245,7 @@ export function rateOutputEvent<F>(output:VideoRateOutput<F>,timeBase:Rational,u
  const pts={value:output.pts,timeBase};
  if(output.generated)return {kind:'frame',frame:{...output.generated,pts},duration:output.duration};
  const event=unwrap(output.frame as F);
- return {...event,duration:output.duration===undefined?1n:output.duration===null?event.duration:output.duration,frame:{...event.frame,pts}};
+ return {...event,duration:output.duration===undefined?1n:output.duration===null?event.duration:output.duration,frame:{...event.frame,pts,...(output.metadata?{metadata:{...event.frame.metadata,...output.metadata}}:{})}};
 }
 export function defineVideoOperator<S extends VideoStep,T extends VideoStep=S>(descriptor:VideoOperatorDescriptor<S,T>):VideoOperatorDescriptor<S,T>{return Object.freeze({...descriptor,paths:Object.freeze([...descriptor.paths]),examples:Object.freeze([...descriptor.examples])});}
 export const singlePad=<S>(configuration:S):FilterPads<S>=>({inputs:1,outputs:1,configuration});

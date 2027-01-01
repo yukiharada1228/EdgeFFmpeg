@@ -30041,9 +30041,13 @@
       "id": "filter.blackdetect",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-detect.test.ts",
+        "tests/differential/video-detect.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30051,7 +30055,8 @@
       "reference": {
         "name": "blackdetect",
         "flags": ".S"
-      }
+      },
+      "notes": "blackdetect: detects (almost) black intervals (vf_blackdetect.c, count_pixels8_c). Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands, reportsFrames), reached on the CLI through createTimedVideoBackend with declared rawvideo input (-vf and single-chain -filter_complex, named instances included); frames pass unchanged. Log lines reach the executors' VideoFilterReport and become CLI filter-log diagnostics '[<instance>] <text>' (Native's context without the address); frame metadata is set on the output frames in av_dict_set order (observable on the library paths, compared with Native metadata=print). Options follow ff_filter_opt_parse (positional order without aliases sharing an offset, values applied in order so the first failing one wins, syntax errors first) with av_expr doubles, set_string_bool and av_parse_time durations; Native statuses 234, 222, 8 and 176 for enable= (no timeline support). d/black_min_duration is truncated to int64 time base units (saturating); pixel_black_th_i is pix_th*255 for full-range frames (yuvj, alpha=1, gray whose links the graph makes AVCOL_RANGE_JPEG, frames marked JPEG) else 16+pix_th*219, truncated; the black ratio of luma (alpha with alpha=1) samples at or below it over w*h is compared with >=. lavfi.black_start/lavfi.black_end on the interval edges, 'black_start:.. black_end:.. black_duration:..' at INFO for intervals of at least d, and uninit's line for an interval still open (ending at the last frame's pts). Slice threading only sums counters (Native compared at 1 and 5 threads). INFO lines only (the VERBOSE configuration and DEBUG frame lines are not emitted). Runs on gray, yuv420p, yuv422p, yuv444p, nv12, nv21 and yuva420p (alpha=1: yuva420p); RGB sources negotiate yuv444p, RGBA sources and gray/RGB with alpha=1 negotiate yuva444p, refused by name. Also refused: two blackdetect instances in one graph (uninitLog: avfilter_graph_free's uninit order, instance 0 then the highest index down, is not reproduced). Explicitly refused before output: output -frames:v/-t/-to bounds (Native's filter still receives frames past the bound, depending on scheduling), the media backend, the linear, graph and stream paths, timed graphs with several inputs/outputs/split/join, generic thread options, quoting, runtime commands, and 9-16 bit sources (no storage). Byte-exact against the pinned reference (-filter_threads 1): logs and metadata=print text on the actor and timed paths for 21 chains over 9 clips, CLI framecrc/rawvideo bytes and filter-log diagnostics on the producer and pull schedulers for 11 chains over 10 inputs (testsrc with fade and frozen tail, gray, nv21, bgr24, rgba, gbrp, yuva420p, argb, empty) plus named -filter_complex instances, negotiation from 18 sources and option/format/path refusals; unit tests restate the formulas and state machines independently. Native evidence: the tests compare with the reference binary at test time on macOS arm64 against the pinned reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.blend",
@@ -31927,9 +31932,13 @@
       "id": "filter.freezedetect",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-detect.test.ts",
+        "tests/differential/video-detect.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31937,7 +31946,8 @@
       "reference": {
         "name": "freezedetect",
         "flags": ".."
-      }
+      },
+      "notes": "freezedetect: detects frozen video (vf_freezedetect.c with scene_sad.c ff_scene_sad_c). Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands, reportsFrames), reached on the CLI through createTimedVideoBackend with declared rawvideo input (-vf and single-chain -filter_complex, named instances included); frames pass unchanged. Log lines reach the executors' VideoFilterReport and become CLI filter-log diagnostics '[<instance>] <text>' (Native's context without the address); frame metadata is set on the output frames in av_dict_set order (observable on the library paths, compared with Native metadata=print). Options follow ff_filter_opt_parse (positional order without aliases sharing an offset, values applied in order so the first failing one wins, syntax errors first) with av_expr doubles, set_string_bool and av_parse_time durations; Native statuses 234, 222, 8 and 176 for enable= (no timeline support). Each frame after the first is compared with the reference frame over every plane config_input sizes (av_image_get_linesize bytes, h >> log2_chroma_h rows for planes 1 and 2), mafd = sad/count/256 <= noise is frozen; the duration is av_rescale_q of the pts distance to microseconds or, across a discontinuity, the frame count over the link frame rate; freeze_start/freeze_duration/freeze_end metadata and their 'key: value' INFO lines as activate sets them; a non-frozen frame becomes the reference (held against the state budget). Runs on yuv420p, yuv422p, yuv444p, gray, nv12, nv21, rgb24, bgr24, argb, rgba, abgr, bgra, yuva420p and gbrp (every executable source keeps its format). Explicitly refused before output: output -frames:v/-t/-to bounds (Native's filter still receives frames past the bound, depending on scheduling), the media backend, the linear, graph and stream paths, timed graphs with several inputs/outputs/split/join, generic thread options, quoting, runtime commands, and 9-16 bit sources (no storage). Byte-exact against the pinned reference (-filter_threads 1): logs and metadata=print text on the actor and timed paths for 21 chains over 9 clips, CLI framecrc/rawvideo bytes and filter-log diagnostics on the producer and pull schedulers for 11 chains over 10 inputs (testsrc with fade and frozen tail, gray, nv21, bgr24, rgba, gbrp, yuva420p, argb, empty) plus named -filter_complex instances, negotiation from 18 sources and option/format/path refusals; unit tests restate the formulas and state machines independently. Native evidence: the tests compare with the reference binary at test time on macOS arm64 against the pinned reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.freezeframes",
@@ -34305,9 +34315,13 @@
       "id": "filter.scdet",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-detect.test.ts",
+        "tests/differential/video-detect.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34315,7 +34329,8 @@
       "reference": {
         "name": "scdet",
         "flags": ".."
-      }
+      },
+      "notes": "scdet: scene change scores (vf_scdet.c with scene_sad.c ff_scene_sad_c). Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands, reportsFrames), reached on the CLI through createTimedVideoBackend with declared rawvideo input (-vf and single-chain -filter_complex, named instances included); frames pass unchanged. Log lines reach the executors' VideoFilterReport and become CLI filter-log diagnostics '[<instance>] <text>' (Native's context without the address); frame metadata is set on the output frames in av_dict_set order (observable on the library paths, compared with Native metadata=print). Options follow ff_filter_opt_parse (positional order without aliases sharing an offset, values applied in order so the first failing one wins, syntax errors first) with av_expr doubles, set_string_bool and av_parse_time durations; Native statuses 234, 222, 8 and 176 for enable= (no timeline support). Plane 0 only (nb_planes 1 for every listed eight-bit format); mafd = sad*100/count/256, score = av_clipf(FFMIN(mafd, |mafd - prev_mafd|), 0, 100) narrowed to float; lavfi.scd.mafd and lavfi.scd.score as %0.3f (ties to even) on every frame, 'lavfi.scd.score: .., lavfi.scd.time: ..' at INFO and lavfi.scd.time for scores at or above threshold; sc_pass drops the other frames. Runs on rgb24, bgr24, rgba, abgr, bgra, gray, yuv420p, yuv422p and yuv444p (gbrp negotiates rgb24, yuva420p rgba, nv12/nv21 yuv420p); the 9-12 bit members are refused. Explicitly refused before output: output -frames:v/-t/-to bounds (Native's filter still receives frames past the bound, depending on scheduling), the media backend, the linear, graph and stream paths, timed graphs with several inputs/outputs/split/join, generic thread options, quoting, runtime commands, and 9-16 bit sources (no storage). Byte-exact against the pinned reference (-filter_threads 1): logs and metadata=print text on the actor and timed paths for 21 chains over 9 clips, CLI framecrc/rawvideo bytes and filter-log diagnostics on the producer and pull schedulers for 11 chains over 10 inputs (testsrc with fade and frozen tail, gray, nv21, bgr24, rgba, gbrp, yuva420p, argb, empty) plus named -filter_complex instances, negotiation from 18 sources and option/format/path refusals; unit tests restate the formulas and state machines independently. Native evidence: the tests compare with the reference binary at test time on macOS arm64 against the pinned reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.scharr",
