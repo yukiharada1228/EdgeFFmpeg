@@ -69,6 +69,8 @@ A step's value path (`AudioValuePath`) lists the sample formats its output is co
 
 `count().packets` declares a step's packet-boundary effect: `reframe` regroups all samples into packets of that span, `leading` prepends a run and `trailing` appends one. `packetSections` applies it to sections and fails with `<name> packet sections disagree with its sample count` when the sections do not sum to the declared count, so a step that changes its count must declare its packet effect. `AudioFilterCountStage.packets` records the effect for `filteredPacketSchedule`, which applies `reframe` and `trailing` to the resampled schedule. There, a `leading` run fails with `unsupported-command` ("Leading filter output requires unimplemented resampled packet scheduling"), and so does any step whose `rateConversion` is false (`<name> with sample rate conversion is not implemented`). Both paths are currently unreachable, because `rateBoundary()` refuses those steps first.
 
+`packetSections` also passes its input packet span to `count()` as `AudioCountContext.span`. The chain forwards it only until the first step that is not stateless or that declares a packet effect, because later frame boundaries are no longer the input's. alimiter uses it to refuse `latency=1` before output when the first input frame would be swallowed by its trim ([alimiter](alimiter.md)); other callers of `planSamples()` leave it unknown.
+
 ## Capabilities
 
 | Flag | Meaning | Consumer |

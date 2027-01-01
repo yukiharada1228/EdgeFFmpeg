@@ -1,5 +1,6 @@
 import {fusedMultiplyAdd} from '@edge-ffmpeg/swresample';
-/** exp(), log(), sin(), for ebur128/loudnorm log10(), __exp10(), exp2() and tan(), and for astats log2(), of the pinned darwin-arm64 Native (libsystem_m),
+import {atan2Data,sincosData} from './darwin-libm-data.js';
+/** exp(), log(), sin(), for compand __sincos_stret(), atan2() and hypot(), for ebur128/loudnorm log10(), __exp10(), exp2() and tan(), and for astats log2(), of the pinned darwin-arm64 Native (libsystem_m),
  * reproduced operation for operation.
  * V8's Math.exp/Math.log (fdlibm) differ from it in the last bit for a few percent of arguments, and it is not
  * correctly rounded either, so neither replaces it where Native feeds a libm result into double output.
@@ -26,7 +27,10 @@ const SPLIT=134217729,FAST_HIGH=2**900,FAST_LOW=2**-900,SPLIT_LIMIT=2**995;
  */
 export function fma(a:number,b:number,c:number):number {
   const p=a*b;
-  if(!Number.isFinite(a)||!Number.isFinite(b)||!Number.isFinite(c))return p+c;
+  // A non-finite factor makes the product itself non-finite (IEEE a*b+c agrees); finite factors with an infinite or NaN addend give
+  // the addend even when a*b alone would overflow (the exact product is finite).
+  if(!Number.isFinite(a)||!Number.isFinite(b))return p+c;
+  if(!Number.isFinite(c))return c;
   if(p===0&&(a===0||b===0))return p+c;
   const ap=Math.abs(p),ac=Math.abs(c);
   if(!(ap>=FAST_LOW&&ap<=FAST_HIGH&&(c===0||(ac>=FAST_LOW&&ac<=FAST_HIGH))&&Math.abs(a)<SPLIT_LIMIT&&Math.abs(b)<SPLIT_LIMIT))return fusedMultiplyAdd(a,b,c,53);
@@ -391,3 +395,96 @@ const LOG_TABLE=hexTable([
   '3fe0519800000000bf9432ab00000000be22cc06204e64b7 3fe0410400000000bf90205200000000be3624d591d27c39 3fe0309200000000bf88246e000000003e271decb9779881',
   '3fe0204100000000bf80105400000000be2d61f9984b78c6 3fe0101000000000bf7007f500000000be165620cd5f950e 3fe000000000000000000000000000000000000000000000',
 ]);
+
+// compand's configuration-time __sincos_stret, hypot and atan2 (libsystem_m Libm-3312.1), restated instruction by instruction with
+// the constants read from the host library in ./darwin-libm-data.ts (see ../../NOTICE-COMPAND). They share fma above.
+const bits=(value:number):bigint=>{view.setFloat64(0,value);return view.getBigUint64(0);};
+const fromBits=(value:bigint):number=>{view.setBigUint64(0,BigInt.asUintN(64,value));return view.getFloat64(0);};
+const decode=(chunks:readonly string[]):Float64Array=>{const text=chunks.join(''),out=new Float64Array(text.length/16);for(let i=0;i<out.length;i++)out[i]=fromBits(BigInt(`0x${text.slice(16*i,16*i+16)}`));return out;};
+const SINCOS=decode(sincosData),ATAN=decode(atan2Data);
+/** ___sincos_stret for |x| below its Payne-Hanek bound: round-to-nearest quadrant of x*2/pi, three-part Cody-Waite
+ * reduction to hi + lo, and the odd/even kernels with sign flips on the bit pattern. Returns [sin, cos]. */
+export function darwinSinCos(x:number):readonly [number,number] {
+  const t=SINCOS;
+  if(x===0)return [x,1];
+  const magnitude=Math.abs(x);
+  if(!(magnitude<t[18]!))throw new RangeError('darwinSinCos arguments beyond the Cody-Waite range are not implemented');
+  let hi:number,lo:number,quadrant:number;
+  if(magnitude<=t[17]!){hi=x;lo=0;quadrant=0;}
+  else{
+    // frintn/fcvtns: round half to even.
+    const scaled=x*t[13]!;let n=Math.round(scaled);if(n-scaled===0.5&&n%2!==0)n-=1;
+    quadrant=n;const a=x-n*t[14]!,b=n*t[15]!;hi=a-b;lo=((a-hi)-b)-n*t[16]!;
+  }
+  const sinKernel=()=>{const v=hi+lo,z=v*v;let q=fma(z,t[0]!,t[1]!);q=fma(z,q,t[2]!);q=fma(z,q,t[3]!);q=fma(z,q,t[4]!);q=fma(z,q,t[5]!);return fma(v,z*q,lo)+hi;};
+  const cosKernel=()=>{const z=fma(hi,hi,2*(hi*lo));let q=fma(z,t[6]!,t[7]!);q=fma(z,q,t[8]!);q=fma(z,q,t[9]!);q=fma(z,q,t[10]!);q=fma(z,q,t[11]!);q=fma(z,q,t[12]!);return fma(z,q,1);};
+  const flip=(value:number,negate:boolean)=>negate?-value:value;
+  if((quadrant&1)===0){const negate=(quadrant&2)!==0;return [flip(sinKernel(),negate),flip(cosKernel(),negate)];}
+  // Odd quadrants: sin = +-cos(r) with sign (n ^ n>>1) bit 0 inverted, cos = +-sin(r) with sign (n ^ n>>1) bit 0.
+  const sign=((quadrant^(quadrant>>1))&1)!==0;
+  return [flip(cosKernel(),!sign),flip(sinKernel(),sign)];
+}
+const hypotScaleUp=fromBits(0x6ff0000000000000n),hypotScaleDown=fromBits(0x0ff0000000000000n);
+/** _hypot: sqrt(fma(min, min, max*max)), min dropped when the exponents differ by more than 27, scaled outside [0x21b, 0x5fe). */
+export function darwinHypot(a:number,b:number):number {
+  const x=Math.abs(a),y=Math.abs(b);let large=Math.max(x,y);
+  if(Number.isNaN(large))large=Number.isNaN(x)?y:x;
+  const top=Number(bits(large)>>52n)&0x7ff;
+  if(top===0x7ff)return large+large;
+  let small=Math.min(x,y);
+  if(small===0)return large;
+  if(Number.isNaN(small))return small+small;
+  if(top-(Number(bits(small)>>52n)&0x7ff)>0x1b)small=0;
+  let unscale=1;
+  if(top>=0x5fe){large*=hypotScaleDown;small*=hypotScaleDown;unscale=hypotScaleUp;}
+  else if(top<0x21b){large*=hypotScaleUp;small*=hypotScaleUp;unscale=hypotScaleDown;}
+  return Math.sqrt(fma(small,small,large*large))*unscale;
+}
+const exponent=(value:number)=>Number(bits(value)>>52n)&0x7ff;
+/** _atan2(y, x): quadrant offsets carried as (high, low) pairs through fused multiply-adds, argument halving steps by
+ * atan(1/2), atan(1/4), atan(1/8), then a quotient with a fused remainder and a short rational kernel. */
+export function darwinAtan2(y:number,x:number):number {
+  const t=ATAN;
+  if(Number.isNaN(x)||Number.isNaN(y))return y+x;
+  const positive=BigInt.asIntN(64,bits(y))>-1n;
+  const ay=Math.abs(y);let sign=positive?1:-1,high=positive?0:-0,low:number,ax:number;
+  if(bits(x)>>63n===0n){low=high;ax=x;}
+  else{low=fma(sign,t[0]!,high);high=fma(sign,t[1]!,high);sign=-sign;ax=Math.abs(x);}
+  // low carries the large offset (d0), high its correction (d2), as in the routine's register use.
+  if(ax===ay){
+    if(ay!==0){low=fma(sign,t[13]!,low);high=fma(sign,t[14]!,high);}
+    return high+low;
+  }
+  let big:number,small:number;
+  if(ax>ay){big=ax;small=ay;}
+  else{low=fma(sign,t[2]!,low);high=fma(sign,t[3]!,high);sign=-sign;big=ay;small=ax;}
+  let carry=0,reduce=true;
+  const top=exponent(big);
+  if(!(top>0x1ff&&top<=0x5fe)){
+    let scale:number|null;
+    if(top<=0x1ff)scale=fromBits(0x4ff0000000000000n);
+    else if(exponent(small)<0x5fb){scale=null;reduce=false;}
+    else scale=fromBits(0x2ff0000000000000n);
+    if(scale!==null){big*=scale;small*=scale;}
+  }
+  if(reduce)for(const [step,offset]of [[0.5,4],[0.25,6],[0.125,8]] as const){
+    if(small<big*step)continue;
+    const next=fma(small,step,big),error=fma(small,step,big-next);
+    small=fma(big,-step,small);carry=step===0.5?error+0:carry+error;
+    low=fma(sign,t[offset]!,low);high=fma(sign,t[offset+1]!,high);big=next;
+  }
+  const gap=exponent(big)-exponent(small);
+  if(gap>30||gap<0){
+    if(!(gap>>>0<0x3d)&&low!==0)return high+low;
+    const q=sign*small/big*2**128,adjusted=fma(fma(q,-(2**-64),q),2**-128,high);
+    return (q!==0?adjusted:high)+low;
+  }
+  const numerator=sign*small,q=numerator/big,q2=q*q;
+  let rest=fma(-q,big,numerator);rest=fma(-carry,q,rest);rest/=big;
+  let a=q2*t[10]!;const one=a+1;a=(a+(1-one))+t[11]!;
+  const head=q*one,tail=fma(q,a,fma(q,one,-head)),correction=fma(rest,one,tail);
+  const lane0=fma(q2+t[16]!,q2,t[18]!)*q2,lane1=fma(q2+t[17]!,q2,t[19]!)*q2;
+  const kernel=q*t[12]!*lane1*lane0;
+  const sum=low+head,lead=head+(low-sum);
+  return sum+(lead+((high+kernel)+correction));
+}

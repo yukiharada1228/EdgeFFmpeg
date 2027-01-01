@@ -46,8 +46,10 @@ export interface AudioFilterCapabilities {
   readonly changesRate:boolean;
 }
 export type AudioFilterDeclaredCapabilities = Omit<AudioFilterCapabilities,'stateless'|'changesRate'|'flacInput'>&{readonly flacInput?:boolean};
-/** Origin in sample-rate ticks for a contiguous input clock; null means missing PTS, omitted means unknown. */
-export interface AudioCountContext {readonly origin?:bigint|null|undefined;readonly configuredInput?:boolean|undefined;readonly channels?:number|undefined}
+/** Origin in sample-rate ticks for a contiguous input clock; null means missing PTS, omitted means unknown.
+ * `span` is the input packet span (samples per input frame) reaching this step when the caller plans packet sections and every earlier step keeps frame boundaries; omitted means unknown.
+ */
+export interface AudioCountContext {readonly origin?:bigint|null|undefined;readonly configuredInput?:boolean|undefined;readonly channels?:number|undefined;readonly span?:bigint|undefined}
 export interface AudioPacketRun {readonly samples:bigint;readonly span:bigint}
 /** Packet-boundary effect of one step, applied in order: select a sample interval, regroup every sample into `reframe`-sample packets, then prepend `leading`, then append `trailing`. */
 export interface AudioPacketChange {readonly selection?:{readonly start:bigint;readonly samples:bigint};readonly reframe?:bigint;readonly leading?:AudioPacketRun;readonly trailing?:AudioPacketRun}

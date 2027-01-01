@@ -1,0 +1,39 @@
+compand compressor/expander (src/audio/compand.ts, src/audio/darwin-libm.ts, src/audio/darwin-libm-data.ts)
+
+src/audio/compand.ts adapts FFmpeg libavfilter/af_compand.c: the attacks,
+decays, points, soft-knee, gain, volume and delay AVOptions, count_items()
+and the av_strtok list parsing of config_output(), the transfer function
+construction (tail-off segment, colinear joins, gain and dB-to-neper
+scaling, the soft-knee loop over every segment slot), the per-channel
+attack/decay coefficients and ff_exp10 initial volume, update_volume(),
+get_volume(), compand_nodelay(), compand_delay(), compand_drain() in frames of
+at most 2048 samples, and FILTER_SINGLE_SAMPLEFMT (AV_SAMPLE_FMT_DBLP). The
+fmadd/fmsub sites of the reference af_compand.o (update_volume, get_volume,
+the S(0) tail-off and the soft-knee point and coefficient updates) are
+restated as single-rounding fused multiply-adds.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 1999 Chris Bagwell
+Copyright (c) 1999 Nick Bailey
+Copyright (c) 2007 Rob Sykes <robs@users.sourceforge.net>
+Copyright (c) 2013 Paul B Mahol
+Copyright (c) 2014 Andrew Kelley
+LGPL-2.1-or-later. See LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+src/audio/darwin-libm.ts restates, instruction by instruction, the exp, exp2,
+log, __sincos_stret (Cody-Waite range), atan2 and hypot entry points of the
+macOS arm64e libsystem_m.dylib (Libm-3312.1) that the pinned darwin-arm64
+reference links dynamically (exp, exp2 and log are the shared reproductions
+described in NOTICE-DARWIN-LIBM); src/audio/darwin-libm-data.ts holds the binary64
+constants the __sincos_stret and atan2 routines read, transcribed from the host library
+for bit compatibility. They were read from the host's dyld shared cache with
+dyld_info and verified bit for bit against the host library (exp and log on
+3 million inputs each, exp2, atan2, hypot and sincos on 400 thousand each). They
+are not FFmpeg code; redistribution of these numeric tables should be
+reviewed against Apple's licensing before release. A different macOS Libm
+version, or the Linux glibc reference, may produce different results.
+This is a scoped TypeScript adaptation: plain decimal option and list values
+only (expressions, SI suffixes, hexadecimal, inf/nan and trailing text
+refused), no timeline enable (native refuses it too), explicit allocation
+limits and AbortSignal, and no FFmpeg runtime code.
