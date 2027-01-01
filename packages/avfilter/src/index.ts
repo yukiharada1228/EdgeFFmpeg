@@ -37,6 +37,8 @@ export type {VideoStackDirection,VideoStackOptions} from './video-stack.js';
 export {compileMultiFrameGraph as compileMultiInputVideoFilterGraph} from './video-filter-graph.js';
 export type {Geometry as VideoGraphGeometry} from './video-graph-formats.js';
 export {synchronizeFrames,synchronizationTimeBase} from './frame-sync.js';
+export {resolveJoinSync,joinOutputPts,joinOutputTimeBase,joinSyncTimeBase,stackJoinSync} from './join-sync.js';
+export type {VideoJoinSync,VideoJoinInputSync} from './join-sync.js';
 export type {SynchronizationSource,SynchronizationOptions,SynchronizationLease} from './frame-sync.js';
 export {createReplayVideoExecution} from './video-stream.js';
 export type {ReplayVideoSource,ReplayVideoBudget} from './video-stream.js';

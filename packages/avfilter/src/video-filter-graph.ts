@@ -1,6 +1,7 @@
 import {filterThreadProfile} from './video-filter-threads.js';
 import {pixelLayout,rescale} from '@edge-ffmpeg/avutil';
 import {framesyncTimeBase,synchronizationTimeBase} from './frame-sync.js';
+import {joinOutputPts,joinSyncTimeBase,resolveJoinSync} from './join-sync.js';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import {createPixelResizeContext,pixelResizeStateBytes} from '@edge-ffmpeg/swscale';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
@@ -61,8 +62,9 @@ export function compileMultiFrameGraph(description:string){
       const main=stamp&&syncBase?{...inputs[0]!,pts:{value:rescale(rescale(stamp.value,stamp.timeBase,syncBase),syncBase,stamp.timeBase),timeBase:stamp.timeBase}}:inputs[0]!;
       const joined=[main,...inputs.slice(1)];current=instance?instance.combine(joined,pixels):op.combine!(joined,step,pixels);
      }else{
-      const clock=stamp?synchronizationTimeBase(inputs.map(input=>input.pts!.timeBase)):null;
-      const synchronized=clock?inputs.map(input=>({...input,pts:{value:rescale(input.pts!.value,input.pts!.timeBase,clock),timeBase:clock}})):inputs;
+      const profile=resolveJoinSync(op,step as never,inputs.length),clock=stamp?joinSyncTimeBase(profile,inputs.map(input=>input.pts!.timeBase)):null;
+      // The event pts is the framesync pts; a 'first' clock rescales it back into the first input's time base.
+      const synchronized=clock?inputs.map(input=>{const value=rescale(input.pts!.value,input.pts!.timeBase,clock);return {...input,pts:profile.clock==='first'?{value:joinOutputPts(profile,value,clock,stamp!.timeBase),timeBase:stamp!.timeBase}:{value,timeBase:clock}};}):inputs;
       current=instance?instance.combine(synchronized,pixels):op.combine!(synchronized,step,pixels);
      }
     }

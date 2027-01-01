@@ -56,6 +56,7 @@ import {hueOperator} from './hue.js';
 import {drawboxOperator,drawgridOperator} from './drawbox.js';
 import {palettegenOperator} from './palettegen.js';
 import {paletteuseOperator} from './paletteuse.js';
+import {overlayOperator} from './overlay.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -121,6 +122,7 @@ export const videoOperators=Object.freeze([
  drawgridOperator,
  palettegenOperator,
  paletteuseOperator,
+ overlayOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;
@@ -158,7 +160,9 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
  if(op.unbounded&&op.role!=='rate')invalid('unbounded needs role rate');
  if(op.generates&&op.role!=='rate')invalid('generates needs role rate');
  if(op.combine&&op.role!=='join')invalid('combine needs role join');
- for(const member of ['padFormats','framesync','primaryClock','joinInstance'] as const)if(op[member]!==undefined&&op.role!=='join')invalid(`${member} needs role join`);
+ for(const member of ['padFormats','framesync','primaryClock','joinInstance','joinSync','inputFormats'] as const)if(op[member]!==undefined&&op.role!=='join')invalid(`${member} needs role join`);
+ // joinSync (per-input profile with its own output clock) and framesync/primaryClock/padFormats are separate synchronization models.
+ if(op.joinSync!==undefined&&(op.framesync!==undefined||op.primaryClock!==undefined||op.padFormats!==undefined))invalid('joinSync excludes framesync, primaryClock and padFormats');
  if(op.framesync!==undefined&&(!Array.isArray(op.framesync)||op.framesync.some(input=>!Number.isInteger(input.sync)||input.sync<0||![input.before,input.after].every(mode=>mode==='stop'||mode==='null'||mode==='infinity'))))invalid('framesync');
  if(op.selector&&op.role!=='select')invalid('selector needs role select');
  if((op.rateClock||op.rateConverter)&&op.role!=='rate')invalid('rate converter needs role rate');
