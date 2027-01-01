@@ -98,3 +98,5 @@ export {image2CodecTags,image2MuxerExtensions,image2ShadowedExtensions,image2Fra
 export type {Image2NamingOptions,Image2FileName} from './image2.js';
 export {openAviPcm,muxAviAudio,aviAudioStream,aviFramingGroups,supportsAviAudioCodec,validateAviAudioOutput} from './avi.js';
 export type {AviAudioCodec,AviPcmInfo} from './avi.js';
+export {GifMuxer,GifMuxError,gifMuxerTimeBase,gifDelayOffset} from './gif.js';
+export type {GifMuxerOptions,GifMuxPacket} from './gif.js';

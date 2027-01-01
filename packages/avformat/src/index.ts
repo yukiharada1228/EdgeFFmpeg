@@ -37,6 +37,7 @@ import {rejectNativeNumericOptions} from './native-numeric.js';
 import {executeRawVideo} from './raw-video.js';
 import {attachAviVideoOutput,prepareAviVideoOutput} from './avi-output.js';
 import {attachImage2Output,prepareImage2Output} from './image2-output.js';
+import {attachGifOutput,prepareGifOutput,refuseUnportedGif} from './gif-output.js';
 import {executeAviInput,probeAviInput} from './avi-input.js';
 import {attachYuv4mpegOutput,prepareYuv4mpegOutput,yuv4mpegNoStreamError} from './video-output/yuv4mpeg-output.js';
 import {filteredPacketSchedule,slicePacketSchedule} from './packet-schedule.js';
@@ -111,9 +112,14 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const filesystem=context.filesystem;
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
+      // GIF input and the palette filters are not ported: refused before any output is chosen.
+      refuseUnportedGif(command);
       // image2 sequences ride the image2pipe encoders of the declared rawvideo paths; the attached session writes one file per image.
       const image2=prepareImage2Output(command,numericProfile);
       if(image2){command=image2.command;context=attachImage2Output(context,image2.request);}
+      // GIF rides the linear video backends as rawvideo; the attached session encodes and muxes the claimed output.
+      const gif=prepareGifOutput(command,numericProfile);
+      if(gif){command=gif.command;context=attachGifOutput(context,gif.request);}
       // Video source filters run through -f lavfi or a zero-input -filter_complex graph; the lavfi device takes no other graph.
       if(wantsVideoSourceGraph(command))return executeVideoSourceGraph(command,context,pixelArithmetic,numericProfile);
       // The lavfi input device (libavdevice) is ported for the video sources only; zero-input -filter_complex graphs carry the audio sources instead.

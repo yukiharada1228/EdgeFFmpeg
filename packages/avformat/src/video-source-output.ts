@@ -12,7 +12,8 @@ import {FilterTopologyError,filterTopologyNames,isVideoSource,parseFilterTopolog
 import type {FilterToken,VideoSourceDefinition} from '@edge-ffmpeg/avfilter';
 import {pixelLayout} from '@edge-ffmpeg/avutil';
 import type {ExpressionNumericProfile,MediaPacket,PixelLayout,VideoFrameData} from '@edge-ffmpeg/avutil';
-import {canConvertPixelFormat,convertVideoFrame,pixelConversionStateBytes,UnstablePixelReferenceError} from '@edge-ffmpeg/swscale';
+import {canConvertPixelFormat,convertVideoFrame,createPixelDitherState,pixelConversionStateBytes,UnstablePixelReferenceError} from '@edge-ffmpeg/swscale';
+import type {PixelDitherState} from '@edge-ffmpeg/swscale';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import {frameCrcChecksum,frameHashListing,muxHash,muxerSoftware,resolveHashAlgorithm} from '@edge-ffmpeg/containers';
 import type {ContainerOption} from '@edge-ffmpeg/containers';
@@ -21,6 +22,7 @@ import {timeOptions,setTimeOption,resolveDuration} from './time-range.js';
 import {parseVideoOutputPixelFormat} from './video-output/pixel-format.js';
 import {videoFilterThreads,complexFilterThreadCount} from './video-filter-thread-options.js';
 import {videoSampleAspect} from './video-output/aspect.js';
+import {claimGifOutput,gifDitheredFormats,gifEncoderPixelFormat,GifOutputWriter} from './gif-output.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const graphOption=(name:string)=>name==='-filter_complex'||name==='-lavfi';
@@ -142,6 +144,7 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
   else if(option.name==='-vn')videoDisabled=true;
   else if(!['-an','-sn','-dn'].includes(option.name))unsupported(`Unsupported output option for video source graphs: ${option.name}`);
  }
+ const gif=claimGifOutput(context,output.url);
  if(lavfi){
   // opt_map rejects a file index or specifier matching nothing while parsing options; map_manual and map_auto_video then skip
   // the video stream under -vn, leaving no stream (EINVAL).
@@ -173,6 +176,9 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
  }
  if(node.instanceName!==null)unsupported('Filter instance names on video sources are not implemented');
  const source=sources[0]!;
+ // -filter_complex negotiates the source against the encoder's formats; only testsrc (rgb24 only) reaches the same
+ // auto-inserted scaler as the lavfi output graph. Other sources pick a different format there (gray for color).
+ if(gif&&!lavfi&&source.name!=='testsrc')unsupported(`GIF output from ${source.name} in -filter_complex is not implemented (native negotiates the source directly against the gif formats); use -f lavfi`);
  if(format===null||!outputFormats.includes(format as OutputFormat))return unsupported(`Video source output requires -f ${outputFormats.join(', ')}`);
  const muxer=format as OutputFormat;
  if(hashOptions.length&&!['framemd5','framehash','md5'].includes(muxer))unsupported('Unsupported output option: -hash');
@@ -195,12 +201,12 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
  // A leading + disables the inserted converters: the format must be the one the source link negotiates (Native EINVAL otherwise).
  if(request.disableAutoConvert&&requested!==null&&(lavfi?requested!==sourceFormat:source.nativeFormats!==null&&!source.nativeFormats.includes(requested)))
   throw new ExecutionError('invalid-arguments',`The filters '${source.name}' and 'format' do not have a common format and automatic conversion is disabled.`,{exitCode:234});
- if(!lavfi&&requested!==null){
+ if(!lavfi&&requested!==null&&!gif){
   if(source.nativeFormats!==null&&!source.nativeFormats.includes(requested))unsupported(`${source.name} does not offer ${requested}; the scale filter Native inserts after the source in -filter_complex is not implemented`);
   if(!source.formats.includes(requested))unsupported(`${source.name} output in pixel format ${requested} is not implemented (implemented: ${source.formats.join(', ')})`);
   sourceFormat=requested;
  }
- const outputFormat=requested??sourceFormat,conversion=outputFormat!==sourceFormat;
+ const outputFormat=gif?gifEncoderPixelFormat(gif,sourceFormat):requested??sourceFormat,conversion=outputFormat!==sourceFormat;
  let sourceLayout:PixelLayout|null=null,outputLayout:PixelLayout|null=null,sourceBytes:number;
  try{
   // Formats only the bar sources draw (yuv440p, yuv410p, yuv411p) have no shared wire layout; they are only ever written as drawn.
@@ -227,20 +233,24 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
  // avcodec_open2's av_image_check_sar: the rawvideo encoder resets a SAR whose scaled dimension truncates to zero to 0/1.
  const checkedSar=videoSampleAspect(undefined,source.width,source.height,false,{num:BigInt(source.sampleAspectRatio.num),den:BigInt(source.sampleAspectRatio.den)});
  const sampleAspectRatio={num:Number(checkedSar.num),den:Number(checkedSar.den)};
+ const gifWriter=gif?new GifOutputWriter(gif,{width:source.width,height:source.height,pixelFormat:outputFormat,sampleAspectRatio:checkedSar}):null;
+ if(gifWriter){gifWriter.assertBudget(budget,Number(resident));if(frames===0n)gifWriter.finish();}
  if(muxer!=='null')await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
  context.signal.throwIfAborted();
  const signal=context.signal,timeBase={num:BigInt(source.timeBase.num),den:BigInt(source.timeBase.den)};
  const layouts=conversion?{from:sourceLayout!,to:outputLayout!}:null;
  async function* packets():AsyncIterable<MediaPacket> {
   let picture:Uint8Array|null=null,encoded:Uint8Array|null=null;
+  // One output scaler converts every frame: low-color error diffusion carries its rows from frame to frame.
+  const ditherState:PixelDitherState|undefined=conversion&&gifDitheredFormats.includes(outputFormat)?createPixelDitherState(source.width,{maxStateBytes:Math.max(stateBytes,1)}):undefined;
   for(let index=0n;index<frames!;index++){
    signal.throwIfAborted();
    if(!source.drawOnce||!picture){picture=new Uint8Array(sourceBytes);render(index,picture);encoded=null;}
-   if(!encoded||!source.drawOnce){
+   if(!encoded||!source.drawOnce||ditherState){
     if(layouts){
      const sourceLayout=layouts.from,outputLayout=layouts.to;
      const view:VideoFrameData={width:source.width,height:source.height,pixelFormat:sourceLayout.pixelFormat,planes:sourceLayout.planes.map(plane=>picture!.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:sourceLayout.planes.map(plane=>plane.rowBytes),pts:{value:index,timeBase},metadata:{}};
-     const converted=convertVideoFrame(view,outputFormat,{maxFrameBytes:budget.maxBufferBytes,maxStateBytes:stateBytes,arithmetic:pixelArithmetic,signal});
+     const converted=convertVideoFrame(view,outputFormat,{maxFrameBytes:budget.maxBufferBytes,maxStateBytes:stateBytes,arithmetic:pixelArithmetic,signal,...(ditherState?{ditherState}:{})});
      const data=new Uint8Array(outputLayout.bytes);
      for(const [planeIndex,plane]of outputLayout.planes.entries()){const storage=converted.planes[planeIndex]!,stride=converted.linesizes[planeIndex]!;for(let row=0;row<plane.height;row++)data.set(storage.subarray(row*stride,row*stride+plane.rowBytes),plane.offset+row*plane.rowBytes);}
      encoded=data;
@@ -252,6 +262,7 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
  if(muxer==='null'){for await(const packet of packets())void packet;return [];}
  const opened=await context.filesystem.openWrite(output.url,{overwrite});
  const destination:Destination={write:opened.write.bind(opened),commit:opened.commit.bind(opened),abort:opened.abort.bind(opened)};
+ if(gifWriter){await writeGif(destination,gifWriter,packets(),budget.maxBufferBytes,signal);return [output.url];}
  if(muxer==='md5'){await muxHash(destination,'md5',packets(),{maxWriteBytes:budget.maxBufferBytes,signal,algorithm:algorithm!});return [output.url];}
  await writeVideoListing(destination,muxer,packets(),{width:source.width,height:source.height,timeBase:source.timeBase,sampleAspectRatio,bitexact,algorithm,maxWriteBytes:budget.maxBufferBytes,signal});
  return [output.url];
@@ -285,6 +296,19 @@ async function writeVideoListing(output:Destination,muxer:'rawvideo'|'framecrc'|
   await output.commit();
  }catch(error){
   try{await output.abort(error);}catch(abortError){throw new AggregateError([error,abortError],'Video source output and abort failed');}
+  throw error;
+ }
+}
+/** The gif encoder and muxer over the source's frames (pts/duration in the source time base, which is the encoder's). */
+async function writeGif(output:Destination,writer:GifOutputWriter,packets:AsyncIterable<MediaPacket>,maxWriteBytes:number,signal:AbortSignal):Promise<void> {
+ const write=async(data:Uint8Array)=>{for(let offset=0;offset<data.length;offset+=maxWriteBytes){signal.throwIfAborted();await output.write(data.subarray(offset,offset+maxWriteBytes));signal.throwIfAborted();}};
+ try{
+  for await(const packet of packets){signal.throwIfAborted();await write(writer.push(packet.data,packet.pts!,packet.duration!,packet.timeBase,{num:packet.timeBase.den,den:packet.timeBase.num},signal));}
+  await write(writer.finish());
+  signal.throwIfAborted();
+  await output.commit();
+ }catch(error){
+  try{await output.abort(error);}catch(abortError){throw new AggregateError([error,abortError],'GIF output and abort failed');}
   throw error;
  }
 }

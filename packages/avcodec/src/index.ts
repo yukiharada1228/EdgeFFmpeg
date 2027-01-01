@@ -135,6 +135,9 @@ export {decodePbm,encodePbm,inspectPbmHeader,PbmHeaderParser,PbmError} from './p
 export type {PbmOptions,PbmHeader} from './pbm.js';
 export {decodePnm,decodePnmHeader,encodePnm,pnmPlaneLayout,pnmFrameBytes,pnmEncoderPixelFormats,pnmCodecs,PnmError,PnmUnsupportedError,PnmEncoderInputError} from './pnm.js';
 export type {PnmCodec,PnmPixelFormat,PnmHeaderResult,PnmOptions,PnmCodecState} from './pnm.js';
+export {GifEncoder,GifEncoderError,gifEncoderPixelFormats,gifSystematicPalette,gifFlagOffsetting,gifFlagTransdiff} from './gif.js';
+export type {GifEncoderOptions,GifPacket,GifPixelFormat} from './gif.js';
+export {LzwEncoder,LzwEncodeError} from './lzw-encode.js';
 
 export {decodeQoi,encodeQoi,inspectQoiHeader,QoiError} from './qoi.js';
 export type {QoiOptions,QoiDecodeOptions,QoiHeader} from './qoi.js';
