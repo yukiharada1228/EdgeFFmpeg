@@ -59,6 +59,7 @@ import {paletteuseOperator} from './paletteuse.js';
 import {overlayOperator} from './overlay.js';
 import {reverseOperator} from './reverse.js';
 import {loopOperator} from './loop.js';
+import {yadifOperator} from './yadif.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -127,6 +128,7 @@ export const videoOperators=Object.freeze([
  overlayOperator,
  reverseOperator,
  loopOperator,
+ yadifOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;
