@@ -18,8 +18,9 @@ export function negotiateVideoFormats(source:string,steps:readonly NegotiationSt
  const nodes:Node[]=steps.map(step=>{
   const op=requireVideoPath(step.name,'linear'),formats=op.formats?.(step);
   if(formats&&(!formats.length||formats.some(format=>!supported(format))||new Set(formats).size!==formats.length))throw new Error('Invalid video format candidates');
-  const resize=op.role==='resize',input=group(declaredFormats(formats,op.jpegSiblings,resize?scaleInputFormats:order));
-  return {step,input,output:resize?group(scaleOutputFormats):input,previous:null,next:null};
+  const resize=op.role==='resize',input=group(declaredFormats(formats,op.jpegSiblings,resize?scaleInputFormats:order)),own=op.outputFormats?.(step);
+  if(own&&(!own.length||own.some(format=>!supported(format))||new Set(own).size!==own.length))throw new Error('Invalid video format candidates');
+  return {step,input,output:resize?group(scaleOutputFormats):own?group(own):input,previous:null,next:null};
  });
  const start:Node={step:null,input:null,output:group([source]),previous:null,next:null},end:Node={step:null,input:group(target?[target]:order),output:null,previous:null,next:null},path=[start,...nodes,end];
  for(let i=1;i<path.length;i++){path[i]!.previous=path[i-1]!;path[i-1]!.next=path[i]!;}

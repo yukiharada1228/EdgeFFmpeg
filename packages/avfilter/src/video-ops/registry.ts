@@ -74,6 +74,12 @@ import {blackdetectOperator} from './blackdetect.js';
 import {freezedetectOperator} from './freezedetect.js';
 import {scdetOperator} from './scdet.js';
 import {rotateOperator} from './rotate.js';
+import {chromakeyOperator} from './chromakey.js';
+import {hsvkeyOperator} from './hsvkey.js';
+import {lumakeyOperator} from './lumakey.js';
+import {despillOperator} from './despill.js';
+import {alphamergeOperator} from './alphamerge.js';
+import {alphaextractOperator} from './alphaextract.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -158,6 +164,12 @@ export const videoOperators=Object.freeze([
  freezedetectOperator,
  scdetOperator,
  rotateOperator,
+ chromakeyOperator,
+ hsvkeyOperator,
+ lumakeyOperator,
+ despillOperator,
+ alphamergeOperator,
+ alphaextractOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;
@@ -167,7 +179,7 @@ export type StaticVideoStep=Steps['scoped'];
 export type TimedVideoStep=Steps['timed'];
 export type VideoOperatorName=Operator['name'];
 /** Runtime pseudo nodes of the timed planner ('source', 'sink'; '#ptsfloor' cannot match the name pattern); never operator names. */
-const reserved=new Set(['source','sink']),roles:readonly VideoOperatorRole[]=['identity','fanout','sink','resize','frame','join','retime','select','rate','transition'],sized:readonly VideoOperatorRole[]=['resize','frame','join','rate','transition'],frameMembers=['bypass','frame','stageFields','actorFrame','instance'] as const;
+const reserved=new Set(['source','sink']),roles:readonly VideoOperatorRole[]=['identity','fanout','sink','resize','frame','join','retime','select','rate','transition'],sized:readonly VideoOperatorRole[]=['resize','frame','join','rate','transition'],frameMembers=['bypass','frame','stageFields','actorFrame','instance','outputFormats'] as const;
 const roleRules:Readonly<Record<VideoOperatorRole,readonly VideoExecutionPath[]>>={identity:videoExecutionPaths,fanout:['graph','stream','actor','timed'],sink:['graph','stream','actor','timed'],resize:videoExecutionPaths,frame:videoExecutionPaths,join:['graph','stream','actor','timed'],retime:['actor','timed'],select:['actor','timed'],rate:['actor','timed'],transition:['actor','timed']};
 /** Every flag must have the members its role needs on that path; failures name the descriptor. */
 export function validateVideoOperator(op:VideoOperatorDescriptor):void{

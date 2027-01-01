@@ -28881,9 +28881,12 @@
       "id": "filter.alphaextract",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-keying.test.ts",
+        "tests/differential/video-alpha-planes.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28891,15 +28894,19 @@
       "reference": {
         "name": "alphaextract",
         "flags": ".."
-      }
+      },
+      "notes": "alphaextract: extracts the alpha channel as a gray frame (AVCOL_RANGE_JPEG). formats() is the vf_extractplanes input list (EIGHTBIT, HIGHDEPTH(LE), FLOAT(LE)) and outputFormats() gray (out8_pixfmts) through a new frame-role descriptor member read by all three negotiators; inputs run in yuva420p, rgba, bgra, argb and abgr (packed byte at rgba_map[A] or plane 3). A negotiated input without alpha fails like native with Requested planes not available. (EINVAL) before output; the 9..16-bit and float inputs (gray9..grayf32 outputs) are refused. No private class: options fail like native (No option name near / Option not found exit 8 / Timeline not supported exit 176); runtime commands are refused. extractplanes is not implemented. Native crashes on an nv12 source behind vflip (refused here with the EINVAL message). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.alphamerge",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-keying.test.ts",
+        "tests/differential/video-alpha-planes.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28907,7 +28914,8 @@
       "reference": {
         "name": "alphamerge",
         "flags": "T."
-      }
+      },
+      "notes": "alphamerge: copies the luma of a second gray input into the alpha channel of the main input through framesync (graph, stream, actor and timed paths; two inputs, so no linear chain). Main pad formats: native's yuva444p, yuva422p, yuva420p, gbrap, rgba, bgra, argb, abgr with yuva420p and the four packed layouts executable (yuva444p/yuva422p picks refused by name); key pad gray (inputFormats). Negotiation matches native from the 14 executable sources. Framesync options eof_action/shortest/repeatlast by name with ff_framesync_init_dualinput and ff_framesync_configure (repeatlast=0 overrides endall); ts_sync_mode=nearest, enable= (TIMELINE_INTERNAL) and the generic thread options are refused; no own options, so positionals fail with No option name near. Output keeps the main link's time base, frame rate and aspect (join clock 'first'); input pairs whose framesync time base differs from the main one are refused before output. Unequal sizes fail like native. An event without a key frame passes the main frame. Native crashes (negative-linesize copy) when vflip precedes alphamerge with a planar main; not reproduced, documented in docs/contributing/keying.md. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.amerge",
@@ -30366,9 +30374,13 @@
       "id": "filter.chromakey",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-keying.test.ts",
+        "tests/differential/video-keying.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30376,7 +30388,8 @@
       "reference": {
         "name": "chromakey",
         "flags": "TS"
-      }
+      },
+      "notes": "chromakey: turns pixels whose chroma neighbourhood is near the key colour transparent by writing the computed alpha plane. formats() is native's chromakey_fmts in declared order (yuva420p, yuva422p, yuva444p, then the 9/10/12/16-bit YUVA members); frames run only in yuva420p, the one member with frame storage here, and native's yuva444p/yuva422p picks (packed RGB, gray, gbrp, yuv444p, yuv422p sources) are refused at plan time by name. Options: color (AV_OPT_TYPE_COLOR, the av_parse_color port shared with colorkey; random/bikeshed refused), similarity [0.00001,1] def 0.01 and blend [0,1] def 0 (AV_OPT_TYPE_FLOAT, float32 storage), yuv (BOOL). Key chroma from the colour's bytes (yuv=1) or RGB_TO_U/RGB_TO_V with FIXNUM=lrint(x*1024), arithmetic >>10 and uint16 store. do_chromakey_pixel in binary64 (mean of nine sqrt((du^2+dv^2)/130050), blend>0.0001 ramp truncated to uint8). The 3x3 window slots are memset to the key once per slice and keep their last in-frame value at the edges, so the slice split (ff_slice_pos over min(height, threads) jobs) changes edge alpha; the kernel takes the graph thread profile (-filter_threads/-filter_complex_threads, 16 when unset) on every path, and the tests pin Native's thread count. enable= (TIMELINE_GENERIC) runs on the activation and producer schedulers and is refused on the scoped paths and the pull scheduler; runtime commands (process_command) are refused. chromahold is not implemented. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.chromanr",
@@ -31202,9 +31215,13 @@
       "id": "filter.despill",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-keying.test.ts",
+        "tests/differential/video-keying.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31212,7 +31229,8 @@
       "reference": {
         "name": "despill",
         "flags": "TS"
-      }
+      },
+      "notes": "despill: removes green or blue spill in the four eight-bit packed RGBA layouts (argb, rgba, abgr, bgra: native's full list, all executable; every other source converts to argb like native). Options type (INT with the green/blue constants; a positional 'green' is the constant, green= the scale), mix [0,1] def 0.5, expand [0,1], red/green/blue scales [-100,100] (green def -1), brightness [-10,10], alpha (BOOL). do_despill_slice in float32 with the fmadd contractions of vf_despill.o (fmadd(red,mix,other*factor); fmadd(brightness,spill,fmadd(spill,scale,c))), zero unless positive, float32 product by 255 with fcvtzs truncation and av_clip_uint8; alpha=1 writes (1-spill)*255. Per pixel. enable= (TIMELINE_GENERIC) runs on the activation and producer schedulers and is refused elsewhere; runtime commands are refused. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.detelecine",
@@ -32500,9 +32518,14 @@
       "id": "filter.hsvkey",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-keying.test.ts",
+        "tests/differential/video-keying.test.ts",
+        "tests/differential/hsvkey-libm.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32510,7 +32533,8 @@
       "reference": {
         "name": "hsvkey",
         "flags": "TS"
-      }
+      },
+      "notes": "hsvkey: turns pixels near an HSV key transparent by writing the computed alpha plane. formats() is native's key_pixel_fmts (yuva420p, yuva422p, yuva444p, then the 9/10/12/16-bit YUVA members); frames run only in yuva420p, other native picks refused at plan time by name. Options hue [-360,360], sat/val [-1,1], similarity [0.00001,1] def 0.01, blend [0,1] (AV_OPT_TYPE_FLOAT). Key hue = FFSIGN(hue)*M_PI*fmodf(526-|hue|,360)/180 in double stored as float32. do_hsvkey_pixel in float32 with the fmadd contractions of vf_hsvkey.o (uf^2+vf^2, the four-term distance, atan2f+M_PI in double) and the darwin-arm64 host libsystem_m atan2f and cosf, which are not correctly rounded: restated in xfade-libm.ts (hostAtan2f: octant logic, exact diagonals, two-lane rational kernel; hostCosf: the sinf reduction tables/polynomials with the quadrant advanced) and verified against the host libm over every eight-bit chroma pair and ~2.65M operands (tests/differential/hsvkey-libm.test.ts). The x86_64 arithmetic profile (reference linking glibc) is refused. Per pixel, so slicing does not matter. enable= (TIMELINE_GENERIC) runs on the activation and producer schedulers and is refused elsewhere; runtime commands are refused. hsvhold is not implemented. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.hue",
@@ -32934,9 +32958,13 @@
       "id": "filter.lumakey",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-keying.test.ts",
+        "tests/differential/video-keying.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32944,7 +32972,8 @@
       "reference": {
         "name": "lumakey",
         "flags": "TS"
-      }
+      },
+      "notes": "lumakey: clears or ramps the alpha of pixels whose luma is near a threshold. formats() is native's pixel_fmts (yuva444p, yuva422p, yuva420p, then the 9/10/12/16-bit YUVA members); frames run only in yuva420p, native's yuva444p/yuva422p picks refused at plan time by name. Options threshold/tolerance/softness are AV_OPT_TYPE_DOUBLE in [0,1] (defaults 0, 0.01, 0). config_input depth 8: white/black = av_clip_uint8 of the truncated (threshold+-tolerance)*255, so = (int)(softness*255); do_lumakey_slice8 with C integer division; pixels outside the key and softness bands keep their alpha. Per pixel. enable= (TIMELINE_GENERIC) runs on the activation and producer schedulers and is refused elsewhere; runtime commands (process_command) are refused; the 16-bit slice is not ported. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.lut",

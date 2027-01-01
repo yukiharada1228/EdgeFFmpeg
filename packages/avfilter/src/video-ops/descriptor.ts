@@ -105,6 +105,8 @@ export interface TimedGeometry {readonly width:number;readonly height:number;rea
 /** Activation node services for one consumed frame. */
 export interface ActorFrameContext {
  readonly event:FrameEvent;readonly maxFrameBytes:number;readonly configured:VideoShape;
+ /** The graph's filter thread profile (ff_filter_get_nb_threads), for slice-dependent kernels. */
+ readonly filterThreads:number;
  inputGeometry():VideoShape;outputGeometry():VideoShape;
  /** Re-evaluates the node timeline before the callback, as native filter_frame_framed does. */
  enabled(frame:VideoFrameData):boolean;
@@ -145,6 +147,10 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
   * (vf_overlay's overlay pad), in preference order; undefined shares formats() with pad 0 and the output. Every
   * negotiator reads it; jpegSiblings applies to it as well. */
  inputFormats?(step:S|T,pad:number):readonly string[]|undefined;
+ /** Role frame: the output pad's own candidates when native query_formats gives it a separate list from the input
+  * (vf_extractplanes' gray output), in preference order; formats() then lists the input pad only. Every negotiator
+  * reads it, and validate receives the negotiated input format. */
+ outputFormats?(step:S|T):readonly string[];
  /** formats() leaves out the yuvj420p, yuvj422p and yuvj444p siblings that native lists beside the yuv420p,
   * yuv422p and yuv444p it names; every negotiator adds them back. Absent means formats() is the native list. */
  readonly jpegSiblings?:boolean;
