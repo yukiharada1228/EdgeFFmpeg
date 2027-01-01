@@ -1,0 +1,39 @@
+Scoped geq video filter
+
+The option table, geq_init (the mandatory luminance-or-RGB check, the
+YCbCr/RGB exclusivity, the chroma and alpha fallbacks, the g/b/r defaults, the
+func2 tables and av_expr_count_func's needs_sum), geq_query_formats' two
+pix_fmts lists, getpix, calculate_sums, getpix_integrate_internal,
+getpix_integrate, slice_geq_filter and geq_filter_frame in
+src/video-ops/geq.ts follow libavfilter/vf_geq.c (geq_options, GEQContext,
+var_names, func2_yuv_names, func2_rgb_names). The expression language is the
+libavutil/eval.c port in packages/avutil/src/expression, extended here with
+av_expr_parse's func2_names/funcs2 table (parser.ts functions2) and a libm
+replacement table (parser.ts libm), which src/expression-libm.ts fills with
+the libsystem_m ports of packages/swresample/src/darwin-libm.ts (see
+NOTICE-DARWIN-LIBM).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_geq.c is Copyright (C) 2006 Michael Niedermayer and Copyright (C) 2012
+Clément Bœsch. eval.c is Copyright (c) 2002-2006 Michael Niedermayer and
+Copyright (c) 2006 Oded Shimon.
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete geq filter: only the
+eight-bit members with frame storage here (yuv444p, yuv422p, yuv420p,
+yuva420p and gray in YCbCr mode, gbrp in RGB mode) run; the 9..16-bit and
+float members (the uint16 and float branches) and the eight-bit members
+without storage (yuv411p, yuv410p, yuv440p, yuva444p, yuva422p, gbrap) are
+refused by negotiation. enable= timelines, generic options, runtime commands,
+time() and print(), the libm calls without a libsystem_m port (sinh, cosh,
+tanh, atan, asin, acos), sums Native reads from an unfilled (NULL) table, and
+frame-varying expressions (N, T, st, ld, random, randomi) on the stateless
+linear, graph and stream paths are refused.
+
+Numeric notes: the darwin-arm64 vf_geq.o contracts the bilinear blend to
+fma(1-x, a, x*b), fma(1-x, c, x*d) and fma(1-y, top, y*bottom); the linux-x64
+profile rounds every operation. av_clipd compiles to fmaxnm/fminnm (NaN to
+the lower bound), lrint to frintx+fcvtzs, and the 8-bit store to fcvtzs w
+(saturating int32, NaN 0) followed by strb; x86_64's cvttsd2si gives
+0x80000000 instead. init formats the alpha default from bps before
+config_props has set it, so the default alpha expression is "0".

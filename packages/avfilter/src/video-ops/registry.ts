@@ -76,6 +76,7 @@ import {blackdetectOperator} from './blackdetect.js';
 import {freezedetectOperator} from './freezedetect.js';
 import {scdetOperator} from './scdet.js';
 import {rotateOperator} from './rotate.js';
+import {geqOperator} from './geq.js';
 import {chromakeyOperator} from './chromakey.js';
 import {hsvkeyOperator} from './hsvkey.js';
 import {lumakeyOperator} from './lumakey.js';
@@ -168,6 +169,7 @@ export const videoOperators=Object.freeze([
  freezedetectOperator,
  scdetOperator,
  rotateOperator,
+ geqOperator,
  chromakeyOperator,
  hsvkeyOperator,
  lumakeyOperator,

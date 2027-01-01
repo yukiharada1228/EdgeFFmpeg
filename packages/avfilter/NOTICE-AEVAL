@@ -1,0 +1,31 @@
+Scoped aevalsrc audio source and aeval audio filter
+
+src/audio-source/aevalsrc.ts (aevalsrc, the shared expression list and the
+channel layout and sample rate parsing) and src/audio/aeval.ts (aeval) follow
+libavfilter/aeval.c: aevalsrc_options, aeval_options, EvalContext, var_names,
+val() (aeval_func1), parse_channel_expressions (av_strtok over '|', the
+repeated last expression, the count mismatch), init (ff_parse_channel_layout,
+av_channel_layout_default, ff_parse_sample_rate from libavfilter/audio.c),
+config_props, query_formats (AV_SAMPLE_FMT_DBLP), activate (the duration cut
+by av_rescale and the per-sample n, t evaluation), aeval_query_formats
+(FF_COUNT2LAYOUT output unless channel_layout=same), aeval_config_output and
+filter_frame (t0 = TS2T(pts), t = t0 + i * (double)1 / sample_rate, ch per
+output channel). The expression language is the libavutil/eval.c port in
+packages/avutil/src/expression with the libsystem_m ports of
+packages/swresample/src/darwin-libm.ts for sin, cos, tan, exp, log, hypot and
+atan2 (see NOTICE-DARWIN-LIBM); the aevalsrc output path extends
+packages/avformat/src/audio-source-output.ts (see NOTICE-AUDIO-SOURCES).
+av_get_token (libavutil/avstring.c) is reproduced for aeval's two quoting
+levels.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+aeval.c is Copyright (c) 2011 Stefano Sabatini.
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation: missing exprs (Native's ENOMEM),
+nb_samples=0, av_strtod's SI and hexadecimal sample rate forms, unspecified
+default layouts, time() and print(), the libm calls without a port (sinh,
+cosh, tanh, atan, asin, acos), enable= timelines and generic options are
+refused; aeval's val() of a negative channel (an out-of-bounds read in
+Native) fails at run time. aevalsrc runs only as the single node of a
+zero-input -filter_complex graph; aeval runs in -af chains.

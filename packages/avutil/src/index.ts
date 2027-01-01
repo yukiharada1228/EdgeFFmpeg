@@ -42,7 +42,7 @@ export {parseVideoSize,VideoSizeError} from './video-size.js';
 
 export {compileExpression,evaluateExpression} from './expression/index.js';
 export {hexFloatLiteral} from './expression/hex-float.js';
-export type {CompiledExpression,ExpressionNumericProfile,ExpressionOptions,ExpressionPrint} from './expression/index.js';
+export type {CompiledExpression,ExpressionLibm,ExpressionNumericProfile,ExpressionOptions,ExpressionPrint} from './expression/index.js';
 
 export {createThreadFrameQueue} from './thread-frame-queue.js';
 export type {ThreadFrameLease,ThreadFrameQueueOptions,ThreadFrameQueueResult} from './thread-frame-queue.js';

@@ -49,3 +49,4 @@ export {alimiter} from './alimiter.js';
 export {compand} from './compand.js';
 export {dynaudnorm} from './dynaudnorm.js';
 export {speechnorm} from './speechnorm.js';
+export {aeval} from './aeval.js';

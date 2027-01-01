@@ -135,3 +135,7 @@ The linear media backend (`createMediaBackend`) and the CLI launcher (`tools/cli
 
   It also checks Native's status for each rejected form, and that no output is created.
 - `tests/unit/audio-sources.test.ts` independently restates `make_sin_table`, the phase accumulator (in closed form), the beep schedule and the frame sizing. It also covers option parsing and statuses, the layout forms, `%g` formatting, the backend's WAV bytes and its refusals before opening output.
+
+## aevalsrc
+
+`aevalsrc` (planar double, `renderPlanar`) shares this output path; see [aeval.md](aeval.md).

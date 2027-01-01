@@ -8,9 +8,13 @@ import {nextSfc64,seedSfc64} from './sfc64.js';
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Arithmetic grammar adapts pinned libavutil/eval.c.
 // Copyright (c) 2002-2006 Michael Niedermayer; Copyright (c) 2006 Oded Shimon.
-/** functions1 are av_expr_parse's func1_names/funcs1: caller unary functions, looked up after every built-in name (a name such as
+/** functions2 are av_expr_parse's func2_names/funcs2 (two arguments), looked up after functions1.
+ * functions1 are av_expr_parse's func1_names/funcs1: caller unary functions, looked up after every built-in name (a name such as
  * clip that is also built in stays the built-in), each result multiplied by the sign like any primary. */
-export interface ExpressionEffects {numericProfile?:numeric.NumericProfile;glibcLibm?:boolean;nowMicroseconds?:()=>bigint;onPrint?:(entry:{value:number;level:number;text:string})=>void;logLevel?:number;functions1?:Readonly<Record<string,(value:number)=>number>>}
+export interface ExpressionEffects {numericProfile?:numeric.NumericProfile;glibcLibm?:boolean;nowMicroseconds?:()=>bigint;onPrint?:(entry:{value:number;level:number;text:string})=>void;logLevel?:number;functions1?:Readonly<Record<string,(value:number)=>number>>;functions2?:Readonly<Record<string,(a:number,b:number)=>number>>;libm?:ExpressionLibm}
+/** Replacements for the platform libm calls of eval.c (sin, cos, tan, exp, log, hypot, atan2); exp also serves gauss and squish. They win
+ * over the V8 and glibc stand-ins. */
+export type ExpressionLibm=Readonly<Partial<Record<'sin'|'cos'|'tan'|'exp'|'log',(x:number)=>number>&Record<'hypot'|'atan2',(a:number,b:number)=>number>>>
 export function compileExpressionBody(input:string,effects:ExpressionEffects={},constantNames:readonly string[]=[]):(values?:ArrayLike<number>)=>number{
  if(!input||input.length>256||input.includes('\0'))throw new Error('Expression length or NUL');const text=input.replace(/[ \t\n\r\v\f]/g,''),constants:Record<string,number>={E:Math.E,PI:Math.PI,PHI:1.6180339887498948482,QP2LAMBDA:118};let position=0,depth=0,operations=0;
  const profile=effects.numericProfile??'darwin-arm64';if(profile!=='darwin-arm64'&&profile!=='linux-x64')throw new Error('Unknown numeric profile');
@@ -25,9 +29,10 @@ export function compileExpressionBody(input:string,effects:ExpressionEffects={},
  let evaluations=0;const tick=()=>{if(++evaluations>10000)throw new Error('Expression execution budget exceeded');};const variables=new Float64Array(10),variableIndex=(value:number)=>numeric.variableIndex(value,profile);
  type Node=(()=>number)&{ignoreSign?:boolean};
  const functions:Record<string,{min:number;max:number;run:(args:readonly Node[])=>number}>={};
- const unary:Record<string,(x:number)=>number>={sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,sin:Math.sin,cos:Math.cos,tan:Math.tan,atan:Math.atan,asin:Math.asin,acos:Math.acos,exp:Math.exp,log:value=>glibc?glibcLog(value):Math.log(value),abs:Math.abs,floor:value=>numeric.floor(value,profile),ceil:value=>numeric.ceil(value,profile),trunc:value=>numeric.trunc(value,profile),round:x=>{const whole=Math.trunc(x);return Math.abs(x-whole)>=0.5?whole+(x<0?-1:1):whole;},sqrt:Math.sqrt,isnan:x=>Number.isNaN(x)?1:0,isinf:x=>Math.abs(x)===Infinity?1:0,not:x=>x===0?1:0,sgn:x=>Number(x>0)-Number(x<0),squish:x=>1/(1+Math.exp(4*x)),gauss:x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI)};
+ const libm=effects.libm??{},exp=libm.exp??Math.exp;
+ const unary:Record<string,(x:number)=>number>={sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,sin:libm.sin??Math.sin,cos:libm.cos??Math.cos,tan:libm.tan??Math.tan,atan:Math.atan,asin:Math.asin,acos:Math.acos,exp,log:libm.log??(value=>glibc?glibcLog(value):Math.log(value)),abs:Math.abs,floor:value=>numeric.floor(value,profile),ceil:value=>numeric.ceil(value,profile),trunc:value=>numeric.trunc(value,profile),round:x=>{const whole=Math.trunc(x);return Math.abs(x-whole)>=0.5?whole+(x<0?-1:1):whole;},sqrt:Math.sqrt,isnan:x=>Number.isNaN(x)?1:0,isinf:x=>Math.abs(x)===Infinity?1:0,not:x=>x===0?1:0,sgn:x=>Number(x>0)-Number(x<0),squish:x=>1/(1+exp(4*x)),gauss:x=>exp(-x*x/2)/Math.sqrt(2*Math.PI)};
  for(const [name,run]of Object.entries(unary))functions[name]={min:1,max:1,run:args=>run(args[0]!())};
- const binary:Record<string,(a:number,b:number)=>number>={mod:(a,b)=>a-numeric.floor(b!==0?a/b:a*Infinity,profile)*b,max:(a,b)=>a>b?a:b,min:(a,b)=>a<b?a:b,eq:(a,b)=>Number(a===b),gt:(a,b)=>Number(a>b),gte:(a,b)=>Number(a>=b),lt:(a,b)=>Number(a<b),lte:(a,b)=>Number(a<=b),pow:cPow,hypot:(a,b)=>glibc?glibcHypot(a,b):Math.hypot(a,b),atan2:Math.atan2};
+ const binary:Record<string,(a:number,b:number)=>number>={mod:(a,b)=>a-numeric.floor(b!==0?a/b:a*Infinity,profile)*b,max:(a,b)=>a>b?a:b,min:(a,b)=>a<b?a:b,eq:(a,b)=>Number(a===b),gt:(a,b)=>Number(a>b),gte:(a,b)=>Number(a>=b),lt:(a,b)=>Number(a<b),lte:(a,b)=>Number(a<=b),pow:cPow,hypot:libm.hypot??((a,b)=>glibc?glibcHypot(a,b):Math.hypot(a,b)),atan2:libm.atan2??Math.atan2};
  for(const [name,run]of Object.entries(binary))functions[name]={min:2,max:2,run:args=>run(args[0]!(),args[1]!())};
  functions.if={min:2,max:3,run:args=>args[0]!()!==0?args[1]!():args[2]?.()??0};
  functions.ifnot={min:2,max:3,run:args=>args[0]!()===0?args[1]!():args[2]?.()??0};
@@ -51,6 +56,10 @@ export function compileExpressionBody(input:string,effects:ExpressionEffects={},
  functions.time={min:1,max:1,run:args=>{args[0]!();return Number(effects.nowMicroseconds?.()??BigInt(Date.now())*1000n)*0.000001;}};
  const custom=effects.functions1??{},customNames=Object.keys(custom);if(customNames.length>16||customNames.some(name=>!/^[A-Za-z_][A-Za-z_0-9]{0,63}$/.test(name)||typeof custom[name]!=='function'))throw new Error('Expression unary functions exceed bound');
  for(const name of customNames)if(!Object.hasOwn(functions,name)){const run=custom[name]!;functions[name]={min:1,max:1,run:args=>run(args[0]!())};}
+ // func2_names/funcs2: binary caller functions, looked up after the built-ins and funcs1 (e_func2: both arguments required, evaluated
+ // first then second, the result multiplied by the sign).
+ const custom2=effects.functions2??{},custom2Names=Object.keys(custom2);if(custom2Names.length>16||custom2Names.some(name=>!/^[A-Za-z_][A-Za-z_0-9]{0,63}$/.test(name)||typeof custom2[name]!=='function'))throw new Error('Expression binary functions exceed bound');
+ for(const name of custom2Names)if(!Object.hasOwn(functions,name)){const run=custom2[name]!;functions[name]={min:2,max:2,run:args=>{const a=args[0]!();return run(a,args[1]!());}};}
  const constant=(value:number):Node=>()=>value;
  const primary=():Node=>{spend();
   const remaining=text.slice(position),signedHex=/^[+-]0[xX](?:[0-9a-fA-F]+(?:\.[0-9a-fA-F]*)?|\.[0-9a-fA-F]+)(?:[pP][+-]?\d+)?/.exec(remaining);if(signedHex){position+=signedHex[0].length;return constant(suffix(hexFloat(signedHex[0])));}
