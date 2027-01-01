@@ -142,3 +142,7 @@ export {createVorbisParser,resetVorbisParser,vorbisPacketDuration} from './ogg/v
 export type {VorbisParser} from './ogg/vorbis-parser.js';
 export {parseOggMuxerOptions,muxOggFlacEncoded} from './ogg/encode-mux.js';
 export type {OggMuxerSettings} from './ogg/encode-mux.js';
+export {FlvMuxer,FlvMuxError,flvAudioFlags,FLV_EINVAL_EXIT,FLV_INVALIDDATA_EXIT,FLV_ENOSYS_EXIT} from './flv/mux.js';
+export type {FlvMuxStream,FlvMuxOptions} from './flv/mux.js';
+export {demuxFlv,flvProbeScore,liveFlvProbeScore,FlvDemuxError,flvD2q,formatAmfNumber} from './flv/demux.js';
+export type {FlvFile,FlvDemuxStream,FlvRawPacket,FlvCodec,FlvDemuxOptions} from './flv/demux.js';

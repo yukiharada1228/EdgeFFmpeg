@@ -38,6 +38,15 @@ MP4/Matroska sources are refused. See [MP3 muxer](mp3-muxer.md).
 
 The MJPEG encoder writes `.jpg`/`.jpeg` image2 files, image2pipe and the raw `mjpeg` muxer (`-f mjpeg`, `.mjpg`/`.mjpeg`). It is a port of mjpegenc.c, mjpegenc_common.c, the package-merge optimal Huffman tables with AV_QSORT's tie order, and the mpegvideo intra quantizer at a fixed `-q:v`. Both forward DCTs are included: the AArch64 NEON one that `dct=auto` picks, and `jfdctint` for `-dct int` and `-cpuflags 0`. It takes declared rawvideo yuv420p/422p/444p (converted to full range like the JPEG-only color range negotiation does) and yuvj*, plus decoded JPEG input, including scale thumbnails. 400+ commands match the pinned darwin-arm64 reference byte for byte. Rate control without `-q:v`, slice threading, the linux-x64 SSE2 path, filters on rawvideo input, framecrc/AVI/Matroska/MP4 and non-JPEG decoded inputs are refused. See [MJPEG encoder](mjpeg-encoder.md).
 
+FLV input and output (`-f flv`, `.flv`) now come from ports of flvenc.c and flvdec.c for classic FLV: H.264, AAC, MP3
+and `pcm_s16le`/`pcm_u8` are stream-copied from MP4/MOV, MP3, FLV and (through the registry's `flv` descriptor, also
+encoding) WAV/raw PCM inputs, with the onMetaData tag (input metadata, data rates, frame rate, the duration and
+filesize a measuring pass backfills), the AVC/AAC sequence headers, the AAC multichannel configuration tag and the AVC
+end-of-sequence tag. FLV files are listed with framecrc/framemd5 (the h264 and mpegaudio parsers, the SPS VUI and
+decoder frame-size durations, find_stream_info's AAC parameters), remuxed and their AAC/MP3 decoded to PCM outputs.
+257 commands match the pinned reference byte for byte; unsupported sample rates fail like Native. Enhanced FLV, other
+codecs, encoding, `add_keyframe_index`, live RTMP and MP4/MPEG-TS output of FLV input are refused. See [FLV](flv.md).
+
 Ogg input and output (`-f ogg`, `.ogg`/`.oga`/`.opus`) now come from ports of oggdec.c (with the FLAC, Vorbis, Opus and
 skeleton parsers, the end-of-file duration pass, the Opus pre-skip and end trimming and the Vorbis first/last page rules)
 and oggenc.c (headers, VorbisComment, page filling with `page_duration`, granules, CRC, bitexact serial numbers). Ogg

@@ -19674,9 +19674,12 @@
       "id": "demuxer.flv",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/flv.test.ts",
+        "tests/differential/flv.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -19685,7 +19688,8 @@
         "name": "flv",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "flv demuxer: flvdec.c port for the classic subset (flv_probe/live_flv_probe, flv_read_header, onMetaData through amf_get_string/amf_parse_object: duration, videodatarate/audiodatarate as codecpar bit rates, framerate through av_d2q, the %.f/true/false/string values stored in s->metadata; create_stream in tag order; H.264 (codec id 7), AAC, MP3 and PCM/PCM_LE audio (u8/s16le) with the sequence headers as extradata, the sign-extended composition time, skipped empty tags, video info frames and AVC end-of-sequence tags, the AAC AudioPacketTypeMultichannelConfig tag with its empty packet on stream 0, and the previous-tag-size check). demux.c layer: the h264 parser key_frame, packet durations from the SPS VUI timing (h264_parser.c framerate with the x264 build rule, repeat_pict, compute_frame_duration), the mpegaudio parser (with av_parser_init's zeroed ParseContext) and its durations, AAC durations from the decoder frame size after find_stream_info's first decode (container parameters and no durations when the multichannel tag's empty packet pre-empts that decode), PCM durations from the packet size, update_initial_timestamps and update_stream_timings' start time; H.264 without VUI timing inside find_stream_info's read window with guess_pkt_duration from the onMetaData framerate. Routes: -c copy to framecrc/framemd5 (ts_offset, of_streamcopy, the NONSTRICT mux_fixup_ts, ff_interleave_packet_per_dts, guess_pkt_duration) and to FLV (metadata and codecpar bit rates carried as the CLI does), AAC (aac decoder) and MP3 (mp3float) decoding to WAV (PCM codec tags), AIFF, AU and raw PCM. Byte-identical to the pinned reference on FLV files Native muxed from the H.264/AAC/MP3/PCM corpora. Refused: enhanced FLV (FourCC video/audio, multitrack, ModEx), other codecs (flv1, VP6, screen video, ADPCM, Nellymoser, Speex, G.711), script-data subtitle/data streams, AMF dates, codec/parameter changes, repeated sequence headers, size mismatches/resync, truncated tags, in-band SPS/PPS differing from the avcC, H.264 without VUI timing beyond find_stream_info's window or without an onMetaData framerate, streams starting late, PCM decoding, framecrc/framemd5 and fact-chunk WAV of decoded audio (audio_ts_process timestamps), FLV-to-FLV copy without an onMetaData framerate or of VBR MP3 without audiodatarate, MP4/MPEG-TS output from FLV input, live_flv, time selection. See docs/contributing/flv.md."
     },
     {
       "id": "demuxer.frm",
@@ -37305,9 +37309,12 @@
       "id": "muxer.flv",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/flv.test.ts",
+        "tests/differential/flv.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -37316,7 +37323,8 @@
         "name": "flv",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "flv muxer: flvenc.c port for the classic subset with the default flvflags and no_sequence_end/no_metadata/no_duration_filesize: the FLV header, the onMetaData tag (duration and filesize backfilled from a measuring pass since the output is written sequentially; width/height from the decoder-reported SPS, videodatarate/audiodatarate from the codecpar bit rates, framerate from avg_frame_rate, codec ids, audiosamplerate/audiosamplesize/stereo, then the input metadata minus the reserved keys, with the CLI's metadata copy, creation_time/company/product removals and the Lavf encoder tag or its bitexact removal), the AVC (avcC) and AAC sequence headers, the AudioPacketTypeMultichannelConfig tag for native-order AAC layouts other than mono/stereo, get_audio_flags for AAC/MP3/pcm_s16le/pcm_u8 with its sample-rate failures (Native message, exit 178), AVC NALU tags with composition times, the DTS-order/packet-size/ADTS checks and the AVC end-of-sequence tags. mux.c/CLI layer: codec tags, of_streamcopy, mux_fixup_ts (av_rescale_delta, AVFMT_TS_NONSTRICT), guess_pkt_duration, ff_interleave_packet_per_dts with stable equal-DTS order and the 10 s max_interleave_delta, avoid_negative_ts MAKE_NON_NEGATIVE. Routes: MP4/MOV H.264 (h264 parser key flags) + AAC (first frame decoded for the find_stream_info sample rate and layout), MP3 files (ID3 metadata), FLV input remux, and the registry's flv descriptor for WAV/raw PCM (pcm_s16le/pcm_u8 copy or encoding; default adpcm_swf refused). Byte-identical to pinned Native on the API and Node CLI launcher for the 26 frozen H.264 MP4 inputs, H.264+AAC at 10 rates and layouts, long and outlasting A/V files, the 26 AAC and all MP3 fixtures (the non-FLV rates fail like Native), WAV/raw PCM at 6 rates, flvflags and bitexact spellings. Refused before output: encoding, add_keyframe_index, aac_seq_header_detect, -metadata/-muxdelay and other muxing options, bitstream filters, pipe/RTMP output, enhanced FLV codecs (HEVC, AV1, VP9, Opus, FLAC, AC-3) and multitrack, MPEG-4 part 2 and other video, non-AAC MP4 audio, SBR/PS AAC, MP2/MP1, MP4 udta metadata, PCM other than s16le/u8 or above two channels, Matroska/Ogg/MPEG-TS/FLAC inputs. See docs/contributing/flv.md."
     },
     {
       "id": "muxer.framecrc",
