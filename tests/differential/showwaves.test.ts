@@ -139,6 +139,35 @@ it('encodes BMP (rgba converted to bgra, or gray) and image2pipe streams like na
  expect(count).toBe(26);
 },300000);
 
+it('carries the scaler dither state across pictures for the low-colour targets like native',async()=>{
+ // libswscale keeps one error-diffusion state per SwsContext: pal8, rgb8, bgr8, rgb4_byte and bgr4_byte differ from a fresh
+ // state per picture from the first picture whose dithered error is nonzero.
+ let count=0;
+ for(const input of ['/stereo.wav','/mono.wav'])for(const description of ['showwaves=s=20x10','showwaves=s=20x10:mode=line','showwaves=s=41x30:mode=p2p:draw=full:r=30000/1001','showwavespic=s=20x10'])for(const format of ['pal8','rgb8','bgr8','rgb4_byte','bgr4_byte']){
+  await compare(['-i',input,'-filter_complex',description,'-pix_fmt',format,'-f','rawvideo','/out']);count++;
+ }
+ for(const format of ['pal8','rgb8','bgr4_byte']){
+  await compare(['-i','/stereo.wav','-filter_complex','showwaves=s=20x10:mode=cline','-pix_fmt',format,'-an','-f','framemd5','/out']);
+  await compare(['-i','/stereo.wav','-filter_complex','showwaves=s=20x10:mode=cline','-pix_fmt',format,'-c:v','bmp','-f','image2pipe','/out']);
+  // -update 1 keeps only the last picture, which Native scaled after every earlier one.
+  const out=join(root,'dither.bmp');execFileSync(ffmpeg,['-v','error','-y','-i',join(root,'stereo.wav'),'-filter_complex','showwaves=s=20x10','-pix_fmt',format,'-update','1',out]);
+  const updated=await port(['-i','/stereo.wav','-filter_complex','showwaves=s=20x10','-pix_fmt',format,'-update','1','/out.bmp']);
+  expect(updated.result.exitCode).toBe(0);expect(Buffer.from(updated.sinks.get('/out.bmp')!.bytes()).equals(readFileSync(out)),format).toBe(true);
+  count+=3;
+ }
+ expect(count).toBe(49);
+},600000);
+
+it('keeps the 0xRRGGBBAA alpha av_parse_color wrote before an invalid @alpha tail like native',async()=>{
+ let count=0;
+ for(const description of ['showwavespic=s=20x10:colors=0xff000080@xyz|0x00ff0040@2:draw=full','showwavespic=s=20x10:colors=#11223344@0.5x|red','showwavespic=s=20x10:colors=red@bad|11223344@1.5:draw=full','showwaves=s=20x10:colors=0xff000080@bad|blue','showwaves=s=20x10:colors=zz@0.5|0x0000ff10@']){
+  await compare(['-i','/stereo.wav','-filter_complex',description,'-f','rawvideo','/out']);
+  await compare(['-i','/stereo.wav','-filter_complex',description,'-an','-f','framemd5','/out']);
+  count+=2;
+ }
+ expect(count).toBe(10);
+},300000);
+
 it.skipIf(!hasPngEncoderReferencePin)('encodes PNG identically to the pinned PNG encoder reference over the native pictures',async()=>{
  // The pinned ffmpeg lacks the png encoder; the PNG-capable reference (which lacks showwaves) encodes the native rawvideo
  // picture with the same SAR (1:1, set through -aspect).

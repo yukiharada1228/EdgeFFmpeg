@@ -107,7 +107,9 @@ function parseChannelColor(fg:Uint8Array,token:string):void {
  fg[3]=255;
  try{const rgba=parseAvColor(token);fg.set(rgba);return;}catch{/* partial writes below */}
  if(at<0)return;
- try{const rgba=parseAvColor(token.slice(0,hexOffset+at));fg[0]=rgba[0];fg[1]=rgba[1];fg[2]=rgba[2];}catch{/* colour part failed: RGB unchanged */}
+ // The colour part was written before the alpha tail failed: RGB, plus rgba_color[3] for 0xRRGGBBAA (parseutils.c writes the
+ // hex alpha byte before it checks the tail); names and 6-digit hex leave the 255 written above, which parseAvColor also returns.
+ try{fg.set(parseAvColor(token.slice(0,hexOffset+at)));}catch{/* colour part failed: only rgba_color[3]=255 was written */}
 }
 /**
  * config_output for one input link and negotiated pixel format. Native failures (history_nb_samples <= 0) are EINVAL; inputs

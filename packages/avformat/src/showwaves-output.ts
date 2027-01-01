@@ -16,8 +16,8 @@ import type {AudioFrameData,ExpressionNumericProfile,VideoFrameData} from '@edge
 import {encodeBmp,encodePng} from '@edge-ffmpeg/avcodec';
 import {resolveHashAlgorithm} from '@edge-ffmpeg/containers';
 import {convertAudioFrame} from '@edge-ffmpeg/swresample';
-import {canConvertPixelFormat,convertVideoFrame,pixelConversionStateBytes,UnstablePixelReferenceError} from '@edge-ffmpeg/swscale';
-import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
+import {canConvertPixelFormat,convertVideoFrame,createPixelDitherState,pixelConversionStateBytes,UnstablePixelReferenceError} from '@edge-ffmpeg/swscale';
+import type {PixelArithmetic,PixelDitherState} from '@edge-ffmpeg/swscale';
 import {assertOutputPolicy} from './output-policy.js';
 import {parseVideoOutputPixelFormat} from './video-output/pixel-format.js';
 import {videoFilterThreads,complexFilterThreadCount} from './video-filter-thread-options.js';
@@ -25,6 +25,7 @@ import {rawVideoOutputClock} from './video-output/output-clock.js';
 import {createVideoEncoderSync} from './video-output/sync.js';
 import type {VideoSyncMode} from './video-output/sync.js';
 import {writeVideoListing} from './video-source-output.js';
+import {gifDitheredFormats} from './gif-output.js';
 import type {Destination} from './video-source-output.js';
 import {frameSource,openAudioGraphInput,parseAudioGraphInputFile} from './complex-audio.js';
 import type {OpenedInput} from './complex-audio.js';
@@ -194,15 +195,17 @@ export async function executeShowWavesGraph(command:ParsedCommand,context:Backen
  if(outputLayout.bytes>budget.maxBufferBytes||configuration.frameBytes>budget.maxBufferBytes)throw new ExecutionError('resource-budget',`showwaves pictures of ${width}x${height} exceed the configured buffer budget`);
  const clock=rawVideoOutputClock({mode:muxer==='framecrc'||muxer==='framemd5'?'vfr':'cfr' as VideoSyncMode,sinkFrameRate:configuration.frameRate,filterTimeBase:configuration.timeBase});
  const signal=context.signal;
- /** Runs the decoder, the s16 conversion, the filter and the encoder sync; emits output pictures in order. */
- const run=async(emit:(picture:Uint8Array,pts:bigint,duration:bigint)=>Promise<void>|void,totalSamples:bigint|null):Promise<bigint>=>{
+ /** Runs the decoder, the s16 conversion, the filter, the optional scaler and the encoder sync; emits output pictures in order.
+  * The scaler runs on every filter output picture ahead of the sync, as Native's auto-inserted scale filter does, so a carried
+  * dither state advances once per filtered picture (not per duplicated or dropped output picture). */
+ const run=async(emit:(picture:Uint8Array,pts:bigint,duration:bigint)=>Promise<void>|void,totalSamples:bigint|null,scale?:(picture:Uint8Array,pts:bigint)=>Uint8Array):Promise<bigint>=>{
   const source=frameSource(opened,context),sync=createVideoEncoderSync<Uint8Array>({mode:clock.mode,timeBase:clock.timeBase});
   let samples=0n,written=0n,stop=false;
   const picture=totalSamples!==null&&name==='showwavespic'?createShowWavesPicture(configuration,totalSamples,limits):null;
   const waves=name==='showwaves'?createShowWaves(configuration,limits):null;
   const deliver=async(frames:readonly ShowWavesFrame[])=>{
    for(const frame of frames){
-    for(const runOut of sync.push({payload:frame.data,pts:{value:frame.pts,timeBase:configuration.timeBase},duration:frame.duration})){
+    for(const runOut of sync.push({payload:scale?scale(frame.data,frame.pts):frame.data,pts:{value:frame.pts,timeBase:configuration.timeBase},duration:frame.duration})){
      for(let copy=0n;copy<runOut.count;copy++){
       if(maxFrames!==null&&written>=maxFrames){stop=true;return;}
       await emit(runOut.payload,runOut.firstPts+copy,runOut.duration);written++;
@@ -240,11 +243,15 @@ export async function executeShowWavesGraph(command:ParsedCommand,context:Backen
  // Output.
  const sampleAspectRatio={num:1n,den:1n};
  const reserve=new ResourceContext(budget,signal);
+ // libswscale keeps the error-diffusion state of the dithered low-colour targets across pictures (one SwsContext per run), as
+ // raw-video.ts and video-source-output.ts do; a fresh state per picture diverges from Native from the second picture on.
+ let ditherState:PixelDitherState|undefined;
  const toTarget=(data:Uint8Array,pts:bigint):VideoFrameData=>{
   const layout=pixelLayout(drawn,width,height);
-  const view:VideoFrameData={width,height,pixelFormat:drawn,planes:[data],linesizes:[layout.planes[0]!.rowBytes],pts:{value:pts,timeBase:clock.timeBase},metadata:{}};
+  const view:VideoFrameData={width,height,pixelFormat:drawn,planes:[data],linesizes:[layout.planes[0]!.rowBytes],pts:{value:pts,timeBase:configuration.timeBase},metadata:{}};
   if(!conversion)return view;
-  return convertVideoFrame(view,target,{maxFrameBytes:budget.maxBufferBytes,maxStateBytes:Math.max(1,stateBytes),arithmetic,signal});
+  if(gifDitheredFormats.includes(target))ditherState??=createPixelDitherState(width,{maxStateBytes:Math.max(1,stateBytes)});
+  return convertVideoFrame(view,target,{maxFrameBytes:budget.maxBufferBytes,maxStateBytes:Math.max(1,stateBytes),arithmetic,signal,...(ditherState?{ditherState}:{})});
  };
  const tight=(frame:VideoFrameData):Uint8Array=>{
   if(frame.planes.length===1&&frame.linesizes[0]===outputLayout.planes[0]!.rowBytes&&frame.planes[0]!.length===outputLayout.bytes)return frame.planes[0]!;
@@ -252,11 +259,14 @@ export async function executeShowWavesGraph(command:ParsedCommand,context:Backen
   for(const [index,plane]of outputLayout.planes.entries()){const storage=frame.planes[index]!,stride=frame.linesizes[index]!;for(let row=0;row<plane.height;row++)data.set(storage.subarray(row*stride,row*stride+plane.rowBytes),plane.offset+row*plane.rowBytes);}
   return data;
  };
- const encodeImage=async(data:Uint8Array,pts:bigint):Promise<Uint8Array>=>{
-  const frame=toTarget(data,pts);
-  if(codec==='bmp')return encodeBmp({...frame,planes:[tight(frame)],linesizes:[outputLayout.planes[0]!.rowBytes]},{maxFrameBytes:budget.maxBufferBytes,maxPacketBytes:budget.maxBufferBytes,signal}).data;
-  const png=options.png!,packed=tight(frame);
-  return (await encodePng({...frame,planes:outputLayout.planes.map(plane=>packed.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:outputLayout.planes.map(plane=>plane.rowBytes)},{module:png.module!,...(png.metadataModule?{metadataModule:png.metadataModule}:{}),reserveExternalMemory:reserve.reserveExternalMemory.bind(reserve),maxFrameBytes:budget.maxBufferBytes,maxPacketBytes:budget.maxBufferBytes,signal,sampleAspectRatio})).data;
+ const scale=(data:Uint8Array,pts:bigint):Uint8Array=>tight(toTarget(data,pts));
+ /** Encodes one picture already in the target format and tightly packed (outputLayout). */
+ const encodeImage=async(packed:Uint8Array,pts:bigint):Promise<Uint8Array>=>{
+  // One plane per layout plane (pal8 carries its palette as a second plane).
+  const frame:VideoFrameData={width,height,pixelFormat:target,planes:outputLayout.planes.map(plane=>packed.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:outputLayout.planes.map(plane=>plane.rowBytes),pts:{value:pts,timeBase:clock.timeBase},metadata:{}};
+  if(codec==='bmp')return encodeBmp(frame,{maxFrameBytes:budget.maxBufferBytes,maxPacketBytes:budget.maxBufferBytes,signal}).data;
+  const png=options.png!;
+  return (await encodePng(frame,{module:png.module!,...(png.metadataModule?{metadataModule:png.metadataModule}:{}),reserveExternalMemory:reserve.reserveExternalMemory.bind(reserve),maxFrameBytes:budget.maxBufferBytes,maxPacketBytes:budget.maxBufferBytes,signal,sampleAspectRatio})).data;
  };
  if(muxer==='image2'&&plannedFrames===0n)return [];
  await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
@@ -270,7 +280,7 @@ export async function executeShowWavesGraph(command:ParsedCommand,context:Backen
    await run(async(data,pts)=>{
     if(muxer==='image2'){last={data,pts};return;}
     await write(await encodeImage(data,pts));
-   },totalSamples);
+   },totalSamples,scale);
    if(last){const image:{data:Uint8Array;pts:bigint}=last;await write(await encodeImage(image.data,image.pts));}
    signal.throwIfAborted();await destination.commit();
    return [output.url];
@@ -286,9 +296,9 @@ export async function executeShowWavesGraph(command:ParsedCommand,context:Backen
   const limit=Math.max(2,budget.maxPendingPackets);
   const producer=run(async(data,pts,duration)=>{
    if(failure!==null)throw failure;
-   queue.push({data:tight(toTarget(data,pts)),pts,duration});signals.wake?.();signals.wake=null;
+   queue.push({data,pts,duration});signals.wake?.();signals.wake=null;
    while(queue.length>=limit&&failure===null)await new Promise<void>(resolve=>{signals.drained=resolve;});
-  },totalSamples).then(()=>{done=true;signals.wake?.();signals.wake=null;},error=>{failure=error;done=true;signals.wake?.();signals.wake=null;});
+  },totalSamples,scale).then(()=>{done=true;signals.wake?.();signals.wake=null;},error=>{failure=error;done=true;signals.wake?.();signals.wake=null;});
   try{
    for(;;){
     const item=queue.shift();

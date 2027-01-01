@@ -173,6 +173,9 @@ describe('showwaves configuration', ()=>{
   expect(pic.frameRate).toEqual({num:1n,den:1n});expect([...pic.foreground]).toEqual([127,0,0,127,0,63,0,127]);
   // Failed av_parse_color calls keep earlier RGB, reset alpha to 255, and keep the RGB of a colour with a bad alpha.
   expect([...config('s=10x10:colors=nonsense|cyan@2|0x11223344@0x10',3,8000,'rgba','showwavespic').foreground]).toEqual([255,255,255,255,0,255,255,255,17,34,51,16].map(value=>Math.trunc(value*85/255)));
+  // parseutils.c writes rgba_color[3] from an 8-digit hex colour before the @alpha tail fails, so that alpha stays; a named colour
+  // with a bad tail keeps alpha 255. x = 255/4 = 63.
+  expect([...config('s=10x10:colors=0xff000080@xyz|0x00ff0040@2|#11223344@0.5x|red@bad',4,8000,'rgba','showwavespic').foreground]).toEqual([0xff,0,0,0x80,0,0xff,0,0x40,0x11,0x22,0x33,0x44,0xff,0,0,0xff].map(value=>Math.trunc(value*63/255)));
  });
  it('fails or refuses configurations Native rejects or cannot draw', ()=>{
   const failure=(args:string,channels=1,rate=44100)=>{try{configureShowWaves(parseShowWaves('showwaves',args),{channels,sampleRate:rate},'rgba');}catch(error){return (error as VideoSourceError).status;}return 'accepted';};
