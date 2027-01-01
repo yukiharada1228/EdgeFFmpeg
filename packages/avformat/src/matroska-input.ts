@@ -21,6 +21,7 @@ import type {MatroskaDecodeOptions} from './matroska-input-decode.js';
 import {strtolBase0} from './ffprobe/flac.js';
 import {assertH264RawStreams,h264RawCodecOption,h264RawOutputRequested,preflightH264RawOutput,writeH264Raw} from './h264-raw-output.js';
 import type {H264RawPlan} from './h264-raw-output.js';
+import {aacDecodeOutputRequested,executeAacMatroskaDecode} from './aac-decode.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const declaredFormat=(options:readonly {readonly name:string;readonly value:string|null}[])=>options.filter(option=>option.name==='-f').at(-1)?.value??undefined;
@@ -358,6 +359,8 @@ export async function executeMatroskaInput(command:ParsedCommand,context:Backend
   }
   context.signal.throwIfAborted();
   const opened=options.accepted??await context.filesystem.openRead(input.url),source:ReadHandle=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened)});
+  // A_AAC audio decoded to a PCM output has its own route (the stream parameters below do not plan AAC tracks).
+  if(!raw&&aacDecodeOutputRequested(command)){const routed=await executeAacMatroskaDecode(command,context,source);if(routed)return routed;}
   const parsed=await openMatroskaInput(source,context);
   if(raw)return executeMatroskaH264Raw(context,parsed,raw);
   const output=command.outputs[0]!,codecs=output.options.filter(option=>/^-(c|codec)(?::[va](?::\d+)?|:\d+)?$/.test(option.name)||option.name==='-vcodec'||option.name==='-acodec');

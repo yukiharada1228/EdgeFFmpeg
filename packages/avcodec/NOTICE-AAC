@@ -1,0 +1,38 @@
+AAC-LC float decoding (aac)
+
+src/aac/decoder.ts adapts the AAC-LC paths of the pinned FFmpeg 9.0.2
+libavcodec/aac/aacdec.c (output configuration, sniff_channel_order,
+ff_aac_get_che, decode_pce, decode_ga_specific_config, decode_ics_info,
+decode_band_types, decode_scalefactors, decode_pulses, ff_aac_decode_tns,
+decode_mid_side_stereo, decode_gain_control, ff_aac_decode_ics, decode_cpe,
+decode_dynamic_range, decode_fill, decode_extension_payload,
+spectral_to_sample, parse_adts_frame_header, decode_frame_ga and
+aac_decode_frame), aacdec_proc_template.c (decode_spectrum_and_dequant with
+the noise substitution LCG), aacdec_dsp_template.c (dequant_scalefactors,
+apply_mid_side_stereo, apply_intensity_stereo, apply_tns,
+imdct_and_windowing), aacdec_float.c (VMUL2, VMUL4, VMUL2S, VMUL4S),
+aacdec_tab.c (ff_tags_per_config, ff_aac_channel_layout_map,
+ff_aac_channel_map), libavcodec/adts_header.c (ff_adts_header_parse) and
+libavcodec/lpc_functions.h (compute_lpc_coefs). src/aac/tables.ts is
+generated from libavcodec/aactab.c. src/aac/windows.ts follows
+libavcodec/cbrt_tablegen.h, cbrt_tablegen_common.c, aactab.c
+(aac_tableinit), kbdwin.c, sinewin_tablegen.h and libavutil/mathematics.c
+(av_bessel_i0). src/aac/dsp.ts follows libavutil/tx_template.c
+(ff_tx_mdct_init, ff_tx_mdct_gen_exp, ff_tx_mdct_inv) and
+libavutil/aarch64/float_dsp_neon.S (ff_vector_fmul_window_neon,
+ff_scalarproduct_float_neon, ff_butterflies_float_neon,
+ff_vector_fmul_scalar_neon).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2005-2006 Oded Shimon ( ods15 ods15 dyndns org ); (c) 2006-2007
+Maxim Gavrilov ( maxim.gavrilov gmail com ); (c) 2008-2013 Alex Converse
+<alex.converse@gmail.com>; (c) 2024 Lynne <dev@lynne.ee>; (c) 2008 Robert
+Swain; (c) 2009 Alex Converse; (c) 2012 Janne Grunau; (c) 2006 Loren Merritt.
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+FFmpeg is a development reference only; it is not executed or linked into
+this TypeScript codec. The float arithmetic follows the pinned darwin-arm64
+reference objects (aacdec_float.o, tx_float.o, float_dsp_neon.o). SBR, PS,
+AAC Main/LTP/SSR, ER/LD/ELD, USAC, LATM, coupling channel elements,
+960-sample frames, the fixed-point decoder (aac_fixed) and error concealment
+are not adapted.

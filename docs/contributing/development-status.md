@@ -1,5 +1,15 @@
 # Development status
 
+AAC-LC audio in MP4/MOV, Matroska (`A_AAC`) and raw ADTS input now decodes through a TypeScript port of the float
+`aac` decoder: AudioSpecificConfig and PCE output configuration with Native's channel remapping, section,
+scalefactor and spectral Huffman decoding, M/S, intensity stereo, PNS with the decoder's LCG, TNS and the
+long/start/stop/eight-short filterbank, whose av_tx inverse MDCT runs over the instruction-level model of
+`ff_tx_fft_sr_ns_float_neon` (now shared with atempo from `packages/swresample/src/tx-float.ts`). Decoded output is
+byte-identical to the pinned reference on 32 native-encoder fixtures (mono to 7.1, 8-96 kHz, transients, PNS/IS, PCE)
+and 457 CLI commands; the tables and DSP kernels match the pinned static libraries. HE-AAC (explicit or first-frame
+implicit SBR), PS, other object types, coupling elements, MPEG-TS AAC, filters, time selection and `-cpuflags` are
+refused before any output. See [AAC-LC decoder](aac.md).
+
 ADTS output (`-f adts`, `.aac`, `.adts`) now stream-copies AAC tracks out of MP4/MOV files through a port of
 adtsenc.c: AudioSpecificConfig parsing with Native's refusals, the one-time PCE, the 7-byte header (including the
 14-bit frame-size quirk) and `write_mpeg2`. Output files are byte-identical to the pinned reference for Native-encoded

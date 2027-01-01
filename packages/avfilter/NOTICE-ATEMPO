@@ -18,7 +18,8 @@ libavutil/tx_template.c (the ff_tx_tab_<len> split-radix tables,
 ff_tx_rdft_init and the r2c/c2r DECL_RDFT bodies, ff_tx_fft, fft4/fft8/fft16,
 DECL_SR_CODELET and ff_tx_fft_sr_combine) and
 libavutil/aarch64/tx_float_neon.S (ff_tx_fft_sr_float_neon and its macros,
-executed instruction by instruction).
+executed instruction by instruction). The split-radix FFT part now lives in
+../swresample/src/tx-float.ts (see ../swresample/NOTICE-TX-FLOAT).
 
 Copyright (c) Lynne
 

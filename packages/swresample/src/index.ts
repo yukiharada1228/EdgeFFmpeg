@@ -14,3 +14,4 @@ export type { FloatToS16Profile } from './float-s16.js';
 export { SwrContext, SwrError, avReduce, besselI0, swrFilterGeometry, swrFilterBankBytes, swrInternalFormat, swrDitherScale } from './swr.js';
 export type { SwrConfig, SwrFilterOptions, SwrSampleFormat, SwrInternalFormat, SwrCpuProfile, SwrDitherMethod, SwrBytes } from './swr.js';
 export { fma32, fma64 } from './fma.js';
+export { CSplitRadix, NeonSplitRadix, fmaf, ptwoMap, splitRadixMap, splitRadixTable } from './tx-float.js';

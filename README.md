@@ -55,6 +55,13 @@ remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence
 and changes made after the historical full validation below.
 
+[AAC-LC audio](docs/contributing/aac.md) in MP4/MOV, Matroska and raw ADTS files is now
+decoded by a TypeScript port of the float `aac` decoder (aacdec.c with the av_tx inverse
+MDCT over the AArch64 NEON split-radix FFT and the NEON windowing kernels the darwin-arm64
+reference selects). Mono to 7.1 and PCE layouts at 8-96 kHz, short windows, M/S, intensity
+stereo, PNS and TNS decode byte-exact to WAV/AIFF/AU/raw PCM/framecrc/framemd5; HE-AAC (SBR/PS),
+other object types, MPEG-TS AAC, filters and time selection after decoding are refused.
+
 [JPEG input](docs/contributing/mjpeg.md) is now decoded by a TypeScript port of the
 baseline sequential Huffman subset of mjpegdec.c with both simple IDCTs (C and the
 AArch64 NEON routine the darwin-arm64 reference selects), through `jpeg_pipe`,
