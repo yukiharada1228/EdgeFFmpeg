@@ -1,5 +1,16 @@
 # Development status
 
+MPEG-TS input now goes through TypeScript ports of the mpegts demuxer (packet
+size detection, PAT/PMT with CRC checks, PES reassembly with 33-bit PTS/DTS)
+and the libavformat layer above it (H.264 and mpegaudio parsers,
+compute_pkt_fields, find_stream_info, the PTS duration estimate). H.264 and
+MPEG audio streams are copied to framecrc/framemd5 or decoded (H.264 through
+the OpenH264 module, Layer III through mp3float); 131 complete CLI commands,
+the Node launcher and full ffprobe stream/format text match the pinned
+reference on the current darwin-arm64 host. Seeking, AAC/AC-3/HEVC/subtitle
+selection, scrambled and multi-program inputs remain refused. See
+[MPEG-TS](mpegts.md).
+
 MP3 input now goes through TypeScript ports of the mp3 demuxer (ID3v2/ID3v1,
 Xing/Info/LAME and VBRI headers, the parser packet timeline and skip/discard
 side data) and the Layer III decoders. `mp3float` is the default, with the

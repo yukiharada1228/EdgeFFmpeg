@@ -21252,9 +21252,12 @@
       "id": "demuxer.mpegts",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mpegts.test.ts",
+        "tests/differential/mpegts.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -21263,7 +21266,8 @@
         "name": "mpegts",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Scoped TypeScript port of mpegts.c (188/192/204-byte packet detection, mpegts_probe, resync, PAT/PMT sections with the CRC-32 validity counter, PES reassembly with 33-bit PTS/DTS and the MPEGTS Stream ID side data) with the demux.c layer above it (wrap reference, MPEG-audio codec probe, the H.264 and mpegaudio parsers through av_parser_parse2, compute_pkt_fields, find_stream_info with r_frame_rate/avg_frame_rate estimation and extradata extraction, estimate_timings_from_pts). H.264 (0x1b/0x20) and MPEG audio (0x03/0x04, and 0x06 proven by the probe) are analyzed; other streams are recorded and refused when selected. CLI: stream copy to framecrc/framemd5, H.264 decoding (OpenH264 module) to framemd5/framecrc, MP3 decoding to the shared PCM outputs; ffprobe -show_streams/-show_format text via mpegTsStreamSections/mpegTsFormatSection. Current darwin-arm64 evidence: 131 CLI commands, the Node launcher and full ffprobe text for 15 inputs match byte for byte (11 committed reference-muxed fixtures, HD, 7.2 s looped, 33-bit wrap, M2TS, FEC, cut and junk-prefixed inputs). Scrambled packets, multiple programs, PMT changes, seeking (including M2TS), AAC/AC-3/HEVC/teletext/DVB subtitle selection, Layer I/II decoding, interlaced or HRD/pic_struct H.264 and streams without a VUI bitstream restriction are refused before any output opens. See docs/contributing/mpegts.md."
     },
     {
       "id": "demuxer.mpegtsraw",

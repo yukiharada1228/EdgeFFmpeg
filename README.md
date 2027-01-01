@@ -55,6 +55,14 @@ remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence
 and changes made after the historical full validation below.
 
+[MPEG-TS input](docs/contributing/mpegts.md) is now demuxed by a TypeScript port
+of the mpegts demuxer and the libavformat timing layer above it, for H.264 and
+MPEG audio streams. Stream copy to framecrc/framemd5, H.264 decoding (OpenH264
+module), MP3 decoding and ffprobe stream/format text match native byte for
+byte on the current darwin-arm64 host, including M2TS/FEC framing and the
+33-bit wrap. Seeking, other codecs, scrambled and multi-program inputs remain
+refused.
+
 [MP3 input](docs/contributing/mp3.md) is now demuxed and decoded by TypeScript
 ports of the mp3 demuxer and the Layer III `mp3float` (default) and `mp3`
 decoders. Native comparisons on the current darwin-arm64 host are byte-exact

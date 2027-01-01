@@ -1,0 +1,118 @@
+{
+ "reference": {
+  "ffmpeg": "1b86106f46cfa087eec387b83bc37ba95bdea5043e738259cac9b7c01c2eab92",
+  "ffprobe": "9cb672fd23da44c9a1fa5cb6f9255eab4ca3ddbba6d8c94a676b719cf0c87698"
+ },
+ "files": {
+  "h264-aac": {
+   "bytes": 32712,
+   "sha256": "773281ef092ee3d247fa0b3e41420d34eec353904b005f80c22d523d6b1f978d",
+   "native": {
+    "copy-video-framecrc": "3b27260c035611cc8e90c807e131a2f1f7bcddc298f3f7e076b3b28ec8e66f02"
+   }
+  },
+  "h264-b2-mp3-44k": {
+   "bytes": 34592,
+   "sha256": "0a6af14cbe95fd99e11d12b6db9d1770e237fb2ca2c384492352c5cdbdc2d7f1",
+   "native": {
+    "copy-framecrc": "db8b280d2b986b04644877ed64400fd0e6db6217576664a2c2f7b3ee1e9a5b7e",
+    "copy-all-framemd5": "d767486873ff6099c4e622150ba93d14524105aaf45b1d4ba7e3e1d4904a9c06",
+    "copy-video-framecrc": "ed86ca1d0f37001ef8cda787566862c9cf15434afedc70f9de586a05932c9b04",
+    "decode-audio-wav": "b98c7b7f7aa8212e50742c822625913754febd4ad14bd1676db91ab7f0799c3d",
+    "ffprobe": "fc8962ffc4e5edadf644939dbe92b7cb1b183eb4ff4ffb6dd2afe2b4bf12b164"
+   }
+  },
+  "h264-long-mp3-vbr": {
+   "bytes": 98324,
+   "sha256": "c509808cdb527662580614fb0b6801f4df42a71f3dd6d71d312a6d80369af18f",
+   "native": {
+    "copy-framecrc": "9862afbd2de8fafe625dec8df83eaa762dcdaeec72fce4176ab2dd7c1446a907",
+    "copy-all-framemd5": "75805e9f9a5aeb5d8f5a0cf75c452cf21e3278ef6a1e7deb28c5ea310ae063e4",
+    "copy-video-framecrc": "ef46163572ad2f06b1f80f53fd4772624e58451480ba033f4733766a17f18ad8",
+    "decode-audio-wav": "8057d156e473cd420a653aa85945d871eeeba4f48224cd08cecd7c7593e9651e",
+    "ffprobe": "9b06fc2d4388af156c37f6bcb5a899fef80bd7bbd258a3a9ce86fcbc4b82335c"
+   }
+  },
+  "h264-m2ts-mp3-48k": {
+   "bytes": 43008,
+   "sha256": "015441ed1d7cb5e3059208442e96af333a7a1e26b24154f2ebec596f6841b449",
+   "native": {
+    "copy-framecrc": "8b06fff148ba21725104385da7ac2f0fb674b106f27e317bcf31261ef47b3dab",
+    "copy-all-framemd5": "c3a51853b81f73c736d3bc888d8a18082e83c96381ae41e562fe8592e3bbeddf",
+    "copy-video-framecrc": "818594c007dc78340c6c37404574e9bccc78be847cf8cf30fa34d7b52c748d3e",
+    "decode-audio-wav": "af659158b388820e76e04c957e607028c961ae32dddab3d760a0670a1ea9cc8b",
+    "ffprobe": "3688ef9475bb2975d88b8343ced32eacebd7b58a114936defe325d81cd37adf7"
+   }
+  },
+  "h264-main-b1": {
+   "bytes": 30268,
+   "sha256": "2c01d567e582e75978b2849e6eb46a6ab4da92580a23bbbfc3b45179f74d3683",
+   "native": {
+    "copy-framecrc": "ec1f9a43112090307d5c92ccab895e50a6f24acfd5601c8cd74090512a037d9a",
+    "copy-all-framemd5": "01e9a5e3152cd4e7dad2450f0e2265e28187fc38c5e47b3521c9798f3341f0a1",
+    "copy-video-framecrc": "ec1f9a43112090307d5c92ccab895e50a6f24acfd5601c8cd74090512a037d9a",
+    "ffprobe": "887ee79c0153fa5f08b996afcac9213827838ff7fcea85b06bd60c3c22063d49"
+   }
+  },
+  "h264-main-b1-fec204": {
+   "bytes": 32844,
+   "sha256": "052dd3e8512db194c95bfd5641ad3f34c9cc153b2e4eda3006f7b8fbfdcf9a3d",
+   "native": {
+    "copy-framecrc": "ec1f9a43112090307d5c92ccab895e50a6f24acfd5601c8cd74090512a037d9a",
+    "copy-all-framemd5": "01e9a5e3152cd4e7dad2450f0e2265e28187fc38c5e47b3521c9798f3341f0a1",
+    "copy-video-framecrc": "ec1f9a43112090307d5c92ccab895e50a6f24acfd5601c8cd74090512a037d9a",
+    "ffprobe": "4c2f70064a05f82c096588fdb09ffc1dc83338c7c30be6c6386d7cddf76619f5"
+   }
+  },
+  "h264-notiming": {
+   "bytes": 4136,
+   "sha256": "9d33649fc81559c42908511191771488b563dd27bb5757a237d7cdd62dda8624",
+   "native": {
+    "copy-framecrc": "4839d869ae5e0b26ac2ac9f80638d8a9f528df871155de315cd38fb08e13e5f4",
+    "copy-all-framemd5": "2cc927ab035efb7e5ecc665cb046077dc3170b8ee43a7b2ebbade06ef728c61f",
+    "copy-video-framecrc": "4839d869ae5e0b26ac2ac9f80638d8a9f528df871155de315cd38fb08e13e5f4",
+    "ffprobe": "7fc49f2e3cf4f39ce8c8e9ca36200bc13e14b5da2a512073f9b669b859516e73"
+   }
+  },
+  "h264-wrap-mp3-32k": {
+   "bytes": 57716,
+   "sha256": "030c4c3b63efc81f29591f6bd36583d5af7fb9742eb9a6918c7984594185d44b",
+   "native": {
+    "copy-framecrc": "cd3dd0b1151634037459ef4dc86bab0639ba7c2f71bf5b63980bee3b69c9e5db",
+    "copy-all-framemd5": "7ab1962625a406c7f9dcd14b3b125cdfde42e40ba29a4052ff260064b18765ca",
+    "copy-video-framecrc": "f6e78a532c59f18d169fcfce958f5e1cb8e75db9d1b39877495baca6cfa1f3d0",
+    "decode-audio-wav": "54af15a526fb4124f3a58da1657fe2717eb66e4ef43f5f8432b249e0270dc6bc",
+    "ffprobe": "754a00374684af8f14127e3949d2cd515adc7b1c020ad903157590a83c6eb8fd"
+   }
+  },
+  "mp2-44k": {
+   "bytes": 4700,
+   "sha256": "8057c26c51e3612df4bf135ab5930d0e9c65d9a54e5d99fcff51205c900e0cd6",
+   "native": {
+    "copy-framecrc": "57a1583ce942b4132fe88317db9bf56dbd27a546fd48139053a236fd2c5283c6",
+    "copy-all-framemd5": "f3e8ed4b39afcb21ba1073b3762036a6af4ec572e0e04deb21ebdd58218e8b89",
+    "ffprobe": "99011bbc00253c24e914105988010bbd5c9bccde5911ad22e987d7e64b360635"
+   }
+  },
+  "mp3-16k-probe": {
+   "bytes": 3196,
+   "sha256": "9216261e92654ded30ac3240f0e0f5cc39a11a861ae99f9003f5863c64a8c047",
+   "native": {
+    "copy-framecrc": "19d0267ab60fe88e2f4d93f3cfb6246144ba786e8f8f3d8acd19aafb63d2af66",
+    "copy-all-framemd5": "210bc466f91115d386ea4b6853dca833720a4c46eef6f8b93d0b704d9992f109",
+    "decode-audio-wav": "ad644d1d5ea2a7bd4e2755d3af505a385e6737ccd7a0139d0f352eb28ad46a62",
+    "ffprobe": "3a40077aab7fdd102ff4d8a05f16ee3456d3d21f2aeac11de655564c43558cd5"
+   }
+  },
+  "mp3-22k-probe": {
+   "bytes": 5076,
+   "sha256": "338f181614ff477f9855c834af214f7a165187545da814356137de4fa12c5673",
+   "native": {
+    "copy-framecrc": "5dc24ec551d6a14e229e3560a4680a4b2f1db96b57e236f13d547ac4e18e4df6",
+    "copy-all-framemd5": "722f50a44d9dc65e6595921d999587ee239c022062d0cdb71d3ef771b8f63a4c",
+    "decode-audio-wav": "6f6af6778b9201277583b852aa85c6e860d6155e4d72e1396ea5f8b40e350fd5",
+    "ffprobe": "05b27ab7e9e5a720208f41ec4ce06672e13391828b2badcf4cb3b8d6bfb87d26"
+   }
+  }
+ }
+}

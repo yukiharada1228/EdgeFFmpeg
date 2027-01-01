@@ -1,0 +1,31 @@
+Scoped MPEG-TS demuxing for H.264 and MPEG audio elementary streams
+
+src/mpegts-input-ts.ts, src/mpegts-input-parse.ts, src/mpegts-input-demux.ts, src/mpegts-input-cli.ts and
+src/mpegts-input-probe.ts adapt, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+- libavformat/mpegts.c: analyze, get_packet_size, mpegts_probe, write_section_data (CRC-32 validity
+  counter), pat_cb and pmt_cb for one program, mpegts_set_stream_info, mpegts_push_data and
+  new_pes_packet (PES reassembly, ff_parse_pes_pts, the MPEGTS stream id side data), handle_packet,
+  handle_packets, read_packet, mpegts_resync, parse_pcr and the end-of-file flush of mpegts_read_packet;
+- libavformat/demux.c: update_wrap_reference/wrap_timestamp, probe_codec and set_codec_from_probe_data
+  (the MPEG audio case), read_frame_internal, parse_packet, compute_pkt_fields with
+  update_initial_timestamps, update_initial_durations and select_from_pts_buffer,
+  avformat_find_stream_info (stop conditions, ff_rfps_add_frame/ff_rfps_calculate, the average frame
+  rate rounding, extract_extradata), estimate_timings_from_pts and update_stream_timings;
+- libavformat/mp3dec.c mp3_read_probe (first consecutive frames) for the stream type 0x04/0x06 probe;
+- libavcodec/parser.c (av_parser_parse2, ff_fetch_timestamp, ff_combine_frame), h264_parser.c
+  (h264_find_frame_end, parse_nal_units without the MMCO scan), h264_ps.c, h2645_vui.c, h264_sei.c,
+  h2645_sei.c and h264_parse.c (the SPS/PPS/SEI fields and ff_h264_init_poc the parser reads,
+  ff_h264_get_profile), bsf/extract_extradata.c (H.264 parameter sets), mpegaudio_parser.c and
+  mpegaudiodecheader.c ff_mpa_decode_header;
+- fftools/ffmpeg_opt.c correct_input_start_times, ffmpeg_demux.c ts_fixup, ts_discontinuity_detect/
+  process and ist_dts_update, ffmpeg_mux.c of_streamcopy and mux_fixup_ts, ffmpeg_mux_init.c automatic
+  stream selection (one candidate per type);
+- libavformat/mux.c ff_interleave_packet_per_dts, crcenc.c/framecrcenc.c, hashenc.c and framehash.c
+  listing lines (#extradata, stream headers, rows, packet side data);
+- fftools/ffprobe.c show_stream/show_format field order for the streams described here and
+  libavcodec/codec_par.c ff_make_codec_str.
+Copyright (c) 2000-2003 Fabrice Bellard, (c) 2003 Michael Niedermayer and the FFmpeg developers.
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain
+in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link
+FFmpeg at runtime; H.264 pictures are decoded by the separately provided OpenH264 module and MP3 frames by
+the existing mp3float port.
