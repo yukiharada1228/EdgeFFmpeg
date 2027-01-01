@@ -93,13 +93,13 @@ const positive=(q:Rational)=>q.num>0n&&q.den>0n;
  * with multiplier 1 and Native's 'Cannot use exact output timebase' warning), frame rate doubled by av_mul_q in the
  * send_field modes. */
 export interface YadifClock extends VideoRateClock {readonly ptsMultiplier:1|2}
-export function yadifClock(settings:YadifSettings,input:VideoRateClock):YadifClock{
- if(!positive(input.timeBase))throw new VideoFilterParseError('yadif on a link with an invalid time base is not implemented',1,'unsupported-filter');
+export function yadifClock(settings:{readonly mode:number},input:VideoRateClock,filter='yadif'):YadifClock{
+ if(!positive(input.timeBase))throw new VideoFilterParseError(`${filter} on a link with an invalid time base is not implemented`,1,'unsupported-filter');
  const reduced=reduceBoundedRational(input.timeBase.num,input.timeBase.den*2n),exact=reduced.exact;
  const timeBase=exact?Object.freeze({num:reduced.num,den:reduced.den}):Object.freeze({...input.timeBase});
  let frameRate:Rational=Object.freeze({...input.frameRate});
  if(settings.mode&1){
-  if(!positive(input.frameRate))throw new VideoFilterParseError('yadif send_field modes on a link with an unknown frame rate are not implemented',1,'unsupported-filter');
+  if(!positive(input.frameRate))throw new VideoFilterParseError(`${filter} send_field modes on a link with an unknown frame rate are not implemented`,1,'unsupported-filter');
   const doubled=reduceBoundedRational(input.frameRate.num*2n,input.frameRate.den);frameRate=Object.freeze({num:doubled.num,den:doubled.den});
  }
  return Object.freeze({timeBase,frameRate,ptsMultiplier:exact?2:1});
@@ -114,6 +114,15 @@ export const yadifScalarBytes=48;
 /** The converter reads video (pixel data), duration and interlaced (AV_FRAME_FLAG_INTERLACED; frames flagged interlaced are
  * refused where Native reads the flag, since their field order is not carried) and needs maxFrameBytes. */
 export type YadifConverterOptions<F>=VideoRateConverterOptions<F>;
+/**
+ * YADIFContext.current_field (enum YADIFCurrentField): 'end' (YADIF_FIELD_END, also the zeroed initial value) marks the first
+ * frame, set when filter_frame clones it as cur; 'back-end' (YADIF_FIELD_BACK_END) is set by request_frame before the EOF
+ * clone of next is filtered and becomes 'end' when return_frame allocates that frame's second field; 'normal' follows the
+ * first filter() call that saw 'end' (vf_bwdif.c filter resets it; vf_yadif.c never reads it).
+ */
+export type YadifField='normal'|'end'|'back-end';
+/** The filter() callback of YADIFContext: deinterlaces cur with parity tff ^ !is_second, reading current_field. */
+export type YadifDeinterlace=(prev:VideoFrameData,cur:VideoFrameData,next:VideoFrameData,parity:number,tff:number,field:YadifField)=>VideoFrameData;
 /** A frame pointer of prev, cur or next: the held input frame and the pts this reference carries (the EOF clone of next
  * shares its data with the last frame and carries the extrapolated pts). */
 interface Ref<F> {readonly slot:BufferedFrame<F>;readonly pts:bigint}
@@ -129,20 +138,30 @@ const int64=(value:bigint)=>BigInt.asIntN(64,value);
  * one activate may emit two frames (pending field plus first field), which leave on consecutive steps.
  */
 export function createYadifConverter<F>(settings:YadifSettings,input:VideoRateClock,options:YadifConverterOptions<F>={}):BufferedRateConverter<F>{
- const clock=yadifClock(settings,input),multiplier=BigInt(clock.ptsMultiplier),{mode,parity,deint}=settings;
- if(!options.video)throw new Error('yadif converter needs the pixel data of pushed frames');
+ const maxFrameBytes=options.maxFrameBytes;
+ return createYadifCommonConverter<F>('yadif',settings,input,options,(prev,cur,next,parity,tff)=>yadifFilterPlanes(prev,cur,next,parity,tff,settings.mode,maxFrameBytes!,options.signal));
+}
+/**
+ * The yadif_common.c converter shared by the filters built on YADIFContext (vf_yadif.c, vf_bwdif.c): filter names the
+ * instance in messages and deinterlace is the context's filter() callback. Only bit 0 of settings.mode is read here.
+ */
+export function createYadifCommonConverter<F>(filter:string,settings:{readonly mode:number;readonly parity:YadifParity;readonly deint:YadifDeint},input:VideoRateClock,options:YadifConverterOptions<F>,deinterlace:YadifDeinterlace):BufferedRateConverter<F>{
+ const clock=yadifClock(settings,input,filter),multiplier=BigInt(clock.ptsMultiplier),{mode,parity,deint}=settings;
+ if(!options.video)throw new Error(`${filter} converter needs the pixel data of pushed frames`);
  const video=options.video,maxFrameBytes=options.maxFrameBytes;
- if(maxFrameBytes===undefined)throw new Error('yadif converter needs a frame allocation bound');
- const interlaced=(ref:Ref<F>)=>{if(options.interlaced?.(ref.slot.frame)===true)throw new VideoFilterParseError('yadif of frames flagged interlaced is not implemented (their field order is not carried)',1,'unsupported-filter');return false;};
- return createBufferedRateConverter<F>('yadif',options,yadifScalarBytes,release=>{
-  let prev:Ref<F>|null=null,cur:Ref<F>|null=null,next:Ref<F>|null=null,framePending=false,eof=false,status:number|null=null,current:bigint|null=null,ended=false;
+ if(maxFrameBytes===undefined)throw new Error(`${filter} converter needs a frame allocation bound`);
+ const interlaced=(ref:Ref<F>)=>{if(options.interlaced?.(ref.slot.frame)===true)throw new VideoFilterParseError(`${filter} of frames flagged interlaced is not implemented (their field order is not carried)`,1,'unsupported-filter');return false;};
+ return createBufferedRateConverter<F>(filter,options,yadifScalarBytes,release=>{
+  let prev:Ref<F>|null=null,cur:Ref<F>|null=null,next:Ref<F>|null=null,framePending=false,eof=false,status:number|null=null,current:bigint|null=null,ended=false,field:YadifField='end';
   const queue:VideoRateOutput<F>[]=[];
   const drop=(ref:Ref<F>|null)=>{if(ref&&ref.slot!==prev?.slot&&ref.slot!==cur?.slot&&ref.slot!==next?.slot)release(ref.slot);};
   const statusPts=()=>current===null?null:rescaleQRounding(current,input.timeBase,clock.timeBase,AV_ROUND_NEAR_INF);
   /** return_frame: tff from parity (auto reads cur's flags: progressive frames are tff), filter with parity tff ^ !is_second. */
   const returnFrame=(isSecond:boolean,first?:{pts:bigint;duration:bigint})=>{
    const tff=parity===-1?(interlaced(cur!),1):parity^1;
-   const out=yadifFilterPlanes(video(prev!.slot.frame),video(cur!.slot.frame),video(next!.slot.frame),tff^(isSecond?0:1),tff,mode,maxFrameBytes,options.signal);
+   if(isSecond&&field==='back-end')field='end';
+   const out=deinterlace(video(prev!.slot.frame),video(cur!.slot.frame),video(next!.slot.frame),tff^(isSecond?0:1),tff,field);
+   if(field==='end')field='normal';
    let pts:bigint,duration:bigint;
    if(isSecond){
     // av_frame_copy_props(out, cur): cur's duration, halved when the time base could not be halved.
@@ -156,7 +175,7 @@ export function createYadifConverter<F>(settings:YadifSettings,input:VideoRateCl
   const filterFrame=(frame:Ref<F>)=>{
    if(framePending)returnFrame(true);
    const old=prev;prev=cur;cur=next;next=frame;drop(old);
-   if(!cur)cur=next;
+   if(!cur){cur=next;field='end';}
    if(!prev)return;
    // repeat_pict is 0 on every frame here; the disabled timeline (enable=) is refused at parse time.
    if(deint&&!interlaced(cur)){
@@ -174,7 +193,7 @@ export function createYadifConverter<F>(settings:YadifSettings,input:VideoRateCl
    if(framePending){returnFrame(true);return false;}
    if(eof||status!==AVERROR_EOF||!cur){ended=true;return true;}
    const held=next!,clone:Ref<F>={slot:held.slot,pts:int64(held.pts*2n-cur.pts)};
-   filterFrame(clone);eof=true;return false;
+   field='back-end';filterFrame(clone);eof=true;return false;
   };
   const finish=():VideoRateActivation<F>=>({kind:'status',status:eof?AVERROR_EOF:status!,pts:statusPts()});
   return {

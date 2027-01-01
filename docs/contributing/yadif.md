@@ -9,6 +9,11 @@ activation driver of `reverse` and `loop`
 (`packages/avfilter/src/video-frame-buffer.ts`). Provenance is recorded in
 `packages/avfilter/NOTICE-YADIF`.
 
+The converter is also the `YADIFContext` machinery of [bwdif](bwdif.md):
+`createYadifCommonConverter` takes the filter name and its `filter()`
+callback, and `parseYadifCommonOptions` takes the option table. It tracks
+`current_field` as `yadif_common.c` does; only bwdif reads it.
+
 ## Options
 
 `ff_yadif_options`, positionally in this order or by name:
