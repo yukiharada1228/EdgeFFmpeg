@@ -1,0 +1,24 @@
+src/jpeg-probe.ts adapts jpeg_probe and img_read_probe from libavformat/img2dec.c
+(Copyright (c) 2000, 2001, 2002 Fabrice Bellard; (c) 2004 Michael Niedermayer),
+mjpeg_probe from libavformat/rawdec.c (Copyright (c) 2001 Fabrice Bellard; (c) 2005
+Alex Beregszaszi) and av_probe_input_format3 / av_probe_input_buffer2 from
+libavformat/format.c (Copyright (c) 2000, 2001, 2002 Fabrice Bellard), restricted
+to the jpeg_pipe, image2 and raw mjpeg demuxers, plus img_read_header's image2pipe
+codec probe. The MOV/MP4 sample entry check names the MJPEG tags of
+libavformat/isom_tags.c.
+
+src/jpeg-backend.ts routes jpeg_pipe, image2pipe/image2 with -c:v mjpeg and probed
+inputs to rawvideo, framecrc and framemd5 outputs. It follows the decoder error
+policy of fftools/ffmpeg_dec.c (-xerror and the float32 max_error_rate check), the
+encoder synchronisation adapted in NOTICE-VIDEO-SYNC, the sample aspect ratio
+vf_scale.c (scale_frame/config_props) and vf_transpose.c give the encoder, the
+av_image_check_sar zeroing in src/video-output/aspect.ts, the framehash.c /
+hashenc.c listings in packages/containers (NOTICE-HASH), the linear video filter
+chain of packages/avfilter, and the -idct choice of libavcodec/idctdsp.c and
+libavcodec/aarch64/idctdsp_init_aarch64.c. All of these sources are
+LGPL-2.1-or-later at pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+
+EXIF orientation (which the CLI's autorotation applies), partially decoded
+pictures after the first (whose undecoded area shows a reused frame buffer),
+mid-stream dimension or format changes, encoders other than rawvideo, other
+muxers and unported options are refused before any output is published.

@@ -1,0 +1,41 @@
+Baseline JPEG/MJPEG decoding in src/mjpeg.ts adapts libavcodec/mjpegdec.c
+(ff_mjpeg_decode_frame_from_buf, ff_mjpeg_find_marker, ff_mjpeg_decode_dqt,
+ff_mjpeg_decode_dht, ff_mjpeg_decode_sof, ff_mjpeg_decode_sos, mjpeg_decode_dri,
+mjpeg_decode_app, mjpeg_decode_com, ff_mjpeg_unescape_sos, mjpeg_decode_scan,
+decode_block), libavcodec/mjpegdec.h (ff_mjpeg_should_restart,
+ff_mjpeg_handle_restart), libavcodec/mjpegdec_common.c (ff_mjpeg_build_vlc) and
+the canonical code assignment of libavcodec/vlc.c ff_vlc_init_from_lengths at
+pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+mjpegdec.c, mjpegdec_common.c, jpegtabs.h: Copyright (c) 2000, 2001 Fabrice
+Bellard; (c) 2003 Alex Beregszaszi; (c) 2003-2004 Michael Niedermayer.
+vlc.c: Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael
+Niedermayer; (c) 2010 Loren Merritt.
+
+src/mjpeg-tables.ts copies the Annex K Huffman tables of libavcodec/jpegtabs.h and
+ff_zigzag_direct of libavcodec/mathtables.c.
+
+src/mjpeg-idct.ts adapts the 8-bit simple IDCT of libavcodec/simple_idct_template.c
+(ff_simple_idct_put_int16_8bit; Copyright (c) 2001 Michael Niedermayer) and the
+AArch64 NEON simple IDCT of libavcodec/aarch64/simple_idct_neon.S
+(ff_simple_idct_put_neon; Copyright (c) 2008 Mans Rullgard, (c) 2017 Matthieu
+Bouron, based on Simple IDCT (c) 2001 Michael Niedermayer) with the
+FF_IDCT_PERM_NONE / FF_IDCT_PERM_PARTTRANS permutations of libavcodec/idctdsp.c and
+the choice libavcodec/aarch64/idctdsp_init_aarch64.c makes for idct=auto.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the COPYING.LGPLv2.1 and LICENSES/LGPL-2.1-or-later.txt files and
+the full notices in the pinned upstream submodule.
+
+The adaptation keeps the bytestream2 reader (unchecked reads past the packet see
+the zero padding), the get_bits reader over each unescaped restart segment (bits
+past the end read as zero, the per-MCU overread check), the wrapping DC predictor
+reset to 4 << bits at every restart, int16 coefficient storage, the pixel format
+switch including its sampling-factor normalisation and upscale detection, the
+JFIF/Adobe/LJIF/EXIF/ICC/_JPS/COM side effects on the codec context and the
+error policy (SOS errors leave the partially decoded picture; DHT/SOF errors drop
+it). The NEON IDCT is reproduced lane for lane: 16-bit narrowing after the row
+pass, the 16-bit column rounding add, addhn/subhn high halves and sqshrun #4.
+Progressive, lossless, arithmetic, hierarchical and JPEG-LS coding, precisions
+other than 8 bits, RGB/CMYK/Adobe-transformed, upsampled, flipped and MULTISCOPE
+pictures are refused, and explicit budgets, owned tight planes and cancellation
+are added.

@@ -135,6 +135,8 @@ export {decodePbm,encodePbm,inspectPbmHeader,PbmHeaderParser,PbmError} from './p
 export type {PbmOptions,PbmHeader} from './pbm.js';
 export {decodePnm,decodePnmHeader,encodePnm,pnmPlaneLayout,pnmFrameBytes,pnmEncoderPixelFormats,pnmCodecs,PnmError,PnmUnsupportedError,PnmEncoderInputError} from './pnm.js';
 export type {PnmCodec,PnmPixelFormat,PnmHeaderResult,PnmOptions,PnmCodecState} from './pnm.js';
+export {createMjpegDecoder,findMjpegMarker,inspectMjpegExif,mjpegPlaneLayout,mjpegChromaShift,mjpegIdctPermutation,simpleIdctPutC,simpleIdctPutNeon,MjpegError,MjpegUnsupportedError} from './mjpeg.js';
+export type {MjpegDecoder,MjpegDecoderOptions,MjpegIdct,MjpegPixelFormat,MjpegPictureInfo,MjpegExif} from './mjpeg.js';
 export {GifEncoder,GifEncoderError,gifEncoderPixelFormats,gifSystematicPalette,gifFlagOffsetting,gifFlagTransdiff} from './gif.js';
 export type {GifEncoderOptions,GifPacket,GifPixelFormat} from './gif.js';
 export {LzwEncoder,LzwEncodeError} from './lzw-encode.js';

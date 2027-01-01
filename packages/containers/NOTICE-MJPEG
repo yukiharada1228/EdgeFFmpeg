@@ -1,0 +1,12 @@
+src/jpeg-stream.ts adapts libavcodec/mjpeg_parser.c (find_frame_end, jpeg_parse;
+Copyright (c) 2000, 2001 Fabrice Bellard, (c) 2003 Alex Beregszaszi, (c) 2003-2004
+Michael Niedermayer) and libavcodec/parser.c ff_combine_frame (Copyright (c) 2003
+Fabrice Bellard, (c) 2003 Michael Niedermayer) over the 4096-byte packets
+libavformat/img2dec.c img_read_packet reads for image2pipe/jpeg_pipe, and the
+single whole-file packet of the image2 demuxer (Copyright (c) 2000, 2001, 2002
+Fabrice Bellard, (c) 2004 Michael Niedermayer), at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8. Licensed under GNU Lesser General Public
+License version 2.1 or later; full notices in the pinned upstream submodule.
+
+A frame start whose SOI bytes straddle two 4096-byte reads (the parser's negative
+return and overread) is refused rather than framed.

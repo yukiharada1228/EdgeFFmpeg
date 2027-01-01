@@ -1,5 +1,16 @@
 # Development status
 
+Baseline JPEG input now decodes through a TypeScript port of mjpegdec.c (marker
+walk, DQT/DHT/SOF/SOS/DRI/APPn/COM, restart segments, the pixel format switch)
+with the C and AArch64 NEON simple IDCTs, the mjpeg_parser framing of jpeg_pipe
+and image2pipe, and the probe rounds that send a `.jpg` to jpeg_pipe or the image2
+single-file packet. 252 commands match the pinned darwin-arm64 reference byte for
+byte (rawvideo, framecrc, framemd5, filters, conversions, aspect ratios, decode
+errors, probing, the Node launcher). Progressive/arithmetic/lossless/JPEG-LS,
+non-8-bit, RGB/CMYK, EXIF-rotated inputs, other encoders and muxers remain
+refused; linux-x64 (C IDCT) and the Workers suite were not run. See
+[JPEG / MJPEG](mjpeg.md).
+
 Matroska input (H.264, PCM, FLAC and rawvideo tracks) now goes through a TypeScript
 port of the matroskadec.c subset the matroska muxer and typical mkvmerge files use:
 EBML header, SeekHead targets, Info, Tracks, Tags, SimpleBlock/BlockGroup and

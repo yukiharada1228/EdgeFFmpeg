@@ -83,6 +83,8 @@ export type {PbmPacketStream} from './pbm-stream.js';
 
 export {openPnmStream,PnmStreamError,PnmStreamUnsupportedError} from './pnm-stream.js';
 export type {PnmStreamOptions,PnmPacketStream} from './pnm-stream.js';
+export {openJpegStream,JpegStreamError,JpegStreamUnsupportedError} from './jpeg-stream.js';
+export type {JpegStreamOptions} from './jpeg-stream.js';
 export {frameHashListing,muxHash,resolveHashAlgorithm} from './hash/hash-mux.js';
 
 export {openQoiStream,QoiStreamError} from './qoi-stream.js';

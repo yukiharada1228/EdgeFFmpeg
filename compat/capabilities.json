@@ -4517,9 +4517,12 @@
       "id": "codec.mjpeg",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mjpeg.test.ts",
+        "tests/differential/mjpeg.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -4527,7 +4530,8 @@
       "reference": {
         "name": "mjpeg",
         "flags": "DEVIL."
-      }
+      },
+      "notes": "mjpeg: see decoder.mjpeg and demuxer.jpeg_pipe (decoding only; the mjpeg encoder is not ported). Byte-exact against the pinned Native ffmpeg (tests/differential/mjpeg.test.ts, 252 commands: 11 reference-encoded fixtures in tests/fixtures/mjpeg on rawvideo/framecrc/framemd5 with the NEON and C IDCT selections, 13 crafted streams, 93 filter/conversion/aspect commands, multi-picture streams, decode errors, probing, EXIF with -noautorotate and the Node CLI launcher; unit restatement in tests/unit/mjpeg.test.ts). Paths: -f jpeg_pipe, -f image2pipe -c:v mjpeg, probed image2pipe, -f image2 and undeclared FFD8 input (jpeg_pipe or the image2 single-file packet as av_probe_input_buffer2 picks), to -f rawvideo, framecrc and framemd5 with the rawvideo encoder, -vf/-s/-pix_fmt through the linear filter chain, -frames:v, -framerate, -idct, -cpuflags 0, -xerror/-max_error_rate, -noautorotate. Refused before output: progressive/lossless/arithmetic/hierarchical/JPEG-LS, non-8-bit, RGB/CMYK/Adobe/upsampled layouts, EXIF orientation != 1 with autorotation, other encoders and muxers (png, image2, yuv4mpegpipe, gif, avi), mid-stream size changes, raw mjpeg demuxer, MJPEG in AVI and probed MOV/MP4. Workers suite not run for this item. See docs/contributing/mjpeg.md."
     },
     {
       "id": "codec.mjpegb",
@@ -13311,9 +13315,12 @@
       "id": "decoder.mjpeg",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mjpeg.test.ts",
+        "tests/differential/mjpeg.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -13321,7 +13328,8 @@
       "reference": {
         "name": "mjpeg",
         "flags": "V....D"
-      }
+      },
+      "notes": "Baseline sequential Huffman subset of mjpegdec.c ported literally (marker walk, DQT 8/16-bit, DHT with the ff_vlc_init_from_lengths canonical codes and overdetermined-tree failure, SOF pix_fmt_id switch with normalisation and upscale detection, SOS with restart-segment unescaping, zero-bit overread semantics, wrapping DC predictor reset to 4<<bits, int16 storage, APPn JFIF/Adobe/LJIF/EXIF/ICC/_JPS and COM CS=ITU601 side effects, SOS errors keeping the partial picture). Pixel formats gray, yuvj420p/422p/444p/440p/411p (yuv* with CS=ITU601); color_range JPEG for yuvj. IDCT: C simple IDCT (simple_idct_template.c) and the AArch64 NEON simple IDCT (simple_idct_neon.S) reproduced lane for lane; idct=auto takes NEON on darwin-arm64. Byte-exact against the pinned Native ffmpeg (tests/differential/mjpeg.test.ts, 252 commands: 11 reference-encoded fixtures in tests/fixtures/mjpeg on rawvideo/framecrc/framemd5 with the NEON and C IDCT selections, 13 crafted streams, 93 filter/conversion/aspect commands, multi-picture streams, decode errors, probing, EXIF with -noautorotate and the Node CLI launcher; unit restatement in tests/unit/mjpeg.test.ts). Paths: -f jpeg_pipe, -f image2pipe -c:v mjpeg, probed image2pipe, -f image2 and undeclared FFD8 input (jpeg_pipe or the image2 single-file packet as av_probe_input_buffer2 picks), to -f rawvideo, framecrc and framemd5 with the rawvideo encoder, -vf/-s/-pix_fmt through the linear filter chain, -frames:v, -framerate, -idct, -cpuflags 0, -xerror/-max_error_rate, -noautorotate. Refused before output: progressive/lossless/arithmetic/hierarchical/JPEG-LS, non-8-bit, RGB/CMYK/Adobe/upsampled layouts, EXIF orientation != 1 with autorotation, other encoders and muxers (png, image2, yuv4mpegpipe, gif, avi), mid-stream size changes, raw mjpeg demuxer, MJPEG in AVI and probed MOV/MP4. Workers suite not run for this item. See docs/contributing/mjpeg.md."
     },
     {
       "id": "decoder.mjpegb",
@@ -20558,9 +20566,12 @@
       "id": "demuxer.jpeg_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mjpeg.test.ts",
+        "tests/differential/mjpeg.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -20569,7 +20580,8 @@
         "name": "jpeg_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "img2dec.c jpeg_probe and mjpeg_parser.c + ff_combine_frame over 4096-byte image2pipe packets (leading junk joins the first packet, trailing data the last; a SOI split across reads is refused), pts = packet index in 1/framerate. Undeclared input runs the av_probe_input_buffer2 rounds over image2 (by name), the raw mjpeg demuxer and jpeg_pipe; the image2 single-file MJPEG packet is reproduced for the .jpg/.jpeg names Native sends there, without claiming demuxer.image2. Byte-exact against the pinned Native ffmpeg (tests/differential/mjpeg.test.ts, 252 commands: 11 reference-encoded fixtures in tests/fixtures/mjpeg on rawvideo/framecrc/framemd5 with the NEON and C IDCT selections, 13 crafted streams, 93 filter/conversion/aspect commands, multi-picture streams, decode errors, probing, EXIF with -noautorotate and the Node CLI launcher; unit restatement in tests/unit/mjpeg.test.ts). Paths: -f jpeg_pipe, -f image2pipe -c:v mjpeg, probed image2pipe, -f image2 and undeclared FFD8 input (jpeg_pipe or the image2 single-file packet as av_probe_input_buffer2 picks), to -f rawvideo, framecrc and framemd5 with the rawvideo encoder, -vf/-s/-pix_fmt through the linear filter chain, -frames:v, -framerate, -idct, -cpuflags 0, -xerror/-max_error_rate, -noautorotate. Refused before output: progressive/lossless/arithmetic/hierarchical/JPEG-LS, non-8-bit, RGB/CMYK/Adobe/upsampled layouts, EXIF orientation != 1 with autorotation, other encoders and muxers (png, image2, yuv4mpegpipe, gif, avi), mid-stream size changes, raw mjpeg demuxer, MJPEG in AVI and probed MOV/MP4. Workers suite not run for this item. See docs/contributing/mjpeg.md."
     },
     {
       "id": "demuxer.jpegls_pipe",
