@@ -35,7 +35,9 @@ const sources:readonly (readonly [string,readonly string[]])[]=[
  ['one.wav',['-f','lavfi','-i','sine=r=8000:d=0.000125','-c:a','pcm_s16le']],
  ['raw.s16',['-f','lavfi','-i','sine=f=600:r=16000:d=0.5,apad=pad_dur=0.6','-ac','2','-f','s16le','-c:a','pcm_s16le']],
  ['input.flac',['-f','lavfi','-i','sine=f=440:d=0.3','-c:a','flac']],
- ['ima.wav',['-f','lavfi','-i','sine=f=440:d=0.3','-c:a','adpcm_ima_wav']]
+ ['ima.wav',['-f','lavfi','-i','sine=f=440:d=0.3','-c:a','adpcm_ima_wav']],
+ // Low-level noise hovering around 0.001: d=0 reports hundreds of thousands of silent runs.
+ ['noise.wav',['-f','lavfi','-i','anoisesrc=d=20:a=0.002:seed=1','-c:a','pcm_s16le']]
 ];
 /** Full scale: alternating 32767 and -32768 with a run of zeros, so mean_volume prints -0.0 and max_volume 0.0. */
 function fullScale():Buffer {
@@ -147,6 +149,52 @@ it('matches Native planar working formats, neighbours, two analysis filters, inp
  expect(rows).toBe(29);
  expect(comparedLines).toBe(145);
 },900000);
+it('analyses the whole decoded input like Native when the output -ss is at or past the end of the input',async()=>{
+ const ffmpeg=await frontend();comparedLines=0;
+ // tail.wav is 41,895 samples at 22,050 Hz (1.9 s): -ss 1.9 and later select no output samples, yet Native's filter sees every frame.
+ const rows=await compare(ffmpeg,[
+  ...['1.85','1.899','1.9','1.95','2.5'].map(seek=>[[],'tail.wav',['-af','silencedetect=d=0.2,volumedetect','-ss',seek],'null'] as const),
+  [[],'tail.wav',['-af','silencedetect=d=0.2,volumedetect','-ss','1.9'],'framemd5'],
+  [[],'mono44.wav',['-af','volumedetect','-ss','5'],'s16le'],
+  [[],'mono44.wav',['-af','volumedetect','-ss','10'],'null'],
+  [[],'mono44.wav',['-af','silencedetect=n=-30dB:d=0.5','-ss','10'],'wav'],
+  [['-ss','0.5'],'mono44.wav',['-af','volumedetect','-ss','5'],'null'],
+  [[],'empty.wav',['-af','volumedetect','-ss','1'],'null']
+ ]);
+ expect(rows).toBe(11);
+ expect(comparedLines).toBe(61);
+},300000);
+it('prints no parse-graph line when the input fails before the filter graph exists, like Native',async()=>{
+ const ffmpeg=await frontend();
+ for(const [before,input]of [[['-ss','0.5','-to','0.2'],'tail.wav'],[['-ss','1','-to','1'],'mono44.wav'],[[],'missing.wav']] as const){
+  const args=[...before,'-i',`/${input}`,'-af','volumedetect','-f','null'],expected=reference(args,null),actual=await candidate(ffmpeg,args,null),id=args.join(' ');
+  expect(expected.status,id).not.toBe(0);expect(expected.lines,id).toEqual([]);
+  expect(actual.result.exitCode,id).not.toBe(0);expect(actual.lines,id).toEqual([]);
+ }
+ // Native prints fg_create's line before refusing an existing output without -y; so does the candidate.
+ writeFileSync(join(root,'exists.wav'),'x');
+ const native=spawnSync(resolve('.build/reference/ffmpeg'),['-hide_banner','-nostats','-n','-i',join(root,'tail.wav'),'-af','volumedetect',join(root,'exists.wav')],{encoding:'utf8'});
+ const exists=await ffmpeg.exec(['-n','-i','/tail.wav','-af','volumedetect','/exists.wav']);
+ expect(exists.exitCode).toBe(native.status);expect(readFileSync(join(root,'exists.wav'),'utf8')).toBe('x');
+ expect(analysis(native.stderr)).toEqual(['[Parsed_volumedetect_0] n_samples: 0']);
+ expect(exists.diagnostics.filter(entry=>entry.code==='filter-log').map(entry=>entry.message)).toEqual(analysis(native.stderr));
+},120000);
+it('keeps a prefix of the Native analysis lines and reports diagnostics-truncated when they exceed the diagnostics budget',async()=>{
+ const args=['-i','/noise.wav','-af','silencedetect=n=0.001:d=0,volumedetect','-f','null'],expected=reference(args,null);
+ expect(expected.status).toBe(0);
+ expect(expected.lines.length).toBe(479052);
+ expect(expected.lines.at(-1)).toMatch(/^\[Parsed_volumedetect_1\] histogram_\d+db: \d+$/);
+ // The launcher's default budget (maxBufferBytes 64 KiB) caps retained diagnostics: the run succeeds and says it dropped lines.
+ const run=spawnSync(process.execPath,['tools/cli/run.mjs','--root',root,'--',...args,'-'],{encoding:'utf8',timeout:300000,maxBuffer:1<<26});
+ expect(run.status,run.stderr).toBe(0);
+ const summary=JSON.parse(run.stdout.trim().split('\n').at(-1)!) as {exitCode:number;diagnostics:{code:string;message:string}[]};
+ expect(summary.exitCode).toBe(0);
+ expect(summary.diagnostics.at(-1)?.code).toBe('diagnostics-truncated');
+ const kept=summary.diagnostics.filter(entry=>entry.code==='filter-log').map(entry=>entry.message);
+ expect(kept.length).toBeGreaterThan(0);expect(kept.length).toBeLessThan(expected.lines.length);
+ // The parse-graph line, then Native's first silencedetect lines in order; volumedetect's final statistics are among the dropped.
+ expect(kept).toEqual(expected.lines.slice(0,kept.length));
+},600000);
 it('refuses Native option errors with the upstream text and unimplemented forms before opening output',async()=>{
  const ffmpeg=await frontend();
  for(const [chain,status,message]of [

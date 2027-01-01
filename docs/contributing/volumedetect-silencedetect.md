@@ -16,8 +16,14 @@ The project does not reproduce ffmpeg's stderr. Filter log lines go out as execu
 volumedetect/silencedetect lines of Native's stderr (at the default `info` level, with `-hide_banner -nostats`),
 masks the address the same way, and compares the two lists line for line.
 
-The `ExecResult.diagnostics` retention limit (`maxBufferBytes`) also bounds the lines. Past it, the list ends with
-`diagnostics-truncated`. The CLI launcher (`tools/cli/run.mjs`) prints them in its JSON summary.
+The `ExecResult.diagnostics` retention limit also bounds the lines. Each entry counts 128 bytes plus two per
+character of its code and message against `maxBufferBytes`, roughly 240 analysis lines with the CLI launcher's
+default 64 KiB budget. Past it, later lines are
+dropped, the list ends with `diagnostics-truncated`, and the run still exits 0. A silencedetect run with many
+silences therefore loses its later lines, including volumedetect's final statistics: 20 s of `anoisesrc=a=0.002`
+through `silencedetect=n=0.001:d=0,volumedetect` prints 479,052 lines in Native, and the launcher keeps only the
+first ones. Callers that need every line must raise `maxBufferBytes`. The CLI launcher (`tools/cli/run.mjs`) prints
+the retained lines in its JSON summary.
 
 The chain gives steps that log one path for their lines. A descriptor declares `logs: 'uninit'` (volumedetect) or
 `logs: 'frame'` (silencedetect) and calls `options.stepLog(message, phase)`. `AudioFilterChain.process()` handles the
@@ -39,10 +45,13 @@ The chain also reports two things about logging:
 Two `frame` loggers in one chain are refused, because the interleaving of their lines follows Native's filter
 scheduling: `More than one frame-logging filter (silencedetect, silencedetect) in a chain is not implemented`.
 
-The PCM CLI path emits `parsedLog()` after it compiles the chain, then runs the chain with `log` once over the real
-input. If the muxer never pulls the chain (an empty input), the path runs the chain over no frames. Native
-configures the real graph at EOF from the decoder parameters and frees it, so an empty WAV prints `n_samples: 0`
-twice.
+The PCM CLI path emits `parsedLog()` once the input is open and its time options are checked, because Native opens
+every input before `fg_create`: an invalid input `-ss`/`-to` pair or a missing input prints no parse-graph line. An
+existing output without `-y` still gets the line, as in Native. The path then runs the chain with `log` once over
+the real input. If the muxer never pulls the chain, the path drains the decoded input through it. That covers an
+output `-ss` at or past the end of the input, where no sample reaches the output but Native's filter sees every frame
+before the output trim, and an empty input. Native configures the real graph at EOF from the decoder parameters and
+frees it, so an empty WAV prints `n_samples: 0` twice.
 
 ## volumedetect
 
@@ -153,7 +162,7 @@ Plain decimals and arithmetic expressions are exact.
 Both filters are stream steps on the PCM WAV and raw PCM CLI path and on the library chain API (`compileAudioFilterChain`).
 In Native, `-ac` converts after the chain, so the analysis sees the input channels; the candidate's remix after the
 chain matches that. Input `-ss`/`-t`/`-to` and output `-ss` match as well, because the filters see exactly the
-selected input.
+selected input, including an output `-ss` at or past its end.
 
 The following are refused before any output exists:
 
@@ -187,6 +196,12 @@ must match byte for byte (framemd5, WAV, raw s16le; null-muxer rows compare line
   - both filters in one chain, and two and three volumedetect instances (free order 0, 3, 1);
   - input `-ss`/`-t`/`-to`, output `-ss` and `-ac`;
   - eight boolean spellings;
+- output `-ss` at or past the end of the input, 11 rows and 61 lines (`tail.wav` at 1.85, 1.899, 1.9, 1.95 and
+  2.5 s, `mono44.wav` at 5 and 10 s, with input `-ss`, and an empty input);
+- no parse-graph line when the input fails first (invalid `-ss`/`-to`, missing input), and the line before an
+  existing output without `-y`;
+- the diagnostics retention cap: the launcher's default budget keeps a prefix of Native's 479,052 lines and ends
+  with `diagnostics-truncated`;
 - two dB values where Math.pow and the host exp2 differ but the threshold does not, and a refused boundary value;
 - `lavfi.silence_*` metadata and lines through the library chain API on Native frame boundaries, against Native's
   `ametadata=mode=print`;

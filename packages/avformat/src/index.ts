@@ -350,8 +350,6 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if (filters.logging) {
           // Native's filter keeps receiving frames until the output trim's EOF reaches it, so its statistics cover more than the output.
           if (maxFrames !== null || outputTime.duration !== null || outputTime.stop !== null) unsupported(`${filters.logging} with an output -t, -to or -frames limit is not implemented`);
-          // fg_create parses the simple graph once and frees it before the real graph exists: its uninit lines come first.
-          for (const {instance,message} of filters.parsedLog()) context.reportDiagnostic?.({code:'filter-log',message:`[${instance}] ${message}`});
         }
       }
       resolveDuration(inputTime); resolveDuration(outputTime);
@@ -365,6 +363,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const inputContainer = declaredInput ?? containerFormat(await detectAudioContainer(source,context.budget.maxBufferBytes,context.signal,input.url))!;
       const demuxer = inputContainer.demux!;
       const audio = await demuxer.open(source,{maxReadBytes:context.budget.maxBufferBytes,signal:context.signal,declared:{channels:inputChannels??1,sampleRate:inputRate??44100,guessLayout:(inputChannels??1)<=guessLayoutMax},seek:inputTime.seek});
+      // fg_create parses the simple graph once and frees it before the real graph exists: its uninit lines come first. Native opens
+      // (and validates the time options of) every input before fg_create, so an input that fails first prints none of them.
+      if (filters?.logging) for (const {instance,message} of filters.parsedLog()) context.reportDiagnostic?.({code:'filter-log',message:`[${instance}] ${message}`});
       const filteredRate = filters?.outputSampleRate(audio.info.sampleRate) ?? audio.info.sampleRate;
       const resultRate=outputRate??filteredRate,resampling=resultRate!==filteredRate;
       // A channel-changing filter (pan) fixes the filtered layout; -ac may only restate it when it is the default layout for its count.
@@ -473,7 +474,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const firstFrame=(samples:bigint,span:bigint)=>Number(samples<span?samples:span);
       const encoderFrameSize=range.samples>0n?firstFrame(range.samples,range.span):firstFrame(inputRange.samples,inputSpan);
       const outputScratchBytes=muxEncoder?muxEncoder.scratchBytes({codec:outputCodec,channels,sampleRate:resultRate,options:formatOptions},encoderFrameSize):muxer.scratchBytes+(encoder?encoder.frameSize*channels*2+encoder.blockAlign:0);
-      const memoryPlan=planPcmMemory({budget:payloadBudget,resample:resampling,channels:widestChannels,remix:remixing,inputBytesPerSample:getPcmFormat(pcmCodec).bytesPerSample,widestBytesPerSample:sampleBytes,copy:codec==='copy',volumeNodes:filterMemory?.volumeNodes??0,reframeSamples:filterBuffers,sourceSamples:range.samples===0n?0n:readRange.samples,generatedOutput:padding&&range.samples>0n&&readRange.samples===0n,inputHeaderBytes:demuxer.headerBytes,outputScratchBytes});
+      const memoryPlan=planPcmMemory({budget:payloadBudget,resample:resampling,channels:widestChannels,remix:remixing,inputBytesPerSample:getPcmFormat(pcmCodec).bytesPerSample,widestBytesPerSample:sampleBytes,copy:codec==='copy',volumeNodes:filterMemory?.volumeNodes??0,reframeSamples:filterBuffers,sourceSamples:range.samples===0n&&!filters?.logging?0n:readRange.samples,generatedOutput:padding&&range.samples>0n&&readRange.samples===0n,inputHeaderBytes:demuxer.headerBytes,outputScratchBytes});
       const guessLayout = audio.info.channels <= guessLayoutMax;
       // A container mask other than the channel count's default reaches the filters under its native name, so layout constraints see it.
       const inputMask=audio.info.channelMask?BigInt(audio.info.channelMask):null,maskLayout=inputMask!==null&&inputMask!==defaultChannelLayout(audio.info.channels)?.mask?channelLayoutName(inputMask):null;
@@ -571,8 +572,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // The encoder path has no filters, conversions or retiming: a replay decodes and re-packs the same selected samples.
       const encoding = muxEncoder ? {frameSize:encoderFrameSize,async *replay(){const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal};for await(const frame of decoded(selectedPackets()))yield encodePcm(frame,outputCodec,options);}} : undefined;
       await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,maxResidentBytes:context.budget.maxResidentBytes,...(encoding?{encoding}:{}),...(framing?{framing}:{})});
-      // Native configures the real graph at EOF even without samples and frees it afterwards: a logging chain the muxer never pulled runs empty.
-      if(filters?.logging&&!filtered)for await(const frame of filters.process((async function*(){})(),{maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal,arithmetic:remixArithmetic,inputFormat:filterInputFormat,log:(instance,message)=>context.reportDiagnostic?.({code:'filter-log',message:`[${instance}] ${message}`})}))void frame;
+      // Native sends every decoded input frame through the chain before the output trim (an output -ss at or past the end selects
+      // nothing), and configures the real graph at EOF even without samples: a logging chain the muxer never pulled drains the input.
+      if(filters?.logging&&!filtered)for await(const frame of filters.process(decoded(),{maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal,arithmetic:remixArithmetic,inputFormat:filterInputFormat,log:(instance,message)=>context.reportDiagnostic?.({code:'filter-log',message:`[${instance}] ${message}`})}))void frame;
       return muxer.noFile ? [] : [output.url];
     }
   };
