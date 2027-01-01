@@ -16,7 +16,8 @@ the last two table entries. Reference comparisons include packet timestamps and
 complete payload bytes. This notice does not constitute a project license audit.
 
 Current scope: local non-fragmented video/audio sample tables with one description
-and a single full-duration unit-rate edit. Versioned audio entries, fragmented media, general edit
+and a single full-duration unit-rate edit. Versioned audio entries (except the QuickTime SoundDescription
+v1 of an 'alac' entry, whose extra fields mov.c reads without changing the per-sample index), fragmented media, general edit
 lists, decryption, compressed decoding, MP4 muxing and CLI integration remain
 unfinished. This implementation does not establish complete MOV/MP4 compatibility.
 

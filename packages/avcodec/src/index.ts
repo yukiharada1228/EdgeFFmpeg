@@ -185,3 +185,6 @@ export {AssSplitContext,assSplitDialog,assSplitOverrideCodes} from './subtitles/
 export type {AssStyle,AssDialog,AssCodesCallbacks} from './subtitles/ass-split.js';
 export {htmlMarkupToAss,parseColor as parseSubtitleColor,SubtitleConversionRefusal} from './subtitles/html.js';
 export {SubripDecoder,AssDecoder,SrtEncoder,AssEncoder,SubtitleCodecError,utf8Check,SUBTITLE_OUT_MAX_SIZE} from './subtitles/codecs.js';
+
+export {ALAC_CHANNEL_ELEMENTS,ALAC_CHANNEL_LAYOUTS,ALAC_CHANNEL_LAYOUT_OFFSETS,ALAC_EXTRADATA_SIZE,ALAC_MAX_CHANNELS,AlacEncoder,AlacEncodeError,alacEncoderExtradata,alacMaxFrameSize,ALAC_COMPRESSION_DEFAULT,ALAC_DEFAULT_FRAME_SIZE,ALAC_DEFAULT_MAX_PREDICTION_ORDER,ALAC_DEFAULT_MIN_PREDICTION_ORDER,ALAC_MAX_LPC_ORDER,AlacDecoder,AlacError,parseAlacExtradata} from './alac/index.js';
+export type {AlacEncoderOptions,AlacSampleFormat,AlacDecodedFrame,AlacDecoderOptions} from './alac/index.js';

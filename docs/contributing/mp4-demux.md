@@ -107,3 +107,8 @@ audio mapping and original-file start normalization. Five fixed JSON artifacts
 reproduce in an independent generator directory. General multiple AAC media
 intervals,long-range unaligned trims,metadata/errors and measured production
 resources remain unfinished. This work is excluded from Root's running v29.
+
+## ALAC
+
+QuickTime SoundDescription v1 is accepted for `alac` sample entries only (Native MOV ALAC files); the ALAC route reads
+the `alac` atom after a v0 entry or inside `wave`. See [ALAC](alac.md).

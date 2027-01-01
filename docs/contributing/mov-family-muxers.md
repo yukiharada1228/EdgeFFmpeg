@@ -139,3 +139,10 @@ description check (extradata and in-band VOS) and the output transaction.
 
 Not covered: Workers/workerd runs (not executed in this change), files above 4 GiB against Native (unit-tested
 only), Linux reference evidence.
+
+## ALAC
+
+Encoded ALAC (`-c:a alac` from WAV) reuses this writer: `mov` and `ipod` write the ALAC sample entries of
+`mov_write_audio_tag` (v1 with `wave`/`chan` in MOV, v0 with `bits_per_raw_sample` and the cookie atom otherwise), and
+the added `mp4` writer mode (`MovWriterMode`, MODE_MP4 brands and `btrt`) serves only that path. The stream-copy scope
+above is unchanged (ALAC copy is not implemented). See [ALAC](alac.md).

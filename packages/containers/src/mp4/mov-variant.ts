@@ -11,13 +11,15 @@ import {planMp4Timing} from './mux-metadata.js';
 import type {Mp4MuxTrack} from './mux-metadata.js';
 
 export type MovVariantMode='mov'|'ipod'|'3gp'|'3g2'|'psp';
-export type MovVariantCodec='h264'|'mpeg4'|'aac'|'mjpeg';
+/** Writer modes: the stream-copy MOV family plus MODE_MP4, which only the encoded ALAC path uses. */
+export type MovWriterMode=MovVariantMode|'mp4';
+export type MovVariantCodec='h264'|'mpeg4'|'aac'|'mjpeg'|'alac';
 /** Output codec parameters: what ffmpeg stream copy hands to movenc.c for one stream. */
 export interface MovVariantStream {
  readonly codec:MovVariantCodec;
  /** Sample entry fourcc written by movenc.c (track->tag). */
  readonly tag:string;
- /** AVCodecParameters.extradata: avcC body or MPEG-4 DecoderSpecificInfo. */
+ /** AVCodecParameters.extradata: avcC body, MPEG-4 DecoderSpecificInfo or the 36-byte ALAC 'alac' atom. */
  readonly extradata:Uint8Array;
  /** AVCodecParameters.bit_rate after mov.c demuxing. */
  readonly bitRate:bigint;
@@ -33,6 +35,8 @@ export interface MovVariantStream {
  readonly channels?:number;
  readonly sampleRate?:number;
  readonly frameSize?:number;
+ /** AVCodecParameters.bits_per_raw_sample (ALAC: written in the MP4-family sound sample entry). */
+ readonly bitsPerRawSample?:number;
  /** AVFieldOrder; only AV_FIELD_PROGRESSIVE (1) is produced by the planner. */
  readonly fieldOrder?:number;
  /** Stream avg_frame_rate (PSP profile box only). */
@@ -40,7 +44,7 @@ export interface MovVariantStream {
  /** Source stbl 'sdtp' bytes (video): sample i is AV_PKT_FLAG_DISPOSABLE when its sample_is_depended_on is 2. */
  readonly sampleDependencies?:Uint8Array;
 }
-export interface MovVariantOptions {readonly mode:MovVariantMode;readonly bitexact:boolean;readonly maxMetadataBytes:number}
+export interface MovVariantOptions {readonly mode:MovWriterMode;readonly bitexact:boolean;readonly maxMetadataBytes:number}
 export interface MovVariantLayout {readonly header:Uint8Array;readonly moov:Uint8Array;readonly mediaBytes:bigint}
 
 /** LIBAVFORMAT_IDENT of the pinned libavformat 63.1.102. */
@@ -68,11 +72,12 @@ const matrix=(w:Writer)=>{w.u32(0x10000);w.u32(0);w.u32(0);w.u32(0);w.u32(0x1000
 const putDescriptor=(w:Writer,tag:number,size:number)=>{w.u8(tag);for(let i=3;i>0;i--)w.u8((size>>>(7*i))|0x80);w.u8(size&0x7f);};
 
 /** ftyp (+ PSP uuid PROF) + free/wide placeholder + mdat header, as mov_write_header emits them. */
-function identification(streams:readonly MovVariantStream[],mode:MovVariantMode,limit:number):Writer{
+function identification(streams:readonly MovVariantStream[],mode:MovWriterMode,limit:number):Writer{
  const w=new Writer(limit),hasVideo=streams.some(s=>s.codec==='h264'||s.codec==='mpeg4'||s.codec==='mjpeg'),hasH264=streams.some(s=>s.codec==='h264');
- const major=mode==='3gp'?(hasH264?'3gp6':'3gp4'):mode==='3g2'?(hasH264?'3g2b':'3g2a'):mode==='psp'?'MSNV':mode==='ipod'?(hasVideo?'M4V ':'M4A '):'qt  ';
+ const major=mode==='3gp'?(hasH264?'3gp6':'3gp4'):mode==='3g2'?(hasH264?'3g2b':'3g2a'):mode==='psp'?'MSNV':mode==='ipod'?(hasVideo?'M4V ':'M4A '):mode==='mp4'?'isom':'qt  ';
  const minor=mode==='3gp'?(hasH264?0x100:0x200):mode==='3g2'?(hasH264?0x20000:0x10000):0x200;
- w.box('ftyp',b=>{b.fourcc(major);b.u32(minor);b.fourcc(major);if(mode!=='mov'){b.fourcc('isom');b.fourcc('iso2');if(hasH264)b.fourcc('avc1');}});
+ // mov_write_ftyp_tag: MP4 does not repeat its isom major brand and ends with mp41.
+ w.box('ftyp',b=>{b.fourcc(major);b.u32(minor);b.fourcc(major);if(mode!=='mov'){if(mode!=='mp4')b.fourcc('isom');b.fourcc('iso2');if(hasH264)b.fourcc('avc1');}if(mode==='mp4')b.fourcc('mp41');});
  if(mode==='psp')profile(w,streams);
  w.u32(8);w.fourcc(mode==='mov'?'wide':'free');w.u32(0);w.fourcc('mdat');
  return w;
@@ -119,7 +124,7 @@ function movie(plan:readonly Mp4MuxTrack[],streams:readonly MovVariantStream[],o
   const version=movieDuration<2147483647n?0:1;
   moov.box('mvhd',b=>{b.u8(version);b.u24(0);if(version){b.u64(0n);b.u64(0n);}else{b.u32(0);b.u32(0);}b.u32(movieScale);if(version)b.u64(movieDuration);else b.u32(movieDuration);b.u32(0x10000);b.u16(0x100);b.zeros(10);matrix(b);b.zeros(24);b.u32(maximumTrackId+1);});
   for(const[index,track]of plan.entries()){
-   const timing=clocks.tracks[index];if(!timing)continue;const stream=streams[index]!,video=stream.codec!=='aac',{scale,trackId}=timing;
+   const timing=clocks.tracks[index];if(!timing)continue;const stream=streams[index]!,video=stream.codec!=='aac'&&stream.codec!=='alac',{scale,trackId}=timing;
    const clusters:Cluster[]=track.samples.map(s=>({pos:s.position+shift,size:s.size,dts:s.dts,cts:Number(s.pts-s.dts),key:(s.flags&1)!==0,chunkNum:0,samplesInChunk:1}));
    const chunkCount=buildChunks(clusters),trackDuration=timing.mdhdDuration;
    moov.box('trak',trak=>{
@@ -164,7 +169,7 @@ function movie(plan:readonly Mp4MuxTrack[],streams:readonly MovVariantStream[],o
 function handler(w:Writer,isMov:boolean,type:string,name:Uint8Array,data:boolean){
  w.box('hdlr',b=>{b.u32(0);if(data)b.fourcc('dhlr');else if(isMov)b.fourcc('mhlr');else b.zeros(4);b.fourcc(type);b.zeros(12);if(isMov)b.u8(name.length);b.bytes(name);if(!isMov)b.u8(0);});
 }
-function videoEntry(w:Writer,stream:MovVariantStream,mode:MovVariantMode,trackId:number,clusters:readonly Cluster[],scale:bigint,trackDuration:bigint){
+function videoEntry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,trackId:number,clusters:readonly Cluster[],scale:bigint,trackDuration:bigint){
  w.box(stream.tag,b=>{
   b.u32(0);b.u16(0);b.u16(1);b.u16(0);b.u16(0);
   if(mode==='mov'){b.fourcc('FFMP');b.u32(0x200);b.u32(0x200);}else b.zeros(12);
@@ -179,8 +184,9 @@ function videoEntry(w:Writer,stream:MovVariantStream,mode:MovVariantMode,trackId
   const sar=stream.sampleAspectRatio;if(sar&&sar.num&&sar.den){b.u32(16);b.fourcc('pasp');b.u32(sar.num);b.u32(sar.den);}
  });
 }
-function audioEntry(w:Writer,stream:MovVariantStream,mode:MovVariantMode,trackId:number,clusters:readonly Cluster[],scale:bigint,trackDuration:bigint,skipChan:boolean){
+function audioEntry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,trackId:number,clusters:readonly Cluster[],scale:bigint,trackDuration:bigint,skipChan:boolean){
  const channels=stream.channels!,rate=stream.sampleRate!;
+ if(stream.codec==='alac')return alacEntry(w,stream,mode,clusters,scale,trackDuration,skipChan);
  // mov_write_audio_tag: AAC is audio_vbr, so MOV writes SoundDescription v1 (v2 above 16-bit rates or two channels).
  if(mode==='mov'&&(rate>65535||!channels||channels>2))throw new Mp4Error('unsupported','MOV SoundDescription version 2 is not implemented');
  w.box(stream.tag,b=>{
@@ -194,10 +200,33 @@ function audioEntry(w:Writer,stream:MovVariantStream,mode:MovVariantMode,trackId
   }else esds(b,stream,trackId,clusters,scale,trackDuration);
  });
 }
+/**
+ * mov_write_audio_tag for ALAC (audio_vbr: frame_size > 1). MOV writes SoundDescription v1 with a 'wave' atom (frma,
+ * the extradata atom, a null terminator) and 'chan'; the MP4 family writes v0 with bits_per_raw_sample, the
+ * extradata atom (mov_write_extradata_tag) and, in MP4 mode only, 'btrt'.
+ */
+function alacEntry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,clusters:readonly Cluster[],scale:bigint,trackDuration:bigint,skipChan:boolean){
+ const channels=stream.channels!,rate=stream.sampleRate!,isMov=mode==='mov';
+ if(isMov&&(rate>65535||!channels||channels>2))throw new Mp4Error('unsupported','MOV SoundDescription version 2 (more than two channels or rates above 65535) is not implemented');
+ w.box(stream.tag,b=>{
+  b.u32(0);b.u16(0);b.u16(1);b.u16(isMov?1:0);b.u16(0);b.u32(0);
+  let sampleRate=rate;b.u16(channels);
+  if(isMov){b.u16(16);b.u16(0xfffe);}else{b.u16(stream.bitsPerRawSample!);b.u16(0);while(sampleRate>65535)sampleRate>>>=1;}
+  b.u16(0);b.u16(sampleRate);b.u16(0);
+  if(isMov){
+   b.u32(stream.frameSize!);b.u32(0);b.u32(0);b.u32(2);
+   b.box('wave',v=>{v.u32(12);v.fourcc('frma');v.fourcc(stream.tag);v.bytes(stream.extradata);v.u32(8);v.u32(0);});
+   if(!skipChan&&(channels===1||channels===2))b.box('chan',c=>{c.u32(0);c.u32(channels===1?0x640001:0x650002);c.u32(0);c.u32(0);});
+  }else{
+   b.bytes(stream.extradata);
+   if(mode==='mp4'){const rates=bitRates(clusters,scale,trackDuration,stream);if(rates.max||rates.avg||rates.buffer)b.box('btrt',t=>{t.u32(rates.buffer);t.u32(rates.max);t.u32(rates.avg);});}
+  }
+ });
+}
 /** mov_write_udta_tag (and PSP's title-only uuid USMT, absent without a title). */
-function userData(w:Writer,mode:MovVariantMode,bitexact:boolean){
+function userData(w:Writer,mode:MovWriterMode,bitexact:boolean){
  if(mode==='mov'){if(!bitexact)w.box('udta',u=>u.box('©swr',s=>{s.u16(MOV_LIBAVFORMAT_IDENT.length);s.u16(0x55c4);s.bytes(ascii(MOV_LIBAVFORMAT_IDENT));}));return;}
- if(mode!=='ipod')return;
+ if(mode!=='ipod'&&mode!=='mp4')return;
  w.box('udta',u=>u.box('meta',m=>{m.u32(0);m.u32(33);m.fourcc('hdlr');m.u32(0);m.u32(0);m.fourcc('mdir');m.fourcc('appl');m.u32(0);m.u32(0);m.u8(0);m.box('ilst',l=>{if(!bitexact)l.box('©too',t=>{t.u32(16+MOV_LIBAVFORMAT_IDENT.length);t.fourcc('data');t.u32(1);t.u32(0);t.bytes(ascii(MOV_LIBAVFORMAT_IDENT));});});}));
 }
 
@@ -205,7 +234,8 @@ function userData(w:Writer,mode:MovVariantMode,bitexact:boolean){
 export function buildMovVariant(plan:readonly Mp4MuxTrack[],streams:readonly MovVariantStream[],options:MovVariantOptions):MovVariantLayout{
  const {maxMetadataBytes}=options;if(!Number.isSafeInteger(maxMetadataBytes)||maxMetadataBytes<1||maxMetadataBytes>0x7fffffff)throw new Mp4Error('resource-budget','Invalid MOV metadata budget');
  if(plan.length!==streams.length||!plan.length)throw new Mp4Error('invalid-data','MOV mux stream descriptions do not match the plan');
- if(!['mov','ipod','3gp','3g2','psp'].includes(options.mode))throw new Mp4Error('unsupported','Unsupported MOV-family mode');
+ if(!['mov','ipod','3gp','3g2','psp','mp4'].includes(options.mode))throw new Mp4Error('unsupported','Unsupported MOV-family mode');
+ if(options.mode==='mp4'&&streams.some(stream=>stream.codec!=='alac'))throw new Mp4Error('unsupported','The MP4 mode of the MOV-family writer is implemented for encoded ALAC only');
  let mediaBytes=0n;for(const track of plan)for(const sample of track.samples)mediaBytes+=BigInt(sample.size);
  const head=identification(streams,options.mode,maxMetadataBytes),header=head.finish(),shift=BigInt(header.length)-PLAN_ORIGIN,view=new DataView(header.buffer);
  if(mediaBytes+8n<=UINT32_MAX)view.setUint32(header.length-8,Number(mediaBytes+8n));

@@ -1,0 +1,26 @@
+ALAC encoding from WAV and ALAC decoding to PCM outputs
+
+src/alac-encode.ts adapts, from the pinned FFmpeg 9.0.2 sources, the fftools
+encoder wiring for -c:a alac (the buffersink frame size of
+fftools/ffmpeg_filter.c with AV_CODEC_CAP_SMALL_LAST_FRAME, the encoder packet
+timestamps of libavcodec/encode.c, set_encoder_id's "Lavc alac" stream tag
+under bitexact, the "ab" default bit_rate left in the codec parameters), the
+libavutil/opt.c set_string_number/write_number rules for the compression_level,
+min_prediction_order and max_prediction_order AV_OPT_TYPE_INT options
+(libavutil/eval.c expressions), av_guess_format's muxer choice by extension,
+libavformat/matroskaenc.c's A_ALAC CodecPrivate (the cookie without its 12-byte
+atom header) and the libavformat/framehash.c/framecrcenc.c/hashenc.c listings
+with the extradata line.
+src/alac-decode.ts adapts libavformat/mov.c (mov_read_alac, mov_read_wave's
+frma/extradata handling, mov_finalize_stsd_codec's ALAC channel count and
+sample rate) and libavformat/matroskadec.c (the atom size, 'alac' tag and
+version prepended to CodecPrivate), with the fftools option, stream selection
+and output rules of the AAC decode route.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) the FFmpeg developers (the holders named in each pinned file).
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at
+runtime. CAF, stream copy of ALAC, sample-format/layout/rate conversion before
+the encoder, filters, time selection and inputs other than pcm_s16le/pcm_s24le
+WAV are not adapted.

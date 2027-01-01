@@ -55,6 +55,8 @@ import {executeOggFlacCopy,oggOutputRequested,preflightOggOutput} from './ogg-ou
 import {executeMpegTsMp3,executeMpegTsMp4,executeMpegTsRemux,mpegTsOutputRequested,preflightMpegTsOutput} from './mpegts-output.js';
 import {executeMp3OutputFromMp3,executeMp3OutputFromMpegTs,mp3OutputRequested,preflightMp3Output} from './mp3-output.js';
 import {aacDecodeOutputRequested,acceptAdtsInput,executeAacAdtsDecode,executeAacMp4Decode} from './aac-decode.js';
+import {executeAlacMp4Decode} from './alac-decode.js';
+import {alacEncodeRequested,executeAlacEncode} from './alac-encode.js';
 import {h264RawOutputRequested,preflightH264RawOutput} from './h264-raw-output.js';
 import {executeSubtitle,subtitleRouteCandidate} from './subtitle-output.js';
 import {executeMatroskaFlacCopy,matroskaFlacCopyRequested} from './matroska-flac.js';
@@ -138,6 +140,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(subtitleRouteCandidate(command)){const outputs=await executeSubtitle(command,context);if(outputs)return outputs;}
       // The subtitle-only options are refused everywhere else.
       for(const file of [...command.inputs,...command.outputs])for(const option of file.options)if(['-itsoffset','-scodec','-sub_charenc'].includes(option.name.split(':')[0]!))unsupported(`${option.name} is implemented only for text subtitle (SRT/ASS) inputs`);
+      // ALAC encoding (-c:a alac) of WAV input into the MOV family, Matroska and frame hash outputs owns its whole pipeline.
+      if(alacEncodeRequested(command))return executeAlacEncode(command,context,numericProfile);
       // GIF input is not ported: refused before any output is chosen.
       refuseUnportedGif(command);
       // ADTS output (-f adts, .aac/.adts) is AAC stream copy from MP4/MOV inputs; other requests are refused before any I/O.
@@ -324,6 +328,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&aacDecodeOutputRequested(command)){
         const declared=command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value;
         if(declared==='mp4'||declared==='mov'||declared==='m4a'||declared===undefined&&acceptedReader&&await probeMp4Ftyp(acceptedReader,context.signal)){
+          // An ALAC track decodes through the ALAC route (null leaves the file to the AAC and other MP4 routes).
+          const alac=await executeAlacMp4Decode(command,context,acceptedReader);
+          if(alac)return alac;
           const routed=await executeAacMp4Decode(command,context,acceptedReader);
           if(routed)return routed;
         }

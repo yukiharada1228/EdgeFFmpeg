@@ -1,0 +1,21 @@
+{
+ "generator": "afconvert -f m4af -d alac (macOS)",
+ "files": {
+  "apple-s16-stereo.m4a": {
+   "bytes": 25953,
+   "sha256": "4043f57ed787c142ac8a0e9235239485cab37d04ea0978cdccf0d6f61249bbca"
+  },
+  "apple-s24-stereo.m4a": {
+   "bytes": 55882,
+   "sha256": "31559542c25e6dd72eed324957138687a4b72143151820bf971f8127e6f82522"
+  },
+  "apple-s16-mono.m4a": {
+   "bytes": 10865,
+   "sha256": "64f883edc03c77194d939b5922eba18425af271d591b983cdd0462038c818809"
+  },
+  "apple-s24-51.m4a": {
+   "bytes": 95147,
+   "sha256": "611ec922f1ea810413b778245da8db27ca16fe451e750a55ce03c6aa391640ba"
+  }
+ }
+}
