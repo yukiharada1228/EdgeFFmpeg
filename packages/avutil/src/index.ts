@@ -7,8 +7,9 @@ export interface MediaPacket {
   /** AVPacket side data in insertion order; absent means none (side_data_elems 0). */
   sideData?: readonly PacketSideData[];
 }
-/** AVPacketSideData. Only AV_PKT_DATA_SKIP_SAMPLES ("Skip Samples") is produced: le32 skip, le32 discard, u8 reason, u8 discard reason. */
-export interface PacketSideData {readonly type:'skip_samples';readonly data:Uint8Array}
+/** AVPacketSideData. AV_PKT_DATA_SKIP_SAMPLES ("Skip Samples": le32 skip, le32 discard, u8 reason, u8 discard reason) and
+ * AV_PKT_DATA_STRINGS_METADATA ("Strings Metadata": av_packet_pack_dictionary's key NUL value NUL pairs, from the concat demuxer). */
+export interface PacketSideData {readonly type:'skip_samples'|'strings_metadata';readonly data:Uint8Array}
 export interface VideoFrameData {
   width: number; height: number; pixelFormat: string; planes: Uint8Array[];
   linesizes: number[]; pts: Timestamp | null; metadata: Record<string, unknown>;

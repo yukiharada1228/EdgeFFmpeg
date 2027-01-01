@@ -146,3 +146,6 @@ export {FlvMuxer,FlvMuxError,flvAudioFlags,FLV_EINVAL_EXIT,FLV_INVALIDDATA_EXIT,
 export type {FlvMuxStream,FlvMuxOptions} from './flv/mux.js';
 export {demuxFlv,flvProbeScore,liveFlvProbeScore,FlvDemuxError,flvD2q,formatAmfNumber} from './flv/demux.js';
 export type {FlvFile,FlvDemuxStream,FlvRawPacket,FlvCodec,FlvDemuxOptions} from './flv/demux.js';
+
+export {parseConcatScript,concatProbeScore,concatSafeFilename,concatMakeAbsoluteUrl,concatFindProtocol,concatStrtol,concatScriptLines,concatDictSet,packConcatDictionary,avGetToken,ConcatScriptError,ConcatScriptRefusal,CONCAT_REFERENCE_PROTOCOLS,CONCAT_WRITE_ONLY_PROTOCOLS} from './concat/script.js';
+export type {ConcatScript,ConcatFileEntry,ConcatStreamEntry,ConcatChapterEntry,ConcatDictionary,ConcatUrl,ConcatStatus,ConcatScriptOptions} from './concat/script.js';

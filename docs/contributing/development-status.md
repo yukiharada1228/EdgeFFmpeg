@@ -38,6 +38,17 @@ MP4/Matroska sources are refused. See [MP3 muxer](mp3-muxer.md).
 
 The MJPEG encoder writes `.jpg`/`.jpeg` image2 files, image2pipe and the raw `mjpeg` muxer (`-f mjpeg`, `.mjpg`/`.mjpeg`). It is a port of mjpegenc.c, mjpegenc_common.c, the package-merge optimal Huffman tables with AV_QSORT's tie order, and the mpegvideo intra quantizer at a fixed `-q:v`. Both forward DCTs are included: the AArch64 NEON one that `dct=auto` picks, and `jfdctint` for `-dct int` and `-cpuflags 0`. It takes declared rawvideo yuv420p/422p/444p (converted to full range like the JPEG-only color range negotiation does) and yuvj*, plus decoded JPEG input, including scale thumbnails. 400+ commands match the pinned darwin-arm64 reference byte for byte. Rate control without `-q:v`, slice threading, the linux-x64 SSE2 path, filters on rawvideo input, framecrc/AVI/Matroska/MP4 and non-JPEG decoded inputs are refused. See [MJPEG encoder](mjpeg-encoder.md).
 
+The concat demuxer (`-f concat`) now reads ffconcat scripts through a port of concatdec.c for PCM WAV inner files with
+one stream layout: the script grammar (`file` with `av_get_token` quoting, `duration`, `inpoint`, `outpoint`,
+`file_packet_meta`, `file_packet_metadata`, `stream`, `exact_stream_id`, `stream_meta`, `chapter`, comments, the version
+line), `-safe` with Native's unsafe-name, whitelist and read-only protocol failures, relative paths against the script's
+location, `-segment_time_metadata`, the per-file timestamp delta, the inpoint seek and outpoint cut, the CLI's
+`ts_offset` and `mux_fixup_ts` repair, and later files that fail to open ending demuxing with status 0. Stream copy and
+PCM decoding write WAV, W64, AIFF, AU, raw PCM, framecrc/framemd5/framehash and the digest muxers; 462 commands match
+the pinned reference byte for byte. Other inner formats (MP3, FLAC, MP4/MOV, MPEG-TS, Matroska, Ogg, FLV), nested
+scripts, mismatched layouts, inpoints past a file's end and the `concat:` protocol are refused. See
+[Concat demuxer](concat-demuxer.md).
+
 FLV input and output (`-f flv`, `.flv`) now come from ports of flvenc.c and flvdec.c for classic FLV: H.264, AAC, MP3
 and `pcm_s16le`/`pcm_u8` are stream-copied from MP4/MOV, MP3, FLV and (through the registry's `flv` descriptor, also
 encoding) WAV/raw PCM inputs, with the onMetaData tag (input metadata, data rates, frame rate, the duration and

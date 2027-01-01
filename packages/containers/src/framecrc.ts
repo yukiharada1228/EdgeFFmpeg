@@ -44,7 +44,7 @@ export interface PacketListing {readonly preamble:string;readonly columns:string
   /** The '#extradata' line for a stream with extradata, written after the preamble and before #software. */
   extradata(data:Uint8Array):string}
 /** av_packet_side_data_name for the side data types packets here can carry. */
-export const packetSideDataName:Readonly<Record<PacketSideData['type'],string>>=Object.freeze({skip_samples:'Skip Samples'});
+export const packetSideDataName:Readonly<Record<PacketSideData['type'],string>>=Object.freeze({skip_samples:'Skip Samples',strings_metadata:'Strings Metadata'});
 /** framecrc: seed-0 Adler-32 as 0x%08x, then F=0x%X for non-key flags, then ', S=%d' and per side data ', name, %8zu, 0x%08x' (seed-0 Adler-32). */
 /** framecrc_write_header: '#extradata 0: %8d, 0x%08x' (seed-0 Adler-32) before ff_framehash_write_header. */
 export const frameCrcListing:PacketListing=Object.freeze({preamble:'',columns:'',extradata(data:Uint8Array){return `#extradata 0: ${String(data.length).padStart(8)}, 0x${updateChecksum(data,0).toString(16).padStart(8,'0')}\n`;},row(){

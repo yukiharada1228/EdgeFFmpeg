@@ -1,0 +1,22 @@
+Concat demuxer (PCM WAV inner files)
+
+src/concat-demuxer.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2),
+libavformat/concatdec.c above the script reader of the containers package (NOTICE-CONCAT): the safe, auto_convert,
+segment_time_metadata and recursion_depth AVOptions (libavutil/opt.c set_string_bool and the integer range message),
+open_file (start_time from the previous file's get_best_effort_duration, file_start_time, file_inpoint, the
+lavf.concatdec.start_time/duration metadata and the avformat_seek_file inpoint seek), match_streams in its one-to-one
+and exact-id modes, concat_read_packet (packet_after_outpoint, the timestamp delta, AV_PKT_DATA_STRINGS_METADATA) and
+open_next_file, with the pieces of the inner wav demuxer and demux.c they reach: av_seek_frame's
+AVSEEK_FLAG_BACKWARD rescale, libavformat/pcm.c ff_pcm_read_seek and ff_pcm_default_packet_size, and
+update_stream_timings' duration and start time. Copyright (c) 2012 Nicolas George; (c) 2000-2003 Fabrice Bellard and
+the FFmpeg developers. The ffmpeg CLI layer: fftools/ffmpeg_demux.c (ts_offset, ts_fixup, ts_discontinuity_detect's
+threshold, the "Error opening input"/"Error during demuxing" statuses), fftools/ffmpeg_mux.c (of_streamcopy and
+mux_fixup_ts with the AVFMT_TS_NONSTRICT repair and its warning), fftools/ffmpeg_dec.c audio_ts_process for the PCM
+decoding route, fftools/ffmpeg_mux_init.c's automatic stream selection, libavformat/avio.c's whitelist and read-only
+protocol failures. The wav demuxer, PCM codecs and the registry muxers are reused (NOTICE-WAV-LAYOUT, NOTICE-HASH).
+
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.
+Inner formats other than PCM WAV (and with them the h264_mp4toannexb auto-conversion), nested concat scripts,
+seeking (-ss) and seek_frame_generic, stream parameter changes between files, inpoints at or past a file's end,
+the crypto and data protocols and open failures inside avformat_find_stream_info are not adapted.
