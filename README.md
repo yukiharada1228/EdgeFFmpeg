@@ -55,6 +55,15 @@ remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence
 and changes made after the historical full validation below.
 
+[JPEG input](docs/contributing/mjpeg.md) is now decoded by a TypeScript port of the
+baseline sequential Huffman subset of mjpegdec.c with both simple IDCTs (C and the
+AArch64 NEON routine the darwin-arm64 reference selects), through `jpeg_pipe`,
+`image2pipe -c:v mjpeg` and the probed single `.jpg` file. Gray and yuvj
+420/422/444/440/411 pictures, restart intervals and the JFIF aspect ratio decode
+byte-exact to rawvideo/framecrc/framemd5, also through `-vf`, `-s` and `-pix_fmt`;
+progressive, arithmetic, lossless, CMYK, EXIF-rotated inputs and other encoders
+are refused.
+
 [Matroska input](docs/contributing/matroska-demux.md) is now demuxed by a TypeScript
 port of matroskadec.c for H.264, PCM, FLAC and rawvideo tracks: `-c copy` framecrc/framemd5
 listings, PCM/FLAC/rawvideo/H.264 decodes and ffprobe fields of audio files are byte-exact

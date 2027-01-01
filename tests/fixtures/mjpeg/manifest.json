@@ -1,0 +1,241 @@
+{
+ "reference": ".build/reference/ffmpeg (pinned n9.0.2)",
+ "fixtures": {
+  "yuvj420p-67x43": {
+   "sha256": "62e2b4b3839827e181cee69a820c169b3cb3736ffce3ac965c9d187cb1e143ed",
+   "args": [
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=67x43",
+    "-frames:v",
+    "1",
+    "-pix_fmt",
+    "yuvj420p",
+    "-q:v",
+    "3",
+    "-c:v",
+    "mjpeg",
+    "-bitexact",
+    "-f",
+    "image2"
+   ]
+  },
+  "yuvj422p-97x61-noise": {
+   "sha256": "513cc100ea1a779b084b1132cc7e3fa0b9499763b7cc2003686d18286b5633a1",
+   "args": [
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=97x61,noise=alls=40:allf=t:all_seed=7",
+    "-frames:v",
+    "1",
+    "-pix_fmt",
+    "yuvj422p",
+    "-q:v",
+    "2",
+    "-c:v",
+    "mjpeg",
+    "-bitexact",
+    "-f",
+    "image2"
+   ]
+  },
+  "yuvj444p-45x27": {
+   "sha256": "0cfec9cc0112b4d128d4611fad9c687c64ea241192db05eacb2d4c0b45a56f4e",
+   "args": [
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=45x27",
+    "-frames:v",
+    "1",
+    "-pix_fmt",
+    "yuvj444p",
+    "-q:v",
+    "5",
+    "-c:v",
+    "mjpeg",
+    "-bitexact",
+    "-f",
+    "image2"
+   ]
+  },
+  "yuvj420p-q1-33x17-noise": {
+   "sha256": "df62224d9117e9d77175fb684d25609cb073e24317719eb3f05ca3799ee39fac",
+   "args": [
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=33x17,noise=alls=40:allf=t:all_seed=7",
+    "-frames:v",
+    "1",
+    "-pix_fmt",
+    "yuvj420p",
+    "-q:v",
+    "1",
+    "-c:v",
+    "mjpeg",
+    "-bitexact",
+    "-f",
+    "image2"
+   ]
+  },
+  "yuvj444p-q31-17x33": {
+   "sha256": "738edb8d34f03234f2a6faf831ae5018dbc7b4c1142f84d4ffb48d2e4184715a",
+   "args": [
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=17x33",
+    "-frames:v",
+    "1",
+    "-pix_fmt",
+    "yuvj444p",
+    "-q:v",
+    "31",
+    "-c:v",
+    "mjpeg",
+    "-bitexact",
+    "-f",
+    "image2"
+   ]
+  },
+  "yuvj420p-restart-97x61": {
+   "sha256": "93fb45b790107f132a20ff3ce103993c138a15d07229cfb144728d6e3035cf5b",
+   "args": [
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=97x61,noise=alls=40:allf=t:all_seed=7",
+    "-frames:v",
+    "1",
+    "-pix_fmt",
+    "yuvj420p",
+    "-threads",
+    "3",
+    "-thread_type",
+    "slice",
+    "-huffman",
+    "default",
+    "-q:v",
+    "4",
+    "-c:v",
+    "mjpeg",
+    "-bitexact",
+    "-f",
+    "image2"
+   ]
+  },
+  "yuvj422p-restart-160x120": {
+   "sha256": "bdcd3d8fcc768a1c5969d24ba62d210b3406018f6dd5ec3946beea920f0580b2",
+   "args": [
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=160x120",
+    "-frames:v",
+    "1",
+    "-pix_fmt",
+    "yuvj422p",
+    "-threads",
+    "4",
+    "-thread_type",
+    "slice",
+    "-huffman",
+    "default",
+    "-q:v",
+    "2",
+    "-c:v",
+    "mjpeg",
+    "-bitexact",
+    "-f",
+    "image2"
+   ]
+  },
+  "yuvj444p-restart-61x47": {
+   "sha256": "cacc2f26558db6f565aaee783038e653472d54134712e2d954a8d493900fdbe5",
+   "args": [
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=61x47,noise=alls=40:allf=t:all_seed=7",
+    "-frames:v",
+    "1",
+    "-pix_fmt",
+    "yuvj444p",
+    "-threads",
+    "2",
+    "-thread_type",
+    "slice",
+    "-huffman",
+    "default",
+    "-c:v",
+    "mjpeg",
+    "-bitexact",
+    "-f",
+    "image2"
+   ]
+  },
+  "yuv420p-itu601-45x27": {
+   "sha256": "dbdc5b75256ff3b628a216dd37422db5dfb21e235dedc6caef46b59e49b3776c",
+   "args": [
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=45x27",
+    "-frames:v",
+    "1",
+    "-pix_fmt",
+    "yuv420p",
+    "-strict",
+    "-1",
+    "-c:v",
+    "mjpeg",
+    "-bitexact",
+    "-f",
+    "image2"
+   ]
+  },
+  "yuvj420p-sar-3x2-40x30": {
+   "sha256": "45cf6e3245b513819c0be0d7f57dbbd6090b537c03581f4d26fdfc9f9ed998f1",
+   "args": [
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=40x30",
+    "-frames:v",
+    "1",
+    "-vf",
+    "setsar=3/2",
+    "-pix_fmt",
+    "yuvj420p",
+    "-c:v",
+    "mjpeg",
+    "-bitexact",
+    "-f",
+    "image2"
+   ]
+  },
+  "yuvj420p-320x240": {
+   "sha256": "4cef02ffef2e92e9c3239fac535e1d166a679f146cad9d94879449a34d0dada4",
+   "args": [
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=320x240",
+    "-frames:v",
+    "1",
+    "-pix_fmt",
+    "yuvj420p",
+    "-q:v",
+    "2",
+    "-c:v",
+    "mjpeg",
+    "-bitexact",
+    "-f",
+    "image2"
+   ]
+  }
+ }
+}

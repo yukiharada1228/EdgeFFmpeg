@@ -11,6 +11,8 @@ import {probePbmInput} from './pbm-probe.js';
 import {createPbmBackend} from './pbm-stream.js';
 import {createPnmBackend,declaredPnmCodec} from './pnm-backend.js';
 import {probePnmInput} from './pnm-probe.js';
+import {createJpegBackend,declaredJpegInput,refuseRawMjpegInput} from './jpeg-backend.js';
+import {image2PipeJpeg,mp4HasJpegVideo,probeJpegInput} from './jpeg-probe.js';
 import type {PngBackendConfiguration} from './png-options.js';
 export type {PngBackendConfiguration} from './png-options.js';
 import {createPngBackend,pngCodecOption} from './png-stream.js';
@@ -71,7 +73,7 @@ import {encodeImaWavPackets,planAdpcmEncoder} from './ima-wav-encode-packets.js'
 import {parseImaWavBlockSize} from './ima-wav-encode-options.js';
 import {IMA_WAV_BLOCK_SIZE_DEFAULT} from '@edge-ffmpeg/avcodec';
 import type { ReadHandle, WriteHandle, ExecutionBackend } from '@edge-ffmpeg/core';
-import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,outputContainerFor} from '@edge-ffmpeg/containers';
+import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,outputContainerFor,image2CodecForPath,image2NumberTest} from '@edge-ffmpeg/containers';
 import type {ContainerOption,ContainerOutputStream} from '@edge-ffmpeg/containers';
 function requirePcm(codec: string | null): PcmCodec {
   if (codec === null || !isPcm(codec)) throw new ExecutionError('unsupported-command', `Unsupported PCM codec: ${codec}`);
@@ -135,6 +137,16 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if(!await probeMp4Ftyp(source,context.signal))unsupported('ADTS output is implemented for AAC stream copy from MP4/MOV inputs (ftyp first) only');
         return executeAdtsMp4Copy(command,context,source);
       }
+      // JPEG input (jpeg_pipe, image2pipe/image2 with mjpeg) decodes here, before any output adapter rewrites the command.
+      const requestedOutputFormat=command.outputs.length===1?command.outputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value??null:null;
+      const jpegOutputFormat=requestedOutputFormat;
+      if(command.inputs.length===1)refuseRawMjpegInput(command.inputs[0]!.options);
+      if(command.inputs.length===1&&declaredJpegInput(command.inputs[0]!.options))return createJpegBackend({arithmetic:pixelArithmetic,numericProfile,mode:command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value==='image2'?'image2':'pipe',requestedOutputFormat:jpegOutputFormat}).execute(command,context);
+      if(command.inputs.length===1&&command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value==='image2'&&!command.inputs[0]!.options.some(option=>pngCodecOption(option.name))&&image2CodecForPath(command.inputs[0]!.url)==='mjpeg'){
+        const url=command.inputs[0]!.url;
+        if(image2NumberTest(url)||/[*?{]/.test(url))unsupported('image2 sequences and glob patterns of JPEG files are not implemented');
+        return createJpegBackend({arithmetic:pixelArithmetic,numericProfile,mode:'image2',requestedOutputFormat:jpegOutputFormat}).execute(command,context);
+      }
       // image2 sequences ride the image2pipe encoders of the declared rawvideo paths; the attached session writes one file per image.
       const image2=prepareImage2Output(command,numericProfile);
       if(image2){command=image2.command;context=attachImage2Output(context,image2.request);}
@@ -165,11 +177,24 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           // image2pipe selects a decoder from packet bytes. Retain the exact
           // accepted source rather than reopening it after asynchronous probing.
           context.signal.throwIfAborted();const source=await context.filesystem.openRead(input.url),probeRead=source.probeRead?.bind(source),accepted=Object.freeze({size:source.size,readAt:source.readAt.bind(source),...(probeRead?{probeRead}:{})});
+          // img2dec.c: the first 2048 bytes select the codec of the first image pipe demuxer whose probe is positive.
+          const jpegCodec=await image2PipeJpeg(accepted,context.signal);
+          // With no probe match img_read_header falls back to ff_guess_image2_codec(url) (LJPEG folded into MJPEG).
+          const guessed=image2CodecForPath(input.url);
+          const decodeJpeg=()=>{const fs=context.filesystem;return createJpegBackend({arithmetic:pixelArithmetic,numericProfile,mode:'pipe',requestedOutputFormat:jpegOutputFormat}).execute({...command,inputs:[{...input,options:[...input.options,{name:'-c:v',value:'mjpeg'}]}]},{...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(accepted):fs.openRead(url)}});};
+          if(jpegCodec)return decodeJpeg();
+          // FFD8 data no image pipe probe accepts: the file name's codec, or no codec at all.
+          if(jpegCodec===null){
+            if(guessed==='mjpeg')return decodeJpeg();
+            if(guessed===null)throw new ExecutionError('invalid-arguments','Decoding requested, but no decoder found for: none',{exitCode:234});
+            unsupported(`image2pipe input starting with a JPEG SOI that jpeg_probe rejects, named for the ${guessed} codec, is not implemented`);
+          }
           png=await probePngInput(accepted,context.signal);
           if(!png)qoi=await probeQoiInput(accepted,context.signal);
           if(!png&&!qoi)pbm=await probePbmInput(accepted,context.signal);
           const pnm=!png&&!qoi&&!pbm?await probePnmInput(accepted,input.url,context.signal):null;
           const bmp=!png&&!qoi&&!pbm&&!pnm&&await probeBmpInput(accepted,context.signal);
+          if(!png&&!qoi&&!pbm&&!pnm&&!bmp&&guessed==='mjpeg')return decodeJpeg();
           if(png||qoi||pbm||pnm||bmp)command={...command,inputs:[{...input,options:[...input.options,{name:'-c:v',value:png?'png':qoi?'qoi':pbm?'pbm':pnm??'bmp'}]}]};
           const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(accepted):fs.openRead(url)}};
           if(pnm)return createPnmBackend(pixelArithmetic,numericProfile).execute(command,context);
@@ -206,6 +231,23 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')){const input=command.inputs[0]!,pnm=await probePnmInput(acceptedReader,input.url,context.signal);if(pnm)return createPnmBackend(pixelArithmetic,numericProfile).execute({...command,inputs:[{...input,options:[{name:'-f',value:pnm+'_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeBmpInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
+      // Undeclared JPEG: av_probe_input_buffer2 chooses jpeg_pipe or the image2 file demuxer (or the raw mjpeg demuxer, refused).
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')){
+        const input=command.inputs[0]!,jpeg=await probeJpegInput(acceptedReader,input.url,context.signal);
+        if(jpeg?.demuxer==='mjpeg')unsupported('Raw MJPEG streams (the mjpeg demuxer selected for several concatenated JPEG images) are not implemented');
+        if(jpeg?.demuxer==='image2'&&(image2NumberTest(input.url)||/[*?{]/.test(input.url)))unsupported('image2 sequences and glob patterns of JPEG files are not implemented');
+        // The probed image2 demuxer has an opened pb, so img_read_header probes the first 2048 bytes for the codec
+        // (jpeg_probe for FFD8 data) before falling back to the file name's codec.
+        if(jpeg?.demuxer==='image2'&&image2CodecForPath(input.url)!=='mjpeg'&&!await image2PipeJpeg(acceptedReader,context.signal))unsupported(`image2 input starting with a JPEG SOI that jpeg_probe rejects, named for the ${image2CodecForPath(input.url)} codec, is not implemented`);
+        if(jpeg)return createJpegBackend({arithmetic:pixelArithmetic,numericProfile,mode:jpeg.demuxer==='image2'?'image2':'pipe',requestedOutputFormat:jpegOutputFormat}).execute({...command,inputs:[{...input,options:[{name:'-f',value:jpeg.demuxer},...input.options]}]},context);
+      }
+      // Multi-frame MJPEG in MOV/MP4 (jpeg/mjpa/mjpb sample entries) is not this route: say so before the MP4 paths guess.
+      if(!flacInput&&command.inputs.length===1){
+        const declared=command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value;
+        if(acceptedReader&&(declared==='mov'||declared==='mp4'||declared===undefined&&await probeMp4Ftyp(acceptedReader,context.signal))){
+          if(await mp4HasJpegVideo(acceptedReader,context.signal,Math.min(16777216,context.budget.maxResidentBytes)))unsupported('MJPEG video in MOV/MP4 is not implemented (single JPEG images decode through jpeg_pipe)');
+        }
+      }
       // Matroska/WebM input (declared or matroska_probe score 100) is demuxed, copied or decoded by its own route.
       if(!flacInput&&await wantsMatroskaInput(command,acceptedReader,context))return executeMatroskaInput(command,context,{...(acceptedReader?{accepted:acceptedReader}:{}),pixelArithmetic,numericProfile,flac,h264:options.h264?Object.freeze({...options.h264}):null,reenter:(rewritten,routed)=>backend.execute(rewritten,routed)});
       // MPEG-TS: -f mpegts, or an undeclared input the mpegts probe accepts; copied or decoded here.
