@@ -1,0 +1,25 @@
+Text subtitle decoders and encoders (subrip/srt, ass/ssa, text)
+
+At FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2), all Copyright (c) 2010 Aurelien Jacobs
+unless noted:
+src/subtitles/ass.ts adapts libavcodec/ass.c (ff_ass_subtitle_header_full, ff_ass_subtitle_header_default,
+ff_ass_get_dialog) and the ASS_DEFAULT_* constants of libavcodec/ass.h.
+src/subtitles/ass-split.ts adapts libavcodec/ass_split.c (the section and field tables, convert_str,
+convert_int, convert_color, convert_timestamp, convert_alignment, ass_split_section, ass_split,
+ff_ass_split, ff_ass_split_dialog, ff_ass_style_get and ff_ass_split_override_codes with every sscanf
+alternative and the variables they share).
+src/subtitles/html.ts adapts libavcodec/htmlsubtitles.c (html_color_parse, rstrip_spaces_buf, scanbraces,
+handle_open_brace, scantag, ff_htmlmarkup_to_ass), Copyright (c) 2010 Aurelien Jacobs, (c) 2017 Clément
+Bœsch, and libavutil/parseutils.c av_parse_color with the colour name table shared from @edge-ffmpeg/avutil
+(Copyright (c) 2007 Stefano Sabatini and the FFmpeg developers).
+src/subtitles/codecs.ts adapts libavcodec/srtdec.c (srt_to_ass with the DVD-resolution coordinate scaling,
+srt_decode_frame), libavcodec/assdec.c (ass_decode_init, ass_decode_frame), libavcodec/srtenc.c (the tag
+stack, srt_style_apply, the srt and text callbacks, encode_frame), libavcodec/assenc.c (ass_encode_init,
+ass_encode_frame) and libavcodec/decode.c utf8_check (Copyright (c) 2001 Fabrice Bellard and the FFmpeg
+developers).
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source and
+full notices remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not
+execute or link FFmpeg at runtime. Floating-point style fields (ScaleX, Outline, ...) are parsed for their
+position only because no encoder here reads them; av_parse_color's random colours are refused; iconv
+recoding (-sub_charenc) is not available in the reference build and is reproduced as its ENOSYS failure by
+the CLI route; bitmap subtitle codecs, webvtt, mov_text and the other text subtitle codecs are not adapted.

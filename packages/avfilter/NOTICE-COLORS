@@ -1,6 +1,6 @@
 Scoped av_parse_color color name table and parser helpers
 
-The colorNameTable in src/video-ops/color-table.ts and the strtod/strtoul
+The colorNameTable in ../avutil/src/color-table.ts (shared through @edge-ffmpeg/avutil) and the strtod/strtoul
 subject-sequence scanners inside parseAvColor in src/video-ops/colorkey.ts
 follow the color-name table and av_parse_color in
 libavutil/parseutils.c at fixed FFmpeg commit

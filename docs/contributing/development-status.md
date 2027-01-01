@@ -1,5 +1,16 @@
 # Development status
 
+Text subtitles are the first subtitle path: SRT and ASS inputs are demuxed (srtdec.c/assdec.c over subtitles.c, with the
+event-number cache, sorting, duplicate drop and queue seek), decoded (the subrip decoder's HTML-ish markup to ASS, the ass
+decoder), encoded (the subrip/srt encoder over ass_split.c with styles and the override-tag stack, the text and ass/ssa
+encoders) and muxed (srtenc.c, assenc.c with ReadOrder reordering), or stream-copied, into .srt/.ass/.ssa, framecrc and
+framemd5, with the CLI's subtitle timestamps (input seek and ts_offset, of_streamcopy, do_subtitle_out's unshifted pts,
+mux_fixup_ts, avoid_negative_ts for srt) and ffprobe -show_streams/-show_format/-show_packets. The C library conversions
+the ports rely on (sscanf, strtol, atoi) are reproduced and checked against recorded darwin-arm64 libc results. About
+2300 ffmpeg and 1070 ffprobe commands over fixtures and 320 generated hostile files match the pinned reference byte for
+byte. Subtitles in other containers, burn-in, -copyts, several maps and UTF-16 input are refused; -sub_charenc fails like
+Native (no iconv). See [Text subtitles](subtitles.md).
+
 The MJPEG encoder writes `.jpg`/`.jpeg` image2 files, image2pipe and the raw `mjpeg` muxer (`-f mjpeg`, `.mjpg`/`.mjpeg`). It is a port of mjpegenc.c, mjpegenc_common.c, the package-merge optimal Huffman tables with AV_QSORT's tie order, and the mpegvideo intra quantizer at a fixed `-q:v`. Both forward DCTs are included: the AArch64 NEON one that `dct=auto` picks, and `jfdctint` for `-dct int` and `-cpuflags 0`. It takes declared rawvideo yuv420p/422p/444p (converted to full range like the JPEG-only color range negotiation does) and yuvj*, plus decoded JPEG input, including scale thumbnails. 400+ commands match the pinned darwin-arm64 reference byte for byte. Rate control without `-q:v`, slice threading, the linux-x64 SSE2 path, filters on rawvideo input, framecrc/AVI/Matroska/MP4 and non-JPEG decoded inputs are refused. See [MJPEG encoder](mjpeg-encoder.md).
 
 MPEG-TS output (`-f mpegts`, `.ts`/`.m2t`/`.mts`) now stream-copies H.264, AAC and MPEG audio through a port of

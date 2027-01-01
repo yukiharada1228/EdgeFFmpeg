@@ -1,0 +1,330 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Text subtitle demuxing adapted from FFmpeg 9.0.2 libavformat/subtitles.c (FFTextReader, ff_text_r8/peek/eof/pos,
+// ff_subtitles_read_line, FFDemuxSubtitlesQueue insert/finalize/drop_dups/read/seek), libavformat/srtdec.c (srt_probe,
+// get_event_info, add_event, srt_read_header) and libavformat/assdec.c (ass_probe, read_dialogue, get_line,
+// ass_read_header). See ../../NOTICE-SUBTITLES.
+//
+// Text is handled as byte strings (one UTF-16 code unit per byte) so C string semantics carry over unchanged.
+import {cSscanf, cStrtol, cAtoi} from '@edge-ffmpeg/avutil';
+
+export const AV_NOPTS_VALUE = -(1n << 63n);
+const INT64_MAX = (1n << 63n) - 1n;
+const int64 = (value: bigint): bigint => BigInt.asIntN(64, value);
+const int32 = (value: bigint): bigint => BigInt.asIntN(32, value);
+
+/** The byte string of raw bytes (latin1 view). */
+export function byteString(bytes: Uint8Array, start = 0, end = bytes.length): string {
+  let text = '';
+  for (let i = start; i < end; i += 8192) text += String.fromCharCode(...bytes.subarray(i, Math.min(end, i + 8192)));
+  return text;
+}
+export function stringBytes(text: string): Uint8Array {
+  const out = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i) & 0xff;
+  return out;
+}
+
+export class SubtitleDemuxError extends Error {
+  constructor(readonly code: 'invalid-data' | 'unsupported', message: string) { super(message); }
+}
+
+/** AVIOContext read semantics over an in-memory file: avio_r8 yields 0 at the end and latches eof_reached. */
+class ByteSource {
+  offset = 0;
+  eofReached = false;
+  constructor(readonly data: Uint8Array) {}
+  r8(): number {
+    if (this.offset < this.data.length) return this.data[this.offset++]!;
+    this.eofReached = true;
+    return 0;
+  }
+  /** avio_feof: a latched EOF is re-checked by refilling, which stays at the end. */
+  feof(): boolean { return this.eofReached; }
+  tell(): number { return this.offset; }
+}
+
+/**
+ * FFTextReader for UTF-8 input. ff_text_init_avio reads two (UTF-16 BOM check) or three (UTF-8 BOM check) bytes into its
+ * look-ahead buffer; a UTF-16 BOM is refused here (UTF-16 conversion is outside the scoped subset).
+ */
+export class TextReader {
+  readonly #src: ByteSource;
+  readonly #buf: number[] = [];
+  #bufPos = 0;
+  constructor(data: Uint8Array) {
+    this.#src = new ByteSource(data);
+    for (let i = 0; i < 2; i++) this.#buf.push(this.#src.r8());
+    if ((this.#buf[0] === 0xff && this.#buf[1] === 0xfe) || (this.#buf[0] === 0xfe && this.#buf[1] === 0xff))
+      throw new SubtitleDemuxError('unsupported', 'UTF-16 subtitle input is not supported (only UTF-8 text is implemented)');
+    this.#buf.push(this.#src.r8());
+    if (this.#buf[0] === 0xef && this.#buf[1] === 0xbb && this.#buf[2] === 0xbf) this.#bufPos = 3;
+  }
+  pos(): number { return this.#src.tell() - this.#buf.length + this.#bufPos; }
+  r8(): number {
+    if (this.#bufPos < this.#buf.length) return this.#buf[this.#bufPos++]!;
+    return this.#src.r8();
+  }
+  eof(): boolean { return this.#bufPos >= this.#buf.length && this.#src.feof(); }
+  peek(): number {
+    if (this.#bufPos < this.#buf.length) return this.#buf[this.#bufPos]!;
+    const c = this.r8();
+    if (!this.#src.feof()) { this.#buf.length = 0; this.#buf.push(c); this.#bufPos = 0; }
+    return c;
+  }
+  /** ff_text_read: exactly `size` bytes (zeros past the end). */
+  read(size: number): string { let text = ''; for (let i = 0; i < size; i++) text += String.fromCharCode(this.r8()); return text; }
+  /** ff_subtitles_read_line into a `size`-byte buffer: the line (or -1 for AVERROR_INVALIDDATA on an early NUL). */
+  readLine(size: number): {readonly length: number; readonly line: string} {
+    let line = '';
+    let result = -2;
+    while (line.length + 1 < size) {
+      const c = this.r8();
+      if (!c) { result = this.eof() ? line.length : -1; break; }
+      if (c === 13 || c === 10) break;
+      line += String.fromCharCode(c);
+    }
+    if (result !== -2) return {length: result, line};
+    while (this.peek() === 13) this.r8();
+    if (this.peek() === 10) this.r8();
+    return {length: line.length, line};
+  }
+}
+
+/** AV_PKT_DATA_SUBTITLE_POSITION: x1, y1, x2, y2 as signed 32-bit values (written little-endian). */
+export type SubtitlePosition = readonly [number, number, number, number];
+/** One demuxed subtitle event (AVPacket fields the text subtitle path uses). */
+export interface SubtitlePacket {
+  /** Payload bytes as a byte string. */
+  readonly data: string;
+  /** In the stream time base; AV_NOPTS_VALUE when unknown. */
+  readonly pts: bigint;
+  readonly duration: bigint;
+  /** File position of the event. */
+  readonly pos: bigint;
+  readonly position: SubtitlePosition | null;
+}
+interface QueueEntry { data: string; pts: bigint; duration: bigint; pos: bigint; position: SubtitlePosition | null }
+
+/** FFDemuxSubtitlesQueue with SUB_SORT_TS_POS. */
+class SubtitleQueue {
+  subs: QueueEntry[] = [];
+  current = 0;
+  constructor(readonly keepDuplicates: boolean) {}
+  insert(data: string): QueueEntry {
+    const entry: QueueEntry = {data, pts: 0n, duration: 0n, pos: -1n, position: null};
+    this.subs.push(entry);
+    return entry;
+  }
+  /** ff_subtitles_queue_finalize: qsort by (pts, pos) (a total order here: positions are distinct), duration repair, drop_dups. */
+  finalize(warn: (message: string) => void): void {
+    if (!this.subs.length) return;
+    const sign = (a: bigint, b: bigint) => (a > b ? 1 : a < b ? -1 : 0);
+    this.subs.sort((a, b) => (a.pts === b.pts ? sign(a.pos, b.pos) : sign(a.pts, b.pts)));
+    for (let i = 0; i < this.subs.length; i++) {
+      const sub = this.subs[i]!, next = this.subs[i + 1];
+      if (sub.duration < 0n && next && BigInt.asUintN(64, next.pts - sub.pts) <= INT64_MAX) sub.duration = int64(next.pts - sub.pts);
+    }
+    if (!this.keepDuplicates) {
+      let drop = 0;
+      const kept: QueueEntry[] = [];
+      for (const sub of this.subs) {
+        const last = kept.at(-1);
+        // strcmp of the payloads: C strings end at the first NUL (payloads here never contain one).
+        if (last && sub.pts === last.pts && sub.duration === last.duration && sub.data === last.data) drop++;
+        else kept.push(sub);
+      }
+      if (drop) { this.subs = kept; warn(`Dropping ${drop} duplicated subtitle events`); }
+    }
+  }
+  /** ff_subtitles_queue_seek for stream 0 without AVSEEK_FLAG_BYTE/FRAME; false for AVERROR(ERANGE). */
+  seek(minTs: bigint, ts: bigint, maxTs: bigint): boolean {
+    const q = this.subs;
+    if (!q.length) return false;
+    let s1 = 0, s2 = q.length - 1, idx: number;
+    for (;;) {
+      if (s1 === s2) { idx = s1; break; }
+      if (s1 === s2 - 1) { idx = q[s1]!.pts <= q[s2]!.pts ? s1 : s2; break; }
+      const mid = (s1 + s2) >> 1;
+      if (q[mid]!.pts <= ts) s1 = mid; else s2 = mid;
+    }
+    for (let i = idx; i < q.length && q[i]!.pts < minTs; i++) idx = i;
+    for (let i = idx; i > 0 && q[i]!.pts > maxTs; i--) idx = i;
+    const selected = q[idx]!.pts;
+    if (selected < minTs || selected > maxTs) return false;
+    for (let i = idx - 1; i >= 0; i--) {
+      const sub = q[i]!;
+      if (sub.duration <= 0n) continue;
+      if (sub.pts >= minTs && sub.pts > selected - sub.duration) idx = i;
+      else break;
+    }
+    this.current = idx;
+    return true;
+  }
+}
+
+/** An opened text subtitle input: one subtitle stream whose packets come from the finalized queue. */
+export interface SubtitleInput {
+  readonly format: 'srt' | 'ass';
+  readonly codec: 'subrip' | 'ass';
+  /** 1/1000 for srt, 1/100 for ass. */
+  readonly timeBase: {readonly num: bigint; readonly den: bigint};
+  /** ASS script header (codecpar extradata), null for srt. */
+  readonly extradata: string | null;
+  /** Demuxer warnings in order (av_log WARNING level). */
+  readonly warnings: readonly string[];
+  /** The queue from its current read position (after seek). */
+  packets(): readonly SubtitlePacket[];
+  /** avformat_seek_file(ic, -1, INT64_MIN, ts, ts, 0) for the single stream, ts in AV_TIME_BASE units; false when it fails. */
+  seek(timestampUs: bigint): boolean;
+  /** Every queued packet regardless of the read position. */
+  readonly all: readonly SubtitlePacket[];
+}
+
+function openQueue(format: 'srt' | 'ass', queue: SubtitleQueue, extradata: string | null, warnings: string[]): SubtitleInput {
+  const timeBase = format === 'srt' ? {num: 1n, den: 1000n} : {num: 1n, den: 100n};
+  const freeze = (entry: QueueEntry): SubtitlePacket => Object.freeze({...entry});
+  const all = Object.freeze(queue.subs.map(freeze));
+  return Object.freeze({
+    format, codec: format === 'srt' ? 'subrip' as const : 'ass' as const, timeBase, extradata, warnings: Object.freeze(warnings), all,
+    packets: () => all.slice(queue.current),
+    seek(timestampUs: bigint): boolean {
+      // avformat_seek_file with one stream: ts with av_rescale_q, min_ts INT64_MIN passes through (PASS_MINMAX), max_ts rounded down.
+      const ts = rescaleNear(timestampUs, timeBase.den, 1000000n), maxTs = rescaleDown(timestampUs, timeBase.den, 1000000n);
+      return queue.seek(-(1n << 63n), ts, maxTs);
+    },
+  });
+}
+/** av_rescale_rnd(a, b, c, AV_ROUND_NEAR_INF) for c > 0, b > 0 (av_rescale_q with 1/1000000 -> 1/den). */
+function rescaleNear(a: bigint, b: bigint, c: bigint): bigint {
+  const r = c / 2n;
+  if (a < 0n) return -(((-a) * b + r) / c);
+  return (a * b + r) / c;
+}
+function rescaleDown(a: bigint, b: bigint, c: bigint): bigint {
+  if (a < 0n) return -(((-a) * b + c - 1n) / c);
+  return (a * b) / c;
+}
+
+/** srt_probe over the probe buffer (the first 2048 bytes, av_probe_input_buffer's first window): 100 or 0. */
+export function srtProbeScore(head: Uint8Array): number {
+  let tr: TextReader;
+  try { tr = new TextReader(head); } catch { return 0; }
+  while (tr.peek() === 13 || tr.peek() === 10) tr.r8();
+  const first = tr.readLine(64);
+  if (first.length < 0) return 0;
+  const number = cStrtol(first.line);
+  if (number.value < 0n || number.end === 0) return 0;
+  const second = tr.readLine(64);
+  if (second.length < 0) return 0;
+  const buf = second.line;
+  const p = buf[0] === '-' ? buf.slice(1) : buf;
+  if (p[0] !== undefined && p[0] >= '0' && p[0] <= '9' && buf.includes(' --> ') && cSscanf(buf, '%*d:%*d:%*d%*1[,.]%*d --> %*d:%*d:%*d%*1[,.]%d').count === 1) return 100;
+  return 0;
+}
+/** ass_probe: "[Script Info]" after leading line breaks. */
+export function assProbeScore(head: Uint8Array): number {
+  let tr: TextReader;
+  try { tr = new TextReader(head); } catch { return 0; }
+  while (tr.peek() === 13 || tr.peek() === 10) tr.r8();
+  return tr.read(13) === '[Script Info]' ? 100 : 0;
+}
+
+interface EventInfo { x1: number; x2: number; y1: number; y2: number; duration: bigint; pts: bigint; pos: bigint }
+function getEventInfo(line: string): EventInfo | null {
+  const scan = cSscanf(line, '%d:%d:%d%*1[,.]%d --> %d:%d:%d%*1[,.]%d%*[ ]X1:%d X2:%d Y1:%d Y2:%d');
+  if (scan.count < 8) return null;
+  const v = scan.values.map(value => BigInt(value as number));
+  const [hh1, mm1, ss1, ms1, hh2, mm2, ss2, ms2] = v as [bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint];
+  const start = int64((hh1 * 3600n + mm1 * 60n + ss1) * 1000n + ms1), end = int64((hh2 * 3600n + mm2 * 60n + ss2) * 1000n + ms2);
+  const coordinate = (i: number) => (scan.values[8 + i] as number | undefined) ?? -1;
+  return {x1: coordinate(0), x2: coordinate(1), y1: coordinate(2), y2: coordinate(3), duration: int32(end - start), pts: start, pos: -1n};
+}
+
+const LINE_SIZE = 4096;
+/** strtol(s, &end, 10) < 0 || end == s: the line is not (a possible) event number. */
+const notANumber = (line: string): boolean => { const r = cStrtol(line); return r.value < 0n || r.end === 0; };
+
+/** srt_read_header over the whole file. */
+export function openSrt(data: Uint8Array): SubtitleInput {
+  const tr = new TextReader(data);
+  const queue = new SubtitleQueue(false), warnings: string[] = [];
+  let buf = '', lineCache = '', hasEventInfo = false, ei: EventInfo | null = null;
+  const addEvent = (info: EventInfo, appendCache: boolean): void => {
+    if (appendCache && lineCache) buf += lineCache + '\n';
+    lineCache = '';
+    while (buf.endsWith('\n')) buf = buf.slice(0, -1);
+    if (buf.length) {
+      const sub = queue.insert(buf);
+      buf = '';
+      sub.pos = info.pos; sub.pts = info.pts; sub.duration = info.duration;
+      if (info.x1 !== -1) sub.position = Object.freeze([info.x1, info.y1, info.x2, info.y2]) as SubtitlePosition;
+    }
+  };
+  while (!tr.eof()) {
+    const pos = tr.pos();
+    const {length, line} = tr.readLine(LINE_SIZE);
+    if (length < 0) break;
+    if (!length || !line[0]) continue;
+    const info = getEventInfo(line);
+    if (!info) {
+      if (!hasEventInfo) continue;
+      if (lineCache) { buf += lineCache + '\n'; lineCache = ''; }
+      if (notANumber(line)) buf += line + '\n';
+      else lineCache = line;
+    } else {
+      if (hasEventInfo) {
+        const cached = cStrtol(lineCache);
+        const standaloneNumber = cached.value >= 0n && cached.end === lineCache.length;
+        addEvent(ei!, !buf.length && !standaloneNumber);
+      } else hasEventInfo = true;
+      info.pos = BigInt(pos);
+      ei = info;
+    }
+  }
+  if (hasEventInfo) addEvent(ei!, true);
+  queue.finalize(message => warnings.push(message));
+  return openQueue('srt', queue, null, warnings);
+}
+
+/** ass_read_header over the whole file. */
+export function openAss(data: Uint8Array): SubtitleInput {
+  const tr = new TextReader(data);
+  const queue = new SubtitleQueue(true), warnings: string[] = [];
+  let header = '', readorder = 0;
+  const getLine = (): {readonly pos: number; readonly line: string} => {
+    const pos = tr.pos();
+    let line = '';
+    for (;;) {
+      const c = tr.r8();
+      if (!c) break;
+      line += String.fromCharCode(c);
+      if (c === 10) break;
+    }
+    return {pos, line};
+  };
+  for (;;) {
+    const {pos, line} = getLine();
+    if (!line) break;
+    const scan = cSscanf(line, 'Dialogue: %*[^,],%d:%d:%d%*c%d,%d:%d:%d%*c%d,%n');
+    const textPos = scan.values[8] as number | undefined;
+    if (scan.count >= 8 && textPos !== undefined && textPos > 0) {
+      const layer = cAtoi(line, 10);
+      const v = scan.values.slice(0, 8).map(value => BigInt(value as number)) as [bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint];
+      const end = int64((v[4] * 3600n + v[5] * 60n + v[6]) * 100n + v[7]);
+      const start = int64((v[0] * 3600n + v[1] * 60n + v[2]) * 100n + v[3]);
+      const duration = int32(end - start);
+      if (duration > 0n) {
+        let dst = `${readorder >>> 0},${layer},${line.slice(textPos)}`;
+        readorder = (readorder + 1) >>> 0;
+        // The upstream strip loop: (len > 0 && last == '\r') || last == '\n'.
+        while ((dst.length > 0 && dst.endsWith('\r')) || dst.endsWith('\n')) dst = dst.slice(0, -1);
+        const sub = queue.insert(dst);
+        sub.pos = BigInt(pos); sub.pts = start; sub.duration = duration;
+        continue;
+      }
+    }
+    header += line;
+  }
+  queue.finalize(message => warnings.push(message));
+  return openQueue('ass', queue, header, warnings);
+}

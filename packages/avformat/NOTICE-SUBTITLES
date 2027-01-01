@@ -1,0 +1,22 @@
+Text subtitle CLI pipeline and ffprobe fields
+
+src/subtitle-output.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2), the
+subtitle path of the ffmpeg CLI for one SRT/ASS input and one srt, ass, framecrc or framemd5 output:
+fftools/ffmpeg_opt.c and fftools/ffmpeg_mux_init.c (map_auto_subtitle, map_manual's errors, choose_encoder,
+the -t/-to/-ss resolution of of_open, -bitexact), fftools/ffmpeg_demux.c (ifile_open's seek and ts_offset,
+ts_fixup, ist_dts_update and the streamcopy EOF of input -t), fftools/ffmpeg_dec.c (transcode_subtitles)
+with libavcodec/decode.c (avcodec_decode_subtitle2's pts and end_display_time, the UTF-8 check and the
+iconv-less -sub_charenc failure), fftools/ffmpeg_enc.c (do_subtitle_out and check_recording_time),
+fftools/ffmpeg_mux.c (of_streamcopy, mux_fixup_ts), libavformat/mux.c (prepare_input_packet's intra-only key
+flag, handle_avoid_negative_ts), libavformat/framecrcenc.c (framecrc_write_header/packet with side data),
+libavformat/hashenc.c (framemd5's framehash_write_header/packet) and libavformat/framehash.c
+(ff_framehash_write_header). Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
+src/ffprobe/subtitles.ts and the packet section of src/ffprobe/show.ts adapt fftools/ffprobe.c (show_packet,
+read_packets' packet counting, the subtitle branch of show_stream) and libavformat/demux.c
+(update_initial_timestamps setting the stream start time from the first packet read). Copyright (c)
+2007-2010 Stefano Sabatini and the FFmpeg developers. See also NOTICE-FFPROBE.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source and
+full notices remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not
+execute or link FFmpeg at runtime. -copyts, -fix_sub_duration, several maps, optional maps, subtitles muxed
+into other containers, subtitle burn-in filters (libass is not in the reference build), framehash, and
+mixing subtitle streams with audio or video are refused.

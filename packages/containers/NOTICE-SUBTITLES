@@ -1,0 +1,22 @@
+Text subtitle demuxers and muxers (srt, ass)
+
+src/subtitles/demux.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2),
+libavformat/subtitles.c (FFTextReader with ff_text_init_avio's BOM handling, ff_text_r8, ff_text_peek_r8,
+ff_text_eof, ff_text_pos and ff_text_read; ff_subtitles_read_line; FFDemuxSubtitlesQueue insertion,
+ff_subtitles_queue_finalize with its (pts, pos) sort, negative-duration repair and drop_dups, read and
+ff_subtitles_queue_seek), Copyright (c) 2012-2013 Clément Bœsch; libavformat/srtdec.c (srt_probe,
+get_event_info with the X1/X2/Y1/Y2 coordinates, add_event and srt_read_header's event-number line cache),
+Copyright (c) 2010 Aurelien Jacobs, (c) 2015 Clément Bœsch; libavformat/assdec.c (ass_probe,
+read_dialogue with its ReadOrder/Layer prefix and the hidden zero-duration events, get_line,
+ass_read_header), Copyright (c) 2008 Michael Niedermayer, (c) 2014 Clément Bœsch; and the
+avformat_seek_file time-base rescaling of libavformat/seek.c and libavutil/mathematics.c av_rescale_rnd.
+src/subtitles/mux.ts adapts libavformat/srtenc.c (srt_write_header's codec check, srt_write_packet),
+Copyright (c) 2012 Nicolas George; libavformat/assenc.c (write_header with the [Events] split and the
+trailer, insert_dialogue, purge_dialogues, write_packet, write_trailer), Copyright (c) 2008 Michael
+Niedermayer; and libavformat/aviobuf.c ffio_write_lines. Copyright (c) 2000-2003 Fabrice Bellard and the
+FFmpeg developers.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source and
+full notices remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not
+execute or link FFmpeg at runtime. UTF-16 input (ff_text_r8's GET_UTF16 conversion) is refused, the
+ass muxer's ignore_readorder option is not exposed through the CLI, and the other subtitles.c helpers
+(SMIL chunks, ff_subtitles_read_chunk) are not used by these demuxers and not adapted.

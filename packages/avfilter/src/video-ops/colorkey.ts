@@ -6,7 +6,7 @@ import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import {hexFloatLiteral} from '@edge-ffmpeg/avutil';
 import {filterOptions} from '../video-syntax.js';
 import {filterFloatOption} from './options.js';
-import {colorNameLookup} from './color-table.js';
+import {colorNameLookup} from '@edge-ffmpeg/avutil';
 import type {FilterToken} from '../filter-topology.js';
 import {VideoFilterParseError,defineVideoOperator,singlePad} from './descriptor.js';
 import type {VideoFrameOptions} from './descriptor.js';

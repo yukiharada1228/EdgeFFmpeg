@@ -1586,9 +1586,12 @@
       "id": "codec.ass",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-srt-ass.test.ts",
+        "tests/differential/subtitles-srt-ass.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -1596,7 +1599,8 @@
       "reference": {
         "name": "ass",
         "flags": "DES..."
-      }
+      },
+      "notes": "ASS subtitle codec: ass demuxer stream copy to ass/framecrc/framemd5 (extradata header line), decoding through the ass decoder and encoding through the ass/ssa encoder (see decoder.ass/encoder.ass). Byte-identical to pinned Native on the API and Node CLI launcher for 11 fixtures in 18 shapes, 48 option spellings and 320 generated hostile SRT/ASS files in 11 shapes (about 2300 commands), with Native's failures reproduced by message and status. See docs/contributing/subtitles.md."
     },
     {
       "id": "codec.asv1",
@@ -7834,9 +7838,12 @@
       "id": "codec.subrip",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-srt-ass.test.ts",
+        "tests/differential/subtitles-srt-ass.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -7844,7 +7851,8 @@
       "reference": {
         "name": "subrip",
         "flags": "DES..."
-      }
+      },
+      "notes": "SubRip subtitle codec: srt demuxer stream copy to srt/framecrc/framemd5, decoding through the subrip decoder and encoding through the subrip/srt and text encoders (see decoder.subrip/encoder.subrip). Byte-identical to pinned Native on the API and Node CLI launcher for 11 fixtures in 18 shapes, 48 option spellings and 320 generated hostile SRT/ASS files in 11 shapes (about 2300 commands), with Native's failures reproduced by message and status. See docs/contributing/subtitles.md."
     },
     {
       "id": "codec.subviewer",
@@ -10770,9 +10778,12 @@
       "id": "decoder.ass",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-srt-ass.test.ts",
+        "tests/differential/subtitles-srt-ass.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -10780,7 +10791,8 @@
       "reference": {
         "name": "ass",
         "flags": "S....."
-      }
+      },
+      "notes": "ass decoder (libavcodec/assdec.c): the extradata as subtitle header, packets copied as one ASS rect (strdup up to NUL), then the UTF-8 check of avcodec_decode_subtitle2. The ssa decoder is the same code. Byte-identical to pinned Native on the API and Node CLI launcher for 11 fixtures in 18 shapes, 48 option spellings and 320 generated hostile SRT/ASS files in 11 shapes (about 2300 commands), with Native's failures reproduced by message and status. See docs/contributing/subtitles.md."
     },
     {
       "id": "decoder.asv1",
@@ -16185,9 +16197,12 @@
       "id": "decoder.srt",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-srt-ass.test.ts",
+        "tests/differential/subtitles-srt-ass.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16195,7 +16210,8 @@
       "reference": {
         "name": "srt",
         "flags": "S....."
-      }
+      },
+      "notes": "Deprecated srt decoder: the same code as decoder.subrip (srt_decode_frame); identical output. Byte-identical to pinned Native on the API and Node CLI launcher for 11 fixtures in 18 shapes, 48 option spellings and 320 generated hostile SRT/ASS files in 11 shapes (about 2300 commands), with Native's failures reproduced by message and status. See docs/contributing/subtitles.md."
     },
     {
       "id": "decoder.ssa",
@@ -16233,9 +16249,12 @@
       "id": "decoder.subrip",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-srt-ass.test.ts",
+        "tests/differential/subtitles-srt-ass.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16243,7 +16262,8 @@
       "reference": {
         "name": "subrip",
         "flags": "S....."
-      }
+      },
+      "notes": "subrip decoder (libavcodec/srtdec.c): srt_to_ass coordinate scaling to 384x288, ff_htmlmarkup_to_ass (b/i/u/s, font size/color/face with the 16-level stack, br, the first {\\anN}, dropped override and micro styles, unknown tags, guillemets, line-end space stripping, blank-line stop), av_parse_color with the name table and alpha (random colours refused), ff_ass_add_rect dialogues with ReadOrder, the default ASS header (Lavc version unless input -bitexact/-flags +bitexact), avcodec_decode_subtitle2 pts/end_display_time and utf8_check (invalid events dropped, exit 0). -sub_charenc fails like Native without iconv (exit 178). Byte-identical to pinned Native on the API and Node CLI launcher for 11 fixtures in 18 shapes, 48 option spellings and 320 generated hostile SRT/ASS files in 11 shapes (about 2300 commands), with Native's failures reproduced by message and status. See docs/contributing/subtitles.md."
     },
     {
       "id": "decoder.subviewer",
@@ -18370,9 +18390,12 @@
       "id": "demuxer.ass",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-srt-ass.test.ts",
+        "tests/differential/subtitles-srt-ass.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -18381,7 +18404,8 @@
         "name": "ass",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "ass demuxer (libavformat/assdec.c over subtitles.c): ass_probe ([Script Info] after line breaks), UTF-8 with optional BOM, Dialogue lines with positive durations as ReadOrder,Layer,... packets in 1/100 s (Marked= layers read as 0), everything else (comments, zero/negative durations, sections) as the extradata header, NUL-terminated reading, the (pts, pos) sort without duplicate drop, and the queue seek for input -ss. ffprobe -show_streams (extradata_size)/-show_format/-show_packets. Byte-identical to pinned Native on the API and Node CLI launcher for 11 fixtures in 18 shapes, 48 option spellings and 320 generated hostile SRT/ASS files in 11 shapes (about 2300 commands), with Native's failures reproduced by message and status. See docs/contributing/subtitles.md."
     },
     {
       "id": "demuxer.ast",
@@ -23219,9 +23243,12 @@
       "id": "demuxer.srt",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-srt-ass.test.ts",
+        "tests/differential/subtitles-srt-ass.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -23230,7 +23257,8 @@
         "name": "srt",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "srt demuxer (libavformat/srtdec.c over subtitles.c): srt_probe (AVPROBE_SCORE_MAX on a number line followed by a timing line), UTF-8 with optional BOM (UTF-16 refused), CR/LF/CRLF lines in a 4096-byte buffer, timing lines %d:%d:%d[,.]%d --> ... with X1/X2/Y1/Y2 coordinates as Subtitle Position side data, the event-number line cache and trailing-number rule, empty payloads dropped, int durations, the (pts, pos) sort, negative-duration repair, duplicate drop, and ff_subtitles_queue_seek for input -ss (avformat_seek_file rescaling, the on-screen look-back, silent failure after max_ts). ffprobe -show_streams/-show_format/-show_packets. Byte-identical to pinned Native on the API and Node CLI launcher for 11 fixtures in 18 shapes, 48 option spellings and 320 generated hostile SRT/ASS files in 11 shapes (about 2300 commands), with Native's failures reproduced by message and status. See docs/contributing/subtitles.md."
     },
     {
       "id": "demuxer.stl",
@@ -24902,9 +24930,12 @@
       "id": "encoder.ass",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-srt-ass.test.ts",
+        "tests/differential/subtitles-srt-ass.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -24912,7 +24943,8 @@
       "reference": {
         "name": "ass",
         "flags": "S....."
-      }
+      },
+      "notes": "ass encoder (libavcodec/assenc.c): extradata from the decoder's subtitle header (the default header for SubRip input), one rect per packet copied, used for srt->ass, ass->ass and framecrc/framemd5 outputs. -c:s ssa selects the identical ssa encoder. Byte-identical to pinned Native on the API and Node CLI launcher for 11 fixtures in 18 shapes, 48 option spellings and 320 generated hostile SRT/ASS files in 11 shapes (about 2300 commands), with Native's failures reproduced by message and status. See docs/contributing/subtitles.md."
     },
     {
       "id": "encoder.asv1",
@@ -27312,9 +27344,12 @@
       "id": "encoder.srt",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-srt-ass.test.ts",
+        "tests/differential/subtitles-srt-ass.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -27322,7 +27357,8 @@
       "reference": {
         "name": "srt",
         "flags": "S....."
-      }
+      },
+      "notes": "Deprecated srt encoder: the same code as encoder.subrip (srt_encode_frame); -c:s srt selects it with identical output. Byte-identical to pinned Native on the API and Node CLI launcher for 11 fixtures in 18 shapes, 48 option spellings and 320 generated hostile SRT/ASS files in 11 shapes (about 2300 commands), with Native's failures reproduced by message and status. See docs/contributing/subtitles.md."
     },
     {
       "id": "encoder.ssa",
@@ -27344,9 +27380,12 @@
       "id": "encoder.subrip",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-srt-ass.test.ts",
+        "tests/differential/subtitles-srt-ass.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -27354,7 +27393,8 @@
       "reference": {
         "name": "subrip",
         "flags": "S....."
-      }
+      },
+      "notes": "subrip encoder (libavcodec/srtenc.c with ass_split.c): header parsing (V4+/V4 styles, Format orders, short Style lines reading into the next line), style tags for non-default font/size/colour/bold/italic/underline/alignment, override callbacks (b/i/u/s, colours, font name/size, alignment, \\r resets, \\N/\\n) with the 64-entry tag stack, unterminated override blocks leaving tags open into the next event, and the text encoder variant (-c:s text). Used for srt->srt, ass->srt and framecrc/framemd5 outputs. Byte-identical to pinned Native on the API and Node CLI launcher for 11 fixtures in 18 shapes, 48 option spellings and 320 generated hostile SRT/ASS files in 11 shapes (about 2300 commands), with Native's failures reproduced by message and status. See docs/contributing/subtitles.md."
     },
     {
       "id": "encoder.sunrast",
@@ -36511,9 +36551,12 @@
       "id": "muxer.ass",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-srt-ass.test.ts",
+        "tests/differential/subtitles-srt-ass.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -36522,7 +36565,8 @@
         "name": "ass",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "ass muxer (libavformat/assenc.c): ass codec only (FF_OFMT_FLAG_ONLY_DEFAULT_CODECS, exit 234 otherwise), the header up to the [Events] Format line through ffio_write_lines (line endings normalised) or an added Format line (Marked in SSA mode), Dialogue lines reordered by ReadOrder with the gap flush at the trailer, C-division timestamps with negative values printed as they are and hours above 9 clamped to 9:59:59.99, the header tail after the events, AVFMT_NOTIMESTAMPS. Outputs: .ass/.ssa or -f ass from ASS (copy or transcode) and SRT (transcode). Byte-identical to pinned Native on the API and Node CLI launcher for 11 fixtures in 18 shapes, 48 option spellings and 320 generated hostile SRT/ASS files in 11 shapes (about 2300 commands), with Native's failures reproduced by message and status. See docs/contributing/subtitles.md."
     },
     {
       "id": "muxer.ast",
@@ -39213,9 +39257,12 @@
       "id": "muxer.srt",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-srt-ass.test.ts",
+        "tests/differential/subtitles-srt-ass.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -39224,7 +39271,8 @@
         "name": "srt",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "srt muxer (libavformat/srtenc.c): subrip and text codecs only (others fail in write_header: 'Unsupported subtitles codec', exit 234), index/timing blocks with C division and %02d/%03d printing, the coordinate suffix from Subtitle Position side data, events without pts or with negative durations skipped, avoid_negative_ts auto (MAKE_NON_NEGATIVE) from mux.c. Outputs: .srt or -f srt from SRT (copy or transcode) and ASS (transcode). Byte-identical to pinned Native on the API and Node CLI launcher for 11 fixtures in 18 shapes, 48 option spellings and 320 generated hostile SRT/ASS files in 11 shapes (about 2300 commands), with Native's failures reproduced by message and status. See docs/contributing/subtitles.md."
     },
     {
       "id": "muxer.ssegment",

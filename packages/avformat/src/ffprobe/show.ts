@@ -20,6 +20,10 @@ export const sections = Object.freeze({
   formatTags: { id: 6, name: 'tags', flags: SECTION_FLAG_HAS_VARIABLE_FIELDS, elementName: 'tag', uniqueName: 'format_tags' },
   streamSideDataList: { id: 7, name: 'side_data_list', flags: SECTION_FLAG_IS_ARRAY, elementName: 'side_data', uniqueName: 'stream_side_data_list' },
   streamSideData: { id: 8, name: 'side_data', flags: SECTION_FLAG_HAS_VARIABLE_FIELDS, elementName: 'side_datum', uniqueName: 'stream_side_data' },
+  packets: { id: 9, name: 'packets', flags: SECTION_FLAG_IS_ARRAY },
+  packet: { id: 10, name: 'packet', flags: 0 },
+  packetSideDataList: { id: 11, name: 'side_data_list', flags: SECTION_FLAG_IS_ARRAY, elementName: 'side_data', uniqueName: 'packet_side_data_list' },
+  packetSideData: { id: 12, name: 'side_data', flags: SECTION_FLAG_HAS_VARIABLE_FIELDS, elementName: 'side_datum', uniqueName: 'packet_side_data' },
 } satisfies Record<string, Section>);
 
 export interface ProbeRational { readonly num: number; readonly den: number }
@@ -71,13 +75,17 @@ export interface ProbeStream {
   readonly codecLongName: string;
   /** avcodec_profile_name or the numeric profile; null prints the optional "unknown". */
   readonly profile: string | null;
-  readonly codecType: 'audio' | 'video';
+  readonly codecType: 'audio' | 'video' | 'subtitle';
   readonly codecTag: number;
   readonly mimeCodecString: string | null;
   /** Present for audio streams. */
   readonly audio?: ProbeAudioParameters;
   /** Present for video streams. */
   readonly video?: ProbeVideoParameters;
+  /** Present for subtitle streams: codecpar width/height (0 prints the optional "N/A"). */
+  readonly subtitle?: { readonly width: number; readonly height: number };
+  /** nb_streams_packets when packets were read (-show_packets); absent prints the optional "N/A". */
+  readonly readPackets?: bigint;
   /** AV_OPT_FLAG_EXPORT options of the decoder, then of the demuxer (print_private_data), as av_opt_get strings. */
   readonly privateFields?: readonly (readonly [string, string])[];
   /** stream->id for AVFMT_SHOW_IDS demuxers; absent prints the optional "N/A". */
@@ -219,6 +227,10 @@ export function showStream(context: TextFormatContext, stream: ProbeStream): voi
     optional('color_primaries', video.colorPrimaries, 'unknown');
     optional('chroma_location', video.chromaLocation, 'unspecified');
     optional('field_order', video.fieldOrder, 'unknown');
+  } else if (stream.codecType === 'subtitle') {
+    const subtitle = stream.subtitle!;
+    if (subtitle.width) context.printInteger('width', subtitle.width); else context.printString('width', 'N/A', PRINT_STRING_OPTIONAL);
+    if (subtitle.height) context.printInteger('height', subtitle.height); else context.printString('height', 'N/A', PRINT_STRING_OPTIONAL);
   } else {
     const audio = stream.audio!;
     optional('sample_fmt', audio.sampleFormat, 'unknown');
@@ -246,9 +258,10 @@ export function showStream(context: TextFormatContext, stream: ProbeStream): voi
   else context.printString('bits_per_raw_sample', 'N/A', PRINT_STRING_OPTIONAL);
   if (stream.nbFrames) context.printString('nb_frames', stream.nbFrames.toString());
   else context.printString('nb_frames', 'N/A', PRINT_STRING_OPTIONAL);
-  // -count_frames/-count_packets and packet/frame reading are refused, so nothing is ever read.
+  // -count_frames and frame reading are refused; packets are read only for -show_packets on text subtitle inputs.
   context.printString('nb_read_frames', 'N/A', PRINT_STRING_OPTIONAL);
-  context.printString('nb_read_packets', 'N/A', PRINT_STRING_OPTIONAL);
+  if (stream.readPackets) context.printString('nb_read_packets', stream.readPackets.toString());
+  else context.printString('nb_read_packets', 'N/A', PRINT_STRING_OPTIONAL);
   if (stream.extradataSize > 0) context.printInteger('extradata_size', stream.extradataSize);
   context.sectionHeader(sections.streamDisposition);
   for (let i = 0; i < 32; i++) {
@@ -292,5 +305,50 @@ export function showFormat(context: TextFormatContext, format: ProbeFormat): voi
   else context.printString('bit_rate', 'N/A', PRINT_STRING_OPTIONAL);
   context.printInteger('probe_score', format.probeScore);
   showTags(context, format.tags, sections.formatTags);
+  context.sectionFooter();
+}
+
+/** One demuxed packet as show_packet prints it (timestamps in the stream time base). */
+export interface ProbePacket {
+  readonly streamIndex: number;
+  readonly pts: bigint;
+  readonly dts: bigint;
+  readonly duration: bigint;
+  readonly size: number;
+  /** -1 prints the optional "N/A". */
+  readonly pos: bigint;
+  /** AVPacket flags: K (key), D (discard), C (corrupt). */
+  readonly flags: number;
+  /** Side data types print_pkt_side_data does not expand. */
+  readonly sideData: readonly { readonly type: 'Subtitle Position' }[];
+}
+
+/** show_packet for one packet of a stream with the given codec type and time base. */
+export function showPacket(context: TextFormatContext, packet: ProbePacket, codecType: string, timeBase: ProbeRational): void {
+  context.sectionHeader(sections.packet);
+  context.printString('codec_type', codecType);
+  context.printInteger('stream_index', packet.streamIndex);
+  printTs(context, 'pts', packet.pts);
+  printTime(context, 'pts_time', packet.pts, timeBase);
+  printTs(context, 'dts', packet.dts);
+  printTime(context, 'dts_time', packet.dts, timeBase);
+  // print_duration_ts/print_duration_time: a zero duration is the optional "N/A".
+  if (packet.duration === 0n) context.printString('duration', 'N/A', PRINT_STRING_OPTIONAL);
+  else context.printInteger('duration', packet.duration);
+  if (packet.duration === 0n) context.printString('duration_time', 'N/A', PRINT_STRING_OPTIONAL);
+  else context.printString('duration_time', formatFixed6((timeBase.num / timeBase.den) * Number(packet.duration)));
+  context.printString('size', String(packet.size));
+  if (packet.pos !== -1n) context.printString('pos', packet.pos.toString());
+  else context.printString('pos', 'N/A', PRINT_STRING_OPTIONAL);
+  context.printString('flags', `${packet.flags & 1 ? 'K' : '_'}${packet.flags & 4 ? 'D' : '_'}${packet.flags & 2 ? 'C' : '_'}`);
+  if (packet.sideData.length) {
+    context.sectionHeader(sections.packetSideDataList);
+    for (const entry of packet.sideData) {
+      context.sectionHeader(sections.packetSideData);
+      context.printString('side_data_type', entry.type);
+      context.sectionFooter();
+    }
+    context.sectionFooter();
+  }
   context.sectionFooter();
 }

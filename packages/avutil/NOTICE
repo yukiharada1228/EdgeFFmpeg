@@ -78,3 +78,10 @@ libavutil/timestamp.c at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8,
 retaining LGPL-2.1-or-later. formatFixed reproduces the host printf %.*f
 (round-half-even on the exact binary value) with BigInt; the trimming loop,
 including its buf[0] test and the 31-character snprintf limit, is kept.
+
+c-scan.ts reproduces the C library conversions the text subtitle ports rely on (sscanf with the integer,
+character, scanset and %n conversions, strtol/strtoul, atoi) as the darwin-arm64 reference's libc
+(FreeBSD-derived vfscanf and strtol) performs them on LP64; it contains no FFmpeg code. Recorded libc
+results are checked in tests/fixtures/subtitles/libc-vectors.json. color-table.ts (moved here from
+avfilter so the subtitle decoder can share it) is the av_parse_color name table described in
+../avfilter/NOTICE-COLORS.

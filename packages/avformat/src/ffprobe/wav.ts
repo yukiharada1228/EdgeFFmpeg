@@ -10,7 +10,7 @@ import { cString, fourcc, ProbeInvalidData, rl16, rl32 } from './io.js';
 import type { ProbeReader } from './io.js';
 import { FFprobeRefusal } from './options.js';
 import { AV_NOPTS_VALUE, fourccString } from './show.js';
-import type { ProbeFormat, ProbeStream } from './show.js';
+import type { ProbeFormat, ProbePacket, ProbeStream } from './show.js';
 import { estimateTimings } from './timing.js';
 import type { FormatTiming, StreamTiming } from './timing.js';
 
@@ -136,7 +136,7 @@ function containsSpdifSync(data: Uint8Array): boolean {
   return false;
 }
 
-export interface ProbedFile { readonly streams: ProbeStream[]; readonly format: Omit<ProbeFormat, 'filename'> }
+export interface ProbedFile { readonly streams: ProbeStream[]; readonly format: Omit<ProbeFormat, 'filename'>; readonly packets?: readonly ProbePacket[] }
 
 export async function probeWav(reader: ProbeReader, probeScore: number): Promise<ProbedFile> {
   const fileSize = reader.size;

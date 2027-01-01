@@ -177,3 +177,9 @@ export {mpeg4audioGetConfig,mpeg4audioGetConfigGb,Mpeg4AudioConfigError,copyPceD
 export type {Mpeg4AudioConfig} from './aac/mpeg4audio.js';
 export {AacDecoder,AacError} from './aac/decoder.js';
 export type {AacDecodedFrame,AacDecoderOptions} from './aac/decoder.js';
+
+export {assSubtitleHeaderDefault,assDialog,LIBAVCODEC_VERSION,ASS_DEFAULT_PLAYRESX,ASS_DEFAULT_PLAYRESY} from './subtitles/ass.js';
+export {AssSplitContext,assSplitDialog,assSplitOverrideCodes} from './subtitles/ass-split.js';
+export type {AssStyle,AssDialog,AssCodesCallbacks} from './subtitles/ass-split.js';
+export {htmlMarkupToAss,parseColor as parseSubtitleColor,SubtitleConversionRefusal} from './subtitles/html.js';
+export {SubripDecoder,AssDecoder,SrtEncoder,AssEncoder,SubtitleCodecError,utf8Check,SUBTITLE_OUT_MAX_SIZE} from './subtitles/codecs.js';
