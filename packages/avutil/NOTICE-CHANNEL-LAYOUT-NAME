@@ -1,4 +1,5 @@
-Channel layout names (src/channel-layout-name.ts)
+Channel layout names and parsing (src/channel-layout-name.ts,
+src/channel-layout-parse.ts)
 
 src/channel-layout-name.ts adapts the channel_names and channel_layout_map
 tables and the native-order branch of av_channel_layout_describe (with
@@ -8,7 +9,14 @@ libavutil/channel_layout.c.
 Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
 Copyright (c) 2006 Michael Niedermayer
 LGPL-2.1-or-later. See LICENSES/LGPL-2.1-or-later.txt.
+src/channel-layout-parse.ts adapts av_channel_layout_from_string,
+parse_channel_list, av_channel_from_string and the canonical retype of an
+unnamed channel list from the same file, with av_opt_get_key_value
+(libavutil/opt.c) and av_get_token (libavutil/avstring.c) for the list tokens.
+
 The TypeScript adaptation describes a 64-bit native-order mask only: no custom
-or ambisonic orders, no parsing, and no FFmpeg runtime code. The layout table is
+or ambisonic orders and no FFmpeg runtime code. The parser returns native-order
+masks, custom channel orders and unordered counts; it refuses ambisonic layouts,
+USR/AMBI/UNK/UNSD channel ids and named custom channels as unimplemented. The layout table is
 checked against `ffmpeg -layouts` of the pinned reference build. The original
 source and full notices remain in the pinned upstream submodule.

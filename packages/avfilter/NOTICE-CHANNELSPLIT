@@ -1,0 +1,33 @@
+Audio channelsplit filter (src/audio/channelsplit.ts) and its complex graph
+binding (packages/avformat/src/complex-audio.ts)
+
+src/audio/channelsplit.ts adapts FFmpeg libavfilter/af_channelsplit.c:
+channelsplit_options (channel_layout, default stereo; channels, default all),
+init (channel list resolution, pad naming with av_channel_name, the
+"Channel name '%s' not present in channel layout '%s'." check), query_formats
+(ff_planar_sample_fmts() on every link, the input link pinned to
+channel_layout, each output pinned to the canonical mono layout of its
+channel), filter_frame (one input plane per output, the output layout, the
+input timestamp) and activate (every input frame to every output, input EOF to
+every output). packages/avformat/src/complex-audio.ts binds a single
+channelsplit graph to its outputs with the error texts of fftools/ffmpeg_filter.c
+("Filter '%s' has output %d (%s) unconnected", "Invalid file index %d in
+filtergraph description %s.") and fftools/ffmpeg_mux_init.c ("Output with label
+'%s' does not exist in any defined filter graph, or was already used
+elsewhere."). Option and init failures carry the libavutil/opt.c and
+libavfilter/graphparser.c texts.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+af_channelsplit.c, ffmpeg_filter.c and ffmpeg_mux_init.c carry no individual
+copyright lines; they are part of FFmpeg. LGPL-2.1-or-later.
+See LICENSES/LGPL-2.1-or-later.txt.
+
+The TypeScript adaptation accepts only a native-order channel_layout with
+named channels, requires the input layout to equal it (or to be an unknown
+layout of the same channel count), refuses packed double input (native
+negotiates s64p) and copies a plane selected by more than one output instead
+of aliasing the input buffer. The CLI binding accepts exactly one channelsplit
+filter, one PCM input and one labeled, mapped pad per wav, framecrc or raw PCM
+output, with output codecs of the input's sample format; every other graph,
+option or format is refused before any output is opened.
+The original source and full notices remain in the pinned upstream submodule.
