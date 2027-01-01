@@ -6,7 +6,8 @@ export interface AudioFilterStepBase {readonly name:string}
 /** Conversion limits plus the explicit scalar arithmetic profile for multiply-add kernels (pan's swresample matrix); default 'separate'. */
 export interface AudioFilterApplyOptions extends AudioConversionOptions {readonly arithmetic?:RemixArithmetic}
 /** maxStateBytes bounds the frames and samples a buffering step (areverse, aloop) holds across its input. */
-export interface AudioFilterProcessOptions extends AudioFilterApplyOptions {readonly inputFormat?:AudioPadFormat;readonly maxStateBytes?:number}
+/** cpuProfile: the reference's CPU dispatch for steps that model SIMD kernels (aresample): 'aarch64' (default) or 'scalar' (-cpuflags 0). */
+export interface AudioFilterProcessOptions extends AudioFilterApplyOptions {readonly inputFormat?:AudioPadFormat;readonly maxStateBytes?:number;readonly cpuProfile?:'aarch64'|'scalar'}
 /** A channel-changing step's fixed output layout. `channelLayout` follows AudioFormatCheck naming ('mono', 'stereo', 'unspecified' for the
  * default layout of three or more channels, '<n> channels' for an unspecified order, otherwise native's name for the mask);
  * `mask` is the native-order mask, null for an unspecified order.
@@ -98,8 +99,8 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
   /** A trimmed chain token equal to `name` or starting with `name=`; returns a frozen step or throws. */
   parse(text:string):S;
   capabilities(step:S):AudioFilterDeclaredCapabilities;
-  /** Fixed output sample rate; rate constraints do not propagate backwards across it. */
-  outputRate?(step:S):number;
+  /** Fixed output sample rate (undefined: the input rate passes through); rate constraints do not propagate backwards across it. */
+  outputRate?(step:S):number|undefined;
   /** Output count, retained sample buffers (PCM slots: two each, sized to the largest) and packet effect at the step's input rate. Sections must sum to `samples`.
    * Required for a step that declares generatesOutput: the generated packets are its count change.
    */
@@ -127,6 +128,9 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
   /** The step may emit samples without end (aloop loop=-1): callers refuse it unless the output carries a -frames, -t or -to bound,
    * and the chain refuses a later step that waits for the end of its input (AudioFilterChain.unbounded). */
   unbounded?(step:S):boolean;
+  /** A converter (aresample): its input link takes every format, so its formats() list describes only its output link, which negotiation
+   * merges with the later lists and the encoder and picks like a converter's output; it converts in stream() itself, with its own rounding. */
+  readonly converter?:true;
   /** The step holds its whole input until the input ends (areverse), so it never follows an unbounded step. */
   readonly buffersInput?:true;
   /** Output samples are input samples (copied, permuted, delayed or padded with silence), so the working sample format never changes values and the native merge model does not compare it. Implied by formats 'all'. */
@@ -141,7 +145,7 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
   /** Channel-changing steps (pan): the output layout, fixed by the step's options. The chain passes it to every later step's constraint,
    * count, reservation and configured format, and reports the last one as AudioFilterChain.outputLayout. Absent: channels and layout pass through.
    */
-  outputLayout?(step:S):AudioChannelLayout;
+  outputLayout?(step:S):AudioChannelLayout|undefined;
   /** Stream format check at this step (rate after earlier outputRate steps, channels, layout name; see AudioFormatCheck), or null when the step constrains nothing.
    * Throw AudioFilterError for every input native would resample or remix implicitly; both CLI paths run it before opening output.
    */

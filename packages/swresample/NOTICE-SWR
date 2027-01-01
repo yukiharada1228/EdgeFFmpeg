@@ -1,0 +1,39 @@
+Default swresample engine (src/swr.ts, the fma32/fma64 helpers in src/fma.ts)
+
+src/swr.ts adapts FFmpeg libswresample for the default (swr) engine:
+swresample.c (swr_init's int_sample_fmt, resample_first and full_convert
+choices, swr_convert, swr_convert_internal, resample, swri_realloc_audio,
+swr_get_delay, swr_next_pts without timestamp compensation), resample.c
+(build_filter for the Kaiser window, resample_init, multiple_resample,
+get_delay, resample_flush, invert_initial_buffer), resample_template.c and
+resample_dsp.c (resample_common and resample_linear for int16, float and
+double), aarch64/resample_init.c and aarch64/resample.S (the NEON
+resample_common float and s16 kernels), audioconvert.c with
+aarch64/audio_convert_init.c and aarch64/audio_convert_neon.S (CONV_FUNC
+expressions, the NEON float-to-s16 kernels on the first len & ~15 samples),
+rematrix.c and rematrix_template.c (the automatic mono/stereo matrices of
+build_matrix/auto_matrix, swri_rematrix_init's Q15 quantization, copy and
+sum2), dither.c (swri_dither_init scales and swri_get_dither's rectangular
+and triangular noise with its per-channel seeds), plus libavutil
+mathematics.c av_bessel_i0 and rational.c av_reduce.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2004-2013 Michael Niedermayer (michaelni@gmx.at)
+Copyright (c) 2008 Mans Rullgard, (c) 2014 Janne Grunau (aarch64 audio conversion)
+Copyright (c) 2017 Matthieu Bouron (aarch64 resample)
+and the FFmpeg developers.
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 reference objects (Apple clang
+-O3, -ffp-contract=on): resample_dsp.o vectorizes the first (pairs & ~3) tap
+pairs of resample_common_float from 8 taps (pairs & ~7 of the double kernel
+from 16 taps) and the first (taps & ~3) taps of resample_linear_float as
+separately rounded products added in order, and contracts every remaining
+multiply-add into fmadd; resample.o fuses 1 - w*w in build_filter. fma64 is a
+Boldo-Melquiond emulation (exact product, TwoSum, round to odd) with an exact
+BigInt fallback; fma32 rounds a binary64 sum to odd before the float
+rounding. Not ported: the soxr engine, timestamp compensation (async,
+min_comp, first_pts), custom matrices and mix levels in this path,
+noise-shaping dither, the s32p internal format, the one-tap nearest-sample
+resampler, filter types other than Kaiser and non-default Kaiser beta.

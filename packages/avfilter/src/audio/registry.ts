@@ -37,3 +37,4 @@ export {chorus} from './chorus.js';
 export {flanger} from './flanger.js';
 export {areverse} from './areverse.js';
 export {aloop} from './aloop.js';
+export {aresample} from './aresample.js';

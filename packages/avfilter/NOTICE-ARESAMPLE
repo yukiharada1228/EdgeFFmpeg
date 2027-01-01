@@ -1,0 +1,28 @@
+aresample audio filter (src/audio/aresample.ts)
+
+src/audio/aresample.ts adapts FFmpeg libavfilter/af_aresample.c: the
+sample_rate option with the swresample child options it forwards
+(libswresample/options.c names, aliases and ranges), query_formats (the output
+link takes osf, osr/sample_rate and ochl, the input link every format, rate
+and channel count), config_output (swr_alloc_set_opts2 from the negotiated
+links, ratio), filter_frame (n_out = n_in * ratio + 32 plus
+min(delay, max(4096, n_out)), pts = ROUNDED_DIV(swr_next_pts(av_rescale(pts,
+tb.num * out_rate * in_rate, tb.den)), in_rate), more_data), flush_frame
+(4096-sample frames stamped with swr_next_pts(INT64_MIN)) and activate. The
+resampler is the SwrContext port in @edge-ffmpeg/swresample (see
+packages/swresample/NOTICE-SWR).
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+
+  Copyright (c) 2011 Stefano Sabatini
+  Copyright (c) 2011 Mina Nagy Zaki
+
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The filter runs on the audio chain as a converter: its output link format is
+negotiated like a native converter's (reduce_formats keeps a single input
+format the merged output list holds, otherwise swap and pick), and it rounds
+its own conversions with the reference CPU profile (NEON by default,
+the compiled C under -cpuflags 0). build_filter takes libsystem_m sin() from
+src/audio/darwin-libm.ts (see NOTICE-DARWIN-LIBM).

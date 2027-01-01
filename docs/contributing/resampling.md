@@ -14,7 +14,7 @@ Output PTS uses an output-sample time base. The first sample-aligned input origi
 
 Differential evidence compares six rate pairs (8000/16000, 44100/48000, 16000-to-44100 and 48000-to-8000), mono/stereo finite fixtures and 1/7/32-sample input partitions. Sample error is checked at an absolute 2e-12 tolerance per fixture, with exact output counts and exact equality across input partitions. Another 480 cases cover 1 through 80 input samples across six rate pairs, checking flush counts and reflected boundary values. Unit tests cover bigint origins, ownership, resource limits and rejection/cancellation; local workerd checks delayed processing and flush on an impulse fixture. These tests establish numerical evidence for the recorded local scalar oracle, not binary identity or general resampling conformance.
 
-Remaining work includes aresample filter syntax, non-default internal formats, arbitrary filter options, compensation and native packet/error semantics, plus canonical-platform and production Workers validation.
+Remaining work includes non-default internal formats, arbitrary filter options, compensation and native packet/error semantics, plus canonical-platform and production Workers validation for this core. The explicit `aresample` filter does not use it: it runs on the byte-exact swr port described in [aresample](aresample.md).
 
 ## CLI output rate conversion
 

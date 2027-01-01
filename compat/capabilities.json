@@ -29072,9 +29072,13 @@
       "id": "filter.aresample",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/aresample.test.ts",
+        "tests/differential/aresample.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29082,7 +29086,8 @@
       "reference": {
         "name": "aresample",
         "flags": ".."
-      }
+      },
+      "notes": "aresample: explicit swresample filter on the linear audio chain (-af on the PCM WAV/raw/AIFF/AU CLI path through the retimed Native-frame path, the FLAC decode path, and compileAudioFilterChain process) on a new literal port of the default swr engine (packages/swresample/src/swr.ts: swr_init internal format/resample_first/full_convert choices, swr_convert/resample/invert_initial_buffer/flush bookkeeping, build_filter Kaiser with libsystem_m sin and the fused 1-w*w, resample_common/linear int16/float/double, automatic mono/stereo rematrix, rectangular/triangular dither, audioconvert); the older independent FIR (automatic -ar) is unchanged. Options: positional sample_rate, osr/out_sample_rate, osf/out_sample_fmt, ochl/out_chlayout (mono/stereo), filter_size, phase_shift, linear_interp, exact_rational, cutoff/resample_cutoff, tsf (s16p/fltp/dblp), dither_method (rectangular/triangular), resampler=swr, matrix_encoding=none, filter_type=kaiser; last value wins, sample_rate over osr. Framing follows af_aresample.c (n_in*ratio+32 plus capped delay, ROUNDED_DIV(swr_next_pts) timestamps, more_data and 4096-sample EOF flushes); a new converter descriptor flag negotiates its output link like a native converter (reduce_formats, swap, pick). Arithmetic reproduces the darwin-arm64 reference objects: NEON resample_common float/s16 and float-to-s16 converters by default, the compiled C with its vectorized unfused prefixes and fmadd contraction under -cpuflags 0 (cpuProfile). Refused before output: resampler=soxr (not in the reference build), soxr precision/cheby, timestamp compensation (async, min_comp, first_pts, ...), input overrides, mix levels/rmvol, swr flags, dither_scale, output_sample_bits, kaiser_beta, other filter types, matrix encodings, noise-shaping dither, layouts other than mono/stereo for ochl, s64 formats, s32p internal, the one-tap nearest-sample resampler, enable/generic options/expressions/quoting, -ar or -ac after aresample (native negotiates them into it), fltp-to-s16 NEON with more than two channels, neighbours that generate a tail (aecho, apad, adelay, chorus), filter banks or dither noise beyond one buffer (resource-budget). Native evidence (tests compare with the pinned reference at test time on macOS arm64, sha256 1b86106f...ab92): 398 byte-exact CLI comparisons (framemd5/framecrc/WAV/raw/md5; s16/flt/dbl/s32/u8/mono WAV, raw, 16/24-bit FLAC; 17 option forms, 5 encoders, dither, tsf, 20 chains with existing filters, short/empty inputs, time options; both CPU profiles), 8 library-API framemd5 row comparisons, 27 refusal statuses, and the shared negotiation cases (31,150; 28,536 native-matching). Unit: an independent double-precision polyphase restatement, exact-FMA checks, bessel/av_reduce/geometry, conversions, rematrix, framing. Linux x86-64 not run. No workerd, production Cloudflare or compatibility certification evidence. See docs/contributing/aresample.md."
     },
     {
       "id": "filter.areverse",

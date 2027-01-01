@@ -21,3 +21,38 @@ export function fusedMultiplyAdd(a:number,b:number,c:number,precision:24|53):num
   const value=step+rounded.toString(2).length-1>maximum?Infinity:Number(rounded)*2**step;
   return negative?-value:value;
 }
+const fmaView=new DataView(new ArrayBuffer(8)),SPLIT=134217729,FAST_HIGH=2**900,FAST_LOW=2**-900,SPLIT_LIMIT=2**995;
+/** Round-to-odd companion of an exact two-term sum: s with its discarded error folded into the last significand bit. */
+function roundToOdd(s:number,error:number):number{
+  if(error===0)return s;
+  fmaView.setFloat64(0,s);let high=fmaView.getUint32(0),low=fmaView.getUint32(4);
+  if((low&1)!==0)return s;
+  // The bracketing neighbour toward the discarded error has the odd significand.
+  if((error>0)===(s>0)){low=(low+1)>>>0;if(low===0)high=(high+1)>>>0;}
+  else{if(low===0)high=(high-1)>>>0;low=(low-1)>>>0;}
+  fmaView.setUint32(0,high);fmaView.setUint32(4,low);return fmaView.getFloat64(0);
+}
+/** binary64 fused multiply-add (one rounding), as the arm64 fmadd instruction. Boldo-Melquiond emulation (exact product,
+ * TwoSum, round-to-odd) inside its proved exponent range; other finite operands take the exact BigInt path. */
+export function fma64(a:number,b:number,c:number):number{
+  const p=a*b;
+  if(!Number.isFinite(a)||!Number.isFinite(b)||!Number.isFinite(c))return p+c;
+  if(p===0&&(a===0||b===0))return p+c;
+  const ap=Math.abs(p),ac=Math.abs(c);
+  if(!(ap>=FAST_LOW&&ap<=FAST_HIGH&&(c===0||(ac>=FAST_LOW&&ac<=FAST_HIGH))&&Math.abs(a)<SPLIT_LIMIT&&Math.abs(b)<SPLIT_LIMIT))return fusedMultiplyAdd(a,b,c,53);
+  let t=SPLIT*a;const ah=t-(t-a),al=a-ah;t=SPLIT*b;const bh=t-(t-b),bl=b-bh;
+  const pe=((ah*bh-p)+ah*bl+al*bh)+al*bl;
+  const th=c+p,tb=th-c,tl=(c-(th-tb))+(p-tb);
+  const s=tl+pe,sb=s-tl,error=(tl-(s-sb))+(pe-sb);
+  return th+roundToOdd(s,error);
+}
+/** binary32 fused multiply-add of float32 operands (one rounding), as the arm64 fmadd/fmla instructions: the product is exact
+ * in binary64, the sum is rounded to odd at 53 bits and then to nearest at 24 bits, which cannot double-round. */
+export function fma32(a:number,b:number,c:number):number{
+  const p=a*b;
+  if(!Number.isFinite(p)||!Number.isFinite(c))return Math.fround(p+c);
+  const s=p+c;
+  if(!Number.isFinite(s))return Math.fround(s);
+  const sb=s-p,error=(p-(s-sb))+(c-sb);
+  return Math.fround(roundToOdd(s,error));
+}
