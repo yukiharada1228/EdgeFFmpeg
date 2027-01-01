@@ -178,7 +178,9 @@ it('refuses unscoped Matroska requests before creating any output',async()=>{
  run(['-f','lavfi','-i','sine=frequency=500:sample_rate=48000:duration=1','-c:a','aac','-bitexact','-y','refuse-aac.mp4']);
  const refusals:[string[],RegExp][]=[
   [['-i','/'+pcm,'-c:a','pcm_s16le','/r1.mkv'],/requires -bitexact/],
-  [['-i','/'+pcm,'-bitexact','/r2.mkv'],/explicit PCM audio codec/],
+  // A WAV input without -c:a is AC-3 encoded like Native (the matroska default audio codec; tests/differential/ac3-encoder.test.ts);
+  // other inputs still need an explicit PCM codec.
+  [['-f','s16le','-ar','44100','-ac','2','-i','/refuse.raw','-bitexact','/r2.mkv'],/explicit PCM audio codec/],
   [['-i','/'+pcm,'-c:a','pcm_u8','-bitexact','/r3.mkv'],/does not support pcm_u8/],
   [['-i','/'+pcm,'-c:a','pcm_s16le','-bitexact','/r4.webm'],/Could not write header/],
   [['-f','rawvideo','-pix_fmt','rgb24','-s','16x8','-i','/refuse.raw','-c:v','rawvideo','-bitexact','/r5.mkv'],/Matroska rawvideo output supports/],

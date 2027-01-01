@@ -183,6 +183,10 @@ The [mp2 and mp2fixed encoders](docs/contributing/mp2-encoder.md) port
 mpegaudioenc.c for PCM input and write the raw mp2 muxer (`-f mp2`, `.mp2`/`.m2a`/`.mpa`),
 WAV and frame/hash listings byte-exact with native for every sample rate,
 channel count and Layer II bit rate.
+The [ac3 and ac3_fixed encoders](docs/contributing/ac3-encoder.md) port ac3enc.c
+(the float profile with the NEON FFT and fused multiply-adds Native arm64 runs, and the
+int32 profile) for WAV input and write raw `.ac3`, Matroska, MP4/MOV/M4A and MPEG-TS
+byte-exact with native for every accepted channel layout, sample rate and AC-3 bit rate.
 
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte

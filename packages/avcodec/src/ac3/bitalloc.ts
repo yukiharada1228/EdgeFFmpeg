@@ -10,7 +10,7 @@ export interface BitAllocParams {srCode:number;srShift:number;slowGain:number;sl
 function calcLowcomp1(a:number,b0:number,b1:number,c:number){if(b0+256===b1)a=c;else if(b0>b1)a=Math.max(a-64,0);return a;}
 function calcLowcomp(a:number,b0:number,b1:number,bin:number){if(bin<7)return calcLowcomp1(a,b0,b1,384);if(bin<20)return calcLowcomp1(a,b0,b1,320);return Math.max(a-128,0);}
 /** ff_ac3_bit_alloc_calc_psd. */
-export function calcPsd(exp:Int8Array,start:number,end:number,psd:Int16Array,bandPsd:Int16Array){
+export function calcPsd(exp:Int8Array|Uint8Array,start:number,end:number,psd:Int16Array,bandPsd:Int16Array){
  for(let bin=start;bin<end;bin++)psd[bin]=3072-(exp[bin]!<<7);
  let bin=start,band=binToBandTab[start]!;
  do{

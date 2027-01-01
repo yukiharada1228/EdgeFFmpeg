@@ -213,6 +213,15 @@ reference, including the 481-sample initial padding, the padded last frame and
 its skip-samples side data. Other sample rates (native resamples implicitly),
 downmixing, AVI/Matroska/MPEG-TS/W64 output and decoded inputs are refused.
 See [mp2 encoder](mp2-encoder.md).
+The ac3 (float) and ac3_fixed AC-3 encoders port ac3enc.c, ac3enc_template.c and the
+forward MDCTs of libavutil/tx: coupling, rematrixing, exponent strategies, the CBR
+bit allocation search, quantization and the CRCs, with the NEON ac3dsp, FFT and
+fused-multiply-add arithmetic of the arm64 reference for the float encoder. WAV
+input (u8/s16/s24/s32/f32/f64) encodes to raw ac3, Matroska, MP4/MOV/M4A and
+MPEG-TS byte-exact with the reference, including the 256-sample initial padding,
+the padded last frame and the encoder options. E-AC-3 encoding, the alternate
+bitstream syntax, remixing, resampling and other inputs are refused. See
+[AC-3 encoders](ac3-encoder.md).
 
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.

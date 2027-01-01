@@ -70,6 +70,7 @@ import {executeMp3OutputFromMp3,executeMp3OutputFromMpegTs,mp3OutputRequested,pr
 import {aacDecodeOutputRequested,acceptAdtsInput,executeAacAdtsDecode,executeAacMp4Decode} from './aac-decode.js';
 import {executeAlacMp4Decode} from './alac-decode.js';
 import {alacEncodeRequested,executeAlacEncode} from './alac-encode.js';
+import {ac3EncodeRequested,executeAc3Encode} from './ac3-encode.js';
 import {h264RawOutputRequested,preflightH264RawOutput} from './h264-raw-output.js';
 import {executeSubtitle,subtitleRouteCandidate} from './subtitle-output.js';
 import {MATROSKA_MUXER_OPTIONS,refuseWebmOutput,webmOutputFormat,webmOutputRequested} from './webm-output.js';
@@ -174,6 +175,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       for(const file of [...command.inputs,...command.outputs])for(const option of file.options)if(['-itsoffset','-scodec','-sub_charenc'].includes(option.name.split(':')[0]!))unsupported(`${option.name} is implemented only for text subtitle (SRT/ASS) inputs`);
       // ALAC encoding (-c:a alac) of WAV input into the MOV family, Matroska and frame hash outputs owns its whole pipeline.
       if(alacEncodeRequested(command))return executeAlacEncode(command,context,numericProfile);
+      // AC-3 encoding (-c:a ac3/ac3_fixed, or the ac3 default codec of the ac3 and matroska muxers) of WAV input owns its pipeline.
+      if(ac3EncodeRequested(command))return executeAc3Encode(command,context,numericProfile);
       // GIF input with the signature but no -f (a .gif name or input -c:v gif) decodes through the gif demuxer before any
       // output adapter rewrites the command; the rest of such requests (extension-only detection) is refused.
       if(command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&gifInputCandidate(command.inputs[0]!)&&command.inputs[0]!.url.startsWith('/')&&command.inputs[0]!.url!=='/'){
