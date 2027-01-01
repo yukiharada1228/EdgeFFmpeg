@@ -24,6 +24,7 @@ import {refuseMediaFrameSelection} from './frame-selection-refusal.js';
 import {probeRawRead} from './raw-read-probe.js';
 import {assertOutputPolicy} from './output-policy.js';
 import {createMp4H264Backend,wantsMp4H264Decode} from './mp4-h264.js';
+import {executeMpegTsInput,probeMpegTsInput} from './mpegts-input-cli.js';
 import type {H264BackendConfiguration} from './mp4-h264.js';
 import {createBmpBackend} from './bmp-stream.js';
 import type {BmpOptions} from '@edge-ffmpeg/avcodec';
@@ -188,6 +189,12 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeBmpInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
       // Matroska/WebM input (declared or matroska_probe score 100) is demuxed, copied or decoded by its own route.
       if(!flacInput&&await wantsMatroskaInput(command,acceptedReader,context))return executeMatroskaInput(command,context,{...(acceptedReader?{accepted:acceptedReader}:{}),pixelArithmetic,numericProfile,flac,h264:options.h264?Object.freeze({...options.h264}):null,reenter:(rewritten,routed)=>backend.execute(rewritten,routed)});
+      // MPEG-TS: -f mpegts, or an undeclared input the mpegts probe accepts; copied or decoded here.
+      if(!flacInput&&command.inputs.length===1){
+        const declared=command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value;
+        const tsScore=declared===undefined&&acceptedReader?await probeMpegTsInput(acceptedReader,context.signal,Math.min(65536,context.budget.maxBufferBytes)):0;
+        if(declared==='mpegts'||tsScore>0)return executeMpegTsInput(command,context,{...(acceptedReader?{accepted:acceptedReader}:{}),h264:options.h264,probeScore:tsScore});
+      }
       // AVI: a video stream is copied or decoded here; an audio-only AVI continues to the PCM backend's avi demuxer.
       if(!flacInput&&command.inputs.length===1){
         const declared=command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value;
@@ -580,6 +587,11 @@ export {createTimedEventCodec} from './actor-video/spool/event-codec.js';
 export type {TimedVideoStore,TimedVideoStoreFactory,TimedVideoScheduler,TimedVideoBackendLimits} from './actor-video/backend.js';
 
 export {createMp4H264Backend} from './mp4-h264.js';
+export {MpegTsInput} from './mpegts-input-demux.js';
+export type {TsInputInfo,TsStreamInfo,TsPacket} from './mpegts-input-demux.js';
+export {MpegTsDemuxer,MpegTsError,mpegTsProbeScore,mpegCrc32} from './mpegts-input-ts.js';
+export {probeMpegTsInput,executeMpegTsInput} from './mpegts-input-cli.js';
+export {mpegTsStreamSections,mpegTsFormatSection} from './mpegts-input-probe.js';
 export type {H264BackendConfiguration} from './mp4-h264.js';
 
 export type {FlacBackendConfiguration} from './flac-decode.js';
