@@ -5,10 +5,10 @@ import {pixelLayout,snapshotFrameMetadata,videoStoragePixelFormat} from '@edge-f
 import type {PixelLayout,VideoFrameData} from '@edge-ffmpeg/avutil';
 export class VideoCropError extends Error {}
 /** The storage layouts crop frames run in on every path: 8-bit planar YUV, gray, nv12/nv21, the six packed RGB formats, gbrp and pal8. */
-export const cropExecutableFormats:readonly string[]=Object.freeze(['yuv420p','yuv422p','yuv444p','yuva420p','gray','nv12','nv21','rgb24','bgr24','argb','rgba','abgr','bgra','gbrp','pal8']);
+export const cropExecutableFormats:readonly string[]=Object.freeze(['yuv420p','yuv422p','yuv444p','yuva420p','gray','nv12','nv21','rgb24','bgr24','argb','rgba','abgr','bgra','gbrp','pal8','yuv420p10le','yuv422p10le','yuv444p10le','yuv420p16le','gray10le','gray16le','p010le']);
 /** log2_chroma_w and log2_chroma_h of the pixel descriptor (0 for every layout without subsampled chroma). */
 export function cropChromaShift(format:string):{readonly w:number;readonly h:number}{
- switch(format){case 'yuv420p':case 'yuva420p':case 'nv12':case 'nv21':return {w:1,h:1};case 'yuv422p':return {w:1,h:0};default:return {w:0,h:0};}
+ switch(format){case 'yuv420p':case 'yuva420p':case 'nv12':case 'nv21':case 'yuv420p10le':case 'yuv420p16le':case 'p010le':return {w:1,h:1};case 'yuv422p':case 'yuv422p10le':return {w:1,h:0};default:return {w:0,h:0};}
 }
 export interface CropPlaneRegion {readonly start:number;readonly storage:Uint8Array;readonly stride:number}
 /**

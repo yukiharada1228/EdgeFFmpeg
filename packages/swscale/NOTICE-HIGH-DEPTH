@@ -1,0 +1,30 @@
+Scoped unscaled 10/16-bit planar YUV, gray and P010 conversion
+
+src/high-depth.ts adapts from libswscale/swscale_unscaled.c: planarCopyWrapper
+(the DITHER_COPY, COPY816 and COPY_UP macros, including the HAVE_FAST_64BIT
+grouped shift), planarToP01xWrapper, planar8ToP01xleWrapper, the dithers
+table and the converter selection order of ff_get_unscaled_swscale; from
+libswscale/input.c p010LEToY_c/p010LEToUV_c (p01x_wrapper), from
+libswscale/swscale.c hScale16To15_c/hScale16To19_c and ff_dither_8x8_128,
+from libswscale/output.c yuv2plane1_8_c/yuv2plane1_10/yuv2plane1_16, from
+libswscale/vscale.c the planar vertical scaler offsets, from libswscale/utils.c
+dst_slice_align and from libswscale/format.c sanitize_fmt (gray links are full
+range).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+
+Copyright (C) 2001-2011 Michael Niedermayer <michaelni@gmx.at>
+Copyright (C) 2024 Niklas Haas
+
+This component is licensed under GNU LGPL version 2.1 or, at your option, any
+later version. The complete license is in LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not libswscale: only unchanged
+geometry, only yuv420p/yuv422p/yuv444p/gray with their 10-bit (and 4:2:0/gray
+16-bit) little-endian siblings of equal chroma subsampling, the P01x
+converters into p010le (even widths: Native writes src_w / 2 chroma pairs) and
+p010le to yuv420p/yuv420p10le/yuv420p16le through the one-tap identity filters
+of the generic scaler. Scaling, big-endian layouts, other depths, gray/YUV
+pairs (which differ in range), full-range YUV sources and RGB targets are
+refused. Slice threading is modelled by the absolute dither row that Native's
+slice alignment guarantees.

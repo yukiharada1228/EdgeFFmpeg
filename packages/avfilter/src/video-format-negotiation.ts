@@ -2,7 +2,7 @@
 // Adapted format negotiation and loss scoring; see ../NOTICE for provenance.
 import {requireVideoPath} from './video-ops/registry.js';
 import type {StaticVideoStep} from './video-ops/registry.js';
-import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,negotiableFormat,frameStorageFormat,requireExecutableFormat,declaredFormats,storageFormat,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from './video-ops/formats.js';
+import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,negotiableFormat,frameStorageFormat,highDepthFormat,highDepthOperators,requireExecutableFormat,declaredFormats,storageFormat,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from './video-ops/formats.js';
 import type {FormatGroup as Group} from './video-ops/formats.js';
 /** Bounded linear negotiation over every native format; picks without storage here are refused. */
 export type NegotiationStep=StaticVideoStep;
@@ -45,6 +45,11 @@ export function negotiateVideoFormats(source:string,steps:readonly NegotiationSt
  }}
  const result:NegotiatedVideoStage[]=[];let current=source;
  for(let node=start.next!;node!==end;node=node.next!){
+  // 10/16-bit links run only into the sample-size agnostic operators and the unscaled converter.
+  if(highDepthFormat(current)&&!highDepthOperators.has(node.step!.name))throw new Error(`Video filter ${node.step!.name} input negotiates ${current}, which is not implemented`);
+  // A scaler converting a 10/16-bit link feeds only those operators or the output: other operators declare their executable
+  // eight-bit subset here, where Native lists (and would keep) the high bit depth format.
+  if(highDepthFormat(current)&&requireVideoPath(node.step!.name,'linear').role==='resize'&&node.next!==end&&!highDepthOperators.has(node.next!.step!.name))throw new Error(`Video filter ${node.next!.step!.name} input negotiates a conversion from ${current}, which is not implemented`);
   const output=root(node.output!),selected=choose(current,output.values);output.values=[selected];
   if(storageFormat(selected)!==selected||!frameStorageFormat(selected))requireExecutableFormat(selected,node.next===end?'Video output':`Video filter ${node.next!.step!.name} input`,current);current=selected;
   const step=node.step!,role=requireVideoPath(step.name,'linear').role;

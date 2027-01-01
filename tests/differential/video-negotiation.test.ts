@@ -14,7 +14,7 @@ import {createMediaBackend,createTimedVideoBackend} from '@edge-ffmpeg/avformat'
 import type {TimedVideoScheduler} from '@edge-ffmpeg/avformat';
 import {negotiateVideoFormats} from '../../packages/avfilter/src/video-format-negotiation.js';
 import type {NegotiationStep} from '../../packages/avfilter/src/video-format-negotiation.js';
-import {negotiationOrder,negotiableFormats,scaleOutputFormats,executableFormat} from '../../packages/avfilter/src/video-ops/formats.js';
+import {negotiationOrder,negotiableFormats,scaleOutputFormats,executableFormat,highDepthFormat,highDepthFormats,highDepthOperators} from '../../packages/avfilter/src/video-ops/formats.js';
 import {createFrameActors} from '../../packages/avfilter/src/activation/actors.js';
 import {executeTimedGraph} from '../../packages/avformat/src/actor-video/execute.js';
 import type {Store} from '../../packages/avformat/src/actor-video/spool/index.js';
@@ -97,7 +97,9 @@ function negotiated(source:string,steps:readonly NegotiationStep[],target:string
 /** Accepted inputs: the executable table and, on linear chains only, the legacy JPEG-range sources whose links store planar YUV.
  * A yuvj pick runs only when its producer reads a yuvj link, so it is executable from yuvj sources and refused from any other. */
 const sources=[...negotiationOrder,'yuvj420p','yuvj422p','yuvj444p'],legacy=(format:string)=>storage(format)!==format;
-const runs=(source:string,format:string)=>executableFormat(storage(format))&&(!legacy(format)||legacy(source));
+const runs=(source:string,format:string,steps:readonly NegotiationStep[]=[])=>executableFormat(storage(format))&&(!legacy(format)||legacy(source))||
+ // 10/16-bit picks run between the sample-size agnostic operators (the vflip marker is one) and the unscaled converter.
+ highDepthFormat(format)&&steps.every(step=>highDepthOperators.has(step.name));
 it('picks the format native picks, or refuses that exact format, for every accepted input and operator list',async({signal})=>{
  const root=mkdtempSync(join(tmpdir(),'edge-video-negotiation-')),counts={matched:0,refused:0},refusedFormats=new Set<string>(),seen=new Map<string,string>();let seed=0x9e3779b9;
  // The divergences that deferred ten wave 1 video branches: native converts into a format the old table lacked, now refused by name.
@@ -122,9 +124,36 @@ it('picks the format native picks, or refuses that exact format, for every accep
   function* cases(){for(const source of sources)for(const operator of operators)for(const target of [undefined,'yuv420p','rgba'])yield {source,operator,target};}
   await runBoundedCases(cases(),4,signal,async({source,operator,target},caseSignal)=>{
    const log=await nativeLog(['-f','rawvideo','-pixel_format',source,'-s','4x4','-i',join(root,source+'.raw'),'-vf',`${operator.vf},showinfo`,...(target?['-pix_fmt',target]:[]),'-f','null','-'],caseSignal),expected=shown(log),actual=negotiated(source,operator.steps,target),label=`${source}/${operator.vf}/${target}`;
-   expect(actual.format,label).toBe(actual.refused?expected:storage(expected));expect(actual.refused,label).toBe(!runs(source,expected));counts[actual.refused?'refused':'matched']++;if(actual.refused)refusedFormats.add(expected);if(notable.has(label))seen.set(label,expected);
+   expect(actual.format,label).toBe(actual.refused?expected:storage(expected));expect(actual.refused,label).toBe(!runs(source,expected,operator.steps));counts[actual.refused?'refused':'matched']++;if(actual.refused)refusedFormats.add(expected);if(notable.has(label))seen.set(label,expected);
   });
   expect(Object.fromEntries(seen)).toEqual(Object.fromEntries(notable));expect([...refusedFormats].sort().join(' ')).toBe('0rgb ayuv bgr48le gbrap gbrap10le gbrap16le gbrapf32le gbrp10le gbrp10msbbe gbrp12msbbe gbrp14be gray12be nv16 nv24 p010be p016be p212be p212le p412le p416be pal8 x2rgb10le xv36le ya16be ya8 yuv420p10be yuv420p10le yuv420p12be yuv422p14le yuv422p9le yuv444p12le yuv444p14le yuv444p16le yuv444p9be yuva420p9be yuva420p9le yuva422p yuva422p16be yuva422p9le yuva444p yuva444p10be yuva444p12be yuva444p9be yuvj420p yuvj422p yuvj444p yuyv422');expect(counts).toEqual({matched:2368,refused:1865});
+ }finally{rmSync(root,{recursive:true,force:true});}
+},300000);
+/** The runs rule for 10/16-bit picks, isolated from the table-wide test above (whose first case still fails on the base commit
+ * for the rgb0/0rgb family and would stop before any high bit depth pick): every case here is one where native's showinfo
+ * link is a high bit depth format, so each one checks the allowlist branch in both directions. */
+it('runs a 10/16-bit pick only between the allowlisted operators and refuses it by name elsewhere, as native picks it',async({signal})=>{
+ const root=mkdtempSync(join(tmpdir(),'edge-video-negotiation-deep-')),counts={matched:0,refused:0,conversion:0},picked=new Set<string>();
+ const hdSources=[...highDepthFormats,'yuv420p','yuv422p','yuv444p','gray','yuvj420p'];
+ const operators:readonly {readonly vf:string;readonly steps:readonly NegotiationStep[]}[]=[
+  // Allowlisted operators (the vflip marker follows each one) and unported consumers that list the 10/16-bit formats natively.
+  ...['null','copy','hflip','crop=2:2:0:0','hflip,vflip','negate','limiter','lutyuv','hue','pixelize','null,negate','hflip,lutyuv'].map(vf=>({vf,steps:compileVideoFilterChain(vf).steps as readonly NegotiationStep[]})),
+  ...[...highDepthFormats.map(format=>[format]),['yuv420p10le','yuv444p16le'],['nv16','nv24','p010le'],['gray16le','gray10le'],['yuv422p10le','yuv420p']].map(formats=>({vf:`format=${formats.join('|')}`,steps:[formatStep(formats)]})),
+ ];
+ try{
+  for(const source of hdSources)writeFileSync(join(root,source+'.raw'),bytes(source,4,4,1,source.length*3));
+  function* cases(){for(const source of hdSources)for(const operator of operators)for(const target of [undefined,'yuv420p','yuv420p10le'])yield {source,operator,target};}
+  await runBoundedCases(cases(),4,signal,async({source,operator,target},caseSignal)=>{
+   const log=await nativeLog(['-f','rawvideo','-pixel_format',source,'-s','4x4','-i',join(root,source+'.raw'),'-vf',`${operator.vf},showinfo`,...(target?['-pix_fmt',target]:[]),'-f','null','-'],caseSignal),expected=shown(log);
+   if(!highDepthFormat(expected))return;
+   // A scaler converting from a 10/16-bit link into an unported consumer is refused by that name too (the conversion form).
+   // That form names the 10/16-bit link the scaler reads (native's pick sits after it, on the consumer's input).
+   let actual:{format:string;refused:boolean},conversion=false;try{actual=negotiated(source,operator.steps,target);}catch(error){const match=/negotiates a conversion from (\S+), which is not implemented$/.exec((error as Error).message);if(!match)throw error;actual={format:match[1]!,refused:true};conversion=true;}
+   const label=`${source}/${operator.vf}/${target}`;
+   if(conversion){expect(actual.format,label).toBe(source);expect(highDepthFormat(source),label).toBe(true);counts.conversion++;}else expect(actual.format,label).toBe(expected);expect(actual.refused,label).toBe(!runs(source,expected,operator.steps));
+   expect(actual.refused,label).toBe(!operator.steps.every(step=>highDepthOperators.has(step.name)));counts[actual.refused?'refused':'matched']++;picked.add(expected);
+  });
+  expect([...picked].sort()).toEqual([...highDepthFormats].sort());expect(counts).toEqual({matched:451,refused:135,conversion:62});
  }finally{rmSync(root,{recursive:true,force:true});}
 },300000);
 const concat=(chunks:readonly Uint8Array[])=>Buffer.concat(chunks.map(chunk=>Buffer.from(chunk.buffer,chunk.byteOffset,chunk.byteLength)));

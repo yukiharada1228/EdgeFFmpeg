@@ -655,7 +655,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       for (const file of noFile ? [input] : [input, output]) if (!file.url.startsWith('/') || file.url === '/') unsupported('PCM backend requires absolute virtual file paths');
       if (!noFile && input.url.replace(/\/{2,}/g, '/') === output.url.replace(/\/{2,}/g, '/')) unsupported('Input and output paths must differ');
       if(wantsFfv1RawVideo(command))return executeFfv1RawVideo(command,context,numericProfile);
-      if(input.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')return executeRawVideo(command,context,pixelArithmetic,numericProfile);
+      // framemd5 (hashenc.c) shares framecrc's VFR listing; verified for declared rawvideo in tests/differential/high-depth-formats.test.ts.
+      if(input.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')return executeRawVideo(command,context,pixelArithmetic,numericProfile,{frameMd5:true});
       let overwrite = false, noOverwrite = false, scalarConversion = false, bitexact = false, exitOnError = false;
       for (const option of command.global) {
         if (option.name === '-xerror' || option.name === '-noxerror') exitOnError = option.name === '-xerror';

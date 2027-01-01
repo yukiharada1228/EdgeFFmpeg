@@ -157,7 +157,7 @@ describe('YUV4MPEG input route',()=>{
  }
  const file=(line:string,frames:number,bytes:number)=>concat(ascii(line+'\n'),...Array.from({length:frames},(_,k)=>concat(ascii('FRAME\n'),Uint8Array.from({length:bytes},(_,i)=>(i*7+k*13)&255))));
  it('refuses pixel formats without a frame pipeline, unported options and outputs before any output opens',async()=>{
-  for(const [line,bytes] of [['YUV4MPEG2 W6 H4 C420p10',72],['YUV4MPEG2 W6 H4 C444alpha',96],['YUV4MPEG2 W8 H4 C411',64],['YUV4MPEG2 W6 H4 Cmono9',48]] as const){
+  for(const [line,bytes] of [['YUV4MPEG2 W6 H4 C420p12',72],['YUV4MPEG2 W6 H4 C422p16',96],['YUV4MPEG2 W6 H4 C444alpha',96],['YUV4MPEG2 W8 H4 C411',64],['YUV4MPEG2 W6 H4 Cmono9',48]] as const){
    const result=await run(file(line,2,bytes),['-i','/in.y4m','-f','framemd5','/out']);
    expect(result.exitCode,line).toBe(1);expect(result.opened).toBe(0);expect(result.diagnostics.at(-1)?.message).toMatch(/pixel format is not implemented/);
   }

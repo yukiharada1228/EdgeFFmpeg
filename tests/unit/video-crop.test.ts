@@ -15,7 +15,7 @@ const frame=(format:string,width:number,height:number,pts:bigint|null=0n,metadat
 };
 /** A direct per-sample reference: plane p, row r, byte c of the output read from the input at the vf_crop offsets. */
 const reference=(input:VideoFrameData,x:number,y:number,width:number,height:number)=>{
- const out=pixelLayout(input.pixelFormat,width,height),source=pixelLayout(input.pixelFormat,input.width,input.height),chroma={yuv420p:[1,1],yuva420p:[1,1],nv12:[1,1],nv21:[1,1],yuv422p:[1,0]}[input.pixelFormat as 'yuv420p']??[0,0];
+ const out=pixelLayout(input.pixelFormat,width,height),source=pixelLayout(input.pixelFormat,input.width,input.height),chroma={yuv420p:[1,1],yuva420p:[1,1],nv12:[1,1],nv21:[1,1],yuv422p:[1,0],yuv420p10le:[1,1],yuv420p16le:[1,1],p010le:[1,1],yuv422p10le:[1,0]}[input.pixelFormat as 'yuv420p']??[0,0];
  return out.planes.map((plane,p)=>{if(input.pixelFormat==='pal8'&&p===1)return Array.from(input.planes[1]!.subarray(0,1024));const step=source.planes[p]!.rowBytes/source.planes[p]!.width,sub=p===1||p===2,column=sub?(x*step)>>chroma[0]!:x*step,row=sub?y>>chroma[1]!:y;
   return Array.from({length:plane.height*plane.rowBytes},(_,i)=>input.planes[p]![(row+Math.floor(i/plane.rowBytes))*input.linesizes[p]!+column+i%plane.rowBytes]!);});
 };

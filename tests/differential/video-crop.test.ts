@@ -191,7 +191,7 @@ it('refuses per-frame state, generic options, padding reads and formats without 
    ['gray','crop=4:4:x=n',scopedPaths,'n or t need per-frame state'],['gray','crop=4:4:y=t*10',scopedPaths,'n or t need per-frame state'],['yuv420p','crop=4:4:x=mod(n\\,2)*2',scopedPaths,'n or t need per-frame state'],
    ['gray','crop=4:2:x=st(0\\,ld(0)+1)',scopedPaths,'st, ld, random'],['gray','crop=4:2:x=random(0)*4',scopedPaths,'st, ld, random'],['gray','crop=4:4:x=x+1',scopedPaths,'feed back across frames'],['gray','crop=4:4:x=y+1:y=x+1',scopedPaths,'feed back across frames'],
    ['gray','crop=4:4:threads=1',scopedPaths,'crop generic option threads is not implemented'],
-   ['yuv410p','crop=4:4',[...scopedPaths,...timedPaths],'yuv410p'],['gray16le','crop=4:4',[...scopedPaths,...timedPaths],'gray16le'],['yuv411p','crop=4:4',[...scopedPaths,...timedPaths],'yuv411p'],
+   ['yuv410p','crop=4:4',[...scopedPaths,...timedPaths],'yuv410p'],['gray16le','crop=4:4',[...scopedPaths.filter(path=>path!=='linear'),...timedPaths],'gray16le'],['yuv411p','crop=4:4',[...scopedPaths,...timedPaths],'yuv411p'],
    ['rgb0','crop=4:4',[...scopedPaths,...timedPaths],'rgb0'],['yuvj420p','crop=4:4',['graph','stream',...timedPaths],'yuvj420p']];
   for(const [format,description,paths,message]of rows){
    const input=pattern(format==='yuv410p'||format==='yuv411p'||format==='gray16le'||format==='yuvj420p'?'gray':format,8,8,'noise',2).subarray(0,format==='gray16le'?128:format==='yuv410p'?80:format==='yuv411p'||format==='yuvj420p'?(format==='yuv411p'?128:96):undefined),file=join(root,'input.raw');writeFileSync(file,input);
@@ -202,7 +202,8 @@ it('refuses per-frame state, generic options, padding reads and formats without 
     count++;
    }
   }
-  expect(count).toBe(8*3+4*6+5);
+  // gray16le crop runs on the linear chain (tests/differential/high-depth-formats.test.ts).
+  expect(count).toBe(8*3+4*6+5-1);
  }finally{rmSync(root,{recursive:true,force:true});}
 },240000);
 it('matches native crop on H.264 MP4 input through the linear path in rawvideo and framecrc',async()=>{

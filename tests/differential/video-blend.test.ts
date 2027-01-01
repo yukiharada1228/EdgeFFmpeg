@@ -224,7 +224,7 @@ it('refuses unsupported blend and tblend options, formats and clocks before open
    ['blend','even','small',234,/do not match the corresponding second input link bottom parameters/],
    ['blend=c0_expr=A','even','bottom',0,/expressions \(c0_expr\)/],['blend=all_expr=A*B/255','even','bottom',0,/expressions \(all_expr\)/],['blend=all_mode=addition:c3_expr=B','even','bottom',0,/c3_expr/],
    ['blend=enable=gte(t\\,0)','even','bottom',0,/timeline/],['blend=ts_sync_mode=nearest','even','bottom',0,/ts_sync_mode/],['blend=threads=2','even','bottom',0,/generic option threads/],
-   ['blend','deep','deep',0,/Unsupported video pixel format: gray16le/],['blend=all_mode=average','alpha','alpha',0,/gbrap.*not implemented/],
+   ['blend','deep','deep',0,/Unsupported video pixel format: gray16le|negotiates gray16le, which is not implemented/],['blend=all_mode=average','alpha','alpha',0,/gbrap.*not implemented/],
    // A bottom time base that is not a multiple of top's makes Native's output time base the framesync gcd (1/50 here).
    ['blend','slow','even',0,/time base/],['blend=all_mode=screen','even','slow',0,/time base/],
   ];
