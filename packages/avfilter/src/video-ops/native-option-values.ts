@@ -2,8 +2,10 @@
 // AV_OPT_TYPE_INT, AV_OPT_TYPE_IMAGE_SIZE, AV_OPT_TYPE_BOOL and AV_OPT_TYPE_COLOR rules adapted from pinned FFmpeg
 // libavutil/opt.c (set_string_number, write_number, set_string_image_size, set_string_bool, set_string_color) and
 // libavutil/parseutils.c (av_parse_video_size, av_parse_color), shared by tile, xstack, thumbnail and framestep.
-// See ../../NOTICE, ../../NOTICE-TILE and ../../NOTICE-COLORS.
-import {parseVideoSize} from '@edge-ffmpeg/avutil';
+// AV_OPT_TYPE_FLOAT, AV_OPT_TYPE_DOUBLE, AV_OPT_TYPE_FLAGS and AV_OPT_TYPE_VIDEO_RATE (set_string_video_rate) serve tmix
+// and framerate. See ../../NOTICE, ../../NOTICE-TILE and ../../NOTICE-COLORS.
+import {compileExpression,parseVideoFrameRate,parseVideoSize} from '@edge-ffmpeg/avutil';
+import type {Rational} from '@edge-ffmpeg/avutil';
 import {scanTrimOptions} from '../trim-options.js';
 import {parseAvColor} from './colorkey.js';
 import {VideoFilterParseError} from './descriptor.js';
@@ -91,4 +93,48 @@ export function finishNativeOptions(filter:string,scan:{readonly enable:boolean}
  if(!scan.enable)return;
  if(timeline)throw optionRefusal(`${filter} timeline (enable) is not implemented`);
  throw nativeOptionError(`Timeline ('enable' option) not supported with filter '${filter}'`,176);
+}
+/** av_expr_parse_and_eval with set_string_number's constants (the unit's AV_OPT_TYPE_CONST entries first, then
+ * default/max/min/none/all); a parse failure or a NaN result is EINVAL with Native's message. */
+function nativeNumber(filter:string,name:string,text:string,term:string,minimum:number,maximum:number,fallback:number,constants:ReadonlyMap<string,number>):number{
+ const names=[...constants.keys(),'default','max','min','none','all'],values=Float64Array.from([...constants.values(),fallback,maximum,minimum,0,-1]);
+ const failure=()=>nativeOptionError(`Unable to parse "${name}" option value "${text}": `+applyingOption(filter,name,'Invalid argument'),234);
+ let result:number;
+ try{result=compileExpression(term,{numericProfile:'linux-x64',constants:names})(values);}catch{throw failure();}
+ if(Number.isNaN(result))throw failure();
+ return result;
+}
+/** AV_OPT_TYPE_FLOAT (binary32 store) or AV_OPT_TYPE_DOUBLE through set_string_number and write_number's range check. */
+export function nativeRealOption(filter:string,name:string,text:string,minimum:number,maximum:number,fallback:number,binary32:boolean):number{
+ const value=nativeNumber(filter,name,text,text,minimum,maximum,fallback,new Map());
+ if(maximum<value||minimum>value)throw rangeOption(filter,name);
+ return binary32?Math.fround(value):value;
+}
+/**
+ * AV_OPT_TYPE_FLAGS through set_string_number: '+'/'-' prefixed terms of at most 255 characters, each a unit constant by
+ * exact name or an expression, or-ed into / cleared from the current value ((int64_t) truncation of the double); then
+ * write_number's flag check (flags skip the [min, max] check) and the llrint store narrowed to int.
+ */
+export function nativeFlagsOption(filter:string,name:string,text:string,current:number,minimum:number,maximum:number,fallback:number,constants:ReadonlyMap<string,number>=new Map()):number{
+ let rest=text,value=current;
+ for(;;){
+  let command='';if(rest[0]==='+'||rest[0]==='-'){command=rest[0];rest=rest.slice(1);}
+  let length=0;while(length<255&&length<rest.length&&rest[length]!=='+'&&rest[length]!=='-')length++;
+  const term=length?rest.slice(0,length):rest;
+  let d=constants.has(term)?constants.get(term)!:nativeNumber(filter,name,text,term,minimum,maximum,fallback,constants);
+  if(command){
+   if(!Number.isFinite(d)||Math.abs(d)>=2**63)throw optionRefusal(`${filter} ${name} flag terms beyond int64 are not implemented`);
+   const intnum=BigInt(value>>>0),bits=BigInt(Math.trunc(d));
+   d=Number(command==='+'?intnum|bits:intnum&~bits);
+  }
+  if(d< -1.5||d>0xFFFFFFFF+0.5||(llrint(d*256)&255))throw nativeOptionError(applyingOption(filter,name,'Result too large'),222);
+  value=Number(BigInt.asIntN(32,BigInt(llrint(d))));
+  rest=rest.slice(length);
+  if(!length||!rest)return value;
+ }
+}
+/** set_string_video_rate: av_parse_video_rate; failures are EINVAL. */
+export function nativeVideoRateOption(filter:string,name:string,text:string):Rational{
+ try{return parseVideoFrameRate(text,'darwin-arm64');}
+ catch{throw nativeOptionError(`Unable to parse "${name}" option value "${text}" as video rate: `+applyingOption(filter,name,'Invalid argument'),234);}
 }

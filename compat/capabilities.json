@@ -32165,9 +32165,13 @@
       "id": "filter.framerate",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-framerate.test.ts",
+        "tests/differential/video-framerate.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32175,7 +32179,8 @@
       "reference": {
         "name": "framerate",
         "flags": ".S"
-      }
+      },
+      "notes": "framerate: registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input. Options fps (AV_OPT_TYPE_VIDEO_RATE through av_parse_video_rate), interp_start, interp_end, scene (double) and flags (AV_OPT_TYPE_FLAGS with scene_change_detect/scd and +/- terms), shorthand order and Native's 234/222/8/176 statuses. config_output's reduced output time base (av_reduce of gcd(src.num*fps.num, src.den*fps.den) over src.den*fps.num) and fps frame rate; the activate loop after FF_FILTER_FORWARD_STATUS_BACK: rescaled input pts, frames without pts or with the current pts dropped, backward pts restarting the output clock, outputs at start_pts + n/fps while below pts1 (pts1 + delta at EOF), clones of f0/f1 outside the interp_start..interp_end window, blend_frames8_c 1/128 blends with f0's properties when the lazily computed scene score (ff_scene_sad_c over plane 0, double mafd, float av_clipf) is below scene, else the nearer frame; a lone frame emitted once at EOF; the output status with the input link's current pts. Runs on yuv420p, yuv422p and yuv444p (rgb/packed sources negotiate yuv444p, nv12/nv21/yuva420p yuv420p); yuvj links are untested end to end: the timed backend refuses format=yuvj* chains (Invalid numeric pixel format) and yuvj rawvideo inputs before framerate runs. Refused before output: 4:2:0 at odd heights (Native leaves the last chroma row of blended frames uninitialised), gray/monow/ya8 sources (negotiate yuvj444p; no gray to yuvj conversion here), 9-12 bit layouts (the 10/16-bit formats have frame storage only on the linear path, where rate operators do not run; blend_frames16_c is a follow-up), runtime commands, generic thread options, quoting, the media backend and graphs with several inputs/outputs/split/join. Byte-exact framecrc and rawvideo against pinned Native (-filter_threads 1): 1308 CLI rows over 28 chains x 7 time profiles on six schedulers (activation, pull, producer, read-frames, queued, scheduled) with testsrc, scene-change and noise sources in eight layouts, four sizes, three rates and 0-9 frames; 960 rows of fps=60, fps=24:scene=0 and the defaults on every source; 18 option spellings; 14 option errors; negotiation for 26 rawvideo formats; per-frame MD5 versus framemd5. Native evidence: the tests compare with the reference binary at test time on macOS arm64 against the pinned reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.framestep",
@@ -35852,9 +35857,13 @@
       "id": "filter.tmix",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-tmix.test.ts",
+        "tests/differential/video-tmix.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35862,7 +35871,8 @@
       "reference": {
         "name": "tmix",
         "flags": "TS"
-      }
+      },
+      "notes": "tmix: registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input. Options frames (1..1024), weights (av_strtok over spaces and '|', av_sscanf %f per token for at most frames tokens, Invalid syntax for weights[i]. on EINVAL), scale (float) and planes (AV_OPT_TYPE_FLAGS), shorthand order and Native's 234/222/8 statuses; parse_weights' float sum, fast flag and wfactor. mix_frames at depth 8, byte by byte over every plane of the negotiated layout: the equal-weight fast path with per-plane uint16 running sums (wrapping like the C stores) and (sum + frames/2)/frames, and the weighted path with one fmadd per frame in binary32, the float wfactor multiply and lrintf as frintx plus saturating fcvtzs narrowed to int before av_clip_uint8 (read from the reference vf_mix.o); planes outside the mask copy the oldest frame. tmix_filter_frame under the default activate: the first frame fills the window, each input yields one fresh frame with its pts and duration 0 (frames=1 passes frames through), the input status passes through, the output keeps the input clock. Runs on the eight-bit layouts with timed frame storage (yuv420p, yuv422p, yuv444p, gray, nv12, nv21, rgb24, bgr24, argb, rgba, abgr, bgra, yuva420p, gbrp, rgb8, bgr8, rgb4_byte, bgr4_byte), keeping the input format as Native does. Refused before output: the 10/16-bit layouts (frame storage only on the linear path, where rate operators do not run; the 9-16 bit kernels are a follow-up), rgb565le/ya8/rgb0 picks with frames > 1, hexadecimal/infinite/NaN weights, weights beyond 1e30 or on a binary32 rounding boundary of their binary64 value, enable= timeline, runtime commands, generic thread options, quoting, the media backend, graphs with several inputs/outputs/split/join and the mix filter. Byte-exact framecrc and rawvideo against pinned Native (-filter_threads 1): 1260 CLI rows over 27 chains x 7 time profiles on six schedulers (activation, pull, producer, read-frames, queued, scheduled) with testsrc and noise sources in nine layouts, four sizes, three rates and 0-9 frames; 1080 rows of three scoped spellings on every source; 20 option spellings; 16 option errors; negotiation for 30 rawvideo formats; per-frame MD5 versus framemd5. Native evidence: the tests compare with the reference binary at test time on macOS arm64 against the pinned reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.tonemap",
