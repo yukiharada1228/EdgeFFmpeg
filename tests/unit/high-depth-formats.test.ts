@@ -30,8 +30,9 @@ function pack(format:string,planes:Planes):number[]{
  for(const p of [1,2])for(const row of planes[p]!)row.forEach(put);return out;
 }
 /** The expected samples, restated from swscale_unscaled.c/output.c with BigInt for the 64-bit grouped shift. */
-function expected(source:string,target:string,input:Planes,width:number):Planes{
- const a=facts[source]!,b=facts[target]!,gray=source.startsWith('gray');
+function expected(source:string,target:string,input:Planes,width:number,fullRange=false):Planes{
+ // src_range: gray links always, YUV links when full range (yuvj or color_range JPEG); luma then is not shift-only.
+ const a=facts[source]!,b=facts[target]!,gray=source.startsWith('gray')||fullRange;
  if(source==='p010le')return input.map((rows,p)=>rows.map((row,y)=>row.map((raw,x)=>{const v=raw>>6;if(b.depth===10)return v;if(b.depth===16)return v<<6;return Math.min(255,(32*v+D8[y%8]![(x+(p===2?3:0))%8]!)>>7);})));
  if(target==='p010le'){const shift=source==='yuv420p'?8:source==='yuv420p16le'?0:6;return input.map((rows,p)=>rows.map(row=>row.map((v,x)=>p>0&&x>=Math.floor(width/2)?-1:(v<<shift)&65535)));}
  return input.map((rows,p)=>rows.map((row,y)=>{
@@ -84,6 +85,24 @@ it('restates every ported unscaled conversion independently, including out-of-ra
  }
  expect(checked).toBe(22*5*2-3*2*2);
 });
+it('restates full-range YUV conversions (yuvj names and color_range JPEG): src_range makes luma take the gray branch',()=>{
+ let checked=0;
+ const yuv=supported.filter(([source,target])=>!source.startsWith('gray')&&!target.startsWith('gray'));
+ for(const [source,target]of yuv)for(const [width,height]of [[8,8],[6,3],[14,9]] as const)for(const named of [false,true]){
+  // A yuvj name exists only for the eight-bit layouts; other sources carry the range in metadata.
+  const yuvj=named&&['yuv420p','yuv422p','yuv444p'].includes(source);if(named&&!yuvj)continue;
+  const layout=pixelLayout(source,width,height),data=random(layout.bytes,width*7+height+(named?1:0));
+  if(facts[source]!.depth===10&&source!=='p010le')for(let i=1;i<data.length;i+=2)data[i]=data[i]!&3;
+  const input={...frame(source,width,height,data,yuvj?{}:{colorRange:2}),pixelFormat:yuvj?source.replace('yuv','yuvj'):source},output=convertVideoFrame(input,target,{maxFrameBytes:1<<16});
+  const want=expected(source,target,unpack(source,data,width,height),width,true),got=unpack(target,Buffer.concat(output.planes),width,height);
+  expect(got,`${input.pixelFormat}->${target} ${width}x${height}`).toEqual(want);expect(output.pixelFormat).toBe(target);expect(output.metadata.colorRange).toBe(2);checked++;
+ }
+ // Full range changes only the planar-copy luma: P01x wrappers and the identity scaler give the limited-range result.
+ const limited=(source:string,target:string)=>{const data=random(pixelLayout(source,8,4).bytes,3);return [convertVideoFrame(frame(source,8,4,data),target,{maxFrameBytes:1<<16}),convertVideoFrame(frame(source,8,4,data,{colorRange:2}),target,{maxFrameBytes:1<<16})].map(out=>Buffer.concat(out.planes));};
+ for(const [source,target]of [['yuv420p','p010le'],['yuv420p10le','p010le'],['p010le','yuv420p'],['p010le','yuv420p16le']] as const){const [a,b]=limited(source,target);expect(a!.equals(b!),`${source}->${target}`).toBe(true);}
+ const [a,b]=limited('yuv420p','yuv420p10le');expect(a!.equals(b!)).toBe(false);
+ expect(checked).toBe(16*3+5*3);
+});
 it('answers format support, geometry refusals, budgets and cancellation explicitly',()=>{
  for(const [source,target]of supported){expect(canConvertPixelFormat(source,target),`${source}->${target}`).toBe(true);expect(pixelConversionStateBytes(source,target,8,6)).toBe(0);}
  for(const [source,target]of [['yuv420p10le','yuv444p10le'],['yuv420p10le','gray10le'],['gray16le','yuv420p16le'],['yuv420p10le','rgb24'],['rgba','yuv420p10le'],['nv12','p010le'],['p010le','nv12'],['p010le','yuv444p'],['gray16le','gray16be'],['yuv420p10le','yuv420p10le']] as const)
@@ -93,7 +112,9 @@ it('answers format support, geometry refusals, budgets and cancellation explicit
  expect(()=>pixelConversionStateBytes('yuv420p10le','p010le',5,4)).toThrow(/odd width/);
  const ten=frame('yuv420p10le',5,4,random(pixelLayout('yuv420p10le',5,4).bytes,3));
  expect(()=>convertVideoFrame(ten,'p010le',{maxFrameBytes:1<<16})).toThrow(PixelConversionError);
- expect(()=>convertVideoFrame({...ten,metadata:{colorRange:2}},'yuv420p',{maxFrameBytes:1<<16})).toThrow(/Full-range/);
+ // Full-range YUV converts (luma like gray, see the full-range restatement); pairs without a converter stay refused.
+ expect(convertVideoFrame({...ten,metadata:{colorRange:2}},'yuv420p',{maxFrameBytes:1<<16}).metadata.colorRange).toBe(2);
+ expect(()=>convertVideoFrame({...frame('yuv420p',4,4,random(24,5)),pixelFormat:'yuvj420p'},'gray10le',{maxFrameBytes:1<<16})).toThrow(/not implemented/);
  expect(()=>convertVideoFrame(ten,'yuv420p',{maxFrameBytes:16})).toThrow(/allocation limit/);
  expect(()=>convertVideoFrame({...ten,linesizes:[9,6,6]},'yuv420p',{maxFrameBytes:1<<16})).toThrow(/stride or storage/);
  expect(()=>convertVideoFrame({...ten,planes:ten.planes.slice(0,2)},'yuv420p',{maxFrameBytes:1<<16})).toThrow(/plane count/);

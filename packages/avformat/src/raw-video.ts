@@ -3,6 +3,7 @@ import {finishRawVideoEof,RawVideoPublishedFailure} from './raw-video-eof.js';
 import {parseNativeFloatOption} from './native-float-option.js';
 import {videoFilterThreads} from './video-filter-thread-options.js';
 import {bmpEncoderPixelFormat} from './bmp-frame.js';
+const bmpEncoderFormats:readonly string[]=['bgra','bgr24','rgb565le','rgb555le','rgb444le','rgb8','bgr8','rgb4_byte','bgr4_byte','gray','pal8','monob'];
 import {parseVideoOutputPixelFormat} from './video-output/pixel-format.js';
 import {pbmEncoderPixelFormat} from './pbm-options.js';
 import {resolveVideoCodecOptions,parseVideoThreadCount,parseVideoDecoderThreads,parseVideoThreadType,validateVideoEncoderThreads} from './video-codec-options.js';
@@ -153,7 +154,9 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   if(pnmEncoder&&disableAutoConvert)unsupported('PNM encoding with automatic conversion disabled (-pix_fmt +) is not connected');
   if(gif){if(codec!=='rawvideo')unsupported('GIF output requires the gif encoder');let natural=pixelFormat;if(outputPixel===null&&filterSpec!==null){const plan=compileVideoFilterChain(filterSpec).plan(pixelFormat,width,height,{filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),arithmetic:pixelArithmetic});try{natural=plan.pixelFormat;}finally{plan.dispose();}}outputPixel=gifEncoderPixelFormat(gif,natural);}
   if(mpeg){if(codec!=='rawvideo')unsupported(`The ${mpeg.codec} output takes the ${mpeg.codec} encoder`);let natural=outputPixel??pixelFormat;if(outputPixel===null&&filterSpec!==null){const plan=compileVideoFilterChain(filterSpec).plan(pixelFormat,width,height,{filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),arithmetic:pixelArithmetic});try{natural=plan.pixelFormat;}finally{plan.dispose();}}outputPixel=mpegVideoPixelFormat(mpeg,natural);}
-  if(pnmEncoder){let natural=pixelFormat;if(outputPixel===null&&filterSpec!==null){const plan=compileVideoFilterChain(filterSpec).plan(pixelFormat,width,height,{filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),arithmetic:pixelArithmetic});try{natural=plan.pixelFormat;}finally{plan.dispose();}}outputPixel=pnmOutputPixelFormat(natural,pnmEncoder,outputPixel);}
+  if(pnmEncoder){let natural=pixelFormat;if(outputPixel===null&&filterSpec!==null){const plan=compileVideoFilterChain(filterSpec).plan(pixelFormat,width,height,{filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),arithmetic:pixelArithmetic});try{natural=plan.pixelFormat;}finally{plan.dispose();}}outputPixel=pnmOutputPixelFormat(natural,pnmEncoder,outputPixel);
+   // pgmyuv picks yuv420p16be for 10/16-bit input (probed on the pinned binary); that layout has no frame storage here.
+   try{pixelLayout(outputPixel,1,1);}catch{unsupported(`The ${pnmEncoder} encoder would take ${natural} input as ${outputPixel}, which is not implemented`);}}
   // mjpeg: the encoder keeps the input storage; limited/unspecified range YUV is converted to full range before it.
   let mjpegPixel:{readonly pixelFormat:string;readonly rangeConvert:boolean}|null=null;
   if(mjpeg){
@@ -177,6 +180,8 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     if(outputPixel===null&&filterSpec!==null){const natural=compileVideoFilterChain(filterSpec).plan(pixelFormat,width,height,{disableAutoConvert,filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:pixelArithmetic});try{selected=natural.pixelFormat;}finally{natural.dispose();}}
     const target=bmpEncoderPixelFormat(selected);
     if(disableAutoConvert&&target!==selected)throw new ExecutionError('invalid-arguments','BMP encoder does not support the preserved pixel format',{exitCode:234});
+    // The BMP encoder takes only these (bmpenc.c CODEC_PIXFMTS); any other pick would fail in the encoder after the output opened.
+    if(!bmpEncoderFormats.includes(target))unsupported(`The BMP encoder with ${selected} input is not implemented`);
     outputPixel=target;
   }
   let filterPlan:VideoFilterPlan|null=null;

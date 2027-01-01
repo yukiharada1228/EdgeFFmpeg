@@ -26,10 +26,10 @@ function samples(format:string,width:number,height:number,frames:number,salt:num
 const frontend=(files:ReadonlyMap<string,Uint8Array>,backend:ExecutionBackend,open:(path:string)=>ReturnType<typeof collectingOutput>['output'])=>new FFmpeg({filesystem:{async openRead(path){const input=files.get(path);if(!input)throw new Error('Missing '+path);return {size:BigInt(input.length),async readAt(offset,length){return input.slice(Number(offset),Number(offset)+Math.min(length,4093));}};},async openWrite(path){return open(path);}},backend,budget:{maxResidentBytes:1<<24,maxBufferBytes:1<<21,maxPendingPackets:16,maxCpuTimeMs:60000}});
 const media=()=>createMediaBackend({pixelArithmetic:referencePixelArithmetic()});
 /** Runs one command on Native (to a file) and on the media backend; returns both outputs. */
-async function compare(root:string,input:Uint8Array,before:readonly string[],after:readonly string[],global:readonly string[]=[]){
- const file=join(root,'input.raw'),out=join(root,'native.out');writeFileSync(file,input);rmSync(out,{force:true});
+async function compare(root:string,input:Uint8Array,before:readonly string[],after:readonly string[],global:readonly string[]=[],extension=''){
+ const file=join(root,'input'+(extension||'.raw')),out=join(root,'native.out');writeFileSync(file,input);rmSync(out,{force:true});
  const native=spawnSync(ffmpeg,['-y','-v','error',...global,...before,'-i',file,...after,out],{timeout:20000});
- const sink=collectingOutput();const result=await frontend(new Map([['/in',input]]),media(),()=>sink.output).exec(['-y',...global,...before,'-i','/in',...after,'/out']);
+ const sink=collectingOutput();const result=await frontend(new Map([['/in'+extension,input]]),media(),()=>sink.output).exec(['-y',...global,...before,'-i','/in'+extension,...after,'/out']);
  return {native:{status:native.status,stderr:String(native.stderr),bytes:existsSync(out)?readFileSync(out):Buffer.alloc(0)},edge:{result,bytes:Buffer.from(sink.bytes()),committed:sink.committed}};
 }
 const expectSame=(run:Awaited<ReturnType<typeof compare>>,label:string)=>{
@@ -167,3 +167,53 @@ it('refuses scaling, other depths, big-endian layouts, undefined p010 geometry a
   expect(count).toBe(cases.length+3);
  }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
+/** Full-range YUV (MJPEG decodes yuvj420p/yuvj422p/yuvj444p, stored as planar YUV with color_range JPEG): the link keeps the
+ * JPEG range, so planarCopyWrapper runs with src_range set (luma bit replication up, non-shift-only DITHER_COPY down). */
+it('converts decoded full-range JPEG pictures into and between the high bit depth layouts like native',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'edge-high-depth-jpeg-'));let count=0;
+ try{
+  for(const [full,storage,deepTarget]of [['yuvj420p','yuv420p','yuv420p10le'],['yuvj422p','yuv422p','yuv422p10le'],['yuvj444p','yuv444p','yuv444p10le']] as const)for(const [width,height]of [[18,14],[16,70],[34,6]] as const){
+   // The picture: LCG noise encoded by the pinned mjpeg encoder at q 2, so the decoded samples span the whole eight-bit range.
+   const raw=join(root,'noise.raw'),jpeg=join(root,'picture.jpg');writeFileSync(raw,samples(storage,width,height,1,width*height+full.length,false));
+   expect(spawnSync(ffmpeg,['-y','-v','error','-f','rawvideo','-pixel_format',storage,'-video_size',`${width}x${height}`,'-i',raw,'-pix_fmt',full,'-c:v','mjpeg','-q:v','2','-frames:v','1',jpeg]).status).toBe(0);
+   const picture=readFileSync(jpeg),afters:string[][]=[['-pix_fmt',deepTarget,'-f','rawvideo'],['-vf',`format=${deepTarget}`,'-f','framecrc'],['-vf',`format=${deepTarget},hflip`,'-f','rawvideo'],['-vf',`format=${deepTarget},format=${storage}`,'-f','rawvideo']];
+   if(storage==='yuv420p')afters.push(['-pix_fmt','yuv420p16le','-f','framemd5'],['-pix_fmt','p010le','-f','rawvideo'],['-vf','format=yuv420p16le,format=yuv420p10le','-f','rawvideo'],['-vf','format=p010le,format=yuv420p','-f','rawvideo'],['-vf','format=yuv420p16le,format=p010le','-f','rawvideo']);
+   for(const after of afters){
+    const label=`${full}/${width}x${height}/${after.join(' ')}`,run=await compare(root,picture,[],after,[],'.jpg');expectSame(run,label);count++;
+    // Dithered full-range luma keeps the slice-independent row index on tall frames.
+    if(height===70&&after.some(arg=>arg.endsWith(`,format=${storage}`))){expectSame(await compare(root,picture,[],after,['-filter_threads','3'],'.jpg'),label+' threads 3');count++;}
+   }
+  }
+  expect(count).toBe(3*9+2+2*(3*4+1));
+ }finally{rmSync(root,{recursive:true,force:true});}
+},600000);
+it('feeds 10/16-bit and P010 input through the converter into the mpeg1video and mpeg2video encoders like native',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'edge-high-depth-mpeg-'));let count=0;
+ try{
+  for(const format of ['yuv420p10le','yuv420p16le','p010le'] as const)for(const [width,height]of [[16,16],[34,18]] as const)for(const wild of [false,true]){
+   const input=samples(format,width,height,3,width+height+format.length+(wild?5:0),wild),before=['-f','rawvideo','-pixel_format',format,'-video_size',`${width}x${height}`];
+   for(const after of [['-c:v','mpeg1video','-f','mpeg1video'],['-c:v','mpeg2video','-f','mpeg2video'],['-c:v','mpeg2video','-bitexact','-f','mpegts'],['-c:v','mpeg2video','-bitexact','-f','matroska']]){
+    expectSame(await compare(root,input,before,after),`${format}/${width}x${height}/${wild}/${after.join(' ')}`);count++;
+   }
+  }
+  expect(count).toBe(3*2*2*4);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},600000);
+it('encodes 10/16-bit gray to BMP and GIF like native and refuses the YUV/P010 BMP (bgr24) and pgmyuv (yuv420p16be) picks before any output',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'edge-high-depth-bmp-'));let count=0;
+ try{
+  for(const format of ['gray10le','gray16le'] as const)for(const [width,height]of [[16,16],[7,5]] as const){
+   const input=samples(format,width,height,2,width*height,true),before=['-f','rawvideo','-pixel_format',format,'-video_size',`${width}x${height}`];
+   for(const after of [['-c:v','bmp','-f','framecrc'],['-c:v','bmp','-f','image2pipe'],['-vf','hflip','-c:v','bmp','-f','image2pipe'],['-f','gif']]){expectSame(await compare(root,input,before,after),`${format}/${width}x${height}/${after.join(' ')}`);count++;}
+  }
+  for(const format of deep){
+   const input=samples(format,16,16,1,3,false);writeFileSync(join(root,'in.raw'),input);
+   for(const after of [...(format.startsWith('gray')?[]:[['-c:v','bmp','-f','framecrc'],['-c:v','bmp','-f','image2pipe']]),['-c:v','pgmyuv','-f','image2pipe']]){
+    const native=spawnSync(ffmpeg,['-v','error','-f','rawvideo','-pixel_format',format,'-video_size','16x16','-i',join(root,'in.raw'),...after,'-'],{timeout:20000});expect(native.status,format).toBe(0);expect(native.stdout.length).toBeGreaterThan(0);
+    let opened=0;const result=await frontend(new Map([['/in',input]]),media(),()=>{opened++;return collectingOutput().output;}).exec(['-y','-f','rawvideo','-pixel_format',format,'-video_size','16x16','-i','/in',...after,'/out']);
+    const label=`${format}/${after.join(' ')}`;expect(result.exitCode,label).not.toBe(0);expect(opened,label).toBe(0);expect(result.outputs,label).toEqual([]);expect(JSON.stringify(result.diagnostics),label).toMatch(after.includes('pgmyuv')?/unsupported-command.*as yuv420p16be, which is not implemented/:/unsupported-command.*conversion is not implemented/);count++;
+   }
+  }
+  expect(count).toBe(2*2*4+5*2+7);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},300000);

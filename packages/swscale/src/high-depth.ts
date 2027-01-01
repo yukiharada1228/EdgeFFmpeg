@@ -5,7 +5,7 @@
 // ff_get_unscaled_swscale selection), libswscale/utils.c (dst_slice_align) and
 // libswscale/format.c (sanitize_fmt gray range) at commit
 // 946fcce07b6dcd0331c8cc609192aeff5e1924f8. See ../NOTICE-HIGH-DEPTH.
-import {pixelLayout} from '@edge-ffmpeg/avutil';
+import {pixelLayout,videoStoragePixelFormat} from '@edge-ffmpeg/avutil';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 /** The 10/16-bit little-endian layouts with frame storage here. */
 export const highDepthPixelFormats:readonly string[]=Object.freeze(['yuv420p10le','yuv422p10le','yuv444p10le','yuv420p16le','gray10le','gray16le','p010le']);
@@ -131,15 +131,18 @@ function convertP010Scaled(frame:VideoFrameData,target:ReturnType<typeof pixelLa
 /** sws_scale_frame through the unscaled converter ff_get_unscaled_swscale selects for this pair at unchanged geometry. */
 export function convertHighDepthFrame(frame:VideoFrameData,outputPixelFormat:string,options:{readonly maxFrameBytes:number;readonly signal?:AbortSignal}):VideoFrameData{
  const {signal}=options;signal?.throwIfAborted();
- const inputFormat=frame.pixelFormat==='gray8'?'gray':frame.pixelFormat,refusal=highDepthConversionRefusal(inputFormat,outputPixelFormat,frame.width);if(refusal)throw new HighDepthConversionError(refusal);
+ const inputFormat=frame.pixelFormat==='gray8'?'gray':videoStoragePixelFormat(frame.pixelFormat),refusal=highDepthConversionRefusal(inputFormat,outputPixelFormat,frame.width);if(refusal)throw new HighDepthConversionError(refusal);
  const selected=kernel(inputFormat,outputPixelFormat)!,source=descriptor(inputFormat)!,destination=descriptor(outputPixelFormat)!;
- // Full-range YUV sources (yuvj links) would take the non-shift-only luma path; their range handling is not modelled here.
- if(source.family!=='gray'&&Number(frame.metadata?.colorRange??0)===2)throw new HighDepthConversionError(`Full-range ${inputFormat} to ${outputPixelFormat} conversion is not implemented`);
+ // Full-range YUV (a yuvj name or color_range JPEG, e.g. decoded MJPEG): the output link keeps the JPEG range here (the
+ // rawvideo, hashing and yuv4mpegpipe consumers accept either range), so src_range == dst_range and sws_init_context still
+ // takes ff_get_unscaled_swscale; planarCopyWrapper then treats luma like gray (src_range set, not shift-only). The P01x
+ // wrappers and the identity scaler have no range-dependent arithmetic at equal ranges.
+ const yuvj=frame.pixelFormat!==inputFormat&&frame.pixelFormat.startsWith('yuvj'),fullRange=source.family==='gray'||yuvj||Number(frame.metadata?.colorRange??0)===2;
  const {target}=validate({...frame,pixelFormat:inputFormat},outputPixelFormat,options.maxFrameBytes),data=new Uint8Array(target.bytes);
  if(selected==='planar-copy'){
   for(const [index,plane]of target.planes.entries()){
-   // Gray links are full range (sanitize_fmt), so src_range is set and gray luma is not shift-only.
-   const shiftonly=index>0||source.family!=='gray';
+   // Gray links are full range (sanitize_fmt), so src_range is set and gray (or full-range YUV) luma is not shift-only.
+   const shiftonly=index>0||!fullRange;
    copyPlane(frame.planes[index]!,frame.linesizes[index]!,data,plane.offset,plane.rowBytes,plane.width,plane.height,source.depth,destination.depth,shiftonly,signal);
   }
  }else if(selected==='p01x-scaler'){
@@ -161,5 +164,5 @@ export function convertHighDepthFrame(frame:VideoFrameData,outputPixelFormat:str
   }
  }
  return {width:frame.width,height:frame.height,pixelFormat:target.pixelFormat,planes:target.planes.map(plane=>data.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:target.planes.map(plane=>plane.rowBytes),
-  pts:frame.pts===null?null:{value:frame.pts.value,timeBase:{...frame.pts.timeBase}},metadata:{...frame.metadata}};
+  pts:frame.pts===null?null:{value:frame.pts.value,timeBase:{...frame.pts.timeBase}},metadata:yuvj?{...frame.metadata,colorRange:2}:{...frame.metadata}};
 }

@@ -3,7 +3,9 @@ import type {PixelConversionOptions} from '@edge-ffmpeg/swscale';
 import {convertVideoFrame} from '@edge-ffmpeg/swscale';
 import type {BmpOptions} from '@edge-ffmpeg/avcodec';
 export function bmpEncoderPixelFormat(format:string):string {
- if(format==='gray16be')return 'gray';if(format==='monow')return 'monob';
+ // pick_format over bmpenc.c's list (probed on the pinned binary): 10/16-bit gray picks gray8; 10/16-bit YUV and P010 pick bgr24.
+ if(format==='gray16be'||format==='gray10le'||format==='gray16le')return 'gray';if(format==='monow')return 'monob';
+ if(['yuv420p10le','yuv422p10le','yuv444p10le','yuv420p16le','p010le'].includes(format))return 'bgr24';
  if(/^(rgb|bgr)(444|555|565)(le|be)$/.test(format))return 'rgb'+format.slice(3,6)+'le';
  return ['rgb48be','bgr0','rgb0','0bgr','0rgb','rgb24','gbrp','yuv420p','yuv422p','yuv444p','nv12','nv21'].includes(format)?'bgr24':['ya8','ya16be','rgba64be','abgr','argb','rgba','yuva420p'].includes(format)?'bgra':format;
 }
