@@ -8,6 +8,7 @@
  */
 import {parseFilterTopology,FilterTopologyError} from '../filter-topology.js';
 import type {FilterTopology} from '../filter-topology.js';
+import {AcrossfadeFilter,acrossfadeFormats,acrossfadeSamples} from './acrossfade.js';
 import {AmixFilter} from './amix.js';
 import {AmergeFilter,amergeLayout} from './amerge.js';
 import {AsplitFilter} from './asplit.js';
@@ -55,7 +56,7 @@ export interface AudioFilterComplex {
   plan(inputs:readonly AudioGraphInput[],outputs:readonly AudioGraphOutput[]):AudioGraphPlan;
 }
 export const isAudioGraphFilter=(name:string):name is AudioGraphFilterName=>(audioGraphFilterNames as readonly string[]).includes(name);
-/** Parses a -filter_complex description built only from amix, amerge, join and asplit. */
+/** Parses a -filter_complex description built only from amix, amerge, join, asplit and acrossfade. */
 export function compileAudioFilterComplex(description:string):AudioFilterComplex{
   let topology:FilterTopology<AudioGraphConfiguration>;
   try{
@@ -118,8 +119,9 @@ function planGraph(topology:FilterTopology<AudioGraphConfiguration>,inputs:reado
       case 'amerge':set=lists.create(['u8','s16','s32','flt','dbl']);break;
       case 'join':set=lists.create(planarSampleFormats);break;
       case 'asplit':set=lists.create(allSampleFormats);break;
+      case 'acrossfade':set=lists.create(acrossfadeFormats);break;
     }
-    // amix and asplit share ff_all_channel_counts() across pads; join takes any input layout and outputs its option; amerge queries later.
+    // amix, asplit and acrossfade share ff_all_channel_counts() across pads; join takes any input layout and outputs its option; amerge queries later.
     const shared=layouts.create(null);
     const inputLayouts=configuration.filter==='join'?Array.from({length:node.inputs},()=>layouts.create(null)):Array<number>(node.inputs).fill(shared);
     const outputLayouts=configuration.filter==='join'?[layouts.create(configuration.layout)]:Array<number>(node.outputs).fill(shared);
@@ -231,13 +233,14 @@ function propagateStreams(topology:FilterTopology<AudioGraphConfiguration>,nodes
       if(ins.some(link=>link.rate!==rate))throw new AudioGraphError(`${configuration.filter} inputs with different sample rates need the automatic aresample conversion Native inserts, which is not implemented`);
       let layout:GraphLayout;
       switch(configuration.filter){
-        case 'amix':case 'asplit':
+        case 'amix':case 'asplit':case 'acrossfade':
           if(ins.some(link=>link.layout.mask===null))throw new AudioGraphError(`${configuration.filter} inputs with unordered channel layouts are not implemented`);
           if(ins.some(link=>!sameLayout(link.layout,ins[0]!.layout)))throw new AudioGraphError(`${configuration.filter} inputs with different channel layouts need the automatic aresample remix Native inserts, which is not implemented`);
           layout=ins[0]!.layout;break;
         case 'amerge':layout=amergeLayout(ins.map(link=>link.layout)).layout;break;
         case 'join':joinRouting(configuration.layout,parseJoinMaps(configuration.map,configuration.layout,configuration.inputs),ins.map(link=>link.layout));layout=configuration.layout;break;
       }
+      if(configuration.filter==='acrossfade')acrossfadeSamples(configuration,rate);
       for(const link of node.outputs){link!.rate=rate;link!.layout=layout;}
       done.add(node);pending.splice(index--,1);progress=true;
     }
@@ -266,6 +269,7 @@ async function runGraph(topology:FilterTopology<AudioGraphConfiguration>,nodes:r
           case 'amerge':{const {route}=amergeLayout(ins.map(link=>link.layout));filter=new AmergeFilter(node.name,ins.map(link=>link.layout.channels),route,formatOf(out));break;}
           case 'join':filter=new JoinFilter(node.name,joinRouting(configuration.layout,parseJoinMaps(configuration.map,configuration.layout,configuration.inputs),ins.map(link=>link.layout)),configuration.inputs,formatOf(out));break;
           case 'asplit':filter=new AsplitFilter(node.name);break;
+          case 'acrossfade':filter=new AcrossfadeFilter(node.name,configuration,formatOf(out));break;
         }
         break;
       }

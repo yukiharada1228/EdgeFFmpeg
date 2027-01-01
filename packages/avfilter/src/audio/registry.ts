@@ -41,3 +41,4 @@ export {atempo} from './atempo.js';
 export {aresample} from './aresample.js';
 export {volumedetect} from './volumedetect.js';
 export {silencedetect} from './silencedetect.js';
+export {silenceremove} from './silenceremove.js';

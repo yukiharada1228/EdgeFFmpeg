@@ -62,7 +62,7 @@ All refusals throw `AudioFilterError` before any output is opened:
 - Runtime commands (`process_command`): the chain has no command interface.
 - Non-finite floating input in a scaled or faded frame (`Non-finite afade input is not implemented`), because NaN payload propagation is not reproduced.
 - The frame-boundary cases above.
-- `acrossfade`, which needs two inputs.
+- `acrossfade` in a linear `-af` chain: it needs two inputs and runs in `-filter_complex` graphs instead ([acrossfade](acrossfade.md)).
 
 ## Evidence
 

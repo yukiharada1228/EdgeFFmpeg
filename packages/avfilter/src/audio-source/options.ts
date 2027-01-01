@@ -18,7 +18,8 @@ export class AudioSourceError extends Error {
 }
 export type AudioSourceOptionKind=
  |{readonly kind:'double';readonly min:number;readonly max:number;readonly defaultValue:number}
- |{readonly kind:'int';readonly min:number;readonly max:number;readonly defaultValue:number}
+ /** `constants`: the AV_OPT_TYPE_CONST entries of the option's unit, in AVOption order (av_opt_find by exact name first, then expression constants ahead of default/max/min/none/all). */
+ |{readonly kind:'int';readonly min:number;readonly max:number;readonly defaultValue:number;readonly constants?:readonly (readonly [string,number])[]}
  |{readonly kind:'duration';readonly min:bigint;readonly max:bigint;readonly defaultValue:bigint}
  |{readonly kind:'string';readonly defaultValue:string}
  |{readonly kind:'chlayout';readonly defaultValue:string}
@@ -51,10 +52,17 @@ function applying(filter:string,name:string,failure:AudioSourceFailure,detail:st
  return new AudioSourceError(failure,`${detail}; Error applying option '${name}' to filter '${filter}': ${reason}`);
 }
 /** set_string_number: av_expr_parse_and_eval with the default/max/min/none/all constants, then write_number's range check. */
-function numberValue(filter:string,name:string,type:{readonly kind:'double'|'int';readonly min:number;readonly max:number;readonly defaultValue:number},text:string,numericProfile:ExpressionNumericProfile):number {
+function numberValue(filter:string,name:string,type:{readonly kind:'double'|'int';readonly min:number;readonly max:number;readonly defaultValue:number;readonly constants?:readonly (readonly [string,number])[]},text:string,numericProfile:ExpressionNumericProfile):number {
  let value:number;
- try{value=compileExpression(text,{numericProfile,constants:['default','max','min','none','all']})(Float64Array.from([type.defaultValue,type.max,type.min,0,-1]));}
- catch{throw applying(filter,name,'invalid',`Unable to parse "${name}" option value "${text}"`,'Invalid argument');}
+ const unit=type.kind==='int'?type.constants??[]:[],named=unit.find(([constant])=>constant===text);
+ if(named)value=named[1];
+ else{
+  // const_names: the unit's constants, then default/max/min/none/all; av_expr takes the first matching name.
+  const names:string[]=[],values:number[]=[];
+  for(const [constant,number]of [...unit,['default',type.defaultValue],['max',type.max],['min',type.min],['none',0],['all',-1]] as const)if(!names.includes(constant)){names.push(constant);values.push(number);}
+  try{value=compileExpression(text,{numericProfile,constants:names})(Float64Array.from(values));}
+  catch{throw applying(filter,name,'invalid',`Unable to parse "${name}" option value "${text}"`,'Invalid argument');}
+ }
  // av_expr_parse_and_eval returns AVERROR(EINVAL) for a NaN result.
  if(Number.isNaN(value))throw applying(filter,name,'invalid',`Unable to parse "${name}" option value "${text}"`,'Invalid argument');
  if(type.max<value||type.min>value)throw applying(filter,name,'range',`Value ${formatF(value)} for parameter '${name}' out of range [${formatG(type.min)} - ${formatG(type.max)}]`,'Result too large');

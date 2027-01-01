@@ -1,0 +1,31 @@
+acrossfade audio graph filter (src/audio-graph/acrossfade.ts)
+
+src/audio-graph/acrossfade.ts adapts FFmpeg libavfilter/af_afade.c:
+acrossfade_options (inputs/n, nb_samples/ns, duration/d, overlap/o,
+curve1/c1, curve2/c2 and the curve unit), the CROSSFADE and CROSSFADE_PLANAR
+kernels for s16, s32, flt and dbl and their planar forms, fade_samples with
+silence 0 and unity 1, pass_frame, pass_samples, pass_crossfade, activate,
+acrossfade_init and acrossfade_config_output (with config_output's duration
+rescale). The gains reuse the fade_gain port of src/audio/afade.ts.
+src/audio-graph/options.ts and graph.ts register the filter with the audio
+graph runtime (NOTICE-AUDIO-GRAPH).
+
+Copyright (c) 2013-2015 Paul B Mahol
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 object af_afade.o: the
+crossfade sum s0*gain0 + s1*gain1 is fmadd(s0, gain0, s1*gain1) in double,
+fade_gain's ipar curve contracts 1 - (1-g)*(1-g) into fmsub, flt results are
+narrowed with fcvt, s16 results keep the low 16 bits of the int32-saturated
+truncation (fcvtzs plus strh) and s32 results within int32 are truncated.
+
+This is a scoped adaptation: the libm curves (qsin, esin, hsin, log, cbr, exp,
+iqsin, ihsin, dese, losi, sinc, isinc, quatr, qsin2, hsin2), option
+expressions, timeline enable, inputs whose sample rates or channel layouts
+differ (Native inserts aresample), a duration that rounds to zero samples,
+s32 results outside int32 (the scalar and vectorised loops disagree there),
+non-finite samples and the "shorter than crossfade duration" warnings are
+not reproduced or are refused. The linux/x64 reference is not modelled.
