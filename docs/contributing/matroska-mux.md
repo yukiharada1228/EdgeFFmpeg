@@ -43,6 +43,7 @@ Stream parameters are what the native demuxers and CLI hand the muxer:
   - VUI range, colour description (reserved or unnamed values become unspecified) and chroma location follow `h2645_vui.c`: LEFT without `chroma_loc_info`, unspecified without VUI.
   - Sample aspect ratio comes from `pasp`, else the SPS VUI. Disposition comes from the `tkhd` enabled flag, with the `set_dispositions` first-default rule.
   - Stream metadata is the `hdlr` name (`handler_name`) and the compressor name (`encoder`). Global metadata is the ftyp brands. The udta `©too` encoder item and `encoder` are removed under bitexact (`libavformat/mux.c`).
+  - `-map_metadata`, `-map_chapters` and `-metadata` follow copy_meta/of_add_metadata, and an ffmetadata file may be the second input (see [ffmetadata.md](ffmetadata.md)); TrackLanguage comes from the output stream's `language` tag.
 - FLAC: disposition 0, `bits_per_raw_sample` from STREAMINFO, no frame size. So there is no DefaultDuration and no BlockDuration. The copy timing reuses `timeFlacCopyPackets` (input/output `-ss`/`-t`/`-to`).
 - rawvideo: the encoder frame rate (declared `-framerate`), progressive. Color metadata is what the reference filter graph gives the encoder: `gray` full range, `rgba` full range with GBR matrix, the rest unspecified.
 - PCM: disposition 0, no frame size, and native packet boundaries rebuilt from the backend's chunks through `framing` (`regroupPcmPackets`). This includes resampling schedules and filter sections.
@@ -66,9 +67,9 @@ The muxer holds the whole output in memory until the trailer: a quarter of `maxR
 - MP4:
   - any selected stream that is not `avc1` video, for example AAC;
   - no ftyp, or a `qt  ` major brand (QuickTime Pascal strings and `vendor_id`);
-  - nonzero mvhd creation time (DateUTC), udta other than the encoder item, moov `meta`, track udta/meta;
+  - when the copied metadata holds it: a creation time (DateUTC), udta other than the iTunes text items of [ffmetadata.md](ffmetadata.md), moov `meta`, track udta/meta, non-UTF-8 strings, keys the muxer refuses;
+  - copied chapters (from an ffmetadata second input), which the muxer port does not write;
   - sample entry boxes other than `avcC`/`btrt`/`pasp`, non-avcC extradata, field-coded SPS;
-  - non-ASCII brands, handler or compressor names;
   - flagged (discarded) samples and missing timestamps.
 - FLAC:
   - non-copy codecs (the FLAC encoder feeds only the flac muxer, and decoding to PCM for Matroska is not routed);

@@ -59,6 +59,16 @@ MP4/Matroska sources are refused. See [MP3 muxer](mp3-muxer.md).
 
 The MJPEG encoder writes `.jpg`/`.jpeg` image2 files, image2pipe and the raw `mjpeg` muxer (`-f mjpeg`, `.mjpg`/`.mjpeg`). It is a port of mjpegenc.c, mjpegenc_common.c, the package-merge optimal Huffman tables with AV_QSORT's tie order, and the mpegvideo intra quantizer at a fixed `-q:v`. Both forward DCTs are included: the AArch64 NEON one that `dct=auto` picks, and `jfdctint` for `-dct int` and `-cpuflags 0`. It takes declared rawvideo yuv420p/422p/444p (converted to full range like the JPEG-only color range negotiation does) and yuvj*, plus decoded JPEG input, including scale thumbnails. 400+ commands match the pinned darwin-arm64 reference byte for byte. Rate control without `-q:v`, slice threading, the linux-x64 SSE2 path, filters on rawvideo input, framecrc/AVI/Matroska/MP4 and non-JPEG decoded inputs are refused. See [MJPEG encoder](mjpeg-encoder.md).
 
+The ffmetadata muxer and demuxer (`-f ffmetadata`, `.ffmeta`) now come from ports of ffmetaenc.c and ffmetadec.c with
+the ffmpeg CLI's metadata and chapter mapping: `-i in.{mp4,mkv,mp3,flac,ogg} -f ffmetadata out.txt` writes the global,
+`[STREAM]` (for `-map ... -c copy` streams) and `[CHAPTER]` metadata of the MP4 (brands, creation times, iTunes text
+items, `trkn`/`disk`, track language/handler/compressor), Matroska, MP3, FLAC (Vorbis comments and CHAPTERxxx chapters)
+and Ogg demuxers and of ffmetadata files; `-map_metadata` (g, s, c, p, -1, output specifiers), `-map_chapters`,
+`-metadata[:g|s|c]` and mux.c's `encoder` handling reproduce Native's dictionaries and fatal messages. An ffmetadata file
+is also the second input of MP4 to Matroska H.264 stream copy. The differential suite compares every command byte for
+byte with the pinned reference. Custom iTunes items, Matroska chapters, chapter writing by the Matroska muxer and any
+metadata into MP4-family outputs are refused. See [ffmetadata](ffmetadata.md).
+
 The concat demuxer (`-f concat`) now reads ffconcat scripts through a port of concatdec.c for PCM WAV inner files with
 one stream layout: the script grammar (`file` with `av_get_token` quoting, `duration`, `inpoint`, `outpoint`,
 `file_packet_meta`, `file_packet_metadata`, `stream`, `exact_stream_id`, `stream_meta`, `chapter`, comments, the version

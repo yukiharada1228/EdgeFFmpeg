@@ -9,6 +9,10 @@ import {reduceBoundedRational} from '@edge-ffmpeg/avutil';
 import {inspectH264Sps} from '@edge-ffmpeg/avcodec';
 import {createMatroskaClock,muxMatroska} from '@edge-ffmpeg/containers';
 import type {MatroskaTrack,Mp4Input,Mp4TrackInfo} from '@edge-ffmpeg/containers';
+import {MatroskaMuxError,OggDict,validateMatroskaTags} from '@edge-ffmpeg/containers';
+import {addMetadata,copyMeta,identifyMuxer,takeMetadataOptions} from './metadata-mapping.js';
+import type {MetadataInput,MetadataMapOption,MetadataOption,MetadataOutput} from './metadata-mapping.js';
+import {mp4MetadataInput,openFfmetadataInput} from './metadata-sources.js';
 import {openMp4Input} from './open-mp4-input.js';
 import {assertOutputPolicy} from './output-policy.js';
 import {openOutputGroup,OutputGroupError} from './output-group.js';
@@ -25,13 +29,17 @@ export async function probeMp4Ftyp(reader:Pick<ReadHandle,'size'|'readAt'>,signa
  if(reader.size<12n)return false;const head=await reader.readAt(4n,4,signal);signal.throwIfAborted();
  return head.length===4&&head[0]===0x66&&head[1]===0x74&&head[2]===0x79&&head[3]===0x70;
 }
-interface Mp4MatroskaPlan {readonly input:ParsedCommand['inputs'][number];readonly output:ParsedCommand['outputs'][number];readonly overwrite:boolean;readonly noOverwrite:boolean;readonly maps:readonly string[];readonly codecs:readonly {name:string;value:string|null}[];readonly video:boolean;readonly audio:boolean}
+interface Mp4MatroskaPlan {readonly input:ParsedCommand['inputs'][number];readonly output:ParsedCommand['outputs'][number];readonly overwrite:boolean;readonly noOverwrite:boolean;readonly maps:readonly string[];readonly codecs:readonly {name:string;value:string|null}[];readonly video:boolean;readonly audio:boolean;
+ /** -map_metadata, -map_chapters and -metadata in command order (copy_meta/of_add_metadata). */
+ readonly metadataMaps:readonly MetadataMapOption[];readonly metadataOptions:readonly MetadataOption[];readonly chaptersInputFile:number}
 /** Every refusal that needs no I/O, before the input opens. */
-export function preflightMatroskaMp4Copy(command:ParsedCommand):Mp4MatroskaPlan{
- if(command.inputs.length!==1||command.outputs.length!==1)unsupported('Matroska stream copy requires one input and one output');
+export function preflightMatroskaMp4Copy(command:ParsedCommand,options:{readonly metadataInput?:boolean}={}):Mp4MatroskaPlan{
+ if(command.inputs.length!==(options.metadataInput?2:1)||command.outputs.length!==1)unsupported(options.metadataInput?'Matroska stream copy with an ffmetadata input requires two inputs and one output':'Matroska stream copy requires one input and one output');
  const input=command.inputs[0]!,output=command.outputs[0]!;
- for(const file of [input,output])if(!file.url.startsWith('/')||file.url==='/')unsupported('Matroska stream copy requires absolute virtual paths');
- if(input.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('Matroska input/output paths must differ');
+ for(const file of [...command.inputs,output])if(!file.url.startsWith('/')||file.url==='/')unsupported('Matroska stream copy requires absolute virtual paths');
+ for(const file of command.inputs)if(file.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('Matroska input/output paths must differ');
+ for(const option of command.inputs[1]?.options??[])if(!(option.name==='-f'&&option.value==='ffmetadata'))unsupported('Unsupported ffmetadata input option: '+option.name);
+ const metadataCli={maps:[] as MetadataMapOption[],metadata:[] as MetadataOption[],chaptersInputFile:2147483647};
  let overwrite=false,noOverwrite=false,bitexact=false,video=true,audio=true;
  for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(option.name!=='-hide_banner')unsupported('Unsupported Matroska stream copy global option: '+option.name);}
  for(const option of input.options)if(!(option.name==='-f'&&['mp4','mov','m4a'].includes(option.value??''))&&!bitexactFlag(option))unsupported('Unsupported Matroska stream copy input option: '+option.name);
@@ -44,13 +52,14 @@ export function preflightMatroskaMp4Copy(command:ParsedCommand):Mp4MatroskaPlan{
   else if(option.name==='-vn')video=false;else if(option.name==='-an')audio=false;
   else if(option.name==='-f'){if(option.value!=='matroska')unsupported('Matroska stream copy requires -f matroska');}
   else if(bitexactFlag(option))bitexact=true;
+  else if(takeMetadataOptions(option,metadataCli))continue;
   else if(!['-sn','-dn'].includes(option.name))unsupported('Unsupported Matroska stream copy output option: '+option.name);
  }
  requireMatroskaBitexact(bitexact);
+ if(metadataCli.maps.length+metadataCli.metadata.length>4096)unsupported('Matroska metadata option limit exceeded');
  for(const map of maps)if(!validMp4Map(map))unsupported('Unsupported MP4 mapping: '+map);
- return {input,output,overwrite,noOverwrite,maps,codecs,video,audio};
+ return {input,output,overwrite,noOverwrite,maps,codecs,video,audio,metadataMaps:metadataCli.maps,metadataOptions:metadataCli.metadata,chaptersInputFile:metadataCli.chaptersInputFile};
 }
-const printable=(bytes:Uint8Array)=>bytes.every(byte=>byte>=0x20&&byte<0x7f);
 /** Bytes up to the first NUL, as av_dict_set stores a C string. */
 const cBytes=(bytes:Uint8Array)=>{const end=bytes.indexOf(0);return end<0?bytes:bytes.subarray(0,end);};
 const cText=(bytes:Uint8Array)=>String.fromCharCode(...cBytes(bytes));
@@ -75,8 +84,8 @@ export function matroskaH264Parameters(configuration:Uint8Array,maxFrameBytes:nu
  if(sps.vuiPresent)colour.chromaLocation=sps.chromaLocTop===undefined?1:sps.chromaLocTop<=5?sps.chromaLocTop+1:0;
  return {width:sps.width,height:sps.height,colour,...(sps.sarNum?{sampleAspectRatio:{num:BigInt(sps.sarNum),den:BigInt(sps.sarDen)}}:{})};
 }
-export async function executeMatroskaMp4Copy(command:ParsedCommand,context:BackendContext,accepted?:ReadHandle):Promise<readonly string[]>{
- const plan=preflightMatroskaMp4Copy(command),{input,output}=plan;
+export async function executeMatroskaMp4Copy(command:ParsedCommand,context:BackendContext,accepted?:ReadHandle,metadataInput?:{readonly url:string;readonly source?:ReadHandle}):Promise<readonly string[]>{
+ const plan=preflightMatroskaMp4Copy(command,{metadataInput:metadataInput!==undefined}),{input,output}=plan;
  const maxIndexBytes=Math.floor(context.budget.maxResidentBytes/8),maxSamples=Math.min(1048576,Math.floor(maxIndexBytes/128));if(maxSamples<1||maxIndexBytes<1024)throw new ExecutionError('resource-budget','MP4 indexing budget is too small');
  context.signal.throwIfAborted();
  const handle=accepted??await context.filesystem.openRead(input.url);
@@ -89,27 +98,39 @@ export async function executeMatroskaMp4Copy(command:ParsedCommand,context:Backe
  const metadata=source.info.metadata;
  if(!metadata?.ftyp)return unsupported('Matroska copy requires an ISO BMFF input with ftyp: QuickTime metadata rules are not implemented');
  if(cText(metadata.ftyp.majorBrand)==='qt  ')unsupported('Matroska copy requires an ISO BMFF (ftyp, non-QuickTime) input: QuickTime metadata rules are not implemented');
- if(metadata.creationTime)unsupported('Matroska DateUTC from MP4 creation_time is not implemented');
- if(metadata.userData==='other')unsupported('MP4 user metadata other than the encoder tag is not implemented for Matroska output');
- const brands=metadata.ftyp;
- if(!printable(cBytes(brands.majorBrand))||!printable(cBytes(brands.compatibleBrands)))unsupported('Non-ASCII MP4 brands are not implemented for Matroska output');
- // mov_read_ftyp metadata; the udta encoder item and "encoder" are removed under AVFMT_FLAG_BITEXACT.
- const globalTags:[string,string][]=[['major_brand',cText(brands.majorBrand)],['minor_version',String(brands.minorVersion)],['compatible_brands',cText(brands.compatibleBrands)]];
+ // copy_meta (the mov_read_ftyp brands, the udta encoder item and the track language/handler_name/encoder by default,
+ // or -map_metadata/-map_chapters from either input), of_add_metadata, then mux.c's "encoder" removal under
+ // AVFMT_FLAG_BITEXACT. Matroska output requires -bitexact.
+ const inputs:MetadataInput[]=[mp4MetadataInput(input.url,source)];
+ if(metadataInput){
+  context.signal.throwIfAborted();
+  const opened=metadataInput.source??await context.filesystem.openRead(metadataInput.url);
+  inputs.push(await openFfmetadataInput(metadataInput.url,Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened)}),context));
+ }
+ const out:MetadataOutput={metadata:new OggDict(),streams:selected.map(track=>({source:{file:0,stream:track.index},type:track.type,attachedPic:false,metadata:new OggDict()})),chapters:[]};
+ copyMeta(inputs,out,plan.metadataMaps,plan.chaptersInputFile);
+ if(out.chapters.length)unsupported('The Matroska muxer port does not write chapters yet; use -map_chapters -1');
+ addMetadata(out,plan.metadataOptions,false);
+ identifyMuxer(out.metadata,true);
+ const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+ const text=(dict:OggDict,label:string):[string,string][]=>dict.entries.map(entry=>{try{return [decoder.decode(Uint8Array.from(entry.key,c=>c.charCodeAt(0))),decoder.decode(Uint8Array.from(entry.value,c=>c.charCodeAt(0)))];}catch{return unsupported(`Non-UTF-8 ${label} metadata is not implemented for Matroska output`);}});
+ const globalTags=text(out.metadata,'global');
+ const streamTags=out.streams.map(stream=>text(stream.metadata,'stream'));
+ try{validateMatroskaTags(globalTags,'global');for(const tags of streamTags)validateMatroskaTags(tags,'stream');}catch(error){if(error instanceof MatroskaMuxError)unsupported(error.message);throw error;}
+ if(globalTags.some(([key])=>key.toLowerCase()==='creation_time'))unsupported('Matroska DateUTC from creation_time metadata is not implemented');
  const tracks:MatroskaTrack[]=[],maxFrameBytes=Math.floor(context.budget.maxResidentBytes/2),defaults=selected.some(track=>track.defaultDisposition);
  for(const [index,track] of selected.entries()){
-  if(track.userData)unsupported('MP4 track user metadata is not implemented for Matroska output');
   assertPlainAvcEntry(track);
   const description=readMp4AvcDescription(track,context.budget.maxBufferBytes,64,context.signal),configuration=description.configuration,parameters=matroskaH264Parameters(configuration,maxFrameBytes);
   // streamcopy_init: the stream sample aspect ratio (mov pasp) wins over the decoder's (SPS VUI).
   const sampleAspectRatio=description.sampleAspectRatio??parameters.sampleAspectRatio;
-  if(track.handlerName!==undefined&&!/^[\x20-\x7e]*$/.test(track.handlerName))unsupported('Non-ASCII MP4 handler names are not implemented for Matroska output');
-  if(track.compressorName&&!printable(cBytes(track.compressorName)))unsupported('Non-ASCII MP4 compressor names are not implemented for Matroska output');
   if(!track.sttsDuration||track.sampleCount<1n)unsupported('Matroska copy needs the MP4 stts frame rate (avg_frame_rate)');
   // mov.c: av_reduce(time_scale * nb_frames_for_fps, duration_for_fps, INT_MAX).
   const rate=reduceBoundedRational(track.timeBase.den*track.sampleCount,track.sttsDuration!);
-  const tags:[string,string][]=[];if(track.handlerName)tags.push(['handler_name',track.handlerName]);if(track.compressorName&&cBytes(track.compressorName).length)tags.push(['encoder',cText(track.compressorName)]);
+  // matroskaenc.c: TrackLanguage from the "language" tag (und when absent or empty); mkv_write_tag skips it.
+  const tags=streamTags[index]!,language=tags.find(([key])=>key.toLowerCase()==='language')?.[1]||'und';
   // set_dispositions: one stream of a type keeps its input disposition; with several and none default the first becomes default.
-  tracks.push({type:'video',codecId:'V_MPEG4/ISO/AVC',codecPrivate:configuration,language:track.language??'und',isDefault:!!track.defaultDisposition||selected.length>1&&!defaults&&index===0,defaultDuration:rate.num>0n&&rate.den>0n?{num:rate.den,den:rate.num}:null,
+  tracks.push({type:'video',codecId:'V_MPEG4/ISO/AVC',codecPrivate:configuration,language,isDefault:!!track.defaultDisposition||selected.length>1&&!defaults&&index===0,defaultDuration:rate.num>0n&&rate.den>0n?{num:rate.den,den:rate.num}:null,
    video:{width:parameters.width,height:parameters.height,fieldOrder:'progressive',colour:parameters.colour,...(sampleAspectRatio?{sampleAspectRatio}:{})},tags});
  }
  const clockSource=await prepareMp4CopyClock(source,{selectedTracks:selected.map(track=>track.index),maxSamples,maxIndexBytes,maxPacketBytes:context.budget.maxBufferBytes,maxFrameBytes,signal:context.signal});

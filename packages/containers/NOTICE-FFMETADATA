@@ -1,0 +1,23 @@
+ffmetadata muxer and demuxer; MP4 iTunes metadata items
+
+At FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+
+src/ffmetadata.ts adapts libavformat/ffmetaenc.c (write_header, write_trailer, write_escape_str, write_tags) and
+libavformat/ffmetadec.c (probe, read_line_to_bprint_escaped, get_bprint_line, get_line, read_chapter, unescape,
+read_tag, read_header) with ffmeta.h. Copyright (c) 2011 Anton Khirnov. With the helpers they reach:
+libavformat/aviobuf.c avio_r8/avio_feof/avio_skip end-of-file semantics, libavformat/demux_utils.c avpriv_new_chapter,
+libavformat/demux.c compute_chapters_end and chapter_start_cmp, libavutil/mathematics.c av_compare_ts and
+av_rescale_q, libavutil/dict.c av_dict_set, and the darwin libc sscanf integer conversions.
+Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
+
+src/mp4/udta-tags.ts adapts the parts of libavformat/mov.c that read iTunes metadata (mov_read_meta, mov_read_ilst,
+mov_read_udta_string's key table for text items, mov_metadata_track_or_disc_number) and mov_metadata_creation_time with
+libavformat/utils.c ff_dict_set_timestamp. Copyright (c) 2001 Fabrice Bellard, (c) 2002-2003 Francois Revol,
+(c) 2009 Baptiste Coudurier and the FFmpeg developers.
+
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.
+Chapter time bases with a zero or negative numerator or denominator are refused. MP4 udta shapes other than one
+iTunes meta box (hdlr "mdir" and ilst) whose items are text keys with one UTF-8, UTF-8 sort or ASCII-only implicit data
+box, trkn or disk (custom "----" items, cover art, QuickTime strings, chpl chapters, mdta keys, integer and binary data
+types, several data boxes per item) and creation times before 1970 or after 9999 are not adapted.
