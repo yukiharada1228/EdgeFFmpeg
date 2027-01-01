@@ -55,6 +55,8 @@ export interface AudioFilterChain {
   readonly retimes: boolean;
   /** The last retiming step's name (the step that sets the final timestamps), or null. */
   readonly retimingStep: string|null;
+  /** A step's output frame boundaries and counts depend on the sample values (atempo): a retimed planning pass runs on the decoded input, not on silence. */
+  readonly contentTiming: boolean;
   /** The name of a step that may emit samples without end (aloop loop=-1), or null: callers require an output bound. */
   readonly unbounded: string|null;
   readonly maxBufferedSamples: number;
@@ -96,7 +98,7 @@ type Descriptor = AudioFilterDescriptor<AudioFilterStepBase>;
 const approximations:ReadonlySet<string>=new Set(['adelay','aformat','volume']);
 const descriptors:ReadonlyMap<string,Descriptor>=new Map(Object.entries(registry).map(([key,descriptor]):[string,Descriptor]=>{
   // Exactly one of apply and stream: process() runs stream when present, so a second hook would classify the step as stateless while it keeps state.
-  if(key!==descriptor.name||!descriptor.apply===!descriptor.stream||descriptor.retime&&!descriptor.clock||!descriptor.examples?.length||!approximations.has(key)&&(descriptor.negotiate!==undefined||descriptor.nativeFormats!==undefined))throw new Error(`Invalid audio filter registration: ${key}`);
+  if(key!==descriptor.name||!descriptor.apply===!descriptor.stream||descriptor.retime&&!descriptor.clock||descriptor.contentTiming&&!descriptor.retime||!descriptor.examples?.length||!approximations.has(key)&&(descriptor.negotiate!==undefined||descriptor.nativeFormats!==undefined))throw new Error(`Invalid audio filter registration: ${key}`);
   return [key,descriptor];
 }));
 const capabilitiesOf=(node:Descriptor,step:AudioFilterStepBase):AudioFilterCapabilities=>{
@@ -332,7 +334,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     outputLayout:layouts.reduce<AudioChannelLayout|null>((last,layout)=>layout??last,null),
     maxChannels(inputChannels:number):number{if(!Number.isSafeInteger(inputChannels)||inputChannels<1)throw new AudioFilterError('Invalid channel count');return Math.max(...channelsAt(inputChannels));},
     validateInputFormat:validateConstraints,clocked,retimes:nodes.some(node=>node.retime===true),
-    retimingStep:steps.filter((_,index)=>nodes[index]!.retime===true).at(-1)?.name??null,unbounded:endless>=0?steps[endless]!.name:null,
+    retimingStep:steps.filter((_,index)=>nodes[index]!.retime===true).at(-1)?.name??null,contentTiming:nodes.some(node=>node.contentTiming===true),unbounded:endless>=0?steps[endless]!.name:null,
     reframes:capabilities.some(capability=>capability.reframes),
     maxBufferedSamples:Math.max(0,...steps.map((step,index)=>nodes[index]!.bufferedSamples?.(step)??0)),
     planSamples:planCounts,

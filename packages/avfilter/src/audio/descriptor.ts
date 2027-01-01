@@ -6,7 +6,8 @@ export interface AudioFilterStepBase {readonly name:string}
 /** Conversion limits plus the explicit scalar arithmetic profile for multiply-add kernels (pan's swresample matrix); default 'separate'. */
 export interface AudioFilterApplyOptions extends AudioConversionOptions {readonly arithmetic?:RemixArithmetic}
 /** maxStateBytes bounds the frames and samples a buffering step (areverse, aloop) holds across its input. */
-export interface AudioFilterProcessOptions extends AudioFilterApplyOptions {readonly inputFormat?:AudioPadFormat;readonly maxStateBytes?:number}
+/** `scalar` is -cpuflags 0: steps that call libavutil DSP with aarch64 NEON codelets (atempo's av_tx RDFT) run the C codelets instead. */
+export interface AudioFilterProcessOptions extends AudioFilterApplyOptions {readonly inputFormat?:AudioPadFormat;readonly maxStateBytes?:number;readonly scalar?:boolean}
 /** A channel-changing step's fixed output layout. `channelLayout` follows AudioFormatCheck naming ('mono', 'stereo', 'unspecified' for the
  * default layout of three or more channels, '<n> channels' for an unspecified order, otherwise native's name for the mask);
  * `mask` is the native-order mask, null for an unspecified order.
@@ -129,6 +130,9 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
   unbounded?(step:S):boolean;
   /** The step holds its whole input until the input ends (areverse), so it never follows an unbounded step. */
   readonly buffersInput?:true;
+  /** Output frame boundaries and counts depend on the sample values (atempo's WSOLA alignment moves its input positions), so a planning pass
+   * over silent frames of the same boundaries does not predict them: callers plan on the decoded input itself (AudioFilterChain.contentTiming). Requires retime. */
+  readonly contentTiming?:true;
   /** Output samples are input samples (copied, permuted, delayed or padded with silence), so the working sample format never changes values and the native merge model does not compare it. Implied by formats 'all'. */
   readonly transparent?:boolean;
   /** Output samples are input samples converted to the working format (aformat): later value paths (AudioValuePath) pass through it. Implied by transparent and formats 'all'. */
