@@ -24,12 +24,13 @@ export type VideoSourceOptionKind=
  |{readonly kind:'video_rate';readonly defaultValue:VideoSourceRational}
  |{readonly kind:'duration';readonly min:bigint;readonly max:bigint;readonly defaultValue:bigint}
  |{readonly kind:'rational';readonly min:number;readonly max:number;readonly defaultValue:VideoSourceRational}
- |{readonly kind:'int';readonly min:number;readonly max:number;readonly defaultValue:number}
+ |{readonly kind:'int';readonly min:number;readonly max:number;readonly defaultValue:number;/** The AV_OPT_TYPE_CONST entries of the option's unit, in AVOption order. */readonly constants?:readonly (readonly [string,number])[]}
+ |{readonly kind:'string';readonly defaultValue:string}
  |{readonly kind:'bool';readonly min:number;readonly max:number;readonly defaultValue:number}
  |{readonly kind:'color';readonly defaultValue:readonly [number,number,number,number]};
 /** One AVOption: its name, the field it writes (aliases share a field) and its type. Tables list them in AVOption order. */
 export interface VideoSourceOption {readonly name:string;readonly field:string;readonly type:VideoSourceOptionKind}
-export type VideoSourceValue=number|bigint|VideoSourceRational|readonly [number,number]|readonly [number,number,number,number];
+export type VideoSourceValue=number|bigint|string|VideoSourceRational|readonly [number,number]|readonly [number,number,number,number];
 export type VideoSourceValues=Readonly<Record<string,VideoSourceValue>>;
 export const VIDEO_SOURCE_INT64_MAX=(1n<<63n)-1n;
 const INT_MAX=2147483647;
@@ -63,17 +64,21 @@ function outOfRange(num:number,den:number,intnum:number,min:number,max:number):n
  return null;
 }
 const rangeError=(filter:string,name:string,value:number,min:number,max:number)=>applying(filter,name,'range',`Value ${formatF(value)} for parameter '${name}' out of range [${formatG(min)} - ${formatG(max)}]`,'Result too large');
-/** av_expr_parse_and_eval with set_string_number's default/max/min/none/all constants; NaN results fail with EINVAL. */
-function evaluateOption(filter:string,name:string,text:string,defaultValue:number,min:number,max:number,numericProfile:ExpressionNumericProfile):number {
+/**
+ * av_expr_parse_and_eval with set_string_number's constants: the unit's AV_OPT_TYPE_CONST entries, then default/max/min/none/all;
+ * NaN results fail with EINVAL.
+ */
+function evaluateOption(filter:string,name:string,text:string,defaultValue:number,min:number,max:number,numericProfile:ExpressionNumericProfile,unit:readonly (readonly [string,number])[]=[]):number {
  let value:number;
- try{value=compileExpression(text,{numericProfile,constants:['default','max','min','none','all']})(Float64Array.from([defaultValue,max,min,0,-1]));}
+ try{value=compileExpression(text,{numericProfile,constants:[...unit.map(entry=>entry[0]),'default','max','min','none','all']})(Float64Array.from([...unit.map(entry=>entry[1]),defaultValue,max,min,0,-1]));}
  catch{throw invalidValue(filter,name,`Unable to parse "${name}" option value "${text}"`);}
  if(Number.isNaN(value))throw invalidValue(filter,name,`Unable to parse "${name}" option value "${text}"`);
  return value;
 }
-/** AV_OPT_TYPE_INT through set_string_number: expression, range check, llrint. */
-function intValue(filter:string,name:string,type:{readonly min:number;readonly max:number;readonly defaultValue:number},text:string,numericProfile:ExpressionNumericProfile):number {
- const value=evaluateOption(filter,name,text,type.defaultValue,type.min,type.max,numericProfile);
+/** AV_OPT_TYPE_INT through set_string_number: a unit constant named exactly by the value (av_opt_find), else an expression; range check, llrint. */
+function intValue(filter:string,name:string,type:{readonly min:number;readonly max:number;readonly defaultValue:number;readonly constants?:readonly (readonly [string,number])[]},text:string,numericProfile:ExpressionNumericProfile):number {
+ const named=type.constants?.find(entry=>entry[0]===text);
+ const value=named?named[1]:evaluateOption(filter,name,text,type.defaultValue,type.min,type.max,numericProfile,type.constants);
  if(outOfRange(value,1,1,type.min,type.max)!==null)throw rangeError(filter,name,value,type.min,type.max);
  return roundHalfEven(value);
 }
@@ -176,6 +181,7 @@ export function parseVideoSourceOptions(filter:string,table:readonly VideoSource
    case 'int':values[option.field]=intValue(filter,name,type,value,numericProfile);break;
    case 'bool':values[option.field]=boolValue(filter,name,type,value);break;
    case 'color':values[option.field]=colorValue(filter,name,value);break;
+   case 'string':values[option.field]=value;break;
   }
  }
  return Object.freeze(values);

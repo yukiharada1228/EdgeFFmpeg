@@ -1,0 +1,36 @@
+Scoped showwaves and showwavespic audio visualization filters
+
+The option tables, query_formats, the get_*_h amplitude mappings, the
+draw_sample_* kernels, config_output, activate, showwaves_filter_frame,
+push_single_pic and showwavespic_filter_frame in src/showwaves.ts follow
+libavfilter/avf_showwaves.c. The rational arithmetic follows
+libavutil/rational.c (av_reduce, av_mul_q, av_add_q, av_sub_q, av_cmp_q) and
+libavutil/mathematics.c (av_rescale_rnd, av_rescale_q), and the colour tokens
+libavutil/avstring.c (av_strtok) and libavutil/parseutils.c (av_parse_color).
+The CLI stages in ../avformat/src/showwaves-output.ts follow
+fftools/ffmpeg_filter.c (input binding, choose_out_timebase,
+video_sync_process), fftools/ffmpeg_mux_init.c (fps_mode selection,
+map_manual) and libavfilter/avfilter.c (ff_inlink_consume_samples).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+avf_showwaves.c is Copyright (c) 2012 Stefano Sabatini, with later changes by
+the FFmpeg developers. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+src/showwaves-cbrt.ts records the cbrt() results of the pinned darwin-arm64
+reference host's libsystem_m over the integers 0..32768 (as deviations from
+the correctly rounded cube root), derived with tools/libm-probe/darwin-showwaves.c.
+
+This is a scoped TypeScript adaptation, not the complete filters: one filter
+node per -filter_complex graph fed by one WAV, raw PCM or FLAC input, rgba or
+gray8 pictures, the rawvideo, framecrc, framemd5, BMP and PNG outputs, no
+timeline (the filters have none) and no runtime commands. Forms whose native
+behaviour overflows int or draws outside the picture (w*n < 1, channel
+heights below 1 or above 16383 rows, n terms whose colour scale overflows)
+are refused, as are random colours.
+
+Divergences from native: none known on the accepted forms. The floating
+mappings keep the reference object's evaluation order (the multiply, then the
+division by the folded log10(32768)/sqrt(32767) constant or the run-time
+cbrt(32767), then an exact fmadd with -FFSIGN and fcvtzs truncation);
+log10 and cbrt reproduce the host libm bit for bit over their whole domain.
