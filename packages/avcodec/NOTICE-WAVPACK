@@ -1,0 +1,27 @@
+Scoped WavPack decoder (PCM paths)
+
+src/wavpack/ adapts the pinned FFmpeg 9.0.2 sources
+(commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8):
+
+- decoder.ts: libavcodec/wavpack.c (wavpack_decode_frame,
+  wavpack_decode_block, wv_get_value, get_tail, update_error_limit,
+  wv_unpack_stereo, wv_unpack_mono, wv_get_value_integer,
+  wv_get_value_float) with the safe little-endian reader of
+  libavcodec/get_bits.h and unary.h, and the bytestream2 reader of
+  libavcodec/bytestream.h.
+- tables.ts: libavcodec/wavpackdata.c (ff_wp_exp2_table, ff_wp_log2_table,
+  copied from the WavPack source) and libavcodec/wavpack.h (wp_exp2,
+  wp_log2, wv_rates).
+
+Copyright (c) 2006,2011 Konstantin Shishkov, (c) 2020 David Bryant and
+other FFmpeg contributors. LGPL-2.1-or-later; see COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original sources and full notices
+remain in the pinned upstream submodule. FFmpeg is only a development
+reference and is not executed or linked into this code.
+
+Scope and divergences: the DSD paths (wv_unpack_dsd_high/fast/copy,
+libavcodec/dsd.c) are not ported and DSD blocks are reported as unsupported;
+CRCs are not verified (Native's default err_recognition is 0, so they have
+no effect there either); frame threading is not modeled (the decoded samples
+do not depend on it). Channel counts without a native default layout and no
+channel mask are reported as unsupported.

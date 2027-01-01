@@ -225,3 +225,7 @@ export { parseOpusExtradata, parseOpusPacket, newOpusPacket, opusPacketDuration 
 export type { OpusHeader, OpusPacket, OpusChannelMap } from './opus/parse.js';
 export {createFfv1Encoder,createFfv1Decoder,ffv1PixelFormat,Ffv1EncoderError,Ffv1DataError,Ffv1UnsupportedError} from './ffv1/index.js';
 export type {Ffv1Encoder,Ffv1EncoderConfig,Ffv1EncodeOptions,Ffv1EncodedPacket,Ffv1Decoder,Ffv1DecoderConfig,Ffv1DecodeOptions,Ffv1DecodedFrame,Ffv1PixelFormat} from './ffv1/index.js';
+
+export {WavpackDecoder,WavpackDecodeError} from './wavpack/decoder.js';
+export type {WavpackDecodedFrame,WavpackDecodeResult,WavpackSampleFormat} from './wavpack/decoder.js';
+export {wpExp2,wpLog2,WP_EXP2_TABLE,WP_LOG2_TABLE,WV_RATES} from './wavpack/tables.js';

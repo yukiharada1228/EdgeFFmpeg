@@ -1,6 +1,7 @@
 import {probeImaWav,waitImaWavIo} from './ima-wav-probe.js';
 import {executeImaWavDecode} from './ima-wav-decode.js';import {executeMp3Decode,acceptMp3Input} from './mp3-decode.js';import {executeMpegAudioCopy,wantsMpegAudioCopy} from './mp3-copy.js';
 import {executeAc3,planAc3Command} from './ac3-decode.js';
+import {executeWavpack,planWavpackCommand,wavpackInputDeclared} from './wavpack-decode.js';
 import {bmpProbeScore,probeBmpInput} from './bmp-probe.js';
 import {probePngInput} from './png-probe.js';
 import {probeGifInput} from './gif-probe.js';
@@ -105,7 +106,7 @@ import {parseImaWavBlockSize} from './ima-wav-encode-options.js';
 import {IMA_WAV_BLOCK_SIZE_DEFAULT,MP2_ENCODER_SAMPLE_RATES,MP2_FRAME_SIZE} from '@edge-ffmpeg/avcodec';
 import {encodeMp2Packets,mp2EncoderArithmetic,mp2ScratchBytes,mp2StreamTotals,parseMp2BitRate,planMp2Output} from './mp2-encode-packets.js';
 import type { ReadHandle, WriteHandle, ExecutionBackend } from '@edge-ffmpeg/core';
-import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,detectRawAc3,outputContainerFor,image2CodecForPath,image2NumberTest,image2OpenedProbeScore} from '@edge-ffmpeg/containers';
+import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,detectRawAc3,detectWv,outputContainerFor,image2CodecForPath,image2NumberTest,image2OpenedProbeScore} from '@edge-ffmpeg/containers';
 import type {ContainerOption,ContainerOutputStream} from '@edge-ffmpeg/containers';
 function requirePcm(codec: string | null): PcmCodec {
   if (codec === null || !isPcm(codec)) throw new ExecutionError('unsupported-command', `Unsupported PCM codec: ${codec}`);
@@ -511,6 +512,12 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         // its codec from the first 2048 bytes (bmp_probe is the first image pipe probe).
         if(image2OpenedProbeScore(input.url)>await bmpProbeScore(acceptedReader,context.signal))return createImage2InputBackend({arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment}).execute({...command,inputs:[{...input,options:[{name:'-f',value:'image2'},{name:'-pattern_type',value:'none'},...(input.options.some(option=>/^-((c|codec)(:v(:0)?|:0)?|vcodec)$/.test(option.name))?[]:[{name:'-c:v',value:'bmp'}]),...input.options]}]},context);
         return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
+      // Raw WavPack (wvdec.c): -f wv, or an undeclared input wv_probe claims (score 100 on the first block header).
+      if(!flacInput&&command.inputs.length===1){
+        const input=command.inputs[0]!;
+        if(wavpackInputDeclared(command)){planWavpackCommand(command);context.signal.throwIfAborted();return executeWavpack(command,context,acceptedReader??await waitImaWavIo(context.filesystem.openRead(input.url),context.signal));}
+        if(!input.options.some(option=>option.name==='-f')&&acceptedReader&&await detectWv(acceptedReader,{maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),signal:context.signal}))return executeWavpack(command,context,acceptedReader);
+      }
       // Raw AC-3/E-AC-3: -f ac3/eac3, or an undeclared input the ac3_eac3_probe claims (it must begin with a syncword);
       // the probe picks the eac3 demuxer when any frame it counts has bsid > 10.
       if(!flacInput&&command.inputs.length===1){

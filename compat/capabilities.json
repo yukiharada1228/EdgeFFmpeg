@@ -8933,9 +8933,12 @@
       "id": "codec.wavpack",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/wavpack.test.ts",
+        "tests/unit/wavpack.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8943,7 +8946,8 @@
       "reference": {
         "name": "wavpack",
         "flags": "DEAILS"
-      }
+      },
+      "notes": "PCM WavPack (versions 0x402-0x410) decoded as Native selects: s16p for 8/16-bit, s32p for 24/32-bit, fltp for float blocks; integer lossless and hybrid (lossy, no correction file) streams with hybrid bitrate/balance and the INT32INFO 24-bit clipping rule, mono, stereo, false stereo and multi-block multichannel frames (ID_CHANNEL_INFO masks), joint stereo, every decorrelation term (1-8, 17, 18, -1/-2/-3), extra bits (EXTRABITS with INT32INFO and FLOATINFO), custom sample rates, with the safe little-endian get_bits reader reading past sub-blocks into the packet and Native's per-packet error drops. Outputs u8/s16le/s24le/s32le/f32le, WAV (pcm_s16le default, pcm_u8/s24le/s32le/f32le) and framemd5 through the audioconvert.c conversions (NEON fltp->s16, llrintf/lrintf narrowing) match complete Native files on Node and the CLI launcher. Refused before output: DSD, correction data (.wvc), channel counts without a native layout and no mask, format changes mid-stream, -ac/-ar/-sample_fmt, filters, seeking, decode error rates above -max_error_rate. See docs/contributing/wavpack.md. Encoding (encoder.wavpack) is unimplemented."
     },
     {
       "id": "codec.wbmp",
@@ -17257,9 +17261,12 @@
       "id": "decoder.wavpack",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/wavpack.test.ts",
+        "tests/unit/wavpack.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -17267,7 +17274,8 @@
       "reference": {
         "name": "wavpack",
         "flags": "AFS..D"
-      }
+      },
+      "notes": "PCM WavPack (versions 0x402-0x410) decoded as Native selects: s16p for 8/16-bit, s32p for 24/32-bit, fltp for float blocks; integer lossless and hybrid (lossy, no correction file) streams with hybrid bitrate/balance and the INT32INFO 24-bit clipping rule, mono, stereo, false stereo and multi-block multichannel frames (ID_CHANNEL_INFO masks), joint stereo, every decorrelation term (1-8, 17, 18, -1/-2/-3), extra bits (EXTRABITS with INT32INFO and FLOATINFO), custom sample rates, with the safe little-endian get_bits reader reading past sub-blocks into the packet and Native's per-packet error drops. Outputs u8/s16le/s24le/s32le/f32le, WAV (pcm_s16le default, pcm_u8/s24le/s32le/f32le) and framemd5 through the audioconvert.c conversions (NEON fltp->s16, llrintf/lrintf narrowing) match complete Native files on Node and the CLI launcher. Refused before output: DSD, correction data (.wvc), channel counts without a native layout and no mask, format changes mid-stream, -ac/-ar/-sample_fmt, filters, seeking, decode error rates above -max_error_rate. See docs/contributing/wavpack.md."
     },
     {
       "id": "decoder.wbmp",
@@ -24550,9 +24558,12 @@
       "id": "demuxer.wv",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/wavpack.test.ts",
+        "tests/unit/wavpack.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -24561,7 +24572,8 @@
         "name": "wv",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Raw WavPack demuxer: wv_probe (score 100, any file name) or -f wv; wv_read_block_header with zero-sample block skipping, the seek-back ID_CHANNEL_INFO/ID_SAMPLE_RATE parse, the bits/channels/rate consistency errors and the version check ending the input as Native's 'Error during demuxing'; one packet per frame (pts block_idx, duration samples); APE tag text items as global metadata (av_dict_set semantics) with packets stopping at the tag. Refused: DSD blocks, binary APE items (attachments/cover art), ID3v1 tags, streams without a first-block channel mask. Stream copy into wv and matroska (A_WAVPACK4, mkv_reformat_wavpack, -bitexact) matches Native. See docs/contributing/wavpack.md."
     },
     {
       "id": "demuxer.wve",
@@ -40528,9 +40540,12 @@
       "id": "muxer.wv",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/wavpack.test.ts",
+        "tests/unit/wavpack.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -40539,7 +40554,8 @@
         "name": "wv",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "wv muxer for -c:a copy from the wv demuxer: packets unchanged, the seekable trailer's total sample count in the first block and ff_ape_write_tag of the output metadata (copied APE items, -metadata, -map_metadata -1, encoder unless -bitexact); complete Native files compared. WavPack encoding and copy from other inputs are not implemented. See docs/contributing/wavpack.md."
     },
     {
       "id": "muxer.yuv4mpegpipe",
