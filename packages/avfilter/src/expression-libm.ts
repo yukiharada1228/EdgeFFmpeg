@@ -16,5 +16,10 @@ export const expressionLibm=(profile:ExpressionNumericProfile):ExpressionLibm|un
  * arguments (measured on aevalsrc outputs), so expressions whose values reach the output refuse them. pow (and ^) agreed with the
  * reference on every probed argument and is kept. */
 const unported=new Set(['sinh','cosh','tanh','atan','asin','acos']);
+/** The text av_expr_parse parses: it copies the expression without its av_isspace characters first, so 'sin h(x)' is sinh(x)
+ * and text checks must run on this form, not on the raw option value. */
+export const expressionSource=(text:string):string=>text.replace(/[ \t\n\r\v\f]/g,'');
+/** The identifiers of an expression as av_expr_parse sees them (after whitespace removal). */
+export const expressionIdentifiers=(text:string):string[]=>expressionSource(text).match(/(?<![A-Za-z0-9_.])[A-Za-z_][A-Za-z_0-9]*/g)??[];
 /** The first call of `text` to an eval.c libm function that has no port here, or undefined. */
-export const unportedLibmCall=(text:string):string|undefined=>(text.match(/(?<![A-Za-z0-9_.])[A-Za-z_][A-Za-z_0-9]*(?=\s*\()/g)??[]).find(name=>unported.has(name));
+export const unportedLibmCall=(text:string):string|undefined=>(expressionSource(text).match(/(?<![A-Za-z0-9_.])[A-Za-z_][A-Za-z_0-9]*(?=\()/g)??[]).find(name=>unported.has(name));

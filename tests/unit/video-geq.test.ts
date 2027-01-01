@@ -81,6 +81,15 @@ it('parses geq options: aliases, positionals, fallbacks, the alpha default, inte
  for(const text of ['lum=N','lum=T*2','lum=random(1)','lum=randomi(0,1,2)','lum=st(0,1)','lum=ld(3)','r=N'])expect(parseGeqOptions(text,false).varying,text).toBe(true);
  expect(parseGeqOptions('lum=N',true).scopedRefusal).toMatch(/actor and timed paths only/);
  expect(parseGeqOptions('lum=X*2+Y',true).scopedRefusal).toBeUndefined();
+ // av_expr_parse strips whitespace before parsing: split names are the same calls and sums.
+ expect(parseGeqOptions('lum=ran dom(1)*255',true).scopedRefusal).toMatch(/actor and timed paths only/);
+ for(const text of ['lum=s t(0,1)','lum=l\td(0)','lum=random i(0,1,2)'])expect(parseGeqOptions(text,false).varying,text).toBe(true);
+ expect(()=>parseGeqOptions('lum=ti me(0)*0+5',false)).toThrow(/'time'/);
+ expect(()=>parseGeqOptions('lum=pr\nint(X)',false)).toThrow(/'print'/);
+ expect(()=>parseGeqOptions('lum=sin h(X)',false)).toThrow(/sinh/);
+ expect(()=>parseGeqOptions('lum=a cos(X/9)',false)).toThrow(/acos/);
+ expect(()=>parseGeqOptions('lum=1:cb=lum sum(X,Y)',false)).toThrow(/sums of plane 0/);
+ expect(parseGeqOptions('lum=lum sum(X,Y)/(X+1):cb=128:cr=128',false).expressions[0]).toBe('lum sum(X,Y)/(X+1)');
 });
 it('declares the native lists, executable members and example forms',()=>{
  expect(geqYuvPixelFormats.slice(0,10)).toEqual(['yuv444p','yuv422p','yuv420p','yuv411p','yuv410p','yuv440p','yuva444p','yuva422p','yuva420p','gray']);

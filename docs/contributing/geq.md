@@ -47,10 +47,12 @@ Formats follow the mode's Native list. The eight-bit members with frame storage 
 - The evaluator's own bounds (256 characters, 128 operations, 32 nesting levels).
 - A plane expression that reads the sums of a plane whose table Native has not filled for the current frame. That is any plane other than itself, unless an earlier plane whose expression also uses a sum. Native dereferences a NULL table, or reads the previous frame's sums. The differential test shows Native crashing on both probed forms.
 
+The name-based checks above, the stateful-call detection (`st`, `ld`, `random`, `randomi`) and the sum-plane detection (`lumsum` ... `psum`) run on the expression with its whitespace removed. `av_expr_parse` strips `av_isspace` characters before parsing, so `ran dom(1)` is `random(1)` and `lum sum(X,Y)` reads the luma sums (`expressionIdentifiers` in `expression-libm.ts`).
+
 ## Evaluator extensions
 
 - `functions2` (`ExpressionOptions`): `av_expr_parse`'s `func2_names`/`funcs2`. Names are looked up after the built-ins and `functions1`. Exactly two arguments are required, evaluated first then second, and the result is multiplied by the sign.
-- `libm` (`ExpressionOptions`): replacements for eval.c's `sin`, `cos`, `tan`, `exp` (also used by `gauss` and `squish`), `log`, `hypot` and `atan2`. They take precedence over V8 and `glibcLibm`. `packages/avfilter/src/expression-libm.ts` fills the table with the libsystem_m ports of `@edge-ffmpeg/swresample` for the darwin-arm64 profile. Non-finite trigonometric arguments give NaN. Arguments past the reproduced range (Payne-Hanek) fail; the port never returns a guessed value for them.
+- `libm` (`ExpressionOptions`): replacements for eval.c's `sin`, `cos`, `tan`, `exp` (also used by `gauss` and `squish`), `log`, `hypot` and `atan2`. They take precedence over V8 and `glibcLibm`. `packages/avfilter/src/expression-libm.ts` fills the table with the libsystem_m ports of `@edge-ffmpeg/swresample` for the darwin-arm64 profile. Non-finite trigonometric arguments give NaN. Arguments past the reproduced range (Payne-Hanek) fail; the port never returns a guessed value for them. The threshold is |x| >= 524288.617, for example `sin(X*1e6)` in geq or `aevalsrc=sin(440*2*PI*t)` after 189.64 s. The failure happens when the value is first evaluated, which can be after the output has opened; Native completes. An exact (correctly rounded) reduction followed by the same polynomials was tried. It still differed from the reference in the last bit on 0.03 to 0.17% of 500k probed arguments between 5.2e5 and 1e305, so it was not adopted.
 - `pow` and `^` keep `Math.pow`. They agreed with the reference on every probed argument (about 440k aevalsrc samples over a range of bases and exponents).
 
 ## Verification

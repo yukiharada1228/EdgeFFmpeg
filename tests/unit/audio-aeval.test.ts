@@ -6,7 +6,7 @@ import {compileAudioFilterChain,parseAudioSource} from '@edge-ffmpeg/avfilter';
 import {aeval,parseAeval} from '../../packages/avfilter/src/audio/aeval.js';
 import {AEVAL_UNSET,aevalSampleRate,channelExpressions,parseAevalsrc,splitChannelExpressions} from '../../packages/avfilter/src/audio-source/aevalsrc.js';
 import {AudioSourceError} from '../../packages/avfilter/src/audio-source/options.js';
-import {expressionLibm,unportedLibmCall} from '../../packages/avfilter/src/expression-libm.js';
+import {expressionIdentifiers,expressionLibm,unportedLibmCall} from '../../packages/avfilter/src/expression-libm.js';
 const planar=(frame:AudioFrameData)=>frame.planes.map(plane=>Array.from(new Float64Array(plane.buffer,plane.byteOffset,frame.samples)));
 function run(definition:ReturnType<typeof parseAevalsrc>){
  const instance=definition.create(),frames:{samples:number;pts:bigint;values:number[][]}[]=[];
@@ -24,6 +24,7 @@ it('splits and repeats channel expressions like parse_channel_expressions',()=>{
  expect(()=>channelExpressions('aevalsrc','val(0)',-1,false)).toThrow(/Invalid aevalsrc expression/);
  expect(channelExpressions('aeval','val(0)',-1,true)).toEqual(['val(0)']);
  expect(()=>channelExpressions('aeval','time(0)',-1,true)).toThrow(/time/);
+ expect(()=>channelExpressions('aevalsrc','ti me(0)',-1,false)).toThrow(/'time'/);expect(()=>channelExpressions('aevalsrc','0|sin h(n/1000)',-1,false)).toThrow(/'sinh'/);
  expect(()=>channelExpressions('aeval','asin(t)',-1,true)).toThrow(/asin/);
  expect(aevalSampleRate('8000')).toBe(8000);expect(aevalSampleRate('8e3')).toBe(8000);
  for(const text of ['0','44100.5','-1','x','2147483648'])expect(()=>aevalSampleRate(text),text).toThrow(`Invalid sample rate '${text}'`);
@@ -90,5 +91,6 @@ it('extends the evaluator with func2 tables and the libsystem_m ports',()=>{
  expect(compileExpression('sin(0.7)',{numericProfile:'darwin-arm64',libm})()).toBe(darwinSin(0.7));
  expect(Number.isNaN(compileExpression('sin(1/0)',{numericProfile:'darwin-arm64',libm})())).toBe(true);
  expect(()=>compileExpression('sin(1e30)',{numericProfile:'darwin-arm64',libm})()).toThrow(/beyond the reproduced/);
- expect(unportedLibmCall('1+asin(t)')).toBe('asin');expect(unportedLibmCall('sinhx+1')).toBeUndefined();expect(unportedLibmCall('sin(t)')).toBeUndefined();
+ expect(unportedLibmCall('1+asin(t)')).toBe('asin');expect(unportedLibmCall('sin h(n/1000)')).toBe('sinh');expect(unportedLibmCall('1+a\tsin (t)')).toBe('asin');expect(unportedLibmCall('sin (t)')).toBeUndefined();
+ expect(expressionIdentifiers('ran dom(1)+ ti\nme(0)')).toEqual(['random','time']);expect(unportedLibmCall('sinhx+1')).toBeUndefined();expect(unportedLibmCall('sin(t)')).toBeUndefined();
 });

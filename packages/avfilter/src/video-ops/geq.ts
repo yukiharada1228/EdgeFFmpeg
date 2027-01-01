@@ -5,7 +5,7 @@ import type {CompiledExpression,ExpressionNumericProfile,PixelLayout,Rational,Vi
 import {filterOptions} from '../video-syntax.js';
 import {fusedMultiplyAddDouble} from '../audio/biquads-math.js';
 import {filterThreadProfile} from '../video-filter-threads.js';
-import {expressionLibm,unportedLibmCall} from '../expression-libm.js';
+import {expressionIdentifiers,expressionLibm,unportedLibmCall} from '../expression-libm.js';
 import {VideoFilterParseError,defineVideoOperator,singlePad} from './descriptor.js';
 import type {VideoFrameInstance,VideoFrameOptions} from './descriptor.js';
 import {executableFormat} from './formats.js';
@@ -46,7 +46,7 @@ const table:readonly (readonly [string,number|'interpolation'])[]=[['lum_expr',0
  ['red_expr',6],['r',6],['green_expr',4],['g',4],['blue_expr',5],['b',5],['interpolation','interpolation'],['i','interpolation']];
 const shorthand=table.filter(([,field],index)=>index===0||table[index-1]![1]!==field).map(([option])=>option);
 const interpolationConstants=new Map([['nearest',0],['n',0],['bilinear',1],['b',1]]);
-const identifiers=(text:string)=>text.match(/(?<![A-Za-z0-9_.])[A-Za-z_][A-Za-z_0-9]*/g)??[];
+const identifiers=expressionIdentifiers;
 /** The clock and per-evaluation logging: their values or side effects are not reproducible from the text. */
 const refusedCalls=new Set(['time','print']);
 /** eval.c calls whose state (the ten variables and their generators) persists in each AVExpr across evaluations. */

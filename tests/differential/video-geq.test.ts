@@ -68,7 +68,9 @@ it('matches native geq on every executable format, size and frame-invariant expr
   for(const [width,height]of [[7,5],[6,4],[13,9]] as const)for(const description of ['geq=r=b(X*1.1\\,Y):g=g(X\\,Y)/2:b=r(X\\,Y)+300','geq=r=255-r(X\\,Y)','geq=g=gsum(X\\,Y)/(X+1)/(Y+1):b=bsum(X-1\\,Y+1)/4:r=psum(X\\,Y)-psum(X-1\\,Y)','geq=b=p(X/2\\,Y/2):i=nearest:a=7'])run('gbrp',description,width,height,single);
   // Default filter threads: the slices of a frame-invariant expression never change bytes.
   for(const description of invariant.slice(0,6))run('yuv420p',description,48,40,[]);
-  expect(accepted).toBe(yuvFormats.length*4*invariant.length+3*4+6);
+  // av_expr_parse strips whitespace, so a split sum name still reads (and computes) the luma sums.
+  for(const description of ['geq=lum=lum sum(X\\,Y)/(X+1):cb=128:cr=128','geq=lum=ps um(X\\,Y)/(Y+1):cb=lum sum(X\\,Y)/9:cr=p (X\\,Y)'])run('yuv420p',description,6,4,single);
+  expect(accepted).toBe(yuvFormats.length*4*invariant.length+3*4+6+2);
  }finally{rmSync(root,{recursive:true,force:true});}
 },600000);
 it('matches native geq CLI rawvideo and framecrc on the linear path, including implicit conversions',async()=>{
@@ -127,7 +129,7 @@ it('matches native geq on the stream path through replay execution and the multi
 /** Expressions that vary across frames: N, T, and the seeded random/randomi generators and st/ld registers that persist in each
  * slice job's AVExpr copy. Slice-threaded Native output differs from single-threaded output for the stateful ones (each job
  * restarts its own generator); the job split is reproduced, so each thread count is compared with the same count. */
-const varying=['geq=lum=255*random(1):cb=128+N*10+T*3:cr=st(0\\,ld(0)+1)','geq=lum=lum(X\\,Y)+randomi(2\\,-20\\,20):cb=cb(X\\,Y):cr=cr(X\\,Y)','geq=lum=p(X+N\\,Y):cb=128+64*sin(T):cr=128','geq=r=random(0)*255:g=g(X\\,Y):b=N*40'] as const;
+const varying=['geq=lum=255*random(1):cb=128+N*10+T*3:cr=st(0\\,ld(0)+1)','geq=lum=lum(X\\,Y)+randomi(2\\,-20\\,20):cb=cb(X\\,Y):cr=cr(X\\,Y)','geq=lum=p(X+N\\,Y):cb=128+64*sin(T):cr=128','geq=lum=255*ran dom(1):cb=128+N*10:cr=s t(0\\,l d(0)+1)','geq=r=random(0)*255:g=g(X\\,Y):b=N*40'] as const;
 it('matches native geq through activation actors for frame-varying expressions at one, three and sixteen filter threads',async()=>{
  referencePixelArithmetic();const root=mkdtempSync(join(tmpdir(),'edge-geq-actor-'));let count=0;
  try{
@@ -146,8 +148,9 @@ it('matches native geq through activation actors for frame-varying expressions a
     expect(chunks.map(chunk=>createHash('md5').update(chunk).digest('hex')),`framemd5 ${label}`).toEqual(md5);count++;
    }
   }
-  // yuv420p and gray run the three YCbCr expressions, gbrp the RGB one, each at three thread counts.
-  expect(count).toBe(2*3*3+1*3);
+  // yuv420p and gray run the four YCbCr expressions (one with whitespace-split names, which av_expr_parse strips), gbrp the RGB
+  // one, each at three thread counts.
+  expect(count).toBe(2*4*3+1*3);
  }finally{rmSync(root,{recursive:true,force:true});}
 },180000);
 it('matches native geq through the timed backend on both schedulers in rawvideo and framecrc',async()=>{
@@ -193,6 +196,10 @@ it('fails like native for invalid geq options and refuses unsupported forms befo
   // unported libm calls and generic options. Formats without an eight-bit kernel here are refused by negotiation (last test).
   const refused:readonly (readonly [string,readonly string[],ExecutionBackend,RegExp,string?])[]=[
    ['linear-random',['-vf','geq=lum=random(1)*255','-f','rawvideo','OUT0'],media(),/actor and timed paths only/],
+   // av_expr_parse strips whitespace: split names are the same calls and must be refused the same way.
+   ['linear-random-split',['-vf','geq=lum=ran dom(1)*255:cb=128:cr=128','-f','rawvideo','OUT0'],media(),/actor and timed paths only/],
+   ['time-split',['-vf','geq=lum=ti me(0)*0+5','-c:v','rawvideo','-f','rawvideo','OUT0'],timed('pull'),/'time'/],
+   ['sinh-split',['-vf','geq=lum=sin h(X)','-f','rawvideo','OUT0'],media(),/sinh/],
    ['graph-N',['-filter_complex','[0:v]geq=lum=N[x]','-map','[x]','-f','rawvideo','OUT0'],media(),/actor and timed paths only/],
    ['enable',['-vf','geq=lum=1:enable=1','-c:v','rawvideo','-f','rawvideo','OUT0'],timed('producer'),/timeline/],
    ['time',['-vf','geq=lum=time(0)','-c:v','rawvideo','-f','rawvideo','OUT0'],timed('pull'),/time/],
@@ -210,7 +217,7 @@ it('fails like native for invalid geq options and refuses unsupported forms befo
    let opened=0;const result=await frontend(files,media(),()=>{opened++;return collectingOutput().output;}).exec(['-y',...source('/in'),'-vf',description,'-f','rawvideo','/OUT0']);
    expect(result.exitCode,description).not.toBe(0);expect(opened,description).toBe(0);expect(JSON.stringify(result.diagnostics),description).toMatch(/has not computed/);count++;
   }
-  expect(count).toBe(16);
+  expect(count).toBe(19);
  }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
 it('negotiates every accepted source as native does in the YCbCr and RGB modes',async({signal})=>{
@@ -223,3 +230,21 @@ it('negotiates every accepted source as native does in the YCbCr and RGB modes',
  expect(rgb.matched).toEqual({yuv420p:'gbrp',rgb24:'gbrp',bgr24:'gbrp',yuv422p:'gbrp',yuv444p:'gbrp',gray:'gbrp',nv12:'gbrp',nv21:'gbrp',gbrp:'gbrp',yuvj420p:'gbrp',yuvj422p:'gbrp',yuvj444p:'gbrp'});
  expect(rgb.refused).toEqual({argb:'gbrap',rgba:'gbrap',abgr:'gbrap',bgra:'gbrap',yuva420p:'gbrap'});expect(rgb.checks).toBe(93);
 },120000);
+it('stops explicitly on trigonometric arguments past the libsystem_m large-argument threshold, where Native continues',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'edge-geq-trig-'));
+ try{
+  const input=pattern(pixelLayout('yuv420p',6,4).bytes*2,3),file=join(root,'input.raw');writeFileSync(file,input);
+  const source=(path:string)=>['-f','rawvideo','-pixel_format','yuv420p','-video_size','6x4','-framerate','25','-i',path];
+  // Below 524288.617 the Cody-Waite reduction is ported: byte-exact. Past it (Payne-Hanek, not reproduced) the run fails with an
+  // explicit error when the value is first evaluated (a documented known limit); Native writes the frames.
+  const exact='geq=lum=128+100*sin(X*87381+Y*0.37):cb=128+100*cos(-X*87381):cr=128+tan(Y*131072)';
+  const native=spawnSync(ffmpeg,['-v','error',...single,...source(file),'-vf',exact,'-f','rawvideo','-'],{timeout:10000});expect(native.status,String(native.stderr)).toBe(0);
+  const sink=collectingOutput(),ok=await frontend(new Map([['/in',input]]),media(),()=>sink.output).exec(['-y',...source('/in'),'-vf',exact,'-f','rawvideo','/out']);
+  expect(ok.exitCode,JSON.stringify(ok.diagnostics)).toBe(0);expect(Buffer.from(sink.bytes())).toEqual(native.stdout);
+  for(const description of ['geq=lum=128+100*sin(X*1e6):cb=128:cr=128','geq=lum=lum(X\\,Y):cb=128+cos(Y*6e5):cr=128']){
+   const reference=spawnSync(ffmpeg,['-v','error',...single,...source(file),'-vf',description,'-f','rawvideo','-'],{timeout:10000});expect(reference.status,description).toBe(0);expect(reference.stdout.length,description).toBe(pixelLayout('yuv420p',6,4).bytes*2);
+   const result=await frontend(new Map([['/in',input]]),media(),()=>collectingOutput().output).exec(['-y',...source('/in'),'-vf',description,'-f','rawvideo','/out']);
+   expect(result.exitCode,description).not.toBe(0);expect(JSON.stringify(result.diagnostics),description).toMatch(/beyond the reproduced libsystem_m range/);
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
+},60000);

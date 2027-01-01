@@ -15,6 +15,8 @@ Both output planar double (`AV_SAMPLE_FMT_DBLP`) as Native does. The encoder's s
 - Variables: `ch`, `n`, `nb_in_channels`, `nb_out_channels`, `t`, `s`.
 - `val(ch)` (aeval only) reads `channel_values[FFMIN((int)ch, nb_in_channels-1)]`, with the arm64 saturating conversion and NaN as 0.
 - libm calls use the libsystem_m ports (see [geq.md](geq.md#evaluator-extensions)). `sinh`, `cosh`, `tanh`, `atan`, `asin`, `acos`, `time()` and `print()` are refused.
+- These checks run on the expression with its whitespace removed, because `av_expr_parse` strips `av_isspace` characters before parsing. So `sin h(t)` is refused as `sinh` and `ti me(0)` as `time`.
+- Known limit: `sin`, `cos` and `tan` of |x| >= 524288.617 fail at run time with `Expression sin() of ... is beyond the reproduced libsystem_m range`. This is libsystem_m's Payne-Hanek threshold, and the large-argument reduction is not ported. The check cannot run before output opens, because the argument depends on `n`/`t` and the input samples. Native writes the full output. For example, `aevalsrc=sin(440*2*PI*t)` fails once t passes 189.64 s; `aevalsrc=sin(440*2*PI*t):d=200` stops with no bytes committed.
 
 ## aevalsrc
 

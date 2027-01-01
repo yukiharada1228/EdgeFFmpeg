@@ -5,7 +5,7 @@ import {AV_ROUND_NEAR_INF,compileExpression,defaultChannelLayout,rescaleRounding
 import type {CompiledExpression,ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {AudioSourceError,AUDIO_SOURCE_INT64_MAX,audioSourceChannelMask,parseAudioSourceOptions} from './options.js';
 import type {AudioSourceOption} from './options.js';
-import {expressionLibm,unportedLibmCall} from '../expression-libm.js';
+import {expressionIdentifiers,expressionLibm,unportedLibmCall} from '../expression-libm.js';
 import type {AudioSourceDefinition,AudioSourceFrameSize,AudioSourceInstance} from './source.js';
 
 const INT_MAX=2147483647;
@@ -26,7 +26,7 @@ export const aevalsrcOptions:readonly AudioSourceOption[]=Object.freeze([
 /** var_names of aeval.c in declaration order; the values array follows it. */
 export const aevalVariables:readonly string[]=Object.freeze(['ch','n','nb_in_channels','nb_out_channels','t','s']);
 export const AEVAL_VAR={ch:0,n:1,nbIn:2,nbOut:3,t:4,s:5} as const;
-const identifiers=(text:string)=>text.match(/(?<![A-Za-z0-9_.])[A-Za-z_][A-Za-z_0-9]*/g)??[];
+const identifiers=expressionIdentifiers;
 /** The clock and per-evaluation logging: their values or side effects are not reproducible from the text. */
 const refusedCalls=new Set(['time','print']);
 /** av_strtok(buf, "|", &buf): the non-empty '|'-separated tokens. */

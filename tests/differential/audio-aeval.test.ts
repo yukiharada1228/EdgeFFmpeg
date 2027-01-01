@@ -95,6 +95,8 @@ it('fails like native for invalid aevalsrc and aeval options, and refuses unport
   // Native-valid, not ported: the clock, logging, nb_samples=0, SI sample rates, enable=, a missing exprs (ENOMEM natively).
   [['-filter_complex','aevalsrc=time(0):d=0.1'],0],[['-filter_complex','aevalsrc=print(t):d=0.01'],0],[['-filter_complex','aevalsrc=0:s=8k:d=0.1'],0],
   [['-i','/in-stereo.wav','-af','aeval=val(ch)*2:c=same:enable=gt(t\\,0.1)'],0],[['-i','/in-stereo.wav','-af','aeval=val(-1)'],0],
+  // av_expr_parse strips whitespace: split names are the same calls and are refused the same way.
+  [['-filter_complex','aevalsrc=sin h(n/1000):d=0.1:s=8000'],0],[['-filter_complex','aevalsrc=ti me(0):d=0.1'],0],[['-i','/in-stereo.wav','-af','aeval=val(0)*a tan(t)'],0],
  ];
  for(const [args,status]of cases){
   const expected=reference(args,'wav');
@@ -107,3 +109,16 @@ it('fails like native for invalid aevalsrc and aeval options, and refuses unport
  }
  expect(count).toBe(cases.length);
 },300000);
+it('reproduces sin/cos/tan up to the libsystem_m large-argument threshold and stops explicitly past it, where Native continues',async()=>{
+ const ffmpeg=await frontend();
+ // Up to 524288.617 (the Payne-Hanek threshold) the ported Cody-Waite reduction is byte-exact.
+ await compare(ffmpeg,['-filter_complex','aevalsrc=sin(524200+n*0.0011)|cos(-524200-n*0.0011)|tan(524200+n*0.0011):d=1:s=8000','-c:a','pcm_f64le'],'wav');
+ // Past it the large-argument reduction is not reproduced: Native writes the whole output, the port fails with an explicit error
+ // when the first such sample is evaluated (documented known limit) and commits no output file.
+ for(const graph of ['aevalsrc=sin(524200+n*0.01):d=2:s=8000','aevalsrc=0|cos(t*2e6):d=0.5:s=8000']){
+  const expected=reference(['-filter_complex',graph,'-c:a','pcm_s16le'],'wav');expect(expected.status,`${graph}: ${expected.stderr}`).toBe(0);
+  const actual=await candidate(ffmpeg,['-filter_complex',graph,'-c:a','pcm_s16le'],'wav');
+  expect(actual.result.exitCode,graph).toBe(1);expect(JSON.stringify(actual.result.diagnostics),graph).toMatch(/beyond the reproduced libsystem_m range/);
+  expect(actual.exists,graph).toBe(false);
+ }
+},120000);
