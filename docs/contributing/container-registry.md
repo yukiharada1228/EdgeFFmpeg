@@ -245,6 +245,7 @@ These requests are dispatched before the PCM path and own their whole pipeline, 
 
 - FLAC (`flac-copy.ts` `probeFlacInput`, `flac-wave-remux.ts`, `flac-decode.ts`);
 - MP4 copy and H264 decode (`mp4-copy.ts`, `mp4-h264.ts`);
+- HLS output with MPEG-TS segments (`hls-copy.ts`, `hls-mux.ts`, `hls-mpegts-mux.ts`; see [HLS muxer](hls-muxer.md)), routed first whenever the output is HLS or any HLS muxer option other than `-start_number` appears;
 - rawvideo (`raw-video.ts`, `simple-multi-video.ts`);
 - image2pipe/BMP (`bmp-stream.ts`);
 - `-filter_complex` video.

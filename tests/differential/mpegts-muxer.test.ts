@@ -195,9 +195,10 @@ it("reproduces Native's failures with the same message and status and no output"
 it('refuses unported shapes before any output',async()=>{
  const input=withAac('refuse','manual.mp4',44100,2,0.5);
  await refused('m2ts',['-i','/'+input,'-c','copy','/refuse.m2ts'],/M2TS output/);
- // Muxer AVOptions, -muxdelay, -metadata and hls options are refused by the command parser (or, past it, by the route).
+ // Muxer AVOptions, -muxdelay, -metadata and hls options are refused by the command parser (or, past it, by the route;
+ // hls options reach the HLS route, which refuses them without an hls output).
  for(const [name,option,value] of [['muxrate','-muxrate','1000000'],['flags','-mpegts_flags','resend_headers'],['service','-mpegts_service_id','7'],['copyts','-mpegts_copyts','1'],['pes','-pes_payload_size','100'],['muxdelay','-muxdelay','0'],['hls','-hls_time','2'],['metadata','-metadata','title=x']] as const)
-  await refused(name,['-i','/'+input,'-c','copy',option,value,'/refuse.ts'],new RegExp(`(Unsupported option: |stream copy output option: |MPEG-TS muxer option |HLS options \\()${option}`));
+  await refused(name,['-i','/'+input,'-c','copy',option,value,'/refuse.ts'],new RegExp(`(Unsupported option: |stream copy output option: |MPEG-TS muxer option |HLS options \\(|Option )${option}`));
  await refused('encode',['-i','/'+input,'-c:v','mpeg2video','-c:a','copy','/refuse.ts'],/only stream copy/);
  await refused('default-encoders',['-i','/'+input,'/refuse.ts'],/requires stream copy/);
  await refused('seek',['-ss','0.1','-i','/'+input,'-c','copy','/refuse.ts'],/time selection/);

@@ -31,6 +31,7 @@ import type {H264BackendConfiguration} from './mp4-h264.js';
 import {createBmpBackend} from './bmp-stream.js';
 import type {BmpOptions} from '@edge-ffmpeg/avcodec';
 import {wantsMp4Copy,executeMp4Copy,preflightMp4Copy,mp4CopyOutputMode} from './mp4-copy.js';
+import {wantsHlsMux,executeHlsCopy,preflightHlsCopy} from './hls-copy.js';
 import {executeComplexVideo} from './complex-video.js';
 import {executeAudioSourceGraph,wantsAudioSourceGraph} from './audio-source-output.js';
 import {executeVideoSourceGraph,wantsVideoSourceGraph} from './video-source-output.js';
@@ -140,6 +141,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const filesystem=context.filesystem;
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
+      // HLS output (or any HLS muxer option) is refused or accepted before any input is opened.
+      if(wantsHlsMux(command)){preflightHlsCopy(command,context,numericProfile);return executeHlsCopy(command,context,numericProfile);}
       // Text subtitles (SRT/ASS inputs, srt/ass/framecrc/framemd5 outputs) own their whole pipeline; an undeclared input
       // that does not probe as SRT/ASS falls through to the other routes when no subtitle output is requested.
       if(subtitleRouteCandidate(command)){const outputs=await executeSubtitle(command,context);if(outputs)return outputs;}

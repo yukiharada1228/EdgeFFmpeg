@@ -107,7 +107,7 @@ export function preflightMpegTsOutput(command:ParsedCommand):MpegTsPlan{
   else if(option.name==='-f'){if(option.value!=='mpegts')unsupported('MPEG-TS stream copy requires -f mpegts');}
   else if(option.name==='-bitexact')continue;
   else if(option.name==='-fflags')flags=outputFormatFlags(option.value??'','mpegts');
-  else if(/^-hls_/.test(option.name))unsupported(`HLS options (${option.name}) belong to the hls muxer, which is not implemented`);
+  else if(/^-hls_/.test(option.name))unsupported(`HLS options (${option.name}) belong to the hls muxer (-f hls) and are not implemented for MPEG-TS output`);
   else if(MUXER_OPTIONS.test(option.name))unsupported(`MPEG-TS muxer option ${option.name} is not implemented: only the default muxer options are`);
   else unsupported('Unsupported MPEG-TS stream copy output option: '+option.name);
  }
