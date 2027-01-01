@@ -22,7 +22,7 @@ import { h264ProbeFramerate, probeH264Raw } from './h264.js';
 import { probeH264RawInput } from '../h264-raw-input.js';
 import { probeMp3File } from './mp3.js';
 import { probeSubtitles } from './subtitles.js';
-import { assProbeScore, srtProbeScore, webvttProbeScore } from '@edge-ffmpeg/containers';
+import { assProbeScore, lrcProbeScore, microdvdProbeScore, mpl2ProbeScore, srtProbeScore, webvttProbeScore } from '@edge-ffmpeg/containers';
 import { probeMpegTsInput } from '../mpegts-input-cli.js';
 import { probeMp3 } from '@edge-ffmpeg/containers';
 import { image2UnopenedProbeScore } from '@edge-ffmpeg/containers';
@@ -33,7 +33,18 @@ import { yuv4mpegProbe } from '@edge-ffmpeg/containers';
 import type { ProbedFile } from './wav.js';
 
 /** -show_packets reads packets through the srt/ass/webvtt and ogg demuxer ports only; other inputs are refused before any output. */
-const SHOW_PACKETS_SCOPE = '-show_packets is implemented for Ogg and text subtitle (SRT/ASS/WebVTT) inputs only';
+const SHOW_PACKETS_SCOPE = '-show_packets is implemented for Ogg and text subtitle (SRT/ASS/WebVTT/MicroDVD/MPL2/LRC) inputs only';
+const TEXT_SUBTITLE_FORMATS: readonly string[] = ['srt', 'ass', 'webvtt', 'microdvd', 'mpl2', 'lrc'];
+/** The text subtitle probe of the first 2048 bytes: AVPROBE_SCORE_MAX signatures, then lrc_probe above AVPROBE_SCORE_RETRY. */
+function textSubtitleProbe(head: Uint8Array): {readonly format: 'srt' | 'ass' | 'webvtt' | 'microdvd' | 'mpl2' | 'lrc'; readonly score: number} | null {
+  if (assProbeScore(head) === 100) return {format: 'ass', score: 100};
+  if (srtProbeScore(head) === 100) return {format: 'srt', score: 100};
+  if (webvttProbeScore(head) === 100) return {format: 'webvtt', score: 100};
+  if (microdvdProbeScore(head) === 100) return {format: 'microdvd', score: 100};
+  if (mpl2ProbeScore(head) === 100) return {format: 'mpl2', score: 100};
+  const lrc = lrcProbeScore(head);
+  return lrc > 25 ? {format: 'lrc', score: lrc} : null;
+}
 
 export interface FFprobeOptions {
   readonly filesystem: VirtualFileSystem;
@@ -201,9 +212,9 @@ export class FFprobe {
     const handle = await openInput(this.#filesystem, url);
     const reader = new ProbeReader(handle, this.#maxReadBytes, this.#maxProbeBytes, signal);
     const forced = command.inputFormat;
-    if (command.showPackets && forced !== 'srt' && forced !== 'ass' && forced !== 'webvtt' && forced !== 'ogg' && forced !== 'h264') {
+    if (command.showPackets && !TEXT_SUBTITLE_FORMATS.includes(forced ?? '') && forced !== 'ogg' && forced !== 'h264') {
       const head = forced === null ? await reader.read(0n, 2048) : new Uint8Array();
-      if (assProbeScore(head) !== 100 && srtProbeScore(head) !== 100 && webvttProbeScore(head) !== 100 && oggProbeScore(head) !== 100 && (forced !== null || !await this.#h264Score(reader, signal))) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
+      if (textSubtitleProbe(head) === null && oggProbeScore(head) !== 100 && (forced !== null || !await this.#h264Score(reader, signal))) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
     }
     return this.#probeFormat(command, reader, handle, forced, url, signal);
   }
@@ -224,7 +235,7 @@ export class FFprobe {
   async #detect(command: FFprobeCommand, reader: ProbeReader, handle: ReadHandle, forced: string | null, url: string, signal: AbortSignal | undefined): Promise<ProbedFile> {
     const framerateOption = command.formatOptions.get('framerate');
     if (forced === 'h264') return probeH264Raw(reader, 0, h264ProbeFramerate(framerateOption), command.showPackets);
-    if (forced === 'srt' || forced === 'ass' || forced === 'webvtt') return probeSubtitles(reader, forced, 0, command.showPackets);
+    if (forced === 'srt' || forced === 'ass' || forced === 'webvtt' || forced === 'microdvd' || forced === 'mpl2' || forced === 'lrc') return probeSubtitles(reader, forced, 0, command.showPackets);
     if (forced !== null && pcmDemuxers.has(forced)) return probeRawPcm(reader, forced, command.formatOptions);
     if (forced === 'wav') return probeWav(reader, 0);
     if (forced === 'flac') return probeFlac(reader, 0);
@@ -236,10 +247,10 @@ export class FFprobe {
     if (forced === 'yuv4mpegpipe') return probeYuv4mpeg(reader, 0);
     if (handle.size === 0n) throw new ProbeInvalidData(null);
     const head = await reader.read(0n, 2048);
-    // The srt, ass and webvtt probes return AVPROBE_SCORE_MAX on their text signatures, which no other reproduced probe reaches.
-    if (assProbeScore(head) === 100) return probeSubtitles(reader, 'ass', 100, command.showPackets);
-    if (srtProbeScore(head) === 100) return probeSubtitles(reader, 'srt', 100, command.showPackets);
-    if (webvttProbeScore(head) === 100) return probeSubtitles(reader, 'webvtt', 100, command.showPackets);
+    // The srt, ass, webvtt, microdvd and mpl2 probes return AVPROBE_SCORE_MAX on their text signatures, which no other
+    // reproduced probe reaches; lrc_probe's 50 (timestamp) and 40 (metadata) lines start with '[', which none matches either.
+    const text = textSubtitleProbe(head);
+    if (text) return probeSubtitles(reader, text.format, text.score, command.showPackets);
     // ogg_probe: AVPROBE_SCORE_MAX for "OggS" and a version byte up to 7; no other reproduced probe matches that head.
     if (oggProbeScore(head) === 100) return probeOgg(reader, 100);
     // yuv4_probe: AVPROBE_SCORE_MAX for the "YUV4MPEG2" magic, which no other reproduced probe matches.

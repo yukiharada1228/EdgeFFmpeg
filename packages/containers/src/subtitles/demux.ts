@@ -30,7 +30,7 @@ export class SubtitleDemuxError extends Error {
 }
 
 /** AVIOContext read semantics over an in-memory file: avio_r8 yields 0 at the end and latches eof_reached. */
-class ByteSource {
+export class ByteSource {
   offset = 0;
   eofReached = false;
   constructor(readonly data: Uint8Array) {}
@@ -42,6 +42,13 @@ class ByteSource {
   /** avio_feof: a latched EOF is re-checked by refilling, which stays at the end. */
   feof(): boolean { return this.eofReached; }
   tell(): number { return this.offset; }
+  /** avio_seek to an absolute offset: negative offsets fail (EINVAL) without effect; success clears eof_reached. */
+  seek(offset: number): boolean {
+    if (offset < 0) return false;
+    this.offset = Math.min(offset, this.data.length);
+    this.eofReached = false;
+    return true;
+  }
 }
 
 /**
@@ -108,10 +115,12 @@ export interface SubtitlePacket {
   /** AV_PKT_DATA_WEBVTT_SETTINGS (webvtt only; absent or null when the cue has no settings). */
   readonly settings?: string | null;
 }
-interface QueueEntry { data: string; pts: bigint; duration: bigint; pos: bigint; position: SubtitlePosition | null; identifier?: string | null; settings?: string | null }
+export interface QueueEntry { data: string; pts: bigint; duration: bigint; pos: bigint; position: SubtitlePosition | null; identifier?: string | null; settings?: string | null }
+/** The C string view of a payload (strcmp stops at the first NUL). */
+const cPayload = (data: string): string => { const nul = data.indexOf('\0'); return nul < 0 ? data : data.slice(0, nul); };
 
 /** FFDemuxSubtitlesQueue with SUB_SORT_TS_POS. */
-class SubtitleQueue {
+export class SubtitleQueue {
   subs: QueueEntry[] = [];
   current = 0;
   constructor(readonly keepDuplicates: boolean) {}
@@ -134,8 +143,8 @@ class SubtitleQueue {
       const kept: QueueEntry[] = [];
       for (const sub of this.subs) {
         const last = kept.at(-1);
-        // strcmp of the payloads: C strings end at the first NUL (payloads here never contain one).
-        if (last && sub.pts === last.pts && sub.duration === last.duration && sub.data === last.data) drop++;
+        // strcmp of the payloads: C strings end at the first NUL (only lrc payloads can contain one).
+        if (last && sub.pts === last.pts && sub.duration === last.duration && cPayload(sub.data) === cPayload(last.data)) drop++;
         else kept.push(sub);
       }
       if (drop) { this.subs = kept; warn(`Dropping ${drop} duplicated subtitle events`); }
@@ -167,14 +176,18 @@ class SubtitleQueue {
   }
 }
 
+export type SubtitleFormat = 'srt' | 'ass' | 'webvtt' | 'microdvd' | 'mpl2' | 'lrc';
+export type SubtitleCodec = 'subrip' | 'ass' | 'webvtt' | 'microdvd' | 'mpl2' | 'text';
 /** An opened text subtitle input: one subtitle stream whose packets come from the finalized queue. */
 export interface SubtitleInput {
-  readonly format: 'srt' | 'ass' | 'webvtt';
-  readonly codec: 'subrip' | 'ass' | 'webvtt';
-  /** 1/1000 for srt and webvtt, 1/100 for ass. */
+  readonly format: SubtitleFormat;
+  readonly codec: SubtitleCodec;
+  /** 1/1000 for srt and webvtt, 1/100 for ass, 1/10 for mpl2, 1/1000000 for lrc, the frame duration for microdvd. */
   readonly timeBase: {readonly num: bigint; readonly den: bigint};
-  /** ASS script header (codecpar extradata), null for srt. */
+  /** Codec extradata: the ASS script header, the MicroDVD {DEFAULT} tags; null when absent. */
   readonly extradata: string | null;
+  /** The format (global) metadata in AVDictionary order, after the demuxer's metadata conversion (lrc only). */
+  readonly metadata: readonly (readonly [string, string])[];
   /** Demuxer warnings in order (av_log WARNING level). */
   readonly warnings: readonly string[];
   /** The queue from its current read position (after seek). */
@@ -187,14 +200,21 @@ export interface SubtitleInput {
 
 function openQueue(format: 'srt' | 'ass' | 'webvtt', queue: SubtitleQueue, extradata: string | null, warnings: string[]): SubtitleInput {
   const timeBase = format === 'ass' ? {num: 1n, den: 100n} : {num: 1n, den: 1000n};
+  return openSubtitleQueue(format, format === 'srt' ? 'subrip' : format, timeBase, queue, extradata, warnings, []);
+}
+/** The opened input over a finalized queue, with avformat_seek_file for its single stream in `timeBase`. */
+export function openSubtitleQueue(format: SubtitleFormat, codec: SubtitleCodec, timeBase: {readonly num: bigint; readonly den: bigint}, queue: SubtitleQueue,
+  extradata: string | null, warnings: string[], metadata: readonly (readonly [string, string])[]): SubtitleInput {
   const freeze = (entry: QueueEntry): SubtitlePacket => Object.freeze({...entry});
   const all = Object.freeze(queue.subs.map(freeze));
   return Object.freeze({
-    format, codec: format === 'srt' ? 'subrip' as const : format, timeBase, extradata, warnings: Object.freeze(warnings), all,
+    format, codec, timeBase: Object.freeze({...timeBase}), extradata, warnings: Object.freeze(warnings), all,
+    metadata: Object.freeze(metadata.map(entry => Object.freeze([entry[0], entry[1]] as const))),
     packets: () => all.slice(queue.current),
     seek(timestampUs: bigint): boolean {
       // avformat_seek_file with one stream: ts with av_rescale_q, min_ts INT64_MIN passes through (PASS_MINMAX), max_ts rounded down.
-      const ts = rescaleNear(timestampUs, timeBase.den, 1000000n), maxTs = rescaleDown(timestampUs, timeBase.den, 1000000n);
+      const c = timeBase.num * 1000000n;
+      const ts = rescaleNear(timestampUs, timeBase.den, c), maxTs = rescaleDown(timestampUs, timeBase.den, c);
       return queue.seek(-(1n << 63n), ts, maxTs);
     },
   });

@@ -204,3 +204,76 @@ export class AssMuxer {
     return out;
   }
 }
+
+/** One packet for the microdvd muxer: pts/duration in the stream time base (the input's, on stream copy). */
+export interface MicrodvdMuxPacket { readonly data: string; readonly pts: bigint; readonly duration: bigint }
+/**
+ * The microdvd muxer (libavformat/microdvdenc.c): "{DEFAULT}{}" + extradata + "\n" when there is extradata, then
+ * "{pts}{pts+duration}" (or "{}" for a negative duration), the payload and "\n" per packet. Only the microdvd codec is
+ * accepted (FF_OFMT_FLAG_ONLY_DEFAULT_CODECS) and no encoder produces it, so only stream copy reaches the muxer.
+ */
+export class MicrodvdMuxer {
+  static checkCodec(codec: string): string | null {
+    return codec === 'microdvd' ? null : 'microdvd muxer supports only codec microdvd for type subtitle';
+  }
+  header(extradata: string | null): string { return extradata !== null && extradata.length > 0 ? `{DEFAULT}{}${extradata}\n` : ''; }
+  packet(pkt: MicrodvdMuxPacket): string {
+    return `{${pkt.pts}}` + (pkt.duration < 0n ? '{}' : `{${BigInt.asIntN(64, pkt.pts + pkt.duration)}}`) + pkt.data + '\n';
+  }
+  trailer(): string { return ''; }
+}
+
+/** One packet for the lrc muxer: pts in AV_TIME_BASE units (AV_NOPTS_VALUE packets write nothing). */
+export interface LrcMuxPacket { readonly data: string; readonly pts: bigint }
+/** lrcenc.c's precision option range. */
+export const LRC_PRECISION_MIN = 1, LRC_PRECISION_MAX = 6;
+/**
+ * The lrc muxer (libavformat/lrcenc.c): "[key:value]\n" for every non-empty metadata entry (already converted to the LRC
+ * names, line breaks replaced by spaces), a blank line, then one "[mm:ss.ff]line\n" per payload line with the fraction
+ * rescaled (rounded to nearest) to `precision` digits, so a fraction can round up to 10^precision.
+ */
+export class LrcMuxer {
+  readonly warnings: string[] = [];
+  constructor(readonly precision = 2) {}
+  /** lrc_write_header: subrip and text only. */
+  static checkCodec(codec: string): string | null {
+    return codec === 'subrip' || codec === 'text' ? null : `Unsupported subtitle codec: ${codec}`;
+  }
+  header(metadata: readonly (readonly [string, string])[]): string {
+    let out = '';
+    for (const [key, value] of metadata) {
+      if (!value.length) continue;
+      out += `[${key}:${value.replace(/[\r\n]/g, ' ')}]\n`;
+    }
+    return out + '\n';
+  }
+  packet(pkt: LrcMuxPacket): string {
+    if (pkt.pts === AV_NOPTS_VALUE) return '';
+    const data = pkt.data;
+    let line = 0, end = data.length;
+    while (end > line && (data[end - 1] === '\n' || data[end - 1] === '\r')) end--;
+    if (line !== end) while (data[line] === '\n' || data[line] === '\r') line++;
+    let fracMult = 1n;
+    for (let i = 0; i < this.precision; i++) fracMult *= 10n;
+    const abs = pkt.pts < 0n ? -pkt.pts : pkt.pts;
+    const minutes = abs / 60000000n, seconds = (abs / 1000000n) % 60n, fraction = abs % 1000000n;
+    // av_rescale_q(fraction, AV_TIME_BASE_Q, {1, frac_mult}) rounds to nearest, halves away from zero.
+    const rescaled = (fraction * fracMult + 500000n) / 1000000n;
+    const stamp = `[${pkt.pts < 0n ? '-' : ''}${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(rescaled).padStart(this.precision, '0')}]`;
+    let out = '';
+    for (let at: number | null = line; at !== null;) {
+      const next = data.indexOf('\n', at);
+      let size = end - at, following: number | null = null;
+      if (next >= 0 && next < end) {
+        size = next - at;
+        if (next > at && data[next - 1] === '\r') size--;
+        following = next + 1;
+      }
+      if (size > 0 && data[at] === '[') this.warnings.push("Subtitle starts with '[', may cause problems with LRC format.");
+      out += stamp + data.slice(at, at + size) + '\n';
+      at = following;
+    }
+    return out;
+  }
+  trailer(): string { return ''; }
+}

@@ -1,0 +1,9 @@
+﻿{10}{40}First
+
+{50}{80}Second|line{50}{80}Second|line
+{90}{abc}non-numeric end
+not an event
+{100}{95}reversed
+{-20}{10}negative start
+{120}{130} 
+{140}{}last open end

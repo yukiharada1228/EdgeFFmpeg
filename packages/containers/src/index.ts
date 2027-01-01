@@ -134,9 +134,11 @@ export type {MpegAudioCopyListingFormat,MpegAudioCopyListingOptions} from './mp3
 export type {Mp3Options,Mp3Info,Mp3Packet,Mp3Input,Mp3ReplayGain} from './mp3.js';
 
 export {openSrt,openAss,openWebvtt,srtProbeScore,assProbeScore,webvttProbeScore,TextReader,SubtitleDemuxError,byteString,stringBytes,AV_NOPTS_VALUE as SUBTITLE_NOPTS} from './subtitles/demux.js';
-export type {SubtitleInput,SubtitlePacket,SubtitlePosition} from './subtitles/demux.js';
-export {SrtMuxer,AssMuxer,WebvttMuxer,writeLines,padInt} from './subtitles/mux.js';
-export type {SubtitleMuxPacket} from './subtitles/mux.js';
+export type {SubtitleInput,SubtitlePacket,SubtitlePosition,SubtitleFormat,SubtitleCodec} from './subtitles/demux.js';
+export {SrtMuxer,AssMuxer,WebvttMuxer,MicrodvdMuxer,LrcMuxer,LRC_PRECISION_MIN,LRC_PRECISION_MAX,writeLines,padInt} from './subtitles/mux.js';
+export type {SubtitleMuxPacket,MicrodvdMuxPacket,LrcMuxPacket} from './subtitles/mux.js';
+export {openMicrodvd,openMpl2,openLrc,microdvdProbeScore,mpl2ProbeScore,lrcProbeScore,metadataConv as lrcMetadataConv,SubtitleDict,LRC_METADATA_CONV,LrcTimestampRefusal,setPtsInfo as subtitleSetPtsInfo} from './subtitles/text-formats.js';
+export type {SubtitleRational} from './subtitles/text-formats.js';
 export {demuxOgg,oggProbeScore,OggDemuxError,OGG_PKT_FLAG_KEY,OGG_PKT_FLAG_CORRUPT} from './ogg/demux.js';
 export type {OggFile,OggStream,OggPacket,OggSideData,OggCodec,OggDemuxOptions} from './ogg/demux.js';
 export {OggMuxer,OggMuxError,OGG_LAVF_IDENT,vorbisCommentBytes} from './ogg/mux.js';

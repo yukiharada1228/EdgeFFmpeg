@@ -1,5 +1,15 @@
 # Development status
 
+MicroDVD, MPL2 and LRC join the text subtitle path: ports of microdvddec.c/microdvdenc.c, mpl2dec.c and
+lrcdec.c/lrcenc.c in libavformat and of the microdvd, mpl2 and text decoders in libavcodec demux `.sub` (frame timing
+from the {1}{1}fps line, the 23.976 default or -subfps, {DEFAULT} headers), `.txt`/`.mpl2` (deciseconds) and `.lrc`
+(metadata, offset, several timestamps per line) files, decode MicroDVD tags, MPL2 markers and raw text (keep_ass_markup)
+to ASS, copy MicroDVD into the microdvd muxer (no encoder exists, so other codecs fail like Native) and write LRC from
+subrip/text streams with Native's metadata, precision and fraction rounding (0.9995 s is `[00:00.100]`), plus
+conversions to srt/ass/webvtt/framecrc/framemd5 and ffprobe. About 2090 ffmpeg and 1280 ffprobe commands over 8 fixtures
+and 450 generated files match the pinned reference byte for byte. The mpl2 extension fallback, lrc's low probe score,
+-subfps expressions, -map_metadata and these inputs into MP4/WebM are refused. See [MicroDVD, MPL2 and LRC](microdvd-mpl2-lrc.md).
+
 Opus decoding: a port of libavcodec/opus (dec.c, silk.c, celt.c, dec_celt.c, pvq.c, rc.c, parse.c, tab.c, dsp.c) reads
 OpusHead (families 0 and 1, copied and silent channels, gain, pre-skip) and the code 0-3 and multistream packet framing,
 and decodes SILK, CELT and hybrid frames with the redundancy frames, the SILK resampler (the swresample port with

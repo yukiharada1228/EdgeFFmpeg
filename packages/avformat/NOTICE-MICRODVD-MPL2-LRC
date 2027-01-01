@@ -1,0 +1,17 @@
+MicroDVD, MPL2 and LRC on the text subtitle CLI pipeline and in ffprobe
+
+src/subtitle-output.ts extends, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2), the subtitle path
+described in NOTICE-SUBTITLES to MicroDVD, MPL2 and LRC inputs and the microdvd and lrc outputs: the probes, the muxers'
+default codecs and time bases (libavformat/microdvdenc.c, lrcenc.c, libavformat/utils.c avpriv_set_pts_info),
+fftools/ffmpeg_mux_init.c map_auto_subtitle and choose_encoder for muxers without an encoder, and the ts_scale
+multiplication of fftools/ffmpeg_demux.c ts_fixup. src/subtitle-text-options.ts adapts libavutil/opt.c
+(set_string_number, write_number, double_to_rational, set_string_bool) for the subfps, keep_ass_markup and precision
+options, fftools/ffmpeg_mux_init.c (copy_meta's global metadata copy and removals, of_add_metadata), libavformat/mux.c
+(the encoder tag of init_muxer) and libavformat/lrcenc.c (the metadata conversion and ve tag of lrc_write_header).
+Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers; lrcenc.c Copyright (c) 2014 Star Brilliant.
+src/ffprobe/subtitles.ts reports MicroDVD, MPL2 and LRC streams, the LRC format tags and their packets
+(fftools/ffprobe.c), Copyright (c) 2007-2010 Stefano Sabatini and the FFmpeg developers. See also NOTICE-FFPROBE.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at
+runtime. The mpl2 extension fallback, lrc_probe's low score, subfps expressions, -map_metadata, creation_time tags on lrc
+outputs and MicroDVD/MPL2/LRC into MOV-family or WebM outputs are refused.

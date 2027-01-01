@@ -31,6 +31,23 @@ WebVTT inputs for `tests/differential/subtitles-webvtt.test.ts` (also written by
 | `nul.vtt` | a NUL byte ending a chunk, after which the read stops |
 | `latin1.vtt` | invalid UTF-8: dropped by the decoder, kept by stream copy |
 
+MicroDVD, MPL2 and LRC inputs for `tests/differential/subtitles-microdvd-mpl2-lrc.test.ts` (also written by `generate.py`):
+
+| File | What it exercises |
+| --- | --- |
+| `styled.sub` | the `{1}{1}25` frame rate line, a `{DEFAULT}{}` header (bold, colour, size, font), `{y:}`/`{Y:}`, `{c:}`/`{C:}`, `{f:}`/`{F:}`, `{s:}`/`{S:}`, `{P:0}`/`{P:1}`, `{o:x,y}`, `{H:}`, the `/` marker, `|` splits, unknown, mid-line and unterminated tags, an open end, an out-of-order event, an empty text, bad tag values |
+| `nofps.sub` | no frame rate line (23.976 default or `-subfps`), BOM, CRLF and lone CR, a blank second line (Native cannot probe it: always `-f microdvd`), a duplicate, a non-numeric end, an invalid line, reversed and negative frames, no final newline |
+| `fps.sub` | a frame rate line after a `{DEFAULT}` line, an out-of-range fps line that stays an event |
+| `styled.mpl2` | BOM, CRLF, `/`, `\` and `_` markers per line, an open end, a leading space, blanks in brackets, a reversed event, an event without text, garbage, `|` at the start and end |
+| `plain.txt` | MPL2 under a `.txt` name, a duplicate, an open end |
+| `tags.lrc` | metadata (ti, ar, al, by, au, re, ve, length, unknown, upper-case, empty), `offset:+250`, several stamps per line, a fraction rounding to `.100`, milliseconds, negative and out-of-range stamps, leading blanks, enhanced word times, empty lyrics, a text starting with `[`, CRLF, no final newline |
+| `plain.lrc` | a timestamp first (probe score 50), a negative offset after events, a duplicate, an empty lyric |
+| `offset.lrc` | `offset:` first (probe score 40) |
+
+`text-format-vectors.json` holds darwin-arm64 libc `sscanf` results for the MicroDVD/MPL2/LRC formats and libavutil
+`av_sscanf` results for the LRC timestamp format, recorded by `libc/record-text-formats.mjs` (it links the pinned
+reference `libavutil.a`; run it after `npm run bootstrap`).
+
 `libc-vectors.json` holds darwin-arm64 libc results for the `sscanf` formats the ports use and for
 `strtol`/`atoi`/`strtoul(16)`, recorded by the C harnesses in `libc/` (`node tests/fixtures/subtitles/libc/record.mjs`
 re-records the result columns on the current host).

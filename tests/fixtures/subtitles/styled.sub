@@ -1,0 +1,13 @@
+{1}{1}25.000
+{DEFAULT}{}{y:b}{c:$0000ff}{s:20}{f:Courier New}
+{10}{50}Hello {y:i}world|second line
+{60}{100}{y:ib}Bold italic|{c:$00FF00}green {f:Courier}font
+{110}{}Open end
+{120}{150}{P:0}top|/italic slash
+{155}{170}{Y:u}{C:$FF0000}persistent|still {s:30}sized|{S:12}done
+{175}{190}{o:10,20}{P:1}at a position
+{195}{210}{x:unknown} tag|{y:i
+{215}{230}{H:cp1250}{y:ibus}all styles|{F:Arial}{f:Times}fonts
+{90}{95}out of order
+{240}{250}
+{255}{265}{c:#-10}{s:abc}bad values|{c:$zz}{o:1}

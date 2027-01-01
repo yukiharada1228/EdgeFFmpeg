@@ -260,7 +260,7 @@ export function assSplitOverrideCodes(callbacks: AssCodesCallbacks, buf0: string
         /** Runs one alternative, storing the assigned values in order through `stores`, and returns the sscanf count. */
         const scan = (format: string, stores: readonly ((value: number | string) => void)[]): number => {
           const r = cSscanf(rest, format);
-          r.values.forEach((value, i) => stores[i]!(value));
+          r.values.forEach((value, i) => stores[i]!(value as number | string));
           return r.count;
         };
         const sStyle = (v: number | string) => { style = v as string; }, sC = (v: number | string) => { c = v as string; }, sSep = () => {};

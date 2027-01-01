@@ -10,15 +10,19 @@
 // libavformat/hashenc.c (framemd5) and libavformat/framehash.c for the checksum listings, and the webm muxer
 // (libavformat/matroskaenc.c: D_WEBVTT tracks with webm_reformat_vtt blocks). See ../NOTICE-SUBTITLES, ../NOTICE-WEBVTT and
 // ../NOTICE-WEBM. Encoded mov_text streams go to the MOV family (mp4, mov, ipod) through ./mov-text-output.ts; see
-// ../NOTICE-MOV-TEXT.
+// ../NOTICE-MOV-TEXT. MicroDVD, MPL2 and LRC inputs and the microdvd and lrc outputs (libavformat/microdvddec.c,
+// microdvdenc.c, mpl2dec.c, lrcdec.c, lrcenc.c, the subfps and precision options, the LRC metadata through
+// fftools/ffmpeg_mux_init.c copy_meta/of_add_metadata and libavformat/mux.c's encoder tag) are described in
+// ../NOTICE-MICRODVD-MPL2-LRC.
 import {ExecutionError, InputNotFoundError} from '@edge-ffmpeg/core';
 import type {BackendContext, ReadHandle} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {parseTimeDuration, rescaleQRounding, AV_ROUND_NEAR_INF, AV_ROUND_UP} from '@edge-ffmpeg/avutil';
 import type {Rational} from '@edge-ffmpeg/avutil';
-import {AssDecoder, AssEncoder, MovTextDecoder, MovTextEncoder, SrtEncoder, SubripDecoder, SubtitleCodecError, SubtitleConversionRefusal, WebvttDecoder, WebvttEncoder, utf8Check} from '@edge-ffmpeg/avcodec';
-import {AssMuxer, SrtMuxer, SubtitleDemuxError, WebvttMuxer, assProbeScore, createDigest, digestHex, frameCrcChecksum, muxMatroska, openAss, openSrt, openWebvtt, srtProbeScore, stringBytes, webvttProbeScore} from '@edge-ffmpeg/containers';
-import type {MatroskaPacket, SubtitleInput, SubtitlePosition} from '@edge-ffmpeg/containers';
+import {AssDecoder, AssEncoder, MicrodvdDecoder, MovTextDecoder, MovTextEncoder, Mpl2Decoder, SrtEncoder, SubripDecoder, SubtitleCodecError, SubtitleConversionRefusal, TextSubtitleDecoder, WebvttDecoder, WebvttEncoder, utf8Check} from '@edge-ffmpeg/avcodec';
+import {AssMuxer, LrcMuxer, MicrodvdMuxer, SrtMuxer, SubtitleDemuxError, WebvttMuxer, assProbeScore, createDigest, digestHex, frameCrcChecksum, lrcProbeScore, microdvdProbeScore, mpl2ProbeScore, muxMatroska, openAss, openLrc, openMicrodvd, openMpl2, openSrt, openWebvtt, srtProbeScore, stringBytes, webvttProbeScore} from '@edge-ffmpeg/containers';
+import type {MatroskaPacket, SubtitleInput, SubtitlePosition, SubtitleRational} from '@edge-ffmpeg/containers';
+import {lrcOutputMetadata, parseKeepAssMarkup, parseLrcPrecision, parseSubfps, SubtitleOptionError} from './subtitle-text-options.js';
 import {MATROSKA_MUXER_OPTIONS, failWebmCodecs, parseWebmMuxerOptions} from './webm-output.js';
 import {matroskaOutputBytes, requireMatroskaBitexact} from './matroska-output.js';
 import {assertOutputPolicy} from './output-policy.js';
@@ -32,22 +36,33 @@ const EINVAL = 234, ENOSYS = 178, ENCODER_NOT_FOUND = 8;
 const INT64_MAX = (1n << 63n) - 1n, NOPTS = -(1n << 63n);
 const US: Rational = Object.freeze({num: 1n, den: 1000000n}), MS: Rational = Object.freeze({num: 1n, den: 1000n});
 const rescale = (value: bigint, from: Rational, to: Rational) => rescaleQRounding(value, from, to, AV_ROUND_NEAR_INF);
+/** `int64 *= 1.0`: the value rounded to a double (nearest, ties to even) and converted back, saturating like arm64 fcvtzs. */
+function tsScale(value: bigint): bigint {
+  const d = Number(value);
+  return d >= 2 ** 63 ? INT64_MAX : d < -(2 ** 63) ? -(1n << 63n) : BigInt(d);
+}
 
-type Muxer = 'srt' | 'ass' | 'webvtt' | 'framecrc' | 'framemd5' | 'webm' | MovTextMode;
-type Demuxer = 'srt' | 'ass' | 'webvtt';
-const DEMUXERS: readonly string[] = ['srt', 'ass', 'webvtt'];
+type Muxer = 'srt' | 'ass' | 'webvtt' | 'microdvd' | 'lrc' | 'framecrc' | 'framemd5' | 'webm' | MovTextMode;
+type Demuxer = 'srt' | 'ass' | 'webvtt' | 'microdvd' | 'mpl2' | 'lrc';
+const DEMUXERS: readonly string[] = ['srt', 'ass', 'webvtt', 'microdvd', 'mpl2', 'lrc'];
+/** The demuxers whose inputs feed the mov_text encoder of an MP4/MOV stream copy (encodeMovTextInput). */
+const MOV_TEXT_SOURCE_DEMUXERS: readonly string[] = ['srt', 'ass', 'webvtt'];
+/** The inputs added with the MicroDVD/MPL2/LRC port (frame-based, decisecond and lyrics timing). */
+const isLegacyTextDemuxer = (format: string): boolean => format === 'microdvd' || format === 'mpl2' || format === 'lrc';
 /** The names of the mov,mp4,m4a,3gp,3g2,mj2 demuxer accepted for mov_text inputs. */
 const MOV_DEMUXERS: readonly string[] = ['mov', 'mp4', 'm4a', '3gp', '3g2'];
 type File = ParsedCommand['outputs'][number];
 const formatOf = (file: File) => file.options.filter(option => option.name === '-f').at(-1)?.value ?? null;
 /**
- * av_guess_format for the output: -f, else the srt, ass/ssa, vtt, webm, mp4, mov and m4v/m4a/m4b (ipod) extensions
- * (av_match_ext is case-insensitive; mp4 precedes psp for ".mp4").
+ * av_guess_format for the output: -f, else the srt, ass/ssa, vtt, sub (microdvd), lrc, webm, mp4, mov and m4v/m4a/m4b (ipod)
+ * extensions (av_match_ext is case-insensitive; mp4 precedes psp for ".mp4").
  */
 function outputMuxer(file: File): Muxer | 'other' | null {
   const format = formatOf(file);
-  if (format !== null) return ['srt', 'ass', 'webvtt', 'framecrc', 'framemd5', 'webm', 'mp4', 'mov', 'ipod'].includes(format) ? format as Muxer : 'other';
+  if (format !== null) return ['srt', 'ass', 'webvtt', 'microdvd', 'lrc', 'framecrc', 'framemd5', 'webm', 'mp4', 'mov', 'ipod'].includes(format) ? format as Muxer : 'other';
   if (/\.srt$/i.test(file.url)) return 'srt';
+  if (/\.sub$/i.test(file.url)) return 'microdvd';
+  if (/\.lrc$/i.test(file.url)) return 'lrc';
   if (/\.(ass|ssa)$/i.test(file.url)) return 'ass';
   if (/\.vtt$/i.test(file.url)) return 'webvtt';
   if (/\.webm$/i.test(file.url)) return 'webm';
@@ -57,10 +72,14 @@ function outputMuxer(file: File): Muxer | 'other' | null {
   return null;
 }
 const isMovFamily = (kind: Muxer | 'other' | null): kind is MovTextMode => kind === 'mp4' || kind === 'mov' || kind === 'ipod';
-/** The demuxer extensions (srt; ass, ssa; vtt, webvtt) and the muxer ones (srt; ass, ssa; vtt). */
-const subtitleInputName = (url: string) => /\.(srt|ass|ssa|vtt|webvtt)$/i.test(url);
-const subtitleOutputName = (url: string) => /\.(srt|ass|ssa|vtt)$/i.test(url);
-const isTextMuxer = (kind: Muxer | 'other' | null): kind is 'srt' | 'ass' | 'webvtt' => kind === 'srt' || kind === 'ass' || kind === 'webvtt';
+/**
+ * The demuxer extensions (srt; ass, ssa; vtt, webvtt; txt, mpl2) plus the customary .sub (MicroDVD) and .lrc names, and the
+ * muxer ones (srt; ass, ssa; vtt; sub; lrc).
+ */
+const subtitleInputName = (url: string) => /\.(srt|ass|ssa|vtt|webvtt|sub|txt|mpl2|lrc)$/i.test(url);
+const subtitleOutputName = (url: string) => /\.(srt|ass|ssa|vtt|sub|lrc)$/i.test(url);
+/** The single-stream text subtitle muxers (FF_OFMT_FLAG_MAX_ONE_OF_EACH). */
+const isTextMuxer = (kind: Muxer | 'other' | null): kind is 'srt' | 'ass' | 'webvtt' | 'microdvd' | 'lrc' => kind === 'srt' || kind === 'ass' || kind === 'webvtt' || kind === 'microdvd' || kind === 'lrc';
 
 /**
  * The request names a text subtitle file or format somewhere: a declared -f srt/ass input or output, or a .srt/.ass/.ssa
@@ -100,6 +119,14 @@ interface Plan {
   /** -metadata:s:s:0 language=... of a mov_text output. */
   readonly language?: string;
   readonly isMovFamilyOutput: boolean;
+  /** The microdvd demuxer's subfps option value (null when not given). */
+  readonly subfps: string | null;
+  /** The text decoder's keep_ass_markup option value (null when not given). */
+  readonly keepAssMarkup: string | null;
+  /** Global -metadata key=value options of an lrc output, in order. */
+  readonly globalMetadata: readonly string[];
+  /** The lrc muxer's precision option (null when not given). */
+  readonly precision: string | null;
 }
 
 /** av_parse_time for -ss/-t/-to/-itsoffset; a syntax error is Native's "Invalid duration for option" (EINVAL). */
@@ -144,7 +171,7 @@ function preflight(command: ParsedCommand, report: (message: string) => void): P
     if (name !== null && ['matroska', 'mpegts', 'avi'].includes(name) || /\.(mkv|mka|ts|m2ts|avi)$/i.test(output.url))
       unsupported('Muxing text subtitles into Matroska, MPEG-TS or AVI is not implemented (.srt, .ass/.ssa, .vtt, WebM WebVTT, mov_text in mp4/mov/ipod, framecrc and framemd5 outputs are); mov_text in Matroska is refused');
     if (name === 'framehash') unsupported('framehash output of subtitle streams is not implemented (framecrc and framemd5 are)');
-    unsupported('Text subtitle input is implemented for .srt, .ass/.ssa, .vtt (or -f srt/ass/webvtt), framecrc and framemd5 outputs only; subtitle burn-in (subtitles/ass filters) needs libass, which the reference build lacks');
+    unsupported('Text subtitle input is implemented for .srt, .ass/.ssa, .vtt, .sub (microdvd), .lrc (or -f srt/ass/webvtt/microdvd/lrc), framecrc and framemd5 outputs only; subtitle burn-in (subtitles/ass filters) needs libass, which the reference build lacks');
   }
   for (const file of [input, output]) if (!file.url.startsWith('/') || file.url === '/') unsupported('Text subtitle processing requires absolute virtual paths (pipes are not virtual files)');
   if (input.url.replace(/\/{2,}/g, '/') === output.url.replace(/\/{2,}/g, '/')) unsupported('Subtitle input and output paths must differ');
@@ -160,13 +187,18 @@ function preflight(command: ParsedCommand, report: (message: string) => void): P
   let declared: Demuxer | 'mp4' | null = null;
   const inputTimes: Times = {start: null, recording: null, stop: null};
   let itsoffset = 0n, subCharenc = false, decoderBitexact = false, muxerBitexact = false;
+  let subfps: string | null = null, keepAssMarkup: string | null = null, precision: string | null = null;
+  const globalMetadata: string[] = [];
   for (const option of input.options) {
     const base = option.name.split(':')[0]!;
     if (option.name === '-f') {
       if (MOV_DEMUXERS.includes(option.value ?? '')) declared = 'mp4';
-      else if (!DEMUXERS.includes(option.value ?? '')) unsupported(`Text subtitle output is implemented for srt, ass, webvtt and MP4/MOV (mov_text) inputs only, not -f ${option.value ?? ''}`);
+      else if (!DEMUXERS.includes(option.value ?? '')) unsupported(`Text subtitle output is implemented for srt, ass, webvtt, microdvd, mpl2, lrc and MP4/MOV (mov_text) inputs only, not -f ${option.value ?? ''}`);
       else declared = option.value as Demuxer;
-    } else if (option.name === '-ss') inputTimes.start = parseTime('ss', option.value, true, report);
+    } else if (option.name === '-subfps') subfps = option.value ?? '';
+    else if (option.name === '-keep_ass_markup') keepAssMarkup = option.value ?? '';
+    // -r applies to video streams only (ist_add); a text subtitle input has none, so any value is ignored like Native.
+    else if (option.name === '-r') continue; else if (option.name === '-ss') inputTimes.start = parseTime('ss', option.value, true, report);
     else if (option.name === '-t') inputTimes.recording = parseTime('t', option.value, true, report);
     else if (option.name === '-to') inputTimes.stop = parseTime('to', option.value, true, report);
     else if (option.name === '-itsoffset') itsoffset = parseTime('itsoffset', option.value, true, report);
@@ -192,6 +224,10 @@ function preflight(command: ParsedCommand, report: (message: string) => void): P
     else if (option.name === '-an') audioDisabled = true;
     else if (option.name === '-dn') continue;
     else if (option.name === '-f') continue;
+    // -r is read for video output streams only; the one subtitle stream ignores it (any value) like Native.
+    else if (option.name === '-r') continue;
+    else if (kind === 'lrc' && option.name === '-precision') precision = option.value ?? '';
+    else if (kind === 'lrc' && (option.name === '-metadata' || option.name === '-metadata:g')) globalMetadata.push(option.value ?? '');
     else if (['-ss', '-t', '-to'].includes(option.name)) outputTimeOptions.push({name: option.name, value: option.value});
     else if (option.name === '-bitexact') muxerBitexact = true;
     else if (option.name === '-fflags') muxerBitexact = bitexactFlag(option.value, muxerBitexact, 'output -fflags');
@@ -208,7 +244,18 @@ function preflight(command: ParsedCommand, report: (message: string) => void): P
   // ifile_open's -t/-to checks run before the input is opened; the output options are parsed afterwards.
   inputTimes.recording = resolveTimes(inputTimes, true, report);
   if (maps.length > 1) unsupported('Several -map options on one text subtitle output are not implemented (the srt/ass/webvtt muxers take one subtitle stream)');
-  return {input, output, muxer: kind as Muxer, declared, overwrite, noOverwrite, inputTimes, outputTimeOptions, itsoffset, subCharenc, decoderBitexact, muxerBitexact, maps, codecs, subtitleDisabled, videoDisabled, audioDisabled, muxerOptions, isMovFamilyOutput: isMovFamily(kind), ...(language !== undefined ? {language} : {})};
+  return {input, output, muxer: kind as Muxer, declared, overwrite, noOverwrite, inputTimes, outputTimeOptions, itsoffset, subCharenc, decoderBitexact, muxerBitexact, maps, codecs, subtitleDisabled, videoDisabled, audioDisabled, muxerOptions, isMovFamilyOutput: isMovFamily(kind), ...(language !== undefined ? {language} : {}),
+    subfps, keepAssMarkup, globalMetadata, precision};
+}
+/** Runs an AVOption parser, turning its Native failure into the reported messages and `final` with the Native exit. */
+function subtitleOption<T>(parse: () => T, report: (message: string) => void, final: (reason: string) => string): T {
+  try { return parse(); }
+  catch (error) {
+    if (!(error instanceof SubtitleOptionError)) throw error;
+    if (error.refusal) unsupported(error.message);
+    for (const message of error.messages) report(message);
+    throw new ExecutionError('invalid-arguments', final(error.reason), {exitCode: error.exitCode});
+  }
 }
 
 /** One demuxed packet of the selected subtitle stream. */
@@ -233,6 +280,8 @@ interface RouteInput {
   readonly streams: readonly {readonly type: 'video' | 'audio' | 'subtitle'}[];
   /** mov_text: AVCodecParameters width/height (the track header size). */
   readonly width: number; readonly height: number;
+  /** The format metadata (lrc inputs only). */
+  readonly metadata: readonly (readonly [string, string])[];
 }
 const textInput = (input: SubtitleInput): RouteInput => ({...input, packets: () => input.packets(), seek: (ts: bigint) => input.seek(ts), startTimeUs: 0n, streams: [{type: 'subtitle'}], width: 0, height: 0});
 
@@ -245,7 +294,7 @@ async function openMp4Route(context: BackendContext, handle: ReadHandle): Promis
   const streams = source.info.tracks.map(track => ({type: track.type}));
   const describe = (stream: number, packets: readonly RoutePacket[]): RouteInput => {
     const track = source.info.tracks[stream]!;
-    return {format: 'mp4', codec: 'mov_text', timeBase: track.timeBase, extradata: latin1(track.sampleEntry.subarray(16)), warnings: [], packets: () => packets,
+    return {format: 'mp4', codec: 'mov_text', timeBase: track.timeBase, extradata: latin1(track.sampleEntry.subarray(16)), warnings: [], packets: () => packets, metadata: [],
       seek: () => unsupported('Input -ss on MP4/MOV mov_text inputs is not implemented'), startTimeUs: source.info.startTimeUs ?? 0n, streams, width: track.width, height: track.height};
   };
   const first = streams.findIndex(stream => stream.type === 'subtitle');
@@ -292,18 +341,28 @@ async function readWhole(context: BackendContext, handle: ReadHandle): Promise<U
 }
 
 /**
- * av_probe_input_buffer2 restricted to the srt, ass and webvtt probes (AVPROBE_SCORE_MAX or 0, and their signatures
- * exclude each other): the 2048-byte window doubling.
+ * av_probe_input_buffer2 restricted to the srt, ass, webvtt, microdvd and mpl2 probes (AVPROBE_SCORE_MAX or 0, and their
+ * signatures exclude each other) and lrc_probe (50 or 40 for a timestamp or metadata line, which beats
+ * AVPROBE_SCORE_RETRY): the 2048-byte window doubling. 'lrc-low' is lrc_probe's bare-bracket score of 5, which Native
+ * only accepts after the whole probe budget with a misdetection warning (and other demuxers may claim such files): it
+ * is not attributed here.
  */
-function probeSubtitle(data: Uint8Array): Demuxer | null {
+function probeSubtitle(data: Uint8Array): Demuxer | 'lrc-low' | null {
+  let low = false;
   for (let size = 2048; ; size *= 2) {
     const window = data.subarray(0, Math.min(size, data.length));
     if (assProbeScore(window) === 100) return 'ass';
     if (srtProbeScore(window) === 100) return 'srt';
     if (webvttProbeScore(window) === 100) return 'webvtt';
-    if (size >= data.length || size >= 1 << 20) return null;
+    if (microdvdProbeScore(window) === 100) return 'microdvd';
+    if (mpl2ProbeScore(window) === 100) return 'mpl2';
+    const lrc = lrcProbeScore(window);
+    if (lrc > 25) return 'lrc';
+    if (lrc > 0) low = true;
+    if (size >= data.length || size >= 1 << 20) return low ? 'lrc-low' : null;
   }
 }
+const probedSubtitle = (data: Uint8Array): Demuxer | null => { const format = probeSubtitle(data); return format === 'lrc-low' ? null : format; };
 
 /** The output stream selection: null when no stream is created. */
 type StreamType = 'video' | 'audio' | 'subtitle';
@@ -340,9 +399,9 @@ function selectStream(plan: Plan, streams: readonly {readonly type: StreamType}[
     if (streams.some(stream => stream.type !== 'subtitle') && !isTextMuxer(plan.muxer) && !(plan.videoDisabled && plan.audioDisabled))
       unsupported('Mapping the video/audio streams of an MP4/MOV input into a subtitle output is not implemented (map the subtitle stream, e.g. -map 0:s)');
     if (plan.subtitleDisabled || firstSubtitle < 0) return [];
-    // map_auto_subtitle: the muxer's default subtitle encoder (webm: webvtt), or a -c:s/-scodec name.
+    // map_auto_subtitle: the muxer's default subtitle encoder (webm: webvtt; microdvd has none), or a -c:s/-scodec name.
     const named = plan.codecs.some(codec => codec.spec === 's');
-    return isTextMuxer(plan.muxer) || plan.muxer === 'webm' || named ? [firstSubtitle] : [];
+    return (isTextMuxer(plan.muxer) && plan.muxer !== 'microdvd') || plan.muxer === 'webm' || named ? [firstSubtitle] : [];
   }
   const kept = mapped.filter(index => !(streams[index]!.type === 'subtitle' ? plan.subtitleDisabled : streams[index]!.type === 'video' ? plan.videoDisabled : plan.audioDisabled));
   // choose_encoder in stream order: a mapped video/audio stream without a codec option has no default encoder in the
@@ -374,14 +433,20 @@ type OutputCodec = 'copy' | 'subrip' | 'text' | 'ass' | 'webvtt' | 'mov_text';
 /** choose_encoder: the named encoder (subrip/srt, text, ass/ssa, webvtt) or the muxer's default. */
 function chooseCodec(plan: Plan, name: string | null, report: (message: string) => void): OutputCodec {
   if (name === null) {
-    if (plan.muxer === 'srt') return 'subrip';
+    if (plan.muxer === 'srt' || plan.muxer === 'lrc') return 'subrip';
     if (plan.muxer === 'ass') return 'ass';
     if (plan.muxer === 'webvtt' || plan.muxer === 'webm') return 'webvtt';
-    report(`Automatic encoder selection failed Default encoder for format ${plan.muxer} (codec none) is probably disabled. Please choose an encoder manually.`);
+    report(`Automatic encoder selection failed Default encoder for format ${plan.muxer} (codec ${plan.muxer === 'microdvd' ? 'microdvd' : 'none'}) is probably disabled. Please choose an encoder manually.`);
     report('Error selecting an encoder');
     throw new ExecutionError('invalid-arguments', 'Error opening output files: Encoder not found', {exitCode: ENCODER_NOT_FOUND});
   }
   if (name === 'copy') return 'copy';
+  // Decoder-only codecs: avcodec_find_encoder_by_name finds nothing.
+  if (name === 'microdvd' || name === 'mpl2') {
+    report(`Unknown encoder '${name}'`);
+    report('Error selecting an encoder');
+    throw new ExecutionError('invalid-arguments', 'Error opening output files: Encoder not found', {exitCode: ENCODER_NOT_FOUND});
+  }
   if (name === 'subrip' || name === 'srt') return 'subrip';
   if (name === 'text') return 'text';
   if (name === 'ass' || name === 'ssa') return 'ass';
@@ -464,16 +529,32 @@ export async function executeSubtitle(command: ParsedCommand, context: BackendCo
   if (loneInput && formatOf(loneInput) === null && !subtitleOutput && loneInput.url.startsWith('/') && command.outputs.length === 1) {
     let head: Uint8Array;
     try { head = await readHead(context, await openInput(context, loneInput.url)); } catch (error) { if (error instanceof InputNotFoundError) throw error; return null; }
-    if (probeSubtitle(head) === null && !(mp4SubtitleMapped(command) && await probeMp4Ftyp(await openInput(context, loneInput.url), context.signal))) return null;
+    const probed = probeSubtitle(head);
+    if ((probed === null || probed === 'lrc-low') && !(mp4SubtitleMapped(command) && await probeMp4Ftyp(await openInput(context, loneInput.url), context.signal))) return null;
   }
   const plan = preflight(command, report);
   const handle = await openInput(context, plan.input.url);
-  let format = plan.declared;
-  if (format === null) {
-    format = probeSubtitle(await readHead(context, handle));
-    if (format === null && await probeMp4Ftyp(handle, context.signal)) format = 'mp4';
-    if (format === null) unsupported(`Cannot attribute '${plan.input.url}' to the srt, ass or webvtt demuxer; subtitle outputs are implemented for SRT/ASS/WebVTT text inputs and MP4/MOV mov_text tracks only (declare -f srt, -f ass or -f webvtt, or use an audio/video route)`);
+  let detected: Demuxer | 'mp4' | 'lrc-low' | null = plan.declared;
+  if (detected === null) {
+    detected = probeSubtitle(await readHead(context, handle));
+    if (detected === 'lrc-low') unsupported(`'${plan.input.url}' only starts with a bracket (lrc_probe score 5, which Native accepts with a misdetection warning when no other demuxer claims the file); declare -f lrc to read it as LRC`);
+    if (detected === null && await probeMp4Ftyp(handle, context.signal)) detected = 'mp4';
+    if (detected === null) unsupported(`Cannot attribute '${plan.input.url}' to the srt, ass, webvtt, microdvd, mpl2 or lrc demuxer; subtitle outputs are implemented for SRT/ASS/WebVTT/MicroDVD/MPL2/LRC text inputs and MP4/MOV mov_text tracks only (declare -f srt, -f ass, -f webvtt, -f microdvd, -f mpl2 or -f lrc, or use an audio/video route)`);
   }
+  const format = detected as Demuxer | 'mp4';
+  // Demuxer private options: subfps exists only in the microdvd demuxer; elsewhere avformat_open_input leaves it unused.
+  let subfps: SubtitleRational = {num: 0, den: 0};
+  if (plan.subfps !== null) {
+    if (format !== 'microdvd') {
+      report('Option subfps not found.');
+      throw new ExecutionError('invalid-arguments', 'Error opening input files: Option not found', {exitCode: ENCODER_NOT_FOUND});
+    }
+    const value = plan.subfps;
+    subfps = subtitleOption(() => parseSubfps(value), report, reason => `Error opening input files: ${reason}`);
+  }
+  if (format !== 'mp4' && isLegacyTextDemuxer(format) && (isMovFamily(plan.muxer) || plan.muxer === 'webm'))
+    unsupported(`${format} input into ${plan.muxer} outputs is not implemented (srt, ass, webvtt, microdvd, lrc, framecrc and framemd5 outputs are)`);
+  if (format === 'mp4' && (plan.muxer === 'microdvd' || plan.muxer === 'lrc')) unsupported(`The mov_text track of an MP4/MOV input into the ${plan.muxer} muxer is not implemented`);
   let input: RouteInput, readMp4: ((stream: number) => Promise<RouteInput>) | null = null;
   if (format === 'mp4') {
     if (plan.isMovFamilyOutput) unsupported('Re-encoding the mov_text track of an MP4/MOV input into the MOV family is not implemented (-c:s copy is)');
@@ -485,7 +566,10 @@ export async function executeSubtitle(command: ParsedCommand, context: BackendCo
   } else {
     const data = await readWhole(context, handle);
     let text: SubtitleInput;
-    try { text = format === 'srt' ? openSrt(data) : format === 'ass' ? openAss(data) : openWebvtt(data); }
+    try {
+      text = format === 'srt' ? openSrt(data) : format === 'ass' ? openAss(data) : format === 'webvtt' ? openWebvtt(data)
+        : format === 'microdvd' ? openMicrodvd(data, subfps) : format === 'mpl2' ? openMpl2(data) : openLrc(data);
+    }
     catch (error) { if (error instanceof SubtitleDemuxError) throw new ExecutionError(error.code === 'unsupported' ? 'unsupported-command' : 'invalid-data', error.message); throw error; }
     input = textInput(text);
   }
@@ -522,8 +606,15 @@ export async function executeSubtitle(command: ParsedCommand, context: BackendCo
     report('Error binding an input stream');
     throw new ExecutionError('unsupported-command', 'Error opening output files: Function not implemented', {exitCode: ENOSYS});
   }
+  // keep_ass_markup is an option of the text decoder only (other decoders and stream copy leave it unused, with a warning).
+  let keepAssMarkup = false;
+  if (!copy && input.format === 'lrc' && plan.keepAssMarkup !== null) {
+    const value = plan.keepAssMarkup;
+    keepAssMarkup = subtitleOption(() => parseKeepAssMarkup(value), report, () => 'Error opening output files: Invalid argument');
+  }
   const decoder = copy ? null : input.format === 'srt' ? new SubripDecoder(plan.decoderBitexact) : input.format === 'webvtt' ? new WebvttDecoder(plan.decoderBitexact)
-    : input.format === 'mp4' ? new MovTextDecoder(input.extradata ?? '', plan.decoderBitexact) : new AssDecoder(input.extradata ?? '');
+    : input.format === 'mp4' ? new MovTextDecoder(input.extradata ?? '', plan.decoderBitexact) : input.format === 'microdvd' ? new MicrodvdDecoder(input.extradata, plan.decoderBitexact)
+    : input.format === 'mpl2' ? new Mpl2Decoder(plan.decoderBitexact) : input.format === 'lrc' ? new TextSubtitleDecoder(keepAssMarkup, plan.decoderBitexact) : new AssDecoder(input.extradata ?? '');
   const encoder = copy ? null : codec === 'ass' ? new AssEncoder(decoder!.subtitleHeader) : codec === 'webvtt' ? new WebvttEncoder(decoder!.subtitleHeader)
     : codec === 'mov_text' ? new MovTextEncoder(decoder!.subtitleHeader) : new SrtEncoder(codec === 'text' ? 'text' : 'subrip', decoder!.subtitleHeader);
   const streamCodec = copy ? input.codec : codec;
@@ -531,6 +622,7 @@ export async function executeSubtitle(command: ParsedCommand, context: BackendCo
   // avformat_write_header: the srt/ass/webvtt muxers refuse other codecs (FF_OFMT_FLAG_ONLY_DEFAULT_CODECS for ass and webvtt).
   let webmSettings: {readonly clusterSizeLimit: number; readonly clusterTimeLimit: bigint} | null = null;
   const headerError = plan.muxer === 'srt' ? SrtMuxer.checkCodec(streamCodec) : plan.muxer === 'ass' ? AssMuxer.checkCodec(streamCodec) : plan.muxer === 'webvtt' ? WebvttMuxer.checkCodec(streamCodec)
+    : plan.muxer === 'microdvd' ? MicrodvdMuxer.checkCodec(streamCodec) : plan.muxer === 'lrc' ? LrcMuxer.checkCodec(streamCodec)
     // mov_init: codecs without a tag in the muxer's table (only mov_text has one among these subtitle codecs).
     : isMovFamily(plan.muxer) && streamCodec !== 'mov_text' ? `Could not find tag for codec ${streamCodec} in stream #0, codec not currently supported in container` : null;
   await assertOutputPolicy(context, plan.output.url, plan.overwrite, plan.noOverwrite);
@@ -542,16 +634,26 @@ export async function executeSubtitle(command: ParsedCommand, context: BackendCo
     requireMatroskaBitexact(plan.muxerBitexact, true);
     webmSettings = settings;
   }
+  // init_muxer applies the lrc muxer's private options before write_header checks the codec.
+  let precision = 2;
+  if (plan.muxer === 'lrc' && plan.precision !== null) {
+    const value = plan.precision;
+    precision = subtitleOption(() => parseLrcPrecision(value), report, reason => `Could not write header (incorrect codec parameters ?): ${reason}`);
+  }
   if (headerError !== null) {
     report(headerError);
     throw new ExecutionError('invalid-arguments', 'Could not write header (incorrect codec parameters ?): Invalid argument', {exitCode: EINVAL});
   }
-  // The output stream time base after the muxer's init: srt and webvtt 1/1000, ass 1/100; framecrc/framemd5 keep the input
-  // time base for stream copy and the encoder's AV_TIME_BASE_Q otherwise.
-  const outTb: Rational = plan.muxer === 'srt' || plan.muxer === 'webvtt' ? MS : plan.muxer === 'ass' ? Object.freeze({num: 1n, den: 100n}) : copy ? input.timeBase : US;
-  // Neither srt nor webvtt sets AVFMT_TS_NEGATIVE, so avoid_negative_ts auto shifts their first dts to zero.
+  // microdvd_write_header sets the time base from avg_frame_rate, which is 0/0 for a subtitle stream: it keeps the one set
+  // by ffmpeg (the input's, on stream copy).
+  if (plan.muxer === 'microdvd') report('Ignoring attempt to set invalid timebase 0/0 for st:0');
+  // The output stream time base after the muxer's init: srt and webvtt 1/1000, ass 1/100, lrc 1/1000000, microdvd and
+  // framecrc/framemd5 keep the input time base for stream copy (the encoder's AV_TIME_BASE_Q otherwise).
+  const outTb: Rational = plan.muxer === 'srt' || plan.muxer === 'webvtt' ? MS : plan.muxer === 'ass' ? Object.freeze({num: 1n, den: 100n}) : plan.muxer === 'lrc' ? US : copy ? input.timeBase : US;
+  // Neither srt nor webvtt sets AVFMT_TS_NEGATIVE, so avoid_negative_ts auto shifts their first dts to zero; lrc sets it
+  // and ass/microdvd are AVFMT_NOTIMESTAMPS (no mux_fixup_ts either).
   const avoidNegative = plan.muxer === 'srt' || plan.muxer === 'webvtt';
-  const noTimestamps = plan.muxer === 'ass';
+  const noTimestamps = plan.muxer === 'ass' || plan.muxer === 'microdvd';
 
   // ifile_open: seek, then ts_offset = itsoffset - (timestamp + ic->start_time) (start_time is unset for the text demuxers).
   const timestamp = plan.inputTimes.start ?? 0n;
@@ -566,8 +668,9 @@ export async function executeSubtitle(command: ParsedCommand, context: BackendCo
   let dsDts = 0n;
   for (const source of input.packets()) {
     context.signal.throwIfAborted();
-    // ts_fixup: ts_offset in the stream time base (no wrap correction with 64 pts bits, ts_scale 1).
-    const pts = source.pts === NOPTS ? NOPTS : source.pts + offsetTb;
+    // ts_fixup: ts_offset in the stream time base (no wrap correction with 64 pts bits), then `pts *= ts_scale` with the
+    // default 1.0, which rounds through a double.
+    const pts = source.pts === NOPTS ? NOPTS : tsScale(BigInt.asIntN(64, source.pts + offsetTb));
     const dts = pts;
     // ist_dts_update for a subtitle stream: dts_est is the packet dts in AV_TIME_BASE.
     if (!sawFirst) { dsDts = pts !== NOPTS ? rescale(pts, inTb, US) : 0n; sawFirst = true; }
@@ -627,7 +730,10 @@ export async function executeSubtitle(command: ParsedCommand, context: BackendCo
   if (isMovFamily(plan.muxer)) return writeMovFamily(plan, plan.muxer, context, packets, outTb, extradata ?? '', report);
   let lastMuxDts = NOPTS, avoidKnown = false, muxOffset = 0n;
   const srt = new SrtMuxer(), ass = new AssMuxer(), vtt = new WebvttMuxer(), hash = plan.muxer === 'framecrc' || plan.muxer === 'framemd5' ? new FrameHashWriter(plan.muxer, plan.muxerBitexact) : null;
-  let text = plan.muxer === 'ass' ? ass.header(extradata) : hash ? hash.header(outTb, streamCodec, extradata) : plan.muxer === 'webvtt' ? vtt.header() : srt.header();
+  const microdvd = new MicrodvdMuxer(), lrc = new LrcMuxer(precision);
+  let text = plan.muxer === 'ass' ? ass.header(extradata) : hash ? hash.header(outTb, streamCodec, extradata) : plan.muxer === 'webvtt' ? vtt.header()
+    : plan.muxer === 'microdvd' ? microdvd.header(extradata)
+    : plan.muxer === 'lrc' ? lrc.header(lrcOutputMetadata({input: input.metadata, inputMetadata: true, recordingTime: outputTimes.recording !== null, globalMetadata: plan.globalMetadata, bitexact: plan.muxerBitexact}, report)) : srt.header();
   for (const pkt of packets) {
     let pts = pkt.pts === NOPTS ? NOPTS : rescale(pkt.pts, packetTb, outTb);
     let dts = pkt.dts === NOPTS ? NOPTS : rescale(pkt.dts, packetTb, outTb);
@@ -658,10 +764,12 @@ export async function executeSubtitle(command: ParsedCommand, context: BackendCo
     if (hash) text += hash.packet(out);
     else if (plan.muxer === 'ass') text += ass.packet(out);
     else if (plan.muxer === 'webvtt') text += vtt.packet(out);
+    else if (plan.muxer === 'microdvd') text += microdvd.packet(out);
+    else if (plan.muxer === 'lrc') text += lrc.packet(out);
     else text += srt.packet(out);
   }
   text += plan.muxer === 'ass' ? ass.trailer() : '';
-  for (const warning of [...srt.warnings, ...ass.warnings]) report(warning);
+  for (const warning of [...srt.warnings, ...ass.warnings, ...lrc.warnings]) report(warning);
   if (encoder instanceof SrtEncoder || encoder instanceof WebvttEncoder) for (const error of encoder.errors) report(error);
 
   const bytes = stringBytes(text);
@@ -722,12 +830,13 @@ export interface EncodedMovText { readonly extradata: Uint8Array; readonly packe
 export async function encodeMovTextInput(file: ParsedCommand['inputs'][number], context: BackendContext, report: (message: string) => void): Promise<EncodedMovText> {
   let declared: Demuxer | null = null;
   for (const option of file.options) {
-    if (option.name === '-f' && DEMUXERS.includes(option.value ?? '')) declared = option.value as Demuxer;
+    if (option.name === '-f' && MOV_TEXT_SOURCE_DEMUXERS.includes(option.value ?? '')) declared = option.value as Demuxer;
     else unsupported(`Unsupported option for the text subtitle input of a MOV-family copy: ${option.name}`);
   }
   if (!file.url.startsWith('/') || file.url === '/') unsupported('Text subtitle processing requires absolute virtual paths (pipes are not virtual files)');
   const handle = await openInput(context, file.url);
-  const format = declared ?? probeSubtitle(await readHead(context, handle));
+  const format = declared ?? probedSubtitle(await readHead(context, handle));
+  if (format !== null && !MOV_TEXT_SOURCE_DEMUXERS.includes(format)) unsupported(`${format} inputs for the mov_text stream of a MOV-family copy are not implemented (srt, ass and webvtt are)`);
   if (format === null) unsupported(`Cannot attribute '${file.url}' to the srt, ass or webvtt demuxer`);
   const data = await readWhole(context, handle);
   let input: SubtitleInput;

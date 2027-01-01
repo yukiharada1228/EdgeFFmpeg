@@ -1,0 +1,13 @@
+MicroDVD, MPL2 and raw text subtitle decoders (microdvd, mpl2, text)
+
+src/subtitles/microdvd-mpl2-text.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2),
+libavcodec/microdvddec.c (microdvd_set_tag, check_for_italic_slash_marker, microdvd_load_tags, microdvd_open_tags,
+microdvd_close_no_persistent_tags, microdvd_decode_frame, microdvd_init), Copyright (c) 2012 Clément Bœsch;
+libavcodec/mpl2dec.c (mpl2_event_to_ass, mpl2_decode_frame), Copyright (c) 2012 Clément Bœsch; libavcodec/textdec.c
+(text_decode_frame with the keep_ass_markup option), Copyright (c) 2012 Clément Bœsch; and libavcodec/ass.c
+(ff_ass_subtitle_header, ff_ass_bprint_text_event), Copyright (c) 2010 Aurelien Jacobs. The ASS helpers they share with
+the subrip decoder (ff_ass_subtitle_header_full, ff_ass_get_dialog) and the text encoder (srtenc.c) are described in
+NOTICE-SUBTITLES.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at
+runtime.
