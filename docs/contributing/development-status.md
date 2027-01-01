@@ -247,6 +247,17 @@ MPEG-TS byte-exact with the reference, including the 256-sample initial padding,
 the padded last frame and the encoder options. E-AC-3 encoding, the alternate
 bitstream syntax, remixing, resampling and other inputs are refused. See
 [AC-3 encoders](ac3-encoder.md).
+The mpeg1video and mpeg2video encoders port mpeg12enc.c, the mpegvideo_enc.c picture
+queues and macroblock coding, EPZS motion estimation with half-pel refinement and
+B-frames, the one-pass rate control of ratecontrol.c and the slice-context split, with the
+NEON forward DCT and simple IDCT of the arm64 reference (the C pair under `-cpuflags 0`).
+lavfi video sources and declared rawvideo input (converted to yuv420p like the inserted
+scaler) encode to raw `.m1v`/`.m2v`, MPEG-TS and Matroska byte-exact with the reference
+at a fixed `-q:v` and with the default `-b:v` rate control, `-bf`, `-g`, `-threads`,
+`-aspect`, `-intra_vlc` and the listed frame rates; automatic threads follow the reviewed
+16-CPU profile. Interlaced coding, 4:2:2, trellis, RD macroblock decisions, 4MV/qpel,
+two-pass and VBV rate control and the program stream muxers are refused. See
+[MPEG-1/2 video encoders](mpeg12-video-encoder.md).
 
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.

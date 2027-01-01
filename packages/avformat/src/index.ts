@@ -73,6 +73,7 @@ import {aacDecodeOutputRequested,acceptAdtsInput,executeAacAdtsDecode,executeAac
 import {executeAlacMp4Decode} from './alac-decode.js';
 import {alacEncodeRequested,executeAlacEncode} from './alac-encode.js';
 import {ac3EncodeRequested,executeAc3Encode} from './ac3-encode.js';
+import {attachMpegVideoOutput,prepareMpegVideoOutput} from './mpeg-video-output.js';
 import {h264RawOutputRequested,preflightH264RawOutput} from './h264-raw-output.js';
 import {executeSubtitle,subtitleRouteCandidate} from './subtitle-output.js';
 import {MATROSKA_MUXER_OPTIONS,refuseWebmOutput,webmOutputFormat,webmOutputRequested} from './webm-output.js';
@@ -184,6 +185,18 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(alacEncodeRequested(command))return executeAlacEncode(command,context,numericProfile);
       // AC-3 encoding (-c:a ac3/ac3_fixed, or the ac3 default codec of the ac3 and matroska muxers) of WAV input owns its pipeline.
       if(ac3EncodeRequested(command))return executeAc3Encode(command,context,numericProfile);
+      // MPEG-1/2 video encoding (-c:v mpeg1video/mpeg2video, or the default video codec of the m1v, m2v and mpegts muxers) of a
+      // lavfi video source or declared rawvideo input: the output is rewritten to rawvideo and the backend hands its frames to
+      // the attached encoder session.
+      {
+        const mpegVideo=prepareMpegVideoOutput(command,numericProfile);
+        if(mpegVideo){
+          const rewritten=mpegVideo.command,attached=attachMpegVideoOutput(context,mpegVideo.request);
+          if(wantsVideoSourceGraph(rewritten))return executeVideoSourceGraph(rewritten,attached,pixelArithmetic,numericProfile);
+          if(rewritten.inputs.length===1&&rewritten.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')return executeRawVideo(rewritten,attached,pixelArithmetic,numericProfile);
+          unsupported('MPEG-1/2 video encoding is implemented for -f lavfi video sources and declared rawvideo input only');
+        }
+      }
       // GIF input with the signature but no -f (a .gif name or input -c:v gif) decodes through the gif demuxer before any
       // output adapter rewrites the command; the rest of such requests (extension-only detection) is refused.
       if(command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&gifInputCandidate(command.inputs[0]!)&&command.inputs[0]!.url.startsWith('/')&&command.inputs[0]!.url!=='/'){

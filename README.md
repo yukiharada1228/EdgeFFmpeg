@@ -194,6 +194,10 @@ The [ac3 and ac3_fixed encoders](docs/contributing/ac3-encoder.md) port ac3enc.c
 (the float profile with the NEON FFT and fused multiply-adds Native arm64 runs, and the
 int32 profile) for WAV input and write raw `.ac3`, Matroska, MP4/MOV/M4A and MPEG-TS
 byte-exact with native for every accepted channel layout, sample rate and AC-3 bit rate.
+The [mpeg1video and mpeg2video encoders](docs/contributing/mpeg12-video-encoder.md) port
+mpeg12enc.c and the mpegvideo encoder core (EPZS motion estimation, B-frames, the one-pass
+rate control and slice contexts) for lavfi video sources and rawvideo input, and write raw
+`.m1v`/`.m2v`, MPEG-TS and Matroska byte-exact with native for 4:2:0 progressive video.
 
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte

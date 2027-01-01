@@ -145,6 +145,10 @@ export {createMjpegDecoder,findMjpegMarker,inspectMjpegExif,mjpegPlaneLayout,mjp
 export type {MjpegDecoder,MjpegDecoderOptions,MjpegIdct,MjpegPixelFormat,MjpegPictureInfo,MjpegExif} from './mjpeg.js';
 export {encodeMjpeg,mjpegQscale,mjpegQuantMatrix,mjpegEncoderPixelFormats,mjpegEncoderIdent,ffQp2Lambda,MjpegEncoderError} from './mjpeg-encode.js';
 export type {MjpegEncoderOptions,MjpegHuffman,MjpegForwardDct} from './mjpeg-encode.js';
+export {Mpeg12VideoEncoder,Mpeg12EncoderError,mpeg12FrameRateIndex} from './mpeg12/encoder.js';
+export type {Mpeg12Codec,Mpeg12EncoderOptions,Mpeg12Frame,Mpeg12Packet} from './mpeg12/encoder.js';
+export {mpeg12FrameRates,mpeg2FrameRates} from './mpeg12/tables.js';
+export {simpleIdctAddC,simpleIdctAddNeon} from './mjpeg-idct.js';
 export {jpegFdctIslow8,fdctNeon} from './mjpeg-fdct.js';
 export {optimalHuffmanTable,buildHuffmanCodes} from './mjpeg-huffman-encode.js';
 export {GifEncoder,GifEncoderError,gifEncoderPixelFormats,gifSystematicPalette,gifFlagOffsetting,gifFlagTransdiff} from './gif.js';

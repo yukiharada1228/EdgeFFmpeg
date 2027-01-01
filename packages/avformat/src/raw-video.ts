@@ -39,6 +39,7 @@ import {claimAviVideoOutput,muxAviVideoBuffered,muxAviVideoTimed} from './avi-ou
 import {claimImage2Output,openImage2Sequence} from './image2-output.js';
 import type {Image2Sequence} from './image2-output.js';
 import {claimGifOutput,gifEncoderPixelFormat,GifOutputWriter} from './gif-output.js';
+import {claimMpegVideoOutput,mpegVideoPixelFormat,writeMpegVideo} from './mpeg-video-output.js';
 import type {WriteHandle} from '@edge-ffmpeg/core';
 import type {AviVideoDescription} from './avi-output.js';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
@@ -67,6 +68,8 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   const image2=claimImage2Output(context,command.outputs[0]!.url);
   // GIF output (rewritten to rawvideo by prepareGifOutput): the gif muxer is AVFMT_VARIABLE_FPS, so VSYNC_VFR like framecrc.
   const gif=claimGifOutput(context,command.outputs[0]!.url);
+  // MPEG-1/2 video output (rewritten to rawvideo by prepareMpegVideoOutput): the raw muxers are CFR, mpegts and matroska VFR.
+  const mpeg=gif?null:claimMpegVideoOutput(context,command.outputs[0]!.url),mpegVfr=mpeg!==null&&(mpeg.muxer==='mpegts'||mpeg.muxer==='matroska');
   const {copyTs}=videoTimestampOptions(command.global);
   const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
   const parseOutputRate=(text:string)=>{try{return parseVideoFrameRate(text,numericProfile);}catch(error){throw new ExecutionError('invalid-arguments',error instanceof Error?error.message:String(error),{exitCode:234});}};
@@ -149,6 +152,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   if(codec==='pbm'&&(!disableAutoConvert||outputPixel!==null))outputPixel=pbmEncoderPixelFormat(outputPixel);
   if(pnmEncoder&&disableAutoConvert)unsupported('PNM encoding with automatic conversion disabled (-pix_fmt +) is not connected');
   if(gif){if(codec!=='rawvideo')unsupported('GIF output requires the gif encoder');let natural=pixelFormat;if(outputPixel===null&&filterSpec!==null){const plan=compileVideoFilterChain(filterSpec).plan(pixelFormat,width,height,{filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),arithmetic:pixelArithmetic});try{natural=plan.pixelFormat;}finally{plan.dispose();}}outputPixel=gifEncoderPixelFormat(gif,natural);}
+  if(mpeg){if(codec!=='rawvideo')unsupported(`The ${mpeg.codec} output takes the ${mpeg.codec} encoder`);let natural=outputPixel??pixelFormat;if(outputPixel===null&&filterSpec!==null){const plan=compileVideoFilterChain(filterSpec).plan(pixelFormat,width,height,{filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),arithmetic:pixelArithmetic});try{natural=plan.pixelFormat;}finally{plan.dispose();}}outputPixel=mpegVideoPixelFormat(mpeg,natural);}
   if(pnmEncoder){let natural=pixelFormat;if(outputPixel===null&&filterSpec!==null){const plan=compileVideoFilterChain(filterSpec).plan(pixelFormat,width,height,{filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),arithmetic:pixelArithmetic});try{natural=plan.pixelFormat;}finally{plan.dispose();}}outputPixel=pnmOutputPixelFormat(natural,pnmEncoder,outputPixel);}
   // mjpeg: the encoder keeps the input storage; limited/unspecified range YUV is converted to full range before it.
   let mjpegPixel:{readonly pixelFormat:string;readonly rangeConvert:boolean}|null=null;
@@ -159,8 +163,8 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     // yuvj* rawvideo is demuxed and decoded as its storage format; the encoder takes the negotiated name.
     pixelFormat=pixelFormat.replace(/^yuvj/,'yuv');
   }
-  let synchronize=gif!==null||codec==='pbm'||codec==='bmp'||codec==='mjpeg'||pnmEncoder!==null||codec!=='copy'&&output.options.some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name));
-  let timing=synchronize?parseVideoOutputOptions(output.options,format==='framecrc'||avi||gif?'framecrc':'rawvideo',{copyTs,directVideoSource:inputTime.seek===0n,numericProfile}):null;
+  let synchronize=gif!==null||mpeg!==null||codec==='pbm'||codec==='bmp'||codec==='mjpeg'||pnmEncoder!==null||codec!=='copy'&&output.options.some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name));
+  let timing=synchronize?parseVideoOutputOptions(output.options,format==='framecrc'||avi||gif||mpegVfr?'framecrc':'rawvideo',{copyTs,directVideoSource:inputTime.seek===0n,numericProfile}):null;
   // Pixel format, fps_mode and enc_time_base belong to encoding, not streamcopy.
   if(codec==='copy')outputPixel=null;
   const copyFrameRate=copyOutputRate??frameRate,copyTimeBase={num:copyFrameRate.den,den:copyFrameRate.num},rescaleCopy=codec==='copy'&&(inputRates.forced||copyOutputRate!==undefined);
@@ -202,7 +206,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   context.signal.throwIfAborted();const acceptedSource=await context.filesystem.openRead(input.url),rawProbe=await probeRawRead(acceptedSource,context.signal),source=rawProbe.input,parameters={width,height,pixelFormat:layout.pixelFormat,frameRate};
   const encoderRate=codec==='copy'||inputRates.forced?frameRate:stream.decodedRate?stream.decodedRate:rawVideoDecodedRate(frameRate,source.size/BigInt(layout.bytes),layout.bytes),encoderClockChanged=codec!=='copy'&&(encoderRate.num!==frameRate.num||encoderRate.den!==frameRate.den);
   if(matroska&&encoderClockChanged)unsupported('Matroska raw video output with a probed decoder frame rate is not implemented; declare -framerate');
-  if(encoderClockChanged&&!synchronize){synchronize=true;timing=parseVideoOutputOptions(output.options,format==='framecrc'||avi||gif?'framecrc':'rawvideo',{copyTs,directVideoSource:inputTime.seek===0n,numericProfile});}
+  if(encoderClockChanged&&!synchronize){synchronize=true;timing=parseVideoOutputOptions(output.options,format==='framecrc'||avi||gif||mpegVfr?'framecrc':'rawvideo',{copyTs,directVideoSource:inputTime.seek===0n,numericProfile});}
   const partialBytes=source.size%BigInt(layout.bytes),corruptTail=partialBytes!==0n,copyTail=codec==='copy'&&!exitOnError;
   const video=await openRawVideo(source,{...parameters,partialFrames:copyTail?'packet':'discard',frameRate:demuxFrameRate,maxFrameBytes:context.budget.maxBufferBytes,maxReadBytes:context.budget.maxBufferBytes,signal:context.signal}),ordinaryRange=decodedRawVideoTimeRange(video.info.frameCount,demuxFrameRate,frameRate,inputRates.forced,inputTime,outputTime,{copyTs,frameBytes:video.info.frameBytes,inputSeekSet:input.options.some(option=>option.name==='-ss'),copy:codec==='copy',outputSeekSet:output.options.some(option=>option.name==='-ss'),maxFrames}),frameCount=ordinaryRange.frames;
   let sequence:Image2Sequence|null=null;
@@ -237,6 +241,12 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     try{for await(const packet of synchronizedPackets())await sequence.write(packet.data,packet.pts!);}catch(error){sequence.published(error);}
     try{finishRawVideoEof(context,{size:source.size,frameBytes:layout.bytes,output:output.url,copy:false,exitOnError,maxErrorRate});}catch(error){if(error instanceof RawVideoPublishedFailure)throw new RawVideoPublishedFailure(error.code,error.message,error.exitCode,[...sequence.outputs]);throw error;}
     return [...sequence.outputs];
+  }
+  if(mpeg){
+    if(!clock||!syncTimeBase)throw new Error('Missing MPEG video synchronization clock');
+    await writeMpegVideo(context,mpeg,{width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,frameRate:clock.frameRate,sampleAspectRatio,arithmetic:pixelArithmetic},synchronizedPackets());
+    finishRawVideoEof(context,{size:source.size,frameBytes:layout.bytes,output:output.url,copy:false,exitOnError,maxErrorRate});
+    return [output.url];
   }
   context.signal.throwIfAborted();const opened=await context.filesystem.openWrite(output.url,{overwrite}),destination={write:opened.write.bind(opened),abort:opened.abort.bind(opened),async commit(){if(corruptTail||source.size===0n)await fencePbmSource(source,context.signal);await opened.commit();}},options={allowPartialPackets:copyTail,metadataProfile:'ffmpeg-9.0.2' as const,frameCount,duration:range.durationForFrame,timestamp:range.ptsForFrame,maxWriteBytes:context.budget.maxBufferBytes,bitexact,signal:context.signal};
   const noDecodedInput=codec!=='copy'&&inputRates.forced&&!corruptTail&&inputOnlyRange.frames===0n&&inputOnlyRange.initializationStart===undefined;
