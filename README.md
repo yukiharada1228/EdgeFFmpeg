@@ -10,7 +10,9 @@ muxing and one-input/output CLI streamcopy with Native-tested selection and R2
 publication recovery. Scoped video edit lists include leading delays, repeated
 intervals and zero-packet streams. Opt-in [H264 decoding](docs/codecs/h264.md)
 connects MP4 to rawvideo/framecrc through the trusted Wasm module. General
-compressed decoding/encoding and MP4 semantics remain unfinished.
+compressed decoding/encoding and MP4 semantics remain unfinished. A scoped
+[HLS muxer](docs/contributing/hls-muxer.md) stream-copies MP4 H.264/AAC into a
+playlist and MPEG-TS segments, byte-exact with the Native reference.
 
 An explicit [timed video backend](docs/contributing/timed-video-backend.md) adds
 bounded actor execution, crop/aspect handling, frame scale expressions and

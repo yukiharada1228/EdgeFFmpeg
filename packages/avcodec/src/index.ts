@@ -144,3 +144,5 @@ export {pngZlibHeaderRejected} from './png-zlib-header.js';
 
 export {decodeImaWavBlock,ImaWavError} from './ima-wav.js';
 export type {ImaWavFormat,ImaWavOptions,ImaWavDecodedBlock} from './ima-wav.js';
+
+export {H264Mp4ToAnnexB,H264Mp4ToAnnexBError} from './h264-mp4toannexb.js';

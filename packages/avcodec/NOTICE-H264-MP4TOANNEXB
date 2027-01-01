@@ -1,0 +1,15 @@
+h264_mp4toannexb bitstream filter
+
+src/h264-mp4toannexb.ts follows libavcodec/bsf/h264_mp4toannexb.c
+(h264_extradata_to_annexb, h264_mp4toannexb_save_ps,
+h264_mp4toannexb_filter_ps, h264_mp4toannexb_init, h264_mp4toannexb_filter,
+count_or_copy). Copyright (c) 2007 Benoit Fouet.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The TypeScript adaptation reproduces the reads past the packet end into the
+zeroed AV_INPUT_BUFFER_PADDING_SIZE area, the AVERROR_INVALIDDATA cases and the
+in-band/out-of-band parameter-set insertion rules. New-extradata side data
+(AV_PKT_DATA_NEW_EXTRADATA) and flush are not used by the HLS path and are not
+ported.

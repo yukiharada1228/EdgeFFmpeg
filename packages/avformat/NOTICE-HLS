@@ -1,0 +1,45 @@
+Scoped HLS muxer with MPEG-TS segments
+
+src/hls-mux.ts follows libavformat/hlsenc.c (hls_init, hls_mux_init, hls_start,
+hls_write_packet, hls_append_segment, hls_window, hls_write_trailer,
+replace_int_data_in_filename) and libavformat/hlsplaylist.c
+(ff_hls_write_playlist_header, ff_hls_write_file_entry, ff_hls_write_end_list).
+hlsenc.c: Copyright (c) 2012, Luca Barbato; Copyright (c) 2017 Akamai
+Technologies, Inc. hlsplaylist.c: Copyright (c) 2012, Luca Barbato; Copyright (c) 2017 Akamai Technologies, Inc.
+
+src/mpegts-mux.ts follows libavformat/mpegtsenc.c (mpegts_init,
+mpegts_write_section/section1, mpegts_write_pat/pmt/sdt, retransmit_si_info,
+enable_pcr_generation_for_stream, select_pcr_streams, mpegts_write_pes,
+mpegts_write_packet_internal, mpegts_write_flush, mpegts_check_bitstream)
+and the ADTS header of libavformat/adtsenc.c (adts_decode_extradata,
+adts_write_frame_header). mpegtsenc.c: Copyright (c) 2003 Fabrice Bellard.
+adtsenc.c: Copyright (c) 2006 Baptiste Coudurier.
+avpriv_find_start_code follows libavcodec/utils.c.
+
+src/hls-copy.ts follows fftools/ffmpeg_mux.c (of_streamcopy, mux_fixup_ts),
+libavutil/mathematics.c (av_rescale_delta) and libavformat/mux.c
+(guess_pkt_duration, ff_interleave_add_packet, interleave_compare_dts,
+ff_interleave_packet_per_dts, handle_avoid_negative_ts).
+
+../avcodec/src/h264-mp4toannexb.ts follows libavcodec/bsf/h264_mp4toannexb.c
+(see ../avcodec/NOTICE-H264-MP4TOANNEXB).
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+All of these files are part of FFmpeg, LGPL-2.1-or-later. See
+COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original sources and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not the complete hls or mpegts muxer:
+one variant stream, MPEG-TS segments only, H.264 video and AAC-LC audio stream
+copy from MP4 input, VBR multiplexing with the default service, PIDs, tables
+version and PES payload size. fMP4 segments, encryption, master playlists and
+variant maps, single_file/temp_file/delete_segments/append_list/
+program_date_time/second_level_*/periodic_rekey/iframes_only flags, HTTP
+output, WebVTT segmenting, MP3/other codecs and input title metadata (which
+native uses as the MPEG-TS service name) are refused before any output is
+opened.
+
+Divergences from native: AAC frames over 8184 bytes are refused (native only
+checks 16383 and would overflow the 13-bit ADTS length field). Intermediate
+playlist rewrites of non-VOD playlists are not reproduced; only the final
+playlist is published, together with every segment, when the job succeeds.

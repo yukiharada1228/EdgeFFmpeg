@@ -1,0 +1,15 @@
+{
+ "reference": {
+  "commit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
+  "artifacts": {
+   "ffmpeg": "1b86106f46cfa087eec387b83bc37ba95bdea5043e738259cac9b7c01c2eab92",
+   "ffprobe": "9cb672fd23da44c9a1fa5cb6f9255eab4ca3ddbba6d8c94a676b719cf0c87698"
+  },
+  "platform": "darwin",
+  "arch": "arm64"
+ },
+ "sources": {
+  "compat/behavior-specs/h264/mp4.json": "a380fe9ca13f85539e53bd408f09277c0585b406df536d59c111a7201772a119"
+ },
+ "generator": "tools/differential-runner/hls-mux/generate.mjs"
+}
