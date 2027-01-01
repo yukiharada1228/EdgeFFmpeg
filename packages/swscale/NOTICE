@@ -300,3 +300,13 @@ multiply-high accumulation, two-tap chroma approximation, unsigned saturated
 byte dithering and the final-two-row generic fallback. It emulates those
 operations in TypeScript and does not execute host SIMD. Existing upstream
 authorship and LGPL-2.1-or-later licensing apply.
+
+range-convert.ts adapts the limited-to-full range conversion the legacy scaler
+runs for 8-bit planar YUV at the same size: hScale8To15 with the one-tap unscaled
+filter, lumRangeToJpeg_c/chrRangeToJpeg_c with the constants of
+init_range_convert_constants/solve_range_convert (libswscale/swscale.c), the
+equivalent AArch64 ff_lumRangeToJpeg8_neon/ff_chrRangeToJpeg8_neon of
+libswscale/aarch64/range_convert_neon.S, and yuv2plane1_8_c (libswscale/output.c)
+at pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8. Copyright (C) 2001-2012
+Michael Niedermayer <michaelni@gmx.at>; range_convert_neon.S Copyright (c) 2024
+Ramiro Polla. LGPL-2.1-or-later.

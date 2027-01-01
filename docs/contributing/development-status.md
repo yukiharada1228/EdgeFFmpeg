@@ -1,5 +1,7 @@
 # Development status
 
+The MJPEG encoder writes `.jpg`/`.jpeg` image2 files, image2pipe and the raw `mjpeg` muxer (`-f mjpeg`, `.mjpg`/`.mjpeg`). It is a port of mjpegenc.c, mjpegenc_common.c, the package-merge optimal Huffman tables with AV_QSORT's tie order, and the mpegvideo intra quantizer at a fixed `-q:v`. Both forward DCTs are included: the AArch64 NEON one that `dct=auto` picks, and `jfdctint` for `-dct int` and `-cpuflags 0`. It takes declared rawvideo yuv420p/422p/444p (converted to full range like the JPEG-only color range negotiation does) and yuvj*, plus decoded JPEG input, including scale thumbnails. 400+ commands match the pinned darwin-arm64 reference byte for byte. Rate control without `-q:v`, slice threading, the linux-x64 SSE2 path, filters on rawvideo input, framecrc/AVI/Matroska/MP4 and non-JPEG decoded inputs are refused. See [MJPEG encoder](mjpeg-encoder.md).
+
 ADTS output (`-f adts`, `.aac`, `.adts`) now stream-copies AAC tracks out of MP4/MOV files through a port of
 adtsenc.c: AudioSpecificConfig parsing with Native's refusals, the one-time PCE, the 7-byte header (including the
 14-bit frame-size quirk) and `write_mpeg2`. Output files are byte-identical to the pinned reference for Native-encoded

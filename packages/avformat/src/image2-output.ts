@@ -16,7 +16,7 @@ const formatOf=(file:ParsedCommand['outputs'][number])=>file.options.filter(opti
 export function isImage2Output(file:ParsedCommand['outputs'][number]):boolean{const declared=formatOf(file);return declared==='image2'||declared===undefined&&image2SelectedByPath(file.url);}
 const codecName=(name:string)=>name==='-vcodec'||/^-(c|codec)(?::v(?::0)?|:0)?$/.test(name);
 /** Encoders this port writes into image2 files, all present in the pinned reference build. */
-export const image2Encoders:readonly string[]=Object.freeze(['bmp','pam','pbm','pgm','pgmyuv','ppm','qoi']);
+export const image2Encoders:readonly string[]=Object.freeze(['bmp','mjpeg','pam','pbm','pgm','pgmyuv','ppm','qoi']);
 /** img2enc.c muxoptions. */
 const muxerOptions=new Set(['-update','-start_number','-strftime','-frame_pts','-atomic_writing','-protocol_opts']);
 export interface Image2Request {
@@ -55,7 +55,7 @@ export function avMatchName(name:string,names:string):boolean{
  return false;
 }
 /** set_string_bool for a [0, 1] AV_OPT_TYPE_BOOL. */
-function parseBoolean(name:string,text:string):boolean{
+export function parseBoolean(name:string,text:string):boolean{
  let value:number;
  if(text==='auto')value=-1;
  else if(avMatchName(text,'true,y,yes,enable,enabled,on'))value=1;
@@ -68,7 +68,7 @@ function parseBoolean(name:string,text:string):boolean{
  * Selects the image2 output of a one-input, one-output command and rewrites it to the image2pipe form the
  * rawvideo and QOI backends encode for; the attached session turns their packets into one file each.
  */
-export function prepareImage2Output(command:ParsedCommand,profile:ExpressionNumericProfile):{readonly command:ParsedCommand;readonly request:Image2Request}|null{
+export function prepareImage2Output(command:ParsedCommand,profile:ExpressionNumericProfile,options:{readonly decodedJpegInput?:boolean}={}):{readonly command:ParsedCommand;readonly request:Image2Request}|null{
  // A `.avif` name without -f is the avif muxer (movenc.c), listed before image2: refused, not written as image2.
  for(const file of command.outputs){
   const dot=file.url.lastIndexOf('.'),extension=dot<0?'':file.url.slice(dot+1).replace(/[A-Z]/g,letter=>letter.toLowerCase());
@@ -78,7 +78,7 @@ export function prepareImage2Output(command:ParsedCommand,profile:ExpressionNume
  if(command.outputs.length!==1||command.inputs.length!==1)unsupported('image2 output currently requires one input and one output');
  if(command.global.some(option=>['-filter_complex','-lavfi'].includes(option.name)))unsupported('image2 output from -filter_complex graphs is not implemented');
  const input=command.inputs[0]!,output=command.outputs[0]!;
- if(input.options.filter(option=>option.name==='-f').at(-1)?.value!=='rawvideo')unsupported('image2 output is implemented for declared rawvideo input (-f rawvideo) only');
+ if(!options.decodedJpegInput&&input.options.filter(option=>option.name==='-f').at(-1)?.value!=='rawvideo')unsupported('image2 output is implemented for declared rawvideo input (-f rawvideo) and decoded JPEG input only');
  let codec:string|null=null,update=false,framePts=false,startNumber=1,failure:ExecutionError|undefined;const retained:Option[]=[];
  const record=(parse:()=>void)=>{try{parse();}catch(error){if(!(error instanceof ExecutionError))throw error;failure??=error;}};
  for(const option of output.options){
@@ -98,7 +98,7 @@ export function prepareImage2Output(command:ParsedCommand,profile:ExpressionNume
  codec??=image2CodecForPath(output.url)??'mjpeg';
  if(codec==='copy')unsupported('image2 stream copy is not implemented');
  if(codec==='rawvideo')unsupported('image2 rawvideo output (including split_planes for .y) is not implemented');
- if(codec==='png'||codec==='mjpeg')unsupported(`image2 output with the ${codec} encoder is not implemented (${codec==='png'?'the pinned reference build has no png encoder':'mjpeg is not ported'}); implemented: ${image2Encoders.join(', ')}`);
+ if(codec==='png')unsupported(`image2 output with the png encoder is not implemented (the pinned reference build has no png encoder); implemented: ${image2Encoders.join(', ')}`);
  if(!image2Encoders.includes(codec))unsupported(`image2 output with the ${codec} encoder is not implemented; implemented: ${image2Encoders.join(', ')}`);
  if(image2PatternWidth(output.url)>image2MaxPatternWidth)unsupported(`image2 sequence pattern widths above ${image2MaxPatternWidth} are not implemented`);
  if(!retained.some(option=>option.name==='-f'))retained.push({name:'-f',value:'image2pipe'});

@@ -73,7 +73,7 @@ Errors follow `ffmpeg_dec.c`: each rejected packet is a decode error, `-xerror` 
 
 - Progressive (SOF2), lossless (SOF3), hierarchical (SOF5-7, 13-15), arithmetic (SOF9-11), JPEG-LS (SOF55/LSE), 12-bit and other precisions, RGB/CMYK/YCCK/Adobe-transformed and upsampled layouts, Metasoft (flipped) and MULTISCOPE streams. Native decodes most of these.
 - EXIF orientations other than 1 without `-noautorotate` (Native autorotates).
-- Encoders other than rawvideo, and outputs other than rawvideo/framecrc/framemd5: `out.png`, image2pipe, yuv4mpegpipe, gif, AVI. The image2 output adapter refuses `-i in.jpg out.png` first with its own message.
+- Encoders other than rawvideo and [mjpeg](mjpeg-encoder.md) (into `.jpg` image2, image2pipe and `-f mjpeg`), and outputs other than rawvideo/framecrc/framemd5: `out.png` (the png encoder refusal of the image2 adapter), yuv4mpegpipe, gif, AVI.
 - Mid-stream size or format changes (Native reconfigures its filter graph), incompletely decoded pictures after the first.
 - The raw `mjpeg`, `mpjpeg` and `smjpeg` demuxers, image2 sequences and globs, MJPEG in AVI (existing AVI refusal) and in MOV/MP4 when the input is probed (a declared `-f mov` input still reaches the H.264 route's message).
 - The interlaced field-pair mode (`first_picture` shorter than 3/4 of the opened coded height) is not modelled: the decoder opens with coded height 0, so the test never fires. In Native it needs a first SOF shorter than the picture find_stream_info decoded.

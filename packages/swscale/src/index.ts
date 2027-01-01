@@ -15,3 +15,4 @@ export type {PixelDitherState} from './low-color.js';
 
 export {pixelDitherCheckpointBytes,pixelDitherStateFrames,pixelDitherConfiguration,serializePixelDitherState,restorePixelDitherState,disposePixelDitherState} from './pixel-dither-state.js';
 export type {PixelDitherConfiguration} from './pixel-dither-state.js';
+export {convertYuvRangeToJpeg,canConvertYuvRangeToJpeg,rangeToJpegSample,RangeConversionError} from './range-convert.js';

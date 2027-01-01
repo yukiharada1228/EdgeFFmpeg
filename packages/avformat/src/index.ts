@@ -148,7 +148,15 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         return createJpegBackend({arithmetic:pixelArithmetic,numericProfile,mode:'image2',requestedOutputFormat:jpegOutputFormat}).execute(command,context);
       }
       // image2 sequences ride the image2pipe encoders of the declared rawvideo paths; the attached session writes one file per image.
-      const image2=prepareImage2Output(command,numericProfile);
+      // An undeclared input named like a JPEG may decode through the JPEG route, which prepares image2 itself; its refusal waits for the probe.
+      let deferredImage2:unknown=null,image2:ReturnType<typeof prepareImage2Output>=null;
+      try{image2=prepareImage2Output(command,numericProfile);}catch(error){
+        const input=command.inputs.length===1?command.inputs[0]!:null;
+        const declared=input?.options.filter(option=>option.name==='-f').at(-1)?.value;
+        // Also image2pipe input without a decoder, whose packets may probe as JPEG.
+        if(!(error instanceof ExecutionError)||!input||!input.url.startsWith('/')||!(declared===undefined&&image2CodecForPath(input.url)==='mjpeg'||declared==='image2pipe'&&!input.options.some(option=>pngCodecOption(option.name))))throw error;
+        deferredImage2=error;
+      }
       if(image2){command=image2.command;context=attachImage2Output(context,image2.request);}
       // GIF rides the linear video backends as rawvideo; the attached session encodes and muxes the claimed output.
       const gif=prepareGifOutput(command,numericProfile);
@@ -189,16 +197,19 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
             if(guessed===null)throw new ExecutionError('invalid-arguments','Decoding requested, but no decoder found for: none',{exitCode:234});
             unsupported(`image2pipe input starting with a JPEG SOI that jpeg_probe rejects, named for the ${guessed} codec, is not implemented`);
           }
+          if(deferredImage2!==null&&guessed!=='mjpeg')throw deferredImage2;
           png=await probePngInput(accepted,context.signal);
           if(!png)qoi=await probeQoiInput(accepted,context.signal);
           if(!png&&!qoi)pbm=await probePbmInput(accepted,context.signal);
           const pnm=!png&&!qoi&&!pbm?await probePnmInput(accepted,input.url,context.signal):null;
           const bmp=!png&&!qoi&&!pbm&&!pnm&&await probeBmpInput(accepted,context.signal);
           if(!png&&!qoi&&!pbm&&!pnm&&!bmp&&guessed==='mjpeg')return decodeJpeg();
+          if(deferredImage2!==null)throw deferredImage2;
           if(png||qoi||pbm||pnm||bmp)command={...command,inputs:[{...input,options:[...input.options,{name:'-c:v',value:png?'png':qoi?'qoi':pbm?'pbm':pnm??'bmp'}]}]};
           const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(accepted):fs.openRead(url)}};
           if(pnm)return createPnmBackend(pixelArithmetic,numericProfile).execute(command,context);
         }
+        if(deferredImage2!==null)throw deferredImage2;
         return (qoi?createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration):pbm?createPbmBackend(pixelArithmetic,numericProfile):png?createPngBackend(pixelArithmetic,numericProfile,pngConfiguration):createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile)).execute(command,context);
       }
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi'))return createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration).execute(command,context);
@@ -224,6 +235,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Non-FLAC dispatch also consumes the same source accepted by the probe.
       const acceptedReader=probedReader;
       if(acceptedReader)context={...context,filesystem:{...probeFilesystem,openRead:url=>url===probeUrl?Promise.resolve(acceptedReader):probeFilesystem.openRead(url)}};
+      if(deferredImage2!==null&&(flacInput||!acceptedReader||!await probeJpegInput(acceptedReader,command.inputs[0]!.url,context.signal)))throw deferredImage2;
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&matroskaOutputRequested(command)&&await probeMp4Ftyp(acceptedReader,context.signal))return executeMatroskaMp4Copy(command,context,acceptedReader);
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&h264RawOutputRequested(command)&&await probeMp4Ftyp(acceptedReader,context.signal))return executeH264RawMp4(command,context,acceptedReader);
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePngInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'png_pipe'},...input.options]}]},context);}

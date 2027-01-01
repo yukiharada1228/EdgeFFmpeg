@@ -261,9 +261,10 @@ describe('JPEG input routing refusals',()=>{
   const result=await api.exec(args);return {exitCode:result.exitCode,message:result.diagnostics.at(-1)?.message??''};
  }
  it('refuses unported outputs, options, IDCTs and EXIF rotation before output',async()=>{
-  expect(await run(['-i','/in.jpg','/out.png'])).toMatchObject({exitCode:1,message:expect.stringMatching(/image2 output is implemented/)});
-  expect(await run(['-f','jpeg_pipe','-i','/in','/out.yuv'])).toMatchObject({exitCode:1,message:expect.stringMatching(/explicit -f rawvideo, framecrc or framemd5/)});
-  expect(await run(['-i','/in.jpg','-f','image2pipe','-c:v','png','/out'])).toMatchObject({exitCode:1,message:expect.stringMatching(/image2pipe output is not implemented/)});
+  expect(await run(['-i','/in.jpg','/out.png'])).toMatchObject({exitCode:1,message:expect.stringMatching(/png encoder is not implemented/)});
+  expect(await run(['-i','/in.jpg','/out%d.bmp'])).toMatchObject({exitCode:1,message:expect.stringMatching(/image2 with the bmp encoder is not implemented \(only mjpeg\)/)});
+  expect(await run(['-f','jpeg_pipe','-i','/in','/out.yuv'])).toMatchObject({exitCode:1,message:expect.stringMatching(/explicit -f rawvideo, framecrc, framemd5, mjpeg or image2pipe/)});
+  expect(await run(['-i','/in.jpg','-f','image2pipe','-c:v','png','/out'])).toMatchObject({exitCode:1,message:expect.stringMatching(/Encoding decoded JPEG with png into image2pipe is not implemented/)});
   expect(await run(['-i','/in.jpg','-c:v','png','-f','rawvideo','/out'])).toMatchObject({exitCode:1,message:expect.stringMatching(/Encoding decoded JPEG with png/)});
   expect(await run(['-f','jpeg_pipe','-idct','int','-i','/in','-f','framemd5','/out'])).toMatchObject({exitCode:1,message:expect.stringMatching(/int IDCT/)});
   expect(await run(['-f','jpeg_pipe','-idct','nope','-i','/in','-f','framemd5','/out'])).toMatchObject({exitCode:234});

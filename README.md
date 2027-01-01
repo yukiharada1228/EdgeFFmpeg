@@ -64,6 +64,13 @@ byte-exact to rawvideo/framecrc/framemd5, also through `-vf`, `-s` and `-pix_fmt
 progressive, arithmetic, lossless, CMYK, EXIF-rotated inputs and other encoders
 are refused.
 
+[JPEG output](docs/contributing/mjpeg-encoder.md) (`.jpg`/`.jpeg`, image2pipe and
+`-f mjpeg`) comes from a TypeScript port of the MJPEG encoder at a fixed `-q:v`.
+It uses optimal or Annex K Huffman tables and the NEON or `jfdctint` forward DCT.
+Input is declared rawvideo yuv420p/422p/444p/yuvj* or decoded JPEG (with scale
+thumbnails), and the output is byte-exact with the pinned reference. Rate control
+without `-q:v`, slice threading and other muxers are refused.
+
 [Matroska input](docs/contributing/matroska-demux.md) is now demuxed by a TypeScript
 port of matroskadec.c for H.264, PCM, FLAC and rawvideo tracks: `-c copy` framecrc/framemd5
 listings, PCM/FLAC/rawvideo/H.264 decodes and ffprobe fields of audio files are byte-exact
