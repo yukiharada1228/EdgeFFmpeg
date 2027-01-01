@@ -9,3 +9,5 @@ export type { AudioResampleState, AudioResampleCheckpoint, AudioResampleCheckpoi
 export { fusedMultiplyAdd } from './fma.js';
 export { rematrixAudioFrame, mapAudioChannels, customRematrixInternalFormat, customRematrixMaxChannels } from './rematrix.js';
 export type { CustomRematrix, CustomRematrixOptions, CustomRematrixInternalFormat } from './rematrix.js';
+export { convertFloatPlanarToS16 } from './float-s16.js';
+export type { FloatToS16Profile } from './float-s16.js';

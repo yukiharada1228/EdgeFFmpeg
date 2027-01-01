@@ -100,3 +100,5 @@ export {openAviPcm,muxAviAudio,aviAudioStream,aviFramingGroups,supportsAviAudioC
 export type {AviAudioCodec,AviPcmInfo} from './avi.js';
 export {GifMuxer,GifMuxError,gifMuxerTimeBase,gifDelayOffset} from './gif.js';
 export type {GifMuxerOptions,GifMuxPacket} from './gif.js';
+export {openMp3,probeMp3,Mp3DemuxError,MP3_TIME_BASE} from './mp3.js';
+export type {Mp3Options,Mp3Info,Mp3Packet,Mp3Input,Mp3ReplayGain} from './mp3.js';

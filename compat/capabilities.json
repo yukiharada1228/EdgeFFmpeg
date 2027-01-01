@@ -4661,9 +4661,12 @@
       "id": "codec.mp3",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp3.test.ts",
+        "tests/differential/mp3.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -4671,7 +4674,8 @@
       "reference": {
         "name": "mp3",
         "flags": "D.AIL."
-      }
+      },
+      "notes": "MP3 (MPEG audio Layer III) decoding via the mp3float (default, fltp) and mp3 (fixed, s16p) TypeScript decoders and the scoped mp3 demuxer, connected to the shared decoded-audio CLI passes. Current darwin-arm64 byte-exact evidence on 30 generated fixtures (decoder, ffprobe fields and packets, 540 CLI commands, Node launcher). Encoding, mp3adu/mp3on4, Layer I/II, seeking/time selection, filters and metadata output remain unfinished. See docs/contributing/mp3.md."
     },
     {
       "id": "codec.mp3adu",
@@ -13473,9 +13477,12 @@
       "id": "decoder.mp3",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp3.test.ts",
+        "tests/differential/mp3.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -13483,7 +13490,8 @@
       "reference": {
         "name": "mp3",
         "flags": "A....D"
-      }
+      },
+      "notes": "Fixed-point MP3 decoder selected by an input -c:a mp3: TypeScript port of the mpegaudiodec_template.c Layer III fixed path (wrapping SUINT arithmetic, 64-bit MULH/MULL, window dither residue) producing s16p; the NEON and C fixed windows are identical. Bit-exact untrimmed output on 30 fixtures, fixed DSP kernels against the pinned static libavcodec, and CLI WAV/raw/framecrc outputs match native. Same refusals as mp3float. See docs/contributing/mp3.md."
     },
     {
       "id": "decoder.mp3adu",
@@ -13521,9 +13529,12 @@
       "id": "decoder.mp3float",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp3.test.ts",
+        "tests/differential/mp3.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -13531,7 +13542,8 @@
       "reference": {
         "name": "mp3float",
         "flags": "A....D"
-      }
+      },
+      "notes": "Default MP3 decoder: TypeScript port of mpegaudiodec_template.c Layer III (MPEG-1/2/2.5, mono/stereo/dual/joint M/S and intensity stereo, long/short/mixed blocks, bit reservoir, CRC-checked frames) producing fltp. Models the darwin-arm64 reference object code (FMADD/FMLA contractions via binary32 fmaf) with the NEON synthesis window by default and the compiled C window under -cpuflags 0; derived tables equal the pinned static libavcodec. Bit-exact untrimmed output on 30 fixtures for both profiles, exported DSP kernels on 600 random cases, and 540 complete CLI commands (WAV/raw/AIFF/AU/framecrc, s16 via the modelled NEON/C swresample conversion). CRC mismatches, Layer I/II, free format, damaged side information, filters, time selection and seeking are refused. See docs/contributing/mp3.md."
     },
     {
       "id": "decoder.mp3on4",
@@ -21151,9 +21163,12 @@
       "id": "demuxer.mp3",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp3.test.ts",
+        "tests/differential/mp3.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -21162,7 +21177,8 @@
         "name": "mp3",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Scoped TypeScript port of mp3dec.c with the generic ID3v2/probe/timing code: consecutive ID3v2.2/2.3/2.4 text, TXXX, COMM and genre frames (unsynchronisation, native dictionary order and date merge), ID3v1 tails, Xing/Info/LAME (frames, bytes, encoder delay/padding skip_samples and discard_padding, start_time, ReplayGain, CRC-checked encoder tag) and VBRI headers, 64 KiB resync, parser packet timeline in 1/14112000, truncated final frames and ID3v1/APE tails, mp3_read_probe scoring and the bit-rate duration estimate. Current darwin-arm64 evidence: ffprobe format/stream/tag fields and all packets (pts, duration, size, position, skip/discard) match for 30 generated fixtures; raw ID3v1 and ID3v2 encoding-3 dictionary bytes (tagBytes/streamTagBytes, Latin-1 and invalid UTF-8 included) match ffprobe -of json=sv=ignore on 3 constructed tags. Undeclared inputs with an mp3-style extension but a weak MP3 score defer to a registered audio container probe, so native-generated WAV files named .mp3/.mp2/.m2a/.mpa decode as WAV like native (24 CLI comparisons); an unclaimed weak candidate is still refused. Seeking, attached pictures, chapters, PRIV/USLT/compressed ID3v2 frames, ID3 ReplayGain tags, junk between frames, parameter changes and the parser-averaged bit rate of header-less VBR streams are refused or unreported. See docs/contributing/mp3.md."
     },
     {
       "id": "demuxer.mp4",

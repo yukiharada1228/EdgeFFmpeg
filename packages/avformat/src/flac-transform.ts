@@ -176,7 +176,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   // Never substitute a memory-driven split of that frame or of FIR output.
   const recordingRate=plan.rate??filteredRate;
   if(plan.timed&&resolveFlacTimePolicy(preparedTime,recordingRate,null).maxFrames===1){
-   const inputBytes=initial.maxBlockSamples*initial.channels*(initial.sampleFormat==='s32'?4:2);
+   const inputBytes=initial.maxBlockSamples*initial.channels*(initial.sampleFormat==='s32'||initial.sampleFormat==='fltp'?4:2);
    const channels=Math.max(initial.channels,plan.channels??initial.channels,1);
    const taps=changingRate?planAudioResample(filteredRate,recordingRate,channels,{maxFrameBytes:budget.maxBufferBytes,maxStateBytes:budget.maxResidentBytes,sampleFormat:resampleInternalFormat(mixSource,getPcmFormat(output.codec).sampleFormat)}).taps:0;
    const outputSamples=Math.ceil((initial.maxBlockSamples+taps+1)*recordingRate/initial.sampleRate);
@@ -205,8 +205,8 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   // The bridge can split large source frames for bounded raw output. Framecrc
   // and frame limits need original boundaries, so refuse ambiguous chunking.
   // asetpts evaluates per Native frame wherever its output goes, so it needs the same unsplit boundaries.
-  if(plan.filters?.retimes&&initial.maxBlockSamples*initial.channels*Math.max(initial.sampleFormat==='s32'?4:2,outputWidth)>budget.maxBufferBytes)unsupported('asetpts on FLAC frames beyond the buffer budget requires unsplit Native frame boundaries');
-  if(options.frameLimit!==0n&&(output.format==='framecrc'||output.format==='framemd5'||options.frameLimit!==null)&&initial.maxBlockSamples*initial.channels*Math.max(initial.sampleFormat==='s32'?4:2,outputWidth)>budget.maxBufferBytes)unsupported('FLAC frame boundary exceeds buffer budget');
+  if(plan.filters?.retimes&&initial.maxBlockSamples*initial.channels*Math.max(initial.sampleFormat==='s32'||initial.sampleFormat==='fltp'?4:2,outputWidth)>budget.maxBufferBytes)unsupported('asetpts on FLAC frames beyond the buffer budget requires unsplit Native frame boundaries');
+  if(options.frameLimit!==0n&&(output.format==='framecrc'||output.format==='framemd5'||options.frameLimit!==null)&&initial.maxBlockSamples*initial.channels*Math.max(initial.sampleFormat==='s32'||initial.sampleFormat==='fltp'?4:2,outputWidth)>budget.maxBufferBytes)unsupported('FLAC frame boundary exceeds buffer budget');
   counted=await countFlacAudio(transform(stream,initial),signal,options.frameLimit);
  }finally{await stream.close();}
  const channels=counted.audio?.channels??plan.channels??initial.channels;

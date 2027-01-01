@@ -55,6 +55,12 @@ remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence
 and changes made after the historical full validation below.
 
+[MP3 input](docs/contributing/mp3.md) is now demuxed and decoded by TypeScript
+ports of the mp3 demuxer and the Layer III `mp3float` (default) and `mp3`
+decoders. Native comparisons on the current darwin-arm64 host are byte-exact
+for decoder output, ffprobe fields and packets, and the WAV/raw/AIFF/AU/framecrc
+CLI outputs. Seeking, time selection, filters and Layer I/II remain refused.
+
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte
 consumption. Finite WAV input now connects to bounded PCM/WAV/AIFF/AU/framecrc

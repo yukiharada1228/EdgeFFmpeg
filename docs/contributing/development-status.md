@@ -1,5 +1,14 @@
 # Development status
 
+MP3 input now goes through TypeScript ports of the mp3 demuxer (ID3v2/ID3v1,
+Xing/Info/LAME and VBRI headers, the parser packet timeline and skip/discard
+side data) and the Layer III decoders. `mp3float` is the default, with the
+reference NEON synthesis window or the `-cpuflags 0` C window. `mp3` is the
+fixed-point decoder. Tables, DSP kernels, decoder output, ffprobe fields and
+packets, and 540 complete CLI commands match the pinned reference on the
+current darwin-arm64 host. Seeking, time selection, filters, Layer I/II and
+metadata output remain refused. See [MP3](mp3.md).
+
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.
 An actual pinned decoder callback and fresh WAV CLI comparisons cover the finite
