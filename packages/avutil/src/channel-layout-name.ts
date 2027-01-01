@@ -30,3 +30,15 @@ export function channelLayoutName(mask:bigint):string {
   for(let id=0;id<64;id++)if(mask>>BigInt(id)&1n)channels.push(names[id]??`USR${id}`);
   return `${channels.length} channels (${channels.join('+')})`;
 }
+/** AVChannel id of a standard channel name (channel_names; av_channel_from_string without USR/AMBI/UNK/UNSD), or undefined. */
+export function channelId(name:string):number|undefined {return ids.get(name);}
+/** Native-order mask of a channel_layout_map name, or undefined (av_channel_layout_from_string's first branch). */
+export function namedChannelLayoutMask(name:string):bigint|undefined {return map.find(([layout])=>layout===name)?.[1];}
+/** Inverse of channelLayoutName: the mask of a standard layout name or of a '<n> channels (A+B+…)' description in bit order; undefined otherwise. */
+export function channelLayoutMask(name:string):bigint|undefined {
+  const named=namedChannelLayoutMask(name);if(named!==undefined)return named;
+  const match=/^(\d+) channels \(([^)]*)\)$/.exec(name);if(!match)return undefined;
+  let mask=0n;
+  for(const channel of match[2]!.split('+')){const id=ids.get(channel);if(id===undefined||mask>>BigInt(id)&1n)return undefined;mask|=1n<<BigInt(id);}
+  return Number(match[1])===match[2]!.split('+').length&&channelLayoutName(mask)===name?mask:undefined;
+}

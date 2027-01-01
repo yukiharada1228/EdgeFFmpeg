@@ -1,0 +1,24 @@
+Speech Normalizer audio filter (src/audio/speechnorm.ts)
+
+src/audio/speechnorm.ts adapts FFmpeg libavfilter/af_speechnorm.c: the
+speechnorm_options table and its aliases, get_pi_samples,
+available_samples, consume_pi, next_gain, next_pi, min_gain, the
+ANALYZE_CHANNEL, FILTER_CHANNELS and FILTER_LINK_CHANNELS templates (dbl and
+flt), dlerp/flerp, filter_frame, activate and config_input, with the native
+FILTER_SAMPLEFMTS(AV_SAMPLE_FMT_FLTP, AV_SAMPLE_FMT_DBLP) list. It shares
+src/audio/normalizer-options.ts and src/audio/normalizer-math.ts with
+dynaudnorm (see NOTICE-DYNAUDNORM).
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Upstream file:libavfilter/af_speechnorm.c
+Copyright (c) 2020 Paul B Mahol
+LGPL-2.1-or-later. See LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation: timeline enable and runtime commands
+(process_command, sendcmd) are refused; option values are plain decimals;
+the channels option accepts 'all', channel_layout_map names and '+'-joined
+standard channel names only; non-finite input samples and FLAC input are
+refused; only stateless steps may precede it, because its output depends on
+the Native input frame boundaries; the linked mode refuses a period ring
+that would wrap (882000 periods per channel).

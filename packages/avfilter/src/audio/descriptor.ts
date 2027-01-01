@@ -86,8 +86,8 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
    * Required for a step that declares generatesOutput: the generated packets are its count change.
    */
   count?(step:S,samples:bigint,rate:number|undefined,context:AudioCountContext):AudioCountChange;
-  /** Fixed output packet span. */
-  packetSpan?(step:S):bigint;
+  /** Fixed output packet span at the step input rate (undefined when the caller does not know it). */
+  packetSpan?(step:S,rate:number|undefined):bigint;
   /** Largest sample buffer held between input frames (AudioFilterChain.maxBufferedSamples). */
   bufferedSamples?(step:S):number;
   /** Intermediate width and arithmetic; the last non-null kind is the chain outputSampleFormat. Default for an array set: the widest listed width, no kind. */
@@ -106,6 +106,10 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
    * select output time and mux on the actual frame timestamps, and never plan the clock from count() (AudioFilterChain.retimes). Requires clock.
    */
   readonly retime?:true;
+  /** stream() output depends on the Native input frame boundaries (speechnorm's period analysis and per-frame scheduling): PCM callers feed input
+   * packets at the Native packet span and every earlier step must keep Native frame boundaries (AudioFilterChain.nativeFrames).
+   */
+  readonly nativeFrames?:true;
   /** Output samples are input samples (copied, permuted, delayed or padded with silence), so the working sample format never changes values and the native merge model does not compare it. Implied by formats 'all'. */
   readonly transparent?:boolean;
   /** Pre-registry only (volume): output format from the negotiated input. The chain's own pick is the default: for an array, the native pick (the input when listed,

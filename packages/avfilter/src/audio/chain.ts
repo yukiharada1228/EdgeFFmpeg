@@ -53,11 +53,14 @@ export interface AudioFilterChain {
    * frame timestamps; planned counts keep the sample count but not the clock origin.
    */
   readonly retimes: boolean;
+  /** A step depends on Native input frame boundaries (speechnorm): PCM callers read input packets at the Native span. */
+  readonly nativeFrames: boolean;
   readonly maxBufferedSamples: number;
   planSamples(inputSamples:bigint,inputRate?:number,options?:AudioCountOptions):AudioFilterCountPlan;
   outputSamples(inputSamples: bigint,inputRate?:number,options?:AudioCountOptions): bigint;
   requiredBufferSamples(inputSamples:bigint,inputRate?:number,options?:AudioCountOptions):readonly number[];
-  outputPacketSamples(inputSpan: bigint): bigint;
+  /** Output packet span for an input span; `inputRate` lets rate-dependent spans (dynaudnorm) resolve. */
+  outputPacketSamples(inputSpan: bigint, inputRate?: number): bigint;
   packetSections(inputSamples:bigint,inputSpan:bigint,inputRate?:number,configuredInput?:boolean,channels?:number,origin?:bigint|null):readonly AudioPacketSection[];
   validateInputFormat(format:Pick<AudioPadFormat,'sampleRate'|'channels'|'channelLayout'>,insertion?:AudioStreamInsertion):void;
   resolvedSampleFormat(input:AudioSampleFormat):AudioSampleFormat;
@@ -177,6 +180,8 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   const capabilities=Object.freeze(steps.map((step,index)=>capabilitiesOf(nodes[index]!,step)));
   // Timestamp selection is proven only beside stateless, rate-preserving steps: other neighbours rewrite or generate timestamps.
   const clockIndex=nodes.findIndex(node=>node.clock===true),clocked=clockIndex>=0;
+  // A Native-frame step sees the decoder's frames only through stateless steps; other steps would have to reproduce Native frame boundaries first.
+  for(const [index,node]of nodes.entries())if(node.nativeFrames===true){const other=steps.findIndex((_,earlier)=>earlier<index&&!capabilities[earlier]!.stateless);if(other>=0)throw new AudioFilterError(`${steps[index]!.name} after the ${steps[other]!.name} filter is not implemented`);}
   if(clocked){const other=steps.findIndex((_,index)=>nodes[index]!.clock!==true&&(!capabilities[index]!.stateless||capabilities[index]!.changesRate));if(other>=0)throw new AudioFilterError(`${steps[clockIndex]!.name} with the ${steps[other]!.name} filter is not implemented`);}
   // Generated packets are a count change: without count() the PCM range stops at the input count and silently cuts the tail.
   const tail=steps.findIndex((_,index)=>capabilities[index]!.generatesOutput&&!nodes[index]!.count);
@@ -302,7 +307,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   };
   return Object.freeze({
     steps: Object.freeze(steps), maxBytesPerSample, outputSampleFormat, nativeFormatLists:listedChain,
-    validateInputFormat:validateConstraints,clocked,retimes:nodes.some(node=>node.retime===true),
+    validateInputFormat:validateConstraints,clocked,retimes:nodes.some(node=>node.retime===true),nativeFrames:nodes.some(node=>node.nativeFrames===true),
     reframes:capabilities.some(capability=>capability.reframes),
     maxBufferedSamples:Math.max(0,...steps.map((step,index)=>nodes[index]!.bufferedSamples?.(step)??0)),
     planSamples:planCounts,
@@ -324,7 +329,11 @@ export function compileAudioFilterChain(description: string, negotiation: { read
       }
       return Object.freeze(sections.map(section=>Object.freeze(section)));
     },
-    outputPacketSamples(inputSpan:bigint):bigint {return steps.reduce((span,step,index)=>nodes[index]!.packetSpan?.(step)??span,inputSpan);},
+    outputPacketSamples(inputSpan:bigint,inputRate?:number):bigint {
+      let span=inputSpan,rate=inputRate;
+      for(const [index,step]of steps.entries()){const node=nodes[index]!;span=node.packetSpan?.(step,rate)??span;rate=node.outputRate?.(step)??rate;}
+      return span;
+    },
     outputSampleRate(inputRate: number): number { return steps.reduce((rate,step,index)=>nodes[index]!.outputRate?.(step)??rate,inputRate); },
     requiresScalarRounding(input: AudioSampleFormat): boolean {
       let current = input, required = false;
