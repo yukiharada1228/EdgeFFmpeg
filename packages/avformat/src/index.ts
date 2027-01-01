@@ -40,6 +40,9 @@ import {attachImage2Output,prepareImage2Output} from './image2-output.js';
 import {attachGifOutput,prepareGifOutput,refuseUnportedGif} from './gif-output.js';
 import {executeAviInput,probeAviInput} from './avi-input.js';
 import {attachYuv4mpegOutput,prepareYuv4mpegOutput,yuv4mpegNoStreamError} from './video-output/yuv4mpeg-output.js';
+import {matroskaOutputRequested,preflightMatroskaOutput} from './matroska-output.js';
+import {executeMatroskaMp4Copy,probeMp4Ftyp} from './matroska-mp4.js';
+import {executeMatroskaFlacCopy,matroskaFlacCopyRequested} from './matroska-flac.js';
 import {filteredPacketSchedule,slicePacketSchedule} from './packet-schedule.js';
 import {clipPacketSections,packetSectionSamplesForFrames} from './packet-sections.js';
 import {remixAudioFrame,remixInternalFormat,convertAudioFrame,resampleAudio,resampleInternalFormat,resampledSampleCount,planAudioResample} from '@edge-ffmpeg/swresample';
@@ -159,6 +162,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(command.inputs.length===1&&command.outputs.length===1&&command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo'&&['pgm','ppm','pgmyuv','pam'].includes(command.outputs[0]!.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value??''))return executeRawVideo(command,context,pixelArithmetic,numericProfile);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
+      // Matroska output of a declared MP4/MOV input is a stream copy route of its own (no PCM/mp4 muxer).
+      if(command.inputs.length===1&&['mp4','mov','m4a'].includes(command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value??'')&&matroskaOutputRequested(command))return executeMatroskaMp4Copy(command,context);
+      if(command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&matroskaOutputRequested(command)&&command.inputs[0]!.url.startsWith('/'))preflightMatroskaOutput(command);
       // An undeclared input is magic probed (opened) below. A request already routed to MP4 copy is checked first, so its refusals open nothing.
       if(command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&!wantsMp4H264Decode(command)&&wantsMp4Copy(command))preflightMp4Copy(command,context);
       const probeFilesystem=context.filesystem,probeUrl=command.inputs[0]?.url;
@@ -171,6 +177,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Non-FLAC dispatch also consumes the same source accepted by the probe.
       const acceptedReader=probedReader;
       if(acceptedReader)context={...context,filesystem:{...probeFilesystem,openRead:url=>url===probeUrl?Promise.resolve(acceptedReader):probeFilesystem.openRead(url)}};
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&matroskaOutputRequested(command)&&await probeMp4Ftyp(acceptedReader,context.signal))return executeMatroskaMp4Copy(command,context,acceptedReader);
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePngInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'png_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true,qoiConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
@@ -192,6 +199,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if(mp3Input){const input=command.inputs[0]!,fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(mp3Input.reader):fs.openRead(url)}};return executeMp3Decode(command,context,mp3Input.reader,mp3Input.info);}
       }
       if(flacInput){
+        if(matroskaOutputRequested(command)){if(!matroskaFlacCopyRequested(command))unsupported('Matroska output of FLAC input requires stream copy (-c copy): decoding or FLAC encoding for Matroska is not implemented');return executeMatroskaFlacCopy(command,context,flacInput.handle);}
         const codecs=command.outputs[0]?.options.filter(option=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec')??[];
         if(codecs.at(-1)?.value==='copy'){
           const output=command.outputs[0]!,format=output.options.filter(option=>option.name==='-f').at(-1)?.value;
@@ -316,7 +324,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           if (present) unsupported(`${muxer.label} encoding with ${name} is not implemented`);
         codec = muxer.defaultCodec;
       }
-      if (codec === null) codec = muxer.defaultCodec;
+      if (codec === null) { if (muxer.requiresCodec) unsupported(muxer.requiresCodec); codec = muxer.defaultCodec; }
       // adpcm_ima_wav / adpcm_ms: the PCM chain converts to s16 exactly as for pcm_s16le (native's s16p / s16 encoder input is the
       // same samples); encodeImaWavPackets then regroups them into frame_size blocks. Paths whose native framing differs are refused below.
       const encoderCodec = codec === 'adpcm_ima_wav' || codec === 'adpcm_ms' ? codec : null;
@@ -527,7 +535,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const inferred=defaultChannelLayout(audio.info.channels),filteredMask=filteredLayout?.mask??null,channelMask=filteredLayout?(filteredMask===null?null:Number(filteredMask)):remixing?null:audio.info.channelMask;
       const channelLayout = filteredLayout?(filteredMask===null?`${channels} channels`:channelLayoutName(filteredMask)):remixing?(channels===1?'mono':'stereo'):audio.info.channelMask ? layouts[audio.info.channelMask] ?? (inferred?.mask===BigInt(audio.info.channelMask)?inferred.name:'') : (guessLayout ? inferred?.name : undefined) ?? `${audio.info.channels} channels`;
       if (encoder && range.pts !== 0n) unsupported(`${encoderCodec} output with a nonzero first timestamp is not implemented`);
-      const stream: ContainerOutputStream = {codec:muxedCodec,...(encoder?{coded:{blockAlign:encoder.blockAlign,frameSize:encoder.frameSize,...(encoder.extradata?{extradata:encoder.extradata}:{})}}:{}),channels,sampleRate:resultRate,channelMask,layoutMask:filteredLayout?filteredMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions};
+      const stream: ContainerOutputStream = {codec:muxedCodec,...(encoder?{coded:{blockAlign:encoder.blockAlign,frameSize:encoder.frameSize,...(encoder.extradata?{extradata:encoder.extradata}:{})}}:{}),channels,sampleRate:resultRate,channelMask,layoutMask:filteredLayout?filteredMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions,...(codec==='copy'?{streamCopy:true}:{}),...(retimed?{retimed:true}:{})};
       const framing = retimed||encoder ? undefined : {blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:clockedSections?{sections:clockedSections}:padding?{sections:paddingSections!}:{})};
       muxer.validate?.(stream,framing);
       muxEncoder?.validate?.(stream,encoderFrameSize,numericProfile);
@@ -536,7 +544,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const packets = codec === 'copy' ? sourcePackets : retimed ? retimedPackets(encoded(),retimedMode!) : encoder ? encodeImaWavPackets(encoded(),{codec:encoderCodec!,channels,sampleRate:resultRate,blockSize:encoder.blockSize,startPts:range.pts,samples:range.samples,signal:context.signal}) : encoded();
       // The encoder path has no filters, conversions or retiming: a replay decodes and re-packs the same selected samples.
       const encoding = muxEncoder ? {frameSize:encoderFrameSize,async *replay(){const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal};for await(const frame of decoded(selectedPackets()))yield encodePcm(frame,outputCodec,options);}} : undefined;
-      await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,...(encoding?{encoding}:{}),...(framing?{framing}:{})});
+      await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,maxResidentBytes:context.budget.maxResidentBytes,...(encoding?{encoding}:{}),...(framing?{framing}:{})});
       return muxer.noFile ? [] : [output.url];
     }
   };

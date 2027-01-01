@@ -27,7 +27,7 @@ function bitsForNal(nal:Uint8Array):Bits{
  for(let i=1;i<nal.length;i++){const byte=nal[i]!;if(zeros===2&&byte===3){if(i+1>=nal.length||nal[i+1]!>3)throw new H264InputError('Invalid H264 emulation prevention');zeros=0;continue;}rbsp[count++]=byte;zeros=byte===0?zeros+1:0;if(zeros>2)zeros=2;}
  return new Bits(rbsp.subarray(0,count));
 }
-export interface H264Sps {readonly id:number;readonly profile:number;readonly level:number;readonly width:number;readonly height:number;readonly codedWidth:number;readonly codedHeight:number;readonly references:number;readonly chroma:number;readonly bitDepth:number;readonly frameOnly:boolean;readonly fullRange:boolean;readonly restricted:boolean;readonly maxReorder:number;readonly signalPresent:boolean;readonly sarNum:number;readonly sarDen:number;readonly matrix:number|null;readonly timingNum:number;readonly timingDen:number}
+export interface H264Sps {readonly id:number;readonly profile:number;readonly level:number;readonly width:number;readonly height:number;readonly codedWidth:number;readonly codedHeight:number;readonly references:number;readonly chroma:number;readonly bitDepth:number;readonly frameOnly:boolean;readonly fullRange:boolean;readonly restricted:boolean;readonly maxReorder:number;readonly signalPresent:boolean;readonly sarNum:number;readonly sarDen:number;readonly matrix:number|null;readonly timingNum:number;readonly timingDen:number;/** VUI as h2645_vui.c reads it (for container metadata): presence, raw colour description, chroma_sample_loc_type_top_field. */readonly vuiPresent?:boolean;readonly colourPrimaries?:number;readonly transferCharacteristics?:number;readonly matrixCoefficients?:number;readonly chromaLocTop?:number}
 /** Parameter inspection is independent of the external decoder and runs before it. */
 export function inspectH264Sps(nal:Uint8Array,maxFrameBytes:number):H264Sps {
  if(nal.length<4||(nal[0]!&31)!==7||(nal[0]!&128)!==0)throw new H264InputError('Invalid H264 SPS NAL');
@@ -52,12 +52,12 @@ const SAR_TABLE:readonly (readonly [number,number])[]=[[0,1],[1,1],[12,11],[10,1
 function readVui(bits:Bits){
  let sarNum=0,sarDen=1;if(bits.read(1)){const aspect=bits.read(8);if(aspect===255){sarNum=bits.read(16);sarDen=bits.read(16);if(!sarNum||!sarDen){sarNum=0;sarDen=1;}}else if(SAR_TABLE[aspect]){[sarNum,sarDen]=SAR_TABLE[aspect]!;}}
  if(bits.read(1))bits.read(1);
- const signalPresent=!!bits.read(1);let fullRange=false,matrix:number|null=null;if(signalPresent){bits.read(3);fullRange=!!bits.read(1);if(bits.read(1)){bits.read(8);bits.read(8);const value=bits.read(8);matrix=value===3||value>17?2:value;}}
- if(bits.read(1)){bits.ue();bits.ue();}
+ const signalPresent=!!bits.read(1);let fullRange=false,matrix:number|null=null;let colour:{colourPrimaries:number;transferCharacteristics:number;matrixCoefficients:number}|undefined;if(signalPresent){bits.read(3);fullRange=!!bits.read(1);if(bits.read(1)){const colourPrimaries=bits.read(8),transferCharacteristics=bits.read(8),value=bits.read(8);matrix=value===3||value>17?2:value;colour={colourPrimaries,transferCharacteristics,matrixCoefficients:value};}}
+ let chromaLocTop:number|undefined;if(bits.read(1)){chromaLocTop=bits.ue();bits.ue();}
  let timingNum=0,timingDen=1;if(bits.read(1)){const units=bits.read(32),scale=bits.read(32);bits.read(1);if(units&&scale){timingNum=scale;timingDen=2*units;}}
  const nalHrd=!!bits.read(1);if(nalHrd)readHrd(bits);const vclHrd=!!bits.read(1);if(vclHrd)readHrd(bits);if(nalHrd||vclHrd)bits.read(1);bits.read(1);
  const restricted=!!bits.read(1);let maxReorder=0;if(restricted){bits.read(1);bits.ue();bits.ue();bits.ue();bits.ue();maxReorder=bits.ue(16);bits.ue();}
- return {fullRange,restricted,maxReorder,signalPresent,sarNum,sarDen,matrix,timingNum,timingDen};
+ return {fullRange,restricted,maxReorder,signalPresent,sarNum,sarDen,matrix,timingNum,timingDen,vuiPresent:true,...(colour??{}),...(chromaLocTop===undefined?{}:{chromaLocTop})};
 }
 export interface H264Nal {readonly data:Uint8Array;readonly type:number;readonly sps?:H264Sps}
 export interface H264Inspection {readonly hasVcl:boolean;readonly parameterSets:readonly H264Sps[];readonly units:readonly H264Nal[]}

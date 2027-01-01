@@ -5,7 +5,7 @@ import type {RawPcmInfo} from './raw-pcm.js';
 export type AiffCodec=Extract<PcmCodec,'pcm_s8'|'pcm_s16be'|'pcm_s24be'|'pcm_s32be'|'pcm_s16le'|'pcm_f32be'|'pcm_f64be'|'pcm_alaw'|'pcm_mulaw'>;
 export class AiffError extends Error {constructor(readonly code:'invalid-data'|'unsupported'|'resource-limit',message:string){super(message);}}
 export interface AiffOptions {readonly maxReadBytes:number;readonly maxChunks?:number;readonly signal?:AbortSignal}
-export interface AiffInfo extends RawPcmInfo {readonly container:'aiff'|'aifc';readonly defaultPacketSamples:bigint}
+export interface AiffInfo extends RawPcmInfo {readonly container:'aiff'|'aifc';readonly defaultPacketSamples:bigint;/** True when aiffdec exports global metadata (NAME/AUTH/(c) /ANNO/ID3 chunks). */readonly metadata?:boolean}
 export interface AiffInput {readonly info:AiffInfo;packets(startSample?:bigint,maxPacketBytes?:number):AsyncIterable<MediaPacket>}
 export interface AiffOutputFormat {readonly codec:AiffCodec;readonly sampleRate:number;readonly channels:number;readonly channelMask?:number|null}
 export interface AiffMuxOptions {readonly sampleCount:bigint;readonly maxWriteBytes:number;readonly signal?:AbortSignal}
@@ -43,7 +43,7 @@ export async function openAiff(input:ReadHandle,options:AiffOptions):Promise<Aif
   if(kind!=='AIFF'&&kind!=='AIFC')throw new AiffError('unsupported','Unsupported IFF FORM type');
   if(size===0xffffffff)throw new AiffError('unsupported','Unknown AIFF FORM size');
   const end=BigInt(size)+8n;if(end<12n||end>input.size)throw new AiffError('invalid-data','Invalid AIFF FORM size');
-  let common:{codec:AiffCodec;channels:number;sampleRate:number;samples:bigint}|undefined,sound:{offset:bigint;bytes:bigint}|undefined,mask:number|null=null,layoutSeen=false,versionSeen=false,position=12n,chunks=0;
+  let common:{codec:AiffCodec;channels:number;sampleRate:number;samples:bigint}|undefined,sound:{offset:bigint;bytes:bigint}|undefined,mask:number|null=null,layoutSeen=false,versionSeen=false,tags=false,position=12n,chunks=0;
   while(position<end){
     if(++chunks>maxChunks)throw new AiffError('resource-limit','AIFF chunk count exceeds limit');
     if(end-position<8n)throw new AiffError('invalid-data','Truncated AIFF chunk header');
@@ -71,6 +71,9 @@ export async function openAiff(input:ReadHandle,options:AiffOptions):Promise<Aif
       mask=layout===0x10000?bitmap:named[layout]??null;
       if(mask===null||mask===0)throw new AiffError('unsupported','Unsupported AIFF channel ordering');
     }
+    // aiffdec get_meta stores NAME/AUTH/(c) /ANNO as title/author/copyright/comment (even when empty) and reads ID3
+    // chunks into s->metadata: global metadata the AIFF, AU and Matroska muxers would write.
+    else if(['NAME','AUTH','(c) ','ANNO','ID3 '].includes(tag))tags=true;
     position=next;
   }
   if(!common||!sound)throw new AiffError('invalid-data','Missing AIFF COMM or SSND');
@@ -80,7 +83,7 @@ export async function openAiff(input:ReadHandle,options:AiffOptions):Promise<Aif
   if(mask!==null&&bitCount(mask)!==common.channels)throw new AiffError('unsupported','AIFF channel layout/count mismatch');
   if(blockAlign>4096)throw new AiffError('unsupported','AIFF sample frame exceeds native packet profile');
   const offset=sound.offset,raw=await openRawPcm({size:expected,readAt:(position,length,abort)=>input.readAt(offset+position,length,abort)},{codec:common.codec,channels:common.channels,sampleRate:common.sampleRate,channelMask:mask,maxReadBytes,...(signal?{signal}:{})});
-  const info:AiffInfo=Object.freeze({...raw.info,dataOffset:offset,container:kind==='AIFF'?'aiff':'aifc',defaultPacketSamples:BigInt(Math.floor(4096/blockAlign))});
+  const info:AiffInfo=Object.freeze({...raw.info,dataOffset:offset,container:kind==='AIFF'?'aiff':'aifc',defaultPacketSamples:BigInt(Math.floor(4096/blockAlign)),...(tags?{metadata:true}:{})});
   return Object.freeze({info,packets:raw.packets});
 }
 function outputHeader(format:AiffOutputFormat,samples:bigint){

@@ -108,7 +108,7 @@ export {H264InputError,H264ResourceError} from './h264/sps.js';
 export type {H264Resource} from './h264/errors.mjs';
 
 /** Bounded parameter inspection without loading a decoder module. */
-export {inspectH264AnnexB,H264ParameterSets} from './h264/sps.js';
+export {inspectH264AnnexB,inspectH264Sps,H264ParameterSets} from './h264/sps.js';
 export type {H264Inspection,H264Sps} from './h264/sps.js';
 
 export {parseFlacHeaderCandidate} from './flac/header.js';

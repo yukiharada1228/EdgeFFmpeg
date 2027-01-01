@@ -59,12 +59,18 @@ export interface ContainerOutputStream {
   /** Exact output sample count. */
   readonly samples:bigint;
   readonly bitexact:boolean;
+  /** -c copy: packets are the demuxed ones and no encoder identifies itself (no stream "encoder" metadata). */
+  readonly streamCopy?:boolean;
+  /** An asetpts retiming chain feeds Native frames without framing; their timestamps are not the Native mux timestamps. */
+  readonly retimed?:boolean;
   /** This format's own output options (mux.options), in command order. */
   readonly options:readonly ContainerOption[];
 }
 /** extradata: the encoder's AVCodecParameters extradata (adpcm_ms: 32 bytes), printed by framecrc/framemd5/framehash and written by WAV. */
 export interface CodedAudioGeometry {readonly blockAlign:number;readonly frameSize:number;readonly extradata?:Uint8Array}
 export interface ContainerMuxOptions {readonly maxWriteBytes:number;readonly signal:AbortSignal;
+  /** The command's resident-byte budget, for muxers that must hold their output until the trailer (matroska). */
+  readonly maxResidentBytes?:number;
   /** Packet boundaries of the selected range, for per-packet muxers (framecrc); absent, each packet is one Native packet with its own timestamps. */
   readonly framing?:ContainerFraming;
   /** Present for an encoding muxer (mux.encoder): its frame size and a second, identical pass over the packets. */
@@ -108,6 +114,8 @@ export interface ContainerMuxer {
   /** The native default codec when it is not implemented here (avi: ac3): a command without -c is refused
    * with `<label> default audio codec <name> is not implemented` before any output, instead of using defaultCodec. */
   readonly nativeDefaultCodec?:string;
+  /** Refusal message when no -c is given because the native default encoder is not PCM (matroska); absent, defaultCodec applies. */
+  readonly requiresCodec?:string;
   /** Encodings written; checked before the output policy. A compressed codec is accepted only by muxers that name it. */
   supports(codec:AudioOutputCodec):boolean;
   /** Error for an unsupported codec (native status); default unsupported-command `<label> muxer does not support <codec>`. */

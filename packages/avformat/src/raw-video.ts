@@ -1,3 +1,4 @@
+import {assertMatroskaRawVideo,matroskaOutputFormat,muxMatroskaRawVideo,requireMatroskaBitexact} from './matroska-output.js';
 import {finishRawVideoEof,RawVideoPublishedFailure} from './raw-video-eof.js';
 import {parseNativeFloatOption} from './native-float-option.js';
 import {videoFilterThreads} from './video-filter-thread-options.js';
@@ -81,12 +82,12 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   if(inputFormat!=='rawvideo')unsupported('Only declared rawvideo input is supported');
   let encoderThreadType=3,encoderThreads:string|undefined;
   let displayAspect:Rational|undefined;
-  let codec='rawvideo',format:string|null=null,maxFrames:bigint|null=null,outputPixel:string|null=null,outputSize:string|null=null,copyOutputRate:Rational|undefined,copyMaxRate:Rational|undefined,bitexact=false,maps=0,filterSpec:string|null=null;
+  let codec='rawvideo',format:string|null=null,maxFrames:bigint|null=null,outputPixel:string|null=null,outputSize:string|null=null,copyOutputRate:Rational|undefined,copyMaxRate:Rational|undefined,bitexact=false,maps=0,filterSpec:string|null=null,explicitCodec=false;
   for(const option of output.options){
     if(option.name==='-thread_type'){encoderThreadType=parseVideoThreadType(option.value??'',numericProfile);continue;}if(option.name==='-threads'){parseVideoThreadCount(option.value??'',numericProfile,'encoder');encoderThreads=option.value??'';continue;}
     if(option.name==='-aspect'){displayAspect=parseVideoDisplayAspect(option.value??'',numericProfile);continue;}
     if(setTimeOption(outputTime,option.name,option.value))continue;
-    if(['-c','-codec','-c:v','-codec:v','-c:v:0','-codec:v:0','-c:0','-codec:0','-vcodec'].includes(option.name))codec=option.value!;
+    if(['-c','-codec','-c:v','-codec:v','-c:v:0','-codec:v:0','-c:0','-codec:0','-vcodec'].includes(option.name)){codec=option.value!;explicitCodec=true;}
     else if(option.name==='-f')format=option.value;
     else if(option.name==='-pix_fmt')outputPixel=option.value;
     else if(option.name==='-r')copyOutputRate=parseOutputRate(option.value!);
@@ -104,7 +105,15 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   if(encoderThreads!==undefined)validateVideoEncoderThreads(encoderThreads,numericProfile,codec,encoderThreadType);
   const pnmEncoder=['pgm','ppm','pgmyuv','pam'].includes(codec)?codec as 'pgm'|'ppm'|'pgmyuv'|'pam':null;
   if(!['rawvideo','copy','pbm','bmp'].includes(codec)&&!pnmEncoder)unsupported(`Unsupported raw video codec: ${codec}`);
-  if(!['rawvideo','framecrc','image2pipe'].includes(format??''))unsupported('Raw video output requires explicit rawvideo, image2pipe or framecrc format');
+  const matroska=matroskaOutputFormat(format,output.url);
+  if(matroska){
+    format='matroska';
+    // Native encodes the muxer default video codec (libx264 or mpeg4) without -c:v.
+    if(!explicitCodec||codec!=='rawvideo')unsupported('Matroska raw video output requires explicit -c:v rawvideo');
+    requireMatroskaBitexact(bitexact);assertMatroskaRawVideo(pixelFormat);
+    if(filterSpec!==null||outputPixel!==null&&outputPixel!==pixelFormat||outputSize!==null||displayAspect||output.options.some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name)))unsupported('Matroska raw video output does not implement filters, conversion, resizing, aspect or output rate options');
+  }
+  if(!['rawvideo','framecrc','image2pipe','matroska'].includes(format??''))unsupported('Raw video output requires explicit rawvideo, image2pipe or framecrc format');
   // Native new_stream_video validates rates before the encoder/copy branch.
   if(copyOutputRate&&copyMaxRate)throw new ExecutionError('invalid-arguments','Cannot combine output rate and maximum rate',{exitCode:234});
   const pixelRequest=parseVideoOutputPixelFormat(codec==='copy'?null:outputPixel),disableAutoConvert=pixelRequest.disableAutoConvert;outputPixel=pixelRequest.pixelFormat;
@@ -151,6 +160,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   if((filterPlan?.maxFrameBytes??0)>context.budget.maxBufferBytes||layout.bytes>context.budget.maxBufferBytes||outputLayout.bytes>context.budget.maxBufferBytes||required>BigInt(context.budget.maxResidentBytes))throw new ExecutionError('resource-budget','Raw video frame buffers exceed the configured payload budget');
   context.signal.throwIfAborted();const acceptedSource=await context.filesystem.openRead(input.url),rawProbe=await probeRawRead(acceptedSource,context.signal),source=rawProbe.input,parameters={width,height,pixelFormat:layout.pixelFormat,frameRate};
   const encoderRate=codec==='copy'||inputRates.forced?frameRate:rawVideoDecodedRate(frameRate,source.size/BigInt(layout.bytes),layout.bytes),encoderClockChanged=codec!=='copy'&&(encoderRate.num!==frameRate.num||encoderRate.den!==frameRate.den);
+  if(matroska&&encoderClockChanged)unsupported('Matroska raw video output with a probed decoder frame rate is not implemented; declare -framerate');
   if(encoderClockChanged&&!synchronize){synchronize=true;timing=parseVideoOutputOptions(output.options,format==='framecrc'||avi||gif?'framecrc':'rawvideo',{copyTs,directVideoSource:inputTime.seek===0n,numericProfile});}
   const partialBytes=source.size%BigInt(layout.bytes),corruptTail=partialBytes!==0n,copyTail=codec==='copy'&&!exitOnError;
   const video=await openRawVideo(source,{...parameters,partialFrames:copyTail?'packet':'discard',frameRate:demuxFrameRate,maxFrameBytes:context.budget.maxBufferBytes,maxReadBytes:context.budget.maxBufferBytes,signal:context.signal}),ordinaryRange=decodedRawVideoTimeRange(video.info.frameCount,demuxFrameRate,frameRate,inputRates.forced,inputTime,outputTime,{copyTs,frameBytes:video.info.frameBytes,inputSeekSet:input.options.some(option=>option.name==='-ss'),copy:codec==='copy',outputSeekSet:output.options.some(option=>option.name==='-ss'),maxFrames}),frameCount=ordinaryRange.frames;
@@ -192,7 +202,8 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   const outputParameters={...parameters,...(noDecodedInput?{frameRate:demuxFrameRate}:{}),width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat};
   const muxRate=videoFrameRate(outputParameters.frameRate),muxTimeBase=clock&&syncTimeBase?syncTimeBase:encoderClockChanged?{num:encoderRate.den,den:encoderRate.num}:rescaleCopy?copyTimeBase:{num:muxRate.den,den:muxRate.num};
   describeVideoOutput(context,output.url,{width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:muxTimeBase,sampleAspectRatio,configured:inputOnlyRange.frames>0n||inputOnlyRange.initializationStart!==undefined});
-  if(gifWriter){
+  if(matroska)await muxMatroskaRawVideo(destination,packets(),{pixelFormat:outputLayout.pixelFormat,width:outputWidth,height:outputHeight,frameRate,maxResidentBytes:context.budget.maxResidentBytes,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
+  else if(gifWriter){
     if(!clock||!syncTimeBase)throw new Error('Missing GIF synchronization clock');
     await muxGifVideo(destination,gifWriter,synchronizedPackets(),clock.frameRate,context);
   }

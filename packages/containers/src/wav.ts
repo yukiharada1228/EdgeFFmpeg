@@ -16,8 +16,10 @@ export interface WavInfo {
   /** WAVE_FORMAT_ADPCM (tag 2) mono/stereo input: block geometry and the advisory fact count. */
   readonly adpcmMs?:AdpcmMsStreamInfo;
   /** Present (true) when native wavdec would export global metadata beyond the software tag: a LIST/INFO entry other
-   * than ISFT, another LIST type, or any chunk besides fmt/fact/data/JUNK/PAD/LIST (bext, id3, ...). */
+   * than ISFT or a zero-code entry, another LIST type, or any chunk besides fmt/fact/data/JUNK/PAD/LIST (bext, id3, ...). */
   readonly tags?: true;
+  /** Set together with tags, for the registry rule that refuses tagged inputs for muxers without dropsMetadata (see infoExportsTags). */
+  readonly metadata?: boolean;
 }
 /** ADPCM_MS block geometry: get_nb_samples' (block_align - 6 * channels) * 2 / channels samples per whole block. */
 export interface AdpcmMsStreamInfo {
@@ -70,6 +72,22 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
   let format: Omit<WavInfo, 'dataOffset' | 'dataBytes' | 'durationSamples' | 'imaWav' | 'adpcmMs'> | undefined;
   let data: { offset: bigint; bytes: bigint } | undefined;
   let hasMetadata=false,tags=false;
+  // wavdec reads LIST/INFO through ff_read_riff_info into s->metadata. An INFO list holding only ISFT (the "encoder" tag
+  // every non-bitexact Lavf WAV carries) or zero-code entries exports nothing a muxer writes: libavformat/mux.c
+  // init_muxer replaces or, under bitexact, deletes the global "encoder" key. Anything else in the list, and any other
+  // ancillary chunk (bext, ID3, cue/adtl chapters, ...), is conservatively treated as exported metadata.
+  const infoExportsTags=async(payload:bigint,length:number):Promise<boolean>=>{
+    if(length<4||fourcc(await readExact(payload,4))!=='INFO')return true;
+    const end=payload+BigInt(length);let cur=payload+4n;
+    while(cur+8n<=end){
+      if(++chunks>maxChunks)throw new WavError('resource-limit','WAV chunk count exceeds limit');
+      const sub=await readExact(cur,8),code=new DataView(sub.buffer).getUint32(0,true),size=BigInt(new DataView(sub.buffer).getUint32(4,true));
+      if(cur+8n+size>end)return true;
+      if(code!==0&&fourcc(sub)!=='ISFT')return true;
+      cur+=8n+size+(size&1n);
+    }
+    return false;
+  };
   let imaBits:2|3|4|5|undefined,imaByteRate=0,factSamples:bigint|null=null,msAdpcm=false;
   let offset = 12n, chunks = 0;
   while (offset < end) {
@@ -122,17 +140,7 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
       if (!format) throw new WavError('unsupported', 'WAV data before format');
       data = { offset: payload, bytes: BigInt(length) };
     }
-    if(!['fmt ','fact','data','JUNK','PAD '].includes(id))hasMetadata=true;
-    if(id==='LIST'){
-      if(length<4||(await readExact(payload,4)).every((byte,i)=>byte==='INFO'.charCodeAt(i))===false)tags=true;
-      else for(let entry=payload+4n,stop=payload+BigInt(length);entry<stop&&!tags;){
-        if(++chunks>maxChunks)throw new WavError('resource-limit','WAV chunk count exceeds limit');
-        if(stop-entry<8n){tags=true;break;}
-        const header=await readExact(entry,8),size=new DataView(header.buffer).getUint32(4,true);
-        if(fourcc(header)!=='ISFT')tags=true;
-        entry+=8n+BigInt(size)+BigInt(size&1);
-      }
-    }else if(!['fmt ','fact','data','JUNK','PAD '].includes(id))tags=true;
+    if(!['fmt ','fact','data','JUNK','PAD '].includes(id)){hasMetadata=true;if(!tags)tags=id==='LIST'||id==='list'?await infoExportsTags(payload,length):true;}
     offset = next;
   }
   if (!format || !data) throw new WavError('invalid-data', 'Missing WAV format or data');
@@ -152,7 +160,7 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
     if(imaBits!==undefined)imaWav=Object.freeze({bitsPerCode:imaBits,blockSamples,decodedSamples,byteRate:imaByteRate,factSamples,hasMetadata});
     else adpcmMs=Object.freeze({blockSamples,decodedSamples,byteRate:imaByteRate,factSamples,hasMetadata});
   }
-  const info: WavInfo = Object.freeze({ ...format, dataOffset: data.offset, dataBytes: data.bytes, durationSamples,...(imaWav?{imaWav}:{}),...(adpcmMs?{adpcmMs}:{}),...(tags?{tags:true as const}:{}) });
+  const info: WavInfo = Object.freeze({ ...format, dataOffset: data.offset, dataBytes: data.bytes, durationSamples,...(imaWav?{imaWav}:{}),...(adpcmMs?{adpcmMs}:{}),...(tags?{tags:true as const,metadata:true}:{}) });
   const timeBase = Object.freeze({ num: 1n, den: BigInt(info.sampleRate) });
   return Object.freeze({
     info,

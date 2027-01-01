@@ -14,6 +14,7 @@ export {framehash} from './hash/hash-mux.js';
 export {framemd5} from './hash/hash-mux.js';
 export {hash} from './hash/hash-mux.js';
 export {ircam} from './ircam.js';
+export {matroska} from './formats/matroska.js';
 export {md5} from './hash/hash-mux.js';
 export {nistsphere} from './nistsphere.js';
 export {nullMuxer as null} from './hash/null-mux.js';
