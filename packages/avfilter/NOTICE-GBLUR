@@ -1,0 +1,58 @@
+Scoped gblur video filter
+
+The option table (sigma, steps, planes, sigmaV), set_params, the planes copy,
+the float buffer load and lrintf store of filter_frame, horiz_slice_c,
+verti_slice_c / do_vertical_columns, postscale_c and the pix_fmts list in
+src/video-ops/gblur.ts follow libavfilter/vf_gblur.c (gblur_options, pix_fmts,
+config_input, set_params, filter_frame, gaussianiir2d, filter_horizontally,
+filter_vertically, filter_postscale), libavfilter/vf_gblur_init.h
+(postscale_c, horiz_slice_c, do_vertical_columns, verti_slice_c,
+ff_gblur_init) and libavfilter/gblur.h (GBlurContext).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+
+vf_gblur.c, vf_gblur_init.h and gblur.h carry these notices:
+
+ Copyright (c) 2011 Pascal Getreuer
+ Copyright (c) 2016 Paul B Mahol
+
+ Redistribution and use in source and binary forms, with or without modification,
+ are permitted provided that the following conditions are met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+  * Redistributions in binary form must reproduce the above
+    copyright notice, this list of conditions and the following
+    disclaimer in the documentation and/or other materials provided
+    with the distribution.
+
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+ LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+ A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+ HOLDER BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+ PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+The adaptation is BSD-2-Clause for the portions derived from these files and
+uses LGPL-2.1-or-later helpers of this package (option parsing, the shared
+vf_convolution.c frame checks and the float32 fused multiply-add in
+src/video-ops/convolution-edges.ts; see NOTICE-CONVOLUTION-EDGES).
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not the complete gblur filter: only
+the eight-bit planar formats with frame storage here (gray, yuv420p, yuv422p,
+yuv444p, yuva420p, gbrp; yuvj sources on linear chains), no timeline and no
+runtime commands. The 9..16-bit and float paths, gbrap and the x86
+ff_gblur_init_x86 assembly are not ported; formats without frame storage are
+refused at plan time.
+
+Arithmetic: the darwin-arm64 reference contracts ptr[x] += nu * ptr[x - 1]
+(both directions, rows and columns) to fmadd (verified in vf_gblur.o); the
+'aarch64' and 'scalar' profiles model it with an exact float32 fused
+multiply-add. The linux-x86_64 reference (--disable-x86asm, baseline x86-64
+without FMA) rounds every operation; the 'x86_64' profile models that.

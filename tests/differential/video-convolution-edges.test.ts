@@ -149,7 +149,7 @@ it('matches native on BMP, QOI and PNG image-pipe inputs through the media backe
  }finally{rmSync(root,{recursive:true,force:true});}
  expect(compared).toBe((hasPngEncoderReferencePin&&hasPngReferencePin?3*2+2*2:2*2+1*2)*5*2);
 },300000);
-it('fails like native for invalid options, the generic convolution filter and formats without frame storage before opening any output on every path',async()=>{
+it('fails like native for invalid options, the crashing identity convolution form and formats without frame storage before opening any output on every path',async()=>{
  const root=mkdtempSync(join(tmpdir(),'edge-convolution-edges-reject-'));let count=0;
  try{
   const yuv=pattern('yuv420p',5,3,2),rgba=pattern('rgba',5,3,2),files=new Map([['/yuv',yuv],['/rgba',rgba]]);writeFileSync(join(root,'yuv'),yuv);writeFileSync(join(root,'rgba'),rgba);
@@ -158,7 +158,7 @@ it('fails like native for invalid options, the generic convolution filter and fo
   const cases:readonly (readonly [string,boolean,string,RegExp])[]=[
    ['sobel=planes=16',true,'yuv420p',/sobel planes/],['prewitt=scale=-1',true,'yuv420p',/prewitt scale/],['roberts=scale=65536',true,'yuv420p',/roberts scale/],
    ['scharr=delta=-70000',true,'yuv420p',/scharr delta/],['kirsch=scale=abc',true,'yuv420p',/kirsch scale/],['sobel=foo=1',true,'yuv420p',/Unsupported sobel option/],
-   ['kirsch=1:2:3:4',true,'yuv420p',/option|Missing/i],['convolution',false,'yuv420p',/convolution|Unsupported/i],
+   ['kirsch=1:2:3:4',true,'yuv420p',/option|Missing/i],['convolution=0bias=1',true,'yuv420p',/identity/],
    ['prewitt=enable=1',false,'yuv420p',/timeline/],['sobel',false,'rgba',/gbrap/],['kirsch=planes=1',false,'rgba',/gbrap/],
   ];
   for(const [filter,nativeFails,format,message]of cases)for(const mode of ['linear','graph','stream','actor','timed'] as const){
