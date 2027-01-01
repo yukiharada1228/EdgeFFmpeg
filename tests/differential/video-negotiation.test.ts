@@ -51,6 +51,8 @@ const nativeLists:readonly (readonly [string,readonly string[]])[]=[
  // vf_colorkey.c: colorkey and colorhold share packed RGBA at 8/16-bit only. No RGB24, no YUV, no gray, no GBRP.
  ['colorkey',list('argb rgba abgr bgra rgba64le bgra64le')],
  ['colorhold',list('argb rgba abgr bgra rgba64le bgra64le')],
+ // vf_rotate.c: GBR(A)P, packed and padded RGB(A), gray, then eight-bit planar YUV(A) with two yuvj members and the 9/10/12/16-bit 420/444 families.
+ ['rotate',list('gbrp gbrap argb rgba abgr bgra 0rgb rgb0 0bgr bgr0 rgb24 bgr24 gray yuv410p yuv444p yuvj444p yuv420p yuvj420p yuva444p yuva420p yuv420p10le yuva420p10le yuv444p10le yuva444p10le yuv420p12le yuv444p12le yuv444p16le yuva444p16le yuv420p16le yuva420p16le yuv444p9le yuva444p9le yuv420p9le yuva420p9le')],
  // vf_convolution.c: sobel, prewitt, roberts, scharr and kirsch share the vf_neighbor.c list.
  ['sobel',neighbor],['prewitt',neighbor],['roberts',neighbor],['scharr',neighbor],['kirsch',neighbor],
  // vf_median.c: planar YUV, YUVA, GBR(A)P and gray, with gbrp/gbrap/gray/gray9 ahead of the 9..16-bit members (its own order, not vf_neighbor.c's).
@@ -111,7 +113,7 @@ it('picks the format native picks, or refuses that exact format, for every accep
    const log=await nativeLog(['-f','rawvideo','-pixel_format',source,'-s','4x4','-i',join(root,source+'.raw'),'-vf',`${operator.vf},showinfo`,...(target?['-pix_fmt',target]:[]),'-f','null','-'],caseSignal),expected=shown(log),actual=negotiated(source,operator.steps,target),label=`${source}/${operator.vf}/${target}`;
    expect(actual.format,label).toBe(actual.refused?expected:storage(expected));expect(actual.refused,label).toBe(!runs(source,expected));counts[actual.refused?'refused':'matched']++;if(actual.refused)refusedFormats.add(expected);if(notable.has(label))seen.set(label,expected);
   });
-  expect(Object.fromEntries(seen)).toEqual(Object.fromEntries(notable));expect([...refusedFormats].sort().join(' ')).toBe('0rgb ayuv bgr48le gbrap gbrap10le gbrap16le gbrapf32le gbrp10le gbrp10msbbe gbrp12msbbe gbrp14be gray12be nv16 nv24 p010be p016be p212be p212le p412le p416be pal8 x2rgb10le xv36le ya16be ya8 yuv420p10be yuv420p10le yuv420p12be yuv422p14le yuv422p9le yuv444p12le yuv444p14le yuv444p16le yuv444p9be yuva420p9be yuva420p9le yuva422p yuva422p16be yuva422p9le yuva444p yuva444p10be yuva444p12be yuva444p9be yuvj420p yuvj422p yuvj444p yuyv422');expect(counts).toEqual({matched:2084,refused:1741});
+  expect(Object.fromEntries(seen)).toEqual(Object.fromEntries(notable));expect([...refusedFormats].sort().join(' ')).toBe('0rgb ayuv bgr48le gbrap gbrap10le gbrap16le gbrapf32le gbrp10le gbrp10msbbe gbrp12msbbe gbrp14be gray12be nv16 nv24 p010be p016be p212be p212le p412le p416be pal8 x2rgb10le xv36le ya16be ya8 yuv420p10be yuv420p10le yuv420p12be yuv422p14le yuv422p9le yuv444p12le yuv444p14le yuv444p16le yuv444p9be yuva420p9be yuva420p9le yuva422p yuva422p16be yuva422p9le yuva444p yuva444p10be yuva444p12be yuva444p9be yuvj420p yuvj422p yuvj444p yuyv422');expect(counts).toEqual({matched:2135,refused:1741});
  }finally{rmSync(root,{recursive:true,force:true});}
 },300000);
 const concat=(chunks:readonly Uint8Array[])=>Buffer.concat(chunks.map(chunk=>Buffer.from(chunk.buffer,chunk.byteOffset,chunk.byteLength)));

@@ -70,6 +70,7 @@ The step types come from the registry. `StaticVideoStep` is the union of every d
 | blend | join (`refusesCommands`) | – | yes | yes | yes | yes |
 | tblend | rate (`chainOnly`, `refusesCommands`) | – | – | – | yes | yes |
 | blackdetect, freezedetect, scdet | rate (`chainOnly`, `refusesCommands`, `reportsFrames`; blackdetect `uninitLog`) | – | – | – | yes | yes |
+| rotate | frame (`instance`, `refusesCommands`) | yes | yes | yes | yes | yes |
 
 These flags reproduce the former name allowlists exactly, and the registry test pins them. The one documented change is crop, flagged on all five paths by the crop extension ([crop.md](crop.md)); its `legacy` line in the registry test moved from `['actor']` to every path. The timed executor still refuses inline `enable=` and expression-sized `scale` before it checks flags (`Inline dynamic filter expressions currently require activation execution`). Operators added in later waves get their rows here when the coordinator merges them; operator branches do not edit this table.
 
@@ -329,6 +330,7 @@ Each planned operator fits the contract as one module plus the two registry line
 | blackdetect, freezedetect, scdet | rate (`chainOnly`, `refusesCommands`, `reportsFrames`; blackdetect `uninitLog`) | `formats` (Native lists; blackdetect's depends on `alpha`), `validate` (eight-bit storage), `rateClock` (input clock), `rateConverter` (`video-detect.ts`: frames pass with `metadata` and `report` log lines; scdet `sc_pass` drops frames; freezedetect and scdet hold their reference frame). See [blackdetect-freezedetect-scdet.md](blackdetect-freezedetect-scdet.md). |
 | tblend | rate (`chainOnly`, `refusesCommands`) | `formats`, `validate` (eight-bit storage), `rateClock` (input clock), `rateConverter` (`video-tblend.ts`: the first frame held as prev_frame, each later frame blended over it with its own pts and duration). See [blend.md](blend.md). |
 | psnr, ssim | join (`refusesCommands`) | `formats`, `geometry`, `frameSyncLayout` (dual-input layout after `ff_framesync_configure`), `syncInstance` (config_input_ref geometry, do_psnr/do_ssim, uninit summary), `outputFiles` (stats_file). Frame metadata `lavfi.psnr.*`/`lavfi.ssim.*`, stats lines and summary logs match Native byte for byte. |
+| rotate | frame (`instance`, `refusesCommands`) | `formats`, `validate`, `geometry` (config_props at plan time: angle parse with the rotw/roth func1 table, the out_w/out_h/out_w evaluation order with Native's EINVAL, the SET_SIZE_EXPR early return and config_links' zero-size fallback; frame-varying angles refused on the scoped paths), `timedGeometry` (stamps the link and expression profile), `frame` (stateless), `instance` (one angle AVExpr per stream, n = frame_count_out, t = TS2T). int_sin with the reference build's folded cosine, interpolate_bilinear8 or nearest sampling, simple_rotate quarter turns, ff_draw_color fill or `none` ([rotate.md](rotate.md)). |
 | pixelize | frame | `formats`, `frame` |
 | shuffleplanes | frame | `formats(step)` computed from the maps (throw if none qualifies), `frame` |
 | chromashift | frame | `formats`, `validate` (refuses yuva420p), `frame` (repeats the check) |
