@@ -1,0 +1,26 @@
+loop video filter descriptor (src/video-ops/loop.ts), the looping converter
+(src/video-loop.ts), the shared loop option parser (src/loop-options.ts) and
+the aloop audio filter descriptor (src/audio/aloop.ts)
+
+Adapts FFmpeg libavfilter/f_loop.c (loop_options, aloop_options, check_size,
+update_time, aconfig_input, push_samples, afilter_frame, arequest_frame,
+aactivate, init, free_frames, push_frame, filter_frame and activate),
+av_audio_fifo_write, av_audio_fifo_peek_at, av_audio_fifo_read and
+av_audio_fifo_drain of libavutil/audio_fifo.c, the AV_OPT_TYPE_INT, INT64 and
+DURATION rules of libavutil/opt.c (set_string_number, write_number),
+av_rescale_q of libavutil/mathematics.c and the option shorthand rules of
+libavfilter/avfilter.c ff_filter_opt_parse at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream files carry the
+LGPL-2.1-or-later header. Copyright (c) 2016 Paul B Mahol and the FFmpeg
+developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+The adaptation holds at most size frames (loop) or min(size, input) samples
+plus one waiting frame (aloop), accounted against the state budget, and yields
+looped output lazily so an endless loop (loop=-1) never queues frames. int64
+timestamps and pts offsets are reproduced with BigInt. Expression values, the
+generic threads, thread_type and extra_hw_frames options, an endless loop
+without an output bound, frames without a duration on a link of unknown frame
+rate, audio frames without timestamps or on a time base other than
+1/sample_rate, FLAC input, and an aloop input that ends while the loop holds a
+negative sample count (where Native fails unless an output time limit closes
+the graph first) are refused.

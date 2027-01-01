@@ -325,6 +325,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if (codec === 'copy') unsupported('Filtering and stream copy cannot be combined');
       }
       resolveDuration(inputTime); resolveDuration(outputTime);
+      // An endless step (aloop loop=-1) finishes only through an output bound; without one the job never ends.
+      if (filters?.unbounded && maxFrames === null && resolveDuration(outputTime) === null) throw new ExecutionError('unsupported-filter',`${filters.unbounded} without end (loop=-1) is implemented only with an output -frames:a, -t or -to bound`);
       if (codec !== 'copy' && !isPcm(codec)) unsupported('Unsupported PCM codec');
       context.signal.throwIfAborted();
       const acceptedSource = await context.filesystem.openRead(input.url);
@@ -478,13 +480,13 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Native frames through the whole retimed chain, output -ss/-t/-to on their timestamps (output atrim, encoder recording time, -ss shift), then -frames.
       const retimedFrames=(frames:AsyncIterable<AudioFrameData>):AsyncIterable<AudioFrameData>=>{
         const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal,arithmetic:remixArithmetic};
-        const filtered=refuseConvertedTimestampOverflow(filters!.process(frames,{...options,inputFormat:filterInputFormat}),remixing||resampling||mixSource!==targetSampleFormat);
+        const filtered=refuseConvertedTimestampOverflow(filters!.process(frames,{...options,inputFormat:filterInputFormat,maxStateBytes:context.budget.maxResidentBytes}),remixing||resampling||mixSource!==targetSampleFormat,filters!.retimingStep!);
         const selected=selectClockedOutput(filtered,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},{...options,resources:new ResourceContext(context.budget,context.signal)});
-        return checkRetimedFrames(limitAudioFrames(selected,maxFrames),retimedMode!,outputFormat!);
+        return checkRetimedFrames(limitAudioFrames(selected,maxFrames),retimedMode!,outputFormat!,filters!.retimingStep!);
       };
       let retimedPlan:{readonly samples:bigint;readonly frames:bigint}|undefined;
       if(retimed){
-        if(BigInt(memoryPlan.packetSamples)<(inputSpan<readRange.samples?inputSpan:readRange.samples)||inputSpan*BigInt(audio.info.blockAlign)>BigInt(context.budget.maxBufferBytes))throw new ExecutionError('resource-budget','asetpts requires Native input frames within the PCM memory plan');
+        if(BigInt(memoryPlan.packetSamples)<(inputSpan<readRange.samples?inputSpan:readRange.samples)||inputSpan*BigInt(audio.info.blockAlign)>BigInt(context.budget.maxBufferBytes))throw new ExecutionError('resource-budget',`${filters!.retimingStep} requires Native input frames within the PCM memory plan`);
         // Planning pass: the same frame boundaries and timestamps with silent payloads, so refusals and the output count precede the output.
         const silence=new Uint8Array(Number(inputSpan)*audio.info.channels*Math.max(1,getPcmFormat(pcmCodec).frameBytesPerSample));
         const layout=filterInputFormat.channelLayout;

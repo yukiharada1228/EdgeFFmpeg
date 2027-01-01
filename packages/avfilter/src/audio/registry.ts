@@ -35,3 +35,5 @@ export {acompressor} from './acompressor.js';
 export {agate} from './agate.js';
 export {chorus} from './chorus.js';
 export {flanger} from './flanger.js';
+export {areverse} from './areverse.js';
+export {aloop} from './aloop.js';
