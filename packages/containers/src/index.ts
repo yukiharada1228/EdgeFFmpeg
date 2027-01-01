@@ -80,3 +80,5 @@ export {readFlacSeekTimestamp} from './flac/seek-timestamp.js';
 export type {FlacSeekTimestamp} from './flac/seek-timestamp.js';
 export {seekFlacTimestamp} from './flac/seek.js';
 export type {FlacSeekOptions} from './flac/seek.js';
+export {openMp3,probeMp3,Mp3DemuxError,MP3_TIME_BASE} from './mp3.js';
+export type {Mp3Options,Mp3Info,Mp3Packet,Mp3Input,Mp3ReplayGain} from './mp3.js';

@@ -1,5 +1,5 @@
 import {probeImaWav,waitImaWavIo} from './ima-wav-probe.js';
-import {executeImaWavDecode} from './ima-wav-decode.js';
+import {executeImaWavDecode} from './ima-wav-decode.js';import {executeMp3Decode,acceptMp3Input} from './mp3-decode.js';
 import {probeBmpInput} from './bmp-probe.js';
 import {probePngInput} from './png-probe.js';
 import type {QoiBackendConfiguration} from './qoi-stream.js';
@@ -126,6 +126,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true,qoiConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeBmpInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
+      if(!flacInput&&command.inputs.length===1){
+        const mp3Input=await acceptMp3Input(command,context,acceptedReader);
+        if(mp3Input){const input=command.inputs[0]!,fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(mp3Input.reader):fs.openRead(url)}};return executeMp3Decode(command,context,mp3Input.reader,mp3Input.info);}
+      }
       if(flacInput){
         const codecs=command.outputs[0]?.options.filter(option=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec')??[];
         if(codecs.at(-1)?.value==='copy'){

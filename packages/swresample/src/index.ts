@@ -7,3 +7,5 @@ export type { AudioResampleOptions, AudioResamplePlan, ResampleSampleFormat } fr
 export { createAudioResampleState, serializeAudioResampleCheckpoint, deserializeAudioResampleCheckpoint } from './resample-state.js';
 export type { AudioResampleState, AudioResampleCheckpoint, AudioResampleCheckpointPlan, AudioResampleCheckpointFormat, AudioResampleCheckpointLimits } from './resample-state.js';
 export { fusedMultiplyAdd } from './fma.js';
+export { convertFloatPlanarToS16 } from './float-s16.js';
+export type { FloatToS16Profile } from './float-s16.js';

@@ -144,3 +144,7 @@ export {pngZlibHeaderRejected} from './png-zlib-header.js';
 
 export {decodeImaWavBlock,ImaWavError} from './ima-wav.js';
 export type {ImaWavFormat,ImaWavOptions,ImaWavDecodedBlock} from './ima-wav.js';
+export {Mp3Decoder,Mp3Error} from './mp3/decoder.js';
+export type {Mp3DecoderOptions,Mp3DecodedFrame} from './mp3/decoder.js';
+export {checkMpaHeader,decodeMpaHeader,emptyMpaHeader,MP3_MASK} from './mp3/header.js';
+export type {MpaHeader} from './mp3/header.js';

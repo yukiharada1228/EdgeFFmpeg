@@ -1,0 +1,17 @@
+Scoped MP3 demuxing
+
+src/mp3.ts and src/mp3-genres.ts follow the pinned FFmpeg 9.0.2
+libavformat/mp3dec.c (probe, Xing/Info/LAME and VBRI headers, resync and
+packet reads), id3v2.c (text, comment and genre frames, unsynchronisation,
+metadata conversion and date merge), id3v1.c (tag fields and genre list),
+replaygain.c, metadata.c, the ID3v2 and probe handling of format.c and
+demux.c (skip_samples and discard_padding side data, stream timings), the
+dictionary semantics of libavutil/dict.c and libavcodec/mpegaudio_parser.c.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c)2003 Fabrice Bellard; (c)2003,2009 Michael Niedermayer.
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete mp3 demuxer: seeking,
+attached pictures, chapters, private frames, compressed ID3v2 frames and
+junk between frames are refused.
