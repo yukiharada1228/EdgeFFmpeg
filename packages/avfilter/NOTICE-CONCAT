@@ -1,0 +1,26 @@
+Scoped concat audio-video filter
+
+src/concat.ts follows libavfilter/avf_concat.c (concat_options, init's pad
+layout, config_output, push_frame, find_next_delta_ts, send_silence,
+flush_segment and the per-segment state of activate/close_input), with the
+AV_OPT_TYPE_INT/BOOL rules of libavutil/opt.c (set_string_number,
+set_string_bool, write_number) and the shorthand rules of
+libavfilter/avfilter.c ff_filter_opt_parse.
+The command layer in ../avformat/src/complex-concat.ts follows
+fftools/ffmpeg_filter.c (input pad binding, choose_out_timebase,
+video_sync_process, fg_output_frame), fftools/ffmpeg_mux_init.c
+(create_streams, set_dispositions) and libavformat/mux.c
+(ff_interleave_packet_per_dts); the multi-stream framecrc/framemd5 writer in
+../containers/src/framehash-streams.ts follows libavformat/framehash.c,
+framecrcenc.c and hashenc.c.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+avf_concat.c: Copyright (c) 2012 Nicolas George. mux.c: Copyright (c) 2000,
+2001, 2002 Fabrice Bellard. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete concat filter: it
+runs only as the lone filter of a -filter_complex graph over declared
+rawvideo and WAV, raw PCM, FLAC and MP3 inputs; segments whose formats,
+rates or layouts differ (where Native auto-inserts converters), unsafe=1 with
+mismatched segments, process_command ('next'), enable= and decoded video
+other than rawvideo are refused.

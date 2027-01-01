@@ -41,6 +41,12 @@ const RAW_VIDEO:Readonly<Record<string,{readonly tag:string;readonly range?:numb
 export function assertMatroskaRawVideo(pixelFormat:string):void{
  if(!Object.hasOwn(RAW_VIDEO,pixelFormat))unsupported(`Matroska rawvideo output supports ${Object.keys(RAW_VIDEO).join(', ')}; native refuses or stores ${pixelFormat} differently`);
 }
+/** The V_UNCOMPRESSED track of an encoded rawvideo stream (frameRate null writes no DefaultDuration). */
+export function matroskaRawVideoTrack(options:{readonly pixelFormat:string;readonly width:number;readonly height:number;readonly frameRate:Rational|null}):MatroskaTrack{
+ const entry=RAW_VIDEO[options.pixelFormat];if(!entry)return unsupported(`Matroska rawvideo output does not support ${options.pixelFormat}`);
+ return {type:'video',codecId:'V_UNCOMPRESSED',codecPrivate:new Uint8Array(0),language:'und',isDefault:false,defaultDuration:options.frameRate?{num:options.frameRate.den,den:options.frameRate.num}:null,
+  video:{width:options.width,height:options.height,fieldOrder:'progressive',colourSpace:new TextEncoder().encode(entry.tag),colour:{...(entry.range===undefined?{}:{range:entry.range}),...(entry.matrix===undefined?{}:{matrix:entry.matrix})}},tags:[['encoder','Lavc rawvideo']]};
+}
 export async function muxMatroskaRawVideo(destination:WriteHandle,packets:AsyncIterable<MediaPacket>,options:{readonly pixelFormat:string;readonly width:number;readonly height:number;readonly frameRate:Rational;readonly maxResidentBytes:number;readonly maxWriteBytes:number;readonly signal:AbortSignal}):Promise<void>{
  const entry=RAW_VIDEO[options.pixelFormat];
  if(!entry){const error=new ExecutionError('unsupported-command',`Matroska rawvideo output does not support ${options.pixelFormat}`);await destination.abort(error);throw error;}

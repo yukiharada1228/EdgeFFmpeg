@@ -153,3 +153,5 @@ export {framesyncFrames,framesyncTimeBase} from './frame-sync.js';
 export type {FramesyncSource} from './frame-sync.js';
 
 export * from './audio-graph/index.js';
+export {ConcatError,ConcatTimeline,CONCAT_TIME_BASE,CONCAT_MAX_INPUTS,parseConcatOptions,concatPads,concatFilterPads,configureConcatVideoOutput} from './concat.js';
+export type {ConcatSettings,ConcatPad,ConcatInputPad,ConcatVideoLink,ConcatVideoOutput,ConcatInputLink,ConcatInputFrame,ConcatOutputFrame,ConcatSilence} from './concat.js';

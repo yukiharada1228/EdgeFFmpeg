@@ -24,4 +24,7 @@ ported for codec extradata (adpcm_ms).
 The single-stream audio framemd5 writer in src/framemd5.ts follows the header
 of libavformat/framehash.c (ff_framehash_write_header, format version 2) and the
 per-packet rows of hashenc.c (framehash_write_packet).
+The multi-stream framecrc/framemd5 writer in src/framehash-streams.ts (rawvideo and
+PCM streams without side data) follows ff_framehash_write_header, framecrcenc.c
+(framecrc_write_packet) and hashenc.c (framehash_write_header, framehash_write_packet).
 This is a scoped TypeScript adaptation,not the complete hash, framehash, crc or null muxers.
