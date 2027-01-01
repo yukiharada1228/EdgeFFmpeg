@@ -151,6 +151,32 @@ export function darwinSin(x:number):number {
   }
   return negate?-result:result;
 }
+/** libsystem_m cos() for |x| below sin()'s large-argument threshold, on |x| with sin()'s constants and polynomials: |x| <= pi/4
+ * evaluates the even polynomial at (hi, lo) = (|x|, 0); otherwise sin()'s three-part reduction gives (hi, lo) and n, even n takes
+ * the cos polynomial fma(z, C(z), 1) with z = fma(hi, hi, 2*hi*lo), odd n the sin polynomial hi + fma(r, z*S(z), lo), and
+ * (n ^ (n >> 1)) & 1 flips the sign (an integer add of the sign bit on the cos side, an eor on the sin side). avf_showspectrum.c's
+ * window_func.h tables call it. The Payne-Hanek path is not reproduced: larger arguments throw. */
+export function darwinCos(x:number):number {
+  const magnitude=Math.abs(x);
+  if(!(magnitude<SIN_LIMIT)){if(Number.isNaN(x))return x;throw new RangeError('darwinCos argument outside the reproduced range');}
+  let hi=magnitude,lo=0,odd=false,negate=false;
+  if(magnitude>SIN_PIO4){
+    const n=nearestEven(magnitude*SIN_TWO_OVER_PI),head=magnitude-n*SIN_PIO2_1,second=n*SIN_PIO2_2;
+    hi=head-second;lo=((head-hi)-second)-n*SIN_PIO2_3;
+    odd=(n&1)===1;negate=((n^(n>>1))&1)===1;
+  }
+  let result:number;
+  if(odd){
+    const r=hi+lo,z=r*r;let p=fma(z,SIN_S[0]!,SIN_S[1]!);
+    for(let i=2;i<6;i++)p=fma(z,p,SIN_S[i]!);
+    result=fma(r,z*p,lo)+hi;
+  }else{
+    const product=hi*lo,z=fma(hi,hi,product+product);let p=fma(z,SIN_C[0]!,SIN_C[1]!);
+    for(let i=2;i<7;i++)p=fma(z,p,SIN_C[i]!);
+    result=fma(z,p,1);
+  }
+  return negate?-result:result;
+}
 /** libsystem_m tan() for |x| below sin()'s large-argument threshold: |x| < pi/4 uses r = x; otherwise n = rint(x*2/pi) and
  * r = hi + lo from sin()'s three-part Cody-Waite reduction (hi = (x - n*p1) - n*p2, lo = ((x - n*p1) - hi - n*p2) - n*p3).
  * Both of sin()'s polynomials run on z = r*r: s = fma(r, z*S(z), r) and c = fma(z, C(z), 1); even n returns s/c, odd n c/(-s).

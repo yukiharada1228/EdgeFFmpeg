@@ -26,6 +26,8 @@ export type VideoSourceOptionKind=
  |{readonly kind:'rational';readonly min:number;readonly max:number;readonly defaultValue:VideoSourceRational}
  |{readonly kind:'int';readonly min:number;readonly max:number;readonly defaultValue:number;/** The AV_OPT_TYPE_CONST entries of the option's unit, in AVOption order. */readonly constants?:readonly (readonly [string,number])[]}
  |{readonly kind:'string';readonly defaultValue:string}
+ /** AV_OPT_TYPE_FLOAT: an expression over default/max/min/none/all, range-checked in double, stored as binary32. */
+ |{readonly kind:'float';readonly min:number;readonly max:number;readonly defaultValue:number}
  |{readonly kind:'bool';readonly min:number;readonly max:number;readonly defaultValue:number}
  |{readonly kind:'color';readonly defaultValue:readonly [number,number,number,number]};
 /** One AVOption: its name, the field it writes (aliases share a field) and its type. Tables list them in AVOption order. */
@@ -182,6 +184,11 @@ export function parseVideoSourceOptions(filter:string,table:readonly VideoSource
    case 'bool':values[option.field]=boolValue(filter,name,type,value);break;
    case 'color':values[option.field]=colorValue(filter,name,value);break;
    case 'string':values[option.field]=value;break;
+   case 'float':{
+    const number=evaluateOption(filter,name,value,type.defaultValue,type.min,type.max,numericProfile);
+    if(outOfRange(number,1,1,type.min,type.max)!==null)throw rangeError(filter,name,number,type.min,type.max);
+    values[option.field]=Math.fround(number);break;
+   }
   }
  }
  return Object.freeze(values);

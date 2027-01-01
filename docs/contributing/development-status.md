@@ -39,6 +39,16 @@ WebVTT side data and ffprobe. About 1260 ffmpeg and 920 ffprobe commands over 8 
 the pinned reference byte for byte. WebVTT in Matroska/WebM, the demuxer's -kind option and undeclared .vtt inputs
 without the WEBVTT signature are refused. See [WebVTT](webvtt.md).
 
+The showspectrum and showspectrumpic audio visualization filters (avf_showspectrum.c) now run in a `-filter_complex` graph
+fed by one WAV, raw PCM or FLAC input, and through the library API. Every slide mode, both orientations, combined and
+separate channels, all 15 colour schemes, all six scales, both frequency scales, magnitude and phase, zoom (start/stop, the
+chirp-z transform), overlap, fps, drange/limit, opacity and the legend with its 8x8 font are ported as written, over av_tx's
+NEON split-radix FFT and the host's binary32 libm functions reproduced instruction by instruction. Pictures are yuv444p,
+yuvj444p, yuva444p, or RGB/gray through the auto-inserted scaler, and go to rawvideo (cfr), framecrc/framemd5 (vfr), BMP and
+PNG. Pictures, pts, listings and Native's error statuses match the pinned reference byte for byte; PNG matches the PNG
+encoder reference. Non-power-of-two FFT lengths, uphase, the other windows, legends Native draws outside the picture and the
+limited-range YUV scaler targets are refused. See [showspectrum](showspectrum.md).
+
 The showwaves and showwavespic audio visualization filters (avf_showwaves.c) now run in a `-filter_complex` graph fed by
 one WAV, raw PCM or FLAC input, and through the library API. Every mode (point, line, p2p, cline), scale (lin, log, sqrt,
 cbrt; the host's log10 and cbrt reproduced bit for bit), draw mode, split_channels, colors, n/rate and showwavespic's
