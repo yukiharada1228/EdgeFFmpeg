@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // `ffmpeg -i <pcm input> -c:a aac out.aac|out.adts` job: the native aac encoder (pinned
 // libavcodec/aacenc.c defaults and option parsing) behind the ADTS muxer, with the
-// fftools sample conversion to fltp and 1024-sample encoder frames. See NOTICE-AAC-ENCODER.
+// fftools sample conversion to fltp and 1024-sample encoder frames. Option values follow
+// libavutil/opt.c set_string_bool/set_string_number/write_number, libavutil/dict.c av_dict_set
+// and fftools opt_bitrate/filter_codec_opts/parse_number. See NOTICE-AAC-ENCODER.
 import {AacEncoder, AacEncoderError, AAC_SAMPLE_RATES, decodePcm, isPcmCodec} from '@edge-ffmpeg/avcodec';
 import type {AacEncoderOptions} from '@edge-ffmpeg/avcodec';
 import {adtsFrame, containerFormat, detectAudioContainer, parseAdtsConfig} from '@edge-ffmpeg/containers';
 import {ExecutionError} from '@edge-ffmpeg/core';
+import {compileExpression} from '@edge-ffmpeg/avutil';
+import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import type {BackendContext} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {assertOutputPolicy} from './output-policy.js';
+import {parseNativeDoubleOption} from './native-float-option.js';
 
 const CODEC_OPTIONS = /^-(c|codec)(?::(?:a(?::0)?|0))?$/;
 const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
@@ -26,27 +31,65 @@ export function wantsAacEncode(command: ParsedCommand): boolean {
   return format === 'adts' || (format === undefined && isAdtsPath(output.url));
 }
 
-function parseBool(name: string, value: string | null): -1 | 0 | 1 {
-  const v = (value ?? '').toLowerCase();
-  if (v === 'auto') return -1;
-  if (['true', 'y', 'yes', 'enable', 'on'].includes(v)) return 1;
-  if (['false', 'n', 'no', 'disable', 'off'].includes(v)) return 0;
-  if (/^[+-]?\d+$/.test(v)) {
-    const n = Number(v);
-    if (n >= -1 && n <= 1) return n as -1 | 0 | 1;
-    throw new ExecutionError('invalid-arguments', `Error setting option ${name.slice(1)} to value ${value}.`, {exitCode: 222});
+const invalidOption = (name: string, value: string | null, exitCode: 222 | 234): never => {
+  throw new ExecutionError('invalid-arguments', `Error setting option ${name} to value ${value ?? ''}.`, {exitCode});
+};
+/**
+ * libavutil/opt.c set_string_bool: exactly "auto" (case-sensitive), then av_match_name's case-insensitive lists, then
+ * strtol(val, 10) over the whole string, with the long stored into an int. Every failure, the [-1, 1] range check
+ * included, is AVERROR(EINVAL).
+ */
+export function parseAacBool(name: string, value: string | null): -1 | 0 | 1 {
+  const v = value ?? '';
+  let n: number;
+  if (v === 'auto') n = -1;
+  else if (['true', 'y', 'yes', 'enable', 'enabled', 'on'].includes(v.toLowerCase())) n = 1;
+  else if (['false', 'n', 'no', 'disable', 'disabled', 'off'].includes(v.toLowerCase())) n = 0;
+  else {
+    // strtol skips C isspace, takes one optional sign and base-10 digits; with no digits it consumes nothing.
+    const m = /^[ \t\n\v\f\r]*([+-]?\d+)/.exec(v);
+    if (m ? m[0].length !== v.length : v.length !== 0) return invalidOption(name, value, 234);
+    let l = m ? BigInt(m[1]!) : 0n;
+    const longMax = (1n << 63n) - 1n;
+    if (l > longMax) l = longMax; else if (l < -longMax - 1n) l = -longMax - 1n;
+    n = Number(BigInt.asIntN(32, l));
   }
-  throw new ExecutionError('invalid-arguments', `Error setting option ${name.slice(1)} to value ${value}.`, {exitCode: 234});
+  if (n < -1 || n > 1) return invalidOption(name, value, 234);
+  return n as -1 | 0 | 1;
 }
-/** AV_OPT_TYPE_INT64 with av_strtod SI suffixes, as -b:a parses. */
-function parseBitrate(value: string | null): number {
-  const m = /^(\d+(?:\.\d*)?|\.\d+)([kKMG]?)$/.exec(value ?? '');
-  if (!m) throw new ExecutionError('invalid-arguments', `Error setting option b to value ${value}.`, {exitCode: 234});
-  const scale = {'': 1, k: 1e3, K: 1e3, M: 1e6, G: 1e9}[m[2] as '' | 'k' | 'K' | 'M' | 'G'];
-  const n = Math.trunc(Number(m[1]) * scale);
-  if (!Number.isSafeInteger(n) || n > 2147483647) throw new ExecutionError('invalid-arguments', `Error setting option b to value ${value}.`, {exitCode: 234});
-  return n;
+/**
+ * libavutil/opt.c set_string_number then write_number for a numeric AVOption: an AV_OPT_TYPE_CONST of the option's unit
+ * by exact name, else av_expr_parse_and_eval (av_strtod literals with SI/binary suffixes, arithmetic and functions) with
+ * the unit constants and default/max/min/none/all. A parse failure or NaN is EINVAL; a value outside [min, max] is ERANGE.
+ */
+function parseAvOptionNumber(name: string, value: string | null, o: {default: number; min: number; max: number; unit?: Readonly<Record<string, number>>}, profile: ExpressionNumericProfile): number {
+  const text = value ?? '';
+  const unit = o.unit ?? {};
+  let d: number;
+  if (Object.hasOwn(unit, text)) d = unit[text]!;
+  // av_expr_parse of an empty string fails ("Undefined constant or missing '('").
+  else if (text === '') return invalidOption(name, value, 234);
+  else {
+    const constants: Record<string, number> = {...unit, default: o.default, max: o.max, min: o.min, none: 0, all: -1};
+    try { d = compileExpression(text, {numericProfile: profile, constants: Object.keys(constants)})(Float64Array.from(Object.values(constants))); }
+    catch (error) {
+      // The evaluator's own resource bounds (length, nesting, operation and execution budgets) are not Native failures.
+      if (error instanceof Error && /limit|bound|budget|length|NUL/i.test(error.message)) return unsupported(`AAC encoder option ${name} value ${JSON.stringify(text)} exceeds the expression evaluator bounds`);
+      return invalidOption(name, value, 234);
+    }
+    if (Number.isNaN(d)) return invalidOption(name, value, 234);
+  }
+  if (o.max < d || o.min > d) return invalidOption(name, value, 222);
+  return d;
 }
+/** llrint in the default round-to-nearest-even mode. */
+const llrint = (d: number) => { const f = Math.floor(d), r = d - f; return r > 0.5 || (r === 0.5 && f % 2 !== 0) ? f + 1 : f; };
+/** AVCodecContext "b" (AV_OPT_TYPE_INT64, default 200000, range [0, INT64_MAX]); the stored int64 is llrint of the double. */
+function parseBitrate(value: string | null, profile: ExpressionNumericProfile): number {
+  const d = parseAvOptionNumber('b', value, {default: 200000, min: 0, max: 2 ** 63}, profile);
+  return d === 2 ** 63 ? d : llrint(d) + 0;
+}
+const AAC_CODEC_OPTIONS = ['-b', '-aac_coder', '-aac_ms', '-aac_is', '-aac_pns', '-aac_tns', '-aac_pce'];
 
 /** Native swresample conversion of decoded packed samples to binary32 planes. */
 function toPlanar(format: string, data: Uint8Array, channels: number, samples: number): Float32Array[] {
@@ -69,7 +112,7 @@ function toPlanar(format: string, data: Uint8Array, channels: number, samples: n
   return planes;
 }
 
-export async function executeAacEncode(command: ParsedCommand, context: BackendContext): Promise<string[]> {
+export async function executeAacEncode(command: ParsedCommand, context: BackendContext, numericProfile: ExpressionNumericProfile = 'darwin-arm64'): Promise<string[]> {
   const input = command.inputs[0]!, output = command.outputs[0]!;
   for (const file of [input, output]) if (!file.url.startsWith('/') || file.url === '/') unsupported('AAC encoding requires absolute virtual file paths');
   if (input.url.replace(/\/{2,}/g, '/') === output.url.replace(/\/{2,}/g, '/')) unsupported('Input and output paths must differ');
@@ -86,35 +129,58 @@ export async function executeAacEncode(command: ParsedCommand, context: BackendC
   }
   const options: {-readonly [K in keyof AacEncoderOptions]?: AacEncoderOptions[K]} = {};
   let format: string | undefined, profile: string | undefined;
+  // fftools codec_opts: av_dict_set per "name[:spec]" key (a repeated key replaces the earlier value), then
+  // filter_codec_opts keeps the keys whose specifier matches the audio stream, stripped to the bare AVOption name and set
+  // again, and avcodec_open2 applies the resulting dictionary in order. Only the final value of each option is parsed.
+  const dictSet = (dict: {name: string; value: string | null}[], name: string, value: string | null) => {
+    const at = dict.findIndex(e => e.name === name);
+    if (at >= 0) { dict[at] = dict[dict.length - 1]!; dict.pop(); }
+    dict.push({name, value});
+  };
+  const codecOpts: {name: string; value: string | null}[] = [];
   for (const option of output.options) {
     const base = option.name.split(':')[0]!, stream = option.name.slice(base.length);
     const audioStream = stream === '' || stream === ':a' || stream === ':a:0' || stream === ':0';
     if (CODEC_OPTIONS.test(option.name) || option.name === '-acodec') { if (option.value !== 'aac') unsupported(`Unsupported audio codec for this job: ${option.value}`); continue; }
+    // opt_bitrate: a bare -b warns "-b is ambiguous" and is stored as b:v, which never matches the audio stream.
+    if (option.name === '-b') { context.reportDiagnostic?.({code: 'ambiguous-option', message: 'Please use -b:a or -b:v, -b is ambiguous'}); continue; }
     if (!audioStream) unsupported(`Unsupported output option: ${option.name}`);
+    if (AAC_CODEC_OPTIONS.includes(base)) { dictSet(codecOpts, option.name.slice(1), option.value); continue; }
     switch (base) {
       case '-f': format = option.value ?? ''; break;
-      case '-b': options.bitRate = parseBitrate(option.value); break;
       case '-q': {
-        const q = Number(option.value);
-        if (option.value === null || !Number.isFinite(q)) throw new ExecutionError('invalid-arguments', `Invalid value '${option.value}' for option 'q'`);
-        if (q >= 0) options.quality = q;
+        // OPT_TYPE_DOUBLE through parse_number (av_strtod over the whole string), checked while the options are parsed.
+        const q = parseNativeDoubleOption(option.value ?? '', option.name.slice(1), numericProfile);
+        if (q >= 0) {
+          // global_quality = FF_QP2LAMBDA * qscale converts a double to int; out of int range that conversion is target-specific.
+          if (!(q * 118 < 2 ** 31)) unsupported(`AAC quality ${option.value} is out of the global_quality int range`);
+          options.quality = q;
+        }
         break;
       }
-      case '-aac_coder':
-        if (option.value === 'twoloop' || option.value === '0') break;
-        if (option.value === 'fast' || option.value === '1') unsupported('aac_coder fast is not implemented (only the default twoloop coder is ported)');
-        throw new ExecutionError('invalid-arguments', `Error setting option aac_coder to value ${option.value}.`, {exitCode: /^\d+$/.test(option.value ?? '') ? 222 : 234});
-      case '-aac_ms': options.midSide = parseBool(base, option.value); break;
-      case '-aac_is': options.intensityStereo = parseBool(base, option.value) !== 0; break;
-      case '-aac_pns': options.pns = parseBool(base, option.value) !== 0; break;
-      case '-aac_tns': options.tns = parseBool(base, option.value) !== 0; break;
-      case '-aac_pce': if (parseBool(base, option.value) !== 0) unsupported('aac_pce (program config element) encoding is not implemented'); break;
       case '-profile': profile = option.value ?? ''; break;
       case '-bitexact': options.bitexact = true; break;
       case '-flags': if (!/^\+?bitexact$/.test(option.value ?? '')) unsupported(`Unsupported codec flags for AAC encoding: ${option.value}`); options.bitexact = true; break;
       case '-map': if (!['0', '0:a', '0:a:0', '0:0'].includes(option.value ?? '')) unsupported('Only the single audio stream can be mapped for AAC encoding'); break;
       case '-vn': case '-sn': case '-dn': break;
       default: unsupported(`Unsupported output option for AAC encoding: ${option.name}`);
+    }
+  }
+  const applied: {name: string; value: string | null}[] = [];
+  for (const entry of codecOpts) dictSet(applied, entry.name.split(':')[0]!, entry.value);
+  for (const {name, value} of applied) {
+    switch (name) {
+      case 'b': options.bitRate = parseBitrate(value, numericProfile); break;
+      case 'aac_coder': {
+        const coder = llrint(parseAvOptionNumber(name, value, {default: 0, min: 0, max: 1, unit: {twoloop: 0, fast: 1}}, numericProfile));
+        if (coder === 1) unsupported('aac_coder fast is not implemented (only the default twoloop coder is ported)');
+        break;
+      }
+      case 'aac_ms': options.midSide = parseAacBool(name, value); break;
+      case 'aac_is': options.intensityStereo = parseAacBool(name, value) !== 0; break;
+      case 'aac_pns': options.pns = parseAacBool(name, value) !== 0; break;
+      case 'aac_tns': options.tns = parseAacBool(name, value) !== 0; break;
+      case 'aac_pce': if (parseAacBool(name, value) !== 0) unsupported('aac_pce (program config element) encoding is not implemented'); break;
     }
   }
   if (profile !== undefined) {

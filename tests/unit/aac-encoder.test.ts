@@ -9,6 +9,7 @@ import {mdctForward} from '../../packages/avcodec/src/aacenc/tx.js';
 import {atanf, cos, exp2f, expf, logf, powf} from '../../packages/avcodec/src/aacenc/libm.js';
 import {BitWriter} from '../../packages/avcodec/src/aacenc/bits.js';
 import {collectingOutput} from '../helpers/output.js';
+import {parseAacBool} from '../../packages/avformat/src/aac-encode.js';
 
 const f32 = Math.fround;
 const bits32 = (x: number) => new Uint32Array(Float32Array.of(x).buffer)[0]!;
@@ -177,5 +178,56 @@ describe('CLI refusals', () => {
       expect(result.exitCode, args.join(' ') + out).toBe(1);
       expect(opened).toBe(0);
     }
+  });
+});
+
+describe('set_string_bool restatement', () => {
+  /** Naive C-level restatement: strcmp "auto", av_match_name (per-name strncasecmp over max(len)), strtol + (int) store. */
+  function naive(val: string): number | 'EINVAL' {
+    const match = (names: string) => names.split(',').some(n => { const len = Math.max(n.length, val.length); return val.slice(0, len).toLowerCase() === n.slice(0, len).toLowerCase(); });
+    let n: number;
+    if (val === 'auto') n = -1;
+    else if (match('true,y,yes,enable,enabled,on')) n = 1;
+    else if (match('false,n,no,disable,disabled,off')) n = 0;
+    else {
+      let i = 0;
+      while (' \t\n\v\f\r'.includes(val[i] ?? 'x')) i++;
+      let neg = false;
+      if (val[i] === '+' || val[i] === '-') { neg = val[i] === '-'; i++; }
+      const digitsStart = i;
+      let acc = 0n;
+      while (i < val.length && val[i]! >= '0' && val[i]! <= '9') { acc = acc * 10n + BigInt(val.charCodeAt(i) - 48); i++; }
+      const end = i === digitsStart ? 0 : i;
+      if (end !== val.length) return 'EINVAL';
+      let l = neg ? -acc : acc;
+      if (l > 2n ** 63n - 1n) l = 2n ** 63n - 1n;
+      if (l < -(2n ** 63n)) l = -(2n ** 63n);
+      n = Number(BigInt.asIntN(32, l));
+    }
+    return n < -1 || n > 1 ? 'EINVAL' : n;
+  }
+  it('agrees with the restatement on words, cases, whitespace, signs and overflow', () => {
+    const values = ['auto', 'AUTO', 'Auto', 'true', 'TRUE', 'y', 'Y', 'yes', 'enable', 'enabled', 'ENABLED', 'on', 'false', 'n', 'no', 'disable', 'disabled', 'off', 'OFF',
+      '', ' ', '+', '-', '0', '1', '-1', '2', '-2', ' 1', '\t-1', '1 ', '+1', '01', '0x1', '4294967297', '4294967295', '-4294967295', '18446744073709551617', '99999999999999999999', 'tru', 'truex', 'all', 'ALL', 'en', '1.0'];
+    for (const v of values) {
+      const want = naive(v);
+      if (want === 'EINVAL') {
+        let status: number | undefined;
+        try { parseAacBool('aac_ms', v); } catch (error) { status = (error as {exitCode?: number}).exitCode; }
+        expect(status, JSON.stringify(v)).toBe(234);
+      } else expect(parseAacBool('aac_ms', v), JSON.stringify(v)).toBe(want);
+    }
+  });
+});
+
+describe('AacEncoder frame sizes', () => {
+  it('accepts only one short frame, as the last one, like libavcodec encode.c', () => {
+    const enc = new AacEncoder({sampleRate: 48000, channels: 1});
+    enc.encode([new Float32Array(1024)]);
+    expect(() => enc.encode([new Float32Array(1025)])).toThrow(/Invalid AAC input frame/);
+    enc.encode([new Float32Array(1000)]);
+    expect(() => enc.encode([new Float32Array(1024)])).toThrow(/not respected for a non-last frame/);
+    expect(() => enc.encode([new Float32Array(10)])).toThrow(AacEncoderError);
+    expect(enc.flush().length).toBeGreaterThan(0);
   });
 });

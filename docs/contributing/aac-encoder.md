@@ -11,10 +11,12 @@
 | Sample rates | the 13 MPEG-4 rates of `ff_mpeg4audio_sample_rates` | other input rates (Native resamples; resampling is not implemented here) |
 | Coder | `-aac_coder twoloop`/`0` | `fast`/`1` (Native encodes; not ported), invalid values fail like Native (`anmr`: exit 234, `2`: exit 222) |
 | Options | `-b:a`, `-q:a`, `-aac_ms` (auto/0/1), `-aac_is`, `-aac_pns`, `-aac_tns`, `-bitexact`, `-flags +bitexact` | filters, time options, `-ar`/`-ac` |
+
+Option values are parsed like Native. `-b:a` and the `aac_*` options go through the fftools codec-option dictionary (a repeated key replaces the earlier value, later matching specifiers win) and are parsed only in their final form: `b` and `aac_coder` with `set_string_number` (unit constants, then `av_expr_parse_and_eval` with `av_strtod` literals such as `1e5` and `64Ki`, and `default`/`max`/`min`/`none`/`all`; a parse failure or NaN exits 234, a value out of range exits 222); the booleans with `set_string_bool` (case-sensitive `auto`, the case-insensitive `true,y,yes,enable,enabled,on` and `false,n,no,disable,disabled,off` lists, then `strtol`; every failure exits 234). `-q:a` uses fftools `parse_number` (`Expected number for q:a but found: ...`, exit 234). A bare `-b` is stored by fftools as `b:v`, so, as in Native, it only prints `Please use -b:a or -b:v, -b is ambiguous` and the AAC stream keeps its default bit rate. A `-q:a` whose `FF_QP2LAMBDA * q` does not fit an int is refused (that conversion is target-specific in Native).
 | Muxer | ADTS (`-f adts`, `.aac`, `.adts`) | mp4/mov/ipod (`.m4a`) and matroska fail with an explicit "not implemented" error before the output is opened |
 | Input | PCM containers of the container registry: `pcm_u8`, `s16`, `s24`, `s32`, `f32`, `f64`, A-law/µ-law | compressed inputs, headerless raw PCM |
 
-The encoder API (`AacEncoder` in `@edge-ffmpeg/avcodec`) takes planar binary32 frames of exactly 1024 samples (the last may be shorter) and returns packets whose `pts` includes the 1024-sample `initial_padding`, with the `AudioSpecificConfig` in `extradata` (including the explicit SBR-absent sync extension Native writes). Unless `bitexact`, packet 1 (and every 256th encode call afterwards, following `avctx->frame_num`) carries the `Lavc63.1.102` fill element like Native.
+The encoder API (`AacEncoder` in `@edge-ffmpeg/avcodec`) takes planar binary32 frames of exactly 1024 samples (the last may be shorter; as in libavcodec `encode.c`, any frame after a short one is rejected with `frame_size (1024) was not respected for a non-last frame`) and returns packets whose `pts` includes the 1024-sample `initial_padding`, with the `AudioSpecificConfig` in `extradata` (including the explicit SBR-absent sync extension Native writes). Unless `bitexact`, packet 1 (and every 256th encode call afterwards, following `avctx->frame_num`) carries the `Lavc63.1.102` fill element like Native.
 
 ## Numerics
 
@@ -30,7 +32,7 @@ The psy model's one-time initialisation uses binary64 `pow`/`exp`/`exp2` through
 
 ## Verification
 
-`tests/differential/aac-encoder.test.ts` compares the ADTS output byte for byte with the pinned reference `ffmpeg -i in.wav -c:a aac out.adts` over 20 CLI jobs (44.1/48 kHz, mono/stereo, default/64k/96k/128k/192k, `-q:a`, the stereo/PNS/TNS options, `mpeg2_aac_low`, `-bitexact`, `-f adts`), the library API path, every PCM input sample format, and Native's failure statuses. During development the encoder was also checked packet by packet against the reference `libavcodec` on all 13 sample rates, 24–320 kb/s and `-q:a` 1–5.
+`tests/differential/aac-encoder.test.ts` compares the ADTS output byte for byte with the pinned reference `ffmpeg -i in.wav -c:a aac out.adts` over 20 CLI jobs (44.1/48 kHz, mono/stereo, default/64k/96k/128k/192k, `-q:a`, the stereo/PNS/TNS options, `mpeg2_aac_low`, `-bitexact`, `-f adts`), the library API path, every PCM input sample format, the option grammars (`-b:a`/`-q:a`/`aac_*` values, a bare `-b`, repeated keys), and Native's failure statuses (222/234) before the output is opened. During development the encoder was also checked packet by packet against the reference `libavcodec` on all 13 sample rates, 24–320 kb/s and `-q:a` 1–5.
 
 ## Not implemented
 

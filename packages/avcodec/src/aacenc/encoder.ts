@@ -80,6 +80,8 @@ export class AacEncoder implements EncContext {
   private lastFramePbCount = 0;
   private frameNum = 0;
   private draining = false;
+  /** encode.c EncodeContext.last_audio_frame: set by the first frame shorter than frame_size. */
+  private lastAudioFrame = false;
   private readonly z = new Float32Array(2048);
   // AudioFrameQueue
   private afqRemainingSamples: number;
@@ -121,11 +123,17 @@ export class AacEncoder implements EncContext {
     return pb.bytes();
   }
 
-  /** Encodes one planar frame (channels x nbSamples, nbSamples <= 1024). */
+  /**
+   * Encodes one planar frame (channels x nbSamples, nbSamples <= 1024). As in libavcodec, only the last frame may be
+   * shorter than 1024 samples: any encode() call after a short frame is rejected.
+   */
   encode(frame: readonly Float32Array[]): AacPacket[] {
     if (this.draining) throw new AacEncoderError('invalid-argument', 'AAC encoder already flushed');
     const n = frame[0]?.length ?? 0;
     if (frame.length !== this.channels || n < 1 || n > 1024 || frame.some(c => c.length !== n)) throw new AacEncoderError('invalid-argument', 'Invalid AAC input frame');
+    // encode.c encode_send_frame_internal: an undersized frame must have been the last one.
+    if (this.lastAudioFrame) throw new AacEncoderError('invalid-argument', 'frame_size (1024) was not respected for a non-last frame');
+    if (n < 1024) this.lastAudioFrame = true;
     const out: AacPacket[] = [];
     const p = this.encodeFrame(frame, n);
     if (p) out.push(p);

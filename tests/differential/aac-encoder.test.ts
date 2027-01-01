@@ -139,3 +139,76 @@ it('fails like Native for unported profiles and invalid coder values before open
     expect(got.opened).toBe(0);
   }
 }, 60000);
+
+it('ignores a bare -b like Native (fftools stores it as b:v) and warns that it is ambiguous', async () => {
+  const input = wav('sine', 44100), plain = native(input, ['-c:a', 'aac']);
+  for (const args of [['-c:a', 'aac', '-b', '96k'], ['-c:a', 'aac', '-b', 'abc'], ['-c:a', 'aac', '-b:a', '64k', '-b', '192k']]) {
+    const ref = native(input, args);
+    expect(ref.status, ref.stderr).toBe(0);
+    const warned = spawnSync(ffmpeg, ['-v', 'warning', '-nostdin', '-y', '-i', input, ...args, '-f', 'null', '-'], {encoding: 'utf8'});
+    expect(warned.stderr).toContain('Please use -b:a or -b:v, -b is ambiguous');
+    const got = await edge(input, args);
+    expect(got.result.exitCode, args.join(' ')).toBe(0);
+    expect(got.result.diagnostics.some(d => d.message.includes('-b is ambiguous'))).toBe(true);
+    expect(Buffer.from(got.bytes).equals(Buffer.from(ref.bytes)), args.join(' ')).toBe(true);
+  }
+  expect(Buffer.from(native(input, ['-c:a', 'aac', '-b', '96k']).bytes).equals(Buffer.from(plain.bytes))).toBe(true);
+}, 60000);
+
+it('parses -b:a, -q:a and the aac AVOptions with the Native AVOption and fftools grammars', async () => {
+  const mono = wav('sine', 44100), stereo = wav('correlated', 48000);
+  const rows: [string, string[]][] = [
+    // av_expr_parse_and_eval: exponents, binary SI suffixes, arithmetic, functions and the set_string_number words.
+    [mono, ['-b:a', '1e5']], [mono, ['-b:a', '64Ki']], [mono, ['-b:a', '2*48k']], [mono, ['-b:a', 'sqrt(1e10)']], [mono, ['-b:a', 'PI*30000']],
+    [mono, ['-b:a', '96000.5']], [mono, ['-b:a', '95999.5']], [mono, ['-b:a', 'default']], [mono, ['-b:a', 'max']], [mono, ['-b:a', 'none']], [mono, ['-b:a', '0']], [mono, ['-b:a', '3e9']],
+    // A repeated key replaces the earlier value; filter_codec_opts then lets the later matching specifier win.
+    [mono, ['-b:a', 'abc', '-b:a', '96k']], [mono, ['-b:a', '96k', '-b:0', '64k']], [mono, ['-b:0', '64k', '-b:a', '96k']],
+    // parse_number: av_strtod over the whole string (hex, suffixes, empty string is 0); negative or NaN leaves qscale unset.
+    [mono, ['-q:a', '2k']], [mono, ['-q:a', '0x2']], [mono, ['-q:a', '']], [mono, ['-q:a', 'nan']], [mono, ['-q:a', '-1']], [mono, ['-q', '1e0']],
+    // set_string_bool: av_match_name lists in any case (enabled/disabled included), strtol with leading space, sign and long->int.
+    [stereo, ['-aac_ms', 'enabled']], [stereo, ['-aac_ms', 'Disabled']], [stereo, ['-aac_ms', 'auto']], [stereo, ['-aac_ms', '']], [stereo, ['-aac_ms', ' 1']],
+    [stereo, ['-aac_ms', '+1']], [stereo, ['-aac_ms', '4294967297']], [stereo, ['-aac_ms', '5', '-aac_ms', '1']], [stereo, ['-aac_is', 'ENABLE']],
+    [stereo, ['-aac_coder', 'twoloop']], [stereo, ['-aac_coder', '0.4']], [stereo, ['-aac_coder', 'fast-1']], [stereo, ['-aac_coder', 'min']],
+  ];
+  for (const [input, extra] of rows) {
+    const args = ['-c:a', 'aac', ...extra], ref = native(input, args);
+    expect(ref.status, args.join(' ') + ref.stderr).toBe(0);
+    const got = await edge(input, args);
+    expect(got.result.exitCode, args.join(' ') + JSON.stringify(got.result.diagnostics)).toBe(0);
+    expect(Buffer.from(got.bytes).equals(Buffer.from(ref.bytes)), args.join(' ')).toBe(true);
+  }
+}, 240000);
+
+it('returns the Native status for invalid option values before opening the output', async () => {
+  const input = wav('correlated', 48000);
+  const rows: [string[], number][] = [
+    [['-aac_ms', '2'], 234], [['-aac_ms', '-2'], 234], [['-aac_ms', 'AUTO'], 234], [['-aac_ms', '1 '], 234], [['-aac_ms', 'tru'], 234], [['-aac_ms', '0x1'], 234], [['-aac_ms', 'all'], 234], [['-aac_tns', '2'], 234],
+    [['-aac_coder', '-1'], 222], [['-aac_coder', '1.5'], 222], [['-aac_coder', '2'], 222], [['-aac_coder', ''], 234], [['-aac_coder', 'TWOLOOP'], 234],
+    [['-b:a', '-5'], 222], [['-b:a', 'all'], 222], [['-b:a', 'inf'], 222], [['-b:a', '1e30'], 222], [['-b:a', 'abc'], 234], [['-b:a', '12x'], 234], [['-b:a', ''], 234], [['-b:a', 'nan'], 234], [['-b:a', '96k 1k'], 234],
+    [['-b:a', '96k', '-b:a', '-5'], 222],
+    [['-q:a', 'abc'], 234], [['-q:a', '2x'], 234], [['-q:a', 'abc', '-q:a', '2'], 234],
+  ];
+  for (const [extra, status] of rows) {
+    const args = ['-c:a', 'aac', ...extra], ref = native(input, args);
+    expect(ref.status, args.join(' ')).toBe(status);
+    const got = await edge(input, args);
+    expect(got.result.exitCode, args.join(' ') + JSON.stringify(got.result.diagnostics)).toBe(status);
+    expect(got.opened, args.join(' ')).toBe(0);
+  }
+}, 120000);
+
+it('matches Native through the AacEncoder API with a short last frame and rejects any frame after it', () => {
+  const input = wav('sine', 44100), ref = native(input, ['-c:a', 'aac']);
+  expect(ref.status).toBe(0);
+  const r = spawnSync(ffmpeg, ['-v', 'error', '-i', input, '-f', 'f32le', '-'], {encoding: 'buffer', maxBuffer: 1 << 26});
+  const pcm = new Float32Array(r.stdout.buffer, r.stdout.byteOffset, r.stdout.byteLength / 4);
+  expect(pcm.length % 1024).not.toBe(0);
+  const enc = new AacEncoder({sampleRate: 44100, channels: 1}), got: Uint8Array[] = [];
+  for (let s = 0; s < pcm.length; s += 1024) for (const p of enc.encode([pcm.slice(s, Math.min(pcm.length, s + 1024))])) got.push(p.data);
+  // libavcodec encode.c: "frame_size (1024) was not respected for a non-last frame".
+  expect(() => enc.encode([new Float32Array(1024)])).toThrow(/not respected for a non-last frame/);
+  for (const p of enc.flush()) got.push(p.data);
+  const want = adtsPayloads(ref.bytes);
+  expect(got.length).toBe(want.length);
+  got.forEach((p, i) => expect(Buffer.from(p).equals(Buffer.from(want[i]!)), `packet ${i}`).toBe(true));
+}, 60000);

@@ -8,7 +8,13 @@ binary64 reflection coefficient search and Levinson recursion used by TNS),
 aarch64/aacencdsp_neon.S, put_bits.h and audio_frame_queue.c, the forward MDCT
 of libavutil/tx_template.c (ff_tx_mdct_fwd) and the split-radix FFT of
 libavutil/aarch64/tx_float_neon.S (ff_tx_fft_sr_ns_float_neon), and
-libavutil/aarch64/float_dsp_neon.S (ff_scalarproduct_float_neon).
+libavutil/aarch64/float_dsp_neon.S (ff_scalarproduct_float_neon). The
+AacEncoder frame-size check follows libavcodec/encode.c
+(encode_send_frame_internal, last_audio_frame). The avformat CLI job
+(packages/avformat/src/aac-encode.ts) parses option values after
+libavutil/opt.c (set_string_bool, set_string_number, write_number),
+libavutil/dict.c (av_dict_set) and fftools/ffmpeg_opt.c and cmdutils.c
+(opt_bitrate, filter_codec_opts, parse_number).
 Fixed FFmpeg commit: 946fcce07b6dcd0331c8cc609192aeff5e1924f8
 The AAC encoder is Copyright (C) 2008 Konstantin Shishkov with later work by
 Rostislav Pehlivanov, Claudio Freire and others; aacpsy.c by Konstantin
