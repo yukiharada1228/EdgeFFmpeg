@@ -77,3 +77,35 @@ export function describeDifference(name: string, actual: Buffer | undefined, exp
   while (i < expected.length && actual[i] === expected[i]) i++;
   return `${name} differs at byte ${i} (TS packet ${Math.floor(i / 188)}), sizes ${actual.length}/${expected.length}`;
 }
+
+/**
+ * Variants of an MP4 whose moov/udta/meta holds the title (mdat before moov, so root boxes can be
+ * inserted between mdat and moov without moving any sample): the moov udta is renamed 'free' and
+ * the title box is placed at the root, where mov.c still reads it.
+ */
+export function rootTitleVariants(bytes: Uint8Array): {titled: Record<string, Buffer>; untitled: Record<string, Buffer>} {
+  const b = Buffer.from(bytes);
+  const find = (start: number, end: number, type: string): [number, number] => {
+    for (let at = start; at + 8 <= end;) {
+      const size = b.readUInt32BE(at);
+      if (b.toString('latin1', at + 4, at + 8) === type) return [at, size];
+      if (size < 8) break;
+      at += size;
+    }
+    throw Error('No ' + type + ' box');
+  };
+  const [moov, moovSize] = find(0, b.length, 'moov'), [mdat] = find(0, b.length, 'mdat');
+  if (mdat > moov) throw Error('Expected mdat before moov');
+  const [udta, udtaSize] = find(moov + 8, moov + moovSize, 'udta'), [meta, metaSize] = find(udta + 8, udta + udtaSize, 'meta'), [ilst, ilstSize] = find(meta + 12, meta + metaSize, 'ilst');
+  const stripped = Buffer.from(b);
+  stripped.write('free', udta + 4, 'latin1');
+  const head = stripped.subarray(0, moov), moovBox = stripped.subarray(moov, moov + moovSize), tail = stripped.subarray(moov + moovSize);
+  const metaBox = b.subarray(meta, meta + metaSize), udtaBox = b.subarray(udta, udta + udtaSize), ilstBox = b.subarray(ilst, ilst + ilstSize);
+  const comment = Buffer.from(metaBox), name = comment.indexOf(Buffer.from([0xa9, 0x6e, 0x61, 0x6d]));
+  if (name < 0) throw Error('No title atom');
+  comment.write('cmt', name + 1, 'latin1');
+  return {
+    titled: {'meta-after-moov': Buffer.concat([head, moovBox, tail, metaBox]), 'meta-before-moov': Buffer.concat([head, metaBox, moovBox, tail]), 'udta-after-moov': Buffer.concat([head, moovBox, tail, udtaBox]), 'ilst-after-moov': Buffer.concat([head, moovBox, tail, ilstBox])},
+    untitled: {'comment-meta-after-moov': Buffer.concat([head, moovBox, tail, comment]), 'stripped': stripped},
+  };
+}

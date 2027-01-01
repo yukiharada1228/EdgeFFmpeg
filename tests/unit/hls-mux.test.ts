@@ -6,7 +6,7 @@ import {H264Mp4ToAnnexB,H264Mp4ToAnnexBError} from '../../packages/avcodec/src/h
 import {mpegtsCrc32,adtsHeaderFromConfig,MpegTsMuxer,MpegTsMuxError} from '../../packages/avformat/src/mpegts-mux.js';
 import {HlsSegmenter,formatFixed6,lrint,replaceIntDataInFilename,HLS_PLAYLIST_TYPE_VOD,HLS_FLAG_SPLIT_BY_TIME,HLS_FLAG_INDEPENDENT_SEGMENTS} from '../../packages/avformat/src/hls-mux.js';
 import type {HlsOptions} from '../../packages/avformat/src/hls-mux.js';
-import {planHlsPackets,wantsHlsMux,preflightHlsCopy} from '../../packages/avformat/src/hls-copy.js';
+import {planHlsPackets,wantsHlsMux,preflightHlsCopy,parseHlsNumericOption,hlsOptionDictionary} from '../../packages/avformat/src/hls-copy.js';
 import type {Mp4PacketHeader} from '@edge-ffmpeg/containers';
 
 it('computes the MPEG-2 CRC-32 of PSI sections like a naive bitwise restatement', () => {
@@ -220,9 +220,9 @@ it('routes HLS commands and refuses unsupported HLS features before any I/O', as
     [['-hls_segment_type', 'fmp4'], /fMP4 segments/], [['-hls_key_info_file', '/k'], /encryption/], [['-hls_enc', '1'], /encryption/],
     [['-master_pl_name', 'm.m3u8'], /master playlists/], [['-var_stream_map', 'v:0'], /variant streams/], [['-hls_subtitle_path', '/s'], /WebVTT/],
     [['-hls_flags', 'delete_segments'], /delete_segments/], [['-hls_flags', 'single_file'], /single_file/], [['-hls_flags', 'append_list'], /append_list/],
-    [['-hls_flags', 'temp_file'], /temp_file/], [['-hls_flags', 'program_date_time'], /program_date_time/], [['-hls_flags', '16'], /named flags/],
-    [['-hls_segment_filename', 'rel%d.ts'], /absolute virtual file path/], [['-hls_list_size', '2.5'], /decimal integers/], [['-method', 'PUT'], /HTTP/],
-    [['-hls_playlist_type', 'live'], /hls_playlist_type/], [['-c', 'aac'], /-c copy/],
+    [['-hls_flags', 'temp_file'], /temp_file/], [['-hls_flags', 'program_date_time'], /program_date_time/], [['-hls_flags', '-1+2'], /delete_segments/],
+    [['-hls_segment_filename', 'rel%d.ts'], /absolute virtual file path/], [['-hls_segment_type', 'fmp4*1'], /fMP4 segments/], [['-method', 'PUT'], /HTTP/],
+    [['-hls_flags', 'second_level_segment_index'], /second_level_segment_index/], [['-c', 'aac'], /-c copy/],
   ];
   for (const [options, message] of refusals) {
     let reads = 0, writes = 0;
@@ -238,4 +238,51 @@ it('routes HLS commands and refuses unsupported HLS features before any I/O', as
   expect(() => preflightHlsCopy(parseArgv(['-hls_time', '1', '-i', '/in.mp4', '-c', 'copy', '/o/out.m3u8']), context)).toThrow(/is an output option/);
   const accepted = preflightHlsCopy(parseArgv(['-n', '-y', '-i', '/in.mp4', '-c', 'copy', '-hls_flags', 'omit_endlist', '-hls_flags', 'split_by_time+round_durations-round_durations', '-hls_time', '1.5', '-hls_enc', '0', '/o/out.m3u8']), context);
   expect(accepted.options).toMatchObject({time: 1500000n, flags: HLS_FLAG_SPLIT_BY_TIME, listSize: 5, allowCache: -1});
+});
+
+it('parses hls muxer INT, INT64 and FLAGS options like opt.c set_string_number/write_number', () => {
+  // Naive restatement: the double value, a range check on it, then round-half-even storage.
+  const halfEven = (value: number) => { const low = Math.floor(value); return value - low !== 0.5 ? Math.round(value) : low % 2 === 0 ? low : low + 1; };
+  for (const [text, value] of [['1.5', 1.5], ['2.5', 2.5], ['1k', 1000], ['0x10', 16], ['1e3', 1000], ['3*2+0.5', 6.5], ['default', 5], ['max', 2147483647], ['min', 0], ['none', 0]] as const)
+    expect(parseHlsNumericOption('hls_list_size', text, 'darwin-arm64'), text).toBe(BigInt(halfEven(value)));
+  expect(parseHlsNumericOption('hls_playlist_type', 'vod', 'darwin-arm64')).toBe(2n);
+  expect(parseHlsNumericOption('hls_playlist_type', 'event*2', 'darwin-arm64')).toBe(2n);
+  expect(parseHlsNumericOption('hls_playlist_type', '1.4', 'darwin-arm64')).toBe(1n);
+  expect(parseHlsNumericOption('hls_segment_type', 'fmp4-1', 'darwin-arm64')).toBe(0n);
+  expect(parseHlsNumericOption('hls_allow_cache', '1.0', 'darwin-arm64')).toBe(1n);
+  expect(parseHlsNumericOption('hls_allow_cache', 'all', 'darwin-arm64')).toBe(-1n);
+  // (double)9223372036854775806 == 2^63 == (double)INT64_MAX: stored as INT64_MAX.
+  expect(parseHlsNumericOption('start_number', '9223372036854775806', 'darwin-arm64')).toBe(9223372036854775807n);
+  expect(parseHlsNumericOption('start_number', '9223372036854775000', 'darwin-arm64')).toBe(9223372036854774784n);
+  expect(parseHlsNumericOption('start_number', '2.5', 'darwin-arm64')).toBe(2n);
+  // FLAGS: '+'/'-' combine with the stored unsigned value; a leading '-' on a fresh value clears.
+  const flags = (text: string) => Number(BigInt.asUintN(32, parseHlsNumericOption('hls_flags', text, 'darwin-arm64')));
+  expect([flags('16'), flags('0x10+round_durations-0x10'), flags('-1'), flags('+omit_endlist+16'), flags('all'), flags('1e1'), flags('65536')]).toEqual([16, 4, 0, 16, 0xffffffff, 10, 65536]);
+  const failure = (name: string, text: string) => { try { parseHlsNumericOption(name, text, 'darwin-arm64'); } catch (error) { return [(error as {exitCode?: number}).exitCode, (error as Error).message]; } return null; };
+  expect(failure('hls_playlist_type', '3')).toEqual([222, "Value 3.000000 for parameter 'hls_playlist_type' out of range [0 - 2]"]);
+  expect(failure('hls_playlist_type', 'vod+1')).toEqual([222, "Value 3.000000 for parameter 'hls_playlist_type' out of range [0 - 2]"]);
+  expect(failure('hls_segment_type', '2')).toEqual([222, "Value 2.000000 for parameter 'hls_segment_type' out of range [0 - 1]"]);
+  expect(failure('hls_list_size', '2147483647.6')).toEqual([222, "Value 2147483647.600000 for parameter 'hls_list_size' out of range [0 - 2.14748e+09]"]);
+  expect(failure('start_number', '1e19')).toEqual([222, "Value 10000000000000000000.000000 for parameter 'start_number' out of range [0 - 9.22337e+18]"]);
+  expect(failure('hls_list_size', '1/0')).toEqual([222, "Value inf for parameter 'hls_list_size' out of range [0 - 2.14748e+09]"]);
+  expect(failure('hls_flags', '16.5')).toEqual([222, "Value 16.500000 for parameter 'hls_flags' is not a valid set of 32bit integer flags"]);
+  expect(failure('hls_flags', '4294967296')).toEqual([222, "Value 4294967296.000000 for parameter 'hls_flags' is not a valid set of 32bit integer flags"]);
+  for (const [name, text] of [['hls_flags', 'bogus'], ['hls_flags', '1e-1'], ['hls_list_size', 'nan'], ['hls_list_size', 'abc'], ['hls_allow_cache', 'yes'], ['hls_allow_cache', '1+'], ['hls_playlist_type', 'live']] as const)
+    expect(failure(name, text), text).toEqual([234, `Unable to parse "${name}" option value "${text}"`]);
+});
+
+it('builds the muxer option dictionary like av_dict_set: replacement swaps in the last entry, FLAGS +/- values append', () => {
+  const dictionary = hlsOptionDictionary([{name: '-hls_list_size', value: '-1'}, {name: '-hls_playlist_type', value: '3'}, {name: '-hls_time', value: '1'}, {name: '-hls_list_size', value: '2'}, {name: '-hls_flags', value: 'omit_endlist'}, {name: '-hls_flags', value: '+round_durations'}, {name: '-hls_flags', value: '-omit_endlist'}]);
+  expect(dictionary).toEqual([{name: '-hls_time', value: '1'}, {name: '-hls_playlist_type', value: '3'}, {name: '-hls_list_size', value: '2'}, {name: '-hls_flags', value: 'omit_endlist+round_durations-omit_endlist'}]);
+  expect(hlsOptionDictionary([{name: '-hls_flags', value: 'omit_endlist'}, {name: '-hls_flags', value: 'round_durations'}])).toEqual([{name: '-hls_flags', value: 'round_durations'}]);
+});
+
+it('wraps the int64 segment sequence number in two\'s complement like the reference build', () => {
+  const max = (1n << 63n) - 1n;
+  const segmenter = new HlsSegmenter({time: 1000000n, initTime: 0n, listSize: 5, playlistType: 0, startNumber: max, flags: 0, allowCache: -1, playlist: '/o/out.m3u8'}, ['video']);
+  for (let second = 0; second < 4; second++) segmenter.packet(0, BigInt(second) * 90000n, 90000n, true);
+  segmenter.finish();
+  expect(segmenter.files.map(file => file.filename)).toEqual(['out9223372036854775807.ts', 'out-9223372036854775808.ts', 'out-9223372036854775807.ts', 'out-9223372036854775806.ts']);
+  // EXT-X-MEDIA-SEQUENCE = FFMAX(start_number, sequence - nb_entries) with a wrapped sequence.
+  expect(segmenter.playlist()).toContain('#EXT-X-MEDIA-SEQUENCE:9223372036854775807\n');
 });

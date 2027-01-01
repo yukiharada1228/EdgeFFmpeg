@@ -89,7 +89,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
       // HLS output (or any HLS muxer option) is refused or accepted before any input is opened.
-      if(wantsHlsMux(command)){preflightHlsCopy(command,context);return executeHlsCopy(command,context);}
+      if(wantsHlsMux(command)){preflightHlsCopy(command,context,numericProfile);return executeHlsCopy(command,context,numericProfile);}
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='png_pipe'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='qoi_pipe'))return createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='pbm_pipe'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);

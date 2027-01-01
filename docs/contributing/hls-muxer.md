@@ -18,12 +18,14 @@ The HLS route is taken before any other dispatch whenever the output is HLS or a
 | `-hls_time` | duration, default 2 s | `av_parse_time` syntax; negative values fail with Native's range message and status 222 |
 | `-hls_init_time` | duration, default 0 | used only while `hls_list_size > 0` (Native semantics, including VOD keeping it for every segment) |
 | `-hls_list_size` | int, default 5 | `0` keeps every segment; VOD/EVENT force 0 after the first segment |
-| `-hls_playlist_type` | `vod`, `event`, `0`-`2` | VOD writes the playlist once at the end; the published playlist is always the final one |
+| `-hls_playlist_type` | int: `vod`, `event`, `0`-`2` | VOD writes the playlist once at the end; the published playlist is always the final one |
 | `-hls_segment_filename` | string | absolute VFS path; `%d`, `%0Nd` and `%Nd` expand the sequence number, `%%` is copied literally (as `replace_int_data_in_filename` does). Without a `d` field Native's "Invalid segment filename template" error (234) is returned |
-| `-start_number` | int64 | first sequence number and `EXT-X-MEDIA-SEQUENCE` floor |
-| `-hls_flags` | flags | `independent_segments`, `omit_endlist`, `split_by_time`, `round_durations`, `discont_start`, with `+`/`-` tokens; the last `-hls_flags` wins |
+| `-start_number` | int64 | first sequence number and `EXT-X-MEDIA-SEQUENCE` floor; the value passes through a double (`9223372036854775806` is stored as `INT64_MAX`) and the sequence wraps in two's complement as in the reference build |
+| `-hls_flags` | flags | `independent_segments`, `omit_endlist`, `split_by_time`, `round_durations`, `discont_start` by name or value, with `+`/`-` tokens; a repeated `-hls_flags` replaces the previous value unless it starts with `+`/`-` (then it is appended, as `opt_default` does); bits above `iframes_only` are ignored |
 | `-hls_allow_cache` | int | `0`/`1` write `EXT-X-ALLOW-CACHE`, other values write nothing |
-| `-hls_segment_type` | `mpegts`/`0` | `fmp4` is refused |
+| `-hls_segment_type` | int: `mpegts`/`0` | `fmp4` is refused |
+
+The int, int64 and flags options are parsed like `opt.c` `set_string_number`/`write_number`: a constant of the option's unit, otherwise an `av_expr` expression with `default`, `max`, `min`, `none` and `all`; the range check is on the unrounded double and the value is stored with `llrint` (so `-hls_list_size 1.5` is 2 and `-hls_playlist_type 3` is Native's 222 range error, while `bogus` is the 234 parse error). The options are applied in `av_dict_set` dictionary order and the first error wins, as `av_opt_set_dict` does.
 
 `-map`, `-vn`, `-an`, `-sn`, `-dn`, `-c[:spec] copy`, `-vcodec/-acodec copy`, `-y`, `-n`, `-hide_banner`, `-bitexact` are accepted. The HLS muxer is `AVFMT_NOFILE`, so fftools never runs `assert_file_overwrite`: existing files are replaced with or without `-y`, and `-y -n` together is not an error. Every open passes `overwrite: true`.
 
@@ -47,15 +49,15 @@ One service (`Service01`, provider `FFmpeg`), PMT PID `0x1000`, elementary PIDs 
 
 ## Refused forms
 
-Refused before any output is opened, with an explicit message: fMP4 segments, `-hls_key_info_file`/`-hls_enc` and the other encryption options, `-master_pl_name`, `-var_stream_map`, `-cc_stream_map`, `%v` names, HTTP/protocol outputs and HTTP options, `-hls_subtitle_path`/WebVTT, the flags `single_file`, `temp_file`, `delete_segments`, `append_list`, `program_date_time`, `second_level_*`, `periodic_rekey`, `iframes_only`, numeric flag values and non-decimal integers, relative segment paths, non-MP4 inputs, encoding (`-c` other than `copy`), video other than H.264 (e.g. MPEG-4 Part 2), audio other than AAC-LC (MP3/MPEG audio in MP4 needs the MPEG audio parser Native runs; explicit SBR/PS, implicit SBR, PCE configurations), and MP4 inputs whose `udta`/`meta` carries a title, custom (`----`) or `keys` metadata (Native uses the title as the MPEG-TS service name).
+Refused before any output is opened, with an explicit message: fMP4 segments, `-hls_key_info_file`/`-hls_enc` and the other encryption options, `-master_pl_name`, `-var_stream_map`, `-cc_stream_map`, `%v` names, HTTP/protocol outputs and HTTP options, `-hls_subtitle_path`/WebVTT, the flags `single_file`, `temp_file`, `delete_segments`, `append_list`, `program_date_time`, `second_level_*`, `periodic_rekey`, `iframes_only` (by name or value), relative segment paths, non-MP4 inputs, encoding (`-c` other than `copy`), video other than H.264 (e.g. MPEG-4 Part 2), audio other than AAC-LC (MP3/MPEG audio in MP4 needs the MPEG audio parser Native runs; explicit SBR/PS, implicit SBR, PCE configurations), and MP4 inputs whose `udta`/`meta`/`ilst` boxes carry a title, custom (`----`) or `keys` metadata, in `moov` or at the root before or after it (mov.c reads root boxes past `moov`; Native uses the title as the MPEG-TS service name).
 
-Native header-time errors are matched with status and message: unset audio sample rate (234), ADTS-incompatible AudioSpecificConfig (183), no selected stream (234), unmatched `-map` (234), option range (222) and parse (234) errors.
+Native header-time errors are matched with status and message: unset audio sample rate (234), ADTS-incompatible AudioSpecificConfig (183), no selected stream (234), unmatched `-map` (234), option range and flag validity (222) and parse (234) errors for every numeric option, in dictionary order.
 
 ## Evidence
 
 Tests compare with the reference binary at test time (macOS arm64, pinned reference):
 
-- `tests/differential/hls-mux.test.ts`: 156 fixture jobs (H.264 GOP/B-frames, AAC mono/stereo/language, audio-only, every supported option) plus 72 H.264 corpus jobs, byte-exact `.m3u8` and `.ts`; error parity; overwrite semantics; title and MP3 refusals.
+- `tests/differential/hls-mux.test.ts`: 156 fixture jobs (H.264 GOP/B-frames, AAC mono/stereo/language, audio-only, every supported option) plus 72 H.264 corpus jobs, byte-exact `.m3u8` and `.ts`; error parity (AVOption expressions, ranges, flags and dictionary order); overwrite semantics; title refusals in `moov` and at the root; the int64 sequence wrap near `INT64_MAX`; MP3 refusal.
 - `tests/differential/hls-mux-corpus.test.ts`: all 2596 MP4 behaviour corpus inputs with two option sets (2030/2039 byte-exact, 453/444 Native failures matched by status, 113 MPEG-4 Part 2 refusals).
 - `tests/integration/hls-mux-cli.test.ts` (Node launcher) and `tests/workers/hls-mux.test.ts` (Miniflare R2, including a write failure that publishes nothing).
 - `tests/unit/hls-mux.test.ts`: naive restatements of the CRC, `%f`, templates, ADTS, `h264_mp4toannexb`, segment cutting, playlist text, packet planning and the refusal matrix.

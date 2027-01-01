@@ -27,6 +27,8 @@ export interface HlsOptions {
 export interface HlsSegment { readonly url: string; readonly filename: string; readonly duration: number }
 
 const TIME_BASE = {num: 1n, den: 90000n}, MICROSECONDS = {num: 1n, den: 1000000n};
+/** int64_t arithmetic as the reference build executes it (two's complement wrap). */
+const int64 = (value: bigint): bigint => BigInt.asIntN(64, value);
 
 /** replace_int_data_in_filename; returns [expanded, found_count]. */
 export function replaceIntDataInFilename(filename: string, placeholder: string, number: bigint): [string, number] {
@@ -168,7 +170,8 @@ export class HlsSegmenter {
     if (this.options.playlistType !== HLS_PLAYLIST_TYPE_NONE) this.maxSegments = 0;
     if (this.maxSegments && this.nbEntries >= this.maxSegments) this.segments.shift();
     else this.nbEntries++;
-    this.sequence++;
+    // vs->sequence is an int64_t; the reference build wraps it in two's complement.
+    this.sequence = int64(this.sequence + 1n);
   }
 
   /**
@@ -179,13 +182,13 @@ export class HlsSegmenter {
     const type = this.types[streamIndex];
     if (!type) throw new HlsMuxError('Unable to find mapping variant stream', 1);
     if (pts === null) throw new HlsMuxError('HLS packets without pts are not supported');
-    let endPts = this.recordingTime * this.number;
+    let endPts = int64(this.recordingTime * this.number);
     const startSequence = this.options.startNumber;
-    if (this.sequence - BigInt(this.nbEntries) > startSequence && this.options.initTime > 0n) {
-      const initListDuration = this.options.initTime * BigInt(this.nbEntries);
-      const afterInitListDuration = (this.sequence - startSequence - BigInt(this.nbEntries)) * this.options.time;
+    if (int64(this.sequence - BigInt(this.nbEntries)) > startSequence && this.options.initTime > 0n) {
+      const initListDuration = int64(this.options.initTime * BigInt(this.nbEntries));
+      const afterInitListDuration = int64(int64(int64(this.sequence - startSequence) - BigInt(this.nbEntries)) * this.options.time);
       this.recordingTime = this.options.time;
-      endPts = initListDuration + afterInitListDuration;
+      endPts = int64(initListDuration + afterInitListDuration);
     }
     const microseconds = rescaleQRounding(pts, TIME_BASE, MICROSECONDS, AV_ROUND_NEAR_INF);
     if (this.startPts === null) {
@@ -246,7 +249,7 @@ export class HlsSegmenter {
     const options = this.options;
     let version = options.flags & HLS_FLAG_ROUND_DURATIONS ? 2 : 3;
     if (this.flags & HLS_FLAG_INDEPENDENT_SEGMENTS) version = 6;
-    const start = options.startNumber, windowStart = this.sequence - BigInt(this.nbEntries);
+    const start = options.startNumber, windowStart = int64(this.sequence - BigInt(this.nbEntries));
     const sequence = start > windowStart ? start : windowStart;
     let targetDuration = 0;
     for (const segment of this.segments) if (targetDuration <= segment.duration) targetDuration = lrint(segment.duration);

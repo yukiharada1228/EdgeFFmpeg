@@ -3,7 +3,8 @@
 // the libavformat/mux.c interleaver and avoid_negative_ts, then the HLS muxer with MPEG-TS
 // segments. Follows the pinned sources named in ../NOTICE-HLS.
 import {AV_ROUND_DOWN,AV_ROUND_NEAR_INF,AV_ROUND_UP,rescaleQRounding} from '@edge-ffmpeg/avutil';
-import type {Rational} from '@edge-ffmpeg/avutil';
+import {compileExpression} from '@edge-ffmpeg/avutil';
+import type {Rational,ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {H264Mp4ToAnnexBError} from '@edge-ffmpeg/avcodec';
 import type {Mp4TrackInfo,Mp4PacketHeader} from '@edge-ffmpeg/containers';
 import {ExecutionError} from '@edge-ffmpeg/core';
@@ -19,6 +20,7 @@ import {MpegTsMuxer,MpegTsMuxError,adtsHeaderFromConfig} from './mpegts-mux.js';
 import type {MpegTsStream} from './mpegts-mux.js';
 import {HlsSegmenter,HlsMuxError,HLS_PLAYLIST_TYPE_NONE,HLS_PLAYLIST_TYPE_EVENT,HLS_PLAYLIST_TYPE_VOD,HLS_FLAG_SINGLE_FILE,HLS_FLAG_DELETE_SEGMENTS,HLS_FLAG_ROUND_DURATIONS,HLS_FLAG_DISCONT_START,HLS_FLAG_OMIT_ENDLIST,HLS_FLAG_SPLIT_BY_TIME,HLS_FLAG_APPEND_LIST,HLS_FLAG_PROGRAM_DATE_TIME,HLS_FLAG_SECOND_LEVEL_SEGMENT_INDEX,HLS_FLAG_SECOND_LEVEL_SEGMENT_DURATION,HLS_FLAG_SECOND_LEVEL_SEGMENT_SIZE,HLS_FLAG_TEMP_FILE,HLS_FLAG_PERIODIC_REKEY,HLS_FLAG_INDEPENDENT_SEGMENTS,HLS_FLAG_I_FRAMES_ONLY} from './hls-mux.js';
 import type {HlsOptions} from './hls-mux.js';
+import {lrint,formatFixed6} from './hls-mux.js';
 
 const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
 const TS_TIME_BASE: Rational = {num: 1n, den: 90000n}, MICROSECONDS: Rational = {num: 1n, den: 1000000n};
@@ -89,12 +91,6 @@ export function wantsHlsMux(command: ParsedCommand): boolean {
 const rangeError = (name: string, value: string, range: string): never => {
   throw new ExecutionError('invalid-arguments', `Value ${value} for parameter '${name}' out of range [${range}]`, {exitCode: 222});
 };
-function parseIntOption(name: string, text: string, min: bigint, max: bigint, range: string): bigint {
-  if (!/^[+-]?\d+$/.test(text)) unsupported(`Unsupported -${name} value '${text}': only decimal integers are supported`);
-  const value = BigInt(text);
-  if (value < min || value > max) rangeError(name, value.toString() + '.000000', range);
-  return value;
-}
 function parseDurationOption(name: string, text: string): bigint {
   let value: bigint;
   try { value = parseTimeDuration(text); } catch {
@@ -106,19 +102,98 @@ function parseDurationOption(name: string, text: string): bigint {
   }
   return value;
 }
-function parseFlags(text: string): number {
-  let value = 0, rest = text;
+
+/** An AV_OPT_TYPE_INT, INT64 or FLAGS option of the hls muxer class (hlsenc.c options[]). */
+interface NumericHlsOption {
+  readonly type: 'int' | 'int64' | 'flags';
+  readonly defaultValue: number;
+  readonly min: number;
+  readonly max: number;
+  /** printf("%g - %g", min, max). */
+  readonly range: string;
+  /** The AV_OPT_TYPE_CONST entries of the option's unit, in table order. */
+  readonly constants: readonly (readonly [string, number])[];
+}
+const NUMERIC_HLS_OPTIONS = new Map<string, NumericHlsOption>([
+  ['start_number', {type: 'int64', defaultValue: 0, min: 0, max: 2 ** 63, range: '0 - 9.22337e+18', constants: []}],
+  ['hls_list_size', {type: 'int', defaultValue: 5, min: 0, max: 2147483647, range: '0 - 2.14748e+09', constants: []}],
+  ['hls_allow_cache', {type: 'int', defaultValue: -1, min: -2147483648, max: 2147483647, range: '-2.14748e+09 - 2.14748e+09', constants: []}],
+  ['hls_segment_type', {type: 'int', defaultValue: 0, min: 0, max: 1, range: '0 - 1', constants: [['mpegts', 0], ['fmp4', 1]]}],
+  ['hls_flags', {type: 'flags', defaultValue: 0, min: 0, max: 4294967295, range: '0 - 4.29497e+09', constants: [...FLAG_NAMES]}],
+  ['hls_playlist_type', {type: 'int', defaultValue: HLS_PLAYLIST_TYPE_NONE, min: 0, max: 2, range: '0 - 2', constants: [['event', HLS_PLAYLIST_TYPE_EVENT], ['vod', HLS_PLAYLIST_TYPE_VOD]]}],
+]);
+
+/** llrint() under round-to-nearest-even for a value already inside the int64 range. */
+const llrint = (value: number): bigint => BigInt(lrint(value));
+/** printf("%f") including the C library spelling of infinities. */
+const printfFixed = (value: number): string => Number.isNaN(value) ? 'nan' : value === Infinity ? 'inf' : value === -Infinity ? '-inf' : formatFixed6(value);
+
+/**
+ * libavutil/opt.c set_string_number + write_number for one hls muxer option: a named constant of
+ * the unit or an av_expr expression (with default/max/min/none/all), the range check on the
+ * unrounded double, then llrint storage (INT64_MAX kept exact). FLAGS values are split at '+'/'-'
+ * and combined with the stored unsigned value. Returns the stored integer.
+ */
+export function parseHlsNumericOption(name: string, text: string, profile: ExpressionNumericProfile): bigint {
+  const option = NUMERIC_HLS_OPTIONS.get(name);
+  if (!option) throw new Error('Not a numeric hls option: ' + name);
+  const names = [...option.constants.map(([constant]) => constant), 'default', 'max', 'min', 'none', 'all'];
+  const values = Float64Array.from([...option.constants.map(([, value]) => value), option.defaultValue, option.max, option.min, 0, -1]);
+  const evaluate = (term: string): number => {
+    const named = option.constants.find(([constant]) => constant === term);
+    if (named) return named[1];
+    let value = NaN;
+    try { value = compileExpression(term, {numericProfile: profile, constants: names})(values); } catch { /* reported below */ }
+    if (Number.isNaN(value)) throw new ExecutionError('invalid-arguments', `Unable to parse "${name}" option value "${text}"`, {exitCode: 234});
+    return value;
+  };
+  // (int64_t) of a double: arm64 saturates (NaN -> 0), x86-64 yields INT64_MIN when out of range.
+  const toInt64 = (value: number): bigint => profile === 'linux-x64'
+    ? (!Number.isFinite(value) || value >= 2 ** 63 || value < -(2 ** 63) ? -(1n << 63n) : BigInt(Math.trunc(value)))
+    : Number.isNaN(value) ? 0n : value >= 2 ** 63 ? (1n << 63n) - 1n : value <= -(2 ** 63) ? -(1n << 63n) : BigInt(Math.trunc(value));
+  if (option.type !== 'flags') {
+    const value = evaluate(text);
+    if (option.max < value || option.min > value) rangeError(name, printfFixed(value), option.range);
+    if (option.type === 'int64' && value === 2 ** 63) return (1n << 63n) - 1n;
+    return option.type === 'int' ? BigInt.asIntN(32, llrint(value)) : llrint(value);
+  }
+  let stored = BigInt(option.defaultValue), at = 0;
   for (;;) {
     let command = '';
-    if (rest[0] === '+' || rest[0] === '-') { command = rest[0]; rest = rest.slice(1); }
-    const match = /^[^+-]*/.exec(rest)![0];
-    rest = rest.slice(match.length);
-    const flag = FLAG_NAMES.get(match);
-    if (flag === undefined) unsupported(`Unsupported -hls_flags value '${text}': only named flags are supported`);
-    value = command === '+' ? value | flag! : command === '-' ? value & ~flag! : flag!;
-    if (!rest) break;
+    if (text[at] === '+' || text[at] === '-') command = text[at++]!;
+    let end = at;
+    while (end < text.length && end - at < 255 && text[end] !== '+' && text[end] !== '-') end++;
+    const length = end - at;
+    let value = evaluate(length ? text.slice(at, end) : text.slice(at));
+    const current = BigInt.asUintN(32, stored);
+    if (command === '+') value = Number(current | toInt64(value));
+    else if (command === '-') value = Number(current & ~toInt64(value));
+    if (value < -1.5 || value > 4294967295.5 || (toInt64(lrint(value * 256)) & 255n) !== 0n)
+      throw new ExecutionError('invalid-arguments', `Value ${printfFixed(value)} for parameter '${name}' is not a valid set of 32bit integer flags`, {exitCode: 222});
+    stored = BigInt.asIntN(32, llrint(value));
+    at = end;
+    if (!length || at >= text.length) return stored;
   }
-  return value;
+}
+
+/**
+ * The muxer AVDictionary fftools builds from the output options (cmdutils.c opt_default): a
+ * repeated key is replaced by moving the last entry into its slot, and a FLAGS value starting
+ * with '+' or '-' is appended to the previous one. av_opt_set_dict applies it in this order.
+ */
+export function hlsOptionDictionary(options: readonly Option[]): Option[] {
+  const dictionary: Option[] = [];
+  for (const option of options) {
+    let value = option.value ?? '';
+    const previous = dictionary.findIndex(entry => entry.name === option.name);
+    if (previous >= 0) {
+      if (option.name === '-hls_flags' && (value[0] === '+' || value[0] === '-')) value = (dictionary[previous]!.value ?? '') + value;
+      dictionary[previous] = dictionary[dictionary.length - 1]!;
+      dictionary.pop();
+    }
+    dictionary.push({name: option.name, value});
+  }
+  return dictionary;
 }
 
 /** Accepted HLS request: every field comes from the command and budget, never from the input. */
@@ -135,7 +210,7 @@ export interface HlsCopyPreflight {
 }
 
 /** Every HLS check that needs no I/O; refusals happen before the input is opened. */
-export function preflightHlsCopy(command: ParsedCommand, context: BackendContext): HlsCopyPreflight {
+export function preflightHlsCopy(command: ParsedCommand, context: BackendContext, profile: ExpressionNumericProfile = 'darwin-arm64'): HlsCopyPreflight {
   for (const file of command.inputs) for (const option of file.options) if (HLS_CLI_OPTIONS.includes(option.name)) unsupported(`HLS muxer option ${option.name} is an output option`);
   for (const file of command.outputs) {
     const format = outputFormat(file), hls = format === 'hls' || (format === undefined && /\.m3u8$/i.test(file.url));
@@ -157,7 +232,7 @@ export function preflightHlsCopy(command: ParsedCommand, context: BackendContext
   }
   const maps: string[] = [], codecs: Option[] = [];
   let video = true, audio = true;
-  const values = new Map<string, string>();
+  const hlsOptions: Option[] = [];
   for (const option of output.options) {
     const codec = /^-(c|codec)(?::(.+))?$/.exec(option.name);
     if (codec) {
@@ -172,29 +247,33 @@ export function preflightHlsCopy(command: ParsedCommand, context: BackendContext
     else if (REFUSED_HLS_OPTIONS.has(option.name)) {
       if (option.name === '-hls_enc' && ['0', 'false'].includes(option.value ?? '')) continue;
       unsupported(REFUSED_HLS_OPTIONS.get(option.name)!);
-    } else if (HLS_OPTIONS.has(option.name)) values.set(option.name, option.value ?? '');
+    } else if (HLS_OPTIONS.has(option.name)) hlsOptions.push(option);
     else if (['-sn', '-dn', '-bitexact'].includes(option.name) || (option.name === '-fflags' && ['bitexact', '+bitexact'].includes(option.value ?? ''))) continue;
     else unsupported('Unsupported HLS output option: ' + option.name);
   }
   for (const map of maps) if (!validMp4Map(map)) unsupported('Unsupported HLS mapping: ' + map);
-  const segmentType = values.get('-hls_segment_type');
-  if (segmentType !== undefined && !['mpegts', '0'].includes(segmentType)) unsupported(segmentType === 'fmp4' || segmentType === '1' ? 'HLS fMP4 segments (-hls_segment_type fmp4) are not supported' : `Unsupported -hls_segment_type value '${segmentType}'`);
-  const time = values.has('-hls_time') ? parseDurationOption('hls_time', values.get('-hls_time')!) : 2000000n;
-  const initTime = values.has('-hls_init_time') ? parseDurationOption('hls_init_time', values.get('-hls_init_time')!) : 0n;
-  const listSize = values.has('-hls_list_size') ? Number(parseIntOption('hls_list_size', values.get('-hls_list_size')!, 0n, 2147483647n, '0 - 2.14748e+09')) : 5;
-  const startNumber = values.has('-start_number') ? parseIntOption('start_number', values.get('-start_number')!, 0n, (1n << 63n) - 1n, '0 - 9.22337e+18') : 0n;
-  const allowCache = values.has('-hls_allow_cache') ? Number(parseIntOption('hls_allow_cache', values.get('-hls_allow_cache')!, -2147483648n, 2147483647n, '-2.14748e+09 - 2.14748e+09')) : -1;
-  let playlistType = HLS_PLAYLIST_TYPE_NONE;
-  const type = values.get('-hls_playlist_type');
-  if (type !== undefined) {
-    const table = new Map([['event', HLS_PLAYLIST_TYPE_EVENT], ['vod', HLS_PLAYLIST_TYPE_VOD], ['0', HLS_PLAYLIST_TYPE_NONE], ['1', HLS_PLAYLIST_TYPE_EVENT], ['2', HLS_PLAYLIST_TYPE_VOD]]);
-    if (!table.has(type)) unsupported(`Unsupported -hls_playlist_type value '${type}' (vod, event or 0-2)`);
-    playlistType = table.get(type)!;
+  // init_muxer: av_opt_set_dict2 sets the muxer options in dictionary order and stops at the first error.
+  let time = 2000000n, initTime = 0n, listSize = 5, startNumber = 0n, allowCache = -1, playlistType = HLS_PLAYLIST_TYPE_NONE, segmentType = 0, flags = 0;
+  let segmentFilename: string | undefined;
+  for (const entry of hlsOptionDictionary(hlsOptions)) {
+    const key = entry.name.slice(1), value = entry.value ?? '';
+    if (key === 'hls_time') time = parseDurationOption(key, value);
+    else if (key === 'hls_init_time') initTime = parseDurationOption(key, value);
+    else if (key === 'hls_segment_filename') segmentFilename = value;
+    else {
+      const parsed = parseHlsNumericOption(key, value, profile);
+      if (key === 'hls_list_size') listSize = Number(parsed);
+      else if (key === 'start_number') startNumber = parsed;
+      else if (key === 'hls_allow_cache') allowCache = Number(parsed);
+      else if (key === 'hls_playlist_type') playlistType = Number(parsed);
+      else if (key === 'hls_segment_type') segmentType = Number(parsed);
+      else flags = Number(BigInt.asUintN(32, parsed));
+    }
   }
-  const flags = values.has('-hls_flags') ? parseFlags(values.get('-hls_flags')!) : 0;
+  if (segmentType !== 0) unsupported('HLS fMP4 segments (-hls_segment_type fmp4) are not supported');
   for (const [flag, message] of REFUSED_FLAGS) if (flags & flag) unsupported(message);
-  if (flags & ~SUPPORTED_FLAGS) unsupported('Unsupported -hls_flags value');
-  const segmentFilename = values.get('-hls_segment_filename');
+  // Bits above HLS_I_FRAMES_ONLY name no HLSFlags value; hlsenc.c never tests them.
+  flags &= SUPPORTED_FLAGS;
   if (segmentFilename !== undefined) {
     if (/^[a-z][a-z0-9+.-]*:/i.test(segmentFilename)) unsupported('HLS HTTP and protocol segment outputs are not supported');
     if (!segmentFilename.startsWith('/') || segmentFilename.endsWith('/')) unsupported('HLS -hls_segment_filename requires an absolute virtual file path');
@@ -272,30 +351,35 @@ async function readBytes(handle: ReadHandle, at: bigint, length: number, signal:
  * The MPEG-TS service name comes from the global "title" (or "service_name") metadata that
  * fftools copies from the input. The MP4 reader here does not expose udta metadata, so any
  * box that mov.c could map to a title, or to an arbitrary key, is refused rather than ignored.
+ * mov_read_default dispatches udta, meta, ilst and '----' by type at every level, and
+ * mov_read_header keeps reading root boxes after moov, so both the root and moov are scanned.
  */
 async function refuseGlobalTitleMetadata(handle: ReadHandle, maxBytes: number, signal: AbortSignal): Promise<void> {
   const type = (data: Uint8Array, at: number) => String.fromCharCode(data[at]!, data[at + 1]!, data[at + 2]!, data[at + 3]!);
-  let at = 0n, moov: [bigint, bigint] | null = null;
-  while (at + 8n <= handle.size) {
-    const header = await readBytes(handle, at, 8, signal), view = new DataView(header.buffer);
-    let size = BigInt(view.getUint32(0)), headerSize = 8n;
-    if (size === 1n) { const wide = await readBytes(handle, at + 8n, 8, signal); size = new DataView(wide.buffer).getBigUint64(0); headerSize = 16n; }
-    else if (size === 0n) size = handle.size - at;
-    if (size < headerSize || at + size > handle.size) break;
-    if (type(header, 4) === 'moov') { moov = [at + headerSize, at + size]; break; }
-    at += size;
-  }
-  if (!moov) return;
-  for (let child = moov[0]; child + 8n <= moov[1];) {
-    const header = await readBytes(handle, child, 8, signal), size = BigInt(new DataView(header.buffer).getUint32(0)), name = type(header, 4);
-    if (size < 8n || child + size > moov[1]) break;
-    if (name === 'udta' || name === 'meta') {
-      if (size > BigInt(maxBytes)) unsupported('MP4 metadata box exceeds the HLS budget');
-      const box = await readBytes(handle, child, Number(size), signal);
-      scanMetadata(box.subarray(8), name, 0);
+  const refuse = (): never => unsupported('MP4 global title or custom metadata would name the MPEG-TS service; HLS output does not support it');
+  async function scanBoxes(start: bigint, end: bigint, root: boolean): Promise<void> {
+    for (let at = start, count = 0; at + 8n <= end; count++) {
+      if (count > 65536) unsupported('Too many MP4 boxes for the HLS metadata scan');
+      const header = await readBytes(handle, at, 8, signal), name = type(header, 4);
+      let size = BigInt(new DataView(header.buffer).getUint32(0)), headerSize = 8n;
+      if (size === 1n) {
+        if (at + 16n > end) break;
+        size = new DataView((await readBytes(handle, at + 8n, 8, signal)).buffer).getBigUint64(0);
+        headerSize = 16n;
+      } else if (size === 0n) size = end - at;
+      if (size < headerSize) break;
+      // mov.c clamps a box that runs past its parent (or EOF) to the bytes that remain.
+      if (size > end - at) size = end - at;
+      if (name === '----') refuse();
+      if (name === 'moov' && root) await scanBoxes(at + headerSize, at + size, false);
+      else if (name === 'udta' || name === 'meta' || name === 'ilst') {
+        if (size - headerSize > BigInt(maxBytes)) unsupported('MP4 metadata box exceeds the HLS budget');
+        scanMetadata(await readBytes(handle, at + headerSize, Number(size - headerSize), signal), name, 0);
+      }
+      at += size;
     }
-    child += size;
   }
+  await scanBoxes(0n, handle.size, true);
   function scanMetadata(data: Uint8Array, parent: string, depth: number): void {
     if (depth > 8) unsupported('MP4 metadata nesting is too deep for HLS');
     let offset = 0;
@@ -304,8 +388,7 @@ async function refuseGlobalTitleMetadata(handle: ReadHandle, maxBytes: number, s
     for (let p = offset; p + 8 <= data.length;) {
       const size = new DataView(data.buffer, data.byteOffset + p, 4).getUint32(0), name = type(data, p + 4);
       if (size < 8 || p + size > data.length) break;
-      if (name === '©nam' || name === 'titl' || name === '----' || name === 'keys')
-        unsupported('MP4 global title or custom metadata would name the MPEG-TS service; HLS output does not support it');
+      if (name === '©nam' || name === 'titl' || name === '----' || name === 'keys') refuse();
       if (name === 'meta' || name === 'ilst') scanMetadata(data.subarray(p + 8, p + size), name, depth + 1);
       p += size;
     }
@@ -442,8 +525,8 @@ export function planHlsPackets(headers: Iterable<{readonly stream: number;readon
   return output;
 }
 
-export async function executeHlsCopy(command: ParsedCommand, context: BackendContext): Promise<readonly string[]> {
-  const preflight = preflightHlsCopy(command, context), {input, maxIndexBytes, maxSamples} = preflight;
+export async function executeHlsCopy(command: ParsedCommand, context: BackendContext, profile: ExpressionNumericProfile = 'darwin-arm64'): Promise<readonly string[]> {
+  const preflight = preflightHlsCopy(command, context, profile), {input, maxIndexBytes, maxSamples} = preflight;
   const signal = context.signal, maxPacketBytes = context.budget.maxBufferBytes;
   const handle = await context.filesystem.openRead(input.url);
   const source = await openMp4Input(handle, {maxReadBytes: context.budget.maxBufferBytes, maxMoovBytes: maxIndexBytes, maxIndexBytes, maxPacketBytes, maxSamples, maxTracks: 64, maxBoxes: Math.max(64, maxSamples * 8), maxDepth: 32, signal});
