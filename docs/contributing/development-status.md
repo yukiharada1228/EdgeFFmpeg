@@ -8,6 +8,15 @@ WebVTT side data and ffprobe. About 1260 ffmpeg and 920 ffprobe commands over 8 
 the pinned reference byte for byte. WebVTT in Matroska/WebM, the demuxer's -kind option and undeclared .vtt inputs
 without the WEBVTT signature are refused. See [WebVTT](webvtt.md).
 
+The showwaves and showwavespic audio visualization filters (avf_showwaves.c) now run in a `-filter_complex` graph fed by
+one WAV, raw PCM or FLAC input, and through the library API. Every mode (point, line, p2p, cline), scale (lin, log, sqrt,
+cbrt; the host's log10 and cbrt reproduced bit for bit), draw mode, split_channels, colors, n/rate and showwavespic's
+average/peak columns is ported as written. Pictures are rgba, gray8, or rgba converted by the auto-inserted scaler, and go
+to rawvideo (cfr), framecrc/framemd5 (vfr), BMP and PNG. Pictures, pts, listings and Native's error statuses match the
+pinned reference byte for byte; PNG matches the PNG encoder reference. Chained filters, float input without -cpuflags 0,
+forms that overflow int or draw outside the picture in Native, and the audio rows framecrc/framemd5 add without -an are
+refused. See [showwaves](showwaves.md).
+
 Text subtitles are the first subtitle path: SRT and ASS inputs are demuxed (srtdec.c/assdec.c over subtitles.c, with the
 event-number cache, sorting, duplicate drop and queue seek), decoded (the subrip decoder's HTML-ish markup to ASS, the ass
 decoder), encoded (the subrip/srt encoder over ass_split.c with styles and the override-tag stack, the text and ass/ssa

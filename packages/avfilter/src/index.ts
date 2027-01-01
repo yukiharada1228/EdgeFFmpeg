@@ -192,3 +192,7 @@ export {createXfadeActivator,createXfadeContext,xfadeBlend,xfadeFrand,xfadeProgr
 export type {XfadeTransition,XfadeContext,XfadePort,XfadeActivation,XfadeActivator} from './video-xfade.js';
 export {fmaf,hostSinf,hostPowf3} from './xfade-libm.js';
 export type {VideoTransitionInstance,VideoTransitionPort,VideoTransitionActivation} from './video-ops/descriptor.js';
+/** showwaves and showwavespic (avf_showwaves.c): audio in, rgba/gray video out. */
+export {parseShowWaves,configureShowWaves,createShowWaves,createShowWavesPicture,showWavesHeight,showWavesDrawer,showWavesResidentBytes,isShowWavesFilter,showWavesFilterNames,showWavesModes,showWavesScales,showWavesDrawModes,showWavesFilterModes,showWavesPixelFormats} from './showwaves.js';
+export type {ShowWavesName,ShowWavesDefinition,ShowWavesInput,ShowWavesConfiguration,ShowWavesFrame,ShowWavesLimits,ShowWavesStream,ShowWavesPicture,ShowWavesPixelFormat} from './showwaves.js';
+export {darwinCbrtInteger} from './showwaves-cbrt.js';

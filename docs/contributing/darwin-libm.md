@@ -4,6 +4,8 @@
 
 ebur128 and loudnorm (see [ebur128 and loudnorm](ebur128-loudnorm.md)) add `darwinLog10`, `darwinExp10`, `darwinExp2` and `darwinTan`: `log10` for every loudness value, `pow(10, x)` (which clang compiles to libsystem_m's `__exp10` on Darwin) for loudnorm's gains and the BS.1770 histogram, `exp2` for f_ebur128.c's `ff_exp10` histogram and `tan` for the filter coefficients. On 4.8 million arguments V8's `Math` functions differ from these in the last bit (as do correctly rounded results: 346, 3,206, 3,239 and 770,383 of 2 million MPFR-checked `log10`, `pow(10, x)`, `exp2` and `tan` results differ from the host), while the ports match every one.
 
+showwaves and showwavespic (see [showwaves](showwaves.md)) use `darwinLog10` for `log10(1 + |sample|)` and add `darwinCbrtInteger` (`packages/avfilter/src/showwaves-cbrt.ts`) for `cbrt(|sample|)`. Their arguments are only the integers 0..32769, so `tools/libm-probe/darwin-showwaves.c` records both functions over the whole domain. `darwinLog10` matches all of them; V8's `Math.log10` differs on 767. The host's `cbrt` is not correctly rounded: it is one ulp above the correctly rounded root at 2,829 integers and one below at 51, and V8's `Math.cbrt` differs from it at 3,836. `darwinCbrtInteger` builds the correctly rounded roots with exact BigInt midpoint tests and applies the two recorded deviation lists; `tests/unit/showwaves.test.ts` checks it against `tests/fixtures/darwin-libm/showwaves.json`.
+
 ## Why not Math.exp/Math.log
 
 The probe used 4.4 million arguments: random bit patterns, the dynamics range [-60, 2], near-1 values, subnormals and both overflow edges. On it:

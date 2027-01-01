@@ -75,7 +75,7 @@ export function videoSourceOutputFrames(sourceFrames:bigint|null,timeBase:{reado
  if(maxFrames!==null)limit(maxFrames);
  return frames;
 }
-interface Destination {write(data:Uint8Array):Promise<void>;commit():Promise<void>;abort(error?:unknown):Promise<void>}
+export interface Destination {write(data:Uint8Array):Promise<void>;commit():Promise<void>;abort(error?:unknown):Promise<void>}
 /**
  * One video source filter, read through -f lavfi or a zero-input -filter_complex graph, encoded with rawvideo and written to one
  * rawvideo, framecrc, framemd5, framehash, md5 or null output. A planning pass fixes the frame count and every refusal before the
@@ -271,7 +271,7 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
  * rawvideo (packet payloads back to back), framecrc (crcenc.c) or framemd5/framehash (hashenc.c, format_version 2) for the one
  * rawvideo stream: ff_framehash_write_header's #software (unless bitexact), #tb, #media_type, #codec_id, #dimensions and #sar.
  */
-async function writeVideoListing(output:Destination,muxer:'rawvideo'|'framecrc'|'framemd5'|'framehash',packets:AsyncIterable<MediaPacket>,options:{readonly width:number;readonly height:number;readonly timeBase:{readonly num:number;readonly den:number};readonly sampleAspectRatio:{readonly num:number;readonly den:number};readonly bitexact:boolean;readonly algorithm:string|null;readonly maxWriteBytes:number;readonly signal:AbortSignal}):Promise<void> {
+export async function writeVideoListing(output:Destination,muxer:'rawvideo'|'framecrc'|'framemd5'|'framehash',packets:AsyncIterable<MediaPacket>,options:{readonly width:number;readonly height:number;readonly timeBase:{readonly num:number;readonly den:number};readonly sampleAspectRatio:{readonly num:number;readonly den:number};readonly bitexact:boolean;readonly algorithm:string|null;readonly maxWriteBytes:number;readonly signal:AbortSignal}):Promise<void> {
  const {signal,maxWriteBytes}=options,text=new TextEncoder();
  const write=async(data:Uint8Array)=>{for(let offset=0;offset<data.length;offset+=maxWriteBytes){signal.throwIfAborted();await output.write(data.subarray(offset,offset+maxWriteBytes));signal.throwIfAborted();}};
  try{

@@ -34,6 +34,7 @@ import {wantsMp4Copy,executeMp4Copy,preflightMp4Copy,mp4CopyOutputMode} from './
 import {executeComplexVideo} from './complex-video.js';
 import {executeAudioSourceGraph,wantsAudioSourceGraph} from './audio-source-output.js';
 import {executeVideoSourceGraph,wantsVideoSourceGraph} from './video-source-output.js';
+import {executeShowWavesGraph,wantsShowWavesGraph} from './showwaves-output.js';
 import {executeComplexAudio,wantsComplexAudio} from './complex-audio.js';
 import {executeConcat,wantsConcat} from './complex-concat.js';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
@@ -129,6 +130,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       command={global:command.global.map(option=>({...option})),inputs:command.inputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))})),outputs:command.outputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))}))};
       rejectNativeNumericOptions(command,numericProfile);
       refuseMediaFrameSelection(command);
+      // showwaves/showwavespic graphs (audio in, video out) own their whole pipeline.
+      if(wantsShowWavesGraph(command))return executeShowWavesGraph(command,context,{pixelArithmetic,numericProfile,png:pngConfiguration,flac});
       if(wantsConcat(command))return executeConcat(command,context,flac,numericProfile);
       if(wantsComplexAudio(command,description=>{try{return filterTopologyNames(description).some(isAudioGraphFilter);}catch{return false;}}))return executeComplexAudio(command,context,flac);
       for(const option of command.global)if(option.name==='-max_error_rate')parseNativeFloatOption(option.value??'',option.name,numericProfile);

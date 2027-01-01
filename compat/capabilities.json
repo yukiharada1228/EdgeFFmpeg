@@ -34694,9 +34694,12 @@
       "id": "filter.showwaves",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/showwaves.test.ts",
+        "tests/differential/showwaves.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34704,15 +34707,19 @@
       "reference": {
         "name": "showwaves",
         "flags": ".."
-      }
+      },
+      "notes": "showwaves: avf_showwaves.c ported as written on the -filter_complex/-lavfi CLI path (one showwaves node fed by the single audio stream of one WAV, raw PCM or FLAC input) and the library API (parseShowWaves, configureShowWaves, createShowWaves). Options size/s, mode (point, line, p2p, cline), n (AV_OPT_TYPE_RATIONAL, 0 = derived from the rate), rate/r, split_channels, colors (av_strtok ' |' tokens, av_parse_color with its partial writes on failure: earlier RGB kept and alpha reset to 255 when the colour part fails, the colour part's RGB and its 0xRRGGBBAA alpha byte kept when only the @alpha tail fails), scale (lin, log, sqrt, cbrt) and draw (scale, full), with opt.c's unit constants, expressions, messages and statuses. query_formats (s16 in; rgba then gray8 out), config_output (n and the frame rate through av_reduce, history_nb_samples, the uint8_t colour scale x, fg = colour*x/255.), activate's q accumulator and ff_inlink_consume_samples regrouping (a partial last chunk at EOF), the history ring drawn from the oldest sample until w columns, the c accumulator carried across frames, pts = av_rescale_q(pts + history - i - 1), every draw_sample_* kernel (additive uint8 wrap, full rgba writes, p2p's zero prev_y rule) and the get_*_h mappings: av_rescale for lin, the host log10 (darwinLog10) and cbrt (darwinCbrtInteger: the host's results over 0..32768, which are not correctly rounded at 2,880 integers) with the folded log10(32768)/sqrt(32767) constants and the fmadd evaluation order of avf_showwaves.o. Non-s16 input goes through the auto-inserted conversion (u8/s32 exact, float only under -cpuflags 0). fftools: rgba unless the target is gray alone, else rgba converted by the auto-inserted scaler (convertVideoFrame on every filtered picture ahead of the encoder sync, with one error-diffusion dither state carried across the run for pal8, rgb8, bgr8, rgb4_byte and bgr4_byte), cfr for rawvideo/image2/image2pipe and vfr for framecrc/framemd5, the encoder time base 1/rate, -frames:v, the input-binding and stream-mapping EINVAL failures (including the framecrc/framemd5 automatic audio map that leaves an unlabeled pad unbound), rawvideo, framecrc, framemd5, BMP (image2 .bmp, image2pipe, -update 1) and PNG (encoded like the pinned PNG encoder reference). Refused before any output: filters chained before/after/beside, several inputs/outputs/graphs, labeled pads with framecrc/framemd5 that would also carry the audio stream, random colours, w*n < 1, channel heights below 1 or above 16383 rows, int-overflowing n terms, image2 patterns or several pictures without -update 1, output time options, instance names, generic options, quoting, unimplemented pixel formats and encoders, and the linear/graph/audio-chain/timed paths. Evidence: tests/differential/showwaves.test.ts, byte-exact against the pinned reference at test time on macOS arm64 (library frames and pts against framemd5 for 9 option sets on four inputs in rgba and gray, CLI rawvideo/framecrc/framemd5, 10 target pixel formats plus the 5 dithered low-colour targets over multi-picture rawvideo/framemd5/BMP image2pipe/-update 1, invalid @alpha tails on hex and named colours, -frames:v, labels, -lavfi, u8/s32/f32 inputs, empty and short inputs, BMP/image2pipe/-update, PNG against the PNG encoder reference, 17 Native error statuses, 16 refusals, the CLI launcher); tests/unit/showwaves.test.ts restates the filter naively with exact fractions and checks the libm reproductions against tests/fixtures/darwin-libm/showwaves.json. No workerd, production Cloudflare, linux-x64 or compatibility certification evidence."
     },
     {
       "id": "filter.showwavespic",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/showwaves.test.ts",
+        "tests/differential/showwaves.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34720,7 +34727,8 @@
       "reference": {
         "name": "showwavespic",
         "flags": ".."
-      }
+      },
+      "notes": "showwavespic: avf_showwaves.c's single-picture filter ported as written on the -filter_complex/-lavfi CLI path and the library API (parseShowWaves, configureShowWaves, createShowWavesPicture). Options size/s, split_channels, colors, scale (lin, log, sqrt, cbrt), draw (scale, full) and filter (average, peak); init forces the centred-line mode and config_output n = 1/1 and a 1/1 frame rate. push_single_pic is reproduced over a planned sample count (Native queues every frame until EOF): total/w samples per column with the remainder in the last column, int64 column sums of |sample| (or the peak) divided and truncated to int16_t, draw_sample_cline_* with the uint8 wrap and the get_*_h2 mappings (av_rescale, host log10, sqrt, host cbrt with the folded constants); fewer samples than columns ('Too few samples') or no samples give no picture, so rawvideo is empty, framemd5 lists only its header and image2 writes no file, as natively. Outputs, negotiation (rgba, gray alone, else rgba through the auto-inserted scaler; BMP converts to bgra), conversions of the input, failures and refusals are shared with showwaves. Evidence: tests/differential/showwaves.test.ts (byte-exact pictures for 9 option sets on four inputs in rgba and gray, CLI rawvideo/framemd5, conversions, empty and short inputs, BMP, PNG against the PNG encoder reference, error statuses) and tests/unit/showwaves.test.ts (a naive per-column restatement over 1 to 3 channels). No workerd, production Cloudflare, linux-x64 or compatibility certification evidence."
     },
     {
       "id": "filter.shuffleframes",
