@@ -18,7 +18,7 @@ export const TS_PACKET_SIZE=188;
 const SYNC_BYTE=0x47,STUFFING_BYTE=0xff,PAT_PID=0x0000,SDT_PID=0x0011;
 const PAT_TID=0x00,PMT_TID=0x02,SDT_TID=0x42;
 const SERVICE_DESCRIPTOR=0x48,ISO_639_LANGUAGE_DESCRIPTOR=0x0a;
-const STREAM_TYPE_VIDEO_MPEG2=0x02,STREAM_TYPE_AUDIO_MPEG1=0x03,STREAM_TYPE_AUDIO_MPEG2=0x04,STREAM_TYPE_AUDIO_AAC=0x0f,STREAM_TYPE_VIDEO_H264=0x1b,STREAM_TYPE_ATSC_AUDIO_AC3=0x81;
+const STREAM_TYPE_VIDEO_MPEG2=0x02,STREAM_TYPE_AUDIO_MPEG1=0x03,STREAM_TYPE_AUDIO_MPEG2=0x04,STREAM_TYPE_AUDIO_AAC=0x0f,STREAM_TYPE_VIDEO_H264=0x1b,STREAM_TYPE_VIDEO_HEVC=0x24,STREAM_TYPE_ATSC_AUDIO_AC3=0x81;
 const STREAM_ID_AUDIO_STREAM_0=0xc0,STREAM_ID_VIDEO_STREAM_0=0xe0,STREAM_ID_PRIVATE_STREAM_1=0xbd;
 const REGISTRATION_DESCRIPTOR=0x05;
 const PCR_TIME_BASE=27000000n,SYSTEM_CLOCK_FREQUENCY_DIVISOR=300n,AV_TIME_BASE=1000000n;
@@ -41,7 +41,7 @@ const invalidData=(message:string)=>new MpegTsMuxError(message,183);
 export interface MpegTsMuxStream {
  readonly kind:'video'|'audio';
  /** The scoped codec ids: AV_CODEC_ID_H264, AV_CODEC_ID_MPEG1VIDEO, AV_CODEC_ID_MPEG2VIDEO, AV_CODEC_ID_AAC, AV_CODEC_ID_MP2, AV_CODEC_ID_MP3 and AV_CODEC_ID_AC3. */
- readonly codec:'h264'|'mpeg1video'|'mpeg2video'|'aac'|'mp2'|'mp3'|'ac3';
+ readonly codec:'h264'|'hevc'|'mpeg1video'|'mpeg2video'|'aac'|'mp2'|'mp3'|'ac3';
  /** codecpar->extradata (the avcC record or Annex B parameter sets for H.264, the AudioSpecificConfig for AAC). */
  readonly extradata:Uint8Array|null;
  /** codecpar->sample_rate for audio. */
@@ -272,6 +272,8 @@ export class MpegTsMuxer {
    const descriptorLength=q;q+=2;
    // put_registration_descriptor(&q, MKTAG('A', 'C', '-', '3')); the DVB AC-3 descriptor needs MPEGTS_FLAG_SYSTEM_B.
    if(stream.codec==='ac3'){data[q++]=REGISTRATION_DESCRIPTOR;data[q++]=4;data[q++]=0x41;data[q++]=0x43;data[q++]=0x2d;data[q++]=0x33;}
+   // put_registration_descriptor(&q, MKTAG('H', 'E', 'V', 'C')) at the default strict_std_compliance (FF_COMPLIANCE_NORMAL).
+   if(stream.codec==='hevc'){data[q++]=REGISTRATION_DESCRIPTOR;data[q++]=4;data[q++]=0x48;data[q++]=0x45;data[q++]=0x56;data[q++]=0x43;}
    if(stream.kind==='audio'){
     // A language value of three or more characters is written even when it is "und": the muxer compares the pointer with
     // its own "und" default, and also writes that default for a clean effects, hearing or visual impaired disposition.
@@ -428,6 +430,12 @@ export class MpegTsMuxer {
     this.warnings.push(`h264 bitstream error, startcode missing, size ${data.length}`+(data.length?` data ${(((data[0]??0)<<24|(data[1]??0)<<16|(data[2]??0)<<8|(data[3]??0))>>>0).toString(16).toUpperCase().padStart(8,'0')}`:''));
    }
    buf=h264WithAud(data,stream.extradata,key);
+  }else if(stream.codec==='hevc'){
+   if(data.length<5||(((data[0]!<<24)|(data[1]!<<16)|(data[2]!<<8)|data[3]!)>>>0)!==1&&((data[0]!<<16)|(data[1]!<<8)|data[2]!)!==1){
+    if(!this.#written[index])throw invalidData("hevc bitstream malformed, no startcode found, use the video bitstream filter 'hevc_mp4toannexb' to fix it ('-bsf:v hevc_mp4toannexb' option with ffmpeg)");
+    this.warnings.push(`hevc bitstream error, startcode missing, size ${data.length}`+(data.length?` data ${(((data[0]??0)<<24|(data[1]??0)<<16|(data[2]??0)<<8|(data[3]??0))>>>0).toString(16).toUpperCase().padStart(8,'0')}`:''));
+   }
+   buf=hevcWithAud(data,stream.extradata,key);
   }else if(stream.codec==='aac'){
    if(data.length<2)throw invalidData('AAC packet too short');
    if((((data[0]!<<8)|data[1]!)&0xfff0)!==0xfff0){
@@ -479,6 +487,7 @@ export class MpegTsMuxer {
 function streamType(stream:MpegTsMuxStream):number{
  switch(stream.codec){
   case 'h264':return STREAM_TYPE_VIDEO_H264;
+  case 'hevc':return STREAM_TYPE_VIDEO_HEVC;
   case 'mpeg1video':case 'mpeg2video':return STREAM_TYPE_VIDEO_MPEG2;
   case 'aac':return STREAM_TYPE_AUDIO_AAC;
   case 'ac3':return STREAM_TYPE_ATSC_AUDIO_AC3;
@@ -525,6 +534,29 @@ function writePts(buf:Uint8Array,at:number,fourbits:number,pts:bigint):void{
  * it has one, and a key IDR picture without an SPS also gets the extradata (only when it is Annex B, AV_RB24 <= 1) after
  * the delimiter; an AUD found later in the packet is moved to the front when extradata is inserted.
  */
+/**
+ * The HEVC branch of mpegts_write_packet_internal: the NAL walk stops at the first AUD or VCL unit; without an AUD the
+ * packet gets 00 00 00 01 46 01 50, followed by the Annex B extradata for a key IRAP picture whose packet carries no VPS
+ * (h26x_prefix_aud).
+ */
+export function hevcWithAud(pkt:Uint8Array,extradata:Uint8Array|null,key:boolean):Uint8Array{
+ const extra=extradata??new Uint8Array(0),end=pkt.length;
+ let extradd=key?extra.length:0;
+ if(extradd&&((extra[0]??0)<<16|(extra[1]??0)<<8|(extra[2]??0))>1)extradd=0;
+ const state={value:0xffffffff};let p=0,nalType=0;
+ do{
+  p=findStartCode(pkt,p,end,state);
+  nalType=(state.value&0x7e)>>1;
+  if(nalType===32)extradd=0;
+ }while(p<end&&nalType!==35&&nalType>=32);
+ if(nalType<16||nalType>=24)extradd=0;
+ if(nalType===35)return pkt;
+ const out=new Uint8Array(4+3+extradd+pkt.length);
+ out.set([0,0,0,1,35<<1,0x01,0x50],0);
+ out.set(extra.subarray(0,extradd),7);
+ out.set(pkt,7+extradd);
+ return out;
+}
 export function h264WithAud(pkt:Uint8Array,extradata:Uint8Array|null,key:boolean):Uint8Array{
  const extra=extradata??new Uint8Array(0),end=pkt.length;
  let extradd=key?extra.length:0;

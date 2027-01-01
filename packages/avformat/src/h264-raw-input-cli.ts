@@ -180,7 +180,7 @@ async function* copiedPackets(raw:H264RawInput,context:BackendContext):AsyncGene
  }
 }
 /** mux_fixup_ts for a video packet without pts: rescaled dts, raised to last + 1 (last for AVFMT_TS_NONSTRICT muxers). */
-function createMuxFixup(target:Rational,nonStrict:boolean){
+export function createMuxFixup(target:Rational,nonStrict:boolean){
  let last:bigint|null=null;
  return (dts:bigint):bigint=>{
   let value=rescaleQRounding(dts,TB,target,AV_ROUND_NEAR_INF|AV_ROUND_PASS_MINMAX);
@@ -189,8 +189,8 @@ function createMuxFixup(target:Rational,nonStrict:boolean){
  };
 }
 
-async function abortWriter(writer:WriteHandle,error:unknown){try{await writer.abort(error);}catch(abortError){throw new AggregateError([error,abortError],'Raw H.264 output and abort failed');}}
-function frameHashHeader(kind:'framecrc'|'framemd5',bitexact:boolean,stream:{codec:string;width:number;height:number;sar:Rational;timeBase:Rational},extradata:Uint8Array|null,md5:(data:Uint8Array)=>string):string{
+export async function abortWriter(writer:WriteHandle,error:unknown){try{await writer.abort(error);}catch(abortError){throw new AggregateError([error,abortError],'Raw H.264 output and abort failed');}}
+export function frameHashHeader(kind:'framecrc'|'framemd5',bitexact:boolean,stream:{codec:string;width:number;height:number;sar:Rational;timeBase:Rational},extradata:Uint8Array|null,md5:(data:Uint8Array)=>string):string{
  let text=kind==='framemd5'?'#format: frame checksums\n#version: 2\n#hash: MD5\n':'';
  if(extradata)text+=kind==='framecrc'?`#extradata 0: ${String(extradata.length).padStart(8)}, 0x${frameCrcChecksum(extradata).toString(16).padStart(8,'0')}\n`:`#extradata 0, ${String(extradata.length).padStart(31)}, ${md5(extradata)}\n`;
  if(!bitexact)text+=`#software: ${ffmpegReferenceMuxerSoftware}\n`;
@@ -199,11 +199,11 @@ function frameHashHeader(kind:'framecrc'|'framemd5',bitexact:boolean,stream:{cod
  return text;
 }
 const sarOf=(stream:H264RawStreamInfo):Rational=>{const sar=stream.sps.sar;return sar.num&&sar.den?{num:BigInt(sar.num),den:BigInt(sar.den)}:{num:0n,den:1n};};
-function textWriter(writer:WriteHandle,context:BackendContext){
+export function textWriter(writer:WriteHandle,context:BackendContext){
  const encoder=new TextEncoder(),max=context.budget.maxBufferBytes;
  return async(text:string)=>{const bytes=encoder.encode(text);for(let at=0;at<bytes.length;at+=max){context.signal.throwIfAborted();await writer.write(bytes.subarray(at,at+max));}};
 }
-const md5Of=(context:BackendContext)=>(data:Uint8Array)=>{const digest=createDigest('md5')!;digest.update(data,context.signal);return digestHex(digest);};
+export const md5Of=(context:BackendContext)=>(data:Uint8Array)=>{const digest=createDigest('md5')!;digest.update(data,context.signal);return digestHex(digest);};
 
 /** -c copy -f framecrc/framemd5: the muxers keep the 1/1200000 stream time base; compute_muxer_pkt_fields sets pts = dts only without a video delay. */
 async function copyToFrameHash(raw:H264RawInput,plan:OutputPlan,context:BackendContext):Promise<readonly string[]>{

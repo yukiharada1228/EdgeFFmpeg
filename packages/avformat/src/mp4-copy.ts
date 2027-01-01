@@ -13,7 +13,7 @@ const unsupported=(message:string):never=>{throw new ExecutionError('unsupported
 /** Native av_guess_format by extension for the MOV family (mp4 precedes psp for ".mp4"). */
 export type Mp4CopyMode='mp4'|MovVariantMode;
 /** Names of the single pinned mov,mp4,m4a,3gp,3g2,mj2 demuxer accepted by the copy path. */
-const MOV_DEMUXER_ALIASES:readonly string[]=['mp4','mov','m4a','3gp','3g2'];
+const MOV_DEMUXER_ALIASES:readonly string[]=['mp4','mov','m4a','3gp','3g2','mj2'];
 const MODES=new Set<string>(['mp4','mov','ipod','3gp','3g2','psp']);
 export function mp4CopyOutputMode(file:{readonly url:string;readonly options:readonly Option[]}):Mp4CopyMode|null{const format=file.options.filter(option=>option.name==='-f').at(-1)?.value;if(format!==undefined)return format!==null&&MODES.has(format)?format as Mp4CopyMode:null;const extension=/\.([^./]+)$/.exec(file.url)?.[1]?.toLowerCase();return extension==='mp4'?'mp4':extension==='mov'?'mov':extension==='m4a'||extension==='m4v'||extension==='m4b'?'ipod':extension==='3gp'?'3gp':extension==='3g2'?'3g2':extension==='psp'?'psp':null;}
 /**
@@ -62,6 +62,8 @@ export async function executeMp4Copy(command:ParsedCommand,context:BackendContex
  // With a text input and no maps, map_auto_subtitle picks the text input's stream (when a subtitle codec is named).
  const textSelected=!!textInput&&subtitle&&(textInput.mapped||!maps.length&&subtitleNamed);
  const selected=selectMp4Tracks(tracks,maps,maxSamples,video,audio,subtitle,!textInput&&subtitleNamed);if(selected.length>64)throw new ExecutionError('resource-budget','MP4 output stream budget exceeded');if(!selected.length&&!textSelected)throw new ExecutionError('invalid-arguments','MP4 output has no selected streams');if(!selected.length)unsupported('A text subtitle input without copied MP4 streams is not implemented (encode the text input alone)');const selectedInfo=selected.map((track,index)=>({...track,index}));for(const track of selectedInfo){let codec:string|null=null;for(const option of codecs)if(matchesMp4Track(track,option.name,selectedInfo))codec=option.value;if(codec!=='copy')unsupported('MP4 encoding is not implemented; selected streams require copy');}
+ // HEVC sample entries: movenc.c writes its own hvcC/sdtp/chunk layout for them, which this copy path does not model.
+ for(const track of selected)if(track.type==='video'&&['hvc1','hev1','dvh1','dvhe'].includes(track.codecTag))unsupported(`MP4 copy of HEVC (${track.codecTag}) tracks is not implemented; only the raw hevc muxer (-f hevc) takes MP4 HEVC input`);
  // The text input's encoder: -c:s mov_text (or an index/ordinal specifier of the last output stream).
  let textCodec:string|null=null;if(textSelected){const textIndex=selectedInfo.length,ordinal=selectedInfo.filter(track=>track.type==='subtitle').length;for(const option of codecs)if(['','s','s:'+ordinal,String(textIndex)].includes(option.name))textCodec=option.value;
   if(textCodec!=='mov_text'&&textCodec!=='copy')unsupported('The text subtitle input of an MP4 copy is implemented for -c:s mov_text only');}

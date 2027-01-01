@@ -21,6 +21,8 @@ import { movProbeScore, probeMp4 } from './mp4.js';
 import { probeMpegTs } from './mpegts.js';
 import { h264ProbeFramerate, probeH264Raw } from './h264.js';
 import { probeH264RawInput } from '../h264-raw-input.js';
+import { probeHevcRaw } from './hevc.js';
+import { probeHevcRawInput } from '../hevc-raw-input.js';
 import { probeMp3File } from './mp3.js';
 import { probeSubtitles } from './subtitles.js';
 import { assProbeScore, lrcProbeScore, microdvdProbeScore, mpl2ProbeScore, srtProbeScore, webvttProbeScore } from '@edge-ffmpeg/containers';
@@ -223,9 +225,9 @@ export class FFprobe {
     const handle = await openInput(this.#filesystem, url);
     const reader = new ProbeReader(handle, this.#maxReadBytes, this.#maxProbeBytes, signal);
     const forced = command.inputFormat;
-    if (command.showPackets && !TEXT_SUBTITLE_FORMATS.includes(forced ?? '') && forced !== 'ogg' && forced !== 'h264') {
+    if (command.showPackets && !TEXT_SUBTITLE_FORMATS.includes(forced ?? '') && forced !== 'ogg' && forced !== 'h264' && forced !== 'hevc') {
       const head = forced === null ? await reader.read(0n, 2048) : new Uint8Array();
-      if (textSubtitleProbe(head) === null && oggProbeScore(head) !== 100 && (forced !== null || !await this.#h264Score(reader, signal))) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
+      if (textSubtitleProbe(head) === null && oggProbeScore(head) !== 100 && (forced !== null || !await this.#h264Score(reader, signal) && !await this.#hevcScore(reader, signal))) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
     }
     return this.#probeFormat(command, reader, handle, forced, url, signal);
   }
@@ -236,22 +238,30 @@ export class FFprobe {
     return probeH264RawInput(view, signal ?? new AbortController().signal, this.#maxReadBytes);
   }
 
+  /** av_probe_input_buffer2 with the hevc probe alone (0 or AVPROBE_SCORE_EXTENSION + 1). */
+  async #hevcScore(reader: ProbeReader, signal: AbortSignal | undefined): Promise<number> {
+    const view: ReadHandle = { size: reader.size, readAt: (offset, length) => reader.read(offset, length) };
+    return probeHevcRawInput(view, signal ?? new AbortController().signal, this.#maxReadBytes);
+  }
+
   async #probeFormat(command: FFprobeCommand, reader: ProbeReader, handle: ReadHandle, forced: string | null, url: string, signal: AbortSignal | undefined): Promise<ProbedFile> {
     const probed = await this.#detect(command, reader, handle, forced, url, signal);
     // The raw demuxers' framerate AVOption: another demuxer would leave it unconsumed, which is not reproduced.
-    if (command.formatOptions.has('framerate') && probed.format.formatName !== 'h264') throw new FFprobeRefusal('-framerate is supported only for image2 or raw H.264 input (-f image2, -f h264 or a probed image2/h264 input)');
+    if (command.formatOptions.has('framerate') && probed.format.formatName !== 'h264' && probed.format.formatName !== 'hevc') throw new FFprobeRefusal('-framerate is supported only for image2, raw H.264 or raw HEVC input (-f image2, -f h264, -f hevc or a probed image2/h264/hevc input)');
     return probed;
   }
 
   async #detect(command: FFprobeCommand, reader: ProbeReader, handle: ReadHandle, forced: string | null, url: string, signal: AbortSignal | undefined): Promise<ProbedFile> {
     const framerateOption = command.formatOptions.get('framerate');
     if (forced === 'h264') return probeH264Raw(reader, 0, h264ProbeFramerate(framerateOption), command.showPackets);
+    if (forced === 'hevc') return probeHevcRaw(reader, 0, h264ProbeFramerate(framerateOption), command.showPackets);
     if (forced === 'srt' || forced === 'ass' || forced === 'webvtt' || forced === 'microdvd' || forced === 'mpl2' || forced === 'lrc') return probeSubtitles(reader, forced, 0, command.showPackets);
     if (forced !== null && pcmDemuxers.has(forced)) return probeRawPcm(reader, forced, command.formatOptions);
     if (forced === 'wav') return probeWav(reader, 0);
     if (forced === 'flac') return probeFlac(reader, 0);
     if (forced === 'matroska') return probeMatroska(reader, 0);
-    if (forced === 'mov' || forced === 'mp4') return probeMp4(reader, 0);
+    // mov, mp4, m4a, 3gp, 3g2 and mj2 all name the one mov demuxer (format_name "mov,mp4,m4a,3gp,3g2,mj2").
+    if (forced === 'mov' || forced === 'mp4' || forced === 'm4a' || forced === '3gp' || forced === '3g2' || forced === 'mj2') return probeMp4(reader, 0);
     if (forced === 'mpegts') return probeMpegTs(reader, 0);
     if (forced === 'mp3') return probeMp3File(reader, url, 0);
     if (forced === 'ogg') return probeOgg(reader, 0);
@@ -295,9 +305,12 @@ export class FFprobe {
     const mp3 = await probeMp3(view, { maxReadBytes: this.#maxReadBytes, url, ...(signal ? { signal } : {}) });
     if (mp3.strong) return probeMp3File(reader, url, mp3.score);
     // h264_probe: AVPROBE_SCORE_EXTENSION + 1 (the .h264 extension match adds nothing to a nonzero score); it wins over the
-    // weaker MP3 and MOV scores below. Other raw video probes (hevc, mpegvideo, m4v) are not ported.
+    // weaker MP3 and MOV scores below. Other raw video probes (mpegvideo, m4v) are not ported.
     const h264 = await this.#h264Score(reader, signal);
     if (h264 > mp3.score && h264 > mov && h264 > 0) return probeH264Raw(reader, h264, h264ProbeFramerate(framerateOption), command.showPackets);
+    // hevc_probe: AVPROBE_SCORE_EXTENSION + 1 as well; the h264 demuxer is registered first, so it keeps an equal score.
+    const hevc = await this.#hevcScore(reader, signal);
+    if (hevc > mp3.score && hevc > mov && hevc > h264 && hevc > 0) return probeHevcRaw(reader, hevc, h264ProbeFramerate(framerateOption), command.showPackets);
     if (mp3.score > 0) throw new FFprobeRefusal(`MP3 detected only with the low probe score ${mp3.score}; Native probing against other formats is not reproduced`);
     // mov_probe's low scores (5 for a MOV-packed MPEG-PS or a JPEG 2000/XL ftyp brand): Native widens the probe window and may still pick mov.
     if (mov > 0) throw new FFprobeRefusal(`MP4/MOV detected only with the low probe score ${mov} (a MOV-packed MPEG-PS or a JPEG 2000/XL ftyp brand); Native probing against other formats is not reproduced`);

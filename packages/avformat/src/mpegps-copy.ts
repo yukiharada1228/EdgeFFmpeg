@@ -62,7 +62,7 @@ export function preflightMpegPsCopy(command:ParsedCommand):MpegPsCopyPlan{
 }
 /** The program stream muxer's view of a stream the copy readers describe (codecpar->bit_rate, no CPB properties). */
 function psStream(stream:MpegTsMuxStream):MpegPsMuxStream{
- if(stream.codec==='aac'||stream.codec==='mpeg1video'||stream.codec==='mpeg2video')return unsupported(`MPEG program stream copy of ${stream.codec} from this input is not implemented`);
+ if(stream.codec==='aac'||stream.codec==='mpeg1video'||stream.codec==='mpeg2video'||stream.codec==='hevc')return unsupported(`MPEG program stream copy of ${stream.codec} from this input is not implemented`);
  if(stream.bitRate===null||stream.bitRate===undefined)return unsupported('MPEG program stream copy of a stream whose codec bit rate the parser averages over its probing window is not implemented (the mux rate depends on it)');
  return {kind:stream.kind,codec:stream.codec,bitRate:stream.bitRate,cpb:null};
 }

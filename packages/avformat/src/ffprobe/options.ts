@@ -188,7 +188,7 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
       case 'i': setInput(needArg()); break;
       case 'f': {
         const value = needArg();
-        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'mpegts', 'mp3', 'srt', 'ass', 'webvtt', 'microdvd', 'mpl2', 'lrc', 'ogg', 'image2', 'h264', 'yuv4mpegpipe', 'ape'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4, mpegts, mp3, srt, ass, webvtt, microdvd, mpl2, lrc, ogg, image2, h264, yuv4mpegpipe, ape and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
+        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'm4a', '3gp', '3g2', 'mj2', 'mpegts', 'mp3', 'srt', 'ass', 'webvtt', 'microdvd', 'mpl2', 'lrc', 'ogg', 'image2', 'h264', 'hevc', 'yuv4mpegpipe', 'ape'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4/m4a/3gp/3g2/mj2, mpegts, mp3, srt, ass, webvtt, microdvd, mpl2, lrc, ogg, image2, h264, hevc, yuv4mpegpipe, ape and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
         inputFormat = value;
         break;
       }
@@ -212,6 +212,6 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
   const pcmOptions = keys.some(name => ['sample_rate', 'ch_layout'].includes(name)), image2Options = keys.some(name => !['sample_rate', 'ch_layout', 'framerate'].includes(name));
   if (pcmOptions && (inputFormat === null || !pcmDemuxers.has(inputFormat))) throw new FFprobeRefusal('-sample_rate and -ch_layout are supported only with a forced raw PCM input format (-f s16le etc.)');
   if (image2Options && (pcmOptions || (inputFormat !== null && inputFormat !== 'image2'))) throw new FFprobeRefusal('-loop, -start_number, -start_number_range and -pattern_type are supported only for image2 inputs');
-  if (formatOptions.has('framerate') && (pcmOptions || (inputFormat !== null && inputFormat !== 'image2' && inputFormat !== 'h264'))) throw new FFprobeRefusal('-framerate is supported only for image2 or raw H.264 input (-f image2, -f h264 or a probed image2/h264 input)');
+  if (formatOptions.has('framerate') && (pcmOptions || (inputFormat !== null && inputFormat !== 'image2' && inputFormat !== 'h264' && inputFormat !== 'hevc'))) throw new FFprobeRefusal('-framerate is supported only for image2, raw H.264 or raw HEVC input (-f image2, -f h264, -f hevc or a probed image2/h264/hevc input)');
   return { logLevel, showFormat: show.format, showStreams: show.streams, showPackets: show.packets, show, selections, formatter, formatterOptions, selectStreams, inputFormat, inputFilename, formatOptions };
 }

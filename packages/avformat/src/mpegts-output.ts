@@ -286,6 +286,8 @@ export async function writeMpegTs(context:BackendContext,plan:MpegTsPlan,streams
   for await(const packet of packets){
    context.signal.throwIfAborted();
    const stream=streams[packet.stream]!;let data=await packet.read();
+   // mpegts_check_bitstream for HEVC would insert hevc_mp4toannexb before a first packet without a start code.
+   if(stream.codec==='hevc'&&plan.autoBsf&&!checked[packet.stream]){checked[packet.stream]=true;if(mpegTsNeedsMp4ToAnnexB(data,stream.extradata))unsupported('hevc_mp4toannexb for MPEG-TS output is not implemented');}
    if(stream.codec==='h264'&&plan.autoBsf){
     if(!checked[packet.stream]){
      checked[packet.stream]=true;

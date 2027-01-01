@@ -1,0 +1,19 @@
+HEVC parameter sets and hevc parser picture analysis (no decoder)
+
+src/hevc/ps.ts, src/hevc/parser.ts and src/h2645/bits.ts adapt, at FFmpeg commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+- libavcodec/hevc/ps.c: ff_hevc_decode_nal_vps, decode_profile_tier_level, parse_ptl, decode_hrd, decode_sublayer_hrd,
+  ff_hevc_parse_sps (with read_window, map_pixel_format, scaling_list_data, ff_hevc_decode_short_term_rps, decode_vui and
+  its alternate-syntax checks, the SPS extensions and the inferred-parameter checks), ff_hevc_decode_nal_sps,
+  ff_hevc_decode_nal_pps (with pps_range_extensions), remove_sps/remove_vps, the repeated-set comparisons and
+  ff_hevc_compute_poc2;
+- libavcodec/h2645_vui.c ff_h2645_decode_common_vui_params and libavcodec/h2645data.c ff_h2645_pixel_aspect;
+- libavcodec/hevc/parser.c parse_nal_units and hevc_parse_slice_header;
+- libavcodec/hevc/sei.c (the sei_message payload type and size walk only);
+- libavcodec/h2645_parse.c ff_h2645_packet_split, ff_h2645_extract_rbsp, find_next_start_code, get_nalsize,
+  get_bit_length and hevc_parse_nal_header;
+- libavcodec/bsf/extract_extradata.c extract_extradata_h2645 for HEVC;
+- libavcodec/get_bits.h and libavcodec/golomb.c/golomb.h (shared with the H.264 parser key_frame port).
+Copyright (c) 2012-2013 Guillaume Martres, Mickael Raulet, Olivier Deforge, Gildas Cocherel, Wassim Hamidouche and the
+FFmpeg developers. LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule. This is a TypeScript adaptation that does not execute or link FFmpeg at runtime.

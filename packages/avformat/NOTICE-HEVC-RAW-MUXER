@@ -1,0 +1,17 @@
+Raw HEVC muxer (rawenc.c ff_hevc_muxer) for stream copy
+
+src/hevc-raw-output.ts, src/hevc-raw-mp4.ts and src/hevc-raw-matroska.ts adapt, at FFmpeg commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+- libavformat/rawenc.c: ff_hevc_muxer (extensions hevc,h265,265, FF_OFMT_FLAG_MAX_ONE_OF_EACH,
+  FF_OFMT_FLAG_ONLY_DEFAULT_CODECS), ff_raw_write_packet and hevc_check_bitstream;
+- libavformat/mux.c init_muxer's stream checks, check_bitstream and write_packets_from_bsfs (AVFMT_FLAG_AUTO_BSF), with
+  the -fflags AVOption flag syntax of libavutil/opt.c;
+- fftools/ffmpeg_mux_init.c encoder selection errors and fftools/ffmpeg_mux.c of_streamcopy;
+- libavformat/mov.c for HEVC sample entries (hvc1/hev1, mov_read_glbl's hvcC extradata, no parser so the stss flags are
+  the keyframes) and the mov demuxer names (mov,mp4,m4a,3gp,3g2,mj2);
+- libavformat/matroskadec.c for V_MPEGH/ISO/HEVC tracks (the CodecPrivate extradata, no parser so the block keyframe
+  flags are the keyframes).
+The hevc_mp4toannexb filter is src/bsf/hevc-mp4toannexb.ts in the avcodec package (NOTICE-HEVC-MP4TOANNEXB).
+Copyright (c) the FFmpeg developers. LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source
+and full notices remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or
+link FFmpeg at runtime.
