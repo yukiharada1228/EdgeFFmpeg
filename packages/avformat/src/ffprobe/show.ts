@@ -3,6 +3,7 @@
 // show_streams, show_format, print_dispositions, show_tags) and
 // fftools/textformat/avtextformat.c (avtext_print_time/ts/rational and
 // value_string without units or prefixes); see NOTICE-FFPROBE.
+import { reduceBoundedRational } from '@edge-ffmpeg/avutil';
 import type { Dict } from './dict.js';
 import { PRINT_STRING_OPTIONAL, PRINT_STRING_VALIDATE, SECTION_FLAG_HAS_VARIABLE_FIELDS, SECTION_FLAG_IS_ARRAY, SECTION_FLAG_IS_WRAPPER, TextFormatContext } from './textformat.js';
 import type { Section } from './textformat.js';
@@ -17,6 +18,8 @@ export const sections = Object.freeze({
   streamTags: { id: 4, name: 'tags', flags: SECTION_FLAG_HAS_VARIABLE_FIELDS, elementName: 'tag', uniqueName: 'stream_tags' },
   format: { id: 5, name: 'format', flags: 0 },
   formatTags: { id: 6, name: 'tags', flags: SECTION_FLAG_HAS_VARIABLE_FIELDS, elementName: 'tag', uniqueName: 'format_tags' },
+  streamSideDataList: { id: 7, name: 'side_data_list', flags: SECTION_FLAG_IS_ARRAY, elementName: 'side_data', uniqueName: 'stream_side_data_list' },
+  streamSideData: { id: 8, name: 'side_data', flags: SECTION_FLAG_HAS_VARIABLE_FIELDS, elementName: 'side_datum', uniqueName: 'stream_side_data' },
 } satisfies Record<string, Section>);
 
 export interface ProbeRational { readonly num: number; readonly den: number }
@@ -33,6 +36,34 @@ export interface ProbeAudioParameters {
   readonly initialPadding: number;
 }
 
+/** The video codecpar/decoder-context fields show_stream prints (names as the av_*_name helpers return them). */
+export interface ProbeVideoParameters {
+  readonly width: number;
+  readonly height: number;
+  /** The opened decoder context's coded size. */
+  readonly codedWidth: number;
+  readonly codedHeight: number;
+  /** codecpar->video_delay. */
+  readonly hasBFrames: number;
+  /** av_guess_sample_aspect_ratio; null when its numerator is 0. */
+  readonly sampleAspectRatio: ProbeRational | null;
+  /** av_get_pix_fmt_name, or null for AV_PIX_FMT_NONE. */
+  readonly pixelFormat: string | null;
+  readonly level: number;
+  /** av_color_*_name; null for the unspecified values (printed as the optional "unknown"). */
+  readonly colorRange: string | null;
+  readonly colorSpace: string | null;
+  readonly colorTransfer: string | null;
+  readonly colorPrimaries: string | null;
+  /** av_chroma_location_name; null for AVCHROMA_LOC_UNSPECIFIED. */
+  readonly chromaLocation: string | null;
+  /** progressive/tt/bb/tb/bt, or null for AV_FIELD_UNKNOWN. */
+  readonly fieldOrder: string | null;
+}
+
+/** One codecpar coded side data entry: only types whose fields print_pkt_side_data does not expand are modelled. */
+export interface ProbeSideData { readonly type: 'Replay Gain' }
+
 /** The AVStream/AVCodecParameters/decoder-context fields show_stream reads. */
 export interface ProbeStream {
   readonly index: number;
@@ -40,10 +71,20 @@ export interface ProbeStream {
   readonly codecLongName: string;
   /** avcodec_profile_name or the numeric profile; null prints the optional "unknown". */
   readonly profile: string | null;
-  readonly codecType: 'audio';
+  readonly codecType: 'audio' | 'video';
   readonly codecTag: number;
   readonly mimeCodecString: string | null;
-  readonly audio: ProbeAudioParameters;
+  /** Present for audio streams. */
+  readonly audio?: ProbeAudioParameters;
+  /** Present for video streams. */
+  readonly video?: ProbeVideoParameters;
+  /** AV_OPT_FLAG_EXPORT options of the decoder, then of the demuxer (print_private_data), as av_opt_get strings. */
+  readonly privateFields?: readonly (readonly [string, string])[];
+  /** stream->id for AVFMT_SHOW_IDS demuxers; absent prints the optional "N/A". */
+  readonly id?: number;
+  /** dec_ctx->rc_max_rate. */
+  readonly maxBitRate?: bigint;
+  readonly sideData?: readonly ProbeSideData[];
   readonly rFrameRate: ProbeRational;
   readonly avgFrameRate: ProbeRational;
   readonly timeBase: ProbeRational;
@@ -70,6 +111,8 @@ export interface ProbeFormat {
   readonly bitRate: bigint;
   readonly probeScore: number;
   readonly tags: Dict | null;
+  /** fmt_ctx->nb_programs (default 0). */
+  readonly nbPrograms?: number;
 }
 
 /**
@@ -112,6 +155,8 @@ function printTs(context: TextFormatContext, key: string, ts: bigint): void {
   else context.printInteger(key, ts);
 }
 
+const narrow = (q: { readonly num: bigint; readonly den: bigint }): ProbeRational => ({ num: Number(q.num), den: Number(q.den) });
+
 const printRational = (context: TextFormatContext, key: string, value: ProbeRational, separator: string): void =>
   context.printString(key, `${value.num}${separator}${value.den}`);
 
@@ -147,17 +192,45 @@ export function showStream(context: TextFormatContext, stream: ProbeStream): voi
   context.printString('codec_tag_string', fourccString(stream.codecTag));
   context.printString('codec_tag', '0x' + stream.codecTag.toString(16).padStart(4, '0'));
   if (stream.mimeCodecString !== null) context.printString('mime_codec_string', stream.mimeCodecString);
-  const audio = stream.audio;
-  if (audio.sampleFormat !== null) context.printString('sample_fmt', audio.sampleFormat);
-  else context.printString('sample_fmt', 'unknown', PRINT_STRING_OPTIONAL);
-  context.printString('sample_rate', String(audio.sampleRate));
-  context.printInteger('channels', audio.channels);
-  if (audio.channelLayout !== null) context.printString('channel_layout', audio.channelLayout);
-  else context.printString('channel_layout', 'unknown', PRINT_STRING_OPTIONAL);
-  context.printInteger('bits_per_sample', audio.bitsPerSample);
-  context.printInteger('initial_padding', audio.initialPadding);
-  // No supported demuxer sets AVFMT_SHOW_IDS, and no supported decoder exports private options.
-  context.printString('id', 'N/A', PRINT_STRING_OPTIONAL);
+  const optional = (key: string, value: string | null, fallback: string): void => {
+    if (value !== null) context.printString(key, value);
+    else context.printString(key, fallback, PRINT_STRING_OPTIONAL);
+  };
+  if (stream.codecType === 'video') {
+    const video = stream.video!;
+    context.printInteger('width', video.width);
+    context.printInteger('height', video.height);
+    context.printInteger('coded_width', video.codedWidth);
+    context.printInteger('coded_height', video.codedHeight);
+    context.printInteger('has_b_frames', video.hasBFrames);
+    const sar = video.sampleAspectRatio;
+    if (sar !== null) {
+      printRational(context, 'sample_aspect_ratio', sar, ':');
+      printRational(context, 'display_aspect_ratio', narrow(reduceBoundedRational(BigInt(video.width) * BigInt(sar.num), BigInt(video.height) * BigInt(sar.den), 1024n * 1024n)), ':');
+    } else {
+      context.printString('sample_aspect_ratio', 'N/A', PRINT_STRING_OPTIONAL);
+      context.printString('display_aspect_ratio', 'N/A', PRINT_STRING_OPTIONAL);
+    }
+    optional('pix_fmt', video.pixelFormat, 'unknown');
+    context.printInteger('level', video.level);
+    optional('color_range', video.colorRange, 'unknown');
+    optional('color_space', video.colorSpace, 'unknown');
+    optional('color_transfer', video.colorTransfer, 'unknown');
+    optional('color_primaries', video.colorPrimaries, 'unknown');
+    optional('chroma_location', video.chromaLocation, 'unspecified');
+    optional('field_order', video.fieldOrder, 'unknown');
+  } else {
+    const audio = stream.audio!;
+    optional('sample_fmt', audio.sampleFormat, 'unknown');
+    context.printString('sample_rate', String(audio.sampleRate));
+    context.printInteger('channels', audio.channels);
+    optional('channel_layout', audio.channelLayout, 'unknown');
+    context.printInteger('bits_per_sample', audio.bitsPerSample);
+    context.printInteger('initial_padding', audio.initialPadding);
+  }
+  for (const [key, value] of stream.privateFields ?? []) context.printString(key, value);
+  if (stream.id !== undefined) context.printString('id', '0x' + (stream.id >>> 0).toString(16));
+  else context.printString('id', 'N/A', PRINT_STRING_OPTIONAL);
   printRational(context, 'r_frame_rate', stream.rFrameRate, '/');
   printRational(context, 'avg_frame_rate', stream.avgFrameRate, '/');
   printRational(context, 'time_base', stream.timeBase, '/');
@@ -167,7 +240,8 @@ export function showStream(context: TextFormatContext, stream: ProbeStream): voi
   printTime(context, 'duration', stream.duration, stream.timeBase);
   if (stream.bitRate > 0n) context.printString('bit_rate', stream.bitRate.toString());
   else context.printString('bit_rate', 'N/A', PRINT_STRING_OPTIONAL);
-  context.printString('max_bit_rate', 'N/A', PRINT_STRING_OPTIONAL);
+  if (stream.maxBitRate !== undefined && stream.maxBitRate > 0n) context.printString('max_bit_rate', stream.maxBitRate.toString());
+  else context.printString('max_bit_rate', 'N/A', PRINT_STRING_OPTIONAL);
   if (stream.bitsPerRawSample > 0) context.printString('bits_per_raw_sample', String(stream.bitsPerRawSample));
   else context.printString('bits_per_raw_sample', 'N/A', PRINT_STRING_OPTIONAL);
   if (stream.nbFrames) context.printString('nb_frames', stream.nbFrames.toString());
@@ -183,6 +257,15 @@ export function showStream(context: TextFormatContext, stream: ProbeStream): voi
   }
   context.sectionFooter();
   showTags(context, stream.tags, sections.streamTags);
+  if (stream.sideData?.length) {
+    context.sectionHeader(sections.streamSideDataList);
+    for (const entry of stream.sideData) {
+      context.sectionHeader(sections.streamSideData);
+      context.printString('side_data_type', entry.type);
+      context.sectionFooter();
+    }
+    context.sectionFooter();
+  }
   context.sectionFooter();
 }
 
@@ -196,7 +279,7 @@ export function showFormat(context: TextFormatContext, format: ProbeFormat): voi
   context.sectionHeader(sections.format);
   context.printString('filename', format.filename, PRINT_STRING_VALIDATE);
   context.printInteger('nb_streams', format.nbStreams);
-  context.printInteger('nb_programs', 0);
+  context.printInteger('nb_programs', format.nbPrograms ?? 0);
   context.printInteger('nb_stream_groups', 0);
   context.printString('format_name', format.formatName);
   context.printString('format_long_name', format.formatLongName);

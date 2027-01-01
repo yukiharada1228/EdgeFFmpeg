@@ -119,7 +119,10 @@ Supported commands:
 `ffprobe -show_streams -show_format` text is produced by
 `mpegTsStreamSections`/`mpegTsFormatSection` (`src/mpegts-input-probe.ts`). It
 covers every field of the default writer, including the decoder-derived H.264
-values, `ts_id`, `ts_packetsize`, the dispositions and the language tag.
+values, `ts_id`, `ts_packetsize`, the dispositions and the language tag. Both
+functions print the ffprobe port's MPEG-TS stream model (`src/ffprobe/mpegts.ts`)
+through its shared writer, which the `FFprobe` entry point also uses for the
+default and json writers (see [ffprobe entry point](ffprobe.md)).
 
 The following are refused before any output is opened:
 

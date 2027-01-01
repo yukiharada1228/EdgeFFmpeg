@@ -94,7 +94,7 @@ describe('ffprobe option parsing',()=>{
   expect(()=>parseFFprobeArgv(['in.wav'])).toThrow(/Only -v error/);
   for(const spec of ['m:language:eng','p:1','#1','a:-1','01','u','0:1','a:0x1'])expect(()=>parseFFprobeArgv(['-v','error','-select_streams',spec,'in.wav']),spec).toThrow(/stream specifier/);
   expect(()=>parseFFprobeArgv(['-v','error','-of','json=pretty=1','in.wav'])).toThrow(/writer option/);
-  expect(()=>parseFFprobeArgv(['-v','error','-f','mov','in.wav'])).toThrow(/Unsupported input format/);
+  expect(()=>parseFFprobeArgv(['-v','error','-f','avi','in.wav'])).toThrow(/Unsupported input format/);
   expect(()=>parseFFprobeArgv(['-v','error','-sample_rate','8000','in.wav'])).toThrow(/forced raw PCM/);
   expect(()=>parseFFprobeArgv(['-v','error','-'])).toThrow(/Standard input/);
   expect(()=>parseFFprobeArgv(['-v','error','-show_format:0','in.wav'])).toThrow(/stream-specifier suffixes/);
@@ -138,12 +138,12 @@ describe('FFprobe library API',()=>{
   expect(parsed.format['tags']).toEqual({title:'Title',artist:'Artist',comment:'Comment',encoder:'Lavf',IENG:'Engineer',track:'7'});
  });
  it('refuses unsupported inputs with empty stdout and a reason',async()=>{
-  const cases:Record<string,Uint8Array>={...Object.fromEntries(refusedWavCases()),'movie.mp4':Uint8Array.of(0,0,0,24,...Buffer.from('ftypisom'),0,0,2,0,...Buffer.from('isomiso2')),'image.png':Uint8Array.of(0x89,0x50,0x4e,0x47,13,10,26,10,0,0,0,13),'image.bmp':Uint8Array.from(Buffer.from('BM\0\0\0\0\0\0\0\0\x36\0\0\0\x28\0\0\0')),'noise.bin':Uint8Array.from({length:600},(_,i)=>(i*91+3)&255)};
+  const cases:Record<string,Uint8Array>={...Object.fromEntries(refusedWavCases()),'movie.mp4':Uint8Array.of(0,0,0,24,...Buffer.from('ftypisom'),0,0,2,0,...Buffer.from('isomiso2'),0,0,0,8,...Buffer.from('moof')),'image.png':Uint8Array.of(0x89,0x50,0x4e,0x47,13,10,26,10,0,0,0,13),'image.bmp':Uint8Array.from(Buffer.from('BM\0\0\0\0\0\0\0\0\x36\0\0\0\x28\0\0\0')),'noise.bin':Uint8Array.from({length:600},(_,i)=>(i*91+3)&255)};
   for(const name of Object.keys(cases)){
    const result=await memory(cases).exec(['-v','error','-of','json','-show_format',name]);
    expect(result.exitCode,name).toBe(1);expect(result.stdout.length,name).toBe(0);expect(result.error?.code,name).toBe('unsupported-command');
   }
-  expect((await memory(cases).exec(['-v','error','-show_format','movie.mp4'])).stderr).toMatch(/MP4\/MOV probing is not implemented/);
+  expect((await memory(cases).exec(['-v','error','-show_format','movie.mp4'])).stderr).toMatch(/Fragmented MP4 is not implemented/);
   expect((await memory(cases).exec(['-v','error','-show_format','image.bmp'])).stderr).toMatch(/Image pipes/);
   const option=await memory(cases).exec(['-v','error','-show_frames','noise.bin']);
   expect(option).toMatchObject({exitCode:1,stderr:"Unsupported ffprobe option '-show_frames': frame listing is not implemented in the ffprobe port\n"});

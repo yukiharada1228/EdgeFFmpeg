@@ -14,6 +14,11 @@ import { matroskaProbeScore } from '@edge-ffmpeg/containers';
 import { sections, showFormat, showStreams } from './show.js';
 import { TextFormatContext } from './textformat.js';
 import { probeWav, wavProbeScore } from './wav.js';
+import { movProbeScore, probeMp4 } from './mp4.js';
+import { probeMpegTs } from './mpegts.js';
+import { probeMp3File } from './mp3.js';
+import { probeMpegTsInput } from '../mpegts-input-cli.js';
+import { probeMp3 } from '@edge-ffmpeg/containers';
 import type { ProbedFile } from './wav.js';
 
 export interface FFprobeOptions {
@@ -53,10 +58,8 @@ function detectFormat(head: Uint8Array): 'wav' | 'flac' | null {
 }
 
 const ascii = (bytes: Uint8Array, start: number, end: number): string => String.fromCharCode(...bytes.subarray(start, end));
-/** Containers the ffmpeg side handles but whose ffprobe fields are not reproduced yet: named refusals. */
+/** Inputs the ffmpeg side handles but whose ffprobe fields are not reproduced yet: named refusals. */
 function unsupportedContainer(head: Uint8Array): string | null {
-  if (head.length >= 8 && ['ftyp', 'moov', 'mdat', 'free', 'wide', 'skip'].includes(ascii(head, 4, 8)))
-    return 'MP4/MOV probing is not implemented in the ffprobe port: its stream fields come from H.264/AAC decoder state (has_b_frames, coded size, chroma location, profile/level) and mov timing rules that are not ported yet';
   if (head.length >= 8 && ascii(head, 1, 4) === 'PNG') return 'PNG image pipes are not supported by the ffprobe port (the pinned main reference build has no PNG decoder)';
   if ((head.length >= 2 && ascii(head, 0, 2) === 'BM') || (head.length >= 4 && ascii(head, 0, 4) === 'qoif') || (head.length >= 2 && /^P[1-7]$/.test(ascii(head, 0, 2))))
     return 'Image pipes (bmp_pipe, qoi_pipe, pbm_pipe and friends) are not supported by the ffprobe port: image2pipe probe scoring and decoder-derived video fields are not ported yet';
@@ -70,7 +73,7 @@ function matchStreams(specifier: string, streams: readonly ProbedFile['streams']
   const type = typed![1]!, wanted = typed![2] === undefined ? null : Number(typed![2]);
   let ordinal = 0;
   return streams.map(stream => {
-    const matches = (type === 'a' && stream.codecType === 'audio');
+    const matches = (type === 'a' && stream.codecType === 'audio') || ((type === 'v' || type === 'V') && stream.codecType === 'video');
     if (!matches) return false;
     if (wanted === null) return true;
     return ordinal++ === wanted;
@@ -171,6 +174,9 @@ export class FFprobe {
     if (forced === 'wav') return probeWav(reader, 0);
     if (forced === 'flac') return probeFlac(reader, 0);
     if (forced === 'matroska') return probeMatroska(reader, 0);
+    if (forced === 'mov' || forced === 'mp4') return probeMp4(reader, 0);
+    if (forced === 'mpegts') return probeMpegTs(reader, 0);
+    if (forced === 'mp3') return probeMp3File(reader, url, 0);
     if (handle.size === 0n) throw new ProbeInvalidData(null);
     const head = await reader.read(0n, 2048);
     const detected = detectFormat(head);
@@ -180,6 +186,19 @@ export class FFprobe {
     const matroska = matroskaProbeScore(head);
     if (matroska === 100) return probeMatroska(reader, 100);
     if (matroska === 50) throw new FFprobeRefusal('EBML input with an unknown DocType is not supported by the ffprobe port');
-    throw new FFprobeRefusal(unsupportedContainer(head) ?? `Cannot attribute '${url}' to a supported input format (WAV, FLAC, Matroska); use -f for raw PCM. Native probing of other formats is not reproduced`);
+    // mov_probe: AVPROBE_SCORE_MAX for ftyp/moov/mdat headers (95 for free/wide/junk), which no other reproduced probe reaches on such data.
+    const mov = movProbeScore(head);
+    if (mov >= 95) return probeMp4(reader, mov);
+    if (mov > 25) throw new FFprobeRefusal(`MP4/MOV detected only with the probe score ${mov}; Native probing against other formats is not reproduced`);
+    const view: ReadHandle = { size: reader.size, readAt: (offset, length) => reader.read(offset, length) };
+    const ts = await probeMpegTsInput(view, signal ?? new AbortController().signal, this.#maxReadBytes);
+    if (ts > 25) return probeMpegTs(reader, ts);
+    if (ts > 0) throw new FFprobeRefusal(`MPEG-TS detected only with the low probe score ${ts}; Native probing against other formats is not reproduced`);
+    const mp3 = await probeMp3(view, { maxReadBytes: this.#maxReadBytes, url, ...(signal ? { signal } : {}) });
+    if (mp3.strong) return probeMp3File(reader, url, mp3.score);
+    if (mp3.score > 0) throw new FFprobeRefusal(`MP3 detected only with the low probe score ${mp3.score}; Native probing against other formats is not reproduced`);
+    // mov_probe's low scores (5 for a MOV-packed MPEG-PS or a JPEG 2000/XL ftyp brand): Native widens the probe window and may still pick mov.
+    if (mov > 0) throw new FFprobeRefusal(`MP4/MOV detected only with the low probe score ${mov} (a MOV-packed MPEG-PS or a JPEG 2000/XL ftyp brand); Native probing against other formats is not reproduced`);
+    throw new FFprobeRefusal(unsupportedContainer(head) ?? `Cannot attribute '${url}' to a supported input format (WAV, FLAC, Matroska, MP4/MOV, MPEG-TS, MP3); use -f for raw PCM. Native probing of other formats is not reproduced`);
   }
 }

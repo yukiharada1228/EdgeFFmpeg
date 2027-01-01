@@ -33,11 +33,32 @@ The ffprobe port under src/ffprobe/ is adapted from FFmpeg at fixed commit
   (pcm_decode_init sample formats and bits_per_raw_sample) and
   libavcodec/utils.c (av_get_bits_per_sample).
 
+- libavformat/mov.c (mov_probe, mov_read_ftyp/mvhd/mdhd/hdlr/tkhd/stts,
+  mov_read_udta_string for encoder items, mov_metadata_creation_time,
+  mov_parse_stsd_video/mov_parse_stsd_audio metadata and PCM retargeting,
+  mov_read_trak's sample aspect ratio and constant-stts r_frame_rate,
+  mov_build_index's stream-size bit rate, mov_read_header's avg_frame_rate),
+  libavformat/isom.c (ff_mp4_read_dec_config_descr), libavcodec/mpeg4audio.c
+  (ff_mpeg4audio_get_config_gb) and libavutil/dict.c
+  (ff_dict_set_timestamp).
+- libavcodec/h264_ps.c, h2645_vui.c, h264_slice.c and h264dec.c (the SPS/VUI
+  fields and has_b_frames find_stream_info copies back, the exported is_avc
+  and nal_length_size options), libavcodec/h264_parse.c
+  (ff_h264_get_profile) and libavcodec/codec_par.c (ff_make_codec_str).
+- libavformat/mpegts.c (the exported ts_id/ts_packetsize options) over the
+  MPEG-TS demuxer port (see NOTICE-MPEGTS), and libavformat/mp3dec.c,
+  id3v2.c, id3v1.c and replaygain.c through the containers mp3 demuxer.
+- fftools/ffprobe.c print_private_data, print_pkt_side_data (type names) and
+  the video branch of show_stream, and libavutil/rational.c (av_reduce for
+  display_aspect_ratio).
+
 These sources and their original copyright notices remain in upstream/ffmpeg;
 the applicable LGPL-2.1-or-later license is COPYING.LGPLv2.1 there.
 
 Scope: -show_streams and -show_format with the default and json writers for
-WAV (RIFF PCM/float/G.711), raw FLAC with a fLaC header and forced raw PCM.
+WAV (RIFF PCM/float/G.711), raw FLAC with a fLaC header, forced raw PCM,
+Matroska audio, MP4/MOV (H.264, AAC-LC, MP3 and version-0 QuickTime PCM
+tracks), analysed MPEG-TS programs and MP3.
 Demuxer-context log lines print the context pointer as 0x0 where Native prints
 a heap address. Everything else is refused before any stdout is produced; see
 docs/contributing/ffprobe.md.
