@@ -198,9 +198,9 @@ parsers) and the stream parameters the decoder exports during
 `ff_isom_write_hvcc`), matroska and mpegts (stream type 0x24 with AUD insertion),
 and read by ffprobe. The raw `hevc` muxer also takes MP4 `hvc1`/`hev1` and
 Matroska `V_MPEGH/ISO/HEVC` input through a port of `hevc_mp4toannexb`.
-`-f mp4` and `-f mj2` name the mov demuxer. 17 libx265 fixtures and their
-reference MP4/Matroska copies match the pinned reference byte for byte (315
-comparisons). There is no HEVC decoder. See [raw HEVC](hevc-raw.md).
+`-f mp4` and `-f mj2` name the mov demuxer. 18 libx265 fixtures, their
+reference MP4/Matroska copies and concatenations that change the SPS match the
+pinned reference byte for byte (383 comparisons). There is no HEVC decoder. See [raw HEVC](hevc-raw.md).
 
 Baseline JPEG input now decodes through a TypeScript port of mjpegdec.c (marker
 walk, DQT/DHT/SOF/SOS/DRI/APPn/COM, restart segments, the pixel format switch)

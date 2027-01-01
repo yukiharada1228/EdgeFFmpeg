@@ -52,12 +52,13 @@ export class HevcMp4ToAnnexB {
     this.#maxOutputBytes=options.maxOutputBytes;
     const extra=extradata??new Uint8Array(0);
     const rb24=extra.length>=3?(extra[0]!<<16)|(extra[1]!<<8)|extra[2]!:-1,rb32=extra.length>=4?(((extra[0]!<<24)|(extra[1]!<<16)|(extra[2]!<<8)|extra[3]!)>>>0):-1;
-    // "The input looks like it is Annex B already": packets pass through untouched.
-    if(extra.length<MIN_HEVCC_LENGTH||rb24===1||rb32===1)return;
+    // "The input looks like it is Annex B already": packets pass through untouched and par_out keeps the input extradata
+    // (av_bsf_init's avcodec_parameters_copy before init).
+    if(extra.length<MIN_HEVCC_LENGTH||rb24===1||rb32===1){this.#extradata=extra.slice();return;}
     this.#lengthSize=this.#extradataToAnnexB(extra);
     this.#extradataParsed=true;
   }
-  /** par_out->extradata: the Annex B parameter sets, or the input extradata when it was left alone. */
+  /** par_out->extradata: the Annex B parameter sets, or a copy of the input extradata when the filter left it alone. */
   get outputExtradata():Uint8Array{return this.#extradata;}
   get lengthSize():number{return this.#lengthSize;}
 

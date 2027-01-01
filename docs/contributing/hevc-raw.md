@@ -38,6 +38,7 @@ Routing (`packages/avformat/src/index.ts`):
   - the frame rate;
   - colour range `tv`/`pc`;
   - chroma location: `left` without VUI chroma location info, top field + 1 when signalled, unspecified outside 4:2:0.
+- The parser shares that codec context and writes profile and level again on every slice header whose PPS resolves (`hevc_parse_slice_header`). codecpar therefore keeps the values of the last slice parsed in the analysis window, not those of the first picture, when the SPS changes inside the window (for example two concatenated streams). The 1024-byte raw read that ends the window is parsed in full.
 - The extradata is `extract_extradata`'s VPS, SPS and PPS, each with a 4-byte start code. A raw NAL keeps the zero byte that precedes the next 4-byte start code.
 - ffprobe:
   - `coded_width`/`coded_height` are the SPS size, because the decoder ffprobe opens with the extradata exports it.
@@ -83,7 +84,7 @@ Routing (`packages/avformat/src/index.ts`):
 
 ## Refused before any output
 
-- Decoding: any output that needs decoded frames, including the default framecrc/framemd5 rawvideo encoding and filter graphs. It fails with `Decoding requested, but no decoder found for: hevc` and status 234, the fftools path of a build without the decoder.
+- Decoding: any output that needs decoded frames, including the default framecrc/framemd5 rawvideo encoding and filter graphs. The pinned reference has the HEVC decoder and completes these commands with status 0; this port has none, so they fail with `unsupported-command` (exit 1) and `HEVC decoding is not implemented: raw HEVC input supports stream copy (-c copy) only`. The differential suite checks that Native succeeds on each refused shape, so the refusal is not mistaken for a Native behaviour.
 - Parameter-set and SEI shapes this port does not model:
   - VUI colour descriptions;
   - VUI `frame_field_info_present_flag` (picture timing SEI picture structures);
@@ -104,26 +105,30 @@ Routing (`packages/avformat/src/index.ts`):
 
 All results are against the pinned macOS arm64 reference (`.build/reference`, ffmpeg sha256 prefix `1b86106f46cf`).
 
-Fixtures are in `tests/fixtures/hevc` and are regenerated with `node tests/fixtures/hevc/generate.mjs`. There are 17 raw streams:
+Fixtures are in `tests/fixtures/hevc` and are regenerated with `node tests/fixtures/hevc/generate.mjs`. There are 18 raw streams:
 - libx265 from lavfi test patterns;
 - Main, Main 10 with cropping, 4:2:2 10-bit, 4:4:4 8/12-bit and gray;
 - B pyramids, open GOP, AUD with repeated headers and MD5 SEI, full range with SAR 4:3 and chroma location, HRD, multiple slices, intra-only, temporal layers;
-- streams with and without VUI timing, and beyond `max_ts_probe`.
+- streams with and without VUI timing, and beyond `max_ts_probe`;
+- a 320x240 stream at level 2 (level_idc 60), so concatenations change the level as well as the profile.
 
 The MP4/Matroska fixtures are libx265 `hev1`/`hvc1`/open-GOP MP4, Matroska with and without B frames, and the reference's own `hev1` MP4 and Matroska copies.
 
-- `tests/differential/hevc-raw-demuxer.test.ts` (226 comparisons):
-  - ffprobe `-show_streams/-show_format/-show_packets` in the default and json writers with `-framerate` and `-f hevc` (85 outputs);
+- `tests/differential/hevc-raw-demuxer.test.ts` (264 comparisons):
+  - ffprobe `-show_streams/-show_format/-show_packets` in the default and json writers with `-framerate` and `-f hevc` (90 outputs);
+  - ffprobe on 10 concatenations whose SPS changes profile or level inside or past the analysis window (20 outputs);
   - stream copy to framecrc, framemd5, hevc and mp4 (default and bitexact) for every stream;
   - matroska and mpegts for the streams without a video delay, and Native's status-234/183 failures for the delayed ones;
   - `-framerate` forms, `-frames`, maps, the `.h265`/`.265` spellings and `-fflags`;
   - Native refusals (invalid framerate, no stream, unmatched map, unknown and default encoders);
+  - six decoding shapes (default framecrc, rawvideo framemd5, `-vf`, `-filter_complex`, mp4 with a filter or the default encoder) that Native completes with status 0 and Edge refuses with exit 1 and no output;
   - the Node ffmpeg and ffprobe launchers.
-- `tests/differential/hevc-raw-mux.test.ts` (89 comparisons):
+- `tests/differential/hevc-raw-mux.test.ts` (119 comparisons):
   - every MP4 fixture, plus the reference's `hev1` MP4 of every raw stream, to hevc, probed and declared `-f mp4`, `-f mov` and `-f mj2`;
   - every Matroska fixture and reference Matroska copy to hevc;
   - `-frames`, `-fflags -autobsf`/`bitexact`, refusals, the Node launcher;
-  - ffprobe `-f mp4/mj2/m4a/3gp/3g2/mov` on an MP4.
+  - ffprobe `-f mp4/mj2/m4a/3gp/3g2/mov` on an MP4;
+  - the `hevc_mp4toannexb` output extradata (par_out) against Native's `-bsf:v hevc_mp4toannexb -f framemd5` extradata line, for every MP4 `hvcC` and for Annex B extradata the filter passes through.
 - `tests/unit/hevc-raw.test.ts`:
   - `hevc_probe` against a naive restatement over truncated and corrupted fixtures;
   - access units, positions and key flags against a naive restatement of `hevc_find_frame_end` on every fixture;

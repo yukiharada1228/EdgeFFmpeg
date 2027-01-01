@@ -66,6 +66,10 @@
    "bytes": 19016,
    "sha256": "6e2f4c4827870c30092c130119657f63d3dcdbefa19ef116f809cc16d3f99e9e"
   },
+  "level2-320x240.hevc": {
+   "bytes": 4476,
+   "sha256": "7540599913b3bd87ac7149a2cbd71652429d75d60f40dde6570cf17ba4a349b4"
+  },
   "temporal.hevc": {
    "bytes": 3404,
    "sha256": "53f02fe561648adeee36a46c10b71dfb9f653da059c5a65102c825b9c26fa08f"

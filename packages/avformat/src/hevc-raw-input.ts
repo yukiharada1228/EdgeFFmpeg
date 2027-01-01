@@ -109,7 +109,9 @@ export interface HevcRawStreamInfo {
   /** The extract_extradata VPS/SPS/PPS (Annex B, 4-byte start codes). */
   readonly extradata:Uint8Array;
   /** The SPS the decoder activated on the first picture. */
-  readonly sps:HevcSps;readonly profile:number;readonly level:number;readonly timeBase:Rational;
+  readonly sps:HevcSps;
+  /** avctx->profile and level after the analysis window: the last write by the decoder or a parsed slice header. */
+  readonly profile:number;readonly level:number;readonly timeBase:Rational;
 }
 export interface HevcRawInputInfo {readonly stream:HevcRawStreamInfo;readonly size:bigint;readonly probeScore:number}
 /** One demuxed access unit: pts and dts stay AV_NOPTS_VALUE, duration is in 1/1200000. */
@@ -219,6 +221,10 @@ export class HevcRawInput {
     const ow=sps.outputWindow;
     this.codedWidth=sps.width;this.codedHeight=sps.height;this.width=sps.width-ow.left-ow.right;this.height=sps.height-ow.top-ow.bottom;
     this.hasBFrames=sps.numReorderPics[sps.maxSubLayers-1]!;
+    // export_stream_params writes profile and level into the codec context the parser shares (sti->avctx); every later
+    // slice header the parser reads overwrites them again (parser.c hevc_parse_slice_header), so codecpar keeps the last
+    // write of the analysis window.
+    this.hevc.core.profile=sps.ptl.profileIdc;this.hevc.core.level=sps.ptl.levelIdc;
   }
   private async findStreamInfo(){
     let readSize=0,bufferedBytes=0,nbFrames=0,codecInfoDuration=0n,fields=0n;const avg=this.options.framerate,maxBuffered=this.options.maxBufferedBytes??PROBESIZE*4;
@@ -249,7 +255,7 @@ export class HevcRawInput {
     const sps=this.decodedSps;
     this.info=Object.freeze({size:this.source.size,probeScore:this.options.probeScore,stream:Object.freeze({
       width:this.width,height:this.height,codedWidth:this.codedWidth,codedHeight:this.codedHeight,hasBFrames:this.hasBFrames,rFrameRate:this.rFrameRate,avgFrameRate:reduceQ(avg.num,avg.den),
-      codecFrameRate:{num:BigInt(this.framerate.num),den:BigInt(this.framerate.den)},extradata:this.extradata,sps,profile:sps.ptl.profileIdc,level:sps.ptl.levelIdc,timeBase:TB,
+      codecFrameRate:{num:BigInt(this.framerate.num),den:BigInt(this.framerate.den)},extradata:this.extradata,sps,profile:this.hevc.core.profile,level:this.hevc.core.level,timeBase:TB,
     })});
   }
   /** av_read_frame from the start: the find_stream_info packets, then the rest of the input. Single pass. */

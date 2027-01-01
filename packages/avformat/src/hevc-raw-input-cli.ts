@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // ffmpeg CLI handling of a raw HEVC input (./hevc-raw-input.ts), adapted from FFmpeg 9.0.2 at
 // 946fcce07b6dcd0331c8cc609192aeff5e1924f8: fftools/ffmpeg_demux.c (the demuxer framerate option, ist_dts_update with its
-// video_delay origin, the "Decoding requested, but no decoder found" refusal of a build without the decoder),
+// video_delay origin),
 // fftools/ffmpeg_mux.c (of_streamcopy with dts_est, mux_fixup_ts), libavformat/mux.c compute_muxer_pkt_fields (pts = dts
 // only without a video delay; the matroska and mpegts reactions to a missing pts), and the muxers' HEVC Annex B handling:
 // libavformat/movenc.c (hev1 sample entry, mov_write_hvcc_tag, ff_hevc_annexb2mp4 without parameter-set filtering),
@@ -36,8 +36,11 @@ type File=ParsedCommand['inputs'][number];
 const formatOf=(file:File)=>file.options.filter(option=>option.name==='-f').at(-1)?.value??undefined;
 /** The hevc demuxer extensions (hevc,h265,265) as av_match_ext compares them (case-insensitive). */
 const HEVC_EXTENSIONS=/\.(hevc|h265|265)$/i;
-/** fftools' refusal when decoding is needed and the build has no decoder (this port has no HEVC decoder). */
-const noDecoder=()=>new ExecutionError('decoder-not-found','Decoding requested, but no decoder found for: hevc',{exitCode:EINVAL_EXIT});
+/**
+ * Outputs that need decoded frames. The pinned reference has the HEVC decoder and completes these commands; this port has
+ * none, so they are an Edge limitation refused like every other unported path (unsupported-command), not Native's status.
+ */
+const noDecoder=()=>new ExecutionError('unsupported-command','HEVC decoding is not implemented: raw HEVC input supports stream copy (-c copy) only');
 
 const filtered=(command:ParsedCommand)=>command.global.some(option=>['-filter_complex','-lavfi'].includes(option.name))||command.outputs.some(file=>file.options.some(option=>/^-(vf|af|filter)(:|$)/.test(option.name)));
 /** One input declared with -f hevc. */

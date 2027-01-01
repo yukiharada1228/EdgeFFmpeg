@@ -29,6 +29,7 @@ const raw=[
   ['hrd',[...src('64x48',25,10),...x265('bframes=0:vbv-bufsize=200:vbv-maxrate=100:hrd=1')]],
   ['slices',[...src('128x96',25,8,'mandelbrot'),...x265('bframes=1:slices=3:keyint=4')]],
   ['intra',[...src('64x48',50,6),...x265('keyint=1:bframes=0')]],
+  ['level2-320x240',[...src('320x240',25,3),...x265('bframes=0:keyint=10')]],
   ['temporal',[...src('64x48',25,16),...x265('bframes=3:b-pyramid=1:temporal-layers=3:keyint=16')]],
 ];
 // [name, source args] for container wrappers written by the libx265 ffmpeg.

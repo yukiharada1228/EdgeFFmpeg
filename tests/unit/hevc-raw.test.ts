@@ -115,6 +115,13 @@ describe('raw HEVC demuxing',()=>{
     // 51 packets (max_ts_probe plus the one read when the loop stops) keep avg_frame_rate durations, as Native reports.
     expect(durations.slice(0,51).every(value=>value===40000n)).toBe(true);expect(durations.slice(51).every(value=>value===1n)).toBe(true);expect(durations.length).toBe(70);
     const ntsc=await open('long-ntsc.hevc');expect(ntsc.codecFrameRate).toEqual({num:30000n,den:1001n});
+    // Profile and level are the last slice header's: the parser rewrites the shared codec context after the decoder.
+    const cat=(a:string,b:string)=>{const x=hevcFixture(a),y=hevcFixture(b),out=new Uint8Array(x.length+y.length);out.set(x);out.set(y,x.length);return out;};
+    const openBytes=async(bytes:Uint8Array)=>(await HevcRawInput.open(reader(bytes),{framerate:{num:25n,den:1n},maxReadBytes:4096,signal,probeScore:51})).info.stream;
+    const up=await openBytes(cat('main-b0.hevc','main10-crop.hevc'));expect([up.profile,up.level,up.sps.ptl.profileIdc,up.width]).toEqual([2,30,1,64]);
+    const level=await openBytes(cat('main-b0.hevc','level2-320x240.hevc'));expect([level.profile,level.level]).toEqual([1,60]);
+    // A second stream past the analysis window (long-ntsc has 80 pictures) is not parsed before codecpar is filled.
+    const late=await openBytes(cat('long-ntsc.hevc','level2-320x240.hevc'));expect([late.profile,late.level]).toEqual([1,30]);
     await expect(HevcRawInput.open(reader(hevcFixture('main-b0.hevc')),{framerate:{num:0n,den:1n},maxReadBytes:4096,signal,probeScore:0})).rejects.toThrow(/framerate/);
     await expect(HevcRawInput.open(reader(new Uint8Array(100)),{framerate:{num:25n,den:1n},maxReadBytes:4096,signal,probeScore:0})).rejects.toThrow(/codec parameters/);
   });
@@ -178,6 +185,11 @@ describe('hvcC and hevc_mp4toannexb',()=>{
     expect(hevcNeedsMp4ToAnnexB(packet)).toBe(true);expect(hevcNeedsMp4ToAnnexB(Uint8Array.of(0,0,1,0xfa,0x28,1))).toBe(false);expect(hevcNeedsMp4ToAnnexB(Uint8Array.of(0,0,0,1,1))).toBe(false);expect(hevcNeedsMp4ToAnnexB(Uint8Array.of(1,2,3,4))).toBe(false);
     const empty=new HevcMp4ToAnnexB(Uint8Array.of(1,...new Array(20).fill(0),3,0),{maxOutputBytes:1024});expect(empty.warnings).toEqual(['No parameter sets in the extradata']);
     expect(()=>new HevcMp4ToAnnexB(Uint8Array.of(1,...new Array(20).fill(0),3,1,1,0,1,0,2,2,1),{maxOutputBytes:1024})).toThrow(/Invalid NAL unit type/);
+    // par_out keeps the input extradata when the filter leaves it alone (start code or shorter than 23 bytes).
+    expect([...filter.outputExtradata]).toEqual([...annexB]);
+    const short=Uint8Array.of(1,2,3,4,5);expect([...new HevcMp4ToAnnexB(short,{maxOutputBytes:1024}).outputExtradata]).toEqual([...short]);
+    expect(new HevcMp4ToAnnexB(null,{maxOutputBytes:1024}).outputExtradata.length).toBe(0);
+    expect(empty.outputExtradata.length).toBe(0);
   });
 });
 
@@ -204,10 +216,10 @@ describe('raw HEVC command routing',()=>{
     for(const input of ['/main-b0.mp4','/main-b0.mkv']){const {result,written}=await exec({[input]:hevcFixture(input.slice(1))},['-i',input,'-c','copy','/o.h265']);expect(result.exitCode,input).toBe(0);expect(written.get('/o.h265')!.length).toBeGreaterThan(1000);}
     expect(isHevcRawOutput({url:'/x.H265',options:[]})).toBe(true);expect(isHevcRawOutput({url:'/x.mp4',options:[{name:'-f',value:'hevc'}]})).toBe(true);expect(isHevcRawOutput({url:'/x.hevc',options:[{name:'-f',value:'h264'}]})).toBe(false);
   });
-  it('refuses decoding with the no-decoder status and opens no output',async()=>{
+  it('refuses decoding as unsupported (the reference decodes; this port cannot) and opens no output',async()=>{
     for(const argv of [['-f','framemd5'],['-c:v','rawvideo','-f','framecrc'],['-vf','scale=32:24','-f','framemd5']]){
       const {result,opened}=await exec({'/in.hevc':b0},['-i','/in.hevc',...argv,'/o.out']);
-      expect(result.exitCode,argv.join(' ')).toBe(234);expect(JSON.stringify(result.diagnostics)).toMatch(/no decoder found for: hevc/);expect(opened).toEqual([]);
+      expect(result.exitCode,argv.join(' ')).toBe(1);expect(JSON.stringify(result.diagnostics)).toMatch(/unsupported-command.*HEVC decoding is not implemented/);expect(opened).toEqual([]);
     }
   });
   it('reproduces the Native muxer failures and refusals before any output',async()=>{

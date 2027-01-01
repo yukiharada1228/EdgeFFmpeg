@@ -124,8 +124,8 @@ the pinned reference. Encoding and time selection are refused.
 and of the raw `hevc` muxer with `hevc_mp4toannexb`. Raw HEVC is copied to
 framecrc/framemd5, hevc, mp4 (`hev1` with `ff_isom_write_hvcc`), matroska and
 mpegts, MP4 and Matroska HEVC is copied to hevc, and ffprobe reads raw HEVC, all
-byte-identical to the pinned reference. HEVC is copy-only: decoding is refused
-as by a build without the decoder.
+byte-identical to the pinned reference. HEVC is copy-only: commands that need
+decoding (which the pinned reference completes) are refused as not implemented.
 
 [Text subtitles](docs/contributing/subtitles.md) (`.srt`, `.ass`/`.ssa`, [WebVTT](docs/contributing/webvtt.md) `.vtt`, and [MicroDVD, MPL2 and LRC](docs/contributing/microdvd-mpl2-lrc.md) `.sub`/`.txt`/`.lrc`) are
 demuxed, decoded, encoded and muxed by ports of the srt/ass demuxers and muxers,

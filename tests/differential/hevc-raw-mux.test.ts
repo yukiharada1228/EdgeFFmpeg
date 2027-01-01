@@ -3,8 +3,10 @@ import {spawnSync} from 'node:child_process';
 import {copyFileSync,existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
+import {createHash} from 'node:crypto';
 import {FFmpeg} from '@edge-ffmpeg/core';
-import {FFprobe,createMediaBackend} from '@edge-ffmpeg/avformat';
+import {HevcMp4ToAnnexB} from '@edge-ffmpeg/avcodec';
+import {FFprobe,HevcRawInput,createMediaBackend} from '@edge-ffmpeg/avformat';
 import {createNodeFileSystem} from '@edge-ffmpeg/runtime-node';
 import {pinnedReference} from '../helpers/reference-identity.js';
 import {loadHevcFixtures} from '../helpers/hevc-fixtures.js';
@@ -87,3 +89,25 @@ it('matches Native ffprobe format_name for the mov demuxer forced as mp4, mj2, m
     expect(Buffer.from(actual.stdout).toString(),format).toBe(expected.stdout.toString());commands++;
   }
 },120000);
+
+it('matches the extradata Native -bsf:v hevc_mp4toannexb leaves in par_out (hvcC converted, Annex B passed through)',async()=>{
+  // framemd5 prints the output stream extradata (par_out of the filter) as '#extradata 0, <size>, <md5>'.
+  const nativeExtradata=(name:string)=>{
+    const result=run(['-i',name,'-c','copy','-bsf:v','hevc_mp4toannexb','-f','framemd5','-']);expect(result.status,`${name} ${result.stderr}`).toBe(0);
+    const match=/^#extradata 0,\s+(\d+), ([0-9a-f]{32})$/m.exec(result.stdout);expect(match,name).not.toBeNull();return `${match![1]} ${match![2]}`;
+  };
+  const summary=(bytes:Uint8Array)=>`${bytes.length} ${createHash('md5').update(bytes).digest('hex')}`;
+  const hvcc=(file:Uint8Array)=>{for(let i=0;i+8<file.length;i++)if(String.fromCharCode(...file.subarray(i+4,i+8))==='hvcC'){const size=(file[i]!<<24|file[i+1]!<<16|file[i+2]!<<8|file[i+3]!)>>>0;return file.subarray(i+8,i+size);}throw new Error('no hvcC');};
+  const signal=new AbortController().signal;
+  for(const name of mp4){
+    const filter=new HevcMp4ToAnnexB(hvcc(new Uint8Array(readFileSync(join(root,name)))),{maxOutputBytes:1<<20});
+    expect(summary(filter.outputExtradata),name).toBe(nativeExtradata(name));commands++;
+  }
+  // Raw HEVC input: the extradata starts with a start code, the filter leaves it alone and par_out keeps the input's.
+  for(const name of ['main-b0.hevc','main10-crop.hevc','aud-headers-hash.hevc']){
+    const bytes=new Uint8Array(readFileSync(join(root,name))),source={size:BigInt(bytes.length),readAt:async(offset:bigint,length:number)=>bytes.slice(Number(offset),Number(offset)+length)};
+    const extradata=(await HevcRawInput.open(source,{framerate:{num:25n,den:1n},maxReadBytes:4096,signal,probeScore:51})).info.stream.extradata;
+    const filter=new HevcMp4ToAnnexB(extradata,{maxOutputBytes:1<<20});
+    expect(summary(filter.outputExtradata),name).toBe(nativeExtradata(name));commands++;
+  }
+},300000);

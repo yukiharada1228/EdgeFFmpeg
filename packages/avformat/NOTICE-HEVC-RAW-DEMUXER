@@ -23,7 +23,7 @@ src/hevc-raw-input.ts, src/hevc-raw-input-cli.ts, src/hevc-hvcc.ts and src/ffpro
   CodecPrivate, mkv_reformat_h2645) and libavformat/mpegtsenc.c (stream type 0x24, the HEVC registration descriptor,
   check_h26x_startcode, the HEVC access unit delimiter insertion and h26x_prefix_aud);
 - libavformat/mux.c compute_muxer_pkt_fields and guess_pkt_duration;
-- fftools/ffmpeg_demux.c ist_dts_update and the "Decoding requested, but no decoder found" refusal,
+- fftools/ffmpeg_demux.c ist_dts_update,
   fftools/ffmpeg_mux.c of_streamcopy and mux_fixup_ts;
 - fftools/ffprobe.c show_stream/show_format/show_packet for the stream the demuxer leaves, and
   libavformat/codecstring.c av_mime_codec_str (no string for a raw stream without an hvc1 tag).
