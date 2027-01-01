@@ -91,6 +91,40 @@ export function darwinLog(x:number):number {
   view.setFloat64(0,shifted);view.setUint32(4,view.getUint32(4)&0xf8000000);const top=view.getFloat64(0);
   return (top+head)+(((error+(shifted-top))+tail)+p);
 }
+const SIN_PIO4=fromHex('3fe921fb54442d18'),SIN_LIMIT=fromHex('412000013be57a40'),SIN_TWO_OVER_PI=fromHex('3fe45f306dc9c883');
+const SIN_PIO2_1=fromHex('3ff921fb54440000'),SIN_PIO2_2=fromHex('3d868c234c4c0000'),SIN_PIO2_3=fromHex('3b298a2e03707345');
+const SIN_S=hexTable(['3de5d8fd1fd19ccdbe5ae5e5a9291f5d3ec71de3567d48a1bf2a01a019bfdf033f8111111110f7d0bfc5555555555548']);
+const SIN_C=hexTable(['bda8fa49a0861a9b3e21ee9d7b4e3f05be927e4f7eac4bc63efa01a019c844f5bf56c16c16c14f913fa555555555554bbfe0000000000000']);
+/** frintn: round half to even. */
+function nearestEven(value:number):number {const low=Math.floor(value),fraction=value-low;return fraction<0.5?low:fraction>0.5?low+1:low%2===0?low:low+1;}
+/** libsystem_m sin() for |x| below its large-argument threshold (2^19 + 2^-11 + ...): |x| <= pi/4 evaluates the odd polynomial at (hi, lo) = (0, x);
+ * otherwise n = rint(x * 2/pi), x - n*pi/2 in three unfused products gives (hi, lo), even n takes the sin polynomial hi + fma(r, z*S(z), lo)
+ * with r = hi + lo, z = r*r, odd n the cos polynomial fma(z, C(z), 1) with z = fma(hi, hi, 2*hi*lo), and bit 1 of n flips the sign.
+ * The Payne-Hanek path beyond the threshold is not reproduced: such arguments throw.
+ */
+export function darwinSin(x:number):number {
+  if(x===0)return x;
+  const magnitude=Math.abs(x);
+  if(!(magnitude<SIN_LIMIT))throw new RangeError('darwinSin argument outside the reproduced range');
+  let hi=0,lo=x,odd=false,negate=false;
+  if(magnitude>SIN_PIO4){
+    const n=nearestEven(x*SIN_TWO_OVER_PI),head=x-n*SIN_PIO2_1,second=n*SIN_PIO2_2;
+    hi=head-second;lo=((head-hi)-second)-n*SIN_PIO2_3;
+    // fcvtns gives n as a two's complement integer: tst #1 selects the polynomial, bit 1 (n << 62) the sign.
+    odd=((n|0)&1)===1;negate=(((n|0)>>1)&1)===1;
+  }
+  let result:number;
+  if(!odd){
+    const r=hi+lo,z=r*r;let p=fma(z,SIN_S[0]!,SIN_S[1]!);
+    for(let i=2;i<6;i++)p=fma(z,p,SIN_S[i]!);
+    result=fma(r,z*p,lo)+hi;
+  }else{
+    const product=hi*lo,z=fma(hi,hi,product+product);let p=fma(z,SIN_C[0]!,SIN_C[1]!);
+    for(let i=2;i<7;i++)p=fma(z,p,SIN_C[i]!);
+    result=fma(z,p,1);
+  }
+  return negate?-result:result;
+}
 /** T[j], D[j] pairs (see the module comment). */
 const EXP_TABLE=hexTable([
   '3ff00000000000000000000000000000 3ff0163da9fb33353d13a4bc88ab6f0b 3ff02c9a3e7780603d25448c4f3a3faa 3ff04315e86e7f843d20cea8d139df85',
