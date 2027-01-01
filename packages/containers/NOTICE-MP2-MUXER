@@ -1,0 +1,14 @@
+Raw MP2 muxer
+
+src/mp2-raw.ts adapts the ff_mp2_muxer definition of libavformat/rawenc.c
+(ff_raw_write_packet, the mp2/m2a/mpa extensions, AVFMT_NOTIMESTAMPS,
+FF_OFMT_FLAG_MAX_ONE_OF_EACH and FF_OFMT_FLAG_ONLY_DEFAULT_CODECS) and the
+codec check of libavformat/mux.c (init_muxer: "%s muxer supports only codec
+%s for type %s", AVERROR(EINVAL)) at FFmpeg commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8.
+Copyright (c)2001 Fabrice Bellard, (c)2005 Alex Beregszaszi (rawenc.c);
+(c)2000,2001,2002 Fabrice Bellard (mux.c). LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+FFmpeg is only a development reference and is not executed or linked into
+this TypeScript muxer.

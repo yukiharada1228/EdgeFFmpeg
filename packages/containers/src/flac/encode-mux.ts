@@ -84,7 +84,7 @@ export function flacEncodedHeader(streamInfo:Uint8Array,options:{readonly bitexa
 }
 const sampleFormat=(codec:PcmCodec):'s16'|'s32'=>codec==='pcm_s16le'?'s16':'s32';
 /** The encoder's intermediate stream is always the PCM encoder input chosen by `encoder.input`; a coded codec is a wiring error. */
-const pcmInput=(codec:AudioOutputCodec):PcmCodec=>{if(codec==='adpcm_ima_wav'||codec==='adpcm_ms')throw new FlacEncoderError('invalid-arguments',`FLAC encoder input cannot be ${codec}`);return codec;};
+const pcmInput=(codec:AudioOutputCodec):PcmCodec=>{if(codec==='adpcm_ima_wav'||codec==='adpcm_ms'||codec==='mp2')throw new FlacEncoderError('invalid-arguments',`FLAC encoder input cannot be ${codec}`);return codec;};
 /** Regroup intermediate PCM packets into encoder frames of frameSize samples (the last may be shorter), as the
  * buffersink frame size does in ffmpeg; frames alias one reusable buffer and are consumed before the next. */
 async function* encoderFrames(packets:AsyncIterable<MediaPacket>,blockAlign:number,frameSize:number,signal:AbortSignal):AsyncIterable<{readonly data:Uint8Array;readonly samples:number}>{

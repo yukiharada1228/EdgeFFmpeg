@@ -25667,9 +25667,12 @@
       "id": "encoder.mp2",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp2-encoder.test.ts",
+        "tests/differential/mp2-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -25677,15 +25680,19 @@
       "reference": {
         "name": "mp2",
         "flags": "A....D"
-      }
+      },
+      "notes": "MPEG audio Layer II encoder, float quantizer (ff_mp2_encoder, the default for -c:a mp2 and the mp2 muxer). TypeScript port of libavcodec/mpegaudioenc.c: mpa_encode_init (MPEG-1 and MPEG-2 LSF rates 44100/48000/32000/22050/24000/16000 Hz, int bit_rate / 1000 lookup in ff_mpa_bitrate_tab, b=0 default selecting index 14 = 384 kb/s or 160 kb/s LSF, the binary32 frame size and 16.16 padding increment, ff_mpa_l2_select_table), the polyphase analysis filter and fixed-point idct32, compute_scale_factors with the 25 transmission cases, the fixed_smr psychoacoustic-free greedy bit allocation, and encode_subbands with (float)sample * scale_factor_inv_table then (int)((a + 1.0) * steps * 0.5) as the reference object code computes it (binary32 product, double sum/products, no fused multiply-add). The PCM output path converts to s16 as for pcm_s16le, regroups 1152-sample frames, pads the last frame with silence, and sets pts = frame pts - 481 (initial_padding), duration 1152 or min(n + 481, 1152) for the padded last frame with AV_PKT_DATA_SKIP_SAMPLES when a discard remains (encode.c). -b:a, -b:a:0, -b:0 and -ab are parsed like av_opt_set for the INT64 b option (av_expr with SI suffixes, default/max/min/none/all, NaN and parse errors exit 234, range exit 222, llrint); 'bitrate %d is not allowed in mp2' exits 234, all before any output. Outputs: the raw mp2 muxer, WAV (WAVE_FORMAT_MPEG), framecrc/framemd5/framehash, md5/hash/crc/streamhash and null. Native-refused muxers fail with native status before any output (raw PCM, AIFF, AU, IRCAM, SoX 234; RSO 183). Explicitly refused (native accepts): other input rates (native's implicit resampling; use -ar), more than two channels (automatic downmix), unguessed layouts, -frames, timestamp-changing filters, W64, AVI, Matroska and MPEG-TS output, plain -b (native maps it to b:v) and -b:a with other codecs; decoded MPEG audio, FLAC, MP4 and audio source graph inputs keep their routes' codec refusals. Evidence (darwin-arm64 pinned reference sha256 1b86106f..., no workerd, Linux or production evidence): mpa_encode_init compiled from the pinned mpegaudioenc.c against the static libavcodec by tools/differential-runner/mp2/encoder-oracle.c gives the same status, avctx->bit_rate, lsf, freq_index, bitrate_index, frame_size, frame_frac_incr, allocation table and sblimit for 792 rate/channel/bit-rate combinations (420 plans, 372 refusals) and the same filter_bank, scale_factor_table, scale_factor_shift/mult and binary32 scale_factor_inv_table bits (libm exp2); 360 raw .mp2 files (both encoders x mono/stereo x the six rates x default and every Layer II bit rate), 52 frame-boundary lengths (0..11111 samples) through the mp2 muxer and its .mp2/.m2a/.mpa extensions, 126 framecrc/framemd5/framehash/md5/hash/crc/streamhash listings with the Skip Samples side data, 60 WAV files, 16 -b:a/-b:a:0/-b:0/-ab spellings and expressions, 54 sample-format/layout/rate/time/filter conversions, 8 decode round trips through the mpegaudio decoders, 23 native refusal statuses and 3 launcher runs are byte-exact. See docs/contributing/mp2-encoder.md."
     },
     {
       "id": "encoder.mp2fixed",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp2-encoder.test.ts",
+        "tests/differential/mp2-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -25693,7 +25700,8 @@
       "reference": {
         "name": "mp2fixed",
         "flags": "A....D"
-      }
+      },
+      "notes": "MPEG audio Layer II encoder, fixed-point quantizer (ff_mp2fixed_encoder, -c:a mp2fixed). Same port as encoder.mp2 (mpa_encode_init, analysis filter, scale factors, bit allocation, framing, options, outputs and refusals) with the is_fixed path of encode_subbands: scale_factor_shift = 6 - i / 3 and scale_factor_mult = (1 << 15) * exp2((i % 3) / 3.0), the shift or multiply to 15 bits, (q1 * mult) >> 15 + (1 << 15) clamped at 0 and (q1 * (unsigned)steps) >> 16, with C int/unsigned wrap-around. Evidence (darwin-arm64 pinned reference sha256 1b86106f..., no workerd, Linux or production evidence): mpa_encode_init compiled from the pinned mpegaudioenc.c against the static libavcodec by tools/differential-runner/mp2/encoder-oracle.c gives the same status, avctx->bit_rate, lsf, freq_index, bitrate_index, frame_size, frame_frac_incr, allocation table and sblimit for 792 rate/channel/bit-rate combinations (420 plans, 372 refusals) and the same filter_bank, scale_factor_table, scale_factor_shift/mult and binary32 scale_factor_inv_table bits (libm exp2); 360 raw .mp2 files (both encoders x mono/stereo x the six rates x default and every Layer II bit rate), 52 frame-boundary lengths (0..11111 samples) through the mp2 muxer and its .mp2/.m2a/.mpa extensions, 126 framecrc/framemd5/framehash/md5/hash/crc/streamhash listings with the Skip Samples side data, 60 WAV files, 16 -b:a/-b:a:0/-b:0/-ab spellings and expressions, 54 sample-format/layout/rate/time/filter conversions, 8 decode round trips through the mpegaudio decoders, 23 native refusal statuses and 3 launcher runs are byte-exact. See docs/contributing/mp2-encoder.md."
     },
     {
       "id": "encoder.mpeg1video",
@@ -36747,7 +36755,8 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/hash-digests.test.ts",
-        "tests/differential/hash-muxers.test.ts"
+        "tests/differential/hash-muxers.test.ts",
+        "tests/differential/mp2-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -37336,7 +37345,8 @@
         "tests/workers/qoi-cli.test.ts",
         "tests/unit/qoi-cli.test.ts",
         "tests/differential/adpcm-ima-wav-encoder.test.ts",
-        "tests/differential/adpcm-ms.test.ts"
+        "tests/differential/adpcm-ms.test.ts",
+        "tests/differential/mp2-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -37360,7 +37370,8 @@
         "tests/differential/frame-hash-muxers.test.ts",
         "tests/workers/frame-hash-r2.test.ts",
         "tests/differential/adpcm-ima-wav-encoder.test.ts",
-        "tests/differential/adpcm-ms.test.ts"
+        "tests/differential/adpcm-ms.test.ts",
+        "tests/differential/mp2-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -37384,7 +37395,8 @@
         "tests/differential/frame-hash-muxers.test.ts",
         "tests/workers/frame-hash-r2.test.ts",
         "tests/differential/adpcm-ima-wav-encoder.test.ts",
-        "tests/differential/adpcm-ms.test.ts"
+        "tests/differential/adpcm-ms.test.ts",
+        "tests/differential/mp2-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -37587,7 +37599,8 @@
         "tests/differential/hash-muxers.test.ts",
         "tests/unit/frame-hash-muxers.test.ts",
         "tests/differential/frame-hash-muxers.test.ts",
-        "tests/workers/frame-hash-r2.test.ts"
+        "tests/workers/frame-hash-r2.test.ts",
+        "tests/differential/mp2-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -38087,7 +38100,8 @@
         "tests/differential/hash-muxers.test.ts",
         "tests/unit/frame-hash-muxers.test.ts",
         "tests/differential/frame-hash-muxers.test.ts",
-        "tests/workers/frame-hash-r2.test.ts"
+        "tests/workers/frame-hash-r2.test.ts",
+        "tests/differential/mp2-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -38209,9 +38223,12 @@
       "id": "muxer.mp2",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mp2-encoder.test.ts",
+        "tests/differential/mp2-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38220,7 +38237,8 @@
         "name": "mp2",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "Raw MPEG audio Layer II muxer (libavformat/rawenc.c ff_mp2_muxer: ff_raw_write_packet, AVFMT_NOTIMESTAMPS, FF_OFMT_FLAG_ONLY_DEFAULT_CODECS) on the PCM output path: -f mp2 or the .mp2/.m2a/.mpa extensions, default codec mp2 (the float encoder), packets written verbatim with no header or trailer and no metadata. Any other codec fails like init_muxer ('mp2 muxer supports only codec mp2 for type audio', exit 234) before any output. Stream copy of MPEG audio input into the mp2 muxer stays refused by the mp3 copy route. 360 + 52 raw files, the launcher runs and the refusal are byte-exact/status-exact with the pinned darwin-arm64 reference; see docs/contributing/mp2-encoder.md."
     },
     {
       "id": "muxer.mp3",
@@ -38488,7 +38506,8 @@
       "testCases": [
         "tests/unit/frame-hash-muxers.test.ts",
         "tests/differential/frame-hash-muxers.test.ts",
-        "tests/workers/frame-hash-r2.test.ts"
+        "tests/workers/frame-hash-r2.test.ts",
+        "tests/differential/mp2-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -39271,7 +39290,8 @@
         "tests/differential/hash-muxers.test.ts",
         "tests/unit/frame-hash-muxers.test.ts",
         "tests/differential/frame-hash-muxers.test.ts",
-        "tests/workers/frame-hash-r2.test.ts"
+        "tests/workers/frame-hash-r2.test.ts",
+        "tests/differential/mp2-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -39731,7 +39751,8 @@
         "tests/integration/ffmpeg.test.ts",
         "tests/differential/adpcm-ima-wav-encoder.test.ts",
         "tests/unit/adpcm-ms.test.ts",
-        "tests/differential/adpcm-ms.test.ts"
+        "tests/differential/adpcm-ms.test.ts",
+        "tests/differential/mp2-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -39742,7 +39763,7 @@
         "kind": "muxer",
         "flags": "DE"
       },
-      "notes": "Finite linear/G.711 PCM WAV output with known sample count, bounded sequential writes and transactional output contract. Contiguous zero-based sample timestamps required. RF64, unknown-length output, arbitrary timestamp gaps, metadata and other compressed codecs are unimplemented. Headers need not be byte-identical to FFmpeg. adpcm_ima_wav output (WAVEFORMATEX/EXTENSIBLE with wSamplesPerBlock, fact chunk, one block_align block per packet) is byte-exact on the scope in docs/contributing/adpcm-ima-wav-encoder.md. adpcm_ms output (tag 0x0002 WAVEFORMATEX/EXTENSIBLE with the encoder's 32-byte extradata, fact chunk) is byte-exact on the scope in docs/contributing/adpcm-ms.md."
+      "notes": "Finite linear/G.711 PCM WAV output with known sample count, bounded sequential writes and transactional output contract. Contiguous zero-based sample timestamps required. RF64, unknown-length output, arbitrary timestamp gaps, metadata and other compressed codecs are unimplemented. Headers need not be byte-identical to FFmpeg. adpcm_ima_wav output (WAVEFORMATEX/EXTENSIBLE with wSamplesPerBlock, fact chunk, one block_align block per packet) is byte-exact on the scope in docs/contributing/adpcm-ima-wav-encoder.md. adpcm_ms output (tag 0x0002 WAVEFORMATEX/EXTENSIBLE with the encoder's 32-byte extradata, fact chunk) is byte-exact on the scope in docs/contributing/adpcm-ms.md. mp2 output (mp2/mp2fixed encoders) writes ff_put_wav_header's WAVE_FORMAT_MPEG (0x50): bps 0, block_align (144 * bit_rate - 1) / sample_rate + 1 and bytespersec bit_rate / 8 stored as int, the 22-byte MPEG1WAVEFORMAT extension (fwHeadLayer 2, dwHeadBitrate, fwHeadMode 1/8, wHeadEmphasis 1, fwHeadFlags 16) and a fact chunk of maxpts - minpts + last_duration; 60 files byte-exact (tests/differential/mp2-encoder.test.ts)."
     },
     {
       "id": "muxer.webm",

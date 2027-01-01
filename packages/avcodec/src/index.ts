@@ -170,6 +170,8 @@ export type {ImaWavEncoder,ImaWavEncoderGeometry} from './ima-wav-encode.js';
 export {decodeAdpcmMsBlock,adpcmMsBlockSamples,createAdpcmMsEncoder,adpcmMsEncoderGeometry,AdpcmMsError,ADPCM_MS_BLOCK_SIZE_MIN,ADPCM_MS_BLOCK_SIZE_MAX,ADPCM_MS_BLOCK_SIZE_DEFAULT} from './adpcm-ms.js';
 export type {AdpcmMsFormat,AdpcmMsOptions,AdpcmMsDecodedBlock,AdpcmMsEncoder,AdpcmMsEncoderGeometry} from './adpcm-ms.js';
 export {Mp3Decoder,Mp3Error} from './mp3/decoder.js';
+export {createMp2Encoder,planMp2Encoder,mp2EncoderTables,mp2PacketSizer,Mp2EncodeError,MP2_FRAME_SIZE,MP2_INITIAL_PADDING,MP2_ENCODER_SAMPLE_RATES,MP2_DEFAULT_BIT_RATE} from './mp2-encode.js';
+export type {Mp2Encoder,Mp2EncoderArithmetic,Mp2EncoderPlan,Mp2EncoderTables} from './mp2-encode.js';
 export type {Mp3DecoderOptions,Mp3DecodedFrame} from './mp3/decoder.js';
 export {checkMpaHeader,decodeMpaHeader,emptyMpaHeader,MP3_MASK} from './mp3/header.js';
 export type {MpaHeader} from './mp3/header.js';
