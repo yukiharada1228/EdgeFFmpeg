@@ -86,8 +86,9 @@ export class Ac3Parser {
  }
 }
 /** The got_frame block of ff_aac_ac3_parse: the sample rate a parser output packet
- * exports to the stream (its last frame's header, when that frame passes the CRC), or null. */
-export function ac3PacketSampleRate(packet:Uint8Array):number|null{
+ * exports to the stream and the parser duration (num_blocks * 256) it sets, both from the
+ * packet's last frame header when that frame passes the CRC, or null. */
+export function ac3PacketTiming(packet:Uint8Array):{readonly sampleRate:number;readonly samples:number}|null{
  const offset=findAc3Syncword(packet,0,packet.length);if(offset<0)return null;
  let at=offset;
  while(at<packet.length){
@@ -96,7 +97,9 @@ export function ac3PacketSampleRate(packet:Uint8Array):number|null{
   if(size>hdr.frameSize){at+=hdr.frameSize;continue;}
   if(crc16Ansi(packet,at+2,at+hdr.frameSize))return null;
   const full=parseAc3Header(new BitReader(packet,at,Math.min(size,32)));
-  return typeof full==='string'?null:full.sampleRate;
+  return typeof full==='string'?null:{sampleRate:full.sampleRate,samples:full.numBlocks*256};
  }
  return null;
 }
+/** The sample rate part of ac3PacketTiming. */
+export function ac3PacketSampleRate(packet:Uint8Array):number|null{return ac3PacketTiming(packet)?.sampleRate??null;}

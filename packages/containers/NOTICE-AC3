@@ -11,5 +11,6 @@ Copyright (c) 2007 Justin Ruggles (ac3dec.c), (c) 2001 Fabrice Bellard (rawenc.c
 LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
 The original source and full notices remain in the pinned upstream submodule.
 This is a scoped TypeScript adaptation: only inputs that begin with a
-syncword are claimed by detection, E-AC-3 is refused, and there is no
+syncword are claimed by detection, E-AC-3 frames are refused under the
+ac3 demuxer (the eac3 demuxer of NOTICE-EAC3 reads them), and there is no
 seeking or generic index.

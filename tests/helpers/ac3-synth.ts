@@ -33,8 +33,9 @@ const baptab=[0,1,1,1,1,1,2,2,3,3,3,4,4,5,5,6,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9,10,1
 const quantBits=[0,0,0,3,0,4,5,6,7,8,9,10,11,12,14,16];
 const s16=(v:number)=>(v<<16)>>16;
 export interface AllocParams {srCode:number;srShift:number;sdecay:number;fdecay:number;sgain:number;dbknee:number;floor:number;fgain:number;snroffset:number;cplfleak:number;cplsleak:number;isLfe:boolean;dba:{mode:number;segs:{offset:number;length:number;value:number}[]}}
-/** Naive A/52 7.2.2 bit allocation (PSD integration, excitation, masking curve, delta allocation, bap lookup). */
-export function naiveBap(exps:ArrayLike<number>,start:number,end:number,p:AllocParams):Uint8Array{
+/** Naive A/52 7.2.2 bit allocation (PSD integration, excitation, masking curve, delta allocation, bap lookup through
+ * table: the A/52 bap table, or the E-AC-3 hebap table of Annex E for AHT channels). */
+export function naiveBap(exps:ArrayLike<number>,start:number,end:number,p:AllocParams,table:readonly number[]=baptab):Uint8Array{
   const bap=new Uint8Array(256);
   if(p.snroffset===-960)return bap;
   const psd:number[]=[],bndpsd:number[]=new Array(50).fill(0);
@@ -79,7 +80,7 @@ export function naiveBap(exps:ArrayLike<number>,start:number,end:number,p:AllocP
   }
   for(let bnd=bndstrt,bin=start;bnd<bndend;bnd++){
     const m=(Math.max(mask[bnd]!-p.snroffset-p.floor,0)&0x1fe0)+p.floor;
-    for(const hi=Math.min(bandEdges[bnd+1]!,end);bin<hi;bin++)bap[bin]=baptab[Math.max(0,Math.min(63,(psd[bin]!-m)>>5))]!;
+    for(const hi=Math.min(bandEdges[bnd+1]!,end);bin<hi;bin++)bap[bin]=table[Math.max(0,Math.min(63,(psd[bin]!-m)>>5))]!;
   }
   return bap;
 }

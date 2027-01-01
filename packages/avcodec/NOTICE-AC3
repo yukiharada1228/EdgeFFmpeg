@@ -35,9 +35,10 @@ development reference and is not executed or linked into this code.
 
 Scope and divergences: this is the default arm64 (NEON) arithmetic profile.
 The cpuflags 0 profile (C FFT codelets and float_dsp as compiled, with their
-own contractions), E-AC-3 (eac3dec.c), the fixed-point decoder
+own contractions), the fixed-point decoder
 (ac3dec_fixed.c), the decoder-internal downmix, target_level and heavy
 compression options, drc_scale values other than 0 and 1 (powf) and the
-AC-3 encoders are not ported and are refused by the callers. Cosine tables
+AC-3 encoders are not ported and are refused by the callers. The E-AC-3
+paths (eac3dec.c) are described in NOTICE-EAC3. Cosine tables
 are computed with the JavaScript cos()/sin() and rounded to binary32; they
 were compared against the reference build's tables and transform outputs.

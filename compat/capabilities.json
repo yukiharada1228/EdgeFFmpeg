@@ -218,7 +218,7 @@
         "name": "ac3",
         "flags": "DEAIL."
       },
-      "notes": "Float AC-3 (bsid <= 10, incl. alternate syntax bsid 6 and reduced-rate bsid 9/10) decoded to fltp with Native pinned arm64 DEFAULT arithmetic: ff_tx_mdct_inv_float_c as compiled (fused CMUL) around an instruction-level emulation of ff_tx_fft_sr_ns_float_neon (64/128), NEON vector_fmul_window and int32_to_float_fmul_scalar, av_lfg dither, int16 bit-allocation storage, block switching (incl. the different-transforms delay upmix quirk), coupling, rematrixing, delta bit allocation, skip fields, dual mono, dynamic range with drc_scale 1 or 0, and Native error concealment. Outputs s16le (NEON fcvtzs/sri/sqrshrn conversion), f32le and WAV (pcm_s16le/pcm_f32le, Native fact count from the 90 kHz raw demuxer timestamps, incl. the av_add_stable fractional model for byte-swapped or otherwise parser-untimed packets) match complete Native files for acmod/lfeon 1.0-5.1 on Node and the CLI launcher. Refused before output: E-AC-3, ac3_fixed, AC-3/E-AC-3 encoders, -cpuflags (the C tx/float_dsp profile), -ac/-ar downmix/resampling, drc_scale other than 0/1, decoder downmix/target_level/heavy_compr options, filters, seeking and frame limits, layout changes mid-stream. AC-3 inside Matroska/MPEG-TS (no demuxer in this tree) and MP4 is not routed. See docs/contributing/ac3.md. Encoding is unimplemented."
+      "notes": "Float AC-3 (bsid <= 10, incl. alternate syntax bsid 6 and reduced-rate bsid 9/10) decoded to fltp with Native pinned arm64 DEFAULT arithmetic: ff_tx_mdct_inv_float_c as compiled (fused CMUL) around an instruction-level emulation of ff_tx_fft_sr_ns_float_neon (64/128), NEON vector_fmul_window and int32_to_float_fmul_scalar, av_lfg dither, int16 bit-allocation storage, block switching (incl. the different-transforms delay upmix quirk), coupling, rematrixing, delta bit allocation, skip fields, dual mono, dynamic range with drc_scale 1 or 0, and Native error concealment. Outputs s16le (NEON fcvtzs/sri/sqrshrn conversion), f32le and WAV (pcm_s16le/pcm_f32le, Native fact count from the 90 kHz raw demuxer timestamps, incl. the av_add_stable fractional model for byte-swapped or otherwise parser-untimed packets) match complete Native files for acmod/lfeon 1.0-5.1 on Node and the CLI launcher. Also framemd5 (pcm_s16le, per-frame pts from the same packet timestamp model). E-AC-3 frames are decoded through the eac3 demuxer/decoder (decoder.eac3); under the raw ac3 demuxer they stay refused. Refused before output: E-AC-3 under the ac3 demuxer, ac3_fixed, AC-3/E-AC-3 encoders, -cpuflags (the C tx/float_dsp profile), -ac/-ar downmix/resampling, drc_scale other than 0/1, decoder downmix/target_level/heavy_compr options, filters, seeking and frame limits, layout changes mid-stream. AC-3 inside Matroska/MPEG-TS (no demuxer in this tree) and MP4 is not routed. See docs/contributing/ac3.md. Encoding is unimplemented."
     },
     {
       "id": "codec.ac4",
@@ -2990,9 +2990,12 @@
       "id": "codec.eac3",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/eac3.test.ts",
+        "tests/unit/eac3.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -3000,7 +3003,8 @@
       "reference": {
         "name": "eac3",
         "flags": "DEAIL."
-      }
+      },
+      "notes": "Float E-AC-3 (bsid 11-16, independent substream 0) decoded to fltp by the AC-3 decoder's eac3 paths with the Native pinned arm64 DEFAULT arithmetic of the AC-3 decoder (NEON FFT/windowing, fused MDCT CMUL, NEON s16 conversion): ff_eac3_parse_header (AC-3 or LUT frame exponent strategies, per-block coupling strategies, frame/block SNR offset strategies, fast gain codes, default bit allocation, converter fields, transient pre-noise and block start information skipped as Native does), 1/2/3/6-block frames, AHT (vector quantization, 1-bit and 3-in-5 GAQ gains with large-mantissa remapping, the 24-bit idct6, AHT in the coupling and LFE channels), spectral extension (strategy, coordinates and blend factors, copy/wrap notches, band energies and LFG noise blending in binary32 as the object code computes it, no contraction), E-AC-3 coupling (implied stereo membership, band-structure reuse, first coordinates/leak without flags), rematrixing with SPX, the E-AC-3 BSI (mixing/informational metadata, additional BSI and the Atmos extension flag), and Native concealment (enhanced coupling is concealed as Native does; incompatible dependent frames are ignored and then skipped). Outputs s16le, f32le, WAV (pcm_s16le/pcm_f32le with the Native fact count) and framemd5 (pcm_s16le; per-frame packet pts from the parser duration of each packet's last frame, or generated sample-count timestamps for streams the parser never times such as byte-swapped ones) match complete Native files for Native eac3-encoder fixtures (1.0-5.1, 32/44.1/48 kHz, forced coupling, rematrixing off, metadata) and synthesized Annex E streams (tests/helpers/eac3-synth.ts) on Node and the CLI launcher. Refused before output: dependent substreams that Native would decode (7.1 channel extensions), reduced sample rates (fscod 3, AVERROR_PATCHWELCOME in Native), the ac3 decoder forced on E-AC-3, E-AC-3 frames under the raw ac3 demuxer, the E-AC-3/AC-3 encoders, -cpuflags, -ac/-ar, drc_scale other than 0/1, decoder downmix/target_level/heavy_compr options, filters, seeking and frame limits, layout changes mid-stream, timestamp outputs for streams with untimed packets before timed ones. E-AC-3 inside MP4, Matroska and MPEG-TS is not routed (those demuxers do not carry AC-3 either). See docs/contributing/eac3.md. Encoding is unimplemented."
     },
     {
       "id": "codec.eia_608",
@@ -9658,7 +9662,7 @@
         "name": "ac3",
         "flags": "A....D"
       },
-      "notes": "Float AC-3 (bsid <= 10, incl. alternate syntax bsid 6 and reduced-rate bsid 9/10) decoded to fltp with Native pinned arm64 DEFAULT arithmetic: ff_tx_mdct_inv_float_c as compiled (fused CMUL) around an instruction-level emulation of ff_tx_fft_sr_ns_float_neon (64/128), NEON vector_fmul_window and int32_to_float_fmul_scalar, av_lfg dither, int16 bit-allocation storage, block switching (incl. the different-transforms delay upmix quirk), coupling, rematrixing, delta bit allocation, skip fields, dual mono, dynamic range with drc_scale 1 or 0, and Native error concealment. Outputs s16le (NEON fcvtzs/sri/sqrshrn conversion), f32le and WAV (pcm_s16le/pcm_f32le, Native fact count from the 90 kHz raw demuxer timestamps, incl. the av_add_stable fractional model for byte-swapped or otherwise parser-untimed packets) match complete Native files for acmod/lfeon 1.0-5.1 on Node and the CLI launcher. Refused before output: E-AC-3, ac3_fixed, AC-3/E-AC-3 encoders, -cpuflags (the C tx/float_dsp profile), -ac/-ar downmix/resampling, drc_scale other than 0/1, decoder downmix/target_level/heavy_compr options, filters, seeking and frame limits, layout changes mid-stream. AC-3 inside Matroska/MPEG-TS (no demuxer in this tree) and MP4 is not routed. See docs/contributing/ac3.md."
+      "notes": "Float AC-3 (bsid <= 10, incl. alternate syntax bsid 6 and reduced-rate bsid 9/10) decoded to fltp with Native pinned arm64 DEFAULT arithmetic: ff_tx_mdct_inv_float_c as compiled (fused CMUL) around an instruction-level emulation of ff_tx_fft_sr_ns_float_neon (64/128), NEON vector_fmul_window and int32_to_float_fmul_scalar, av_lfg dither, int16 bit-allocation storage, block switching (incl. the different-transforms delay upmix quirk), coupling, rematrixing, delta bit allocation, skip fields, dual mono, dynamic range with drc_scale 1 or 0, and Native error concealment. Outputs s16le (NEON fcvtzs/sri/sqrshrn conversion), f32le and WAV (pcm_s16le/pcm_f32le, Native fact count from the 90 kHz raw demuxer timestamps, incl. the av_add_stable fractional model for byte-swapped or otherwise parser-untimed packets) match complete Native files for acmod/lfeon 1.0-5.1 on Node and the CLI launcher. Also framemd5 (pcm_s16le, per-frame pts from the same packet timestamp model). E-AC-3 frames are decoded through the eac3 demuxer/decoder (decoder.eac3); under the raw ac3 demuxer they stay refused. Refused before output: E-AC-3 under the ac3 demuxer, ac3_fixed, AC-3/E-AC-3 encoders, -cpuflags (the C tx/float_dsp profile), -ac/-ar downmix/resampling, drc_scale other than 0/1, decoder downmix/target_level/heavy_compr options, filters, seeking and frame limits, layout changes mid-stream. AC-3 inside Matroska/MPEG-TS (no demuxer in this tree) and MP4 is not routed. See docs/contributing/ac3.md."
     },
     {
       "id": "decoder.ac3_fixed",
@@ -11979,9 +11983,12 @@
       "id": "decoder.eac3",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/eac3.test.ts",
+        "tests/unit/eac3.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -11989,7 +11996,8 @@
       "reference": {
         "name": "eac3",
         "flags": "A....D"
-      }
+      },
+      "notes": "Float E-AC-3 (bsid 11-16, independent substream 0) decoded to fltp by the AC-3 decoder's eac3 paths with the Native pinned arm64 DEFAULT arithmetic of the AC-3 decoder (NEON FFT/windowing, fused MDCT CMUL, NEON s16 conversion): ff_eac3_parse_header (AC-3 or LUT frame exponent strategies, per-block coupling strategies, frame/block SNR offset strategies, fast gain codes, default bit allocation, converter fields, transient pre-noise and block start information skipped as Native does), 1/2/3/6-block frames, AHT (vector quantization, 1-bit and 3-in-5 GAQ gains with large-mantissa remapping, the 24-bit idct6, AHT in the coupling and LFE channels), spectral extension (strategy, coordinates and blend factors, copy/wrap notches, band energies and LFG noise blending in binary32 as the object code computes it, no contraction), E-AC-3 coupling (implied stereo membership, band-structure reuse, first coordinates/leak without flags), rematrixing with SPX, the E-AC-3 BSI (mixing/informational metadata, additional BSI and the Atmos extension flag), and Native concealment (enhanced coupling is concealed as Native does; incompatible dependent frames are ignored and then skipped). Outputs s16le, f32le, WAV (pcm_s16le/pcm_f32le with the Native fact count) and framemd5 (pcm_s16le; per-frame packet pts from the parser duration of each packet's last frame, or generated sample-count timestamps for streams the parser never times such as byte-swapped ones) match complete Native files for Native eac3-encoder fixtures (1.0-5.1, 32/44.1/48 kHz, forced coupling, rematrixing off, metadata) and synthesized Annex E streams (tests/helpers/eac3-synth.ts) on Node and the CLI launcher. Refused before output: dependent substreams that Native would decode (7.1 channel extensions), reduced sample rates (fscod 3, AVERROR_PATCHWELCOME in Native), the ac3 decoder forced on E-AC-3, E-AC-3 frames under the raw ac3 demuxer, the E-AC-3/AC-3 encoders, -cpuflags, -ac/-ar, drc_scale other than 0/1, decoder downmix/target_level/heavy_compr options, filters, seeking and frame limits, layout changes mid-stream, timestamp outputs for streams with untimed packets before timed ones. E-AC-3 inside MP4, Matroska and MPEG-TS is not routed (those demuxers do not carry AC-3 either). See docs/contributing/eac3.md."
     },
     {
       "id": "decoder.eacmv",
@@ -17867,7 +17875,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Raw AC-3 demuxer: ac3_eac3_probe scoring with the av_probe_input_buffer2 retry sizes (inputs beginning with a syncword), 1024-byte partial reads through a literal port of ff_aac_ac3_parse/ac3_sync/ff_combine_frame, so parser packets (junk kept with the preceding packet, truncated final frames, >16-byte trailing junk dropping the last frame in the decoder) match Native. E-AC-3 streams are refused. Byte-swapped (77 0B) streams are read and decoded; their packet timestamps follow the parser-untimed compute_frame_duration/av_add_stable model. See docs/contributing/ac3.md."
+      "notes": "Raw AC-3 demuxer: ac3_eac3_probe scoring with the av_probe_input_buffer2 retry sizes (inputs beginning with a syncword), 1024-byte partial reads through a literal port of ff_aac_ac3_parse/ac3_sync/ff_combine_frame, so parser packets (junk kept with the preceding packet, truncated final frames, >16-byte trailing junk dropping the last frame in the decoder) match Native. E-AC-3 frames are refused under this demuxer; E-AC-3 streams are probed as (or declared with -f eac3 for) the eac3 demuxer (demuxer.eac3). Byte-swapped (77 0B) streams are read and decoded; their packet timestamps follow the parser-untimed compute_frame_duration/av_add_stable model. See docs/contributing/ac3.md."
     },
     {
       "id": "demuxer.ac4",
@@ -19421,9 +19429,12 @@
       "id": "demuxer.eac3",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/eac3.test.ts",
+        "tests/unit/eac3.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -19432,7 +19443,8 @@
         "name": "eac3",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Raw E-AC-3 demuxer: eac3_probe (ac3_eac3_probe with the eac3 codec, chosen when any counted frame has bsid > 10) with the av_probe_input_buffer2 retry sizes for inputs beginning with a syncword, or -f eac3 (also for AC-3 content, decoded by the eac3 decoder); 1024-byte partial reads through the AC-3 parser port, whose E-AC-3 framing keeps dependent frames with their independent frame and leaves frames of other substreams in the preceding packet. Junk, truncated final frames, byte-swapped (77 0B) streams and AC-3-then-E-AC-3 streams match Native for copy, s16le, pcm_f32le WAV and framemd5. Packet timestamps: parser-timed packets advance by floor(duration*90000/rate) with the duration (num_blocks*256) of each packet's last frame; a stream the parser never times has no packet timestamps, as in Native. An undeclared stream whose probe window holds only AC-3 frames goes to the ac3 demuxer, which refuses later E-AC-3 frames. See docs/contributing/eac3.md."
     },
     {
       "id": "demuxer.epaf",
@@ -37151,9 +37163,12 @@
       "id": "muxer.eac3",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/eac3.test.ts",
+        "tests/unit/eac3.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -37162,7 +37177,8 @@
         "name": "eac3",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Raw eac3 muxer (ff_raw_write_packet, extensions .eac3/.ec3) for -c:a copy from the raw E-AC-3 demuxer: parser packets concatenated; complete Native files compared, including junk, truncated, byte-swapped and AC-3-content (-f eac3) inputs. Like Native (FF_OFMT_FLAG_ONLY_DEFAULT_CODECS) it takes only eac3 streams: AC-3 streams into eac3 and E-AC-3 streams into the ac3 muxer are refused. E-AC-3 encoding and copy into other containers are refused. See docs/contributing/eac3.md."
     },
     {
       "id": "muxer.evc",
