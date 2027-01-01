@@ -182,6 +182,44 @@ function checkAdtsStreams(selected:readonly Mp4TrackInfo[],streams:ReadonlyMap<n
  catch(error){if(error instanceof AdtsMuxError)throw new ExecutionError('invalid-data',error.message,{exitCode:error.exitCode});throw error;}
 }
 
+/**
+ * The channel counts map_auto_audio may score for an MP4 audio track: codecpar ch_layout.nb_channels after
+ * find_stream_info, which opens the AAC decoder (AV_CODEC_CAP_CHANNEL_CONF) and decodes the first packet. isom.c exports
+ * the AudioSpecificConfig channel count, but for a mono configuration the decoder outputs stereo when PS is signalled
+ * (explicit AOT 29 or a 0x548 sync extension: ps 1) or when SBR is signalled without a PS flag on an AAC-LC core
+ * (decode_ga_specific_config turns sbr 1, ps -1 into ps 1). An AAC-LC mono configuration with unknown SBR (sbr -1, ps -1)
+ * turns stereo only if the first packet carries implicit SBR data (decode_extension_payload), which is unknown here
+ * without decoding: both counts are possible. Other tracks keep the demuxer's count.
+ */
+export function adtsScoredChannels(track:Mp4TrackInfo):{readonly low:number|undefined;readonly high:number|undefined}{
+ const fixed={low:track.codecChannels,high:track.codecChannels};
+ if(track.type!=='audio'||track.codecChannels!==1)return fixed;
+ const descriptor=mp4AudioDecoderConfig(track.sampleEntry);
+ if(descriptor.kind!=='config'||!AAC_OBJECT_TYPES.has(descriptor.objectTypeIndication)||!descriptor.decoderSpecificInfo?.length)return fixed;
+ const config=movAacConfig(descriptor.decoderSpecificInfo);
+ if(NON_AAC_AOT.has(config.objectType)||config.channels!==1)return fixed;
+ if(config.ps===1||config.ps===-1&&config.sbr===1)return {low:2,high:2};
+ if(config.ps===-1&&config.sbr===-1)return {low:1,high:2};
+ return fixed;
+}
+/**
+ * map_auto_audio over the decoder-reported channel counts of adtsScoredChannels. A track is chosen only when it wins for
+ * every possible count (its lowest count against every other track's highest); otherwise the choice depends on packet
+ * data that is not decoded here and the request is refused before any output.
+ */
+function selectAdtsAudioAutomatically(tracks:readonly Mp4TrackInfo[],maxSamples:number):Mp4TrackInfo[]{
+ const ranges=new Map(tracks.map(track=>[track.index,adtsScoredChannels(track)]));
+ const withChannels=(pick:(track:Mp4TrackInfo)=>number|undefined)=>tracks.map(track=>{const codecChannels=pick(track);return codecChannels===undefined||codecChannels===track.codecChannels?track:{...track,codecChannels};});
+ const original=(chosen:readonly Mp4TrackInfo[])=>chosen.map(choice=>tracks.find(track=>track.index===choice.index)!);
+ if([...ranges.values()].every(range=>range.low===range.high))return original(selectMp4Tracks(withChannels(track=>ranges.get(track.index)!.low),[],maxSamples,false,true));
+ for(const candidate of tracks){
+  if(candidate.type!=='audio')continue;
+  const chosen=selectMp4Tracks(withChannels(track=>track===candidate?ranges.get(track.index)!.low:ranges.get(track.index)!.high),[],maxSamples,false,true);
+  if(chosen.length===1&&chosen[0]!.index===candidate.index)return original(chosen);
+ }
+ return unsupported('Automatic ADTS audio selection depends on whether a mono AAC-LC track carries implicit SBR data, which is not decoded here; use -map');
+}
+
 export async function executeAdtsMp4Copy(command:ParsedCommand,context:BackendContext,accepted?:ReadHandle):Promise<readonly string[]>{
  const plan=preflightAdtsCopy(command),{input,output}=plan;
  const maxIndexBytes=Math.floor(context.budget.maxResidentBytes/8),maxSamples=Math.min(1048576,Math.floor(maxIndexBytes/128));
@@ -197,7 +235,7 @@ export async function executeAdtsMp4Copy(command:ParsedCommand,context:BackendCo
  const audioTracks=source.info.tracks.filter(track=>track.type==='audio');
  if(!plan.maps.length&&plan.audio&&audioTracks.length>1&&audioTracks.some(track=>track.codecChannels===0))unsupported('Automatic ADTS audio selection among several tracks with a PCE channel configuration is not implemented; use -map');
  // No -map: the adts muxer has no default video codec, so only audio is chosen automatically (map_auto_video is skipped).
- const selected=selectMp4Tracks(source.info.tracks,plan.maps,maxSamples,plan.maps.length?plan.video:false,plan.audio);
+ const selected=plan.maps.length||!plan.audio||audioTracks.length<2?selectMp4Tracks(source.info.tracks,plan.maps,maxSamples,plan.maps.length?plan.video:false,plan.audio):selectAdtsAudioAutomatically(source.info.tracks,maxSamples);
  if(!selected.length)throw einval('Output file does not contain any stream');
  const selectedInfo=selected.map((track,index)=>({...track,index}));
  for(const track of selectedInfo){let codec:string|null=null;for(const option of plan.codecs)if(matchesMp4Track(track,option.name,selectedInfo))codec=option.value;if(codec!=='copy')unsupported('ADTS output requires stream copy of every selected stream (-c:a copy): AAC decoding and encoding are not implemented');}

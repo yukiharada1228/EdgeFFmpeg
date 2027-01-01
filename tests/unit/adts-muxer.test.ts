@@ -5,7 +5,7 @@ import {parseArgv} from '@edge-ffmpeg/cli';
 import {mpeg4audioGetConfig,Mpeg4AudioConfigError} from '@edge-ffmpeg/avcodec';
 import {adtsConfigFromExtradata,adtsFrameHeader,AdtsMuxError,ADTS_MAX_FRAME_BYTES,muxAdts,mp4AudioDecoderConfig} from '@edge-ffmpeg/containers';
 import type {AdtsConfig,Mp4TrackInfo} from '@edge-ffmpeg/containers';
-import {adtsAacConfiguration,adtsAudioStream,adtsOutputFormat,adtsOutputRequested,parseAdtsBoolean,preflightAdtsCopy} from '../../packages/avformat/src/adts-output.js';
+import {adtsAacConfiguration,adtsAudioStream,adtsScoredChannels,adtsOutputFormat,adtsOutputRequested,parseAdtsBoolean,preflightAdtsCopy} from '../../packages/avformat/src/adts-output.js';
 import {ascHex,bitFields} from '../helpers/adts-fixtures.js';
 
 // ---- Independent naive restatement over bit strings (MSB first), not the BitReader/BitWriter of the port. ----
@@ -216,6 +216,49 @@ it('derives the mov.c codec, extradata and sample rate of every audio track, and
  expect(adtsAacConfiguration(soundEntry([]))).toBeUndefined();
  expect(adtsAacConfiguration(soundEntry([esds(0x40,null)]))).toBeUndefined();
  expect(()=>adtsAacConfiguration(soundEntry([esds(0x40,[])]))).toThrow('error reading header');
+});
+
+/**
+ * Naive restatement of the channel counts the AAC decoder reports for a GASpecificConfig-shaped AudioSpecificConfig
+ * (no escapes): explicit SBR (AOT 5) or PS (AOT 29) prefixes, or a 0x2b7 SBR sync extension with an optional 0x548 PS flag.
+ */
+function naiveScoredChannels(bits:string):[number,number]{
+ const read=(at:number,width:number)=>parseInt(bits.slice(at,at+width).padEnd(width,'0'),2);
+ let at=0,aot=read(at,5);at+=5;const sri=read(at,4);at+=4;const chanConfig=read(at,4);at+=4;
+ let sbr=-1,ps=-1;
+ if(aot===5||aot===29){sbr=1;if(aot===29)ps=1;at+=4;aot=read(at,5);at+=5;}
+ at+=3;
+ if(sbr===-1&&bits.length-at>=16&&read(at,11)===0x2b7){
+  at+=11;if(read(at,5)===5){at+=5;sbr=read(at,1);at+=1;if(sbr===1){const extSri=read(at,4);at+=4;if(extSri===sri)sbr=-1;}if(bits.length-at>11&&read(at,11)===0x548)ps=read(at+11,1);}
+ }
+ const channels=[0,1,2,3,4,5,6,8][chanConfig]!;
+ if(sbr===0)ps=0;
+ if(ps===-1&&aot!==2||channels!==1)ps=0;
+ if(channels!==1)return [channels,channels];
+ if(ps===1||ps===-1&&sbr===1)return [2,2];
+ return ps===-1&&sbr===-1?[1,2]:[1,1];
+}
+
+it('reports the decoder channel counts map_auto_audio scores for mono PS/SBR configurations, like the naive restatement',()=>{
+ const sync=(core:number,sri:number,chan:number,sbrFlag:number,extSri:number|null,psFlag:number|null)=>bitFields([[5,core],[4,sri],[4,chan],[3,0],[11,0x2b7],[5,5],[1,sbrFlag],...(extSri===null?[]:[[4,extSri]] as const),...(psFlag===null?[]:[[11,0x548],[1,psFlag]] as const)]);
+ const cases:string[]=[ascHex(2,3,1),ascHex(2,3,2),ascHex(1,3,1),ascHex(4,3,1),ascHex(2,6,1,[[3,0],[11,0x2b7],[5,5],[1,0]]),'118856e500'];
+ for(const core of [1,2,3,4])for(const prefix of [5,29])for(const chan of [1,2])cases.push(bitFields([[5,prefix],[4,3],[4,chan],[4,3],[5,core],[3,0]]));
+ for(const core of [1,2])for(const chan of [1,2])for(const [sbrFlag,extSri,psFlag] of [[0,null,null],[1,3,null],[1,6,null],[1,3,1],[1,3,0],[1,6,1]] as const)cases.push(sync(core,6,chan,sbrFlag,extSri,psFlag));
+ for(const hex of cases){
+  const [low,high]=naiveScoredChannels(bitsOf(Buffer.from(hex,'hex'))),entry=soundEntry([esds(0x40,[...Buffer.from(hex,'hex')])]);
+  const channels=adtsAacConfiguration(entry)!.channels;
+  expect(adtsScoredChannels(track(entry,{codecChannels:channels})),hex).toEqual({low,high});
+  expect(adtsScoredChannels(track(soundEntry([esds(0x67,[...Buffer.from(hex,'hex')])]),{codecChannels:channels})),hex).toEqual({low,high});
+ }
+ // Native-probed anchors: explicit PS on any core and SBR on an LC core are stereo; SBR on Main stays mono; bare LC mono is unknown.
+ const of=(hex:string)=>adtsScoredChannels(track(soundEntry([esds(0x40,[...Buffer.from(hex,'hex')])]),{codecChannels:1}));
+ expect(of(bitFields([[5,29],[4,3],[4,1],[4,3],[5,3],[3,0]]))).toEqual({low:2,high:2});
+ expect(of(bitFields([[5,5],[4,3],[4,1],[4,3],[5,1],[3,0]]))).toEqual({low:1,high:1});
+ expect(of(ascHex(2,3,1))).toEqual({low:1,high:2});
+ // Non-AAC or configuration-less tracks keep the demuxer count.
+ expect(adtsScoredChannels(track(soundEntry([esds(0x40,null)]),{codecChannels:1}))).toEqual({low:1,high:1});
+ expect(adtsScoredChannels(track(soundEntry([],'sowt'),{containerChannels:1}))).toEqual({low:undefined,high:undefined});
+ expect(adtsScoredChannels(track(soundEntry([esds(0x40,[...Buffer.from(ascHex(34,3,1),'hex')])]),{codecChannels:1}))).toEqual({low:1,high:1});
 });
 
 it('selects the adts muxer by -f or extension and refuses unported commands before any I/O',()=>{

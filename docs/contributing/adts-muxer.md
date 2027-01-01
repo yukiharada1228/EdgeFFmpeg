@@ -85,6 +85,8 @@ Selection follows `ffmpeg_mux_init.c`:
 - `-map`, negative maps, `-vn` and `-an` are accepted.
 - If no stream is selected, the command fails with `Output file does not contain any stream` and exit 234.
 - Automatic selection among several audio tracks where one has a PCE configuration is refused, because Native learns their channel counts by decoding.
+- `map_auto_audio` scores `codecpar` channel counts after `find_stream_info`, which opens the AAC decoder and decodes the first packet. For a mono AudioSpecificConfig the decoder reports stereo when PS is signalled (explicit AOT 29 on any core, or a `0x548` sync extension with the flag set) or when SBR is signalled on an AAC-LC core without a PS flag (`decode_ga_specific_config` turns `sbr 1, ps -1` into `ps 1`). The route scores those tracks as stereo, so ties break on the same track as Native. SBR on a Main core, a sync extension with SBR or PS off, and the Native encoder's `0x2b7`/SBR-off config stay mono.
+- A mono AAC-LC track with unknown SBR (no sync extension, or an SBR rate equal to the core rate) turns stereo only if its first packet carries implicit SBR data. This is not decoded here: a track is chosen only if it wins for either count, otherwise automatic selection is refused with `use -map`.
 
 ### Streamcopy and `init_muxer`
 

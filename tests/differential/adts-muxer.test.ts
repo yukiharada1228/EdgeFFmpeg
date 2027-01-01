@@ -175,6 +175,47 @@ it('matches Native stream selection and the muxer codec and stream-count refusal
  await refusedLikeNative('oti-mp3','oti-mp3.mp4',['-c:a','copy'],'adts muxer supports only codec aac for type audio',234);
 },240000);
 
+it('scores automatic audio selection by the decoder channel count of PS and SBR configurations, as map_auto_audio does after find_stream_info',async()=>{
+ // Track 0 mono, track 1 stereo, both 48 kHz; every tkhd enabled flag cleared so neither track is default and equal
+ // channel counts tie on the earlier track.
+ generate(['-f','lavfi','-i','sine=sample_rate=48000:duration=0.6','-f','lavfi','-i','sine=frequency=700:sample_rate=48000:duration=0.6','-map','0','-map','1','-c:a','aac','-ac:a:0','1','-ac:a:1','2','-y','mono-stereo.mp4']);
+ const original=readFileSync(join(root,'mono-stereo.mp4'));
+ const noDefault=(input:Uint8Array)=>{const copy=Buffer.from(input);for(let at=copy.indexOf('tkhd');at>=0;at=copy.indexOf('tkhd',at+4))copy[at+7]=0;return new Uint8Array(copy);};
+ const variant=(name:string,asc:string|null,clearDefault=true)=>{const file=`sel-${name}.mp4`,rewritten=asc===null?original:rewriteDecoderSpecificInfo(original,asc);writeFileSync(join(root,file),clearDefault?noDefault(rewritten):rewritten);return file;};
+ const picked=async(name:string,file:string,track:0|1)=>{const chosen=await compare(name,file,['-c:a','copy']),mapped=await compare(`${name}-map`,file,['-map',`0:a:${track}`,'-c:a','copy']);expect(Buffer.compare(chosen,mapped),name).toBe(0);};
+ // The decoder reports stereo for a mono configuration with PS signalled (explicit AOT 29 on any core, or a 0x548 sync
+ // extension) or with SBR signalled on an AAC-LC core without a PS flag: the tie picks track 0.
+ for(const [name,asc] of [
+  ['ps',bitFields([[5,29],[4,3],[4,1],[4,3],[5,2],[1,0],[1,0],[1,0]])],['ps-main',bitFields([[5,29],[4,3],[4,1],[4,3],[5,1],[1,0],[1,0],[1,0]])],
+  ['ps-ssr',bitFields([[5,29],[4,3],[4,1],[4,3],[5,3],[1,0],[1,0],[1,0]])],['ps-ltp',bitFields([[5,29],[4,3],[4,1],[4,3],[5,4],[1,0],[1,0],[1,0]])],
+  ['sbr',bitFields([[5,5],[4,3],[4,1],[4,3],[5,2],[1,0],[1,0],[1,0]])],
+  ['sync-sbr',bitFields([[5,2],[4,6],[4,1],[1,0],[1,0],[1,0],[11,0x2b7],[5,5],[1,1],[4,3]])],
+  ['sync-ps',bitFields([[5,2],[4,6],[4,1],[1,0],[1,0],[1,0],[11,0x2b7],[5,5],[1,1],[4,3],[11,0x548],[1,1]])],
+ ] as const)await picked(`sel-${name}`,variant(name,asc),0);
+ // Mono stays mono: the Native encoder's sync extension with SBR off, PS off in the sync extension, SBR on a Main core.
+ for(const [name,asc] of [
+  ['lc',null],['sync-ps-off',bitFields([[5,2],[4,6],[4,1],[1,0],[1,0],[1,0],[11,0x2b7],[5,5],[1,1],[4,3],[11,0x548],[1,0]])],
+  ['sync-sbr-off',bitFields([[5,2],[4,3],[4,1],[1,0],[1,0],[1,0],[11,0x2b7],[5,5],[1,0]])],['sbr-main',bitFields([[5,5],[4,3],[4,1],[4,3],[5,1],[1,0],[1,0],[1,0]])],
+ ] as const)await picked(`sel-${name}`,variant(name,asc),1);
+ // Unknown SBR on an AAC-LC mono core (no sync extension, or an SBR rate equal to the core rate): the decoder turns it
+ // stereo only if the first packet carries implicit SBR data. Native picks track 1 here (no SBR data); Edge does not decode
+ // and refuses before any output whenever the choice depends on it, and selects normally when it does not (track 0 default).
+ for(const [name,asc] of [['bare',bitFields([[5,2],[4,3],[4,1],[1,0],[1,0],[1,0]])],['sync-same-rate',bitFields([[5,2],[4,3],[4,1],[1,0],[1,0],[1,0],[11,0x2b7],[5,5],[1,1],[4,3]])]] as const){
+  const file=variant(name,asc);
+  expect(run(['-i',file,'-c:a','copy','-y',`sel-${name}.native.aac`]).status).toBe(0);
+  expect(Buffer.compare(bytes(`sel-${name}.native.aac`)!,await compare(`sel-${name}-track1`,file,['-map','0:a:1','-c:a','copy']))).toBe(0);
+  const result=await edge(['-y','-i','/'+file,'-c:a','copy',`/sel-${name}.edge.aac`]);
+  expect(result.exitCode,name).toBe(1);expect(result.diagnostics.at(-1)?.message,name).toBe('Automatic ADTS audio selection depends on whether a mono AAC-LC track carries implicit SBR data, which is not decoded here; use -map');
+  expect(existsSync(join(root,`sel-${name}.edge.aac`)),name).toBe(false);
+  await picked(`sel-${name}-default`,variant(`${name}-default`,asc,false),0);
+ }
+ // The same selection through the Node CLI launcher.
+ const ps=launcher(['-y','-i','/sel-ps.mp4','-c:a','copy','/sel-ps-launcher.aac']);
+ expect(ps.status,ps.stdout+ps.stderr).toBe(0);expect(Buffer.compare(bytes('sel-ps-launcher.aac')!,bytes('sel-ps.native.aac')!)).toBe(0);
+ const bare=launcher(['-y','-i','/sel-bare.mp4','-c:a','copy','/sel-bare-launcher.aac']);
+ expect(bare.status).toBe(1);expect(bare.stdout+bare.stderr).toMatch(/implicit SBR data/);expect(existsSync(join(root,'sel-bare-launcher.aac'))).toBe(false);
+},240000);
+
 it('matches Native ADTS files from every frozen MP4 corpus input, with Native\'s refusal status and message otherwise',async()=>{
  const inputs=loadFrozenMp4Inputs(),outcomes=new Map<string,number>();
  expect(inputs.length).toBe(2525);
