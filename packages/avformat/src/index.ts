@@ -31,6 +31,7 @@ import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {rejectNativeNumericOptions} from './native-numeric.js';
 import {executeRawVideo} from './raw-video.js';
+import {executeFfv1RawVideo,wantsFfv1RawVideo} from './ffv1-output.js';
 import {filteredPacketSchedule,slicePacketSchedule} from './packet-schedule.js';
 import {clipPacketSections,packetSectionSamplesForFrames} from './packet-sections.js';
 import {remixAudioFrame,remixInternalFormat,convertAudioFrame,resampleAudio,resampleInternalFormat,resampledSampleCount,planAudioResample} from '@edge-ffmpeg/swresample';
@@ -173,6 +174,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const input = command.inputs[0]!, output = command.outputs[0]!;
       for (const file of [input, output]) if (!file.url.startsWith('/') || file.url === '/') unsupported('PCM backend requires absolute virtual file paths');
       if (input.url.replace(/\/{2,}/g, '/') === output.url.replace(/\/{2,}/g, '/')) unsupported('Input and output paths must differ');
+      if(wantsFfv1RawVideo(command))return executeFfv1RawVideo(command,context,numericProfile);
       if(input.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')return executeRawVideo(command,context,pixelArithmetic,numericProfile);
       let overwrite = false, noOverwrite = false, scalarConversion = false, bitexact = false, exitOnError = false;
       for (const option of command.global) {

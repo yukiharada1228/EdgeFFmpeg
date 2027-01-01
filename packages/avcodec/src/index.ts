@@ -144,3 +144,6 @@ export {pngZlibHeaderRejected} from './png-zlib-header.js';
 
 export {decodeImaWavBlock,ImaWavError} from './ima-wav.js';
 export type {ImaWavFormat,ImaWavOptions,ImaWavDecodedBlock} from './ima-wav.js';
+
+export {createFfv1Encoder,createFfv1Decoder,ffv1PixelFormat,Ffv1EncoderError,Ffv1DataError,Ffv1UnsupportedError} from './ffv1/index.js';
+export type {Ffv1Encoder,Ffv1EncoderConfig,Ffv1EncodeOptions,Ffv1EncodedPacket,Ffv1Decoder,Ffv1DecoderConfig,Ffv1DecodeOptions,Ffv1DecodedFrame,Ffv1PixelFormat} from './ffv1/index.js';
