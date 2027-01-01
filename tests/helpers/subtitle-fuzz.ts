@@ -1,7 +1,8 @@
 // Deterministic generators of hostile SRT and ASS files for the text subtitle differential and unit suites: random
 // event orders, timestamps (including malformed, negative, reversed and huge ones), markup (SubRip HTML-ish tags, ASS
 // override blocks, braces, backslashes, guillemets), line endings (LF, CRLF, lone CR), BOMs, blank and whitespace-only
-// lines, event numbers, coordinates and ASS headers with shuffled Format lines and V4/V4+ styles.
+// lines, event numbers, coordinates and ASS headers with shuffled Format lines and V4/V4+ styles; and hostile WebVTT
+// files (header variants, NOTE/STYLE/REGION blocks, identifiers, settings, inline timestamps, tags and references).
 
 /** Park-Miller style LCG so the corpus is stable across runs and platforms. */
 export function subtitleRandom(seed: number): (n: number) => number {
@@ -132,5 +133,63 @@ export function randomAss(seed: number): string {
   }
   if (rand(6) === 0) out += eol + '[Fonts]' + eol + 'fontname: x.ttf' + eol;
   if (rand(5) === 0) out = out.replace(/(\r\n|\n)+$/, '');
+  return Buffer.from(out, 'utf8').toString('latin1');
+}
+
+const vttTags = ['<i>', '</i>', '<b>', '</b>', '<u>', '</u>', '<c.yellow>', '</c>', '<v Bob>', '</v>', '<b.loud>', '<in>', '<ruby>', '<rt>', '</rt>', '<>', '< b>', '<',
+  '>', '&amp;', '&lt;', '&gt;', '&nbsp;', '&lrm;', '&rlm;', '&amp', '&unknown;', '{', '}', '{\\b1}', '\\', '\\N', '-->', '<00:00:00.500>'];
+
+function vttTime(rand: (n: number) => number, base: number): string {
+  const ms = Math.max(0, base);
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60, f = ms % 1000;
+  switch (rand(14)) {
+    case 0: return `${h}:${m}:${s}.${f}`;
+    case 1: return `${pad(m + 60 * h, 2)}:${pad(s, 2)}.${pad(f, 3)}`;
+    case 2: return `${pad(h, 2)}:${pad(m, 2)}:${pad(s, 2)},${pad(f, 3)}`;
+    case 3: return `${pad(h + 100, 3)}:${pad(m, 2)}:${pad(s, 2)}.${pad(f, 3)}`;
+    case 4: return `${pad(h, 2)}:${pad(m, 2)}:${pad(s, 2)}.${pad(f, 2)}`;
+    case 5: return `-${pad(m, 2)}:${pad(s, 2)}.${pad(f, 3)}`;
+    case 6: return `${pad(h, 2)}:${pad(m, 2)}:${pad(s, 2)}`;
+    default: return rand(2) ? `${pad(h, 2)}:${pad(m, 2)}:${pad(s, 2)}.${pad(f, 3)}` : `${pad(m, 2)}:${pad(s, 2)}.${pad(f, 3)}`;
+  }
+}
+
+/**
+ * One random WebVTT file as a byte string (UTF-8 encoded text): header variants, NOTE/STYLE/REGION blocks, identifiers,
+ * settings, malformed and reversed timings, inline timestamps, tags, character references and mixed line breaks.
+ */
+export function randomVtt(seed: number): string {
+  const rand = subtitleRandom(seed);
+  const eol = pick(rand, ['\n', '\n', '\r\n', '\r\n', '\r']);
+  let out = rand(4) === 0 ? '﻿' : '';
+  out += pick(rand, ['WEBVTT', 'WEBVTT', 'WEBVTT - title', 'WEBVTT\tx', 'WEBVTT' + eol + 'Kind: captions', 'WEBVTTX', '']);
+  out += eol + eol;
+  if (rand(6) === 0) out += eol;
+  const count = 1 + rand(8);
+  let clock = rand(3000);
+  for (let i = 0; i < count; i++) {
+    if (rand(8) === 0) out += pick(rand, ['NOTE hello', 'NOTE' + eol + 'two' + eol + 'lines', 'STYLE' + eol + '::cue {}', 'REGION' + eol + 'id:r', 'stray block']) + eol + eol;
+    if (rand(2) === 0) out += pick(rand, [String(i + 1), 'cue-' + i, 'id with spaces', '  ', 'café', 'a-->b']) + eol;
+    const start = rand(5) === 0 ? clock - rand(4000) : clock;
+    const end = rand(6) === 0 ? start - rand(2000) : start + 1 + rand(5000);
+    let timing = `${vttTime(rand, start)}${pick(rand, [' --> ', ' --> ', '-->', ' -->\t', ' --> '])}${vttTime(rand, end)}`;
+    if (rand(3) === 0) timing += pick(rand, [' align:start', ' position:10% line:0', '\tsize:50%', '  vertical:rl ', ' ']);
+    if (rand(15) === 0) timing = timing.replace('-->', '->');
+    out += timing + eol;
+    const lines = rand(6) === 0 ? 0 : 1 + rand(3);
+    for (let l = 0; l < lines; l++) {
+      let line = '';
+      const pieces = 1 + rand(6);
+      for (let p = 0; p < pieces; p++) {
+        if (rand(8) === 0) { const t = start + rand(Math.max(1, end - start + 200)) - 100; line += `<${vttTime(rand, t)}>`; }
+        else line += rand(3) === 0 ? pick(rand, vttTags) : (p ? ' ' : '') + pick(rand, words);
+      }
+      out += line + eol;
+    }
+    if (i < count - 1 || rand(2)) out += eol;
+    if (rand(8) === 0) out += eol + eol;
+    clock += rand(3000);
+  }
+  if (rand(5) === 0) out = out.replace(/(\r\n|\n|\r)+$/, '');
   return Buffer.from(out, 'utf8').toString('latin1');
 }

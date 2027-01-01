@@ -109,6 +109,72 @@ files['short-style.ass'] = (
 # A NUL byte: ff_subtitles_read_line fails with AVERROR_INVALIDDATA and the header read stops (no events).
 files['nul.srt'] = b'1\n00:00:01,000 --> 00:00:02,000\nab\x00cd\n'
 
+# WebVTT: header text, NOTE/STYLE/REGION blocks (skipped by the demuxer), identifiers, settings (space and tab separated),
+# <b>/<i>/<u> and class/voice tags, character references, ASS escapes of '{' and '\', inline karaoke timestamps, hours.
+files['styled.vtt'] = (
+    'WEBVTT - a title\nKind: captions\nLanguage: en\n\n'
+    'NOTE a note\nspanning two lines\n\n'
+    'STYLE\n::cue { color: yellow }\n\n'
+    'REGION\nid:fred width:40% lines:3\n\n'
+    '1\n00:00:01.000 --> 00:00:03.500 align:start position:10%\n<b>Hello</b> &amp; <i>world</i> &lt;3 &gt;\nsecond <u>line</u> <c.yellow>class</c> <v Bob>voice</v>\n\n'
+    'intro-cue\n00:02.000 --> 00:04.000\nNo hours {brace} back\\slash&nbsp;x &lrm;&rlm; &unknown;\n\n'
+    '00:00:04.000 --> 00:00:06.000\t line:0 size:50%\n<b.loud>prefix-matched bold</b> <i>unclosed italic\n\n'
+    '01:00:00.000 --> 01:00:02.250\nhour cue <01:00:01.000>kar <01:00:01.500>aoke <01:00:01.200>late <01:00:03.000>out\n\n'
+    'NOTE\ntrailing note\n\n'
+    'x-->y\n00:00:07.000 --> 00:00:08.000\nidentifier kept, payload arrow --> here\n'
+)
+# MM:SS timings, cues out of order and overlapping, equal start times, a duplicate (dropped), a cue without text and
+# multi-line payloads with blank-looking lines.
+files['unordered.vtt'] = (
+    'WEBVTT\n\n'
+    '00:05.000 --> 00:08.000\nlate but first in file\n\n'
+    '00:01.000 --> 00:09.000\nlong overlapping\n\n'
+    'dup\n00:02.000 --> 00:03.000\ninside\n\n'
+    'dup-2\n00:02.000 --> 00:03.000\ninside\n\n'
+    '00:02.000 --> 00:04.000 vertical:rl\nsame start\nthree\nlines\n\n'
+    '00:10.000 --> 00:11.000\n\n'
+    '00:12.000 --> 00:13.000\nafter\n'
+)
+# UTF-8 BOM, CRLF and lone CR line breaks, multi-byte UTF-8, tabs after the arrow, no final newline.
+files['bom-crlf.vtt'] = (
+    '﻿WEBVTT\r\n\r\n'
+    'a\r\n00:00:01.000 -->\t\t00:00:02.000 align:end\r\nCafé 日本語\r\nline two\r\n\r\n'
+    '00:00:02.500 --> 00:00:03.000\rlone CR\rbreaks\r\r'
+    '00:00:04.000 --> 00:00:05.000\r\n<i>no final newline</i>'
+)
+# Timing edge cases: a negative duration repaired from the next cue, a reversed last cue, fractional fields read as
+# integers (".5" is 5 ms), large and signed %u fields, no space around the arrow, then a block whose timing line does
+# not parse, which ends the demuxer's header read (later cues are never read).
+files['timing.vtt'] = (
+    'WEBVTT\n\n'
+    '00:01.5 --> 00:02.25\nshort fractions\n\n'
+    '00:03.000-->00:04.000\nno spaces\n\n'
+    '00:06.000 --> 00:05.000\nnegative, repaired\n\n'
+    '00:07.000 --> 00:07.500\nkaraoke <00:07.100>one <00:07.2>two <00:07.250>three\n\n'
+    '100:00:00.000 --> 100:00:01.000\nhundred hours\n\n'
+    '00:08.000 --> 00:07.000\nreversed\n\n'
+    'broken\n00:09.000 -> 00:10.000\nnever reached\n\n'
+    '00:11.000 --> 00:12.000\nafter the break\n'
+)
+# Inline timestamps through the karaoke segmentation: equal, decreasing, outside the cue, malformed bodies, minutes
+# above 59, nested tags and an unterminated '<' that ends the cue text.
+files['karaoke.vtt'] = (
+    'WEBVTT\n\n'
+    '00:00:10.000 --> 00:00:14.000\n<00:00:10.500><b>a</b><00:00:11.000>b<00:00:11.000>c<00:00:10.900>d<00:00:12.333>e\n\n'
+    '00:00:20.000 --> 00:00:21.000\n<00:20.5>x<00:00:20.005>y<0:00:20.010>z<00:60.000>w<00:00:20.2x>v <00:00:21.000>u\n\n'
+    '00:00:30.000 --> 00:00:31.000\nline one <00:00:30.250>\nline two <i>it <00:00:30.750>ends</i> < unterminated\n\n'
+    '00:00:40.000 --> 00:00:41.000\n<>empty <a>anchor</a> <ruby>r<rt>t</rt></ruby> <lang en>l</lang>\n'
+)
+# No WEBVTT signature: Native cannot probe it, so it is always declared with -f webvtt.
+files['nohead.vtt'] = (
+    '1\n00:00:01.000 --> 00:00:02.000\nno header\n\n'
+    '00:00:03.000 --> 00:00:04.000\nsecond\n'
+)
+# A NUL byte ends a chunk: the rest of the cue starts the next block, which does not parse, ending the read.
+files['nul.vtt'] = b'WEBVTT\n\n00:01.000 --> 00:02.000\nab\x00cd\n\n00:03.000 --> 00:04.000\nnext\n'
+# Invalid UTF-8: dropped by the decoder, kept by stream copy.
+files['latin1.vtt'] = b'WEBVTT\n\n00:01.000 --> 00:02.000\ncaf\xe9\n\n00:03.000 --> 00:04.000\nok\n'
+
 for name, content in files.items():
     data = content if isinstance(content, bytes) else content.encode('utf-8')
     with open(os.path.join(HERE, name), 'wb') as f:

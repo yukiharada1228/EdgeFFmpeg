@@ -2,6 +2,8 @@
 
 The first subtitle path in EdgeFFmpeg: ports of the pinned FFmpeg 9.0.2 (`946fcce07b6dcd0331c8cc609192aeff5e1924f8`) srt and ass demuxers and muxers, the subrip (`srt`) and ass (`ssa`) decoders, the subrip (`srt`), text and ass (`ssa`) encoders, the ffmpeg CLI's subtitle decode/encode/copy path and ffprobe's stream, format and packet listings for these inputs. Examples: `ffmpeg -i in.srt out.ass`, `-i in.ass out.srt`, `-i in.srt -c copy out.srt`, `-ss 2 -i in.srt -c copy out.srt`, `-itsoffset -1.5 -i in.ass out.ass`, `-i in.srt -map 0 -c copy -f framemd5 out.md5`, `ffprobe -show_packets -show_streams in.srt`. Outputs are byte-identical to the pinned reference on the scoped subset.
 
+WebVTT (`.vtt`) inputs and outputs use the same route; see [WebVTT subtitles](webvtt.md).
+
 Provenance is in `packages/containers/NOTICE-SUBTITLES`, `packages/avcodec/NOTICE-SUBTITLES` and `packages/avformat/NOTICE-SUBTITLES`; the libc conversions are described in `packages/avutil/NOTICE`.
 
 | File | Contents |

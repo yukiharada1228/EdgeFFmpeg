@@ -1,0 +1,9 @@
+﻿WEBVTT
+
+a
+00:00:01.000 -->		00:00:02.000 align:end
+Café 日本語
+line two
+
+00:00:02.500 --> 00:00:03.000lone CRbreaks00:00:04.000 --> 00:00:05.000
+<i>no final newline</i>

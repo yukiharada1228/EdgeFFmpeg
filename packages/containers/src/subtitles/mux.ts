@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Text subtitle muxing adapted from FFmpeg 9.0.2 libavformat/srtenc.c (srt_write_header, srt_write_packet),
 // libavformat/assenc.c (write_header, insert_dialogue, purge_dialogues, write_packet, write_trailer) and
-// libavformat/aviobuf.c (ffio_write_lines). See ../../NOTICE-SUBTITLES.
+// libavformat/aviobuf.c (ffio_write_lines), and libavformat/webvttenc.c (webvtt_write_time, webvtt_write_header,
+// webvtt_write_packet). See ../../NOTICE-SUBTITLES and ../../NOTICE-WEBVTT.
 import {cStrtol, toInt32} from '@edge-ffmpeg/avutil';
 import {AV_NOPTS_VALUE} from './demux.js';
 import type {SubtitlePosition} from './demux.js';
@@ -46,6 +47,48 @@ export class SrtMuxer {
     text += '\n' + pkt.data + '\n\n';
     this.#index = (this.#index + 1) >>> 0;
     return text;
+  }
+  trailer(): string { return ''; }
+}
+
+/** C printf "%0<width>" PRId64 of an int64. */
+function padInt64(value: bigint, width: number): string {
+  const negative = value < 0n, digits = (negative ? -value : value).toString();
+  return (negative ? '-' : '') + digits.padStart(Math.max(0, width - (negative ? 1 : 0)), '0');
+}
+/** webvttenc.c webvtt_write_time: [HH:]MM:SS.mmm with C truncating int64 division (hours only when positive). */
+export function webvttTime(millisec: bigint): string {
+  let ms = millisec;
+  let sec = ms / 1000n;
+  ms -= 1000n * sec;
+  let min = sec / 60n;
+  sec -= 60n * min;
+  const hour = min / 60n;
+  min -= 60n * hour;
+  return (hour > 0n ? padInt64(hour, 2) + ':' : '') + `${padInt64(min, 2)}:${padInt64(sec, 2)}.${padInt64(ms, 3)}`;
+}
+
+/** One packet for the webvtt muxer: pts/duration in 1/1000 plus the WebVTT identifier and settings side data. */
+export interface WebvttMuxPacket {
+  readonly data: string;
+  readonly pts: bigint;
+  readonly duration: bigint;
+  readonly identifier?: string | null;
+  readonly settings?: string | null;
+}
+/** The webvtt muxer (webvttenc.c): "WEBVTT\n", then "\n[id\n]start --> end[ settings]\npayload\n" per packet. */
+export class WebvttMuxer {
+  /** FF_OFMT_FLAG_ONLY_DEFAULT_CODECS: only webvtt. */
+  static checkCodec(codec: string): string | null {
+    return codec === 'webvtt' ? null : 'webvtt muxer supports only codec webvtt for type subtitle';
+  }
+  header(): string { return 'WEBVTT\n'; }
+  packet(pkt: WebvttMuxPacket): string {
+    let text = '\n';
+    if (pkt.identifier) text += pkt.identifier + '\n';
+    text += `${webvttTime(pkt.pts)} --> ${webvttTime(BigInt.asIntN(64, pkt.pts + pkt.duration))}`;
+    if (pkt.settings) text += ' ' + pkt.settings;
+    return text + '\n' + pkt.data + '\n';
   }
   trailer(): string { return ''; }
 }

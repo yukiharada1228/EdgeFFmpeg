@@ -22,4 +22,4 @@ full notices remain in the pinned upstream submodule. This is a scoped TypeScrip
 execute or link FFmpeg at runtime. Floating-point style fields (ScaleX, Outline, ...) are parsed for their
 position only because no encoder here reads them; av_parse_color's random colours are refused; iconv
 recoding (-sub_charenc) is not available in the reference build and is reproduced as its ENOSYS failure by
-the CLI route; bitmap subtitle codecs, webvtt, mov_text and the other text subtitle codecs are not adapted.
+the CLI route; bitmap subtitle codecs, mov_text and the other text subtitle codecs are not adapted (webvtt: NOTICE-WEBVTT).

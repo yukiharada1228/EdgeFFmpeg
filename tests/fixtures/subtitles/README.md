@@ -17,6 +17,19 @@ written byte for byte by `generate.py` (run `python3 tests/fixtures/subtitles/ge
 | `no-events.ass` | a header without `[Events]` (the muxer adds its Format line) and an unknown style |
 | `short-style.ass` | a Style line shorter than its Format line (ass_split reads on into the next line), V4 alignment conversion, the legacy `\a` tag |
 
+WebVTT inputs for `tests/differential/subtitles-webvtt.test.ts` (also written by `generate.py`):
+
+| File | What it exercises |
+| --- | --- |
+| `styled.vtt` | header text, NOTE/STYLE/REGION blocks (skipped), identifiers, settings after a space or a tab, `<b>/<i>/<u>` and class/voice tags, prefix-matched tags, character references, `{` and `\` escapes, inline karaoke timestamps with hours, an identifier containing `-->` |
+| `unordered.vtt` | MM:SS timings, out-of-order and overlapping cues, equal start times, a duplicate with a different identifier (dropped), a cue without text, multi-line payloads |
+| `bom-crlf.vtt` | UTF-8 BOM, CRLF and lone CR line breaks, tabs after the arrow, multi-byte UTF-8, no final newline |
+| `timing.vtt` | `.5`-style fractions read as integers, no spaces around the arrow, a repaired negative duration, a reversed last cue, 100 hours, a broken timing that ends the read |
+| `karaoke.vtt` | inline timestamps that are equal, decreasing, outside the cue or malformed, minutes above 59, nested tags, an unterminated `<` |
+| `nohead.vtt` | no WEBVTT signature: it probes as SRT, and is declared `-f webvtt` in the fixture shapes |
+| `nul.vtt` | a NUL byte ending a chunk, after which the read stops |
+| `latin1.vtt` | invalid UTF-8: dropped by the decoder, kept by stream copy |
+
 `libc-vectors.json` holds darwin-arm64 libc results for the `sscanf` formats the ports use and for
 `strtol`/`atoi`/`strtoul(16)`, recorded by the C harnesses in `libc/` (`node tests/fixtures/subtitles/libc/record.mjs`
 re-records the result columns on the current host).

@@ -1,0 +1,34 @@
+WEBVTT - a title
+Kind: captions
+Language: en
+
+NOTE a note
+spanning two lines
+
+STYLE
+::cue { color: yellow }
+
+REGION
+id:fred width:40% lines:3
+
+1
+00:00:01.000 --> 00:00:03.500 align:start position:10%
+<b>Hello</b> &amp; <i>world</i> &lt;3 &gt;
+second <u>line</u> <c.yellow>class</c> <v Bob>voice</v>
+
+intro-cue
+00:02.000 --> 00:04.000
+No hours {brace} back\slash&nbsp;x &lrm;&rlm; &unknown;
+
+00:00:04.000 --> 00:00:06.000	 line:0 size:50%
+<b.loud>prefix-matched bold</b> <i>unclosed italic
+
+01:00:00.000 --> 01:00:02.250
+hour cue <01:00:01.000>kar <01:00:01.500>aoke <01:00:01.200>late <01:00:03.000>out
+
+NOTE
+trailing note
+
+x-->y
+00:00:07.000 --> 00:00:08.000
+identifier kept, payload arrow --> here

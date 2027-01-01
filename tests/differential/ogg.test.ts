@@ -269,7 +269,7 @@ it('matches Native ffprobe -show_format, -show_streams and -show_packets on ever
   const skeleton=await node.exec(['-v','error','-show_streams','cr/ftag_ogg-skeleton.ogg']);
   expect(skeleton.exitCode).toBe(1);expect(skeleton.stderr).toMatch(/skeleton/);
   const wav=await node.exec(['-v','error','-show_packets','w8k.wav']);
-  expect(wav.exitCode).toBe(1);expect(wav.stderr).toMatch(/-show_packets is implemented for Ogg and text subtitle \(SRT\/ASS\) inputs only/);
+  expect(wav.exitCode).toBe(1);expect(wav.stderr).toMatch(/-show_packets is implemented for Ogg and text subtitle \(SRT\/ASS\/WebVTT\) inputs only/);
 },900000);
 
 it('runs the Node CLI launcher on every Ogg route with the same bytes',async()=>{
