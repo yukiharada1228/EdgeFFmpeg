@@ -168,7 +168,7 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
       case 'i': setInput(needArg()); break;
       case 'f': {
         const value = needArg();
-        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'mpegts', 'mp3', 'srt', 'ass', 'ogg'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4, mpegts, mp3, srt, ass, ogg and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
+        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'mpegts', 'mp3', 'srt', 'ass', 'webvtt', 'ogg'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4, mpegts, mp3, srt, ass, webvtt, ogg and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
         inputFormat = value;
         break;
       }

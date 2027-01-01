@@ -185,3 +185,4 @@ export {AssSplitContext,assSplitDialog,assSplitOverrideCodes} from './subtitles/
 export type {AssStyle,AssDialog,AssCodesCallbacks} from './subtitles/ass-split.js';
 export {htmlMarkupToAss,parseColor as parseSubtitleColor,SubtitleConversionRefusal} from './subtitles/html.js';
 export {SubripDecoder,AssDecoder,SrtEncoder,AssEncoder,SubtitleCodecError,utf8Check,SUBTITLE_OUT_MAX_SIZE} from './subtitles/codecs.js';
+export {WebvttDecoder,WebvttEncoder,webvttEventToAss,parseWebvttTimestamp} from './subtitles/webvtt.js';

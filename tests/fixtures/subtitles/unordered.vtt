@@ -1,0 +1,25 @@
+WEBVTT
+
+00:05.000 --> 00:08.000
+late but first in file
+
+00:01.000 --> 00:09.000
+long overlapping
+
+dup
+00:02.000 --> 00:03.000
+inside
+
+dup-2
+00:02.000 --> 00:03.000
+inside
+
+00:02.000 --> 00:04.000 vertical:rl
+same start
+three
+lines
+
+00:10.000 --> 00:11.000
+
+00:12.000 --> 00:13.000
+after

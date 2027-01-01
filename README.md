@@ -97,7 +97,7 @@ is written by a port of the raw `h264` muxer for stream copy, with the
 Matroska) and MPEG-TS Annex B input passed through. Files are byte-identical to
 the pinned reference. Encoding and time selection are refused.
 
-[Text subtitles](docs/contributing/subtitles.md) (`.srt`, `.ass`/`.ssa`) are
+[Text subtitles](docs/contributing/subtitles.md) (`.srt`, `.ass`/`.ssa`, and [WebVTT](docs/contributing/webvtt.md) `.vtt`) are
 demuxed, decoded, encoded and muxed by ports of the srt/ass demuxers and muxers,
 the subrip and ass decoders and the subrip, text and ass encoders: SRT to ASS, ASS
 to SRT, SRT to SRT, stream copy, `-map 0:s`, input and output `-ss`/`-t`/`-to`,
@@ -294,7 +294,7 @@ allow explicit budgets for larger inputs.
 
 See [CLI execution scope](docs/contributing/cli-execution.md) for the TypeScript API, supported arguments, result semantics and remaining limitations. Unsupported codec/filter options fail explicitly.
 
-A scoped ffprobe entry point reproduces Native `-show_streams`/`-show_format` stdout byte for byte (default and json writers) for WAV, FLAC, raw PCM, Matroska audio, MP4/MOV (H.264, AAC-LC, MP3, QuickTime PCM), MPEG-TS, MP3 and SRT/ASS subtitles (which also support `-show_packets`); other inputs and options are refused. See [ffprobe entry point](docs/contributing/ffprobe.md):
+A scoped ffprobe entry point reproduces Native `-show_streams`/`-show_format` stdout byte for byte (default and json writers) for WAV, FLAC, raw PCM, Matroska audio, MP4/MOV (H.264, AAC-LC, MP3, QuickTime PCM), MPEG-TS, MP3 and SRT/ASS/WebVTT subtitles (which also support `-show_packets`); other inputs and options are refused. See [ffprobe entry point](docs/contributing/ffprobe.md):
 
 ```sh
 npm run ffprobe -- --root ./media -- -v error -of json -show_streams -show_format input.wav

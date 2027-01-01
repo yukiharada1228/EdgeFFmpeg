@@ -20,13 +20,13 @@ import { movProbeScore, probeMp4 } from './mp4.js';
 import { probeMpegTs } from './mpegts.js';
 import { probeMp3File } from './mp3.js';
 import { probeSubtitles } from './subtitles.js';
-import { assProbeScore, srtProbeScore } from '@edge-ffmpeg/containers';
+import { assProbeScore, srtProbeScore, webvttProbeScore } from '@edge-ffmpeg/containers';
 import { probeMpegTsInput } from '../mpegts-input-cli.js';
 import { probeMp3 } from '@edge-ffmpeg/containers';
 import type { ProbedFile } from './wav.js';
 
-/** -show_packets reads packets through the srt/ass and ogg demuxer ports only; other inputs are refused before any output. */
-const SHOW_PACKETS_SCOPE = '-show_packets is implemented for Ogg and text subtitle (SRT/ASS) inputs only';
+/** -show_packets reads packets through the srt/ass/webvtt and ogg demuxer ports only; other inputs are refused before any output. */
+const SHOW_PACKETS_SCOPE = '-show_packets is implemented for Ogg and text subtitle (SRT/ASS/WebVTT) inputs only';
 
 export interface FFprobeOptions {
   readonly filesystem: VirtualFileSystem;
@@ -182,15 +182,15 @@ export class FFprobe {
     const handle = await openInput(this.#filesystem, url);
     const reader = new ProbeReader(handle, this.#maxReadBytes, this.#maxProbeBytes, signal);
     const forced = command.inputFormat;
-    if (command.showPackets && forced !== 'srt' && forced !== 'ass' && forced !== 'ogg') {
+    if (command.showPackets && forced !== 'srt' && forced !== 'ass' && forced !== 'webvtt' && forced !== 'ogg') {
       const head = forced === null ? await reader.read(0n, 2048) : new Uint8Array();
-      if (assProbeScore(head) !== 100 && srtProbeScore(head) !== 100 && oggProbeScore(head) !== 100) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
+      if (assProbeScore(head) !== 100 && srtProbeScore(head) !== 100 && webvttProbeScore(head) !== 100 && oggProbeScore(head) !== 100) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
     }
     return this.#probeFormat(command, reader, handle, forced, url, signal);
   }
 
   async #probeFormat(command: FFprobeCommand, reader: ProbeReader, handle: ReadHandle, forced: string | null, url: string, signal: AbortSignal | undefined): Promise<ProbedFile> {
-    if (forced === 'srt' || forced === 'ass') return probeSubtitles(reader, forced, 0, command.showPackets);
+    if (forced === 'srt' || forced === 'ass' || forced === 'webvtt') return probeSubtitles(reader, forced, 0, command.showPackets);
     if (forced !== null && pcmDemuxers.has(forced)) return probeRawPcm(reader, forced, command.formatOptions);
     if (forced === 'wav') return probeWav(reader, 0);
     if (forced === 'flac') return probeFlac(reader, 0);
@@ -201,9 +201,10 @@ export class FFprobe {
     if (forced === 'ogg') return probeOgg(reader, 0);
     if (handle.size === 0n) throw new ProbeInvalidData(null);
     const head = await reader.read(0n, 2048);
-    // The srt and ass probes return AVPROBE_SCORE_MAX on their text signatures, which no other reproduced probe reaches.
+    // The srt, ass and webvtt probes return AVPROBE_SCORE_MAX on their text signatures, which no other reproduced probe reaches.
     if (assProbeScore(head) === 100) return probeSubtitles(reader, 'ass', 100, command.showPackets);
     if (srtProbeScore(head) === 100) return probeSubtitles(reader, 'srt', 100, command.showPackets);
+    if (webvttProbeScore(head) === 100) return probeSubtitles(reader, 'webvtt', 100, command.showPackets);
     // ogg_probe: AVPROBE_SCORE_MAX for "OggS" and a version byte up to 7; no other reproduced probe matches that head.
     if (oggProbeScore(head) === 100) return probeOgg(reader, 100);
     const detected = detectFormat(head);

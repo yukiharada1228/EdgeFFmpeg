@@ -1,0 +1,15 @@
+WebVTT demuxer and muxer (webvtt)
+
+src/subtitles/demux.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2),
+libavformat/webvttdec.c (webvtt_probe, read_ts, webvtt_read_header with the header/STYLE/REGION/NOTE block
+skipping, the cue identifier and settings side data and the end of reading at the first unparsable timing),
+Copyright (c) 2012 Clément Bœsch; and libavformat/subtitles.c (ff_subtitles_read_text_chunk and
+ff_subtitles_read_chunk on the raw AVIOContext), Copyright (c) 2012-2013 Clément Bœsch. The subtitle queue
+shared with the srt/ass demuxers is described in NOTICE-SUBTITLES.
+src/subtitles/mux.ts adapts libavformat/webvttenc.c (webvtt_write_time, webvtt_write_header,
+webvtt_write_packet with the WebVTT identifier and settings side data, FF_OFMT_FLAG_ONLY_DEFAULT_CODECS),
+Copyright (c) 2013 Matthew Heaney.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source and
+full notices remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not
+execute or link FFmpeg at runtime. The demuxer's kind option (stream disposition) is not exposed, and WebVTT
+in Matroska (S_TEXT/WEBVTT) is not adapted.

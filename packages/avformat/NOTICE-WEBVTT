@@ -1,0 +1,16 @@
+WebVTT on the text subtitle CLI pipeline and in ffprobe
+
+src/subtitle-output.ts extends, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2), the
+subtitle path described in NOTICE-SUBTITLES to WebVTT inputs and outputs: the webvtt demuxer probe and
+extensions (vtt, webvtt), the webvtt muxer's default codec, time base and avoid_negative_ts handling
+(libavformat/webvttenc.c, libavformat/mux.c), the webvtt decoder's packet time base (pkt_timebase through
+fftools/ffmpeg_dec.c and libavcodec/webvttdec.c), and the WebVTT ID / WebVTT Settings packet side data in the
+framecrc and framemd5 listings (libavformat/framecrcenc.c, libavformat/hashenc.c, libavcodec/packet.c
+av_packet_side_data_name). Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
+src/ffprobe/subtitles.ts reports WebVTT streams and the WebVTT packet side data types (fftools/ffprobe.c),
+Copyright (c) 2007-2010 Stefano Sabatini and the FFmpeg developers. See also NOTICE-FFPROBE.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source and
+full notices remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not
+execute or link FFmpeg at runtime. A .vtt input without the WEBVTT signature is refused unless -f webvtt is
+given (Native may attribute it to the webvtt demuxer by extension), the demuxer's -kind option and WebVTT in
+Matroska/WebM are refused.

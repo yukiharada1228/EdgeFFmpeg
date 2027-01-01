@@ -2,7 +2,8 @@
 // Text subtitle demuxing adapted from FFmpeg 9.0.2 libavformat/subtitles.c (FFTextReader, ff_text_r8/peek/eof/pos,
 // ff_subtitles_read_line, FFDemuxSubtitlesQueue insert/finalize/drop_dups/read/seek), libavformat/srtdec.c (srt_probe,
 // get_event_info, add_event, srt_read_header) and libavformat/assdec.c (ass_probe, read_dialogue, get_line,
-// ass_read_header). See ../../NOTICE-SUBTITLES.
+// ass_read_header), libavformat/webvttdec.c (webvtt_probe, read_ts, webvtt_read_header) with subtitles.c's
+// ff_subtitles_read_text_chunk/ff_subtitles_read_chunk. See ../../NOTICE-SUBTITLES and ../../NOTICE-WEBVTT.
 //
 // Text is handled as byte strings (one UTF-16 code unit per byte) so C string semantics carry over unchanged.
 import {cSscanf, cStrtol, cAtoi} from '@edge-ffmpeg/avutil';
@@ -102,8 +103,12 @@ export interface SubtitlePacket {
   /** File position of the event. */
   readonly pos: bigint;
   readonly position: SubtitlePosition | null;
+  /** AV_PKT_DATA_WEBVTT_IDENTIFIER (webvtt only; absent or null when the cue has no identifier). */
+  readonly identifier?: string | null;
+  /** AV_PKT_DATA_WEBVTT_SETTINGS (webvtt only; absent or null when the cue has no settings). */
+  readonly settings?: string | null;
 }
-interface QueueEntry { data: string; pts: bigint; duration: bigint; pos: bigint; position: SubtitlePosition | null }
+interface QueueEntry { data: string; pts: bigint; duration: bigint; pos: bigint; position: SubtitlePosition | null; identifier?: string | null; settings?: string | null }
 
 /** FFDemuxSubtitlesQueue with SUB_SORT_TS_POS. */
 class SubtitleQueue {
@@ -164,9 +169,9 @@ class SubtitleQueue {
 
 /** An opened text subtitle input: one subtitle stream whose packets come from the finalized queue. */
 export interface SubtitleInput {
-  readonly format: 'srt' | 'ass';
-  readonly codec: 'subrip' | 'ass';
-  /** 1/1000 for srt, 1/100 for ass. */
+  readonly format: 'srt' | 'ass' | 'webvtt';
+  readonly codec: 'subrip' | 'ass' | 'webvtt';
+  /** 1/1000 for srt and webvtt, 1/100 for ass. */
   readonly timeBase: {readonly num: bigint; readonly den: bigint};
   /** ASS script header (codecpar extradata), null for srt. */
   readonly extradata: string | null;
@@ -180,12 +185,12 @@ export interface SubtitleInput {
   readonly all: readonly SubtitlePacket[];
 }
 
-function openQueue(format: 'srt' | 'ass', queue: SubtitleQueue, extradata: string | null, warnings: string[]): SubtitleInput {
-  const timeBase = format === 'srt' ? {num: 1n, den: 1000n} : {num: 1n, den: 100n};
+function openQueue(format: 'srt' | 'ass' | 'webvtt', queue: SubtitleQueue, extradata: string | null, warnings: string[]): SubtitleInput {
+  const timeBase = format === 'ass' ? {num: 1n, den: 100n} : {num: 1n, den: 1000n};
   const freeze = (entry: QueueEntry): SubtitlePacket => Object.freeze({...entry});
   const all = Object.freeze(queue.subs.map(freeze));
   return Object.freeze({
-    format, codec: format === 'srt' ? 'subrip' as const : 'ass' as const, timeBase, extradata, warnings: Object.freeze(warnings), all,
+    format, codec: format === 'srt' ? 'subrip' as const : format, timeBase, extradata, warnings: Object.freeze(warnings), all,
     packets: () => all.slice(queue.current),
     seek(timestampUs: bigint): boolean {
       // avformat_seek_file with one stream: ts with av_rescale_q, min_ts INT64_MIN passes through (PASS_MINMAX), max_ts rounded down.
@@ -327,4 +332,114 @@ export function openAss(data: Uint8Array): SubtitleInput {
   }
   queue.finalize(message => warnings.push(message));
   return openQueue('ass', queue, header, warnings);
+}
+
+/** webvtt_probe: AVPROBE_SCORE_MAX for "WEBVTT" (after an optional UTF-8 BOM) followed by NUL, a line break, tab or space. */
+export function webvttProbeScore(head: Uint8Array): number {
+  let at = 0;
+  if (head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf) at = 3;
+  // AVProbeData buffers carry AVPROBE_PADDING_SIZE zero bytes, so reads past the end see NUL.
+  const byte = (i: number): number => head[at + i] ?? 0;
+  for (let i = 0; i < 6; i++) if (byte(i) !== 'WEBVTT'.charCodeAt(i)) return 0;
+  const next = byte(6);
+  return next === 0 || next === 10 || next === 13 || next === 9 || next === 32 ? 100 : 0;
+}
+
+/**
+ * ff_subtitles_read_chunk on the raw AVIOContext (no FFTextReader BOM handling): leading line breaks are skipped, a blank
+ * line (two line feeds, or a CR counted after a CR), a NUL or the end of the file ends the chunk, a run of four buffered
+ * line-break characters ends it too, and trailing line breaks are not kept.
+ */
+function readChunk(src: ByteSource): string {
+  let buf = '', eol = '', n = 0, nbEol = 0, lastWasCr = false;
+  for (;;) {
+    const c = src.r8();
+    if (!c) break;
+    const isEol = c === 13 || c === 10;
+    if (n === 0 && isEol) continue;
+    if (isEol) {
+      nbEol += c === 10 || lastWasCr ? 1 : 0;
+      if (nbEol === 2) break;
+      eol += String.fromCharCode(c);
+      // eol_buf[5]: the chunk ends once four characters are buffered.
+      if (eol.length === 4) break;
+      lastWasCr = c === 13;
+      continue;
+    }
+    // A single line break followed by data is flushed; last_was_cr is deliberately not reset (as upstream).
+    if (eol.length) { buf += eol; eol = ''; nbEol = 0; }
+    buf += String.fromCharCode(c);
+    n++;
+  }
+  return buf;
+}
+
+/** webvttdec.c read_ts: "%u:%u:%u.%u" or "%u:%u.%u" into ints, in milliseconds; null for AV_NOPTS_VALUE. */
+function readWebvttTs(s: string): bigint | null {
+  const int = (value: unknown): bigint => BigInt((value as number) | 0);
+  const long = cSscanf(s, '%u:%u:%u.%u');
+  if (long.count === 4) {
+    const [hh, mm, ss, ms] = long.values.map(int) as [bigint, bigint, bigint, bigint];
+    return (hh * 3600n + mm * 60n + ss) * 1000n + ms;
+  }
+  const short = cSscanf(s, '%u:%u.%u');
+  if (short.count === 3) {
+    const [mm, ss, ms] = short.values.map(int) as [bigint, bigint, bigint];
+    return (mm * 60n + ss) * 1000n + ms;
+  }
+  return null;
+}
+/** strcspn over a C string from `at`: the length of the prefix without any of `reject`. */
+function strcspn(s: string, at: number, reject: string): number {
+  let i = at;
+  while (i < s.length && !reject.includes(s[i]!)) i++;
+  return i - at;
+}
+
+/**
+ * webvtt_read_header over the whole file: the header, STYLE, REGION and NOTE blocks are skipped, each cue becomes one
+ * packet (pts/duration in milliseconds, pos after the cue's chunk) carrying its identifier and settings as side data, and
+ * the first block whose timing line does not parse ends reading. The queue drops consecutive duplicates.
+ */
+export function openWebvtt(data: Uint8Array): SubtitleInput {
+  const src = new ByteSource(data);
+  const queue = new SubtitleQueue(false), warnings: string[] = [];
+  for (;;) {
+    const cue = readChunk(src);
+    if (!cue.length) break;
+    const pos = src.tell();
+    if (cue.startsWith('\xEF\xBB\xBFWEBVTT') || cue.startsWith('WEBVTT') || cue.startsWith('STYLE') || cue.startsWith('REGION') || cue.startsWith('NOTE')) continue;
+    let p = 0, hasIdentifier = true;
+    // An optional cue identifier: the first line, unless it contains "-->".
+    for (let i = 0; i < cue.length && cue[i] !== '\n' && cue[i] !== '\r'; i++) if (cue.startsWith('-->', i)) { hasIdentifier = false; break; }
+    let identifier = '';
+    if (hasIdentifier) {
+      const length = strcspn(cue, 0, '\r\n');
+      identifier = cue.slice(0, length);
+      p = length;
+      if (cue[p] === '\r') p++;
+      if (cue[p] === '\n') p++;
+    }
+    const start = readWebvttTs(cue.slice(p));
+    if (start === null) break;
+    const arrow = cue.indexOf('-->', p);
+    if (arrow < 0) break;
+    p = arrow + 2;
+    do p++; while (cue[p] === ' ' || cue[p] === '\t');
+    const end = readWebvttTs(cue.slice(p));
+    if (end === null) break;
+    p += strcspn(cue, p, '\n\r\t ');
+    while (cue[p] === '\t' || cue[p] === ' ') p++;
+    const settingsLength = strcspn(cue, p, '\r\n');
+    const settings = cue.slice(p, p + settingsLength);
+    p += settingsLength;
+    if (cue[p] === '\r') p++;
+    if (cue[p] === '\n') p++;
+    const sub = queue.insert(cue.slice(p));
+    sub.pos = BigInt(pos); sub.pts = start; sub.duration = end - start;
+    sub.identifier = identifier.length ? identifier : null;
+    sub.settings = settings.length ? settings : null;
+  }
+  queue.finalize(message => warnings.push(message));
+  return openQueue('webvtt', queue, null, warnings);
 }

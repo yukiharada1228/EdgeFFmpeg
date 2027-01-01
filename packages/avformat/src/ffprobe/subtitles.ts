@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// ffprobe fields of SRT ("srt" demuxer, subrip decoder) and ASS ("ass" demuxer, ass decoder) inputs: the single
-// subtitle stream of libavformat/srtdec.c and assdec.c (time bases 1/1000 and 1/100, the ASS header as extradata, no
+// ffprobe fields of SRT ("srt" demuxer, subrip decoder), ASS ("ass" demuxer, ass decoder) and WebVTT ("webvtt" demuxer
+// and decoder) inputs: the single subtitle stream of libavformat/srtdec.c, assdec.c and webvttdec.c (time bases 1/1000,
+// 1/100 and 1/1000, the ASS header as extradata, the WebVTT identifier and settings packet side data, no
 // start time or duration after avformat_find_stream_info), and, with -show_packets, the queued packets read in order
 // (libavformat/demux.c update_initial_timestamps setting the stream start time from the first packet). See
-// ../../NOTICE-SUBTITLES and NOTICE-FFPROBE.
-import {openAss, openSrt, SubtitleDemuxError} from '@edge-ffmpeg/containers';
+// ../../NOTICE-SUBTITLES, ../../NOTICE-WEBVTT and NOTICE-FFPROBE.
+import {openAss, openSrt, openWebvtt, SubtitleDemuxError} from '@edge-ffmpeg/containers';
 import type {SubtitlePacket} from '@edge-ffmpeg/containers';
 import type {ProbeReader} from './io.js';
 import {FFprobeRefusal} from './options.js';
@@ -20,10 +21,16 @@ async function readAll(reader: ProbeReader): Promise<Uint8Array> {
   return reader.read(0n, Number(reader.size));
 }
 
-export async function probeSubtitles(reader: ProbeReader, format: 'srt' | 'ass', probeScore: number, readPackets: boolean): Promise<ProbedFile> {
+const NAMES = {
+  srt: {codec: 'subrip', codecLong: 'SubRip subtitle', formatLong: 'SubRip subtitle', den: 1000},
+  ass: {codec: 'ass', codecLong: 'ASS (Advanced SSA) subtitle', formatLong: 'SSA (SubStation Alpha) subtitle', den: 100},
+  webvtt: {codec: 'webvtt', codecLong: 'WebVTT subtitle', formatLong: 'WebVTT subtitle', den: 1000},
+} as const;
+
+export async function probeSubtitles(reader: ProbeReader, format: 'srt' | 'ass' | 'webvtt', probeScore: number, readPackets: boolean): Promise<ProbedFile> {
   const data = await readAll(reader);
   let input;
-  try { input = format === 'srt' ? openSrt(data) : openAss(data); }
+  try { input = format === 'srt' ? openSrt(data) : format === 'ass' ? openAss(data) : openWebvtt(data); }
   catch (error) { if (error instanceof SubtitleDemuxError) throw new FFprobeRefusal(error.message); throw error; }
   const packets: SubtitlePacket[] = readPackets ? [...input.all] : [];
   let startTime = AV_NOPTS_VALUE;
@@ -34,20 +41,24 @@ export async function probeSubtitles(reader: ProbeReader, format: 'srt' | 'ass',
   }
   const probePackets: ProbePacket[] = packets.map(packet => ({
     streamIndex: 0, pts: packet.pts, dts: packet.pts, duration: packet.duration, size: packet.data.length, pos: packet.pos, flags: 1,
-    sideData: packet.position ? [{type: 'Subtitle Position' as const}] : [],
+    sideData: [
+      ...(packet.position ? [{type: 'Subtitle Position' as const}] : []),
+      ...(packet.identifier ? [{type: 'WebVTT ID' as const}] : []),
+      ...(packet.settings ? [{type: 'WebVTT Settings' as const}] : []),
+    ],
   }));
-  const ass = format === 'ass';
+  const ass = format === 'ass', names = NAMES[format];
   return {
     streams: [{
-      index: 0, codecName: ass ? 'ass' : 'subrip', codecLongName: ass ? 'ASS (Advanced SSA) subtitle' : 'SubRip subtitle', profile: null, codecType: 'subtitle', codecTag: 0,
+      index: 0, codecName: names.codec, codecLongName: names.codecLong, profile: null, codecType: 'subtitle', codecTag: 0,
       mimeCodecString: null, subtitle: {width: 0, height: 0},
-      rFrameRate: {num: 0, den: 0}, avgFrameRate: {num: 0, den: 0}, timeBase: {num: 1, den: ass ? 100 : 1000},
+      rFrameRate: {num: 0, den: 0}, avgFrameRate: {num: 0, den: 0}, timeBase: {num: 1, den: names.den},
       startTime, duration: AV_NOPTS_VALUE, bitRate: 0n, bitsPerRawSample: 0, nbFrames: 0n,
       extradataSize: ass ? input.extradata!.length : 0, disposition: 0, tags: null,
       ...(readPackets ? {readPackets: BigInt(packets.length)} : {}),
     }],
     format: {
-      nbStreams: 1, formatName: format, formatLongName: ass ? 'SSA (SubStation Alpha) subtitle' : 'SubRip subtitle', startTime: AV_NOPTS_VALUE, duration: AV_NOPTS_VALUE,
+      nbStreams: 1, formatName: format, formatLongName: names.formatLong, startTime: AV_NOPTS_VALUE, duration: AV_NOPTS_VALUE,
       size: reader.size, bitRate: 0n, probeScore, tags: null,
     },
     packets: probePackets,

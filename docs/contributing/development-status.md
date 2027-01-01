@@ -1,5 +1,13 @@
 # Development status
 
+WebVTT joins the text subtitle path: ports of webvttdec.c/webvttenc.c in libavformat and libavcodec demux `.vtt` files
+(NOTE/STYLE/REGION skipping, cue identifiers and settings as packet side data, MM:SS and HH:MM:SS timings), decode cue
+text to ASS (b/i/u tags, escapes, character references, inline timestamps as {\kf} karaoke) and encode ASS back to
+WebVTT tags, for vtt->vtt stream copy (side data kept) and re-encode, vtt<->srt, vtt<->ass, framecrc/framemd5 with the
+WebVTT side data and ffprobe. About 1260 ffmpeg and 920 ffprobe commands over 8 fixtures and 160 generated files match
+the pinned reference byte for byte. WebVTT in Matroska/WebM, the demuxer's -kind option and undeclared .vtt inputs
+without the WEBVTT signature are refused. See [WebVTT](webvtt.md).
+
 Text subtitles are the first subtitle path: SRT and ASS inputs are demuxed (srtdec.c/assdec.c over subtitles.c, with the
 event-number cache, sorting, duplicate drop and queue seek), decoded (the subrip decoder's HTML-ish markup to ASS, the ass
 decoder), encoded (the subrip/srt encoder over ass_split.c with styles and the override-tag stack, the text and ass/ssa

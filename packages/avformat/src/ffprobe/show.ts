@@ -319,7 +319,7 @@ export interface ProbePacket {
   /** Tags unpacked from AV_PKT_DATA_STRINGS_METADATA, printed when the packet has side data. */
   readonly tags?: Dict | null;
   /** print_pkt_side_data expands Skip Samples only; the other types print their name. */
-  readonly sideData: readonly ({ readonly type: 'Skip Samples'; readonly skip: number; readonly discard: number; readonly skipReason: number; readonly discardReason: number } | { readonly type: 'Strings Metadata' | 'New Extradata' | 'Subtitle Position' })[];
+  readonly sideData: readonly ({ readonly type: 'Skip Samples'; readonly skip: number; readonly discard: number; readonly skipReason: number; readonly discardReason: number } | { readonly type: 'Strings Metadata' | 'New Extradata' | 'Subtitle Position' | 'WebVTT ID' | 'WebVTT Settings' })[];
 }
 
 /** read_packets' packet section: show_packet for every packet of a selected stream, in demux order. */

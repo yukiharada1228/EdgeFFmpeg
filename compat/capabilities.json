@@ -8962,9 +8962,12 @@
       "id": "codec.webvtt",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-webvtt.test.ts",
+        "tests/differential/subtitles-webvtt.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8972,7 +8975,8 @@
       "reference": {
         "name": "webvtt",
         "flags": "DES..."
-      }
+      },
+      "notes": "WebVTT subtitle codec: webvtt demuxer stream copy to webvtt/framecrc/framemd5 (with the WebVTT ID/Settings side data), decoding through the webvtt decoder and encoding through the webvtt encoder (see decoder.webvtt/encoder.webvtt); conversions vtt->vtt, vtt<->srt and vtt<->ass. Byte-identical to pinned Native on the API and the Node CLI launcher for 8 WebVTT fixtures in 20 shapes, the 11 SRT/ASS fixtures converted to WebVTT in 5 shapes, 44 option spellings and 160 generated hostile WebVTT files in 11 shapes, declared and probed (about 1260 commands), with Native's failures reproduced by message and status. See docs/contributing/webvtt.md."
     },
     {
       "id": "codec.westwood_snd1",
@@ -17213,9 +17217,12 @@
       "id": "decoder.webvtt",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-webvtt.test.ts",
+        "tests/differential/subtitles-webvtt.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -17223,7 +17230,8 @@
       "reference": {
         "name": "webvtt",
         "flags": "S....."
-      }
+      },
+      "notes": "webvtt decoder (libavcodec/webvttdec.c): webvtt_event_to_ass (i/b/u tags by prefix match to ASS overrides, other tags dropped, an unterminated < ends the text, { and \\ escaped, &gt; &lt; &lrm; &rlm; &amp; &nbsp; decoded, \\N line breaks, CR dropped), inline cue timestamps strictly inside the cue as {\\kf} karaoke segments in centiseconds against the cue start taken from the packet pts/duration through pkt_timebase (after -itsoffset/-ss shifts), ff_ass_add_rect dialogues with ReadOrder, the default ASS header (Lavc version unless input -bitexact), utf8_check (invalid events dropped, exit 0). -sub_charenc fails like Native without iconv (exit 178). Byte-identical to pinned Native on the API and the Node CLI launcher for 8 WebVTT fixtures in 20 shapes, the 11 SRT/ASS fixtures converted to WebVTT in 5 shapes, 44 option spellings and 160 generated hostile WebVTT files in 11 shapes, declared and probed (about 1260 commands), with Native's failures reproduced by message and status. See docs/contributing/webvtt.md."
     },
     {
       "id": "decoder.wmalossless",
@@ -24257,9 +24265,12 @@
       "id": "demuxer.webvtt",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-webvtt.test.ts",
+        "tests/differential/subtitles-webvtt.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -24268,7 +24279,8 @@
         "name": "webvtt",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "webvtt demuxer (libavformat/webvttdec.c over subtitles.c): webvtt_probe (WEBVTT after an optional UTF-8 BOM), ff_subtitles_read_chunk on the raw bytes (leading breaks skipped, blank line/NUL/EOF end a chunk, two lone CRs count once), WEBVTT/STYLE/REGION/NOTE blocks skipped as upstream does, cue identifiers and settings as WebVTT ID/WebVTT Settings side data, read_ts %u:%u:%u.%u or %u:%u.%u (fractions as integers), reading ends at the first unparsable timing, pos after the chunk, the (pts, pos) sort, negative-duration repair, duplicate drop, and the queue seek for input -ss. ffprobe -show_streams/-show_format/-show_packets (about 920 commands byte-identical). Undeclared .vtt inputs without the signature (Native's extension fallback) and the kind option are refused. Byte-identical to pinned Native on the API and the Node CLI launcher for 8 WebVTT fixtures in 20 shapes, the 11 SRT/ASS fixtures converted to WebVTT in 5 shapes, 44 option spellings and 160 generated hostile WebVTT files in 11 shapes, declared and probed (about 1260 commands), with Native's failures reproduced by message and status. See docs/contributing/webvtt.md."
     },
     {
       "id": "demuxer.wsaud",
@@ -27677,9 +27689,12 @@
       "id": "encoder.webvtt",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-webvtt.test.ts",
+        "tests/differential/subtitles-webvtt.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -27687,7 +27702,8 @@
       "reference": {
         "name": "webvtt",
         "flags": "S....."
-      }
+      },
+      "notes": "webvtt encoder (libavcodec/webvttenc.c over ass_split.c): style b/i/u for non-default styles, \\b/\\i/\\u overrides through the 64-entry tag stack (strikethrough, colours, fonts, alignment and positions dropped), \\r resets with the named style, line breaks, empty results as empty packets. Used for vtt->vtt, srt->vtt, ass->vtt and framecrc/framemd5 outputs. Byte-identical to pinned Native on the API and the Node CLI launcher for 8 WebVTT fixtures in 20 shapes, the 11 SRT/ASS fixtures converted to WebVTT in 5 shapes, 44 option spellings and 160 generated hostile WebVTT files in 11 shapes, declared and probed (about 1260 commands), with Native's failures reproduced by message and status. See docs/contributing/webvtt.md."
     },
     {
       "id": "encoder.wmav1",
@@ -39946,9 +39962,12 @@
       "id": "muxer.webvtt",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-webvtt.test.ts",
+        "tests/differential/subtitles-webvtt.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -39957,7 +39976,8 @@
         "name": "webvtt",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "webvtt muxer (libavformat/webvttenc.c): WEBVTT header, identifier lines and settings from the WebVTT side data (kept on vtt->vtt stream copy), [HH:]MM:SS.mmm times with C int64 division (hours only when positive), webvtt codec only (others fail in write_header: 'webvtt muxer supports only codec webvtt for type subtitle', exit 234), time base 1/1000 and avoid_negative_ts auto from mux.c. Outputs: .vtt or -f webvtt from WebVTT (copy or re-encode), SRT and ASS (transcode). WebVTT in Matroska/WebM (S_TEXT/WEBVTT) is refused. Byte-identical to pinned Native on the API and the Node CLI launcher for 8 WebVTT fixtures in 20 shapes, the 11 SRT/ASS fixtures converted to WebVTT in 5 shapes, 44 option spellings and 160 generated hostile WebVTT files in 11 shapes, declared and probed (about 1260 commands), with Native's failures reproduced by message and status. See docs/contributing/webvtt.md."
     },
     {
       "id": "muxer.wsaud",
