@@ -50,6 +50,7 @@ import {matroskaOutputRequested,preflightMatroskaOutput} from './matroska-output
 import {executeMatroskaMp4Copy,probeMp4Ftyp} from './matroska-mp4.js';
 import {adtsDeclaredMp4Input,adtsOutputRequested,executeAdtsMp4Copy,preflightAdtsCopy} from './adts-output.js';
 import {executeH264RawMp4} from './h264-raw-mp4.js';
+import {executeMpegTsMp3,executeMpegTsMp4,executeMpegTsRemux,mpegTsOutputRequested,preflightMpegTsOutput} from './mpegts-output.js';
 import {h264RawOutputRequested,preflightH264RawOutput} from './h264-raw-output.js';
 import {executeMatroskaFlacCopy,matroskaFlacCopyRequested} from './matroska-flac.js';
 import {filteredPacketSchedule,slicePacketSchedule} from './packet-schedule.js';
@@ -136,6 +137,24 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         const opened=await context.filesystem.openRead(command.inputs[0]!.url),probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
         if(!await probeMp4Ftyp(source,context.signal))unsupported('ADTS output is implemented for AAC stream copy from MP4/MOV inputs (ftyp first) only');
         return executeAdtsMp4Copy(command,context,source);
+      }
+      // MPEG-TS output (-f mpegts, .ts/.m2t/.mts) is stream copy from MP4/MOV, MPEG-TS and MP3 inputs; other requests are
+      // refused before any output.
+      if(mpegTsOutputRequested(command)){
+        const plan=preflightMpegTsOutput(command);
+        if(plan.declared==='mp4')return executeMpegTsMp4(command,context);
+        if(plan.declared==='mpegts')return executeMpegTsRemux(command,context,{probeScore:0});
+        context.signal.throwIfAborted();
+        const opened=await context.filesystem.openRead(plan.input.url),probeRead=opened.probeRead?.bind(opened),source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
+        if(plan.declared===null){
+          if(await probeMp4Ftyp(source,context.signal))return executeMpegTsMp4(command,context,source);
+          if(await wantsMatroskaInput(command,source,context))unsupported('MPEG-TS output from Matroska input is not implemented (Native muxes FLAC tracks as unrecognizable private data streams)');
+          const tsScore=await probeMpegTsInput(source,context.signal,Math.min(65536,context.budget.maxBufferBytes));
+          if(tsScore>0)return executeMpegTsRemux(command,context,{accepted:source,probeScore:tsScore});
+        }
+        const mp3=await acceptMp3Input(command,context,source);
+        if(mp3)return executeMpegTsMp3(command,context,mp3.reader,mp3.info);
+        unsupported('MPEG-TS output is implemented for stream copy from MP4/MOV (ftyp first), MPEG-TS and MP3 inputs only');
       }
       // JPEG input (jpeg_pipe, image2pipe/image2 with mjpeg) decodes here, before any output adapter rewrites the command.
       const requestedOutputFormat=command.outputs.length===1?command.outputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value??null:null;
@@ -667,6 +686,9 @@ export {MpegTsInput} from './mpegts-input-demux.js';
 export type {TsInputInfo,TsStreamInfo,TsPacket} from './mpegts-input-demux.js';
 export {MpegTsDemuxer,MpegTsError,mpegTsProbeScore,mpegCrc32} from './mpegts-input-ts.js';
 export {probeMpegTsInput,executeMpegTsInput} from './mpegts-input-cli.js';
+export {MpegTsMuxer,MpegTsMuxError} from './mpegts-mux.js';
+export type {MpegTsMuxStream,MpegTsMuxOptions} from './mpegts-mux.js';
+export {mpegTsOutputRequested,preflightMpegTsOutput} from './mpegts-output.js';
 export {mpegTsStreamSections,mpegTsFormatSection} from './mpegts-input-probe.js';
 export type {H264BackendConfiguration} from './mp4-h264.js';
 

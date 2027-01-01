@@ -1,0 +1,25 @@
+MPEG-TS muxer (stream copy)
+
+src/mpegts-mux.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2),
+libavformat/mpegtsenc.c for its default options: mpegts_write_section, mpegts_write_section1,
+mpegts_write_pat, mpegts_write_pmt (H.264, MPEG audio and AAC stream types and the ISO 639 language
+descriptor), mpegts_write_sdt, encode_str8, mpegts_add_service, enable_pcr_generation_for_stream,
+select_pcr_streams, mpegts_init, retransmit_si_info, write_pcr_bits, write_pts, set_af_flag, extend_af,
+get_ts_payload_start, get_pes_stream_id, mpegts_write_pes, check_h26x_startcode, h26x_prefix_aud,
+mpegts_write_packet_internal (the H.264 access unit delimiter and extradata insertion and the nested adts
+muxer for raw AAC), mpegts_write_flush and mpegts_check_bitstream; and libavcodec/utils.c
+avpriv_find_start_code. Copyright (c) 2003 Fabrice Bellard.
+src/mpegts-output.ts adapts the muxing around it: libavformat/mux.c (init_pts's avoid_negative_ts choice,
+handle_avoid_negative_ts, prepare_input_packet's intra-only key flag, check_bitstream with
+AVFMT_FLAG_AUTO_BSF, ff_interleave_add_packet, interleave_compare_dts and ff_interleave_packet_per_dts),
+libavutil/mathematics.c av_rescale_delta, libavcodec/utils.c av_get_audio_frame_duration2 for the scoped
+audio codecs, libavformat/isom.c (the AAC frame_length codec parameter) and libavformat/mov.c
+(avg_frame_rate from the stts totals), and fftools/ffmpeg_mux_init.c (stream selection, streamcopy_init's
+avg_frame_rate, the -muxdelay default), fftools/ffmpeg_demux.c (ts_offset) and fftools/ffmpeg_mux.c
+(of_streamcopy and mux_fixup_ts). Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
+The h264_mp4toannexb filter, the h264 parser key_frame and the adts muxer are reused from the avcodec and
+containers packages (NOTICE-H264-MP4TOANNEXB, NOTICE-H264-PARSER-KEY-FRAME, NOTICE-ADTS).
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at
+runtime. CBR muxrate, m2ts mode, NIT, the mpegts_* AVOptions, HEVC/VVC/Opus/AC-3/subtitle/data streams and
+LATM are not adapted.
