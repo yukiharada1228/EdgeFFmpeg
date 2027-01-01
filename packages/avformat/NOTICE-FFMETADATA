@@ -1,0 +1,21 @@
+ffmetadata output and the ffmpeg CLI metadata/chapter mapping
+
+At FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+
+src/ffmetadata-output.ts, src/metadata-mapping.ts and src/metadata-sources.ts adapt, above the containers package's
+ffmetadata muxer and demuxer (NOTICE-FFMETADATA there), the ffmpeg CLI layer: fftools/ffmpeg_mux_init.c
+(parse_meta_type, copy_metadata with its manual flags and index checks, copy_chapters, copy_meta's default global and
+stream copies and its deleted keys, of_add_metadata, create_streams with an AVFMT_NOSTREAMS muxer without default
+codecs, map_manual's disabled stream types, map_auto_subtitle's explicit subtitle codec), fftools/ffmpeg_opt.c (opt_map
+for file:specifier[?] maps, "Stream map '' matches no streams.", "Invalid input file index", -map_chapters'
+parse_number), fftools/ffmpeg_demux.c (ts_offset from the input start time), fftools/cmdutils.c stream specifier
+matching for the index, type and type:index forms, and libavformat/mux.c init_muxer's muxer identification ("encoder"
+set to LIBAVFORMAT_IDENT or deleted under AVFMT_FLAG_BITEXACT, then the "encoder-" sweep). The metadata sources follow
+what libavformat/mov.c, matroskadec.c, mp3dec.c/id3v2.c, flacdec.c with oggparsevorbis.c, and oggdec.c leave in the
+format, stream and chapter dictionaries. Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
+
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.
+Recording limits (-ss/-t/-to), -itsoffset, -copyts, negative maps, filtergraph link labels, view and other stream
+specifiers, encoding, attachments, attached pictures, automatic subtitle mapping and metadata/chapter writing by the
+MP4-family and Matroska muxers (chapters) are not adapted.

@@ -160,6 +160,6 @@ data.
 The fixtures are generated from synthetic signals; see
 `tests/fixtures/mp3/README.md`. Evidence comes from the current darwin-arm64
 host only. Seeking and time selection, filters, channel and rate conversion,
-ID3 metadata output, `-f ffmetadata`, mp3adu/mp3on4, error
+ID3 metadata output, mp3adu/mp3on4, error
 concealment, the Workers runtime suite and Linux reference parity remain
 unfinished.

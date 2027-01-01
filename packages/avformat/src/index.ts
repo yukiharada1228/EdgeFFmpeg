@@ -41,6 +41,7 @@ import {executeShowWavesGraph,wantsShowWavesGraph} from './showwaves-output.js';
 import {executeComplexAudio,wantsComplexAudio} from './complex-audio.js';
 import {executeConcat,wantsConcat} from './complex-concat.js';
 import {executeConcatDemuxer,wantsConcatDemuxer} from './concat-demuxer.js';
+import {executeFfmetadataOutput,ffmetadataOutputRequested,routeFfmetadataInput} from './ffmetadata-output.js';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {rejectNativeNumericOptions} from './native-numeric.js';
@@ -141,6 +142,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       refuseMediaFrameSelection(command);
       // The matroska/webm muxer options are implemented for WebM outputs only.
       for(const file of [...command.inputs,...command.outputs])for(const option of file.options)if(MATROSKA_MUXER_OPTIONS.includes(option.name)&&(command.inputs.includes(file)||!webmOutputFormat(file.options.filter(entry=>entry.name==='-f').at(-1)?.value??null,file.url)))throw new ExecutionError('unsupported-command',`${option.name} is implemented only for WebM outputs`);
+      // -f ffmetadata outputs (ffmetaenc.c) own their whole pipeline; an ffmetadata input (ffmetadec.c) as the second
+      // input of an MP4 stream copy feeds -map_metadata/-map_chapters, and is refused everywhere else.
+      if(ffmetadataOutputRequested(command))return executeFfmetadataOutput(command,context);
+      {const routed=await routeFfmetadataInput(command,context);if(routed.outputs)return routed.outputs;context=routed.context;}
       // -f concat inputs (concatdec.c) own their whole pipeline.
       if(wantsConcatDemuxer(command))return executeConcatDemuxer(command,context);
       // showwaves/showwavespic graphs (audio in, video out) own their whole pipeline.

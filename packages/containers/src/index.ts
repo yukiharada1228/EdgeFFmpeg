@@ -152,3 +152,8 @@ export type {ConcatScript,ConcatFileEntry,ConcatStreamEntry,ConcatChapterEntry,C
 export type {Digest} from './hash/digests.js';
 export {probeGifData,readGifHeader,openGifPackets,readGifRange,GifParser,GifStreamError,GIF_DEMUXER_READ_BYTES,GIF_PIPE_READ_BYTES} from './gif-stream.js';
 export type {GifHeaderInfo,GifHeaderOptions,GifPacketOptions,GifDemuxedPacket,GifParsedFrame} from './gif-stream.js';
+
+export {parseFfmetadata,writeFfmetadata,ffmetadataProbeScore,computeChaptersEnd,compareTs,scanInt64,FfmetadataOpenError,FfmetadataRefusal,FFMETADATA_NOPTS,FFMETADATA_ID_STRING,FFMETADATA_ID_CHAPTER,FFMETADATA_ID_STREAM} from './ffmetadata.js';
+export type {FfmetadataFile,FfmetadataChapter,FfmetadataOutput} from './ffmetadata.js';
+export {readMp4UserDataTags,mp4CreationTimeString} from './mp4/udta-tags.js';
+export type {Mp4UserDataTag} from './mp4/udta-tags.js';

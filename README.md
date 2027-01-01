@@ -144,6 +144,14 @@ are byte-identical to the pinned reference. Enhanced FLV (HEVC/AV1/VP9 and other
 FourCC codecs), flv1/VP6 video, encoding, live RTMP and MP4 output of FLV input
 are refused.
 
+[The ffmetadata muxer and demuxer](docs/contributing/ffmetadata.md) (`-f ffmetadata`) are
+ports of ffmetaenc.c and ffmetadec.c with the CLI's `-map_metadata`, `-map_chapters` and
+`-metadata` semantics: `-i in.mp4|mkv|mp3|flac|ogg -f ffmetadata out.txt` writes the global,
+stream and chapter metadata of the existing demuxers, and an ffmetadata file feeds the
+metadata of MP4 to Matroska stream copy. Output is byte-identical to the pinned reference.
+Metadata the demuxers cannot read exactly (custom iTunes items, Matroska chapters) and
+chapter writing by the Matroska and MP4 muxers are refused.
+
 [The concat demuxer](docs/contributing/concat-demuxer.md) (`-f concat`) is a port of
 concatdec.c for ffconcat scripts of PCM WAV files: the whole script grammar the port
 covers (`file` quoting, `duration`, `inpoint`, `outpoint`, packet metadata, streams,

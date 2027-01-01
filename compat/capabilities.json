@@ -19571,9 +19571,12 @@
       "id": "demuxer.ffmetadata",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/ffmetadata.test.ts",
+        "tests/differential/ffmetadata.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -19582,7 +19585,8 @@
         "name": "ffmetadata",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "ffmetadata demuxer: ffmetadec.c port. read_line_to_bprint_escaped lines (unescaped CR, LF, NUL ends, CRLF, the previous-byte escape test that lets an escaped backslash hide the line end), get_bprint_line's ';'/'#'/empty skips until EOF, [STREAM] sections (AVMEDIA_TYPE_DATA streams), read_chapter with get_line (255-byte lines, escapes kept), sscanf TIMEBASE=%d/%d (strtoimax narrowed to int, partial matches), START/END (strtoimax saturation, the 'Expected chapter start/end timestamp' fallbacks to the previous end or AV_NOPTS_VALUE), read_tag's first unescaped '=' and unescape, av_dict_set's case-insensitive swap-with-last replacement, avpriv_new_chapter's end-before-start failure (read_header ENOMEM, status 244), s->duration from the last chapter and compute_chapters_end (sort by start then id, next start or max_time). Probed by the ';FFMETADATA' signature or declared -f ffmetadata. Used as an input of -f ffmetadata output and as the second input of MP4 to Matroska H.264 stream copy (-map_metadata, -map_chapters, -metadata; Matroska output refuses copied chapters because the port's Matroska muxer writes none). Refused: chapter time bases with a zero or negative numerator/denominator, ffmetadata inputs anywhere else (MP4-family outputs: the port's mp4/mov muxer writes no udta tags or chapters), ffmetadata as the first input of a Matroska copy. Byte-identical to the pinned reference on the commands of tests/differential/ffmetadata.test.ts. See docs/contributing/ffmetadata.md."
     },
     {
       "id": "demuxer.film_cpk",
@@ -37258,9 +37262,12 @@
       "id": "muxer.ffmetadata",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/ffmetadata.test.ts",
+        "tests/differential/ffmetadata.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -37269,7 +37276,8 @@
         "name": "ffmetadata",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "ffmetadata muxer: ffmetaenc.c port (';FFMETADATA1', global tags, a [STREAM] section per output stream, [CHAPTER] sections with TIMEBASE=%d/%d, START/END in PRId64, write_escape_str for '=', ';', '#', '\\\\' and newline) behind the ffmpeg CLI of an AVFMT_NOSTREAMS muxer without default codecs: -f ffmetadata or the .ffmeta extension, no automatic streams, explicit -map streams stream copied (-c/-codec/-acodec/-vcodec/-scodec copy with index, type and type:index specifiers; -vn/-an/-sn/-dn), copy_meta (-map_metadata with g, s:spec, c:N, p:N, -1, output specifiers and the manual flags, the default input-0 global copy minus creation_time/company_name/product_name/product_version, default stream metadata), copy_chapters (-map_chapters, the first input with chapters, ts_offset from the input start time), of_add_metadata (-metadata[:g|s[:spec]|c[:N]|p[:N]], empty values delete) and mux.c's 'encoder' (Lavf63.1.102, deleted under -bitexact/-fflags +bitexact) with the 'encoder-' sweep. Inputs: ffmetadata; MP4/ISO BMFF (ftyp brands, mvhd/mdhd creation_time, udta iTunes text items, trkn and disk, track language/handler_name/compressor encoder); Matroska/WebM (Info title/MuxingApp, Tags, track language/name/tags); MP3 (ID3v2/ID3v1 tags, the LAME encoder stream tag); FLAC (Vorbis comments, CHAPTERxxx chapters); Ogg (stream comments). Native's fatal messages and status 234 for metadata map, chapter map, -metadata and -map failures. Byte-identical to the pinned reference on the commands of tests/differential/ffmetadata.test.ts, including every committed MP3/Matroska/WebM/MP4/Ogg fixture it accepts. Refused before output: other input formats, QuickTime ('qt  ') MP4 metadata, MP4 udta shapes outside the iTunes text items (custom '----', covr, chpl, QuickTime strings, binary data), track udta, creation times before 1970, Matroska chapters and non-UTF-8 strings, FLAC CUESHEET/deferred comments and chapters without a total sample count, -map of attachments, attached pictures, Ogg skeleton or Matroska metadata tracks, automatic subtitle mapping (-c:s without -map), encoding, -ss/-t/-to, -itsoffset and -copyts, negative maps, link labels and stream specifiers beyond index/type/type:index, hexadecimal or octal -map_metadata file indexes. See docs/contributing/ffmetadata.md."
     },
     {
       "id": "muxer.fifo",
