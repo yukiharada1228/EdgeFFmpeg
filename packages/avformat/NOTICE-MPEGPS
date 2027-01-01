@@ -1,0 +1,26 @@
+MPEG program stream muxers (mpeg, vcd, vob, svcd, dvd)
+
+src/mpegps-mux.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2),
+libavformat/mpegenc.c: put_pack_header, put_system_header (including the DVD-Video fixed stream_bound
+entries and the VCD per-stream system headers), get_system_header_size, mpeg_mux_init (stream ids, the
+P-STD buffer sizes from AV_PKT_DATA_CPB_PROPERTIES or the 230 KiB default, the mux_rate estimate, the
+VCD padding bit rate and the pack/system header frequencies), put_timestamp, get_vcd_padding_size,
+put_padding_packet, get_nb_frames, flush_packet (MPEG-1 and MPEG-2 PES headers, stuffing and padding,
+the AC-3 and LPCM private_stream_1 sub-headers, the DVD navigation packs and VOBU alignment, the VCD and
+SVCD first packs), put_vcd_padding_sector, remove_decoded_packets, output_packet, mpeg_mux_write_packet
+(the preload handling) and mpeg_mux_end, with the constants of libavformat/mpeg.h.
+Copyright (c) 2000, 2001, 2002 Fabrice Bellard.
+src/mpegps-output.ts adapts the muxing around it: av_guess_format's choice among the five muxers
+(libavformat/format.c, muxer_list order in libavformat/allformats.c), libavformat/mux.c (init_muxer's
+avoid_negative_ts resolution and handle_avoid_negative_ts), fftools/ffmpeg_mux_init.c (the -muxdelay
+default max_delay) and fftools/ffmpeg_mux.c's header failure. src/mpegps-copy.ts reuses the MPEG-TS and
+MP3 stream copy readers of src/mpegts-output.ts (see NOTICE-MPEGTS-MUXER); src/mpegps-audio.ts reuses
+the mp2 encode framing of src/mp2-encode-packets.ts (see ../avcodec/NOTICE-MP2-ENCODER), and the
+MPEG-1/2 video and AC-3 routes reuse their encoders (NOTICE-MPEG12-ENCODER, ../avcodec/NOTICE-AC3-ENCODER).
+The two-stream interleave of src/mpeg-video-output.ts restates libavformat/mux.c
+ff_interleave_packet_per_dts. Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at
+runtime. Subtitle (dvdsub), LPCM (pcm_s16be, pcm_dvd), DTS and MLP/TrueHD streams are not adapted (the
+LPCM sub-header code is kept but no route produces such a stream), nor the mpegps demuxer of
+libavformat/mpeg.c.

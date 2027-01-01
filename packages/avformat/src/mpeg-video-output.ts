@@ -28,11 +28,18 @@ import {writeMpegTs} from './mpegts-output.js';
 import type {MpegTsOrderedPacket,MpegTsPlan} from './mpegts-output.js';
 import {requireMatroskaBitexact} from './matroska-output.js';
 import {wantsVideoSourceGraph} from './video-source-output.js';
+import {mpegPsAudioRequest,mpegPsWavInput,openMpegPsAudio} from './mpegps-audio.js';
+import type {MpegPsAudioRequest} from './mpegps-audio.js';
+import {applyMpegPsMuxerOption,defaultMpegPsMuxerSettings,MPEG_PS_MUXER_OPTIONS,mpegPsDefaultVideoCodec,mpegPsOutputFormat,writeMpegPs} from './mpegps-output.js';
+import type {MpegPsMuxerSettings} from './mpegps-output.js';
+import type {MpegPsFormat,MpegPsMuxStream} from './mpegps-mux.js';
+import type {MpegPsOrderedPacket} from './mpegps-output.js';
+import type {MpegPsAudioSource} from './mpegps-audio.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const invalid=(message:string,exitCode=234):never=>{throw new ExecutionError('invalid-arguments',message,{exitCode});};
 const formatOf=(file:{readonly options:readonly Option[]})=>file.options.filter(option=>option.name==='-f').at(-1)?.value??null;
-export type MpegVideoMuxer='mpeg1video'|'mpeg2video'|'mpegts'|'matroska';
+export type MpegVideoMuxer='mpeg1video'|'mpeg2video'|'mpegts'|'matroska'|MpegPsFormat;
 /** What an MPEG-1/2 video output carries past the rawvideo rewrite. */
 export interface MpegVideoRequest {
  readonly url:string;readonly codec:Mpeg12Codec;readonly muxer:MpegVideoMuxer;
@@ -48,21 +55,24 @@ export interface MpegVideoRequest {
  readonly displayAspect:Rational|null;
  readonly overwrite:boolean;readonly noOverwrite:boolean;
  readonly warnings:readonly string[];
+ /** A second, WAV input encoded by mp2/mp2fixed into the same program stream output, and its output stream index. */
+ readonly audio?:{readonly request:MpegPsAudioRequest;readonly streamIndex:0|1}|null;
+ /** The program stream muxer settings (-packetsize, -muxrate, -preload). */
+ readonly muxerSettings?:MpegPsMuxerSettings;
 }
 const codecOptionNames=new Set(['-c','-codec','-c:v','-codec:v','-c:v:0','-codec:v:0','-c:0','-codec:0','-vcodec']);
 const videoSpecifiers=['',':v',':v:0',':0'];
 const isMpegCodec=(value:string|null):value is Mpeg12Codec=>value==='mpeg1video'||value==='mpeg2video';
 /** The output muxer av_guess_format resolves for -f or the file name, for the muxers this module recognises. */
-function outputMuxer(file:ParsedCommand['outputs'][number]):MpegVideoMuxer|'program-stream'|'m2ts'|'other'{
- const format=formatOf(file);
+function outputMuxer(file:ParsedCommand['outputs'][number]):MpegVideoMuxer|'m2ts'|'other'{
+ const format=formatOf(file),programStream=mpegPsOutputFormat(file);
+ if(programStream)return programStream;
  if(format!==null){
   if(format==='mpeg1video'||format==='mpeg2video'||format==='mpegts'||format==='matroska')return /\.m2ts$/i.test(file.url)&&format==='mpegts'?'m2ts':format;
-  if(['mpeg','vob','dvd','svcd','vcd'].includes(format))return 'program-stream';
   return 'other';
  }
  if(/\.m2v$/i.test(file.url))return 'mpeg2video';
  if(/\.m1v$/i.test(file.url))return 'mpeg1video';
- if(/\.(?:mpg|mpeg|vob)$/i.test(file.url))return 'program-stream';
  if(/\.m2ts$/i.test(file.url))return 'm2ts';
  if(/\.(?:ts|m2t|mts)$/i.test(file.url))return 'mpegts';
  if(/\.mkv$/i.test(file.url))return 'matroska';
@@ -94,19 +104,30 @@ export function prepareMpegVideoOutput(command:ParsedCommand,profile:ExpressionN
  if(command.outputs.length!==1)return null;
  const output=command.outputs[0]!;
  const codecOption=output.options.filter(option=>codecOptionNames.has(option.name)).at(-1)?.value??null;
- const muxer=outputMuxer(output),video=videoInput(command);
+ const muxer=outputMuxer(output);
+ // A program stream output of a video input and a WAV input: the video route with the encoded audio stream beside it.
+ const withAudio=command.inputs.length===2&&mpegPsWavInput(command.inputs[1]!)&&(muxer==='mpeg'||muxer==='vcd'||muxer==='vob'||muxer==='svcd'||muxer==='dvd');
+ const originalAudioInput=command.inputs[1]?.url??'';
+ if(withAudio){
+  const wav=command.inputs[1]!;
+  if(!wav.url.startsWith('/')||wav.url==='/'||wav.url.split('/').includes('..'))unsupported('The WAV input of an MPEG program stream output requires an absolute normalized virtual path');
+  for(const option of wav.options)if(option.name!=='-f')unsupported('Unsupported WAV input option for MPEG program stream encoding: '+option.name);
+  command={...command,inputs:[command.inputs[0]!]};
+ }
+ const video=videoInput(command);
  const explicit=isMpegCodec(codecOption);
- if(!explicit&&!(codecOption===null&&(muxer==='mpeg1video'||muxer==='mpeg2video'||muxer==='mpegts'||muxer==='program-stream')))return null;
+ const programStream=muxer==='mpeg'||muxer==='vcd'||muxer==='vob'||muxer==='svcd'||muxer==='dvd';
+ if(!explicit&&!(codecOption===null&&(muxer==='mpeg1video'||muxer==='mpeg2video'||muxer==='mpegts'||programStream)))return null;
  // Other inputs keep their routes (and those routes' refusals of encoding).
  if(!video)return null;
- if(muxer==='program-stream')unsupported('The MPEG program stream muxers (-f mpeg/vob/dvd/svcd/vcd, .mpg/.mpeg/.vob) are not implemented; MPEG-1/2 video is written to the raw .m1v/.m2v muxers, MPEG-TS (.ts) and Matroska (.mkv)');
  if(muxer==='m2ts')unsupported('M2TS output (m2ts_mode, selected by the .m2ts extension) is not implemented; use a .ts name');
- if(muxer==='other')unsupported('MPEG-1/2 video output is implemented for the raw mpeg1video/mpeg2video muxers (.m1v/.m2v), MPEG-TS (.ts) and Matroska (.mkv)');
- const codec:Mpeg12Codec=explicit?codecOption:muxer==='mpeg1video'?'mpeg1video':'mpeg2video';
+ if(muxer==='other')unsupported('MPEG-1/2 video output is implemented for the raw mpeg1video/mpeg2video muxers (.m1v/.m2v), MPEG-TS (.ts), Matroska (.mkv) and the MPEG program stream muxers (.mpg/.vob/.dvd)');
+ const codec:Mpeg12Codec=explicit?codecOption:muxer==='mpeg1video'?'mpeg1video':programStream?mpegPsDefaultVideoCodec(muxer):'mpeg2video';
  // FF_OFMT_FLAG_ONLY_DEFAULT_CODECS: the raw muxers take their own codec only (avformat_write_header, EINVAL).
  if((muxer==='mpeg1video'||muxer==='mpeg2video')&&codec!==muxer)invalid(`${muxer} muxer supports only codec ${muxer} for type video`);
  let overwrite=false,noOverwrite=false;
  for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;}
+ const maps:string[]=[],muxerSettings=defaultMpegPsMuxerSettings();
  let qscale:number|null=null,bitRate=200000,qmin=2,qmax=31,gopSize=12,maxBFrames=0,threads=0,threadType=3,intraVlc=false,flags=0,codecBitexact=false,formatBitexact=false,displayAspect:Rational|null=null,trellis=0,mbd=0,alternateScan=false,nonLinear=false;
  const retained:Option[]=[],warnings:string[]=[];
  const specifierOf=(name:string)=>{const colon=name.indexOf(':');return colon<0?'':name.slice(colon);};
@@ -114,6 +135,12 @@ export function prepareMpegVideoOutput(command:ParsedCommand,profile:ExpressionN
  for(const option of output.options){
   const base=baseOf(option.name),text=option.value??'';
   if(codecOptionNames.has(option.name)||option.name==='-f')continue;
+  if(withAudio){
+   if(/^-(?:c|codec):a(?::0)?$/.test(option.name)||option.name==='-acodec'||/^-(?:b:a(?::0)?|ab)$/.test(option.name))continue;
+   if(option.name==='-c'||option.name==='-codec')unsupported(`${option.name} without a stream specifier would select one encoder for both the video and the audio stream; use -c:v and -c:a`);
+   if(option.name==='-map'){maps.push(option.value??'');continue;}
+   if(['-an','-vn','-t','-to','-ss','-shortest'].includes(option.name)||/^-(?:frames|vframes|aframes)(?::|$)/.test(option.name))unsupported(`${option.name} with an MPEG program stream output of a video and a WAV input is not implemented (the audio stream would be cut or dropped too)`);
+  }
   if(/^-(?:c|codec):[asdt]/.test(option.name)||['-acodec','-scodec'].includes(option.name))unsupported(`${option.name}: MPEG-1/2 video outputs carry one video stream; audio, subtitle and data encoding are not implemented here`);
   if(option.name==='-bitexact'){codecBitexact=true;formatBitexact=true;continue;}
   if(option.name==='-fflags'){const value=parseAvOptionFlags(text,{flush_packets:1,ignidx:2,genpts:4,nofillin:16,noparse:32,igndts:8,discardcorrupt:256,sortdts:65536,fastseek:524288,bitexact:1024,shortest:1048576,autobsf:2097152,default:2097152,max:2147483647,min:-2147483648,none:0,all:-1},2097152,profile,{syntax:'Invalid fflags expression',range:'Invalid fflags value'});if(value&~(1024|2097152))unsupported('Only the bitexact and autobsf format flags are implemented for MPEG-1/2 video outputs');formatBitexact=(value&1024)!==0;continue;}
@@ -145,6 +172,7 @@ export function prepareMpegVideoOutput(command:ParsedCommand,profile:ExpressionN
    }
    continue;
   }
+  if(programStream&&MPEG_PS_MUXER_OPTIONS.test(option.name)){applyMpegPsMuxerOption(muxerSettings,option.name,option.value);continue;}
   if(refusedOptions.has(base))unsupported(`${option.name} is not implemented for the ${codec} encoder (the default rate control, GOP and motion estimation settings are)`);
   if(passthrough.test(option.name)){
    if(baseOf(option.name)==='-pix_fmt'){
@@ -187,7 +215,18 @@ export function prepareMpegVideoOutput(command:ParsedCommand,profile:ExpressionN
  }
  if(muxer==='matroska')requireMatroskaBitexact(formatBitexact);
  retained.push({name:'-f',value:'rawvideo'},{name:'-c:v',value:'rawvideo'});
- const request:MpegVideoRequest=Object.freeze({url:output.url,codec,muxer:muxer as MpegVideoMuxer,globalQuality,bitRate,qmin,qmax,gopSize,maxBFrames,threads,threadType,intraVlc,closedGop,codecBitexact,formatBitexact,displayAspect,overwrite,noOverwrite,warnings:Object.freeze(warnings)});
+ let audio:MpegVideoRequest['audio']=null;
+ if(withAudio){
+  // map_auto_video then map_auto_audio (video first), or one explicit map of each input in map order.
+  let streamIndex:0|1=1;
+  if(maps.length){
+   const videoMap=/^0(?::v(?::0)?|:0)?\??$/,audioMap=/^1(?::a(?::0)?|:0)?\??$/;
+   if(maps.length!==2||!(videoMap.test(maps[0]!)&&audioMap.test(maps[1]!)||audioMap.test(maps[0]!)&&videoMap.test(maps[1]!)))unsupported('An MPEG program stream output of a video and a WAV input supports one map of the video input (0, 0:v) and one of the WAV input (1, 1:a)');
+   streamIndex=audioMap.test(maps[0]!)?0:1;
+  }
+  audio={request:mpegPsAudioRequest(originalAudioInput,output,profile),streamIndex};
+ }
+ const request:MpegVideoRequest=Object.freeze({url:output.url,codec,muxer:muxer as MpegVideoMuxer,globalQuality,bitRate,qmin,qmax,gopSize,maxBFrames,threads,threadType,intraVlc,closedGop,codecBitexact,formatBitexact,displayAspect,overwrite,noOverwrite,warnings:Object.freeze(warnings),audio,muxerSettings});
  return Object.freeze({command:{global:command.global,inputs:command.inputs,outputs:[{url:output.url,options:retained}]},request});
 }
 interface Session {readonly request:MpegVideoRequest;claimed:boolean}
@@ -294,6 +333,22 @@ export async function writeMpegVideo(context:BackendContext,request:MpegVideoReq
   })();
   return writeMpegTs(context,plan,[{kind:'video',codec:request.codec,extradata:null,avgFrameRate:{num:rate.num,den:rate.den},language:null}],prepare);
  }
+ if(request.muxer==='mpeg'||request.muxer==='vcd'||request.muxer==='vob'||request.muxer==='svcd'||request.muxer==='dvd'){
+  // The encoder exports AV_PKT_DATA_CPB_PROPERTIES with max_bitrate rc_max_rate (0) and buffer_size rc_buffer_size (0).
+  const videoStream:MpegPsMuxStream={kind:'video',codec:request.codec,bitRate:request.bitRate,cpb:{maxBitrate:0,bufferSize:0}};
+  const audio=request.audio?await openMpegPsAudio(context,request.audio.request):null;
+  const videoIndex=request.audio?.streamIndex===0?1:0;
+  async function* video():AsyncGenerator<MpegPsOrderedPacket>{
+   for await(const packet of packets()){
+    const pts=rescaleQRounding(BigInt(packet.pts),encoderBase,tsTimeBase,AV_ROUND_NEAR_INF),dts=rescaleQRounding(BigInt(packet.dts),encoderBase,tsTimeBase,AV_ROUND_NEAR_INF),data=packet.data;
+    yield {stream:videoIndex,pts,dts,key:packet.key,read:()=>data};
+   }
+  }
+  async function* sound(source:MpegPsAudioSource,stream:number):AsyncGenerator<MpegPsOrderedPacket>{for await(const packet of source.packets())yield {stream,pts:packet.pts,dts:packet.pts,key:true,read:()=>packet.data};}
+  const prepare=async()=>audio?interleaveSorted(video(),sound(audio,request.audio!.streamIndex)):video();
+  const streams=audio?(request.audio!.streamIndex===0?[audio.stream,videoStream]:[videoStream,audio.stream]):[videoStream];
+  return writeMpegPs(context,{url:request.url,format:request.muxer,overwrite:request.overwrite,noOverwrite:request.noOverwrite,...(request.muxerSettings?{settings:request.muxerSettings}:{})},streams,prepare);
+ }
  await assertOutputPolicy(context,request.url,request.overwrite,request.noOverwrite);
  const group=await openOutputGroup(context.filesystem,[request.url],request.overwrite,signal),writer=group.writers[0]!;
  const maxWriteBytes=Math.max(4096,budget.maxBufferBytes);
@@ -314,5 +369,18 @@ export async function writeMpegVideo(context:BackendContext,request:MpegVideoReq
   if(error instanceof OutputGroupError)throw error;
   try{await group.abort(error);}catch(cleanup){throw new OutputGroupError(`${request.codec} output cleanup failed`,group.effects(),error,[cleanup]);}
   throw error;
+ }
+}
+/**
+ * ff_interleave_packet_per_dts over two encoders whose packets reach the muxer in roughly presentation order (the scheduler
+ * keeps its inputs within its tolerance, far below max_interleave_delta): every stream has a buffered packet until one
+ * ends, so the packets leave sorted by DTS, then the lower stream index, and the trailer writes the rest in that order.
+ */
+export async function* interleaveSorted<T extends {readonly stream:number;readonly dts:bigint}>(a:AsyncIterable<T>,b:AsyncIterable<T>):AsyncGenerator<T>{
+ const left=a[Symbol.asyncIterator](),right=b[Symbol.asyncIterator]();
+ let x=await left.next(),y=await right.next();
+ while(!x.done||!y.done){
+  if(y.done||!x.done&&(x.value.dts<y.value.dts||x.value.dts===y.value.dts&&x.value.stream<y.value.stream)){yield x.value as T;x=await left.next();}
+  else{yield y.value;y=await right.next();}
  }
 }

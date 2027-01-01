@@ -110,15 +110,17 @@ The raw muxers are CFR and the other two VFR for the rawvideo backend's timing. 
 
 These fail like Native, with its message and status, before any output: negative `-bf` (234), `+mv4`, `+qpel`, `+ildct`/`+ilme` on MPEG-1, `+low_delay` on MPEG-1, invalid `-qmin`/`-qmax` (234), `+cgop` with the default scene-change threshold (176), `non_linear_quant` with `-qmax` above 28 (176), the raw muxers' codec check (234), and MPEG-1 rates outside codes 1..8 that the encoder still lists (5, 10, 12 and 15 fps: `MPEG-1/2 does not support N/1 fps`, 234). Native leaves an empty output file for these encoder-open failures, which the port does not.
 
+The program stream muxers (`-f mpeg/vob/dvd/svcd/vcd`, `.mpg`/`.mpeg`/`.vob`/`.dvd`) are written by this route too, optionally with an mp2-encoded WAV input; see [MPEG program stream muxers](mpegps-muxer.md).
+
 These are refused as not implemented, before any output:
-- the program stream muxers (`-f mpeg/vob/dvd/svcd/vcd`, `.mpg`/`.mpeg`/`.vob`) and `.m2ts`
+- `.m2ts`
 - interlaced/field coding on MPEG-2
 - 4:2:2 (a yuv422p input, `-pix_fmt yuv422p`, the 422 profile through `-profile`), full-range yuvj input
 - `-alternate_scan 1`, `-non_linear_quant 1`, `-trellis`, `-mbd bits/rd`
 - two-pass, `-maxrate`/`-minrate`/`-bufsize`, `-sc_threshold`, `-qmax` above 31, the other mpegvideo and rate-control options
 - frame rates the encoder does not list (Native would insert an fps conversion)
 - the linux-x64 profile (its SSE2 fdct, quantizer and IDCT are not ported; `-cpuflags 0` selects the C path there)
-- audio streams in the same output
+- audio streams in the same output (except the WAV input of a program stream output)
 - inputs other than lavfi sources and declared rawvideo
 
 ## Tests

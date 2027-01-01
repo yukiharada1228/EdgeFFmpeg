@@ -21498,7 +21498,8 @@
         "name": "mpeg",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Not ported: the mpegps demuxer of libavformat/mpeg.c. Byte-exact stream copy out of program streams needs the generic demux layer for MPEG video (mpegvideo_parser.c frame splitting, compute_pkt_fields for MPEG-1/2 reordering, the has_b_frames and pixel format avformat_find_stream_info takes from the mpeg2video decoder) and an AC-3 parser, which the MPEG-TS demux layer models only for H.264 and MPEG audio. -f mpeg inputs are refused; see docs/contributing/mpegps-muxer.md."
     },
     {
       "id": "demuxer.mpegts",
@@ -24789,7 +24790,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/ac3-encoder.test.ts",
-        "tests/differential/ac3-encoder.test.ts"
+        "tests/differential/ac3-encoder.test.ts",
+        "tests/unit/mpegps-muxer.test.ts",
+        "tests/differential/mpegps-muxer.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -24799,7 +24802,7 @@
         "name": "ac3",
         "flags": "A....D"
       },
-      "notes": "ATSC A/52 AC-3 float encoder (ff_ac3_encoder, fltp). TypeScript port of libavcodec/ac3enc.c, ac3enc_template.c and ac3enc_float.c with the default arm64 arithmetic: the forward MDCT as ff_tx_mdct_fwd_float_c compiles (CMUL contracted to fnmul+fmadd) around the instruction-level NEON split-radix FFT of length 128, the NEON ac3dsp routines (extract_exponents clz, float_to_fixed24 fcvtzs truncation, the fused four-lane sum_square_butterfly with its reads past uneven bands), the unfused coupling energy loops, sqrtf coupling coordinates, exponent strategies, the CBR SNR search, quantization and the CRCs; refused outside the darwin-arm64 numeric profile. WAV input (pcm_u8/s16le/s24le/s32le/f32le/f64le in the encoders' 16 channel layouts at 48000/44100/32000 Hz) is converted like libswresample, framed in 1536-sample frames (silence-padded last frame, pts - 256, last duration min(n + 256, 1536) with the skip-samples discard) and written to raw ac3, Matroska (A_AC3, CodecDelay, DiscardPadding; -bitexact required), MP4/M4A (ac-3 with dac3, btrt, dby1, the priming edit), MOV (mono/stereo, SoundDescription v1 with wave) or MPEG-TS (stream type 0x81, AC-3 registration descriptor, private_stream_1). -b:a and the dialnorm, dsur_mode, center_mixlev, surround_mixlev, stereo_rematrixing, channel_coupling and cpl_start_band options are parsed like av_opt_set (exit 234/222 before any output); a bit rate too low for the layout fails with Native's 'Bit allocation failed' status 234, found by a first pass before the output is created (Native writes the earlier frames). Explicitly refused: E-AC-3 encoding, the xbsi/audio production/metadata options (bsid 6 syntax), cutoff, audio_service_type, non-WAV inputs, unmasked multichannel WAV and other layouts (Native remixes), other rates (Native resamples), filters, -ar/-ac, time selection, -frames, M2TS, MOV above two channels and other muxers. Evidence (darwin-arm64 pinned reference sha256 1b86106f..., no workerd, Linux or production evidence): tests/differential/ac3-encoder.test.ts compares the forward MDCT tables, transform trees and 400 blocks per profile with an oracle linking the reference libavutil.a; raw files for both encoders in all 16 layouts x 48/44.1/32 kHz x the default and all 19 bit rates (1780 byte-exact, 140 bit-allocation failures where Native fails too); every bit rate and off-table rates for three layouts (134 files, 10 failures); 205 option files (rematrixing, coupling on/off/auto, every cpl_start_band, dialnorm, dsur_mode, mix levels and expressions); 36 sample-format files; 325 container files over 13 frame-boundary lengths (raw, Matroska, MP4 with and without -bitexact, MOV, M4A, MPEG-TS), 9 default-codec/-f files and a 300-frame 44.1 kHz stream; 13 option errors with Native statuses, 21 explicit refusals, the Node launcher and the codec API. See docs/contributing/ac3-encoder.md."
+      "notes": "ATSC A/52 AC-3 float encoder (ff_ac3_encoder, fltp). TypeScript port of libavcodec/ac3enc.c, ac3enc_template.c and ac3enc_float.c with the default arm64 arithmetic: the forward MDCT as ff_tx_mdct_fwd_float_c compiles (CMUL contracted to fnmul+fmadd) around the instruction-level NEON split-radix FFT of length 128, the NEON ac3dsp routines (extract_exponents clz, float_to_fixed24 fcvtzs truncation, the fused four-lane sum_square_butterfly with its reads past uneven bands), the unfused coupling energy loops, sqrtf coupling coordinates, exponent strategies, the CBR SNR search, quantization and the CRCs; refused outside the darwin-arm64 numeric profile. WAV input (pcm_u8/s16le/s24le/s32le/f32le/f64le in the encoders' 16 channel layouts at 48000/44100/32000 Hz) is converted like libswresample, framed in 1536-sample frames (silence-padded last frame, pts - 256, last duration min(n + 256, 1536) with the skip-samples discard) and written to raw ac3, Matroska (A_AC3, CodecDelay, DiscardPadding; -bitexact required), MP4/M4A (ac-3 with dac3, btrt, dby1, the priming edit), MOV (mono/stereo, SoundDescription v1 with wave) or MPEG-TS (stream type 0x81, AC-3 registration descriptor, private_stream_1). -b:a and the dialnorm, dsur_mode, center_mixlev, surround_mixlev, stereo_rematrixing, channel_coupling and cpl_start_band options are parsed like av_opt_set (exit 234/222 before any output); a bit rate too low for the layout fails with Native's 'Bit allocation failed' status 234, found by a first pass before the output is created (Native writes the earlier frames). Explicitly refused: E-AC-3 encoding, the xbsi/audio production/metadata options (bsid 6 syntax), cutoff, audio_service_type, non-WAV inputs, unmasked multichannel WAV and other layouts (Native remixes), other rates (Native resamples), filters, -ar/-ac, time selection, -frames, M2TS, MOV above two channels and other muxers. Evidence (darwin-arm64 pinned reference sha256 1b86106f..., no workerd, Linux or production evidence): tests/differential/ac3-encoder.test.ts compares the forward MDCT tables, transform trees and 400 blocks per profile with an oracle linking the reference libavutil.a; raw files for both encoders in all 16 layouts x 48/44.1/32 kHz x the default and all 19 bit rates (1780 byte-exact, 140 bit-allocation failures where Native fails too); every bit rate and off-table rates for three layouts (134 files, 10 failures); 205 option files (rematrixing, coupling on/off/auto, every cpl_start_band, dialnorm, dsur_mode, mix levels and expressions); 36 sample-format files; 325 container files over 13 frame-boundary lengths (raw, Matroska, MP4 with and without -bitexact, MOV, M4A, MPEG-TS), 9 default-codec/-f files and a 300-frame 44.1 kHz stream; 13 option errors with Native statuses, 21 explicit refusals, the Node launcher and the codec API. See docs/contributing/ac3-encoder.md. WAV input encoded into the MPEG program stream muxers (.mpg/.vob/.dvd, -f vcd/svcd) is byte-exact (docs/contributing/mpegps-muxer.md)."
     },
     {
       "id": "encoder.ac3_fixed",
@@ -24809,7 +24812,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/ac3-encoder.test.ts",
-        "tests/differential/ac3-encoder.test.ts"
+        "tests/differential/ac3-encoder.test.ts",
+        "tests/unit/mpegps-muxer.test.ts",
+        "tests/differential/mpegps-muxer.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -24819,7 +24824,7 @@
         "name": "ac3_fixed",
         "flags": "A....D"
       },
-      "notes": "ATSC A/52 AC-3 fixed-point encoder (ff_ac3_fixed_encoder, s32p). TypeScript port of libavcodec/ac3enc.c, ac3enc_template.c and ac3enc_fixed.c: the fixed_dsp window (lrintf(kbd * 2^22)), ff_tx_mdct_fwd_int32_c around ff_tx_fft128_ns_int32_c with exact 64-bit rounded CMULs and wrapping butterflies, int64 coupling energies, ff_sqrt coordinates, the NEON int32 sum_square_butterfly (pairs), exponents, the CBR SNR search, quantization and the CRCs; integer-only, so host independent. WAV input (pcm_u8/s16le/s24le/s32le/f32le/f64le in the encoders' 16 channel layouts at 48000/44100/32000 Hz) is converted like libswresample, framed in 1536-sample frames (silence-padded last frame, pts - 256, last duration min(n + 256, 1536) with the skip-samples discard) and written to raw ac3, Matroska (A_AC3, CodecDelay, DiscardPadding; -bitexact required), MP4/M4A (ac-3 with dac3, btrt, dby1, the priming edit), MOV (mono/stereo, SoundDescription v1 with wave) or MPEG-TS (stream type 0x81, AC-3 registration descriptor, private_stream_1). -b:a and the dialnorm, dsur_mode, center_mixlev, surround_mixlev, stereo_rematrixing, channel_coupling and cpl_start_band options are parsed like av_opt_set (exit 234/222 before any output); a bit rate too low for the layout fails with Native's 'Bit allocation failed' status 234, found by a first pass before the output is created (Native writes the earlier frames). Explicitly refused: E-AC-3 encoding, the xbsi/audio production/metadata options (bsid 6 syntax), cutoff, audio_service_type, non-WAV inputs, unmasked multichannel WAV and other layouts (Native remixes), other rates (Native resamples), filters, -ar/-ac, time selection, -frames, M2TS, MOV above two channels and other muxers. Evidence (darwin-arm64 pinned reference sha256 1b86106f..., no workerd, Linux or production evidence): tests/differential/ac3-encoder.test.ts compares the forward MDCT tables, transform trees and 400 blocks per profile with an oracle linking the reference libavutil.a; raw files for both encoders in all 16 layouts x 48/44.1/32 kHz x the default and all 19 bit rates (1780 byte-exact, 140 bit-allocation failures where Native fails too); every bit rate and off-table rates for three layouts (134 files, 10 failures); 205 option files (rematrixing, coupling on/off/auto, every cpl_start_band, dialnorm, dsur_mode, mix levels and expressions); 36 sample-format files; 325 container files over 13 frame-boundary lengths (raw, Matroska, MP4 with and without -bitexact, MOV, M4A, MPEG-TS), 9 default-codec/-f files and a 300-frame 44.1 kHz stream; 13 option errors with Native statuses, 21 explicit refusals, the Node launcher and the codec API. See docs/contributing/ac3-encoder.md."
+      "notes": "ATSC A/52 AC-3 fixed-point encoder (ff_ac3_fixed_encoder, s32p). TypeScript port of libavcodec/ac3enc.c, ac3enc_template.c and ac3enc_fixed.c: the fixed_dsp window (lrintf(kbd * 2^22)), ff_tx_mdct_fwd_int32_c around ff_tx_fft128_ns_int32_c with exact 64-bit rounded CMULs and wrapping butterflies, int64 coupling energies, ff_sqrt coordinates, the NEON int32 sum_square_butterfly (pairs), exponents, the CBR SNR search, quantization and the CRCs; integer-only, so host independent. WAV input (pcm_u8/s16le/s24le/s32le/f32le/f64le in the encoders' 16 channel layouts at 48000/44100/32000 Hz) is converted like libswresample, framed in 1536-sample frames (silence-padded last frame, pts - 256, last duration min(n + 256, 1536) with the skip-samples discard) and written to raw ac3, Matroska (A_AC3, CodecDelay, DiscardPadding; -bitexact required), MP4/M4A (ac-3 with dac3, btrt, dby1, the priming edit), MOV (mono/stereo, SoundDescription v1 with wave) or MPEG-TS (stream type 0x81, AC-3 registration descriptor, private_stream_1). -b:a and the dialnorm, dsur_mode, center_mixlev, surround_mixlev, stereo_rematrixing, channel_coupling and cpl_start_band options are parsed like av_opt_set (exit 234/222 before any output); a bit rate too low for the layout fails with Native's 'Bit allocation failed' status 234, found by a first pass before the output is created (Native writes the earlier frames). Explicitly refused: E-AC-3 encoding, the xbsi/audio production/metadata options (bsid 6 syntax), cutoff, audio_service_type, non-WAV inputs, unmasked multichannel WAV and other layouts (Native remixes), other rates (Native resamples), filters, -ar/-ac, time selection, -frames, M2TS, MOV above two channels and other muxers. Evidence (darwin-arm64 pinned reference sha256 1b86106f..., no workerd, Linux or production evidence): tests/differential/ac3-encoder.test.ts compares the forward MDCT tables, transform trees and 400 blocks per profile with an oracle linking the reference libavutil.a; raw files for both encoders in all 16 layouts x 48/44.1/32 kHz x the default and all 19 bit rates (1780 byte-exact, 140 bit-allocation failures where Native fails too); every bit rate and off-table rates for three layouts (134 files, 10 failures); 205 option files (rematrixing, coupling on/off/auto, every cpl_start_band, dialnorm, dsur_mode, mix levels and expressions); 36 sample-format files; 325 container files over 13 frame-boundary lengths (raw, Matroska, MP4 with and without -bitexact, MOV, M4A, MPEG-TS), 9 default-codec/-f files and a 300-frame 44.1 kHz stream; 13 option errors with Native statuses, 21 explicit refusals, the Node launcher and the codec API. See docs/contributing/ac3-encoder.md. WAV input encoded into the MPEG program stream muxers (.mpg/.vob/.dvd, -f vcd/svcd) is byte-exact (docs/contributing/mpegps-muxer.md)."
     },
     {
       "id": "encoder.adpcm_adx",
@@ -25907,7 +25912,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/mp2-encoder.test.ts",
-        "tests/differential/mp2-encoder.test.ts"
+        "tests/differential/mp2-encoder.test.ts",
+        "tests/unit/mpegps-muxer.test.ts",
+        "tests/differential/mpegps-muxer.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -25917,7 +25924,7 @@
         "name": "mp2",
         "flags": "A....D"
       },
-      "notes": "MPEG audio Layer II encoder, float quantizer (ff_mp2_encoder, the default for -c:a mp2 and the mp2 muxer). TypeScript port of libavcodec/mpegaudioenc.c: mpa_encode_init (MPEG-1 and MPEG-2 LSF rates 44100/48000/32000/22050/24000/16000 Hz, int bit_rate / 1000 lookup in ff_mpa_bitrate_tab, b=0 default selecting index 14 = 384 kb/s or 160 kb/s LSF, the binary32 frame size and 16.16 padding increment, ff_mpa_l2_select_table), the polyphase analysis filter and fixed-point idct32, compute_scale_factors with the 25 transmission cases, the fixed_smr psychoacoustic-free greedy bit allocation, and encode_subbands with (float)sample * scale_factor_inv_table then (int)((a + 1.0) * steps * 0.5) as the reference object code computes it (binary32 product, double sum/products, no fused multiply-add). The PCM output path converts to s16 as for pcm_s16le, regroups 1152-sample frames, pads the last frame with silence, and sets pts = frame pts - 481 (initial_padding), duration 1152 or min(n + 481, 1152) for the padded last frame with AV_PKT_DATA_SKIP_SAMPLES when a discard remains (encode.c). -b:a, -b:a:0, -b:0 and -ab are parsed like av_opt_set for the INT64 b option (av_expr with SI suffixes, default/max/min/none/all, NaN and parse errors exit 234, range exit 222, llrint); 'bitrate %d is not allowed in mp2' exits 234, all before any output. Outputs: the raw mp2 muxer, WAV (WAVE_FORMAT_MPEG), framecrc/framemd5/framehash, md5/hash/crc/streamhash and null. Native-refused muxers fail with native status before any output (raw PCM, AIFF, AU, IRCAM, SoX 234; RSO 183). Explicitly refused (native accepts): other input rates (native's implicit resampling; use -ar), more than two channels (automatic downmix), unguessed layouts, -frames, timestamp-changing filters, W64, AVI, Matroska and MPEG-TS output, plain -b (native maps it to b:v) and -b:a with other codecs; decoded MPEG audio, FLAC, MP4 and audio source graph inputs keep their routes' codec refusals. Evidence (darwin-arm64 pinned reference sha256 1b86106f..., no workerd, Linux or production evidence): mpa_encode_init compiled from the pinned mpegaudioenc.c against the static libavcodec by tools/differential-runner/mp2/encoder-oracle.c gives the same status, avctx->bit_rate, lsf, freq_index, bitrate_index, frame_size, frame_frac_incr, allocation table and sblimit for 792 rate/channel/bit-rate combinations (420 plans, 372 refusals) and the same filter_bank, scale_factor_table, scale_factor_shift/mult and binary32 scale_factor_inv_table bits (libm exp2); 360 raw .mp2 files (both encoders x mono/stereo x the six rates x default and every Layer II bit rate), 52 frame-boundary lengths (0..11111 samples) through the mp2 muxer and its .mp2/.m2a/.mpa extensions, 126 framecrc/framemd5/framehash/md5/hash/crc/streamhash listings with the Skip Samples side data, 60 WAV files, 16 -b:a/-b:a:0/-b:0/-ab spellings and expressions, 54 sample-format/layout/rate/time/filter conversions, 8 decode round trips through the mpegaudio decoders, 23 native refusal statuses and 3 launcher runs are byte-exact. See docs/contributing/mp2-encoder.md."
+      "notes": "MPEG audio Layer II encoder, float quantizer (ff_mp2_encoder, the default for -c:a mp2 and the mp2 muxer). TypeScript port of libavcodec/mpegaudioenc.c: mpa_encode_init (MPEG-1 and MPEG-2 LSF rates 44100/48000/32000/22050/24000/16000 Hz, int bit_rate / 1000 lookup in ff_mpa_bitrate_tab, b=0 default selecting index 14 = 384 kb/s or 160 kb/s LSF, the binary32 frame size and 16.16 padding increment, ff_mpa_l2_select_table), the polyphase analysis filter and fixed-point idct32, compute_scale_factors with the 25 transmission cases, the fixed_smr psychoacoustic-free greedy bit allocation, and encode_subbands with (float)sample * scale_factor_inv_table then (int)((a + 1.0) * steps * 0.5) as the reference object code computes it (binary32 product, double sum/products, no fused multiply-add). The PCM output path converts to s16 as for pcm_s16le, regroups 1152-sample frames, pads the last frame with silence, and sets pts = frame pts - 481 (initial_padding), duration 1152 or min(n + 481, 1152) for the padded last frame with AV_PKT_DATA_SKIP_SAMPLES when a discard remains (encode.c). -b:a, -b:a:0, -b:0 and -ab are parsed like av_opt_set for the INT64 b option (av_expr with SI suffixes, default/max/min/none/all, NaN and parse errors exit 234, range exit 222, llrint); 'bitrate %d is not allowed in mp2' exits 234, all before any output. Outputs: the raw mp2 muxer, WAV (WAVE_FORMAT_MPEG), framecrc/framemd5/framehash, md5/hash/crc/streamhash and null. Native-refused muxers fail with native status before any output (raw PCM, AIFF, AU, IRCAM, SoX 234; RSO 183). Explicitly refused (native accepts): other input rates (native's implicit resampling; use -ar), more than two channels (automatic downmix), unguessed layouts, -frames, timestamp-changing filters, W64, AVI, Matroska and MPEG-TS output, plain -b (native maps it to b:v) and -b:a with other codecs; decoded MPEG audio, FLAC, MP4 and audio source graph inputs keep their routes' codec refusals. Evidence (darwin-arm64 pinned reference sha256 1b86106f..., no workerd, Linux or production evidence): mpa_encode_init compiled from the pinned mpegaudioenc.c against the static libavcodec by tools/differential-runner/mp2/encoder-oracle.c gives the same status, avctx->bit_rate, lsf, freq_index, bitrate_index, frame_size, frame_frac_incr, allocation table and sblimit for 792 rate/channel/bit-rate combinations (420 plans, 372 refusals) and the same filter_bank, scale_factor_table, scale_factor_shift/mult and binary32 scale_factor_inv_table bits (libm exp2); 360 raw .mp2 files (both encoders x mono/stereo x the six rates x default and every Layer II bit rate), 52 frame-boundary lengths (0..11111 samples) through the mp2 muxer and its .mp2/.m2a/.mpa extensions, 126 framecrc/framemd5/framehash/md5/hash/crc/streamhash listings with the Skip Samples side data, 60 WAV files, 16 -b:a/-b:a:0/-b:0/-ab spellings and expressions, 54 sample-format/layout/rate/time/filter conversions, 8 decode round trips through the mpegaudio decoders, 23 native refusal statuses and 3 launcher runs are byte-exact. See docs/contributing/mp2-encoder.md. WAV input encoded into the MPEG program stream muxers (.mpg/.vob/.dvd, -f vcd/svcd) is byte-exact (docs/contributing/mpegps-muxer.md)."
     },
     {
       "id": "encoder.mp2fixed",
@@ -25927,7 +25934,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/mp2-encoder.test.ts",
-        "tests/differential/mp2-encoder.test.ts"
+        "tests/differential/mp2-encoder.test.ts",
+        "tests/unit/mpegps-muxer.test.ts",
+        "tests/differential/mpegps-muxer.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -25937,7 +25946,7 @@
         "name": "mp2fixed",
         "flags": "A....D"
       },
-      "notes": "MPEG audio Layer II encoder, fixed-point quantizer (ff_mp2fixed_encoder, -c:a mp2fixed). Same port as encoder.mp2 (mpa_encode_init, analysis filter, scale factors, bit allocation, framing, options, outputs and refusals) with the is_fixed path of encode_subbands: scale_factor_shift = 6 - i / 3 and scale_factor_mult = (1 << 15) * exp2((i % 3) / 3.0), the shift or multiply to 15 bits, (q1 * mult) >> 15 + (1 << 15) clamped at 0 and (q1 * (unsigned)steps) >> 16, with C int/unsigned wrap-around. Evidence (darwin-arm64 pinned reference sha256 1b86106f..., no workerd, Linux or production evidence): mpa_encode_init compiled from the pinned mpegaudioenc.c against the static libavcodec by tools/differential-runner/mp2/encoder-oracle.c gives the same status, avctx->bit_rate, lsf, freq_index, bitrate_index, frame_size, frame_frac_incr, allocation table and sblimit for 792 rate/channel/bit-rate combinations (420 plans, 372 refusals) and the same filter_bank, scale_factor_table, scale_factor_shift/mult and binary32 scale_factor_inv_table bits (libm exp2); 360 raw .mp2 files (both encoders x mono/stereo x the six rates x default and every Layer II bit rate), 52 frame-boundary lengths (0..11111 samples) through the mp2 muxer and its .mp2/.m2a/.mpa extensions, 126 framecrc/framemd5/framehash/md5/hash/crc/streamhash listings with the Skip Samples side data, 60 WAV files, 16 -b:a/-b:a:0/-b:0/-ab spellings and expressions, 54 sample-format/layout/rate/time/filter conversions, 8 decode round trips through the mpegaudio decoders, 23 native refusal statuses and 3 launcher runs are byte-exact. See docs/contributing/mp2-encoder.md."
+      "notes": "MPEG audio Layer II encoder, fixed-point quantizer (ff_mp2fixed_encoder, -c:a mp2fixed). Same port as encoder.mp2 (mpa_encode_init, analysis filter, scale factors, bit allocation, framing, options, outputs and refusals) with the is_fixed path of encode_subbands: scale_factor_shift = 6 - i / 3 and scale_factor_mult = (1 << 15) * exp2((i % 3) / 3.0), the shift or multiply to 15 bits, (q1 * mult) >> 15 + (1 << 15) clamped at 0 and (q1 * (unsigned)steps) >> 16, with C int/unsigned wrap-around. Evidence (darwin-arm64 pinned reference sha256 1b86106f..., no workerd, Linux or production evidence): mpa_encode_init compiled from the pinned mpegaudioenc.c against the static libavcodec by tools/differential-runner/mp2/encoder-oracle.c gives the same status, avctx->bit_rate, lsf, freq_index, bitrate_index, frame_size, frame_frac_incr, allocation table and sblimit for 792 rate/channel/bit-rate combinations (420 plans, 372 refusals) and the same filter_bank, scale_factor_table, scale_factor_shift/mult and binary32 scale_factor_inv_table bits (libm exp2); 360 raw .mp2 files (both encoders x mono/stereo x the six rates x default and every Layer II bit rate), 52 frame-boundary lengths (0..11111 samples) through the mp2 muxer and its .mp2/.m2a/.mpa extensions, 126 framecrc/framemd5/framehash/md5/hash/crc/streamhash listings with the Skip Samples side data, 60 WAV files, 16 -b:a/-b:a:0/-b:0/-ab spellings and expressions, 54 sample-format/layout/rate/time/filter conversions, 8 decode round trips through the mpegaudio decoders, 23 native refusal statuses and 3 launcher runs are byte-exact. See docs/contributing/mp2-encoder.md. WAV input encoded into the MPEG program stream muxers (.mpg/.vob/.dvd, -f vcd/svcd) is byte-exact (docs/contributing/mpegps-muxer.md)."
     },
     {
       "id": "encoder.mpeg1video",
@@ -25947,7 +25956,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/mpeg12-video-encoder.test.ts",
-        "tests/differential/mpeg12-video-encoder.test.ts"
+        "tests/differential/mpeg12-video-encoder.test.ts",
+        "tests/unit/mpegps-muxer.test.ts",
+        "tests/differential/mpegps-muxer.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -25957,7 +25968,7 @@
         "name": "mpeg1video",
         "flags": "V.S..D"
       },
-      "notes": "Port of mpeg12enc.c and the mpegvideo_enc.c core for 8-bit 4:2:0 progressive pictures: the input/reorder queues (b_strategy 0, picture_in_gop_number per call, -g with intra-only 0/1 and the 600 clamp, -bf up to 16), dts_delta/reordered_pts packet timestamps, sequence/GOP/picture/slice headers (aspect code by nearest error, find_frame_rate_index, VBV size from -b:v, time codes), the sc_threshold 0 scene change, EPZS motion estimation per slice context (map/score_map with the 32-bit generation counter, p_mv_table carried across pictures, mv0 early exit, small diamond, sad_hpel refinement, B-frame forward/backward/bidir with bidir_refine 1, ff_get_best_fcode, ff_fix_long_mvs), dct_quantize_c with the intra bias, skip-DCT pre-quantization, MB skipping, the MPEG-1 and MPEG-2 dequantizers (MPEG-2 intra mismatch control under the codec bitexact flag), ff_fdct_neon with ff_simple_idct_put/add_neon and PARTTRANS (ff_jpeg_fdct_islow_8 and the C simple IDCT under -cpuflags 0), the one-pass ratecontrol.c at -b:v (default 200k) with its binary32 stores, and the slice-context split of -threads N (auto modelled as the reviewed 16-CPU profile). Inputs: lavfi video sources and declared rawvideo, converted to yuv420p like the inserted scaler. Outputs: raw .m1v/.m2v, MPEG-TS and Matroska. Native failures reproduced with message and status (negative -bf, +mv4, +qpel, MPEG-1 interlacing/low_delay, invalid qmin/qmax, +cgop 176, non_linear_quant above qmax 28 176, raw muxer codec checks, unsupported MPEG-1 rates). Refused before any output: interlaced coding, 4:2:2, alternate_scan, non_linear_quant, trellis, mbd bits/rd, two-pass, VBV (-maxrate/-bufsize), other rate-control and ME options, unlisted frame rates, full-range input, the linux-x64 profile and other inputs. MPEG-1 specifics: one slice per picture with a single context, the row-175 slice layout, the float ff_mpeg1_aspect error, the 8-bit/16-bit escapes and +-255 coefficients. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg12-video-encoder.test.ts: 48 lavfi source commands over six sources, both codecs, fixed quantizer and rate control, with and without B-frames; 24 moving rawvideo fixtures from 1x1 to 720x576 and 48x2832 with slice splits up to 32 contexts; 16 raw/MPEG-TS/Matroska commands; 62 option commands; 15 rawvideo conversions; 10 automatic-thread commands; 14 Native failure statuses; 29 refusals; the Node CLI launcher). See docs/contributing/mpeg12-video-encoder.md."
+      "notes": "Port of mpeg12enc.c and the mpegvideo_enc.c core for 8-bit 4:2:0 progressive pictures: the input/reorder queues (b_strategy 0, picture_in_gop_number per call, -g with intra-only 0/1 and the 600 clamp, -bf up to 16), dts_delta/reordered_pts packet timestamps, sequence/GOP/picture/slice headers (aspect code by nearest error, find_frame_rate_index, VBV size from -b:v, time codes), the sc_threshold 0 scene change, EPZS motion estimation per slice context (map/score_map with the 32-bit generation counter, p_mv_table carried across pictures, mv0 early exit, small diamond, sad_hpel refinement, B-frame forward/backward/bidir with bidir_refine 1, ff_get_best_fcode, ff_fix_long_mvs), dct_quantize_c with the intra bias, skip-DCT pre-quantization, MB skipping, the MPEG-1 and MPEG-2 dequantizers (MPEG-2 intra mismatch control under the codec bitexact flag), ff_fdct_neon with ff_simple_idct_put/add_neon and PARTTRANS (ff_jpeg_fdct_islow_8 and the C simple IDCT under -cpuflags 0), the one-pass ratecontrol.c at -b:v (default 200k) with its binary32 stores, and the slice-context split of -threads N (auto modelled as the reviewed 16-CPU profile). Inputs: lavfi video sources and declared rawvideo, converted to yuv420p like the inserted scaler. Outputs: raw .m1v/.m2v, MPEG-TS and Matroska. Native failures reproduced with message and status (negative -bf, +mv4, +qpel, MPEG-1 interlacing/low_delay, invalid qmin/qmax, +cgop 176, non_linear_quant above qmax 28 176, raw muxer codec checks, unsupported MPEG-1 rates). Refused before any output: interlaced coding, 4:2:2, alternate_scan, non_linear_quant, trellis, mbd bits/rd, two-pass, VBV (-maxrate/-bufsize), other rate-control and ME options, unlisted frame rates, full-range input, the linux-x64 profile and other inputs. MPEG-1 specifics: one slice per picture with a single context, the row-175 slice layout, the float ff_mpeg1_aspect error, the 8-bit/16-bit escapes and +-255 coefficients. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg12-video-encoder.test.ts: 48 lavfi source commands over six sources, both codecs, fixed quantizer and rate control, with and without B-frames; 24 moving rawvideo fixtures from 1x1 to 720x576 and 48x2832 with slice splits up to 32 contexts; 16 raw/MPEG-TS/Matroska commands; 62 option commands; 15 rawvideo conversions; 10 automatic-thread commands; 14 Native failure statuses; 29 refusals; the Node CLI launcher). See docs/contributing/mpeg12-video-encoder.md. MPEG program stream outputs (mpeg/vob/dvd/svcd/vcd, alone or with an mp2-encoded WAV input) are byte-exact through the program stream muxers (docs/contributing/mpegps-muxer.md)."
     },
     {
       "id": "encoder.mpeg2video",
@@ -25967,7 +25978,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/mpeg12-video-encoder.test.ts",
-        "tests/differential/mpeg12-video-encoder.test.ts"
+        "tests/differential/mpeg12-video-encoder.test.ts",
+        "tests/unit/mpegps-muxer.test.ts",
+        "tests/differential/mpegps-muxer.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -25977,7 +25990,7 @@
         "name": "mpeg2video",
         "flags": "V.S..D"
       },
-      "notes": "Port of mpeg12enc.c and the mpegvideo_enc.c core for 8-bit 4:2:0 progressive pictures: the input/reorder queues (b_strategy 0, picture_in_gop_number per call, -g with intra-only 0/1 and the 600 clamp, -bf up to 16), dts_delta/reordered_pts packet timestamps, sequence/GOP/picture/slice headers (aspect code by nearest error, find_frame_rate_index, VBV size from -b:v, time codes), the sc_threshold 0 scene change, EPZS motion estimation per slice context (map/score_map with the 32-bit generation counter, p_mv_table carried across pictures, mv0 early exit, small diamond, sad_hpel refinement, B-frame forward/backward/bidir with bidir_refine 1, ff_get_best_fcode, ff_fix_long_mvs), dct_quantize_c with the intra bias, skip-DCT pre-quantization, MB skipping, the MPEG-1 and MPEG-2 dequantizers (MPEG-2 intra mismatch control under the codec bitexact flag), ff_fdct_neon with ff_simple_idct_put/add_neon and PARTTRANS (ff_jpeg_fdct_islow_8 and the C simple IDCT under -cpuflags 0), the one-pass ratecontrol.c at -b:v (default 200k) with its binary32 stores, and the slice-context split of -threads N (auto modelled as the reviewed 16-CPU profile). Inputs: lavfi video sources and declared rawvideo, converted to yuv420p like the inserted scaler. Outputs: raw .m1v/.m2v, MPEG-TS and Matroska. Native failures reproduced with message and status (negative -bf, +mv4, +qpel, MPEG-1 interlacing/low_delay, invalid qmin/qmax, +cgop 176, non_linear_quant above qmax 28 176, raw muxer codec checks, unsupported MPEG-1 rates). Refused before any output: interlaced coding, 4:2:2, alternate_scan, non_linear_quant, trellis, mbd bits/rd, two-pass, VBV (-maxrate/-bufsize), other rate-control and ME options, unlisted frame rates, full-range input, the linux-x64 profile and other inputs. MPEG-2 specifics: the sequence extension (Main profile, level by size), one slice per macroblock row, the picture coding extension with intra_vlc, the sequence display extension for frames with a colour space (the bars sources' bt470bg), 12-bit escapes, +-2047 coefficients and +-256 half-pel vectors. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg12-video-encoder.test.ts: 48 lavfi source commands over six sources, both codecs, fixed quantizer and rate control, with and without B-frames; 24 moving rawvideo fixtures from 1x1 to 720x576 and 48x2832 with slice splits up to 32 contexts; 16 raw/MPEG-TS/Matroska commands; 62 option commands; 15 rawvideo conversions; 10 automatic-thread commands; 14 Native failure statuses; 29 refusals; the Node CLI launcher). See docs/contributing/mpeg12-video-encoder.md."
+      "notes": "Port of mpeg12enc.c and the mpegvideo_enc.c core for 8-bit 4:2:0 progressive pictures: the input/reorder queues (b_strategy 0, picture_in_gop_number per call, -g with intra-only 0/1 and the 600 clamp, -bf up to 16), dts_delta/reordered_pts packet timestamps, sequence/GOP/picture/slice headers (aspect code by nearest error, find_frame_rate_index, VBV size from -b:v, time codes), the sc_threshold 0 scene change, EPZS motion estimation per slice context (map/score_map with the 32-bit generation counter, p_mv_table carried across pictures, mv0 early exit, small diamond, sad_hpel refinement, B-frame forward/backward/bidir with bidir_refine 1, ff_get_best_fcode, ff_fix_long_mvs), dct_quantize_c with the intra bias, skip-DCT pre-quantization, MB skipping, the MPEG-1 and MPEG-2 dequantizers (MPEG-2 intra mismatch control under the codec bitexact flag), ff_fdct_neon with ff_simple_idct_put/add_neon and PARTTRANS (ff_jpeg_fdct_islow_8 and the C simple IDCT under -cpuflags 0), the one-pass ratecontrol.c at -b:v (default 200k) with its binary32 stores, and the slice-context split of -threads N (auto modelled as the reviewed 16-CPU profile). Inputs: lavfi video sources and declared rawvideo, converted to yuv420p like the inserted scaler. Outputs: raw .m1v/.m2v, MPEG-TS and Matroska. Native failures reproduced with message and status (negative -bf, +mv4, +qpel, MPEG-1 interlacing/low_delay, invalid qmin/qmax, +cgop 176, non_linear_quant above qmax 28 176, raw muxer codec checks, unsupported MPEG-1 rates). Refused before any output: interlaced coding, 4:2:2, alternate_scan, non_linear_quant, trellis, mbd bits/rd, two-pass, VBV (-maxrate/-bufsize), other rate-control and ME options, unlisted frame rates, full-range input, the linux-x64 profile and other inputs. MPEG-2 specifics: the sequence extension (Main profile, level by size), one slice per macroblock row, the picture coding extension with intra_vlc, the sequence display extension for frames with a colour space (the bars sources' bt470bg), 12-bit escapes, +-2047 coefficients and +-256 half-pel vectors. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg12-video-encoder.test.ts: 48 lavfi source commands over six sources, both codecs, fixed quantizer and rate control, with and without B-frames; 24 moving rawvideo fixtures from 1x1 to 720x576 and 48x2832 with slice splits up to 32 contexts; 16 raw/MPEG-TS/Matroska commands; 62 option commands; 15 rawvideo conversions; 10 automatic-thread commands; 14 Native failure statuses; 29 refusals; the Node CLI launcher). See docs/contributing/mpeg12-video-encoder.md. MPEG program stream outputs (mpeg/vob/dvd/svcd/vcd, alone or with an mp2-encoded WAV input) are byte-exact through the program stream muxers (docs/contributing/mpegps-muxer.md)."
     },
     {
       "id": "encoder.mpeg4",
@@ -37335,9 +37348,13 @@
       "id": "muxer.dvd",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mpegps-muxer.test.ts",
+        "tests/differential/mpegps-muxer.test.ts",
+        "tests/differential/mpeg12-video-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -37346,7 +37363,8 @@
         "name": "dvd",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "The dvd muxer (ff_mpeg2dvd_muxer, -f dvd or .dvd): the vob muxer plus the DVD-Video 18-byte system header bounds (b9/b8/bd/bf) and, at every video key frame 0.4 s after the previous VOBU start and at the first pack, a navigation pack with zeroed PCI (0x3d4) and DSI (0x3fa) private_stream_2 packets, the padding up to the I-frame and the forced first SCR of 0. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpegps-muxer.test.ts): encoded MPEG-1/2 video from lavfi sources and rawvideo (15 commands over the five muxers), the same with an mp2/mp2fixed-encoded WAV input beside it (12 commands: the roadmap -c:v mpeg2video -c:a mp2 out.mpg, reversed maps, longer/shorter audio, vcd/svcd, a lavfi source), WAV encodes with mp2, mp2fixed, ac3 and ac3_fixed (17 commands up to 12 s), -c copy from MPEG-TS H.264/MPEG audio programs and MP2/MP3 files (31 commands; codecpar bit_rate from the probed MPEG audio headers), 18 -packetsize/-muxrate/-preload commands (including Native's buffer underflow path), 7 Native failures (Invalid packet size, Unsupported audio codec for pcm_s16le/WAV copy, the mp2 bit rate and video encoder-open errors; exit 234, no output), 13 refusals and the Node CLI launcher. The unit suite reads every format back with an independent program stream parser (fixed-size packs, payload reassembly, SCR order, restated mux_rate/system header/P-STD formulas, per-PES timestamps against the first access unit plus the preload, AC-3 frame counts and pointers, DVD navigation packs, SVCD/VCD first packs and VCD zero trails). Port of libavformat/mpegenc.c (packages/avformat/src/mpegps-mux.ts, NOTICE-MPEGPS): mpeg_mux_init (stream ids, P-STD sizes from CPB properties or the 230 KiB default, the mux_rate estimate with int32 arithmetic, pack/system header frequencies), flush_packet (MPEG-1/MPEG-2 PES headers, stuffing versus padding, AC-3 private_stream_1 sub-header), output_packet's buffer-model scheduler with SCR bumping and the max_delay limit, remove_decoded_packets and the preload handling; mux.c avoid_negative_ts make_non_negative. Refused before any output: -muxdelay/-muxpreload/-avoid_negative_ts/-max_interleave_delta, non-decimal or out-of-range -packetsize/-muxrate/-preload, input time selection for copies, encoding on copy routes, MP4/MOV/Matroska inputs, parser-averaged (VBR MP3) bit rates, AAC/AC-3 TS streams, subtitle (dvdsub), LPCM, DTS and data streams, and WAV inputs other than 16-bit mono/stereo at the encoder rates. See docs/contributing/mpegps-muxer.md."
     },
     {
       "id": "muxer.eac3",
@@ -38829,9 +38847,13 @@
       "id": "muxer.mpeg",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mpegps-muxer.test.ts",
+        "tests/differential/mpegps-muxer.test.ts",
+        "tests/differential/mpeg12-video-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38840,7 +38862,8 @@
         "name": "mpeg",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "The mpeg muxer (ff_mpeg1system_muxer, MPEG-1 system stream, -f mpeg or .mpg/.mpeg; default codecs mpeg1video and mp2). Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpegps-muxer.test.ts): encoded MPEG-1/2 video from lavfi sources and rawvideo (15 commands over the five muxers), the same with an mp2/mp2fixed-encoded WAV input beside it (12 commands: the roadmap -c:v mpeg2video -c:a mp2 out.mpg, reversed maps, longer/shorter audio, vcd/svcd, a lavfi source), WAV encodes with mp2, mp2fixed, ac3 and ac3_fixed (17 commands up to 12 s), -c copy from MPEG-TS H.264/MPEG audio programs and MP2/MP3 files (31 commands; codecpar bit_rate from the probed MPEG audio headers), 18 -packetsize/-muxrate/-preload commands (including Native's buffer underflow path), 7 Native failures (Invalid packet size, Unsupported audio codec for pcm_s16le/WAV copy, the mp2 bit rate and video encoder-open errors; exit 234, no output), 13 refusals and the Node CLI launcher. The unit suite reads every format back with an independent program stream parser (fixed-size packs, payload reassembly, SCR order, restated mux_rate/system header/P-STD formulas, per-PES timestamps against the first access unit plus the preload, AC-3 frame counts and pointers, DVD navigation packs, SVCD/VCD first packs and VCD zero trails). Port of libavformat/mpegenc.c (packages/avformat/src/mpegps-mux.ts, NOTICE-MPEGPS): mpeg_mux_init (stream ids, P-STD sizes from CPB properties or the 230 KiB default, the mux_rate estimate with int32 arithmetic, pack/system header frequencies), flush_packet (MPEG-1/MPEG-2 PES headers, stuffing versus padding, AC-3 private_stream_1 sub-header), output_packet's buffer-model scheduler with SCR bumping and the max_delay limit, remove_decoded_packets and the preload handling; mux.c avoid_negative_ts make_non_negative. Refused before any output: -muxdelay/-muxpreload/-avoid_negative_ts/-max_interleave_delta, non-decimal or out-of-range -packetsize/-muxrate/-preload, input time selection for copies, encoding on copy routes, MP4/MOV/Matroska inputs, parser-averaged (VBR MP3) bit rates, AAC/AC-3 TS streams, subtitle (dvdsub), LPCM, DTS and data streams, and WAV inputs other than 16-bit mono/stereo at the encoder rates. See docs/contributing/mpegps-muxer.md."
     },
     {
       "id": "muxer.mpeg1video",
@@ -38861,7 +38884,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "The raw mpeg1video muxer of libavformat/rawenc.c (ff_raw_write_packet, AVFMT_NOTIMESTAMPS, FF_OFMT_FLAG_ONLY_DEFAULT_CODECS) selected by -f mpeg1video or a .m1v name for the mpeg1video encoder output (its default codec for lavfi and rawvideo input); another codec fails with 'mpeg1video muxer supports only codec mpeg1video for type video' (exit 234). .mpg/.mpeg resolve to the program stream muxer, which is refused. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg12-video-encoder.test.ts: 48 lavfi source commands over six sources, both codecs, fixed quantizer and rate control, with and without B-frames; 24 moving rawvideo fixtures from 1x1 to 720x576 and 48x2832 with slice splits up to 32 contexts; 16 raw/MPEG-TS/Matroska commands; 62 option commands; 15 rawvideo conversions; 10 automatic-thread commands; 14 Native failure statuses; 29 refusals; the Node CLI launcher). See docs/contributing/mpeg12-video-encoder.md."
+      "notes": "The raw mpeg1video muxer of libavformat/rawenc.c (ff_raw_write_packet, AVFMT_NOTIMESTAMPS, FF_OFMT_FLAG_ONLY_DEFAULT_CODECS) selected by -f mpeg1video or a .m1v name for the mpeg1video encoder output (its default codec for lavfi and rawvideo input); another codec fails with 'mpeg1video muxer supports only codec mpeg1video for type video' (exit 234). .mpg/.mpeg resolve to the mpeg program stream muxer (docs/contributing/mpegps-muxer.md). Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg12-video-encoder.test.ts: 48 lavfi source commands over six sources, both codecs, fixed quantizer and rate control, with and without B-frames; 24 moving rawvideo fixtures from 1x1 to 720x576 and 48x2832 with slice splits up to 32 contexts; 16 raw/MPEG-TS/Matroska commands; 62 option commands; 15 rawvideo conversions; 10 automatic-thread commands; 14 Native failure statuses; 29 refusals; the Node CLI launcher). See docs/contributing/mpeg12-video-encoder.md."
     },
     {
       "id": "muxer.mpeg2video",
@@ -39866,9 +39889,12 @@
       "id": "muxer.svcd",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mpegps-muxer.test.ts",
+        "tests/differential/mpegps-muxer.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -39877,7 +39903,8 @@
         "name": "svcd",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "The svcd muxer (ff_mpeg2svcd_muxer, -f svcd or a .vob name): the vob muxer with a first pack of only a system header and padding. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpegps-muxer.test.ts): encoded MPEG-1/2 video from lavfi sources and rawvideo (15 commands over the five muxers), the same with an mp2/mp2fixed-encoded WAV input beside it (12 commands: the roadmap -c:v mpeg2video -c:a mp2 out.mpg, reversed maps, longer/shorter audio, vcd/svcd, a lavfi source), WAV encodes with mp2, mp2fixed, ac3 and ac3_fixed (17 commands up to 12 s), -c copy from MPEG-TS H.264/MPEG audio programs and MP2/MP3 files (31 commands; codecpar bit_rate from the probed MPEG audio headers), 18 -packetsize/-muxrate/-preload commands (including Native's buffer underflow path), 7 Native failures (Invalid packet size, Unsupported audio codec for pcm_s16le/WAV copy, the mp2 bit rate and video encoder-open errors; exit 234, no output), 13 refusals and the Node CLI launcher. The unit suite reads every format back with an independent program stream parser (fixed-size packs, payload reassembly, SCR order, restated mux_rate/system header/P-STD formulas, per-PES timestamps against the first access unit plus the preload, AC-3 frame counts and pointers, DVD navigation packs, SVCD/VCD first packs and VCD zero trails). Port of libavformat/mpegenc.c (packages/avformat/src/mpegps-mux.ts, NOTICE-MPEGPS): mpeg_mux_init (stream ids, P-STD sizes from CPB properties or the 230 KiB default, the mux_rate estimate with int32 arithmetic, pack/system header frequencies), flush_packet (MPEG-1/MPEG-2 PES headers, stuffing versus padding, AC-3 private_stream_1 sub-header), output_packet's buffer-model scheduler with SCR bumping and the max_delay limit, remove_decoded_packets and the preload handling; mux.c avoid_negative_ts make_non_negative. Refused before any output: -muxdelay/-muxpreload/-avoid_negative_ts/-max_interleave_delta, non-decimal or out-of-range -packetsize/-muxrate/-preload, input time selection for copies, encoding on copy routes, MP4/MOV/Matroska inputs, parser-averaged (VBR MP3) bit rates, AAC/AC-3 TS streams, subtitle (dvdsub), LPCM, DTS and data streams, and WAV inputs other than 16-bit mono/stereo at the encoder rates. See docs/contributing/mpegps-muxer.md."
     },
     {
       "id": "muxer.swf",
@@ -40174,9 +40201,12 @@
       "id": "muxer.vcd",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mpegps-muxer.test.ts",
+        "tests/differential/mpegps-muxer.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -40185,7 +40215,8 @@
         "name": "vcd",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "The vcd muxer (ff_mpeg1vcd_muxer, -f vcd): MPEG-1 with a system header only in each stream's first (padding-only) pack, 20 zero bytes after each audio pack and zero padding sectors towards 75 packs per second. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpegps-muxer.test.ts): encoded MPEG-1/2 video from lavfi sources and rawvideo (15 commands over the five muxers), the same with an mp2/mp2fixed-encoded WAV input beside it (12 commands: the roadmap -c:v mpeg2video -c:a mp2 out.mpg, reversed maps, longer/shorter audio, vcd/svcd, a lavfi source), WAV encodes with mp2, mp2fixed, ac3 and ac3_fixed (17 commands up to 12 s), -c copy from MPEG-TS H.264/MPEG audio programs and MP2/MP3 files (31 commands; codecpar bit_rate from the probed MPEG audio headers), 18 -packetsize/-muxrate/-preload commands (including Native's buffer underflow path), 7 Native failures (Invalid packet size, Unsupported audio codec for pcm_s16le/WAV copy, the mp2 bit rate and video encoder-open errors; exit 234, no output), 13 refusals and the Node CLI launcher. The unit suite reads every format back with an independent program stream parser (fixed-size packs, payload reassembly, SCR order, restated mux_rate/system header/P-STD formulas, per-PES timestamps against the first access unit plus the preload, AC-3 frame counts and pointers, DVD navigation packs, SVCD/VCD first packs and VCD zero trails). Port of libavformat/mpegenc.c (packages/avformat/src/mpegps-mux.ts, NOTICE-MPEGPS): mpeg_mux_init (stream ids, P-STD sizes from CPB properties or the 230 KiB default, the mux_rate estimate with int32 arithmetic, pack/system header frequencies), flush_packet (MPEG-1/MPEG-2 PES headers, stuffing versus padding, AC-3 private_stream_1 sub-header), output_packet's buffer-model scheduler with SCR bumping and the max_delay limit, remove_decoded_packets and the preload handling; mux.c avoid_negative_ts make_non_negative. Refused before any output: -muxdelay/-muxpreload/-avoid_negative_ts/-max_interleave_delta, non-decimal or out-of-range -packetsize/-muxrate/-preload, input time selection for copies, encoding on copy routes, MP4/MOV/Matroska inputs, parser-averaged (VBR MP3) bit rates, AAC/AC-3 TS streams, subtitle (dvdsub), LPCM, DTS and data streams, and WAV inputs other than 16-bit mono/stereo at the encoder rates. See docs/contributing/mpegps-muxer.md."
     },
     {
       "id": "muxer.vidc",
@@ -40208,9 +40239,13 @@
       "id": "muxer.vob",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mpegps-muxer.test.ts",
+        "tests/differential/mpegps-muxer.test.ts",
+        "tests/differential/mpeg12-video-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -40219,7 +40254,8 @@
         "name": "vob",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "The vob muxer (ff_mpeg2vob_muxer, MPEG-2 program stream, -f vob only: a .vob name selects svcd, which precedes vob in muxer_list; default codecs mpeg2video and mp2). Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpegps-muxer.test.ts): encoded MPEG-1/2 video from lavfi sources and rawvideo (15 commands over the five muxers), the same with an mp2/mp2fixed-encoded WAV input beside it (12 commands: the roadmap -c:v mpeg2video -c:a mp2 out.mpg, reversed maps, longer/shorter audio, vcd/svcd, a lavfi source), WAV encodes with mp2, mp2fixed, ac3 and ac3_fixed (17 commands up to 12 s), -c copy from MPEG-TS H.264/MPEG audio programs and MP2/MP3 files (31 commands; codecpar bit_rate from the probed MPEG audio headers), 18 -packetsize/-muxrate/-preload commands (including Native's buffer underflow path), 7 Native failures (Invalid packet size, Unsupported audio codec for pcm_s16le/WAV copy, the mp2 bit rate and video encoder-open errors; exit 234, no output), 13 refusals and the Node CLI launcher. The unit suite reads every format back with an independent program stream parser (fixed-size packs, payload reassembly, SCR order, restated mux_rate/system header/P-STD formulas, per-PES timestamps against the first access unit plus the preload, AC-3 frame counts and pointers, DVD navigation packs, SVCD/VCD first packs and VCD zero trails). Port of libavformat/mpegenc.c (packages/avformat/src/mpegps-mux.ts, NOTICE-MPEGPS): mpeg_mux_init (stream ids, P-STD sizes from CPB properties or the 230 KiB default, the mux_rate estimate with int32 arithmetic, pack/system header frequencies), flush_packet (MPEG-1/MPEG-2 PES headers, stuffing versus padding, AC-3 private_stream_1 sub-header), output_packet's buffer-model scheduler with SCR bumping and the max_delay limit, remove_decoded_packets and the preload handling; mux.c avoid_negative_ts make_non_negative. Refused before any output: -muxdelay/-muxpreload/-avoid_negative_ts/-max_interleave_delta, non-decimal or out-of-range -packetsize/-muxrate/-preload, input time selection for copies, encoding on copy routes, MP4/MOV/Matroska inputs, parser-averaged (VBR MP3) bit rates, AAC/AC-3 TS streams, subtitle (dvdsub), LPCM, DTS and data streams, and WAV inputs other than 16-bit mono/stereo at the encoder rates. See docs/contributing/mpegps-muxer.md."
     },
     {
       "id": "muxer.voc",

@@ -177,12 +177,13 @@ it('fails like Native for options the encoders and raw muxers reject',async()=>{
  await fails([...yuv.slice(0,-4),'-framerate','10',...yuv.slice(-2),'-c:v','mpeg1video'],'out.m1v',/MPEG-1\/2 does not support 10\/1 fps/,234);
  await fails([...yuv.slice(0,-4),'-framerate','5',...yuv.slice(-2),'-c:v','mpeg1video','-f','mpegts'],'out.ts',/MPEG-1\/2 does not support 5\/1 fps/,234);
 },300000);
-it('refuses the program stream muxers and the encoder features that are not ported, before any output',async()=>{
+it('writes the program stream muxers and refuses the encoder features that are not ported, before any output',async()=>{
  const src=['-f','lavfi','-i','testsrc=size=176x144:rate=25','-frames:v','3'],yuv=fixture('testsrc2',64,48,4);
- await refused(src,'out.mpg',/program stream muxers/);
- await refused([...src,'-c:v','mpeg1video','-f','mpeg'],'out.bin',/program stream muxers/);
- await refused([...src,'-c:v','mpeg2video','-f','vob'],'out.vob',/program stream muxers/);
- await refused([...src,'-c:v','mpeg2video','-f','dvd'],'out.dvd',/program stream muxers/);
+ // The program stream muxers are ported now (tests/differential/mpegps-muxer.test.ts); these are byte-exact.
+ await compare([...src,...one],'out.mpg');
+ await compare([...src,'-c:v','mpeg1video','-f','mpeg',...one],'out.bin');
+ await compare([...src,'-c:v','mpeg2video','-f','vob',...one],'out.vob');
+ await compare([...src,'-c:v','mpeg2video','-f','dvd',...one],'out.dvd');
  await refused([...src,'-c:v','mpeg2video','-trellis','1'],'out.m2v',/Trellis quantization/);
  await refused([...src,'-c:v','mpeg2video','-mbd','rd'],'out.m2v',/Macroblock decisions other than simple/);
  await refused([...src,'-c:v','mpeg2video','-mbd','bits'],'out.m2v',/Macroblock decisions other than simple/);

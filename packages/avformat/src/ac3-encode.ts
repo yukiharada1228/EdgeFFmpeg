@@ -25,6 +25,9 @@ import {parseMp2BitRate} from './mp2-encode-packets.js';
 import {parseAdtsBoolean} from './adts-output.js';
 import {writeMpegTs} from './mpegts-output.js';
 import type {MpegTsOrderedPacket,MpegTsPlan} from './mpegts-output.js';
+import {mpegPsOutputFormat,writeMpegPs} from './mpegps-output.js';
+import {MPEG_PS_FORMATS} from './mpegps-mux.js';
+import type {MpegPsFormat} from './mpegps-mux.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const codecOption=(name:string)=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(name)||name==='-acodec';
@@ -33,11 +36,13 @@ const streamOption=(base:string)=>new RegExp(`^-${base}(?::(?:a(?::0)?|0))?$`);
 const ARITHMETIC:Readonly<Record<string,Ac3EncoderArithmetic>>={ac3:'float',ac3_fixed:'fixed'};
 /** AC-3 encoder private options that change the bitstream syntax (xbsi, audio production info) or metadata: not ported. */
 const REFUSED_OPTIONS=['mixing_level','room_type','per_frame_metadata','copyright','original','dmix_mode','ltrt_cmixlev','ltrt_surmixlev','loro_cmixlev','loro_surmixlev','dsurex_mode','dheadphone_mode','ad_conv_type','cutoff','audio_service_type'];
-export type Ac3OutputFormat='ac3'|'matroska'|'mp4'|'mov'|'ipod'|'mpegts';
+export type Ac3OutputFormat='ac3'|'matroska'|'mp4'|'mov'|'ipod'|'mpegts'|MpegPsFormat;
 const formatOf=(file:{readonly options:readonly {readonly name:string;readonly value:string|null}[]})=>file.options.filter(option=>option.name==='-f').at(-1)?.value??null;
 /** The muxer av_guess_format picks for an -f name or the output file extension (null for another muxer). */
 function resolveFormat(format:string|null,path:string):Ac3OutputFormat|string|null{
- if(format!==null)return ['ac3','matroska','mp4','mov','ipod','mpegts'].includes(format)?format:format;
+ const programStream=mpegPsOutputFormat({url:path,options:format===null?[]:[{name:'-f',value:format}]});
+ if(programStream)return programStream;
+ if(format!==null)return format;
  const extension=/\.([^./]+)$/.exec(path)?.[1]?.toLowerCase()??'';
  if(extension==='ac3')return 'ac3';
  if(extension==='mka'||extension==='mkv')return 'matroska';
@@ -162,7 +167,7 @@ export function compileAc3Request(command:ParsedCommand,numericProfile:Expressio
   channelCoupling:int('channel_coupling')??-1,cplStartBand:int('cpl_start_band')??-1,
  };
  if(resolved==='m2ts')unsupported('M2TS output (m2ts_mode, selected by the .m2ts extension) is not implemented; use a .ts name');
- if(resolved===null||!['ac3','matroska','mp4','mov','ipod','mpegts'].includes(resolved))unsupported(`AC-3 output to ${resolved===null?'this output':JSON.stringify(resolved)} is not implemented (raw .ac3, .mka/.mkv, .mp4, .mov, .m4a and .ts are)`);
+ if(resolved===null||!['ac3','matroska','mp4','mov','ipod','mpegts',...MPEG_PS_FORMATS].includes(resolved))unsupported(`AC-3 output to ${resolved===null?'this output':JSON.stringify(resolved)} is not implemented (raw .ac3, .mka/.mkv, .mp4, .mov, .m4a, .ts and the MPEG program streams .mpg/.vob/.dvd are)`);
  const format=resolved as Ac3OutputFormat;
  if(format==='matroska'&&!bitexact)unsupported('Matroska output requires -bitexact or -fflags +bitexact: native SegmentUID and TrackUID values are random otherwise');
  return {inputPath,outputPath,overwrite,noOverwrite,bitexact,codec:codec as 'ac3'|'ac3_fixed',format,stripMetadata,encoder};
@@ -205,7 +210,7 @@ async function openWavSource(reader:ReadHandle,request:Ac3EncodeRequest,context:
  if(mask===null)unsupported(`AC-3 encoding of ${channels} channels without a WAVE_FORMAT_EXTENSIBLE channel mask is not implemented (native negotiates an AC-3 layout for the unknown layout)`);
  if(!AC3_ENCODER_CHANNEL_LAYOUTS.includes(mask!)||popcount(mask!)!==channels)unsupported(`AC-3 encoding of channel layout 0x${mask!.toString(16)} is not implemented: native remixes it to an AC-3 layout through swresample (mono, stereo, 2.1, 3.0, 2/1, quad, 2/2, 4.0, 5.0, 5.1 and their LFE variants are accepted)`);
  if(!AC3_ENCODER_SAMPLE_RATES.includes(info.sampleRate))unsupported(`The AC-3 encoders take ${AC3_ENCODER_SAMPLE_RATES.join(', ')} Hz; native's automatic resampling from ${info.sampleRate} Hz is not implemented`);
- if(info.tags&&!request.stripMetadata&&request.format!=='ac3')unsupported('WAV input metadata (LIST/INFO tags) cannot yet be written with AC-3 output; use -map_metadata -1');
+ if(info.tags&&!request.stripMetadata&&request.format!=='ac3'&&!(MPEG_PS_FORMATS as readonly string[]).includes(request.format))unsupported('WAV input metadata (LIST/INFO tags) cannot yet be written with AC-3 output; use -map_metadata -1');
  const samples=info.durationSamples,chunk=Math.max(block,Math.floor(maxReadBytes/block)*block);
  return {codec,channels,channelMask:mask!,sampleRate:info.sampleRate,samples,
   async *frames(arithmetic,signal){
@@ -298,6 +303,17 @@ export async function executeAc3Encode(command:ParsedCommand,context:BackendCont
    }
   })();
   return writeMpegTs(context,tsPlan,[{kind:'audio',codec:'ac3',extradata:null,sampleRate,frameSize:AC3_ENCODER_FRAME_SIZE,language:null}],prepare);
+ }
+ if((MPEG_PS_FORMATS as readonly string[]).includes(format)){
+  // The encoder exports no CPB properties: mpeg_mux_init estimates the mux rate from codecpar->bit_rate.
+  const tb90k={num:1n,den:90000n};
+  const prepare=async()=>(async function*(){
+   for await(const packet of encodePackets(source,request,signal)){
+    const pts=rescaleQRounding(packet.pts,timeBase,tb90k,AV_ROUND_NEAR_INF),data=packet.data;
+    yield {stream:0,pts,dts:pts,key:true,read:()=>data};
+   }
+  })();
+  return writeMpegPs(context,{url:request.outputPath,format:format as MpegPsFormat,overwrite:request.overwrite,noOverwrite:request.noOverwrite},[{kind:'audio',codec:'ac3',bitRate:plan.bitRate,cpb:null}],prepare);
  }
  let movPlan:Mp4MuxTrack[]|null=null;
  if(format==='mp4'||format==='mov'||format==='ipod'){
