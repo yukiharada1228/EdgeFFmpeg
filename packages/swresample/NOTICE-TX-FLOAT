@@ -9,7 +9,9 @@ libavutil/aarch64/tx_float_neon.S (ff_tx_fft_sr_float_neon and, with an
 identity input map, ff_tx_fft_sr_ns_float_neon, plus the FFT16_FN and
 FFT32_FN ns codelets below 64 points, executed instruction by instruction).
 It moved here from libavfilter's atempo RDFT so that the AAC and Vorbis
-decoders' inverse MDCT (libavcodec) shares it.
+decoders' inverse MDCT (libavcodec) shares it. The ff_tx_fft4_fwd_float_neon and
+ff_tx_fft8_ns_float_neon codelets were added as the preshuffled sub-transforms
+of the Opus CELT 15xM inverse MDCT (libavcodec/opus).
 Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
 Copyright (c) Lynne. LGPL-2.1-or-later.
 See ../../LICENSES/LGPL-2.1-or-later.txt.

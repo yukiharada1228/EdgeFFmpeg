@@ -1,0 +1,192 @@
+{
+ "generator": "tests/fixtures/opus/generate.mjs",
+ "vectors": {
+  "testvector02.bit": "285deaf78e6b1ebdde7dc6a76af279a08bf0fa7a13e3a84e87ac3f76213626a6",
+  "testvector03.bit": "811b3d28483c781e4d1a0f8008bf73c3882c6c9cf8dedc65c0c14fa4239bb9d9",
+  "testvector04.bit": "874b838699a471acd97bd13e11224a3ef71c95b018b85a9c93a41459a7185565",
+  "testvector05.bit": "9b13f677c61cfad9a94460f986401b843e07e3245265067580539d9d8f1ec230",
+  "testvector06.bit": "65a779507949842232cfb6119db3ec8c056c05b80d65abb7a3ae9b06b443e33f",
+  "testvector07.bit": "ae7ae8f569807d4d964c574d7b1556e8b930307adfa9928942fe44f5e2bcc5f1",
+  "testvector08.bit": "4de258de02ccc08c805b3d41414c3a0f2f607e57ea3a7a5cb9bef26c2f01eb01",
+  "testvector10.bit": "7288deb8d0e9e49f7f8ae50d6b4f2221294faa222b9db69161951b928e62435a",
+  "testvector11.bit": "ee3cd3c6f420d803f563af6518851316696fd121932a191045349a615df7a249",
+  "testvector12.bit": "48df85083178e8fc9c31af3fa6d5b38377f0eb84da4931a8886af503b17a0218"
+ },
+ "files": {
+  "e-badpacket.ogg": {
+   "channels": 2,
+   "bytes": 11120,
+   "sha256": "fadf51ddfbb013e64e006bcf14c17dc0d9ba46a238118baf6a429365d53e3014",
+   "nativeF32le": "087bc85839d063738818eb84e3e56e636b5b00cfed21bfe1cd6b1d86d00db39d"
+  },
+  "g-wb-gain.ogg": {
+   "channels": 2,
+   "bytes": 10433,
+   "sha256": "9aabf2a8cbd0a66fc28a583d27d42a55d8d65197c117555b7f7062efcbb5c859",
+   "nativeF32le": "faa04dd2436109c8bd16809d4632e3866e8ef4746f705e453b22e0ae22af2e02"
+  },
+  "m-51.mka": {
+   "channels": 6,
+   "bytes": 12047,
+   "sha256": "8b9cf2f291183f8704191bc1a519340c28c5b3dff58d8c708c4e3587ec842a44",
+   "nativeF32le": "431110ef67bdb77637346aae68db4345aeb45524aeceab9e2ad7369a537e79cb"
+  },
+  "m-51.ogg": {
+   "channels": 6,
+   "bytes": 11743,
+   "sha256": "4171d7db2f77bfec3dde6e0a054dedd778cad6cf05955395d2bb9b945eeec7b5",
+   "nativeF32le": "431110ef67bdb77637346aae68db4345aeb45524aeceab9e2ad7369a537e79cb"
+  },
+  "m-quad-copy.ogg": {
+   "channels": 4,
+   "bytes": 8077,
+   "sha256": "493af10bcc08fdd4138a39323df0e34622fb93299ad1791894275a301bebdc5d",
+   "nativeF32le": "815a9e4a517c3290bde743800c0c2bd817d4464adb762f90d58dbdb356214116"
+  },
+  "n-mono-10ms.mka": {
+   "channels": 1,
+   "bytes": 6170,
+   "sha256": "d4c855477db8417235ce296ef4ab24239b91e573e05fed34bbb823b31bbaa130",
+   "nativeF32le": "e4a5a4a02d40e4e20f0fe7d19a304baf7178ccf36b790c5ca137bea745bc9d46"
+  },
+  "n-mono-10ms.ogg": {
+   "channels": 1,
+   "bytes": 5228,
+   "sha256": "2313ca8bc772e0059433547215add9c360035f112b4aa2e0b5346af676497b57",
+   "nativeF32le": "e4a5a4a02d40e4e20f0fe7d19a304baf7178ccf36b790c5ca137bea745bc9d46"
+  },
+  "n-stereo-short.opus": {
+   "channels": 2,
+   "bytes": 31415,
+   "sha256": "f1fdd6f47c1c1e38d59c7b2dcba0a11533ac96acb6629fdc2a1df45c5add7611",
+   "nativeF32le": "924198770f8fa0cb7ddd549af2e4b94e6fac360f0984e4dfa4701879519aa7aa"
+  },
+  "n-stereo.opus": {
+   "channels": 2,
+   "bytes": 18338,
+   "sha256": "e6c9d76bd73ddb3f8b28a308ebaae14f8d593b44785e75e17f7e2c27f7f53d2c",
+   "nativeF32le": "b37fd3ad33985b46362b79507b0315a532759c7454322347789246f0bf7b4df7"
+  },
+  "n-stereo.webm": {
+   "channels": 2,
+   "bytes": 19098,
+   "sha256": "645af9259ecbdd97f8cc622a7e3b722b5b2dfcde22fce3f676a7dff2eb415d84",
+   "nativeF32le": "b37fd3ad33985b46362b79507b0315a532759c7454322347789246f0bf7b4df7"
+  },
+  "r-family2.ogg": {
+   "channels": 4,
+   "bytes": 5337,
+   "sha256": "a1aff0c7d16dc2f75ad6756b5288c9ac9c79f3dd1bb50b249f8a7d5fff7f19d7",
+   "nativeF32le": null
+  },
+  "r-family255.ogg": {
+   "channels": 2,
+   "bytes": 5335,
+   "sha256": "2c22af3f21bd7da34a8eaef10c11e1ed29cf34616d4c255553a127269d690f88",
+   "nativeF32le": null
+  },
+  "r-silence-after.ogg": {
+   "channels": 4,
+   "bytes": 3443,
+   "sha256": "60ce1fbb952bde5fe4db286a4280aba1e34fc7e66310ffb70dabf084cbd968a1",
+   "nativeF32le": null
+  },
+  "t-drain.ogg": {
+   "channels": 1,
+   "drain": 24,
+   "bytes": 2014,
+   "sha256": "add7b2a0cd11b23d17347f987a351dbd33ae0a46c3e89e158004fc35b1fe7324",
+   "nativeF32le": "9295bb1ad32cf9a00a0790ecfaf1f68b53b5f391df2666f9e9fff5914aab1fc2"
+  },
+  "t-trim.ogg": {
+   "channels": 2,
+   "bytes": 2780,
+   "sha256": "b70ad004fa2cae9c7a697484307b3a61e070b6b46d27b5af2cca7e26ecbf4e45",
+   "nativeF32le": "6077a3866163a043eec52ef81036c93d2b9741cd40e1f81e848e0d494f963f10"
+  },
+  "v-celt-all.ogg": {
+   "channels": 2,
+   "bytes": 10491,
+   "sha256": "fa258d8c9481e8c1491ab88b8ab0a7b8d3ed943bb26dd6cbaf0fb94008bfe77b",
+   "nativeF32le": "69b11af1db86e86f3b59baedb643370bea6939caf1aa231853478ebf2252d013"
+  },
+  "v-celt-frames.ogg": {
+   "channels": 2,
+   "bytes": 19925,
+   "sha256": "b36c2a392daf071b627cf6ec133599f6137491dbb376f084a2026bcd76c43e37",
+   "nativeF32le": "126004c14b111c56dc40261ec728e6567f32f098c72fb5bb3a5ea705a4d8cf35"
+  },
+  "v-celt-hybrid.ogg": {
+   "channels": 2,
+   "bytes": 56591,
+   "sha256": "f4f29239c44ccd64cc9c69536b86c73c22bb9eaf20177d6c4bdd7ac219bf91bb",
+   "nativeF32le": "45a52369d9340cc53935bed4819894e5ecfbea0e1224521642916ca94eb7dfcd"
+  },
+  "v-hybrid-fb-mono.ogg": {
+   "channels": 1,
+   "bytes": 8636,
+   "sha256": "20ad5d6941678e7eaae742794f9d8aa46d88ab545341c25b37b9a3ec4f69037d",
+   "nativeF32le": "e37671b9fc396b889b9eb05181020639e30c330954ba34c5333589b649f47852"
+  },
+  "v-hybrid-fb.ogg": {
+   "channels": 2,
+   "bytes": 8636,
+   "sha256": "4003a61e606c129421b9f9a370f7a83a9352a888eb7e9764b007bd63031ad5eb",
+   "nativeF32le": "ebe42fe8b3985a50f2ce5c17a31d09aeef2b37af7eae004668ce9309baa06950"
+  },
+  "v-hybrid-swb.ogg": {
+   "channels": 2,
+   "bytes": 8274,
+   "sha256": "eba362577cb1fbc4952a0da79b5497548841079f1cd11dcbfc7f3dfe4d729f3b",
+   "nativeF32le": "af8e9e1b44a9fa23c23debb0967da4cc966280fb8eef64ca56d6138de9081089"
+  },
+  "v-hybrid-swb.webm": {
+   "channels": 2,
+   "bytes": 8451,
+   "sha256": "ea562d5e3b173da4c5fa01dcc6eaee939307228cc730ac787f59aae2bb2309d6",
+   "nativeF32le": "af8e9e1b44a9fa23c23debb0967da4cc966280fb8eef64ca56d6138de9081089"
+  },
+  "v-redundancy.ogg": {
+   "channels": 2,
+   "bytes": 3316,
+   "sha256": "d24dd43fd0e7fa1e10087f22527e4e62f7c1aa37268bff43753c05106f196ddd",
+   "nativeF32le": "0795c94b733cc376c4969db8c485b40891e1d0f259be3d2a9b9615f7cbd17a67"
+  },
+  "v-silk-mb.ogg": {
+   "channels": 2,
+   "bytes": 6807,
+   "sha256": "4ca8cee9bb7ce0a2afc10d52077955c53076f53e998e379253b21143044fe271",
+   "nativeF32le": "0fdc07cbced5de5914ec813cee743650b91497310573da14de07ecdc0ebf27cf"
+  },
+  "v-silk-nb.ogg": {
+   "channels": 2,
+   "bytes": 7173,
+   "sha256": "bc33477ec14793a63bc6cfeceeccefd5161eb38563e9e619840b235bf143ab61",
+   "nativeF32le": "37b8c7a28a9c30cf24d9e037b76bf0c99807c5ccc3fa9c80f1c2356e6f2d6aa3"
+  },
+  "v-silk-wb.mkv": {
+   "channels": 2,
+   "bytes": 6526,
+   "sha256": "a626ea425b3d05b8e2dd4f92004ce3828825d768a65e2076b04d854a59578e9d",
+   "nativeF32le": "a52b1d75cf354b6e94266a36aa6cdd111f9ead599fa0fe4353bc0e931ccbb646"
+  },
+  "v-silk-wb.ogg": {
+   "channels": 2,
+   "bytes": 6264,
+   "sha256": "c10ffd51cb333c82243d3ae81518f8d4a842db258794c1ed5781f87a93002308",
+   "nativeF32le": "a52b1d75cf354b6e94266a36aa6cdd111f9ead599fa0fe4353bc0e931ccbb646"
+  },
+  "v-switch.mka": {
+   "channels": 1,
+   "bytes": 4479,
+   "sha256": "c90fdb0f01ee7fe7023d4bc89366e35f1ae91341650d0d589a6b966e65755a03",
+   "nativeF32le": "fe8d0cbcc376984288eb363e08aa4e8f0420e301b63111622ac792f3721ebf60"
+  },
+  "v-switch.ogg": {
+   "channels": 1,
+   "bytes": 4304,
+   "sha256": "b83bc6f422062e3c3203fcf24f75750387dcd037b80add00054e7d1f241fb569",
+   "nativeF32le": "fe8d0cbcc376984288eb363e08aa4e8f0420e301b63111622ac792f3721ebf60"
+  }
+ }
+}

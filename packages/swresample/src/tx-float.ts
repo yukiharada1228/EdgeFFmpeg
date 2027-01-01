@@ -110,6 +110,15 @@ export class NeonSplitRadix {
   this.fsub(t4,t1,o0);this.fadd(t5,t1,o0);this.fsub(t2,t3,o1);this.fadd(t3,t3,o1);
   this.zip1(e0,t5,t4);this.zip2(o0,t5,t4);this.zip1(e1,t3,t2);this.zip2(o1,t3,t2);
  }
+ /** FFT4 e0, o0, standalone=1 (ff_tx_fft4_fwd_float_neon): no final uzp deinterleave. */
+ private fft4Standalone(e0:number,o0:number){
+  this.fadd(16,e0,o0);this.fsub(e0,e0,o0);
+  this.rev64(18,e0);
+  this.zip2(o0,16,e0);this.zip1(17,16,e0);
+  this.movD(o0,1,18,1);
+  this.fadd(e0,17,o0);this.fsub(16,17,o0);
+  this.mov(o0,16);this.movS(o0,3,e0,3);this.movS(e0,3,16,3);
+ }
  private fft8(e0:number,e1:number,o0:number,o1:number,t0=16,t1=17,t2=18,t3=19,t4=20,t5=21,t6=22){
   this.fsub(t1,e1,o1);this.fadd(o1,e1,o1);this.fsub(t0,e0,o0);this.fadd(o0,e0,o0);
   this.loadConst(t5,TAB_8PT,0);
@@ -369,8 +378,9 @@ export class NeonSplitRadix {
   this.body();
  }
  /**
-  * ff_tx_fft16_ns_float_neon (len 16) or ff_tx_fft32_ns_float_neon (len 32), the codelets av_tx selects below the 64-point
-  * split-radix minimum: LOAD_INPUT (through the map, the identity for the preshuffled ns variants), FFT16 (and for 32
+  * ff_tx_fft4_fwd_float_neon (len 4), ff_tx_fft8_ns_float_neon (len 8), ff_tx_fft16_ns_float_neon (len 16) or
+  * ff_tx_fft32_ns_float_neon (len 32), the codelets av_tx selects below the 64-point split-radix minimum (the 4- and 8-point
+  * ones as the preshuffled sub-transforms of the Opus CELT 15xM inverse MDCT): LOAD_INPUT (through the map, the identity for the preshuffled ns variants), FFT16 (and for 32
   * points FFT8_X2 and one SR_COMBINE), then the zip1/zip2 .2d stores of FFT16_FN/FFT32_FN.
   */
  runSmall(dst:Float32Array,src:Float32Array){
@@ -379,6 +389,20 @@ export class NeonSplitRadix {
   const zipStore=(pairs:readonly (readonly [number,number])[],at:number)=>{
    for(const [k,[a,b]]of pairs.entries()){this.zip1(16,a,b);this.zip2(17,a,b);this.stq(16,at+8*k);this.stq(17,at+8*k+4);}
   };
+  if(this.len===4){
+   // ff_tx_fft4_fwd_float_neon: ld1 {v0, v1}, FFT4 v0, v1, 1, st1 {v0, v1}.
+   this.ldq(0,src,0);this.ldq(1,src,4);
+   this.fft4Standalone(0,1);
+   this.stq(0,0);this.stq(1,4);
+   return;
+  }
+  if(this.len===8){
+   // ff_tx_fft8_ns_float_neon: LOAD_INPUT without the lookup table, FFT8 v0, v1, v2, v3, the zip1/zip2 .2d stores.
+   this.loadInput(0,1,2,3);
+   this.fft8(0,1,2,3);
+   zipStore([[0,2],[1,3]],0);
+   return;
+  }
   if(this.len===16){
    this.loadInput(0,1,2,3);this.loadInput(4,5,6,7);
    this.fft16(0,1,2,3,4,5,6,7);

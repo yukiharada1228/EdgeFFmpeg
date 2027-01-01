@@ -1,5 +1,20 @@
 # Development status
 
+Opus decoding: a port of libavcodec/opus (dec.c, silk.c, celt.c, dec_celt.c, pvq.c, rc.c, parse.c, tab.c, dsp.c) reads
+OpusHead (families 0 and 1, copied and silent channels, gain, pre-skip) and the code 0-3 and multistream packet framing,
+and decodes SILK, CELT and hybrid frames with the redundancy frames, the SILK resampler (the swresample port with
+filter_size 16) and the CELT delay and sync FIFOs. The float code follows the pinned darwin-arm64 objects: clang's
+fmuladd contraction and vectorized reductions, the host exp2f/__sincosf_stret (reproduced in libm.ts), the av_tx 15xM
+PFA inverse MDCT over the NEON fft4/fft8/fft16/fft32 codelets (the first two added to the shared model) and the NEON
+postfilter/deemphasis. The Vorbis route is generalized to carry it: Ogg, Matroska and WebM inputs decode to
+WAV/AIFF/AU/raw PCM/framecrc/framemd5 with the AV_CODEC_CAP_DELAY drain (the drained frame keeps the last packet's pts
+and skip side data, as decode.c's last_pkt_props does), and ffprobe covers Matroska/WebM Opus. The reference-host libm
+module moved from libavfilter to @edge-ffmpeg/swresample so that the decoder shares darwinSin/darwinExp2. The tables,
+libm functions, 32 inverse MDCTs and 48 DSP cases match the pinned static libraries and host libm, every fixture (RFC
+6716/8251 test vector runs, reference-encoded CELT, multistream 5.1, gain and trimming variants) matches the pinned
+reference over 16 output variants, and all twelve test vectors decoded byte-exact during development. Mapping
+families 2 and 255 and a silent channel after its stream's channel are refused. See [Opus decoder](opus.md).
+
 mov_text (3GPP timed text) joins the subtitle path and the MOV family: ports of movtextenc.c/movtextdec.c encode
 SRT/ASS/WebVTT into mp4, mov (QuickTime `text`) and ipod with movenc.c's tx3g entry, handlers, `nmhd`/`gmhd` and
 subtitle end samples (style records for bold/italic/underline/colour/alpha/font/size, highlight boxes), decode MP4/MOV

@@ -257,11 +257,11 @@ describe('backend routes over the committed Native fixtures',()=>{
     expect(text).toContain('"side_data_type": "Skip Samples", "skip_samples": 0, "discard_padding": 1856');
     expect(text).toContain('"duration": 4294966464');
   });
-  it('refuses before any output: budgets, cancellation, chained streams, Opus decoding, filtered Vorbis decoding and unknown codecs',async()=>{
+  it('refuses before any output: budgets, cancellation, chained streams, filtered Opus and Vorbis decoding and unknown codecs',async()=>{
     const flac=fixture('flac-short.ogg'),chained=concat([flac,...readPages(flac).map(page=>writePage({serial:page.serial+1,flags:page.flags,granule:page.granule,sequence:page.sequence,segments:page.segments,data:page.data}))]);
     const cases:[Record<string,Uint8Array>,string[],RegExp][]=[
       [{'/a.ogg':fixture('vorbis-short.oga')},['-i','/a.ogg','-af','volume=2','/o.wav'],/Audio filters after Vorbis decoding are not supported/],
-      [{'/a.ogg':fixture('opus-short.opus')},['-i','/a.ogg','-c:a','pcm_s16le','/o.wav'],/Decoding Ogg Opus/],
+      [{'/a.ogg':fixture('opus-short.opus')},['-i','/a.ogg','-af','volume=2','-c:a','pcm_s16le','/o.wav'],/Audio filters after Opus decoding are not supported/],
       [{'/a.ogg':fixture('opus-short.opus')},['-i','/a.ogg','-c','copy','/o.mkv'],/Matroska output requires -bitexact/],
       [{'/a.ogg':fixture('flac-short.ogg')},['-i','/a.ogg','-c','copy','-f','framecrc','-metadata','a=b','/o.crc'],/-metadata/],
       [{'/a.ogg':chained},['-i','/a.ogg','-c','copy','-f','framemd5','/o.md5'],/Chained Ogg streams/],

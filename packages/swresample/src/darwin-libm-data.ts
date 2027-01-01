@@ -1,6 +1,6 @@
 // Binary64 constants read from the host libsystem_m.dylib (Libm-3312.1, macOS arm64e) that the pinned darwin-arm64
 // reference links against, for the __sincos_stret and atan2 restatements in ./darwin-libm.ts (exp, exp2 and log there use its
-// own tables). See ../../NOTICE-COMPAND. Each string concatenates 16-hex-digit big-endian IEEE-754 bit patterns.
+// own tables). See ../../avfilter/NOTICE-COMPAND. Each string concatenates 16-hex-digit big-endian IEEE-754 bit patterns.
 /** sin and cos kernel polynomials (6 and 7 coefficients), the pi/2 Cody-Waite reduction (2/pi and three parts) and the reduction bounds. */
 export const sincosData=[
  '3de5d8fd1fd19ccdbe5ae5e5a9291f5d3ec71de3567d48a1bf2a01a019bfdf033f8111111110f7d0bfc5555555555548bda8fa49a0861a9b3e21ee9d7b4e3f05',

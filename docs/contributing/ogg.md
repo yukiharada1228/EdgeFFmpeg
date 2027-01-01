@@ -1,6 +1,6 @@
 # Ogg demuxer and muxers (`-f ogg`, `.ogg`/`.oga`/`.opus`)
 
-A port of the pinned FFmpeg 9.0.2 (`946fcce07b6dcd0331c8cc609192aeff5e1924f8`) `libavformat/oggdec.c` with the FLAC, Vorbis, Opus and skeleton parsers, and of `libavformat/oggenc.c` (the `ogg`, `oga` and `opus` muxers). Ogg files carrying one FLAC, Vorbis or Opus stream are demuxed, copied, listed, probed and (FLAC) decoded; Ogg files are written by FLAC encoding or by stream copy. Output files and listings are byte-identical to the pinned darwin-arm64 reference. Capabilities: `demuxer.ogg`, `muxer.ogg`, `muxer.oga`, `muxer.opus` (all `partial`).
+A port of the pinned FFmpeg 9.0.2 (`946fcce07b6dcd0331c8cc609192aeff5e1924f8`) `libavformat/oggdec.c` with the FLAC, Vorbis, Opus and skeleton parsers, and of `libavformat/oggenc.c` (the `ogg`, `oga` and `opus` muxers). Ogg files carrying one FLAC, Vorbis or Opus stream are demuxed, copied, listed, probed and decoded (FLAC through the FLAC backend, Vorbis and Opus through the [Vorbis](vorbis.md) and [Opus](opus.md) decoder routes); Ogg files are written by FLAC encoding or by stream copy. Output files and listings are byte-identical to the pinned darwin-arm64 reference. Capabilities: `demuxer.ogg`, `muxer.ogg`, `muxer.oga`, `muxer.opus` (all `partial`).
 
 Provenance: `packages/containers/NOTICE-OGG` (oggdec.c and oggparsevorbis.c also carry the MIT notice in `packages/containers/COPYING.MIT.oggparsevorbis`) and `packages/avformat/NOTICE-OGG`.
 
@@ -42,6 +42,7 @@ Provenance: `packages/containers/NOTICE-OGG` (oggdec.c and oggparsevorbis.c also
 | Ogg FLAC | `-c copy` to Matroska (`-bitexact`) | `A_FLAC` through the matroska muxer port, stream tags as the track Tag. |
 | Ogg Vorbis, Opus | `-c copy` to Matroska or WebM (`-bitexact`) | `A_VORBIS`/`A_OPUS` through the matroska port (see [WebM muxer](webm-mux.md)); Ogg FLAC to WebM fails like Native. |
 | Ogg FLAC | decoded PCM outputs | The frames behind `fLaC` + STREAMINFO go through the FLAC backend (needs the FLAC codec module). |
+| Ogg Vorbis, Opus | decoded PCM outputs | The vorbis and opus decoder routes ([Vorbis decoder](vorbis.md), [Opus decoder](opus.md)). |
 | FLAC file | `-c copy` to `ogg`, `oga`, `opus` | The FLAC copy route's selection and `-ss`/`-t`/`-to` timing; the Vorbis comments are global metadata, which `ogg_init` copies into the stream's comment header. |
 | WAV (no tags beyond ISFT), raw PCM | `ogg`, `oga` (FLAC, the default codec) | The FLAC encoder with every option it supports; one pass, because `ogg_build_flac_headers` uses the encoder's initial STREAMINFO and `ogg_write_packet` drops the final extradata-only packet. |
 | Ogg | `ffprobe -show_format`, `-show_streams`, `-show_packets` | Default and json writers, `-select_streams`, `-f ogg`. |
@@ -78,4 +79,4 @@ Provenance: `packages/containers/NOTICE-OGG` (oggdec.c and oggparsevorbis.c also
   - 5 Matroska copies (FLAC, Vorbis, Opus) and 7 FLAC decodes;
   - 48 crafted inputs (re-paged with 7-segment pages, one packet per page and three packets per page, resync garbage, a corrupt page, a truncated end, a cut stream starting mid-way, a skeleton) through framemd5 and copy (94 identical, 2 Native `End of file` failures reproduced);
   - 384 ffprobe command lines in six writer/option variants on the Node filesystem and an in-memory filesystem with 1000-byte reads (stdout and status; stderr where Native logs no CRC mismatch), the Node ffprobe launcher, and the skeleton/`-show_packets` refusals;
-  - the Node CLI launcher on six routes, and 13 refusals of commands Native completes (Vorbis/Opus decoding, re-encoding, time options, `-metadata`, Opus/Vorbis encoding, chained, multiplexed and Theora inputs) plus the `-serial_offset` range error.
+  - the Node CLI launcher on seven routes (Opus decoding included), and 13 refusals of commands Native completes (Vorbis/Opus output time selection after decoding, re-encoding, time options, `-metadata`, Opus/Vorbis encoding, chained, multiplexed and Theora inputs) plus the `-serial_offset` range error.

@@ -1,6 +1,6 @@
 # darwin-libm fixture
 
-`exp-log.json` holds `[input, result]` pairs, as big-endian IEEE binary64 hex, for `exp()` and `log()` of libsystem_m on the pinned darwin-arm64 reference host (macOS 26.5, Darwin 25.5.0, arm64). `tests/unit/darwin-libm.test.ts` checks `packages/avfilter/src/audio/darwin-libm.ts` against it.
+`exp-log.json` holds `[input, result]` pairs, as big-endian IEEE binary64 hex, for `exp()` and `log()` of libsystem_m on the pinned darwin-arm64 reference host (macOS 26.5, Darwin 25.5.0, arm64). `tests/unit/darwin-libm.test.ts` checks `packages/swresample/src/darwin-libm.ts` against it.
 
 The results were recorded by a C program built with `clang -O2` on that host. It reads one hex input per line, calls the libm functions through a `volatile` argument, and prints both results:
 
@@ -41,7 +41,7 @@ Beyond the fixture, `darwinSin` matched the host bit for bit on about 24 million
 
 The input set had 4.8 million arguments: log-uniform energies in [2^-60, 2^12], uniform arguments over the whole `__exp10` range and over ±12 (dB/20), over the whole `exp2` range and the histogram range [-25, 5], uniform `tan` arguments in ±4, random bit patterns, values near 1, and `M_PI*f0/rate` of both BS.1770 filters for every rate from 1 to 800,000. From each function the fixture keeps up to 1,000 arguments where V8 (`Math.log10`, `Math.pow(10, x)`, `2**x`, `Math.tan`) disagrees with the host, a random sample, and the special arguments (zero, subnormals, infinities, the saturation bounds and their neighbours, the π/4 boundary of `tan`, the filter arguments of rates 1 to 39): about 1,550 entries per function. All four ports matched the host on every one of the 4.8 million arguments.
 
-The log10 table in `packages/avfilter/src/audio/darwin-libm.ts` is the reference's own (129 reciprocal/logarithm pairs read from the host's libsystem_m): unlike the exp and log tables, its reciprocals are not the values of a formula.
+The log10 table in `packages/swresample/src/darwin-libm.ts` is the reference's own (129 reciprocal/logarithm pairs read from the host's libsystem_m): unlike the exp and log tables, its reciprocals are not the values of a formula.
 
 ## showwaves.json
 
@@ -55,7 +55,7 @@ The fixture keeps every `cbrt` argument whose host result is not the correctly r
 
 The input set had 4,001,010 arguments: uniform in (0, 1), astats entropy ratios `h/n` (the histogram entry over the sample count, n up to 2 million), values within 2^-10 of 1, random positive bit patterns, positive subnormals and the special values. V8's `Math.log2` disagreed with the host on 30,601 of them. The fixture keeps 1,000 of those disagreements (every second one of the first 2,000), the special arguments (zero, negatives, infinities, NaN, subnormals, `DBL_MAX`, 1/8192, 1e-8), random arguments, entropy ratios, arguments near 1, and one argument for each of the 129 table entries with `k ≠ 0` and with `k = 0`: 1,778 entries. `darwinLog2` matched the host on all 4,001,010 arguments.
 
-The log2 table in `packages/avfilter/src/audio/darwin-libm.ts` is, like the log10 one, the reference's own.
+The log2 table in `packages/swresample/src/darwin-libm.ts` is, like the log10 one, the reference's own.
 
 ## showspectrum.json
 

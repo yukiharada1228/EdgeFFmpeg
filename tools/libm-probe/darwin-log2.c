@@ -2,7 +2,7 @@
 // argument "table" it prints instead the 129 (inv, L) pairs libsystem_m's log2() reads, one hex pair per line, taken from the words
 // that follow the function in the library (the offset 0x1c8 is where its adr instruction points on the pinned macOS 26.5 arm64 host).
 // tests/fixtures/darwin-libm/log2.json was recorded with it on the pinned darwin-arm64 reference host, and
-// packages/avfilter/src/audio/darwin-libm.ts (darwinLog2, LOG2_TABLE) was compared with it.
+// packages/swresample/src/darwin-libm.ts (darwinLog2, LOG2_TABLE) was compared with it.
 // clang -O2 tools/libm-probe/darwin-log2.c -o darwin-log2 && printf '3fe0000000000000\n' | ./darwin-log2
 // See docs/contributing/astats.md and tests/fixtures/darwin-libm/README.md.
 #include <dlfcn.h>

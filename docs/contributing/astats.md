@@ -3,7 +3,7 @@
 `astats` (Native `libavfilter/af_astats.c`) passes audio through unchanged and measures it. Its output is the report
 `uninit` prints, as in `ffmpeg -i in.wav -af astats -f null -`, and, with `metadata=1`, `lavfi.astats.*` metadata on every
 frame. The descriptor is in `packages/avfilter/src/audio/astats.ts`; the host `log2()` it needs is `darwinLog2` in
-`packages/avfilter/src/audio/darwin-libm.ts` (see [darwin-libm](darwin-libm.md)). Provenance is recorded in
+`packages/swresample/src/darwin-libm.ts` (see [darwin-libm](darwin-libm.md)). Provenance is recorded in
 `packages/avfilter/NOTICE-ASTATS` and `packages/avfilter/NOTICE-DARWIN-LIBM`.
 
 ## Paths and log lines

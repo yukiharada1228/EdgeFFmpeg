@@ -80,7 +80,9 @@ generated from the pinned sources by
 `vorbis-decode.ts` accepts one Ogg (`-f ogg` or probed), Matroska or WebM input with
 one selected Vorbis stream. Outputs: WAV, AIFF (up to two channels), AU, raw PCM,
 framecrc and framemd5. Options: `-c:a`, `-frames:a`, `-map`, `-map_metadata` and
-`-bitexact`. `vorbis-frames.ts` applies the reference's timing and discard rules:
+`-bitexact`. `vorbis-frames.ts` applies the reference's timing and discard rules (its
+`decodePacketAudioFrames` also carries the [Opus decoder](opus.md), which adds the
+`AV_CODEC_CAP_DELAY` drain; the vorbis decoder does not drain):
 
 - **Ogg.** The packets and their timestamps, end trimming and skip side data come
   from the existing `oggdec.c`/`oggparsevorbis.c` port. They are shifted by the CLI's
