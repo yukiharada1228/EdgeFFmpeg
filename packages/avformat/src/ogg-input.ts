@@ -21,7 +21,7 @@ import {executeFlacDecode} from './flac-decode.js';
 import type {FlacBackendConfiguration} from './flac-decode.js';
 import {matroskaOutputBytes,matroskaOutputRequested,requireMatroskaBitexact} from './matroska-output.js';
 import {muxOggCopy,oggOutputRequested,preflightOggOutput} from './ogg-output.js';
-import {MATROSKA_MUXER_OPTIONS,failWebmCodecs,oggAudioTrack,parseWebmMuxerOptions,webmOutputRequested} from './webm-output.js';
+import {MATROSKA_MUXER_OPTIONS,failWebmCodecs,oggAudioTrack,outputStreamCodec,parseWebmMuxerOptions,webmOutputRequested} from './webm-output.js';
 import type {OggOutputPlan} from './ogg-output.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
@@ -321,8 +321,10 @@ export async function executeOggInput(command:ParsedCommand,context:BackendConte
   if(command.inputs.length!==1||command.outputs.length!==1)unsupported('Ogg input currently requires one input and one output');
   if(command.global.some(option=>option.name==='-filter_complex'||option.name==='-lavfi'))unsupported('Ogg input to -filter_complex graphs is not implemented');
   const output=command.outputs[0]!,codecs=output.options.filter(option=>/^-(c|codec)(?::[va](?::\d+)?|:\d+)?$/.test(option.name)||option.name==='-vcodec'||option.name==='-acodec');
-  const copy=codecs.length>0&&codecs.every(option=>option.value==='copy');
-  if(!copy&&codecs.some(option=>option.value==='copy'))unsupported('Mixed Ogg stream copy and decoding is not implemented');
+  // Only the audio stream is output (output index 0, audio stream 0); it takes the last matching codec option
+  // (opt_match_per_stream), so -c:v copy alone leaves it to the muxer's default encoder rather than copying it.
+  const copy=outputStreamCodec(output.options,'audio',0,0)==='copy';
+  if(!copy&&codecs.some(option=>option.value==='copy'))unsupported('No -c copy option applies to the Ogg audio stream: Native re-encodes it with the default encoder (or mixes copy and encoding), which is not implemented');
   const oggPlan=oggOutputRequested(command)?preflightOggOutput(command):null,webm=webmOutputRequested(command);
   let copyPlan:CopyOptions|null=null;
   if(copy){

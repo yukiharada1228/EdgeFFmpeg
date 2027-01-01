@@ -59,12 +59,22 @@ async function failsLikeNative(line:string,status:number,nativeLines:readonly st
   rmSync(join(root,nativeFile),{force:true});
   commands++;
 }
-async function refused(line:string,pattern:RegExp):Promise<void>{
-  const args=line.trim().split(/\s+/),output=`/r${++serial}.webm`;
+async function refused(line:string,pattern:RegExp,extension='webm'):Promise<void>{
+  const args=line.trim().split(/\s+/),output=`/r${++serial}.${extension}`;
   const result=await edge(['-y',...abs(args),output]);
   expect(result.exitCode,`${line} ${JSON.stringify(result.diagnostics)}`).toBe(1);
   expect(result.diagnostics.at(-1)?.message,line).toMatch(pattern);
   expect(existsSync(join(root,output.slice(1))),line).toBe(false);
+}
+/** Native fails (or, with nativeStatus 0, re-encodes with a default encoder) where Edge refuses before any output. */
+async function refusedAgainstNative(line:string,nativeStatus:number,nativeText:string,pattern:RegExp,extension='webm'):Promise<void>{
+  const args=line.trim().split(/\s+/),nativeFile=`q${++serial}.${extension}`;
+  const reference=spawnSync(native,['-hide_banner','-nostdin',...args,'-y',nativeFile],{cwd:root,encoding:'latin1',timeout:60000,maxBuffer:64*1024*1024});
+  expect(reference.status,`${line}\n${reference.stderr}`).toBe(nativeStatus);
+  expect(reference.stderr,line).toContain(nativeText);
+  rmSync(join(root,nativeFile),{force:true});
+  await refused(line,pattern,extension);
+  commands++;
 }
 function launcher(line:string,expected:string):void{
   const args=line.trim().split(/\s+/),output=`l${++serial}.webm`;
@@ -173,9 +183,39 @@ it('refuses unported WebM requests before any output',async()=>{
   await refused('-i subs.webm -c copy -bitexact',/subtitle tracks/);
 },120000);
 
+it('applies each codec option only to the streams its specifier names (unnamed streams go to the default encoders)',async()=>{
+  gen('tone.flac',['-f','lavfi','-i','sine=frequency=500:sample_rate=44100:duration=0.3','-c:a','flac','-bitexact']);
+  const VORBIS="The encoder 'vorbis' is experimental but experimental codecs are not enabled",VP8='Default encoder for format webm (codec vp8) is probably disabled';
+  // Matroska/WebM input: -c:v copy leaves the audio to vorbis, -c:a/-c:s copy leaves the video to vp8.
+  await refusedAgainstNative('-i vp9-opus.webm -c:v copy -bitexact',88,VORBIS,/stream #1 \(audio\) has no -c copy option/);
+  await refusedAgainstNative('-i vp9-opus.webm -c:a copy -bitexact',8,VP8,/stream #0 \(video\) has no -c copy option/);
+  await refusedAgainstNative('-i vp8.webm -c:a copy -bitexact',8,VP8,/stream #0 \(video\) has no -c copy option/);
+  await refusedAgainstNative('-i vp8.webm -c:s copy -bitexact',8,VP8,/stream #0 \(video\) has no -c copy option/);
+  await refusedAgainstNative('-i vp9-opus.webm -acodec copy -an -bitexact',8,VP8,/stream #0 \(video\) has no -c copy option/);
+  await refusedAgainstNative('-i opus-trim.webm -c:v copy -bitexact',88,VORBIS,/stream #0 \(audio\) has no -c copy option/);
+  await refusedAgainstNative('-i vp9-opus.webm -c copy -c:a vorbis -bitexact',88,VORBIS,/stream copy \(-c copy\) only/);
+  // Ogg input: -c:v copy re-encodes the audio (vorbis for webm fails; ac3 for matroska succeeds with other bytes).
+  await refusedAgainstNative('-i opus-short.opus -c:v copy -bitexact',88,VORBIS,/No -c copy option applies to the Ogg audio stream/);
+  await refusedAgainstNative('-i vorbis-short.oga -vcodec copy -bitexact',88,VORBIS,/No -c copy option applies to the Ogg audio stream/);
+  await refusedAgainstNative('-i opus-short.opus -c:v copy -bitexact',0,'',/No -c copy option applies to the Ogg audio stream/,'mkv');
+  expect(spawnSync(native,['-v','error','-i','opus-short.opus','-c:v','copy','-bitexact','-y','ac3.mkv'],{cwd:root}).status).toBe(0);
+  expect(run(['-i','ac3.mkv','-map','0','-c','copy','-f','framemd5','-']).stdout).toContain('#codec_id 0: ac3');
+  // FLAC/PCM input: -c:v copy or a -c:v encoder leaves the audio to vorbis, not to mkv_write_track's codec check.
+  await refusedAgainstNative('-i tone.flac -c:v copy -bitexact',88,VORBIS,/WebM output of this input is not implemented/);
+  await refusedAgainstNative('-i tone.flac -c:v pcm_s16le -bitexact',88,VORBIS,/WebM output of this input is not implemented/);
+  // Specifiers that do name every output stream copy like Native (type:ordinal and output indices, unused -c:a).
+  for(const shape of ['-c:0 copy -c:1 copy -bitexact','-c:v copy -c:a:0 copy -bitexact','-map 0:1 -map 0:0 -c:0 copy -c:1 copy -bitexact','-vcodec copy -acodec copy -bitexact'])await compare(`-i vp9-opus.webm ${shape}`);
+  await compare('-i vp8.webm -c:v copy -c:a vorbis -bitexact');
+  for(const shape of ['-c:0 copy -bitexact','-c:a:0 copy -bitexact','-codec:a copy -bitexact','-c:v copy -c:a copy -bitexact'])await compare(`-i opus-short.opus ${shape}`);
+  await compare('-i opus-short.opus -c:a:0 copy -bitexact','mkv');
+  await failsLikeNative('-i tone.flac -c:v copy -c:a copy -bitexact',234,[CODEC_ERROR,HEADER_EINVAL]);
+},300000);
+
 it('writes the same WebM files through the Node CLI launcher',async()=>{
   expect(run(['-i','opus-short.opus','-c','copy','-bitexact','-y','cli1.webm']).status).toBe(0);launcher('-i opus-short.opus -c copy -bitexact','cli1.webm');
   expect(run(['-i','styled.vtt','-bitexact','-y','cli2.webm']).status).toBe(0);launcher('-i styled.vtt -bitexact','cli2.webm');
   expect(run(['-i','vp9-opus.webm','-c','copy','-bitexact','-y','cli3.webm']).status).toBe(0);launcher('-i vp9-opus.webm -c copy -bitexact','cli3.webm');
   launcherFails('-i styled.srt -c copy -bitexact',234,CODEC_ERROR);
+  launcherFails('-i vp9-opus.webm -c:v copy -bitexact',1,'has no -c copy option');
+  launcherFails('-i opus-short.opus -c:v copy -bitexact',1,'No -c copy option applies to the Ogg audio stream');
 },300000);

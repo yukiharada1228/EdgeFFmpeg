@@ -75,6 +75,13 @@ With no `-c`, the webm muxer's defaults in this build are vp8 and vorbis (`CONFI
 `CONFIG_LIBOPUS_ENCODER` are 0) and webvtt. The subtitle route encodes with the webvtt encoder, like Native. Audio and
 video inputs would need the vp8 or vorbis encoders, which are not ported, so those requests are refused by name.
 
+Each output stream takes the last codec option whose stream specifier names it (`opt_match_per_stream`: `-c`, `-c:v`,
+`-c:a:0`, the output index `-c:1`, `-vcodec`/`-acodec`/`-scodec`). A stream that no option names goes to the default
+encoder, so `-c:v copy` alone does not copy an audio stream: Native then fails in the vorbis encoder (exit 88) or the
+vp8 encoder selection (exit 8), and for `.mkv` output of Ogg input encodes AC-3. Edge refuses those requests before any
+output, on the Matroska/WebM, Ogg and FLAC/PCM routes, instead of copying the stream or claiming the WebM codec failure.
+An option for a stream type the output lacks is unused, as in Native (`-i vp8.webm -c:v copy -c:a vorbis` copies).
+
 ## Native failures reproduced
 
 Native's codec failure is reproduced with the same two diagnostics and exit status 234, with no output file left, for
@@ -95,7 +102,7 @@ Native leaves an empty file in these cases; Edge writes nothing.
 - `-live 1` (the unseekable layout) and `-dash 1` (DASH clusters and track numbers).
 - Non-decimal option values (av_expr expressions, SI suffixes).
 - The matroska/webm muxer options on any output other than WebM.
-- Stream copy from other inputs, encoding (no `-c`, or any encoder but webvtt), and `-frames`, `-ss`, `-t` on the Ogg and Matroska copy routes.
+- Stream copy from other inputs, encoding (no `-c`, or any encoder but webvtt, including streams no `-c` option names, e.g. the audio of `-c:v copy`), and `-frames`, `-ss`, `-t` on the Ogg and Matroska copy routes.
 - Matroska/WebM input:
   - Vorbis or AV1 tracks, subtitle tracks, several streams of one type, FlagForced;
   - VP8 with a Colour element, VP9 Colour children other than MatrixCoefficients/Range;
@@ -118,10 +125,11 @@ Native leaves an empty file in these cases; Edge writes nothing.
   - the TOC table, the Xiph CodecPrivate, the VP8/VP9 parser and decoder fields, the superframe rule, and the option parsing;
   - the committed Native recordings in `tests/fixtures/webm/native`;
   - Native's codec failure, refusals without opening the output, and cancellation.
-- `tests/differential/webm-mux.test.ts` runs the pinned reference at test time and compares whole files and their framemd5 read-back (276 commands). It covers:
+- `tests/differential/webm-mux.test.ts` runs the pinned reference at test time and compares whole files and their framemd5 read-back (299 commands). It covers:
   - Ogg Opus/Vorbis (fixtures and generated files, Opus frame sizes by `opus_delay`) into webm, `-f webm` and mkv;
   - the cluster and live/dash options, and the out-of-range failures;
   - WebVTT/SRT/ASS fixtures with copy, encoding and the input/output time options, plus 40 generated WebVTT files;
   - the Matroska/WebM fixtures (VP8, VP8 with SAR, VP9 yuv420p/RGB, VP9+Opus, trimmed Opus, Native-encoded Opus, tagged files, Matroska DocType inputs) with maps, `-vn`/`-an` and the cluster options;
   - Native's codec failures for FLAC, WAV, MP4, Ogg FLAC, Matroska PCM and SRT/ASS;
+  - per-stream codec options: `-c:v`/`-c:a`/`-c:s`/`-acodec` copy alone refused where Native fails (exit 88/8) or encodes AC-3, and the specifier forms that name every stream compared byte for byte;
   - refusals, and the Node CLI launcher.

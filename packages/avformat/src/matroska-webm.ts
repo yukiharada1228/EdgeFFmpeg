@@ -18,7 +18,7 @@ import type {MatroskaStreamPlan} from './matroska-input.js';
 import {MatroskaTimingRefusal,interleaveByDts,matroskaCopyClock} from './matroska-input-timing.js';
 import type {MatroskaCopyPacket} from './matroska-input-timing.js';
 import {matroskaOutputBytes,requireMatroskaBitexact} from './matroska-output.js';
-import {MATROSKA_MUXER_OPTIONS,failWebmCodecs,matroskaTrackLanguage,parseWebmMuxerOptions} from './webm-output.js';
+import {MATROSKA_MUXER_OPTIONS,failWebmCodecs,isOutputCodecOption,matroskaTrackLanguage,outputStreamCodec,parseWebmMuxerOptions} from './webm-output.js';
 import {assertVp9SuperframePassthrough,vp9DecoderColour} from './matroska-webm-stream.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
@@ -32,7 +32,7 @@ export async function executeMatroskaWebm(command:ParsedCommand,context:BackendC
   for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(option.name==='-bitexact')bitexact=true;else if(option.name!=='-hide_banner')unsupported(`Unsupported global option for Matroska to WebM stream copy: ${option.name}`);}
   for(const option of input.options)if(option.name!=='-f')unsupported(`Unsupported Matroska input option for WebM stream copy: ${option.name}`);
   for(const option of output.options){
-    if(/^-(c|codec)(?::[vas](?::\d+)?|:\d+)?$/.test(option.name)||['-vcodec','-acodec','-scodec'].includes(option.name))codecs.push(option.value??'');
+    if(isOutputCodecOption(option.name))codecs.push(option.value??'');
     else if(option.name==='-f'){if(option.value!=='webm')unsupported('WebM output requires -f webm');}
     else if(option.name==='-map')maps.push(option.value??'');
     else if(option.name==='-vn')video=false;else if(option.name==='-an')audio=false;
@@ -42,7 +42,6 @@ export async function executeMatroskaWebm(command:ParsedCommand,context:BackendC
     else unsupported(`Unsupported output option for Matroska to WebM stream copy: ${option.name}`);
   }
   if(!codecs.length)unsupported('WebM output of Matroska input without -c copy re-encodes with the default vp8/vorbis encoders, which are not implemented');
-  if(codecs.some(codec=>codec!=='copy'))unsupported('WebM output of Matroska input is implemented for stream copy (-c copy) only');
   if(!output.url.startsWith('/')||output.url==='/'||!input.url.startsWith('/')||output.url.replace(/\/{2,}/g,'/')===input.url.replace(/\/{2,}/g,'/'))unsupported('Matroska to WebM stream copy requires distinct absolute virtual file paths');
   context.signal.throwIfAborted();
   const opened=accepted??await context.filesystem.openRead(input.url),source:ReadHandle=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened)});
@@ -50,6 +49,13 @@ export async function executeMatroskaWebm(command:ParsedCommand,context:BackendC
   const selected=selectMatroskaStreams(parsed.streams,maps,parsed.file,{video,audio}).filter(stream=>stream.kind==='video'?video:audio);
   if(!selected.length)throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
   if(new Set(selected.map(stream=>stream.index)).size!==selected.length)unsupported('Mapping a Matroska stream twice is not implemented');
+  // Each output stream takes the last matching codec option (opt_match_per_stream); one none matches goes to the webm
+  // muxer's default vp8/vorbis encoder, so -c:v copy alone does not copy the audio stream.
+  selected.forEach((stream,index)=>{
+    const codec=outputStreamCodec(output.options,stream.kind,selected.slice(0,index).filter(other=>other.kind===stream.kind).length,index);
+    if(codec===null)unsupported(`WebM output stream #${index} (${stream.kind}) has no -c copy option: Native re-encodes it with the default ${stream.kind==='video'?'vp8':'vorbis'} encoder, which is not implemented`);
+    if(codec!=='copy')unsupported('WebM output of Matroska input is implemented for stream copy (-c copy) only');
+  });
   // mkv_write_track fails on the first stream outside ff_webm_codec_tags, after the output is opened and the options set.
   if(selected.some(stream=>!Object.hasOwn(CODEC_IDS,stream.codec))){
     await assertOutputPolicy(context,output.url,overwrite,noOverwrite);

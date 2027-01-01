@@ -7,7 +7,7 @@ import {createMediaBackend} from '@edge-ffmpeg/avformat';
 import {matroskaXiphCodecPrivate,muxMatroska,opusPacketSamples} from '@edge-ffmpeg/containers';
 import type {MatroskaPacket,MatroskaTrack} from '@edge-ffmpeg/containers';
 import {parseArgv} from '@edge-ffmpeg/cli';
-import {WEBM_CODEC_ERROR,parseWebmMuxerOptions,webmOutputFormat,webmOutputRequested} from '../../packages/avformat/src/webm-output.js';
+import {WEBM_CODEC_ERROR,outputStreamCodec,parseWebmMuxerOptions,webmOutputFormat,webmOutputRequested} from '../../packages/avformat/src/webm-output.js';
 import {matroskaOutputFormat,matroskaOutputRequested} from '../../packages/avformat/src/matroska-output.js';
 import {assertVp9SuperframePassthrough,opusParserSamples,vp8ParserFrame,vp9DecoderColour,vp9ParserFrame} from '../../packages/avformat/src/matroska-webm-stream.js';
 
@@ -233,5 +233,37 @@ describe('backend routes over the committed Native recordings',()=>{
     const io=memory({'/v.webm':fixture('tests/fixtures/webm/vp9-opus.webm')});const controller=new AbortController();controller.abort();
     const result=await new FFmpeg({filesystem:io.filesystem,backend:createMediaBackend(),budget}).exec(['-i','/v.webm','-c','copy','-bitexact','/o.webm'],{signal:controller.signal});
     expect(result.exitCode).not.toBe(0);expect(io.written.size).toBe(0);
+  });
+});
+
+describe('per-stream codec options (opt_match_per_stream)',()=>{
+  // Naive restatement: expand every option to its (type, ordinal, index) constraint and keep the last that holds.
+  const naive=(pairs:readonly (readonly [string,string])[],kind:'video'|'audio'|'subtitle',ordinal:number,index:number):string|null=>{
+    const type={video:'v',audio:'a',subtitle:'s'}[kind];let result:string|null=null;
+    for(const [name,value] of pairs){
+      const alias:Record<string,string>={'-vcodec':'v','-acodec':'a','-scodec':'s'};
+      let spec:string|undefined=alias[name];
+      if(spec===undefined){if(name==='-c'||name==='-codec')spec='';else if(name.startsWith('-c:'))spec=name.slice(3);else if(name.startsWith('-codec:'))spec=name.slice(7);else continue;}
+      const parts=spec===''?[]:spec.split(':');
+      let holds:boolean;
+      if(parts.length===0)holds=true;
+      else if(/^\d+$/.test(parts[0]!))holds=parts.length===1&&Number(parts[0])===index;
+      else holds=parts[0]===type&&(parts.length===1||Number(parts[1])===ordinal);
+      if(holds)result=value;
+    }
+    return result;
+  };
+  const names=['-c','-codec','-c:v','-c:a','-c:s','-c:v:0','-c:a:0','-c:a:1','-c:0','-c:1','-codec:a','-vcodec','-acodec','-scodec','-b:v'];
+  it('picks the last option whose specifier names the output stream, null when none does',()=>{
+    let seed=12345;const rand=(n:number)=>{seed=(seed*1103515245+12345)%2147483648;return seed%n;};
+    for(let trial=0;trial<3000;trial++){
+      const pairs=Array.from({length:rand(4)},(_,i)=>[names[rand(names.length)]!,`x${i}`] as const);
+      const options=pairs.map(([name,value])=>({name,value}));
+      for(const kind of ['video','audio','subtitle'] as const)for(const ordinal of [0,1])for(const index of [0,1,2])
+        expect(outputStreamCodec(options,kind,ordinal,index),JSON.stringify(pairs)).toBe(naive(pairs,kind,ordinal,index));
+    }
+    expect(outputStreamCodec([{name:'-c:v',value:'copy'}],'audio',0,1)).toBeNull();
+    expect(outputStreamCodec([{name:'-c',value:'copy'},{name:'-c:a',value:'vorbis'}],'audio',0,1)).toBe('vorbis');
+    expect(outputStreamCodec([{name:'-c:a',value:'vorbis'},{name:'-c',value:'copy'}],'audio',0,1)).toBe('copy');
   });
 });

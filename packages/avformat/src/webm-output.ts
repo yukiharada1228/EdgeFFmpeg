@@ -62,6 +62,23 @@ export function parseWebmMuxerOptions(options:readonly Option[],context:BackendC
  }
  return {clusterSizeLimit,clusterTimeLimit};
 }
+/** A codec option of the output (-c/-codec with or without a stream specifier, -vcodec, -acodec, -scodec). */
+export const isOutputCodecOption=(name:string):boolean=>/^-(c|codec)(?::[vas](?::\d+)?|:\d+)?$/.test(name)||['-vcodec','-acodec','-scodec'].includes(name);
+/**
+ * The codec option that applies to one output stream (fftools/ffmpeg_opt.c opt_match_per_stream: the last option whose
+ * stream specifier matches the output stream, by type, type:ordinal or output index), null when none does and Native
+ * would pick the muxer's default encoder.
+ */
+export function outputStreamCodec(options:readonly {readonly name:string;readonly value:string|null}[],kind:'video'|'audio'|'subtitle',ordinal:number,index:number):string|null{
+ const letter=kind==='video'?'v':kind==='audio'?'a':'s';let codec:string|null=null;
+ for(const option of options){
+  if(!isOutputCodecOption(option.name))continue;
+  const spec=option.name==='-vcodec'?'v':option.name==='-acodec'?'a':option.name==='-scodec'?'s':option.name.replace(/^-(codec|c):?/,'');
+  const typed=/^([vas])(?::(\d+))?$/.exec(spec);
+  if(spec===''||typed&&typed[1]===letter&&(typed[2]===undefined||Number(typed[2])===ordinal)||/^\d+$/.test(spec)&&Number(spec)===index)codec=option.value??'';
+ }
+ return codec;
+}
 /** The header failure Native reports for a stream outside the WebM codec list (after the output file is opened). */
 export function failWebmCodecs(context:BackendContext):never{
  report(context,WEBM_CODEC_ERROR);
@@ -77,12 +94,15 @@ export async function refuseWebmOutput(command:ParsedCommand,context:BackendCont
  const output=command.outputs[0]!;
  let overwrite=false,noOverwrite=false;
  for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;}
- const codecs=output.options.filter(option=>/^-(c|codec)(?::[vas](?::\d+)?|:\d+)?$/.test(option.name)||['-vcodec','-acodec','-scodec'].includes(option.name));
- const copy=codecs.length>0&&codecs.every(option=>option.value==='copy');
+ const codecs=output.options.filter(option=>isOutputCodecOption(option.name));
  const encoders=['pcm_s16le','pcm_s24le','pcm_s32le','pcm_f32le','pcm_s16be','pcm_u8','flac','alac'];
  const audioOnly=input.kind==='flac'||input.kind==='pcm';
  const plain=output.options.every(option=>['-c','-codec','-c:a','-acodec','-c:a:0','-f','-bitexact','-fflags','-map','-cluster_size_limit','-cluster_time_limit','-live','-dash','-c:v','-vcodec'].includes(option.name))&&command.inputs.length===1&&command.inputs[0]!.options.every(option=>option.name==='-f');
- const known=plain&&(copy&&input.kind!=='other'||audioOnly&&codecs.length>0&&codecs.every(option=>encoders.includes(option.value??'')));
+ // Each output stream takes the last matching codec option; a stream none matches goes to the default vorbis/vp8
+ // encoder instead (-c:v copy on FLAC fails in the vorbis encoder, not in mkv_write_track). The one stream of an
+ // audio-only input is audio stream 0 at output index 0; for MP4 only an unscoped -c copy is known to cover every stream.
+ const audioCodec=outputStreamCodec(output.options,'audio',0,0);
+ const known=plain&&codecs.every(option=>option.value==='copy'||audioOnly&&encoders.includes(option.value??''))&&(audioOnly?audioCodec!==null:input.kind==='mp4'&&codecs.some(option=>option.name==='-c'||option.name==='-codec'));
  if(!known){
   if(!codecs.length)unsupported('WebM output needs an encoder here: the webm muxer defaults to the vorbis and vp8 encoders, which are not implemented (WebM is written by stream copy from Ogg and Matroska/WebM inputs and from WebVTT/SRT/ASS subtitles)');
   unsupported('WebM output of this input is not implemented (WebM is written by stream copy of VP8/VP9/Opus/Vorbis from Ogg and Matroska/WebM inputs and from WebVTT/SRT/ASS subtitles)');
