@@ -29641,9 +29641,14 @@
       "id": "filter.astats",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/astats.test.ts",
+        "tests/unit/audio-filter-registry.test.ts",
+        "tests/differential/astats.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29651,7 +29656,8 @@
       "reference": {
         "name": "astats",
         "flags": ".S"
-      }
+      },
+      "notes": "astats: registered audio stream step (clock, retime, logs 'uninit') on the PCM WAV and raw PCM CLI path and the library chain API, in Native's s16/s16p/s32/s32p/s64/s64p/flt/fltp/dbl/dblp list (the encoder decides the working format as FILTER_SAMPLEFMTS shares one list between the links; u8 converts to s16; an s64/s64p pick would fail explicitly and no negotiation case makes one); samples pass through unchanged (AVFILTER_FLAG_METADATA_ONLY), on Native input frames because reset and metadata follow frame boundaries. af_astats.c ported as written for s16, s32, flt and dbl, packed and planar: config_output's tc_samples (fmadd, truncated) and exp() decay, reset_stats every reset frames (last_non_zero and lasti surviving), update_minmax when only Min/Max/Peak level are measured, update_stat with af_astats.o's five fused multiply-adds (sigma_x2, avg_sigma_x2, diff1_sum_x2, min_runs, max_runs), the inlined frintx + saturating fcvtzs llrint of float/double samples for the uint64 bit-depth masks, fmaxnm/fminnm av_clipd for the 8192-bin entropy histogram, calc_entropy (fmadd, host log2, / -13), the calc_noise_floor deque with its equal-magnitude removal, fpclassify counts, bit_depth, print_stats (DC offset, min/max level, min/max/mean/RMS difference, peak/RMS level dB, RMS peak, RMS trough skipped at exactly 1, crest factor, flat factor, peak and abs peak counts, noise floor and its count, entropy, bit depth, dynamic range, zero crossings and rate, number of samples, NaN/Inf/denormal counts; per channel and overall) and set_metadata's lavfi.astats.<channel>.* and lavfi.astats.* keys on AudioFrameData.metadata in av_dict_set order (Abs_Peak_count written under Peak_count as upstream, (float) counts, values cut to 127 characters). %f is the host printf (round-half-even, 'nan' for either sign); exp/log2/log10 are bit-exact reproductions of the reference host's libsystem_m (darwin-libm.ts gains darwinLog2: 0 mismatches on 4,001,010 probe arguments, where V8 Math.log2 differs on 30,601). Lines are filter-log diagnostics '[Parsed_astats_<n>] <line>' after the output ends in avfilter_graph_free order; no parse-graph line, nothing for an empty input. Options length (AV_OPT_TYPE_DOUBLE [0, 10]), metadata (bool), reset (int [0, INT_MAX]), measure_perchannel and measure_overall (AV_OPT_TYPE_FLAGS with the measure unit and +/- terms), positional in that order, with opt.c's messages (the candidate exits 1 for every option error, not Native's 222/234/8/176 statuses). The reservation holds two windows and the histogram per channel: a window beyond maxBufferBytes (length=10) is refused with resource-budget before output. Refused: stateful or rate-changing neighbours (the clock-chain rule), output -t/-to/-frames, FLAC and IMA ADPCM WAV input, s64/s64p working formats, function-call expressions, generic options, timeline enable, quoting, -filter_complex and the timed video backend. Evidence: tests/differential/astats.test.ts, byte-exact against the pinned reference at test time on macOS arm64: 2,190 lines over 36 rows (s16/s32/flt/dbl/u8 WAV, raw, 1/2/6 channels, silence, empty, one-sample, five-second, full-scale and NaN/Inf/denormal float and double inputs with null/framemd5/WAV/raw output), 4,539 lines over 119 rows of 17 option sets (flag lists, reset, length, positional, metadata=1), 550 lines over 10 rows (planar via aformat, neighbours, three instances, input time options, -ac), length=10 under a larger budget and its refusal, lavfi.astats.* metadata through the chain API against Native ametadata=mode=print on Native frame boundaries (ten chains), 10 option errors, 8 refusals and the CLI launcher; tests/unit/astats.test.ts restates print_stats from the definitions over whole inputs and checks darwinLog2 against tests/fixtures/darwin-libm/log2.json; the shared negotiation test covers 41,650 cases. No workerd, production Cloudflare, linux-x64 or compatibility certification evidence. See docs/contributing/astats.md."
     },
     {
       "id": "filter.astreamselect",

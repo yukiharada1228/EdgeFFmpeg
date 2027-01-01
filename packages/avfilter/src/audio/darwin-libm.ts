@@ -1,5 +1,5 @@
 import {fusedMultiplyAdd} from '@edge-ffmpeg/swresample';
-/** exp(), log(), sin(), and for ebur128/loudnorm log10(), __exp10(), exp2() and tan(), of the pinned darwin-arm64 Native (libsystem_m),
+/** exp(), log(), sin(), for ebur128/loudnorm log10(), __exp10(), exp2() and tan(), and for astats log2(), of the pinned darwin-arm64 Native (libsystem_m),
  * reproduced operation for operation.
  * V8's Math.exp/Math.log (fdlibm) differ from it in the last bit for a few percent of arguments, and it is not
  * correctly rounded either, so neither replaces it where Native feeds a libm result into double output.
@@ -10,7 +10,7 @@ import {fusedMultiplyAdd} from '@edge-ffmpeg/swresample';
  * - exp: T[j] = RD(2^(j/128)) to double, D[j] = RN(128*log2(2^(j/128)/T[j])), j = 0..127.
  * - log: c[j] = 1 + j/128, inv[j] = RN(1/c[j]) to 21 significant bits, L[j] = -ln(inv[j]) (- ln 2 when j >= 64),
  *   hi[j] = RN(L[j]) to 21 significant bits, lo[j] = RN(L[j] - hi[j]), j = 0..128.
- * The log10 table is the exception: its reciprocals come from a search that is not reproduced, so it holds the reference's values (below).
+ * The log10 and log2 tables are the exception: their reciprocals are not the values of a formula, so they hold the reference's values (below).
  * Every fused operation of the reference is a fused operation here (fma below); every other one is one IEEE double operation.
  */
 const view=new DataView(new ArrayBuffer(8));
@@ -241,6 +241,73 @@ const LOG10_TABLE=hexTable([
   '3fe0c9714fbdd2a2bf9559bd2420786b 3fe0b7e6ec259ec9bf93881a7b81aa5e 3fe0a6810a68f2a2bf91b85d605c7d78 3fe0953f3900460bbf8fd503c36764ef',
   '3fe084210841501dbf8c3d08374fd2e0 3fe073260a48f47fbf88a8c06be7337e 3fe0624dd2f253e0bf851824c77c8587 3fe05197f7d73005bf818b2dc8d1e1bf',
   '3fe04104104183eebf7c03a80b1c8a49 3fe03091b51e60a3bf74f82051c84636 3fe0204081017ac2bf6be76bd7050239 3fe01010100fc088bf5bd96a1cf3fdd8',
+  '3fe00000000000000000000000000000',
+]);
+const LOG2_C0=fromHex('bfd1197c976768fa'),LOG2_C1=fromHex('3fca61a454f2c198');
+const INV_LN2=fromHex('3ff71547652b82fe'),INV_LN2_HI=fromHex('3ff7154760000000'),INV_LN2_LO=fromHex('3e54ae0bf85ddf44');
+/** libsystem_m log2() (astats' entropy): log()'s argument split (k counted from 0.7480, the table entry nearest the mantissa m,
+ * r = fma(m, inv, -1)) with its own table, the log() polynomial whose two leading coefficients are divided by ln 2, and 1/ln 2 whole and in
+ * two parts: k != 0 gives (k + head) + fma(r, 1/ln2, tail + p) with head the table logarithm cut to 27 bits; k == 0 rebuilds r from the exact
+ * product inv*m as log10() does.
+ */
+export function darwinLog2(x:number):number {
+  let high:number,low:number;
+  if(x>=DBL_MIN&&x<Infinity){view.setFloat64(0,x);high=view.getUint32(0);low=view.getUint32(4);}
+  else{
+    if(Number.isNaN(x)||x===Infinity)return x;
+    if(x===0)return -Infinity;
+    if(x<0)return Number.NaN;
+    view.setFloat64(0,x*2**1022);high=(view.getUint32(0)-0x3fe00000)|0;low=view.getUint32(4);
+  }
+  const k=((high+0xc0181000)|0)>>20,mantissa=high&0xfffff,index=(mantissa+4096)>>13;
+  view.setUint32(0,mantissa|0x3ff00000);view.setUint32(4,low);const m=view.getFloat64(0);
+  const inv=LOG2_TABLE[index*2]!,entry=LOG2_TABLE[index*2+1]!;
+  const r=fma(m,inv,-1);
+  const p=r*r*fma(r,LOG2_C1,LOG2_C0)*fma(r,r+LOG_C3,LOG_C2)*fma(r,r+LOG_C5,LOG_C4);
+  if(k!==0){
+    const head=head27(entry),tail=entry-head;
+    return (k+head)+fma(r,INV_LN2,tail+p);
+  }
+  const product=inv*m,shifted=product-1,error=fma(inv,m,-product),top=head27(r);
+  const scaled=top*INV_LN2_HI,sum=entry+scaled;
+  return ((fma(error+(shifted-top),INV_LN2_HI,r*INV_LN2_LO)+(scaled-(sum-entry)))+p)+sum;
+}
+/** inv[j], L[j] pairs of libsystem_m log2() for the mantissa 1 + j/128 (j >= 64 stands for half of it, one more in k): L[j] is -log2(inv[j])
+ * (less 1 from j = 64). As for log10(), inv[j] is not RN(1/c[j]) (it lies within 2^16 ulp of it), so the pairs are the reference's own values,
+ * read from the host's libsystem_m (tools/libm-probe/darwin-log2.c, tests/fixtures/darwin-libm/README.md). */
+const LOG2_TABLE=hexTable([
+  '3ff00000000000000000000000000000 3fefc07f01fbf2f83f86fe50b6f6a796 3fef81f81f8271f13f96e79685ac8265 3fef44659e4b066a3fa11cd1d5011e6c',
+  '3fef07c1f07d18623fa6bad37577cdd3 3feecc07b30242be3fac4dfab9029ce9 3fee9131abf02f183fb0eb389fa90e92 3fee573ac901370e3fb3aa2fdd303ca7',
+  '3fee1e1e1e1ea60d3fb663f6fac29027 3fede5d6e3f7d1fc3fb918a16e4ee9c6 3fedae6076b9258d3fbbc84240b2284b 3fed77b654b875b43fbe72ec117c0c78',
+  '3fed41d41d4125753fc08c588cdec84a 3fed0cb58f6fa9f73fc1dcd1974f5f15 3fecd8568902a4843fc32ae9e27ed85b 3feca4b3055e00a53fc476a9f989a162',
+  '3fec71c71c70f96e3fc5c01a3a010dd7 3fec3f8f01c4f8e73fc70742d4e87934 3fec0e070382101d3fc84c2bd02cfa24 3febdd2b8994ad733fc98edd077a2186',
+  '3febacf914c254af3fcacf5e2db0e9de 3feb7d6c3dda73723fcc0db6cdd7a0ab 3feb4e81b4e7482e3fcd49ee4c37ed36 3feb2036406d4a9f3fce840be7490caf',
+  '3feaf286bca1e09f3fcfbc16b9011514 3feac5701ac624ff3fd0790adbadc027 3fea98ef606a9dbf3fd11307dad24218 3fea6d01a6d0cf5b3fd1ac05b28f7844',
+  '3fea41a41a41297d3fd24407ab0fb668 3fea16d3f97978e23fd2db10fc508256 3fe9ec8e95105eca3fd37124cea434fc 3fe9c2d14ee3ab1e3fd406463b1e759a',
+  '3fe999999998b16f3fd49a784bd060e8 3fe970e4f80d89593fd52dbdfc49a08b 3fe948b0fcd65c4a3fd5c01a39fddb95 3fe920fb49d11a213fd6518fe466ae00',
+  '3fe8f9c18f9c4c0f3fd6e221cd9c5005 3fe8d3018d30b20a3fd771d2ba7cc15c 3fe8acb90f6c0b263fd800a56315c472 3fe886e5f0abc0083fd88e9c72e076e1',
+  '3fe861861860d3713fd91bba8921bb9c 3fe83c977ab21aaf3fd9a802392094a6 3fe81818181771e63fda33760a81dd34 3fe7f405fd01bdcd3fdabe18797e2e2d',
+  '3fe7d05f417dd8093fdb47ebf7355417 3fe7ad2208e1241d3fdbd0f2e9e6b856 3fe78a4c817931673fdc592fad2733c7 3fe767dce4349bad3fdce0a4923a8fc7',
+  '3fe745d1745df36f3fdd6753e02f8097 3fe724287f47a28b3fdded3fd43f2908 3fe702e05c0a93283fde726aa1eb10ed 3fe6e1f76b42a6233fdef6d6732b2dca',
+  '3fe6c16c16c19bf93fdf7a8568ca4484 3fe6a13cd1531cf13fdffd799a855cf4 3fe68168168170b43fe03fda8b9787d3 3fe661ec6a506afc3fe0809cf280ebbc',
+  '3fe642c8590c06b43fe0c10500d45f16 3fe623fa77016a2d3fe10113b153b863 3fe60581605864863fe140c9faa140b1 3fe5e75bb8cf19b13fe18028cf74ab00',
+  '3fe5c9882b93331f3fe1bf311e95865b 3fe5ac056b0117523fe1fde3d30f10cb 3fe58ed23081846a3fe23c41d426caa7 3fe571ed3c5098cc3fe27a4c058569dd',
+  '3fe55555555565b2bfda8ff97181512f 3fe5390948f399d4bfda152f14277ff1 3fe51d07eae25f1ebfd99b072a9429c1 3fe501501501d17ebfd9218009271615',
+  '3fe4e5e0a72eb123bfd8a8980abe49ad 3fe4cab8872698d7bfd8304d90c52c58 3fe4afd6a052aff3bfd7b89f02cee5ec 3fe49539e3b34f8cbfd7418acebe2bea',
+  '3fe47ae147ae2fd2bfd6cb0f6866442d 3fe460cbc7f5ccd6bfd6552b499855ef 3fe446f865628c84bfd5dfdcf1ed4d52 3fe42d6625d4b75dbfd56b22e6b39c3c',
+  '3fe414141413acbebfd4f6fbb2ccea65 3fe3fb013fb10bf6bfd48365e69a518a 3fe3e22cbce4861ebfd4106017c34a9b 3fe3c995a47bf67dbfd39de8e156fb77',
+  '3fe3b13b13b1ac72bfd32bfee37301f7 3fe3991c2c18b343bfd2baa0c34cd651 3fe381381380a51ebfd249cd2b1115be 3fe3698df3ddab8dbfd1d982c9d372bc',
+  '3fe3521cfb2c1f3abfd169c053670ce7 3fe33ae45b5824dabfd0fa848046a76c 3fe323e34a2bfc50bfd08bce0d9a6a96 3fe30d1901305e86bfd01d9bbcf83449',
+  '3fe2f684bda0ad76bfcf5fd8a9014cc3 3fe2e025c04be197bfce857d3d39c862 3fe2c9fb4d803821bfcdac22d3daded7 3fe2b404ad012844bfccd3c712d2f38f',
+  '3fe29e4129e3a3efbfcbfc67a7fbaaf8 3fe288b012885e4bbfcb2602497a2474 3fe27350b88209acbfca5094b55602c6 3fe25e22707fdd29bfc97c1cb1355b29',
+  '3fe249249249dbc3bfc8a8980ac6f736 3fe23456789b7d34bfc7d60496d75a4e 3fe21fb781227c5abfc7046031ccc0b5 3fe20b470c6767e7bfc633a8bf3fee9f',
+  '3fe1f7047dc01f7dbfc563dc29f565bb 3fe1e2ef3b3ee1dfbfc494f863b037ca 3fe1cf06ada36398bfc3c6fb65160ac7 3fe1bb4a4046540ebfc2f9e32d55c34e',
+  '3fe1a7b9611b19bcbfc22dadc2b1aabf 3fe19453808bda4bbfc16259317ea230 3fe181181180a9e7bfc097e38ce17c11 3fe16e068941d23bbfbf9c95dc0fb8bf',
+  '3fe15b1e5f74bdc8bfbe0b1ae8ea3d3a 3fe1485f0e0a8a1fbfbc7b528b6b579d 3fe135c811359e80bfbaed391ab2eb45 3fe12358e75c730ebfb960caf99bcba4',
+  '3fe111111110e212bfb7d60496cbc247 3fe0fef010ffe27bbfb64ce26c1b0524 3fe0ecf56be648dabfb4c560fe618ce8 3fe0db20a8902fefbfb33f7cde28c840',
+  '3fe0c9714fbbf1a4bfb1bb32a5ec5767 3fe0b7e6ec24fe5abfb0387efbbcc4a6 3fe0a6810a681e3abfad6ebd1f224645 3fe0953f3901f778bfaa6f9c37a742a9',
+  '3fe0842108426a0dbfa77394c9e8fd24 3fe073260a483935bfa47aa07362ea75 3fe0624dd2f26f2dbfa184b8e4e82535 3fe05197f7d7f0bebf9d23afc4d3f731',
+  '3fe0410410417bc2bf9743ee8649b454 3fe03091b51fd99cbf916a21e236104e 3fe0204081026480bf872c7ba2547e55 3fe01010100f7d9fbf7720d9bf98115b',
   '3fe00000000000000000000000000000',
 ]);
 /** T[j], D[j] pairs (see the module comment). */

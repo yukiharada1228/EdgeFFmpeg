@@ -7,7 +7,7 @@ import {AudioFilterError,compileAudioFilterChain} from '@edge-ffmpeg/avfilter';
 import type {AudioSampleFormat} from '@edge-ffmpeg/swresample';
 
 /** The native FILTER_SAMPLEFMTS / query_formats list of each probed filter (upstream/ffmpeg/libavfilter), in source order. */
-const lists=vi.hoisted(()=>({aecho:['s16p','s32p','fltp','dblp'],aderivative:['s16p','fltp','s32p','dblp'],aintegral:['fltp','dblp'],crystalizer:['flt','fltp','dbl','dblp'],afade:['s16','s16p','s32','s32p','flt','fltp','dbl','dblp'],asoftclip:['fltp','dblp'],channelmap:['u8p','s16p','s32p','fltp','dblp','s64p'],dcshift:['s32p'],adynamicsmooth:['dblp'],haas:['dbl'],extrastereo:['flt'],acompressor:['dbl'],agate:['dbl'],aphaser:['dbl','dblp','flt','fltp','s32','s32p','s16','s16p'],chorus:['fltp'],flanger:['dblp'],volumedetect:['s16','s16p'],silencedetect:['dbl','dblp','flt','fltp','s32','s32p','s16','s16p'],silenceremove:['flt','dbl'],ebur128:['dbl'],loudnorm:['dbl']} as Record<string,readonly string[]>));
+const lists=vi.hoisted(()=>({aecho:['s16p','s32p','fltp','dblp'],aderivative:['s16p','fltp','s32p','dblp'],aintegral:['fltp','dblp'],crystalizer:['flt','fltp','dbl','dblp'],afade:['s16','s16p','s32','s32p','flt','fltp','dbl','dblp'],asoftclip:['fltp','dblp'],channelmap:['u8p','s16p','s32p','fltp','dblp','s64p'],dcshift:['s32p'],adynamicsmooth:['dblp'],haas:['dbl'],extrastereo:['flt'],acompressor:['dbl'],agate:['dbl'],aphaser:['dbl','dblp','flt','fltp','s32','s32p','s16','s16p'],chorus:['fltp'],flanger:['dblp'],volumedetect:['s16','s16p'],silencedetect:['dbl','dblp','flt','fltp','s32','s32p','s16','s16p'],silenceremove:['flt','dbl'],ebur128:['dbl'],loudnorm:['dbl'],astats:['s16','s16p','s32','s32p','s64','s64p','flt','fltp','dbl','dblp']} as Record<string,readonly string[]>));
 // Negotiation-only stand-ins registered exactly as a new filter is: one descriptor each, listed only in the registry module, declaring the native list.
 vi.mock('../../packages/avfilter/src/audio/registry.js',async importOriginal=>{
  const {AudioFilterError:Refusal,defineAudioFilter,frameReservation}=await import('../../packages/avfilter/src/audio/descriptor.js');
@@ -21,7 +21,7 @@ vi.mock('../../packages/avfilter/src/audio/registry.js',async importOriginal=>{
 
 const native=resolve('.build/reference/ffmpeg');
 /** Native token for each stand-in; neighbours are the pre-registry filters, spelled identically on both sides. */
-const tokens:Record<string,string>={aecho:'aecho',aderivative:'aderivative',aintegral:'aintegral',crystalizer:'crystalizer',afade:'afade',asoftclip:'asoftclip',channelmap:'channelmap=0|1',dcshift:'dcshift=0.1',adynamicsmooth:'adynamicsmooth',haas:'haas',extrastereo:'extrastereo',acompressor:'acompressor',agate:'agate',aphaser:'aphaser',chorus:'chorus=0.7:0.9:55:0.4:0.25:2',flanger:'flanger',volumedetect:'volumedetect',silencedetect:'silencedetect',silenceremove:'silenceremove',ebur128:'ebur128',loudnorm:'loudnorm=measured_I=-20:measured_LRA=5:measured_TP=-10:measured_thresh=-30'};
+const tokens:Record<string,string>={aecho:'aecho',aderivative:'aderivative',aintegral:'aintegral',crystalizer:'crystalizer',afade:'afade',asoftclip:'asoftclip',channelmap:'channelmap=0|1',dcshift:'dcshift=0.1',adynamicsmooth:'adynamicsmooth',haas:'haas',extrastereo:'extrastereo',acompressor:'acompressor',agate:'agate',aphaser:'aphaser',chorus:'chorus=0.7:0.9:55:0.4:0.25:2',flanger:'flanger',volumedetect:'volumedetect',silencedetect:'silencedetect',silenceremove:'silenceremove',ebur128:'ebur128',loudnorm:'loudnorm=measured_I=-20:measured_LRA=5:measured_TP=-10:measured_thresh=-30',astats:'astats'};
 /** aresample is a converter: its output link format is picked from its own list (all formats, or osf) merged with the later lists and the encoder. */
 const neighbours=['anull','asetnsamples=7','apad=pad_len=3','volume=0.5','volume=0.5:precision=fixed','volume=0.5:precision=double','adelay=2S','aformat=f=fltp','aformat=f=s32','aformat=f=dbl','aresample','aresample=osf=s16p'];
 const filters=Object.keys(tokens),pairs=['aecho','aintegral','crystalizer','afade','channelmap','dcshift'];
@@ -81,15 +81,16 @@ it('reproduces native sample-format negotiation for native format lists, or refu
   }
  }finally{rmSync(root,{recursive:true,force:true});}
  expect(tally.accepted+tally.refused).toBe(chains.length*outputs.length*inputs.length*2);
- // Pinned build: 36,522 cases match native in every non-transparent step (36,250 also in planarity); the rest refuse before any output.
- // aresample (a converter) picks its output link format itself; with -ac 1 after it (1,780 cases) it refuses, as native negotiates the layout into it.
- expect(tally).toEqual({accepted:36522,refused:3378,exact:36250});
+ // Pinned build: 37,930 cases match native in every non-transparent step (37,621 also in planarity); the rest refuse before any output.
+ // aresample (a converter) picks its output link format itself; with -ac 1 after it (1,860 cases) it refuses, as native negotiates the layout into it.
+ expect(tally).toEqual({accepted:37930,refused:3720,exact:37621});
  expect([...refusals.keys()].every(message=>/^\w+ with <input> (requires unimplemented format negotiation|negotiates s64p, which is not implemented)$/.test(message))).toBe(true);
  expect(refusals.get('channelmap with <input> negotiates s64p, which is not implemented')).toBe(328);
- expect(refusals.get('aresample with <input> requires unimplemented format negotiation')).toBe(1780);
+ expect(refusals.get('aresample with <input> requires unimplemented format negotiation')).toBe(1860);
  expect(refusals.get('silenceremove with <input> requires unimplemented format negotiation')).toBe(50);
- // silencedetect declares aphaser's list and refuses exactly its cases.
+ // silencedetect declares aphaser's list and refuses exactly its cases; so does astats, whose list adds s64/s64p, which no case picks.
  expect(refusals.get('silencedetect with <input> requires unimplemented format negotiation')).toBe(refusals.get('aphaser with <input> requires unimplemented format negotiation'));
+ expect(refusals.get('astats with <input> requires unimplemented format negotiation')).toBe(refusals.get('aphaser with <input> requires unimplemented format negotiation'));
  expect(refusals.get('volumedetect with <input> requires unimplemented format negotiation')).toBe(52);
  // ebur128 and loudnorm (in linear mode, which keeps the input rate) declare haas's dbl list: like haas, every case negotiates natively.
  for(const name of ['haas','ebur128','loudnorm'])expect(refusals.get(`${name} with <input> requires unimplemented format negotiation`),name).toBeUndefined();

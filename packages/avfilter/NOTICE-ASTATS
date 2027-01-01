@@ -1,0 +1,36 @@
+astats audio filter (src/audio/astats.ts)
+
+src/audio/astats.ts adapts FFmpeg libavfilter/af_astats.c: astats_options
+(length, metadata, reset, measure_perchannel and measure_overall with the
+"measure" flag constants), reset_stats, config_output (the window length in
+samples, the exp() decay, the format's bit depth), bit_depth, calc_entropy,
+calc_noise_floor (the monotonic deque, including its removal of an equal later
+magnitude), update_minmax, update_stat, update_float_stat,
+update_double_stat, set_meta, set_metadata (lavfi.astats.* frame metadata,
+including the Abs_Peak_count value written under the Peak_count key),
+UPDATE_STATS/filter_channel for s16, s32, flt and dbl (packed and planar),
+filter_frame, print_stats and uninit. The FILTER_SAMPLEFMTS list (with
+s64/s64p) declares the filter's native format list; the 64-bit integer
+formats are not implemented.
+
+Copyright (c) 2009 Rob Sykes <robs@users.sourceforge.net>
+Copyright (c) 2013 Paul B Mahol
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows af_astats.o of the pinned darwin-arm64 reference build:
+the fused multiply-adds of update_stat (sigma_x2, avg_sigma_x2, diff1_sum_x2,
+min_runs, max_runs), calc_entropy and config_output are fused, llrint is the
+inlined frintx and saturating fcvtzs, av_clipd is fmaxnm/fminnm, and exp(),
+log2() and log10() are the reference host's libsystem_m results
+(src/audio/darwin-libm.ts, see NOTICE-DARWIN-LIBM). %f is the host printf
+(round-half-even on the binary value, 'nan' for either sign); set_meta's
+values are cut to 127 characters like its 128-byte snprintf buffer.
+
+This is a scoped adaptation: the s64/s64p working formats, generic filter
+options, timeline enable, function-call option expressions, quoting, FLAC and
+IMA ADPCM WAV input, stateful or rate-changing neighbours, output
+-t/-to/-frames limits and -filter_complex are refused. The linux/x64 reference
+is not modelled.

@@ -48,3 +48,11 @@ The log10 table in `packages/avfilter/src/audio/darwin-libm.ts` is the reference
 `showwaves.json` holds `[input, result]` pairs for `cbrt()` and `log10()` of the same libsystem_m, under the keys `cbrt` and `log10`, with the integer argument in decimal and the result as big-endian binary64 hex. `tests/unit/showwaves.test.ts` checks `darwinCbrtInteger` and `darwinLog10` against it. The recorder is `tools/libm-probe/darwin-showwaves.c`, which prints both results for every integer from 0 to 32769 (the whole domain avf_showwaves.c passes: `|sample|` and `1 + |sample|`).
 
 The fixture keeps every `cbrt` argument whose host result is not the correctly rounded cube root (2,880), every `log10` argument where V8's `Math.log10` disagrees with the host (767), the first few integers, the int16 extremes, and every 64th (`cbrt`) or 256th (`log10`) integer: 3,382 `cbrt` and 895 `log10` entries. Both ports matched the host on all 32,770 arguments.
+
+## log2.json
+
+`log2.json` holds `[input, result]` pairs in the same format for `log2()` of the same libsystem_m under the key `log2`, and under `table` the 129 `(inv, L)` pairs its `log2()` reads (big-endian binary64 hex, one pair per string). `tests/unit/astats.test.ts` checks `darwinLog2` against the pairs and the table against its defining bounds. The recorder is `tools/libm-probe/darwin-log2.c`: it prints one result per argument, and with the argument `table` it prints the 129 pairs from the words that follow the function in the library.
+
+The input set had 4,001,010 arguments: uniform in (0, 1), astats entropy ratios `h/n` (the histogram entry over the sample count, n up to 2 million), values within 2^-10 of 1, random positive bit patterns, positive subnormals and the special values. V8's `Math.log2` disagreed with the host on 30,601 of them. The fixture keeps 1,000 of those disagreements (every second one of the first 2,000), the special arguments (zero, negatives, infinities, NaN, subnormals, `DBL_MAX`, 1/8192, 1e-8), random arguments, entropy ratios, arguments near 1, and one argument for each of the 129 table entries with `k ≠ 0` and with `k = 0`: 1,778 entries. `darwinLog2` matched the host on all 4,001,010 arguments.
+
+The log2 table in `packages/avfilter/src/audio/darwin-libm.ts` is, like the log10 one, the reference's own.
