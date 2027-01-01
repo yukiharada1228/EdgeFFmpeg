@@ -20,7 +20,10 @@ const int16=(value:number)=>(value<<16)>>16;
 const clipUint8=(value:number)=>value<0?0:value>255?255:value;
 
 /** ff_simple_idct_put_int16_8bit: idctRowCondDC on every row, then idctSparseColPut on every column. */
-export function simpleIdctPutC(block:Int16Array,dest:Uint8Array,offset:number,stride:number):void{
+export function simpleIdctPutC(block:Int16Array,dest:Uint8Array,offset:number,stride:number):void{simpleIdctC(block,dest,offset,stride,false);}
+/** ff_simple_idct_add_int16_8bit: the same row pass, then idctSparseColAdd (av_clip_uint8(dest + (x >> COL_SHIFT))). */
+export function simpleIdctAddC(block:Int16Array,dest:Uint8Array,offset:number,stride:number):void{simpleIdctC(block,dest,offset,stride,true);}
+function simpleIdctC(block:Int16Array,dest:Uint8Array,offset:number,stride:number,add:boolean):void{
  for(let r=0;r<8;r++){
   const o=r*8;
   if(block[o+1]===0&&block[o+2]===0&&block[o+3]===0&&block[o+4]===0&&block[o+5]===0&&block[o+6]===0&&block[o+7]===0){
@@ -47,15 +50,8 @@ export function simpleIdctPutC(block:Int16Array,dest:Uint8Array,offset:number,st
   let b0=(Math.imul(W1,c1)+Math.imul(W3,c3))|0,b1=(Math.imul(W3,c1)-Math.imul(W7,c3))|0,b2=(Math.imul(W5,c1)-Math.imul(W1,c3))|0,b3=(Math.imul(W7,c1)-Math.imul(W5,c3))|0;
   a0=(a0+Math.imul(W4,c4)+Math.imul(W6,c6))|0;a1=(a1-Math.imul(W4,c4)-Math.imul(W2,c6))|0;a2=(a2-Math.imul(W4,c4)+Math.imul(W2,c6))|0;a3=(a3+Math.imul(W4,c4)-Math.imul(W6,c6))|0;
   b0=(b0+Math.imul(W5,c5)+Math.imul(W7,c7))|0;b1=(b1-Math.imul(W1,c5)-Math.imul(W5,c7))|0;b2=(b2+Math.imul(W7,c5)+Math.imul(W3,c7))|0;b3=(b3+Math.imul(W3,c5)-Math.imul(W1,c7))|0;
-  const base=offset+c;
-  dest[base]=clipUint8(((a0+b0)|0)>>20);
-  dest[base+stride]=clipUint8(((a1+b1)|0)>>20);
-  dest[base+2*stride]=clipUint8(((a2+b2)|0)>>20);
-  dest[base+3*stride]=clipUint8(((a3+b3)|0)>>20);
-  dest[base+4*stride]=clipUint8(((a3-b3)|0)>>20);
-  dest[base+5*stride]=clipUint8(((a2-b2)|0)>>20);
-  dest[base+6*stride]=clipUint8(((a1-b1)|0)>>20);
-  dest[base+7*stride]=clipUint8(((a0-b0)|0)>>20);
+  const base=offset+c,values=[(a0+b0)|0,(a1+b1)|0,(a2+b2)|0,(a3+b3)|0,(a3-b3)|0,(a2-b2)|0,(a1-b1)|0,(a0-b0)|0];
+  for(let r=0;r<8;r++){const at=base+r*stride;dest[at]=clipUint8((add?dest[at]!:0)+(values[r]!>>20));}
  }
 }
 
@@ -76,7 +72,13 @@ const trn2s=(a:Int16Array,b:Int16Array)=>Int16Array.of(a[2]!,a[3]!,b[2]!,b[3]!,a
  * ff_simple_idct_put_neon over a PARTTRANS-permuted block: idct_row4_neon on block[0..31] and block[32..63]
  * (shrn #11 narrowing and the trn1/trn2 transposes), idct_col4_neon1/2 on the low and high lanes, then sqshrun #4.
  */
-export function simpleIdctPutNeon(block:Int16Array,dest:Uint8Array,offset:number,stride:number):void{
+export function simpleIdctPutNeon(block:Int16Array,dest:Uint8Array,offset:number,stride:number):void{simpleIdctNeon(block,dest,offset,stride,false);}
+/**
+ * ff_simple_idct_add_neon: the same passes, then sshr #4 on the high halves, uaddw of the destination bytes into the 16-bit
+ * lanes (wrapping) and sqxtun saturation.
+ */
+export function simpleIdctAddNeon(block:Int16Array,dest:Uint8Array,offset:number,stride:number):void{simpleIdctNeon(block,dest,offset,stride,true);}
+function simpleIdctNeon(block:Int16Array,dest:Uint8Array,offset:number,stride:number,add:boolean):void{
  const sums=new Int32Array(8),registers:Int16Array[]=[];
  for(let pass=0;pass<2;pass++){
   const base=pass*32,y=[0,1,2,3].map(n=>block.subarray(base+n*8,base+n*8+8));
@@ -98,8 +100,8 @@ export function simpleIdctPutNeon(block:Int16Array,dest:Uint8Array,offset:number
    // dup z4c; add (16-bit); smull by z4.
    butterfly(Math.imul(int16(x(0)+32),W4),x(1),x(2),x(3),x(4),x(5),x(6),x(7),sums);
    for(let r=0;r<8;r++){
-    const high=sums[r]!>>16,pixel=high>>4;
-    dest[offset+r*stride+lane]=pixel<0?0:pixel>255?255:pixel;
+    const high=sums[r]!>>16,at=offset+r*stride+lane,pixel=add?int16((high>>4)+dest[at]!):high>>4;
+    dest[at]=pixel<0?0:pixel>255?255:pixel;
    }
   }
  }

@@ -1,0 +1,29 @@
+src/mpeg-video-output.ts adapts, from the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- fftools/ffmpeg_mux_init.c (the -q/-qscale per-stream option with
+  AV_CODEC_FLAG_QSCALE and global_quality = FF_QP2LAMBDA * qscale, -aspect, the
+  -bitexact and -fflags +bitexact flags, set_encoder_id),
+  fftools/ffmpeg_filter.c (the encoder pixel-format choice over CODEC_PIXFMTS) and
+  fftools/ffmpeg_mux.c (mux_fixup_ts). Copyright (c) 2000-2003 Fabrice Bellard and
+  contributors.
+- libavcodec/options_table.h (b, g, bf, qmin, qmax, flags, trellis, mbd),
+  libavcodec/mpeg12enc.c (intra_vlc, alternate_scan, non_linear_quant),
+  libavcodec/pthread.c and libavcodec/pthread_slice.c (validate_thread_parameters,
+  ff_slice_thread_init). Copyright (c) 2001 Fabrice Bellard; (c) 2002-2004
+  Michael Niedermayer; (c) 2004 Roman Shaposhnik.
+- libavformat/rawenc.c (the mpeg1video and mpeg2video muxers: ff_raw_write_packet
+  with FF_OFMT_FLAG_ONLY_DEFAULT_CODECS). Copyright (c) 2001 Fabrice Bellard;
+  (c) 2005 Alex Beregszaszi.
+- libavformat/mpegtsenc.c (get_dvb_stream_type: STREAM_TYPE_VIDEO_MPEG2 for both
+  MPEG-1 and MPEG-2 video) and libavformat/matroskaenc.c (V_MPEG1/V_MPEG2 tracks
+  without CodecPrivate, the colour range element); see NOTICE-MPEGTS-MUXER and
+  ../containers/NOTICE-MATROSKA.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.
+
+The automatic thread count of libavcodec (av_cpu_count() + 1, capped at 16) is
+host dependent; this port models it as the reviewed 16-CPU profile and reproduces
+explicit -threads counts exactly.

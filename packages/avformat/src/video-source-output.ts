@@ -23,6 +23,7 @@ import {parseVideoOutputPixelFormat} from './video-output/pixel-format.js';
 import {videoFilterThreads,complexFilterThreadCount} from './video-filter-thread-options.js';
 import {videoSampleAspect} from './video-output/aspect.js';
 import {claimGifOutput,gifDitheredFormats,gifEncoderPixelFormat,GifOutputWriter} from './gif-output.js';
+import {claimMpegVideoOutput,mpegVideoPixelFormat,writeMpegVideo} from './mpeg-video-output.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const graphOption=(name:string)=>name==='-filter_complex'||name==='-lavfi';
@@ -144,7 +145,7 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
   else if(option.name==='-vn')videoDisabled=true;
   else if(!['-an','-sn','-dn'].includes(option.name))unsupported(`Unsupported output option for video source graphs: ${option.name}`);
  }
- const gif=claimGifOutput(context,output.url);
+ const gif=claimGifOutput(context,output.url),mpeg=gif?null:claimMpegVideoOutput(context,output.url);
  if(lavfi){
   // opt_map rejects a file index or specifier matching nothing while parsing options; map_manual and map_auto_video then skip
   // the video stream under -vn, leaving no stream (EINVAL).
@@ -179,6 +180,7 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
  // -filter_complex negotiates the source against the encoder's formats; only testsrc (rgb24 only) reaches the same
  // auto-inserted scaler as the lavfi output graph. Other sources pick a different format there (gray for color).
  if(gif&&!lavfi&&source.name!=='testsrc')unsupported(`GIF output from ${source.name} in -filter_complex is not implemented (native negotiates the source directly against the gif formats); use -f lavfi`);
+ if(mpeg&&!lavfi&&source.name!=='testsrc')unsupported(`${mpeg.codec} output from ${source.name} in -filter_complex is not implemented (native negotiates the source directly against the encoder formats); use -f lavfi`);
  if(format===null||!outputFormats.includes(format as OutputFormat))return unsupported(`Video source output requires -f ${outputFormats.join(', ')}`);
  const muxer=format as OutputFormat;
  if(hashOptions.length&&!['framemd5','framehash','md5'].includes(muxer))unsupported('Unsupported output option: -hash');
@@ -201,12 +203,12 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
  // A leading + disables the inserted converters: the format must be the one the source link negotiates (Native EINVAL otherwise).
  if(request.disableAutoConvert&&requested!==null&&(lavfi?requested!==sourceFormat:source.nativeFormats!==null&&!source.nativeFormats.includes(requested)))
   throw new ExecutionError('invalid-arguments',`The filters '${source.name}' and 'format' do not have a common format and automatic conversion is disabled.`,{exitCode:234});
- if(!lavfi&&requested!==null&&!gif){
+ if(!lavfi&&requested!==null&&!gif&&!mpeg){
   if(source.nativeFormats!==null&&!source.nativeFormats.includes(requested))unsupported(`${source.name} does not offer ${requested}; the scale filter Native inserts after the source in -filter_complex is not implemented`);
   if(!source.formats.includes(requested))unsupported(`${source.name} output in pixel format ${requested} is not implemented (implemented: ${source.formats.join(', ')})`);
   sourceFormat=requested;
  }
- const outputFormat=gif?gifEncoderPixelFormat(gif,sourceFormat):requested??sourceFormat,conversion=outputFormat!==sourceFormat;
+ const outputFormat=gif?gifEncoderPixelFormat(gif,sourceFormat):mpeg?mpegVideoPixelFormat(mpeg,requested??sourceFormat):requested??sourceFormat,conversion=outputFormat!==sourceFormat;
  let sourceLayout:PixelLayout|null=null,outputLayout:PixelLayout|null=null,sourceBytes:number;
  try{
   // Formats only the bar sources draw (yuv440p, yuv410p, yuv411p) have no shared wire layout; they are only ever written as drawn.
@@ -259,6 +261,8 @@ export async function executeVideoSourceGraph(command:ParsedCommand,context:Back
    yield {streamIndex:0,data:encoded,pts:index,dts:index,duration:1n,timeBase,flags:1};
   }
  }
+ // The bars sources negotiate AVCOL_SPC_BT470BG (see barsColorSpace), which the encoder inherits from the frames.
+ if(mpeg)return writeMpegVideo(context,mpeg,{width:source.width,height:source.height,pixelFormat:outputFormat,frameRate:{num:BigInt(source.timeBase.den),den:BigInt(source.timeBase.num)},sampleAspectRatio:checkedSar,arithmetic:pixelArithmetic,colorspace:['smptebars','smptehdbars','pal75bars','pal100bars'].includes(source.name)?5:2},packets());
  if(muxer==='null'){for await(const packet of packets())void packet;return [];}
  const opened=await context.filesystem.openWrite(output.url,{overwrite});
  const destination:Destination={write:opened.write.bind(opened),commit:opened.commit.bind(opened),abort:opened.abort.bind(opened)};

@@ -1,0 +1,59 @@
+The MPEG-1 and MPEG-2 video encoders in src/mpeg12/ adapt the pinned FFmpeg 9.0.2
+sources at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/mpeg12enc.c: encode_init (resolution limits, profile and level
+  defaults, find_frame_rate_index, the MPEG-1 slice layout past start code 0x1af),
+  mpeg1_encode_sequence_header (sequence header, sequence extension, GOP header and
+  time code), mpeg1_encode_picture_header (picture header and picture coding
+  extension), ff_mpeg1_encode_slice_header (with the slice vertical position
+  extension), encode_mb_skip_run, mpeg1_encode_motion, encode_dc, mpeg1_encode_block,
+  mpeg1_encode_mb_internal and mpeg12_encode_init_static (mv_penalty, fcode_tab and
+  the unified DC tables); libavcodec/mpeg12enc.h (ff_mpeg1_clean_buffers).
+  Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael Niedermayer.
+- libavcodec/mpegvideo_enc.c: ff_mpv_encode_init, ff_convert_matrix, update_qscale,
+  load_input_picture, set_bframe_chain_length, select_input_picture, frame_start,
+  frame_end, ff_mpv_encode_picture, encode_picture, estimate_qp,
+  set_frame_distances, encode_thread, encode_mb_internal, mpv_reconstruct_mb,
+  clip_coeffs, ff_block_permute and dct_quantize_c.
+  Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael Niedermayer.
+- libavcodec/motion_est.c and libavcodec/motion_est_template.c: the EPZS search
+  (update_map_generation, get_limits, get_penalty_factor, CHECK_MV,
+  CHECK_CLIPPED_MV, CHECK_MV_DIR, small_diamond_search,
+  epzs_motion_search_internal), sad_hpel_motion_search, ff_estimate_p_frame_motion,
+  estimate_motion_b, check_bidir_mv, bidir_refine, ff_estimate_b_frame_motion,
+  ff_get_best_fcode and ff_fix_long_mvs.
+  Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael Niedermayer.
+- libavcodec/ratecontrol.c: ff_rate_control_init, ff_rate_estimate_qscale,
+  get_qscale, get_diff_limited_q, modify_qscale, get_qminmax, predict_size and
+  update_predictor. Copyright (c) 2002-2004 Michael Niedermayer.
+- libavcodec/mpegvideo.c (ff_mpv_init_context_frame, ff_mpv_init_duplicate_contexts,
+  ff_init_block_index), libavcodec/mpegvideo_motion.c (mpeg_motion_internal),
+  libavcodec/mpegvideo_unquantize.c (the MPEG-1 and MPEG-2 dequantizers),
+  libavcodec/me_cmp.c, libavcodec/mpegvideoencdsp.c, libavcodec/hpeldsp.c,
+  libavcodec/pixblockdsp.c and libavcodec/videodsp_template.c (the C kernels the
+  AArch64 NEON routines reproduce), libavcodec/mathops.h and mathtables.c (ff_sqrt,
+  ff_sqrt_tab) and libavcodec/rl.c (ff_rl_init_level_run).
+  Copyright (c) 2000-2004 Fabrice Bellard, Michael Niedermayer and contributors.
+- src/mpeg12/tables.ts copies libavcodec/mpeg12data.c and
+  libavcodec/mpeg12framerate.c. Copyright (c) 2000, 2001 Fabrice Bellard;
+  (c) 2002-2004 Michael Niedermayer.
+
+The forward DCTs come from src/mjpeg-fdct.ts and the reconstruction IDCTs
+(ff_simple_idct_put/add_neon and ff_simple_idct_put/add_int16_8bit) from
+src/mjpeg-idct.ts; see NOTICE-MJPEG.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the COPYING.LGPLv2.1 and LICENSES/LGPL-2.1-or-later.txt files and
+the full notices in the pinned upstream submodule.
+
+The adaptation keeps the encoder's state machines literally: the input and
+reordered picture queues with their flush offsets, picture_in_gop_number counted
+per encode call, the per-slice-context motion estimation maps with their 32-bit
+generation counter and stale score entries, the p_mv_table that persists across
+pictures (zeroed for intra macroblocks), the binary32 stores of the rate control,
+the float aspect-ratio error of MPEG-1 sequence headers, the in-slice skip rules
+and the packet timestamps (dts_delta, reordered_pts). Interlaced and field coding,
+4:2:2/4:4:4, alternate scan, the non-linear quantizer, trellis quantization,
+mb_decision bits/rd, 4MV/qpel, two-pass and VBV-constrained rate control, adaptive
+quantization, noise reduction, frame skipping and the other non-default
+mpegvideo options are not ported.

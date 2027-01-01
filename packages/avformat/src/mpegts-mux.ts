@@ -2,7 +2,7 @@
 // The MPEG-TS muxer of pinned FFmpeg 9.0.2 (946fcce07b6dcd0331c8cc609192aeff5e1924f8) libavformat/mpegtsenc.c for its
 // default options (VBR muxrate 1, one DVB service, default service/provider names, tables_version 0, m2ts_mode off,
 // omit_video_pes_length 1, pes_payload_size 2930, pat_period 0.1 s, sdt_period 0.5 s, pcr_period automatic, no flags):
-// mpegts_write_section/mpegts_write_section1, mpegts_write_pat, mpegts_write_pmt (H.264, MPEG audio, AAC and AC-3 streams
+// mpegts_write_section/mpegts_write_section1, mpegts_write_pat, mpegts_write_pmt (H.264, MPEG-1/2 video (STREAM_TYPE_VIDEO_MPEG2 for both), MPEG audio, AAC and AC-3 streams
 // (STREAM_TYPE_ATSC_AUDIO_AC3 with the "AC-3" registration descriptor, PES stream id private_stream_1) with the ISO 639 language descriptor and its audio_type from the stream disposition), mpegts_write_sdt, encode_str8, mpegts_add_service, enable_pcr_generation_for_stream,
 // select_pcr_streams, mpegts_init, retransmit_si_info, write_pcr_bits, write_pts, set_af_flag/extend_af/
 // get_ts_payload_start, get_pes_stream_id, mpegts_write_pes, check_h26x_startcode, h26x_prefix_aud,
@@ -18,7 +18,7 @@ export const TS_PACKET_SIZE=188;
 const SYNC_BYTE=0x47,STUFFING_BYTE=0xff,PAT_PID=0x0000,SDT_PID=0x0011;
 const PAT_TID=0x00,PMT_TID=0x02,SDT_TID=0x42;
 const SERVICE_DESCRIPTOR=0x48,ISO_639_LANGUAGE_DESCRIPTOR=0x0a;
-const STREAM_TYPE_AUDIO_MPEG1=0x03,STREAM_TYPE_AUDIO_MPEG2=0x04,STREAM_TYPE_AUDIO_AAC=0x0f,STREAM_TYPE_VIDEO_H264=0x1b,STREAM_TYPE_ATSC_AUDIO_AC3=0x81;
+const STREAM_TYPE_VIDEO_MPEG2=0x02,STREAM_TYPE_AUDIO_MPEG1=0x03,STREAM_TYPE_AUDIO_MPEG2=0x04,STREAM_TYPE_AUDIO_AAC=0x0f,STREAM_TYPE_VIDEO_H264=0x1b,STREAM_TYPE_ATSC_AUDIO_AC3=0x81;
 const STREAM_ID_AUDIO_STREAM_0=0xc0,STREAM_ID_VIDEO_STREAM_0=0xe0,STREAM_ID_PRIVATE_STREAM_1=0xbd;
 const REGISTRATION_DESCRIPTOR=0x05;
 const PCR_TIME_BASE=27000000n,SYSTEM_CLOCK_FREQUENCY_DIVISOR=300n,AV_TIME_BASE=1000000n;
@@ -40,8 +40,8 @@ const invalidData=(message:string)=>new MpegTsMuxError(message,183);
 /** One output stream as the muxer sees its AVStream and AVCodecParameters. */
 export interface MpegTsMuxStream {
  readonly kind:'video'|'audio';
- /** The scoped codec ids: AV_CODEC_ID_H264, AV_CODEC_ID_AAC, AV_CODEC_ID_MP2, AV_CODEC_ID_MP3 and AV_CODEC_ID_AC3. */
- readonly codec:'h264'|'aac'|'mp2'|'mp3'|'ac3';
+ /** The scoped codec ids: AV_CODEC_ID_H264, AV_CODEC_ID_MPEG1VIDEO, AV_CODEC_ID_MPEG2VIDEO, AV_CODEC_ID_AAC, AV_CODEC_ID_MP2, AV_CODEC_ID_MP3 and AV_CODEC_ID_AC3. */
+ readonly codec:'h264'|'mpeg1video'|'mpeg2video'|'aac'|'mp2'|'mp3'|'ac3';
  /** codecpar->extradata (the avcC record or Annex B parameter sets for H.264, the AudioSpecificConfig for AAC). */
  readonly extradata:Uint8Array|null;
  /** codecpar->sample_rate for audio. */
@@ -473,10 +473,11 @@ export class MpegTsMuxer {
  }
 }
 
-/** get_dvb_stream_type for the scoped codecs (MPEG audio below 32 kHz is MPEG-2 audio). */
+/** get_dvb_stream_type for the scoped codecs (MPEG-1 video is also 0x02; MPEG audio below 32 kHz is MPEG-2 audio). */
 function streamType(stream:MpegTsMuxStream):number{
  switch(stream.codec){
   case 'h264':return STREAM_TYPE_VIDEO_H264;
+  case 'mpeg1video':case 'mpeg2video':return STREAM_TYPE_VIDEO_MPEG2;
   case 'aac':return STREAM_TYPE_AUDIO_AAC;
   case 'ac3':return STREAM_TYPE_ATSC_AUDIO_AC3;
   default:return (stream.sampleRate??0)>0&&(stream.sampleRate??0)<32000?STREAM_TYPE_AUDIO_MPEG2:STREAM_TYPE_AUDIO_MPEG1;
