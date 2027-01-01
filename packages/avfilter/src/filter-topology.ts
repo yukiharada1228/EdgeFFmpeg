@@ -58,13 +58,16 @@ export function filterTopologyOrder<T>(graph:FilterTopology<T>):readonly number[
  if(ready.length!==graph.nodes.length)throw new FilterTopologyError('Cyclic execution graph');return Object.freeze(ready);
 }
 /** Filter names in graph order, lexed like parseFilterTopology without resolving options or pads. */
-export function filterTopologyNames(description:string):readonly string[]{
+export function filterTopologyNames(description:string):readonly string[]{return Object.freeze(filterTopologyTokens(description).map(token=>token.name));}
+/** Filter names and option strings in graph order, lexed like parseFilterTopology without resolving options or pads. */
+export function filterTopologyTokens(description:string):readonly FilterToken[]{
  if(!description||description.length>4096||description.includes('\0'))throw new FilterTopologyError('Invalid graph description length or NUL');
- const names:string[]=[];let position=0;
+ const names:FilterToken[]=[];let position=0;
  const labels=()=>{while(whitespace(description[position]))position++;while(description[position]==='['){const token=filterToken(description,position+1,']');if(description[token.next]!==']')throw new FilterTopologyError('Invalid graph label');position=token.next+1;while(whitespace(description[position]))position++;}};
  while(position<description.length&&names.length<=32){
-  labels();const token=filterToken(description,position,'=,;[');position=token.next;const at=token.value.indexOf('@');names.push(at<0?token.value:token.value.slice(0,at));
-  if(description[position]==='=')position=filterToken(description,position+1,'[],;').next;
+  labels();const token=filterToken(description,position,'=,;[');position=token.next;const at=token.value.indexOf('@');let options:string|null=null;
+  if(description[position]==='='){const value=filterToken(description,position+1,'[],;');options=value.value;position=value.next;}
+  names.push(Object.freeze({name:at<0?token.value:token.value.slice(0,at),options}));
   labels();if(position>=description.length)break;if(description[position]!==','&&description[position]!==';')throw new FilterTopologyError('Trailing graph data');position++;
  }
  return Object.freeze(names);

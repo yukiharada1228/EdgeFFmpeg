@@ -15,7 +15,7 @@ export {delayAudio,parseAudioDelay,audioDelaySamples,audioDelayPlan,AudioDelayEr
 export type {AudioDelayStep,AudioDelayValue,AudioDelayOptions} from './delay.js';
 export type { AudioPadOptions, AudioPadFormat } from './pad.js';
 
-export {compileVideoFilterChain,VideoFilterError} from './video.js';
+export {compileVideoFilterChain,VideoFilterError,videoFilterInitFailure} from './video.js';
 export type {VideoFilterPlan,VideoFilterStep,VideoFilterNegotiation,VideoFilterStage,VideoFilterCheckpointLimits} from './video.js';
 
 export {flipVideoFrame,VideoFlipError} from './video-flip.js';
@@ -30,7 +30,10 @@ export type {VideoTransposeOptions} from './video-transpose.js';
 
 export {compileFrameGraph as compileVideoFilterGraph} from './video-filter-graph.js';
 export type {GraphFrameBudget as VideoGraphFrameBudget} from './video-filter-graph.js';
-export {parseFilterTopology,filterTopologyOrder,filterTopologyNames,FilterTopologyError} from './filter-topology.js';
+export {parseFilterTopology,filterTopologyOrder,filterTopologyNames,filterTopologyTokens,FilterTopologyError} from './filter-topology.js';
+export {withVideoFilterFiles,videoFilterFile,filterFilePath,VideoFilterFileRefusal} from './filter-files.js';
+export type {VideoFilterFile} from './filter-files.js';
+export {videoFilterInputFiles} from './filter-input-files.js';
 export type {FilterTopology,FilterPads,FilterToken,FilterMediaType,TopologyNode,TopologyEndpoint,TopologyEdge,ExternalPad} from './filter-topology.js';
 
 export {stackVideoFrames,VideoStackError} from './video-stack.js';
@@ -86,7 +89,7 @@ export type {AudioPadState,AudioPadCheckpoint,AudioPadCheckpointDescriptor,Audio
 export {paddingDurationSamples} from './pad-checkpoint.js';
 export {videoOperators,videoOperator,supportsVideoPath,requireVideoPath,chainOnlyVideoOperator} from './video-ops/registry.js';
 export type {StaticVideoStep,TimedVideoStep,VideoOperatorName} from './video-ops/registry.js';
-export {videoExecutionPaths,VideoFilterParseError,rateOutputEvent,filterInstanceName} from './video-ops/descriptor.js';
+export {videoExecutionPaths,VideoFilterParseError,VideoFilterInitError,rateOutputEvent,filterInstanceName} from './video-ops/descriptor.js';
 export type {VideoOperatorDescriptor,VideoExecutionPath,VideoOperatorRole,VideoStep,VideoJoinStep,VideoRetimeStep,VideoFrameSelector,VideoFrameInstance,VideoRateClock,VideoRateConverter,VideoRateConverterOptions,VideoRateOutput,VideoShape,VideoFrameOptions,ActorFrameContext,TimedGeometryContext,VideoFilterReport,VideoSyncInstance,VideoJoinContext} from './video-ops/descriptor.js';
 export {configureVideoTrim,createVideoTrimSelector,rescaleMicroseconds,VideoTrimError} from './frame-trim.js';
 export type {VideoTrimOptions,VideoTrimConfiguration,VideoTrimDecision} from './frame-trim.js';

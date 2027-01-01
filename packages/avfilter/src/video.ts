@@ -1,5 +1,5 @@
 import {filterThreadProfile} from './video-filter-threads.js';
-import {VideoFilterParseError} from './video-ops/descriptor.js';
+import {VideoFilterInitError,VideoFilterParseError} from './video-ops/descriptor.js';
 import {createVideoCheckpointControl} from './video-checkpoint.js';
 import type {VideoFilterCheckpointLimits} from './video-checkpoint.js';
 export type {VideoFilterCheckpointLimits} from './video-checkpoint.js';
@@ -14,6 +14,9 @@ import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import {canConvertPixelFormat,canResizePixelFormat,pixelResizeStateBytes} from '@edge-ffmpeg/swscale';
 import type {PixelResizeOptions,PixelArithmetic} from '@edge-ffmpeg/swscale';
 export class VideoFilterError extends Error {constructor(message:string,readonly exitCode=234){super(message);}}
+const initFailures=new WeakMap<VideoFilterError,VideoFilterInitError>();
+/** The Native filter init failure behind an error: the error itself, or the one a linear chain's VideoFilterError wraps. */
+export function videoFilterInitFailure(error:unknown):VideoFilterInitError|null{return error instanceof VideoFilterInitError?error:error instanceof VideoFilterError?initFailures.get(error)??null:null;}
 export type VideoFilterStep=GraphVideoStep;
 export interface VideoFilterNegotiation {readonly filterThreads?:number;readonly disableAutoConvert?:boolean;readonly inputTrim?:boolean;readonly outputPixelFormat?:string;readonly outputSize?:{readonly width:number;readonly height:number};readonly arithmetic?:PixelArithmetic}
 /** operation names a frame operator stage; resize stages omit it. */
@@ -28,7 +31,7 @@ export interface VideoFilterPlan {
 /** Bounded single-path video graph with labels and positive constant dimensions. */
 export function compileVideoFilterChain(description:string):{readonly steps:readonly VideoFilterStep[];plan(pixelFormat:string,width:number,height:number,negotiation?:VideoFilterNegotiation):VideoFilterPlan}{
  let steps:readonly VideoFilterStep[],registrationOrder:readonly number[];
- try{({steps,registrationOrder}=parseVideoGraph(description));}catch(error){throw new VideoFilterError(error instanceof Error?error.message:'Invalid video filter syntax',error instanceof VideoFilterParseError?error.exitCode:234);}
+ try{({steps,registrationOrder}=parseVideoGraph(description));}catch(error){const wrapped=new VideoFilterError(error instanceof Error?error.message:'Invalid video filter syntax',error instanceof VideoFilterParseError?error.exitCode:234);if(error instanceof VideoFilterInitError)initFailures.set(wrapped,error);throw wrapped;}
  for(const step of steps)requireVideoPath(step.name,'linear',name=>new VideoFilterError(`Video filter ${name} is not implemented for linear chains`));
  return Object.freeze({steps:Object.freeze(steps),plan(pixelFormat:string,width:number,height:number,negotiation:VideoFilterNegotiation={}):VideoFilterPlan{
   const sourceWidth=width,sourceHeight=height,legacyRange=videoStoragePixelFormat(pixelFormat)!==pixelFormat,requestedFormat=pixelFormat,source=pixelLayout(videoStoragePixelFormat(pixelFormat),width,height),arithmetic=negotiation.arithmetic??'aarch64',filterThreads=filterThreadProfile(negotiation.filterThreads);

@@ -85,6 +85,8 @@ import {alphamergeOperator} from './alphamerge.js';
 import {alphaextractOperator} from './alphaextract.js';
 import {tmixOperator} from './tmix.js';
 import {framerateOperator} from './framerate.js';
+import {lut3dOperator,haldclutOperator} from './lut3d.js';
+import {lut1dOperator} from './lut1d.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -180,6 +182,9 @@ export const videoOperators=Object.freeze([
  alphaextractOperator,
  tmixOperator,
  framerateOperator,
+ lut3dOperator,
+ haldclutOperator,
+ lut1dOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;

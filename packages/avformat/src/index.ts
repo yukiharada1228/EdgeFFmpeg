@@ -1,3 +1,4 @@
+import {withFilterInputFiles} from './filter-files.js';
 import {probeImaWav,waitImaWavIo} from './ima-wav-probe.js';
 import {executeImaWavDecode} from './ima-wav-decode.js';import {executeMp3Decode,acceptMp3Input} from './mp3-decode.js';import {executeMpegAudioCopy,wantsMpegAudioCopy} from './mp3-copy.js';
 import {executeAc3,planAc3Command} from './ac3-decode.js';
@@ -1005,7 +1006,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       return muxer.noFile ? [] : [output.url];
     }
   };
-  return backend;
+  return withFilterInputFiles(backend);
 }
 
 /** Backward-compatible factory name for the finite audio/rawvideo backend. */
