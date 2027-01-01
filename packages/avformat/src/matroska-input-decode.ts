@@ -57,7 +57,7 @@ const RIFF_CONV:Readonly<Record<string,string>>={artist:'IART',comment:'ICMT',co
  * Global metadata the CLI copies to the output besides "encoder" (which it replaces and mux.c drops under bitexact).
  * For WAV, AIFF and AU only the keys their muxers write count; other tag-writing muxers refuse any.
  */
-function carriesMetadata(input:MatroskaInput,label:string):boolean{
+export function carriesMetadata(input:{readonly file:{readonly metadata:MatroskaInput['file']['metadata']}},label:string):boolean{
   const keys=input.file.metadata.map(([key])=>key).filter(key=>key.toLowerCase()!=='encoder');
   if(label==='WAV')return keys.some(key=>RIFF_TAGS.includes(RIFF_CONV[key.toLowerCase()]??key));
   // aiffenc.c put_meta and au.c au_get_annotations look their keys up with case-insensitive av_dict_get.

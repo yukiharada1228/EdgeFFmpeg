@@ -51,6 +51,7 @@ import {executeMatroskaMp4Copy,probeMp4Ftyp} from './matroska-mp4.js';
 import {adtsDeclaredMp4Input,adtsOutputRequested,executeAdtsMp4Copy,preflightAdtsCopy} from './adts-output.js';
 import {executeH264RawMp4} from './h264-raw-mp4.js';
 import {executeMpegTsMp3,executeMpegTsMp4,executeMpegTsRemux,mpegTsOutputRequested,preflightMpegTsOutput} from './mpegts-output.js';
+import {aacDecodeOutputRequested,acceptAdtsInput,executeAacAdtsDecode,executeAacMp4Decode} from './aac-decode.js';
 import {h264RawOutputRequested,preflightH264RawOutput} from './h264-raw-output.js';
 import {executeMatroskaFlacCopy,matroskaFlacCopyRequested} from './matroska-flac.js';
 import {filteredPacketSchedule,slicePacketSchedule} from './packet-schedule.js';
@@ -272,6 +273,14 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if(jpeg?.demuxer==='image2'&&image2CodecForPath(input.url)!=='mjpeg'&&!await image2PipeJpeg(acceptedReader,context.signal))unsupported(`image2 input starting with a JPEG SOI that jpeg_probe rejects, named for the ${image2CodecForPath(input.url)} codec, is not implemented`);
         if(jpeg)return createJpegBackend({arithmetic:pixelArithmetic,numericProfile,mode:jpeg.demuxer==='image2'?'image2':'pipe',requestedOutputFormat:jpegOutputFormat}).execute({...command,inputs:[{...input,options:[{name:'-f',value:jpeg.demuxer},...input.options]}]},context);
       }
+      // MP4/MOV with an AAC audio track decoded to a PCM output (declared mp4/mov/m4a, or an ftyp-first file).
+      if(!flacInput&&aacDecodeOutputRequested(command)){
+        const declared=command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value;
+        if(declared==='mp4'||declared==='mov'||declared==='m4a'||declared===undefined&&acceptedReader&&await probeMp4Ftyp(acceptedReader,context.signal)){
+          const routed=await executeAacMp4Decode(command,context,acceptedReader);
+          if(routed)return routed;
+        }
+      }
       // Multi-frame MJPEG in MOV/MP4 (jpeg/mjpa/mjpb sample entries) is not this route: say so before the MP4 paths guess.
       if(!flacInput&&command.inputs.length===1){
         const declared=command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value;
@@ -298,6 +307,11 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       }
       // Audio-only inputs: yuv4mpegpipe selects no stream once the input is accepted.
       if(flacInput&&yuv4mpeg)throw yuv4mpegNoStreamError();
+      // Raw ADTS (-f aac, or three leading ADTS frames) decoded to a PCM output.
+      if(!flacInput&&command.inputs.length===1&&aacDecodeOutputRequested(command)){
+        const adts=await acceptAdtsInput(command,context,acceptedReader);
+        if(adts)return executeAacAdtsDecode(command,context,adts);
+      }
       if(!flacInput&&command.inputs.length===1){
         const mp3Input=await acceptMp3Input(command,context,acceptedReader);
         if(mp3Input){const input=command.inputs[0]!,fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(mp3Input.reader):fs.openRead(url)}};return wantsMpegAudioCopy(command)?executeMpegAudioCopy(command,context,mp3Input.reader,mp3Input.info):executeMp3Decode(command,context,mp3Input.reader,mp3Input.info);}

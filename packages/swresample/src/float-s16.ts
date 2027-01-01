@@ -4,8 +4,11 @@
  *
  * 'aarch64': the first len & ~15 samples go through NEON: FCVTZS #31 (truncate
  * and saturate to Q31), then SRI #16 (floor to Q15) for two channels, or
- * SQRSHRN #16 (round and saturate) for one; the remaining samples and every
- * other channel count use the C lrintf path. 'scalar' (-cpuflags 0) is C only.
+ * SQRSHRN #16 (round and saturate) for one. More than two channels take
+ * swri_oldapi_conv_fltp_to_s16_nch_neon, which converts groups of four, two
+ * and one channel with the same FCVTZS #31 and SRI #16 (or the high halfword
+ * of the Q31 lane), so every channel floors like the stereo routine. The
+ * remaining samples use the C lrintf path. 'scalar' (-cpuflags 0) is C only.
  * Frame boundaries therefore matter: call once per decoded frame. */
 export type FloatToS16Profile='aarch64'|'scalar';
 const q31=(x:number)=>{const v=Math.trunc(x*2147483648);return v>2147483647?2147483647:v< -2147483648?-2147483648:v;};
@@ -17,13 +20,13 @@ function lrintClip(x:number):number{
 export function convertFloatPlanarToS16(planes:readonly Float32Array[],samples:number,profile:FloatToS16Profile):Int16Array{
  const channels=planes.length,out=new Int16Array(samples*channels);
  if(profile!=='aarch64'&&profile!=='scalar')throw new RangeError('Invalid float-to-s16 profile');
- const simd=profile==='aarch64'&&channels<=2?samples&~15:0;
+ const simd=profile==='aarch64'?samples&~15:0;
  for(let c=0;c<channels;c++){
   const plane=planes[c]!;
   if(plane.length<samples)throw new RangeError('Short float plane');
   for(let i=0;i<samples;i++){
    const x=plane[i]!;let v:number;
-   if(i<simd)v=channels===2?Math.floor(q31(x)/65536):Math.min(32767,Math.max(-32768,Math.floor((q31(x)+32768)/65536)));
+   if(i<simd)v=channels>1?Math.floor(q31(x)/65536):Math.min(32767,Math.max(-32768,Math.floor((q31(x)+32768)/65536)));
    else v=lrintClip(x);
    out[i*channels+c]=v;
   }

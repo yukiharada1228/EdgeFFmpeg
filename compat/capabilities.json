@@ -152,9 +152,12 @@
       "id": "codec.aac",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/aac.test.ts",
+        "tests/differential/aac.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -162,7 +165,8 @@
       "reference": {
         "name": "aac",
         "flags": "DEA.L."
-      }
+      },
+      "notes": "Decoding only: the float aac decoder on the AAC-LC subset (see decoder.aac) from MP4/MOV (declared mp4/mov/m4a or ftyp-first, one selected AAC track, video deselected by the PCM output or -vn), Matroska A_AAC (CodecPrivate ASC, CodecDelay as skip_samples) and raw ADTS (-f aac or three leading ADTS frames) to WAV, AIFF (up to two channels), AU, raw PCM, framecrc and framemd5 with -frames:a, -bitexact, -map and -map_metadata; s16 targets model the swresample NEON float to s16 conversion per frame (now including the nch routine above two channels). Stream copy is covered by muxer.adts and the MP4/Matroska copy routes; encoding, MPEG-TS AAC, time selection, filters and -ac/-ar after decoding are refused. See docs/contributing/aac.md."
     },
     {
       "id": "codec.aac_latm",
@@ -9542,9 +9546,12 @@
       "id": "decoder.aac",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/aac.test.ts",
+        "tests/differential/aac.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -9552,7 +9559,8 @@
       "reference": {
         "name": "aac",
         "flags": "A....D"
-      }
+      },
+      "notes": "Float aac decoder on the AAC-LC subset, ported from aacdec.c, aacdec_proc_template.c, aacdec_dsp_template.c, aacdec_float.c and aacdec_tab.c (packages/avcodec/src/aac): AudioSpecificConfig through mpeg4audio.ts (sync extension, implicit SBR detection state), output configuration with sniff_channel_order and the ff_aac_get_che remapping quirks (mono with CPE, stereo with SCE, misreported last channel), indexed channel configurations 1-7, 11 and 12 (7 as the 7.1 layout Native assumes without -strict) and PCE layouts (no height extension, no CC), SCE/CPE/LFE/DSE/PCE/FIL elements (DRC and fill payloads parsed and ignored like Native), section/scalefactor/pulse/spectral Huffman decoding with VMUL2/VMUL4/VMUL2S/VMUL4S and the n^(4/3) escape table, M/S, intensity stereo, PNS with the decoder's LCG and the NEON scalarproduct, TNS (compute_lpc_coefs FMADD, all-pole FMSUB), sine and KBD windows, long/start/stop/eight-short sequences and overlap-add, ADTS headers inside packets, fltp output. The inverse MDCT is av_tx ff_tx_mdct_inv_float_c over ff_tx_fft_sr_ns_float_neon (shared with atempo in packages/swresample/src/tx-float.ts) and the windowing uses ff_vector_fmul_window_neon, reproduced with binary32 FMA where the darwin-arm64 objects fuse; the window tables equal the pinned library (the reference sinf differs from the correctly rounded sine at 17 window indices, recorded in windows.ts). Bit-exact against the pinned Native decoder (tests/differential/aac.test.ts: oracle tables and 220 random av_tx/float_dsp kernel cases, 32 fixtures decoded to f32le, 439 CLI variant commands, 14 declared-format and 4 launcher runs) on native-encoder fixtures: mono/stereo/3.0/4.0/5.0/5.1/7.1 (configs 12 and 7), 8-96 kHz, short-window transients, PNS and intensity stereo at low bitrates, twoloop and fast coders, M/S off, PCE streams, MP4, Matroska and ADTS. Pulse data (which the native encoder never writes) uses Math.cbrt for cbrtf and is not covered by a Native comparison. Refused before any output: SBR/HE-AAC (explicit ASC signalling, or implicit SBR data in the first frame which Native would decode at twice the rate), PS, AAC Main/LTP/SSR/ER/LD/ELD/USAC, LATM, aac_fixed, coupling channel elements, 960-sample frames, 22.2 and unordered layouts, libfaac fill markers, channel elements missing from a frame, trailing data after END, -cpuflags (only the default NEON profile is modelled) and -dual_mono_mode. Decoding errors fail the command (Native logs and drops the packet). Workers suite not run for this item. See docs/contributing/aac.md."
     },
     {
       "id": "decoder.aac_fixed",
@@ -17734,9 +17742,12 @@
       "id": "demuxer.aac",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/aac.test.ts",
+        "tests/differential/aac.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -17745,7 +17756,8 @@
         "name": "aac",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Raw ADTS input (libavformat/aacdec.c) for AAC decoding: -f aac or an undeclared input whose first three ADTS frames chain (adts_aac_probe score 51), one packet per ADTS frame with its header (the decoder parses it), codec parameters from the first header. ID3v2/ID3v1/APE tags, data between frames (resynchronisation), truncated tails, channel configuration 0 and stream copy or ffprobe output of ADTS input are refused before any output. Byte-exact decoded output in tests/differential/aac.test.ts. See docs/contributing/aac.md."
     },
     {
       "id": "demuxer.aax",

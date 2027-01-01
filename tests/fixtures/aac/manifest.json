@@ -1,0 +1,471 @@
+{
+ "reference": {
+  "ffmpeg": "1b86106f46cfa087eec387b83bc37ba95bdea5043e738259cac9b7c01c2eab92",
+  "version": "ffmpeg version n9.0.2 Copyright (c) 2000-2026 the FFmpeg developers"
+ },
+ "files": {
+  "s44-mono-128.m4a": {
+   "bytes": 13298,
+   "sha256": "debfc70d42630371d251a9cde92ca94f85ff403243f542e5cba82beed474e72a",
+   "signal": "tone",
+   "sampleRate": 44100,
+   "channels": 1,
+   "encoder": [
+    "-b:a",
+    "128k"
+   ],
+   "nativeF32le": "90e62917066da364efb7699aade986c24481b9800d73e8463dad7193854f3ae2",
+   "nativeF32leBytes": 141120
+  },
+  "s48-stereo-128.m4a": {
+   "bytes": 14144,
+   "sha256": "5f15a2b43176756efcce2009bc54a72bb081c650f867b93f8af2eaa082495b27",
+   "signal": "tone",
+   "sampleRate": 48000,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "128k"
+   ],
+   "nativeF32le": "69d41d3d76bf7a8a9c108bef56eff4d189573f47c2cbfd6cf85375eef4af4be3",
+   "nativeF32leBytes": 307200
+  },
+  "s44-stereo-click-96.m4a": {
+   "bytes": 13336,
+   "sha256": "35c612270ee8aa1611988cde788951728f1761d7736d5e4ad80327277a226631",
+   "signal": "click",
+   "sampleRate": 44100,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "96k"
+   ],
+   "nativeF32le": "cf2e4f98cbac69de426732e600314dac68b914f9bcf1c234f694d3c434090ecb",
+   "nativeF32leBytes": 352800
+  },
+  "s48-mono-click-64.m4a": {
+   "bytes": 10121,
+   "sha256": "dcab41178356713077f43a9a20a596bdd6a9c94c8df09c931b445ebd2cf2e010",
+   "signal": "click",
+   "sampleRate": 48000,
+   "channels": 1,
+   "encoder": [
+    "-b:a",
+    "64k"
+   ],
+   "nativeF32le": "72ff9dc47dc961b42846919b4e1cc87ea2c181d5b6a72d850bca7b923939d8dd",
+   "nativeF32leBytes": 192000
+  },
+  "s22-stereo-pns-24.m4a": {
+   "bytes": 3895,
+   "sha256": "d82059e757c6647406b2bb7c761b1440851fe86f014def7c48fc04626a8ac6ef",
+   "signal": "noise",
+   "sampleRate": 22050,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "24k",
+    "-aac_pns",
+    "1"
+   ],
+   "nativeF32le": "13aa7c03b9a312dccac4ef1f49b57c23c038689cfe0b6ded1afd00e92e7d2a5c",
+   "nativeF32leBytes": 176400
+  },
+  "s22-mono-pns-16.m4a": {
+   "bytes": 3213,
+   "sha256": "c06eed48d8b2b5171d923503f9389091abcbef4a14fded6187738cee5558232a",
+   "signal": "noise",
+   "sampleRate": 22050,
+   "channels": 1,
+   "encoder": [
+    "-b:a",
+    "16k",
+    "-aac_pns",
+    "1"
+   ],
+   "nativeF32le": "c304124f8435bb1ca7674dd892f80e23857d5f4a903c06b489ebcdd21f54f766",
+   "nativeF32leBytes": 88200
+  },
+  "s44-stereo-is-32.m4a": {
+   "bytes": 4639,
+   "sha256": "4dcc6063a8e46f96beba315c4d960a909e8d9960f0b0ca34cd3d80fbae3d2597",
+   "signal": "wide",
+   "sampleRate": 44100,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "32k",
+    "-aac_is",
+    "1",
+    "-aac_ms",
+    "1"
+   ],
+   "nativeF32le": "3bbab9ae980b138b5dbc7284bb6fd3d2dc5cdbe935bfbbaab27c7e725f06e2bd",
+   "nativeF32leBytes": 352800
+  },
+  "s44-stereo-is-fast-40.m4a": {
+   "bytes": 5963,
+   "sha256": "836847c0b80b716d1eff332570984ea4dcc3c35674919589f6303d0ecc49acbe",
+   "signal": "wide",
+   "sampleRate": 44100,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "40k",
+    "-aac_coder",
+    "fast",
+    "-aac_is",
+    "1"
+   ],
+   "nativeF32le": "a4fc84c9feca1aef9788fb82b8b35a2a8c2b4818f6a2ef598bf3a5d4a02aa976",
+   "nativeF32leBytes": 352800
+  },
+  "s44-stereo-ms-off-64.m4a": {
+   "bytes": 7756,
+   "sha256": "df37973a327ff56793d09555eae139bf43b4c6d5736f3e6cdb0c4ddc8230ea56",
+   "signal": "tone",
+   "sampleRate": 44100,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "64k",
+    "-aac_ms",
+    "0",
+    "-aac_is",
+    "0",
+    "-aac_pns",
+    "0",
+    "-aac_tns",
+    "0"
+   ],
+   "nativeF32le": "12143561f82668bd69858ee799a6e599126f69e3fc817dae6f15632c6015cb8e",
+   "nativeF32leBytes": 282240
+  },
+  "s32-stereo-fast-64.m4a": {
+   "bytes": 9841,
+   "sha256": "38335f2b37aa648545aa910cce0658ab825b08017e8e6bef93c74cdc1b7cddf7",
+   "signal": "click",
+   "sampleRate": 32000,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "64k",
+    "-aac_coder",
+    "fast"
+   ],
+   "nativeF32le": "e945666e67268e2702fa3fa4e55c6f4cc943eebd39ec4ee82a046bfb7a4b1887",
+   "nativeF32leBytes": 256000
+  },
+  "s8-mono-16.m4a": {
+   "bytes": 3368,
+   "sha256": "423a46b50304fd007ca2266ee1b01f1e819e4f77bafb73db1cb78577fa50e7f7",
+   "signal": "tone",
+   "sampleRate": 8000,
+   "channels": 1,
+   "encoder": [
+    "-b:a",
+    "16k"
+   ],
+   "nativeF32le": "61b634865ec2770d18fea97fc07415c5d4422ff910c74ec29aecb8883ddf1020",
+   "nativeF32leBytes": 32000
+  },
+  "s11-stereo-24.m4a": {
+   "bytes": 4650,
+   "sha256": "ddf415ff4fe8260460a4b800b7a525b7beb0a11322f9181a57ab13bdaa4d4f87",
+   "signal": "click",
+   "sampleRate": 11025,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "24k"
+   ],
+   "nativeF32le": "2997eb3b10b2ef32b8af23d86639882ef060426639568111d62c3c076604a18c",
+   "nativeF32leBytes": 88200
+  },
+  "s12-mono-24.m4a": {
+   "bytes": 4405,
+   "sha256": "83b88799278824e7f8134a28bef152d0ad131728ec8b14479cee3c8297cb503f",
+   "signal": "noise",
+   "sampleRate": 12000,
+   "channels": 1,
+   "encoder": [
+    "-b:a",
+    "24k"
+   ],
+   "nativeF32le": "0722de8260079cb0e22eb2889d86137b9bb1993bfc30aa78d6cb99881d589c92",
+   "nativeF32leBytes": 48000
+  },
+  "s16-stereo-32.m4a": {
+   "bytes": 4831,
+   "sha256": "e2ffa89046e456304967b3a47b59cf8ae9366404c5ff640e62042946623f06fa",
+   "signal": "tone",
+   "sampleRate": 16000,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "32k"
+   ],
+   "nativeF32le": "4fa7c0c9005cfc57110b892fbee6038a18c515f7ba543203aafdd54d7b8c7ee3",
+   "nativeF32leBytes": 128000
+  },
+  "s24-mono-32.m4a": {
+   "bytes": 5333,
+   "sha256": "d63ea4e1e3bda5a8a64e4be62563850fa126c4b2d0da6fd3044a6beac994d16b",
+   "signal": "click",
+   "sampleRate": 24000,
+   "channels": 1,
+   "encoder": [
+    "-b:a",
+    "32k"
+   ],
+   "nativeF32le": "82c2e3147650def6b025d1dfd41c72f519791de4a4b7a0e507c5c66f3720bc0b",
+   "nativeF32leBytes": 96000
+  },
+  "s64-stereo-160.m4a": {
+   "bytes": 11216,
+   "sha256": "f69d901a33e2ae0c7a8013c015a3217ce67c3bd7cbe0c721d6043df7acaf4dff",
+   "signal": "tone",
+   "sampleRate": 64000,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "160k"
+   ],
+   "nativeF32le": "157357059c8450c9ed960ae6193f4606b385fa7a86333edb89c93821ee84e599",
+   "nativeF32leBytes": 256000
+  },
+  "s96-mono-128.m4a": {
+   "bytes": 8724,
+   "sha256": "069c7e97a605f9288dcb2afb6d19cef0e1ae213f0e765a298a1e7b3dd4224e07",
+   "signal": "click",
+   "sampleRate": 96000,
+   "channels": 1,
+   "encoder": [
+    "-b:a",
+    "128k"
+   ],
+   "nativeF32le": "5e583bd79185e00634844ac61ca6fc484d96912960187fb680c6182ea2bd1d38",
+   "nativeF32leBytes": 192000
+  },
+  "s48-3ch-160.m4a": {
+   "bytes": 13092,
+   "sha256": "be1cc033a5e85ce8100b6ffc4d45f0a2013f702f7fe7cf0f1a4569f94406cdae",
+   "signal": "tone",
+   "sampleRate": 48000,
+   "channels": 3,
+   "encoder": [
+    "-b:a",
+    "160k"
+   ],
+   "nativeF32le": "259d5aec3ec84046fe4f89e0697feb0e1e6d6a41cf81be9a0c8c948a97083db8",
+   "nativeF32leBytes": 345600
+  },
+  "s48-4ch-192.m4a": {
+   "bytes": 16268,
+   "sha256": "f9cad52c5cdc26aff268479a19efb2ac042fe740f809c90a794b4a24aa272997",
+   "signal": "click",
+   "sampleRate": 48000,
+   "channels": 4,
+   "encoder": [
+    "-b:a",
+    "192k"
+   ],
+   "nativeF32le": "9af14b77181f66288c4efde236cbd6e3fff92e995a92d81a09c372f2652f0052",
+   "nativeF32leBytes": 460800
+  },
+  "s48-5ch-side-224.m4a": {
+   "bytes": 17950,
+   "sha256": "ad232f4560d03eb32fd2b06f646402238f820235235889a52def2f495077593a",
+   "signal": "tone",
+   "sampleRate": 48000,
+   "channels": 5,
+   "encoder": [
+    "-b:a",
+    "224k"
+   ],
+   "nativeF32le": "a88769782cbd60f1f3224a6dd585ae09fe2c5841962f3ff5c1d90e11768ba23f",
+   "nativeF32leBytes": 576000
+  },
+  "s48-51-256.m4a": {
+   "bytes": 26912,
+   "sha256": "84e888b5af42a1844a9711499e5de3807c3d134d8c3bef92570936420327005a",
+   "signal": "lfe",
+   "sampleRate": 48000,
+   "channels": 6,
+   "encoder": [
+    "-b:a",
+    "256k"
+   ],
+   "nativeF32le": "019263dbc4fc48a879d4f85c14d2701cf4bf4bcac3a33ac313f06030b4e41ef9",
+   "nativeF32leBytes": 921600
+  },
+  "s44-51-click-192.m4a": {
+   "bytes": 15478,
+   "sha256": "a9aca45cb7da14b21b837a3cc63250d6a0bab75e4e345507222c5c61effa7464",
+   "signal": "click",
+   "sampleRate": 44100,
+   "channels": 6,
+   "encoder": [
+    "-b:a",
+    "192k"
+   ],
+   "nativeF32le": "7ebcaec252c02dc5a02b208269df52b51c9a428f962985175f8d746d839259ea",
+   "nativeF32leBytes": 635040
+  },
+  "s48-71-320.m4a": {
+   "bytes": 21380,
+   "sha256": "39af99d2d65be7fdecbb19476b1351063215efa846646b50e016c76fa5b8c7ca",
+   "signal": "lfe",
+   "sampleRate": 48000,
+   "channels": 8,
+   "encoder": [
+    "-b:a",
+    "320k"
+   ],
+   "nativeF32le": "d2ce508b9f52325d64dfacdc25b4429d58d04e4b4899b5480899b2cbc0a95f78",
+   "nativeF32leBytes": 768000
+  },
+  "s44-stereo-pce-96.m4a": {
+   "bytes": 8176,
+   "sha256": "f0ffe12836a79bffb6ade9afa905b50c0fc3a3f37a1963f2183235b66a72413c",
+   "signal": "tone",
+   "sampleRate": 44100,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "96k",
+    "-aac_pce",
+    "1"
+   ],
+   "nativeF32le": "6fce0b516f9ae68f2fea899b48aac8932c2e43879141e5d68f37aef1ce0e0c58",
+   "nativeF32leBytes": 211680
+  },
+  "s48-51-pce-256.m4a": {
+   "bytes": 17435,
+   "sha256": "525df42257dd820842eaf2f90d85b0f68a7cac03a8a4a117f0bad247b4b809fd",
+   "signal": "lfe",
+   "sampleRate": 48000,
+   "channels": 6,
+   "encoder": [
+    "-b:a",
+    "256k",
+    "-aac_pce",
+    "1"
+   ],
+   "nativeF32le": "7d58e3ad9dc2d82b68f72f0890d5dfd735df2f6c8d58cac224eaca72105670d5",
+   "nativeF32leBytes": 576000
+  },
+  "s44-stereo-128-adts.aac": {
+   "bytes": 14019,
+   "sha256": "5a9b53a446e74f9bbfe645e4d8781024371370d1af7f75328c98592b55887508",
+   "signal": "click",
+   "sampleRate": 44100,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "128k"
+   ],
+   "nativeF32le": "813552c83c69ae80254508905e1e084a22b4834a4a45d2893861793fa9253af5",
+   "nativeF32leBytes": 294912
+  },
+  "s22-mono-pns-adts.aac": {
+   "bytes": 2450,
+   "sha256": "4cbc3b5619697a2d042b52e797e3ef5d0b30121d46745f2461e2abb04cc6e00b",
+   "signal": "noise",
+   "sampleRate": 22050,
+   "channels": 1,
+   "encoder": [
+    "-b:a",
+    "20k",
+    "-aac_pns",
+    "1"
+   ],
+   "nativeF32le": "a9fad485af25ccd279fb6fe339753a8e0f5ccf48b744fd6f2fe1a79e99f3c76b",
+   "nativeF32leBytes": 77824
+  },
+  "s48-51-adts.aac": {
+   "bytes": 16708,
+   "sha256": "bb236ffefb203a4590d8cc19fee1f0d38d2785dc0947148c39035957a5c4dc62",
+   "signal": "lfe",
+   "sampleRate": 48000,
+   "channels": 6,
+   "encoder": [
+    "-b:a",
+    "256k"
+   ],
+   "nativeF32le": "6fc79c72afa4050c46b8805b6798d528ca94b01bec83c0605a569221fc101f82",
+   "nativeF32leBytes": 614400
+  },
+  "s48-stereo-96-mkv.mkv": {
+   "bytes": 10689,
+   "sha256": "87f48b3aad4df0a6629934770e0cdbe2ac8fe14d57131fb60525fa0546540d02",
+   "signal": "tone",
+   "sampleRate": 48000,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "96k"
+   ],
+   "nativeF32le": "eeb270c7b08fc4afa73f374c8d545366760b99fec567b183975f2ab6f4d0c468",
+   "nativeF32leBytes": 311296
+  },
+  "s44-mono-click-mkv.mkv": {
+   "bytes": 8284,
+   "sha256": "423e4b196a88fc8fef39969b2f2be06f8bfd828aa8ddb8b822e30bceb323488a",
+   "signal": "click",
+   "sampleRate": 44100,
+   "channels": 1,
+   "encoder": [
+    "-b:a",
+    "64k"
+   ],
+   "nativeF32le": "8756290a5de7fe3545f320168165431bba415a20658d22b6ca63058d426a67a7",
+   "nativeF32leBytes": 143360
+  },
+  "s48-stereo-128-ts.m2t": {
+   "bytes": 18048,
+   "sha256": "40e73cf751a788b03a536126909c7a86e4e497a8eb2366f36ad5f4cf154d944d",
+   "signal": "click",
+   "sampleRate": 48000,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "128k"
+   ],
+   "nativeF32le": "c5ceab1768203bcaf6b97571cdc2c568efd7654a8babb9bd4c3bd35170350606",
+   "nativeF32leBytes": 319488
+  },
+  "s44-stereo-with-video.mp4": {
+   "bytes": 9317,
+   "sha256": "b63657c326fc4ad5f8038bc1b099fae93a568bad09c238c9875fde5853b8e5cd",
+   "signal": "tone",
+   "sampleRate": 44100,
+   "channels": 2,
+   "encoder": [
+    "-b:a",
+    "96k"
+   ],
+   "video": "mpeg4",
+   "nativeF32le": "5912c17e6a4773e28883969aeefb08c35929b201763264e7d0a94d198e8d1fa2",
+   "nativeF32leBytes": 176400
+  },
+  "s48-71-config7.m4a": {
+   "bytes": 21380,
+   "sha256": "f6ca84f68a29f63d9b88a59ce34cf1d93a4251662259a8be64e5eeaffb539be9",
+   "patchedFrom": "s48-71-320.m4a",
+   "sampleRate": 48000,
+   "channels": 8,
+   "nativeF32le": "d2ce508b9f52325d64dfacdc25b4429d58d04e4b4899b5480899b2cbc0a95f78",
+   "nativeF32leBytes": 768000
+  },
+  "s44-stereo-sbr-signalled.m4a": {
+   "bytes": 13336,
+   "sha256": "da43985a20d4072d73ccf19d0684fc5769bfe082d56d135798c1389f3b5bf12a",
+   "patchedFrom": "s44-stereo-click-96.m4a",
+   "sampleRate": 44100,
+   "channels": 2,
+   "nativeF32le": "aa7d4dc8b7ec83e9453b27b6ca36ab30f7eb3d71ea2f8024d277a5931e35f5e2",
+   "nativeF32leBytes": 705600
+  }
+ }
+}

@@ -1,0 +1,17 @@
+Float split-radix FFTs of libavutil/tx
+
+src/tx-float.ts adapts the pinned FFmpeg 9.0.2 libavutil/tx.c
+(split_radix_permutation, parity_revtab_generator,
+ff_tx_gen_split_radix_parity_revtab, ff_tx_gen_ptwo_revtab),
+libavutil/tx_template.c (the ff_tx_tab_<len> split-radix tables, ff_tx_fft,
+fft4/fft8/fft16, DECL_SR_CODELET and ff_tx_fft_sr_combine) and
+libavutil/aarch64/tx_float_neon.S (ff_tx_fft_sr_float_neon and, with an
+identity input map, ff_tx_fft_sr_ns_float_neon, executed instruction by
+instruction). It moved here from libavfilter's atempo RDFT so that the AAC
+decoder's inverse MDCT (libavcodec) shares it.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) Lynne. LGPL-2.1-or-later.
+See ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript model of one reference host; no host SIMD
+instructions are executed.

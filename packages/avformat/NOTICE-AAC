@@ -1,0 +1,17 @@
+AAC-LC decoding to PCM outputs
+
+src/aac-decode.ts and src/aac-frames.ts adapt, from the pinned FFmpeg 9.0.2
+sources, the libavcodec/decode.c discard_samples rules (skip_samples and
+discard_padding side data, AV_FRAME_FLAG_DISCARD), the libavformat/aacdec.c
+ADTS demuxer (adts_aac_probe, one packet per ADTS frame), the
+libavformat/matroskadec.c CodecDelay to initial_padding and skip_samples
+injection (with libavformat/demux.c), and the fftools option, stream
+selection and output rules shared with the MP3 decode route. MP4 track
+parameters come from the ADTS copy route's mov.c/isom.c port.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) the FFmpeg developers. LGPL-2.1-or-later.
+See ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at
+runtime. ID3/APE tags in ADTS, ADTS resynchronisation, MPEG-TS AAC, time
+selection, filters and channel or rate conversion are not adapted.

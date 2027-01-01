@@ -238,7 +238,7 @@ export async function executeAdtsMp4Copy(command:ParsedCommand,context:BackendCo
  const selected=plan.maps.length||!plan.audio||audioTracks.length<2?selectMp4Tracks(source.info.tracks,plan.maps,maxSamples,plan.maps.length?plan.video:false,plan.audio):selectAdtsAudioAutomatically(source.info.tracks,maxSamples);
  if(!selected.length)throw einval('Output file does not contain any stream');
  const selectedInfo=selected.map((track,index)=>({...track,index}));
- for(const track of selectedInfo){let codec:string|null=null;for(const option of plan.codecs)if(matchesMp4Track(track,option.name,selectedInfo))codec=option.value;if(codec!=='copy')unsupported('ADTS output requires stream copy of every selected stream (-c:a copy): AAC decoding and encoding are not implemented');}
+ for(const track of selectedInfo){let codec:string|null=null;for(const option of plan.codecs)if(matchesMp4Track(track,option.name,selectedInfo))codec=option.value;if(codec!=='copy')unsupported('ADTS output requires stream copy of every selected stream (-c:a copy): AAC encoding is not implemented');}
  await assertOutputPolicy(context,output.url,plan.overwrite,plan.noOverwrite);
  if(plan.optionFailure)throw plan.optionFailure;
  const {config}=checkAdtsStreams(selected,streams),track=selected[0]!;
