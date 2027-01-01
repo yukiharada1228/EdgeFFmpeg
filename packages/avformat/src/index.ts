@@ -427,14 +427,14 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         // its codec from the first 2048 bytes (bmp_probe is the first image pipe probe).
         if(image2OpenedProbeScore(input.url)>await bmpProbeScore(acceptedReader,context.signal))return createImage2InputBackend({arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment}).execute({...command,inputs:[{...input,options:[{name:'-f',value:'image2'},{name:'-pattern_type',value:'none'},...(input.options.some(option=>/^-((c|codec)(:v(:0)?|:0)?|vcodec)$/.test(option.name))?[]:[{name:'-c:v',value:'bmp'}]),...input.options]}]},context);
         return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
-      // Raw AC-3: -f ac3/eac3, or an undeclared input the AC-3 probe claims (it must begin with a syncword).
+      // Raw AC-3/E-AC-3: -f ac3/eac3, or an undeclared input the ac3_eac3_probe claims (it must begin with a syncword);
+      // the probe picks the eac3 demuxer when any frame it counts has bsid > 10.
       if(!flacInput&&command.inputs.length===1){
         const input=command.inputs[0]!,declared=input.options.filter(option=>option.name==='-f').at(-1)?.value;
-        if(declared==='ac3'||declared==='eac3'){planAc3Command(command);context.signal.throwIfAborted();return executeAc3(command,context,await waitImaWavIo(context.filesystem.openRead(input.url),context.signal));}
+        if(declared==='ac3'||declared==='eac3'){planAc3Command(command,declared);context.signal.throwIfAborted();return executeAc3(command,context,await waitImaWavIo(context.filesystem.openRead(input.url),context.signal),declared);}
         if(declared===undefined&&acceptedReader){
           const found=await detectRawAc3(acceptedReader,{maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),signal:context.signal});
-          if(found?.codec==='eac3')unsupported('E-AC-3 input requires the unimplemented eac3 demuxer and decoder');
-          if(found)return executeAc3(command,context,acceptedReader);
+          if(found)return executeAc3(command,context,acceptedReader,found.codec);
         }
       }
       // Undeclared JPEG: av_probe_input_buffer2 chooses jpeg_pipe or the image2 file demuxer (or the raw mjpeg demuxer, refused).

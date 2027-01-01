@@ -127,6 +127,23 @@ it('matches Native timestamps of byte-swapped (77 0B) and partly untimed streams
     expect(compared).toBe(Object.keys(variants).length*3);
   }finally{rmSync(root,{recursive:true,force:true});}
 },600000);
+it('matches Native framemd5 listings of decoded AC-3, including the fractional timestamps of byte-swapped 44.1 kHz streams',async()=>{
+  // framemd5 (pcm_s16le) rows carry each frame's packet pts rescaled to 1/rate, the same model as the pcm_f32le WAV fact count.
+  const {root,ffmpeg}=await setup('edgeffmpeg-ac3-md5-');
+  const swap=(bytes:Uint8Array)=>{const out=Uint8Array.from(bytes);for(let i=0;i+1<out.length;i+=2){out[i]=bytes[i+1]!;out[i+1]=bytes[i]!;}return out;};
+  try{
+    for(const fixture of [encoded[3]!,encoded[9]!,encoded[14]!])encode(root,fixture);
+    writeFileSync(join(root,'sw_st44.ac3'),swap(readFileSync(join(root,'stereo44lo.ac3'))));
+    writeFileSync(join(root,'dba.ac3'),synthesizeAc3(synthesized.dba_51!));
+    let compared=0;
+    for(const name of ['stereo44lo','c51','c21lfe32','sw_st44','dba']){
+      await compare(ffmpeg,root,`${name}.ac3`,{after:['-f','framemd5'],ext:'md5'},`${name}-framemd5`);
+      await compare(ffmpeg,root,`${name}.ac3`,{before:['-f','ac3'],after:['-f','framemd5','-bitexact'],ext:'md5'},`${name}-framemd5-bitexact`);
+      compared+=2;
+    }
+    expect(compared).toBe(10);
+  }finally{rmSync(root,{recursive:true,force:true});}
+},300000);
 it('matches Native output through the CLI launcher',async()=>{
   const root=mkdtempSync(join(tmpdir(),'edgeffmpeg-ac3-cli-'));
   try{
@@ -138,14 +155,16 @@ it('matches Native output through the CLI launcher',async()=>{
     }
   }finally{rmSync(root,{recursive:true,force:true});}
 },300000);
-it('refuses E-AC-3, the ac3_fixed decoder, AC-3 encoders, cpuflags, downmix and unported drc_scale values before any output',async()=>{
+it('refuses E-AC-3 under the ac3 demuxer or muxer, the ac3_fixed decoder, AC-3 encoders, cpuflags, downmix and unported drc_scale values before any output',async()=>{
   const {root,ffmpeg}=await setup('edgeffmpeg-ac3-refuse-');
   try{
     encode(root,encoded[1]!);
     const eac3=run(['-f','lavfi','-i','sine=d=0.3','-c:a','eac3',join(root,'in.eac3')]);expect(eac3.status).toBe(0);
     spawnSync('cp',[join(root,'in.eac3'),join(root,'eac3-as.ac3')]);
     const cases:readonly (readonly [string[],RegExp])[]=[
-      [['-i','/in.eac3','-f','s16le','/o1.raw'],/E-AC-3/],[['-f','ac3','-i','/eac3-as.ac3','-f','s16le','/o2.raw'],/E-AC-3/],[['-f','eac3','-i','/stereo.ac3','-f','s16le','/o3.raw'],/E-AC-3/],
+      // E-AC-3 itself is decoded through the eac3 demuxer/decoder now (tests/differential/eac3.test.ts); the ac3 demuxer
+      // still refuses E-AC-3 frames, and the ac3 muxer takes only ac3 streams (FF_OFMT_FLAG_ONLY_DEFAULT_CODECS).
+      [['-i','/in.eac3','-c:a','copy','-f','ac3','/o1.ac3'],/ac3 muxer supports only codec ac3/],[['-f','ac3','-i','/eac3-as.ac3','-f','s16le','/o2.raw'],/E-AC-3/],[['-f','eac3','-i','/stereo.ac3','-c:a','copy','/o3.ac3'],/ac3 muxer supports only codec ac3/],
       [['-c:a','ac3_fixed','-i','/stereo.ac3','-f','s16le','/o4.raw'],/ac3_fixed/],[['-i','/stereo.ac3','/o5.ac3'],/ac3 encoder/],[['-i','/stereo.ac3','-c:a','eac3','-f','ac3','/o6.ac3'],/eac3 encoder/],
       [['-cpuflags','0','-i','/stereo.ac3','-f','s16le','/o7.raw'],/cpuflags/],[['-i','/stereo.ac3','-ac','1','-f','s16le','/o8.raw'],/downmix/],
       [['-drc_scale','0.5','-i','/stereo.ac3','-f','s16le','/o9.raw'],/drc_scale/],[['-i','/stereo.ac3','-c:a','copy','-f','wav','/o10.wav'],/stream copy/],

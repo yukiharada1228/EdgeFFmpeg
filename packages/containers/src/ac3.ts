@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// Scoped port of pinned FFmpeg 9.0.2 libavformat/ac3dec.c (ac3_eac3_probe),
-// format.c/demux.c probe-size retry rules, rawdec.c (raw_packet_size 1024
-// partial reads feeding the full AC-3 parser) and rawenc.c (the ac3 muxer).
-// See NOTICE-AC3 and COPYING.LGPLv2.1.
+// Scoped port of pinned FFmpeg 9.0.2 libavformat/ac3dec.c (ac3_eac3_probe for
+// the ac3 and eac3 demuxers), format.c/demux.c probe-size retry rules,
+// rawdec.c (raw_packet_size 1024 partial reads feeding the full AC-3/E-AC-3
+// parser) and rawenc.c (the ac3 and eac3 muxers, both ff_raw_write_packet).
+// See NOTICE-AC3, NOTICE-EAC3 and COPYING.LGPLv2.1.
 import type {ReadHandle,WriteHandle} from '@edge-ffmpeg/core';
 import {Ac3Parser,ac3HeaderFrame,crc16Ansi} from '@edge-ffmpeg/avcodec';
 export class Ac3ContainerError extends Error {

@@ -196,7 +196,9 @@ export type {GifDecoder,GifDecoderOptions,GifDecodeErrorCode} from './gif-decode
 export {GifLzwDecoder} from './lzw-decode.js';
 export {Ac3Decoder,Ac3DecodeError,kbdWindow,besselI0} from './ac3/decoder.js';
 export type {Ac3DecoderOptions,Ac3DecodedFrame,Ac3DecodeResult} from './ac3/decoder.js';
-export {Ac3Parser,ac3Sync,ac3PacketSampleRate} from './ac3/parser.js';
+export {Ac3Parser,ac3Sync,ac3PacketSampleRate,ac3PacketTiming} from './ac3/parser.js';
+export {idct6 as eac3Idct6,decodeAhtChannel as eac3DecodeAhtChannel,applySpectralExtension as eac3ApplySpectralExtension} from './ac3/eac3.js';
+export type {SpectralExtensionState as Eac3SpectralExtensionState} from './ac3/eac3.js';
 export {parseAc3Header,findAc3Syncword,ac3HeaderFrame,crc16Ansi} from './ac3/header.js';
 export type {Ac3Header,Ac3ParseError} from './ac3/header.js';
 export {BitReader as Ac3BitReader} from './ac3/bits.js';

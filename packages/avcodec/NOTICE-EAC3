@@ -1,0 +1,40 @@
+Scoped float E-AC-3 decoder
+
+The E-AC-3 paths of src/ac3/ adapt the pinned FFmpeg 9.0.2 sources
+(commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8):
+
+- eac3.ts: libavcodec/eac3dec.c (ff_eac3_decode_transform_coeffs_aht_ch
+  with vector quantization, gain adaptive quantization and idct6, and
+  ff_eac3_apply_spectral_extension with the binary32 operation order of the
+  pinned arm64 object code: rounded squares summed in order, no fused
+  multiply-add).
+- eac3-tables.ts: libavcodec/eac3_data.c (ff_eac3_bits_vs_hebap, the GAQ
+  remapping tables, the AHT vector quantization tables vq_hebap1..7,
+  ff_eac3_frm_expstr and ff_eac3_spx_atten_tab), transcribed mechanically.
+- decoder.ts: ff_eac3_parse_header (eac3dec.c) and the E-AC-3 branches of
+  libavcodec/ac3dec.c (parse_frame_header, decode_band_structure,
+  spx_strategy, spx_coordinates, coupling_strategy, coupling_coordinates,
+  decode_audio_block, decode_transform_coeffs_ch and the dependent-frame
+  checks of ac3_decode_frame).
+- header.ts: eac3_parse_header of libavcodec/ac3_parser.c (the E-AC-3 bit
+  stream information).
+- tables.ts: ff_eac3_hebap_tab, ff_eac3_default_spx_band_struct and
+  ff_ac3_ungroup_3_in_5_bits_tab (libavcodec/ac3dec_data.c).
+- parser.ts: the parser duration of ff_aac_ac3_parse (num_blocks * 256 of a
+  packet's last frame).
+
+The E-AC-3 decoder was developed by Bartlomiej Wolowiec, Justin Ruggles and
+other FFmpeg contributors. LGPL-2.1-or-later; see COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original sources and full notices
+remain in the pinned upstream submodule. FFmpeg is only a development
+reference and is not executed or linked into this code.
+
+Scope and divergences: independent substream 0 only. Dependent substreams
+that Native decodes (channel extensions such as 7.1) are refused by the
+callers; dependent frames whose block count or sample rate differs are
+ignored as in Native. Reduced sample rates (fscod 3) return Native's
+AVERROR_PATCHWELCOME outcome and are refused by the callers. Enhanced
+coupling is concealed as in Native (it is not implemented upstream either).
+The fixed-point decoder, consistent noise generation, the decoder-internal
+downmix, target_level and heavy compression options, drc_scale values other
+than 0 and 1 and the E-AC-3 encoder are not ported.

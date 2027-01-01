@@ -1,14 +1,18 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later
- * Scoped pinned FFmpeg 9.0.2 libavcodec/ac3dec.c / ac3dec_float.c, ac3.c,
- * ac3dsp.c, fmtconvert.c, kbdwin.c, libavutil/mathematics.c (av_bessel_i0)
- * and libavutil/aarch64/float_dsp_neon.S (vector_fmul_window) adaptation:
- * the float AC-3 (bsid <= 10) decoder with Native arm64 default arithmetic.
- * E-AC-3, the decoder-internal downmix/target level/heavy compression options
- * and drc_scale values other than 0 and 1 are refused by the caller.
+ * Scoped pinned FFmpeg 9.0.2 libavcodec/ac3dec.c / ac3dec_float.c, eac3dec.c
+ * (ff_eac3_parse_header), ac3.c, ac3dsp.c, fmtconvert.c, kbdwin.c,
+ * libavutil/mathematics.c (av_bessel_i0) and libavutil/aarch64/float_dsp_neon.S
+ * (vector_fmul_window) adaptation: the float AC-3 (bsid <= 10) and E-AC-3
+ * (bsid 11-16, independent substream 0) decoder with Native arm64 default
+ * arithmetic. Dependent substreams, the decoder-internal downmix/target
+ * level/heavy compression options and drc_scale values other than 0 and 1 are
+ * refused by the caller.
  * See ../../NOTICE-AC3 and ../../COPYING.LGPLv2.1.
  */
 import {BitReader} from './bits.js';
-import {findAc3Syncword,parseAc3Header,EAC3_FRAME_TYPE_DEPENDENT} from './header.js';
+import {findAc3Syncword,parseAc3Header,EAC3_FRAME_TYPE_DEPENDENT,EAC3_FRAME_TYPE_INDEPENDENT,EAC3_FRAME_TYPE_RESERVED,EAC3_SR_CODE_REDUCED} from './header.js';
+import {applySpectralExtension,decodeAhtChannel} from './eac3.js';
+import {frmExpstr} from './eac3-tables.js';
 import type {Ac3Header} from './header.js';
 import {Lfg} from './lfg.js';
 import {calcBap,calcMask,calcPsd} from './bitalloc.js';
@@ -16,19 +20,21 @@ import type {BitAllocParams} from './bitalloc.js';
 import {fmaf,InverseMdct} from './tx.js';
 import {
  AV_CH_LOW_FREQUENCY,bap1Mantissas,bap2Mantissas,bap3Mantissas,bap4Mantissas,bap5Mantissas,channelLayoutTab,
- dbPerBitTab,decChannelMap,defaultCplBandStruct,dynamicRangeTab,fastDecayTab,fastGainTab,floorTab,
- quantizationTab,rematrixBandTab,slowDecayTab,slowGainTab,ungroup3in7,
+ dbPerBitTab,decChannelMap,defaultCplBandStruct,defaultSpxBandStruct,dynamicRangeTab,fastDecayTab,fastGainTab,floorTab,
+ hebapTab,quantizationTab,rematrixBandTab,slowDecayTab,slowGainTab,ungroup3in7,bapTab,
 } from './tables.js';
 const F=Math.fround;
 const AC3_MAX_CHANNELS=7,CPL_CH=0,AC3_BLOCK_SIZE=256,AC3_FRAME_BUFFER_SIZE=32768,AV_INPUT_BUFFER_PADDING_SIZE=64;
 const EXP_REUSE=0,EXP_D45=3,DBA_NEW=1,DBA_NONE=2,DBA_RESERVED=3;
-const AC3_CHMODE_DUALMONO=0,AC3_CHMODE_STEREO=2,AC3_CHMODE_2F1R=4,AC3_CHMODE_3F1R=5,AC3_CHMODE_2F2R=6,AC3_CHMODE_3F2R=7,AC3_CHMODE_3F=3;
+const AC3_CHMODE_DUALMONO=0,AC3_CHMODE_MONO=1,AC3_CHMODE_STEREO=2,AC3_CHMODE_2F1R=4,AC3_CHMODE_3F1R=5,AC3_CHMODE_2F2R=6,AC3_CHMODE_3F2R=7,AC3_CHMODE_3F=3;
 const AC3_OUTPUT_LFEON=8;
 export interface Ac3DecoderOptions {
  /** AVOption drc_scale: only 0 and 1 are reproduced (powf(x,1)=x, powf(x,0)=1). */
  readonly drcScale?:0|1;
  /** AVCodecContext.sample_rate from stream parameters (the parser), used until a frame decodes cleanly. */
  readonly sampleRate?:number;
+ /** Decode E-AC-3 (bsid 11-16) frames, as the eac3 decoder does; otherwise they are refused ('unsupported-eac3'). */
+ readonly eac3?:boolean;
 }
 export interface Ac3DecodedFrame {
  readonly sampleRate:number;readonly channels:number;readonly channelLayout:number;readonly bitRate:number;
@@ -45,7 +51,8 @@ export interface Ac3DecodedFrame {
  readonly downmix:{readonly centerMixLevel:number;readonly surroundMixLevel:number}|null;
  readonly bitstreamId:number;
 }
-export type Ac3DecodeResult={readonly frame:Ac3DecodedFrame}|{readonly frame:null;readonly consumed:number;readonly error:'invalid-data'|'patch-welcome'|'unsupported-eac3';readonly messages:readonly string[]};
+/** error 'no-frame': the decoder consumed bytes without output or error (an E-AC-3 dependent frame without its independent frame). */
+export type Ac3DecodeResult={readonly frame:Ac3DecodedFrame}|{readonly frame:null;readonly consumed:number;readonly error:'invalid-data'|'patch-welcome'|'unsupported-eac3'|'no-frame';readonly messages:readonly string[]};
 export class Ac3DecodeError extends Error {readonly code:'invalid-data'|'unsupported';constructor(code:'invalid-data'|'unsupported',message:string){super(message);this.code=code;}}
 /** av_bessel_i0: minimax rational approximations, evaluated unfused as compiled. */
 const p1=[-2.2335582639474375249e+15,-5.5050369673018427753e+14,-3.2940087627407749166e+13,-8.4925101247114157499e+11,-1.1912746104985237192e+10,-1.0313066708737980747e+08,-5.9545626019847898221e+05,-2.4125195876041896775e+03,-7.0935347449210549190e+00,-1.5453977791786851041e-02,-2.5172644670688975051e-05,-3.0517226450451067446e-08,-2.6843448573468483278e-11,-1.5982226675653184646e-14,-5.2487866627945699800e-18];
@@ -102,11 +109,22 @@ export class Ac3Decoder {
  /** s->output: the last block of each channel (error concealment). */
  private readonly lastBlock=Array.from({length:7},()=>new Float32Array(256));
  private readonly outputBuffer=Array.from({length:7},()=>new Float32Array(256*6));
+ // E-AC-3 syntax state (ff_eac3_parse_header); AC-3 frames set the AC-3 values in parseFrameHeader.
+ private readonly allowEac3:boolean;
+ private eac3=0;private frameType=0;private substreamId=0;private superframeSize=0;
+ private snrOffsetStrategy=0;private blockSwitchSyntax=0;private ditherFlagSyntax=0;private bitAllocationSyntax=0;
+ private fastGainSyntax=0;private firstCplLeak=0;private dbaSyntax=0;private skipSyntax=0;
+ private readonly cplStrategyExists=new Int32Array(6);private readonly channelUsesAht=new Int32Array(7);
+ private readonly preMantissa=Array.from({length:7},()=>new Int32Array(256*6));
+ private spxInUse=0;private readonly channelUsesSpx=new Int32Array(7);private readonly spxAttenCode=new Int32Array(7);
+ private spxSrcStartFreq=0;private spxDstEndFreq=0;private spxDstStartFreq=0;private numSpxBands=0;
+ private readonly spxBandStruct=new Uint8Array(17);private readonly spxBandSizes=new Uint8Array(17);private readonly firstSpxCoords=new Int32Array(7);
+ private readonly spxNoiseBlend=Array.from({length:7},()=>new Float32Array(17));private readonly spxSignalBlend=Array.from({length:7},()=>new Float32Array(17));
  private messages:string[]=[];
  constructor(options:Ac3DecoderOptions={}){
   const drc=options.drcScale??1;
   if(drc!==0&&drc!==1)throw new Ac3DecodeError('unsupported','AC-3 drc_scale other than 0 or 1 is not implemented');
-  this.drcScale=drc;this.avSampleRate=options.sampleRate??0;
+  this.drcScale=drc;this.avSampleRate=options.sampleRate??0;this.allowEac3=options.eac3===true;
  }
  private dynamic(range:number){return this.drcScale===1?range:1;}
  private parseFrameHeader():Ac3Header|string{
@@ -114,10 +132,72 @@ export class Ac3Decoder {
   if(typeof hdr==='string')return hdr;
   this.bap.srCode=hdr.srCode;this.bitstreamId=hdr.bitstreamId;this.channelMode=hdr.channelMode;this.lfeOn=hdr.lfeOn;this.bap.srShift=hdr.srShift;
   this.sampleRate=hdr.sampleRate;this.bitRate=hdr.bitRate;this.channels=hdr.channels;this.fbwChannels=this.channels-this.lfeOn;this.lfeCh=this.fbwChannels+1;
-  this.frameSize=hdr.frameSize;this.numBlocks=hdr.numBlocks;
+  this.frameSize=hdr.frameSize;this.superframeSize+=hdr.frameSize;this.numBlocks=hdr.numBlocks;this.frameType=hdr.frameType;this.substreamId=hdr.substreamId;
   if(hdr.bitstreamId<=10){this.centerMixLevel=hdr.centerMixLevel;this.surroundMixLevel=hdr.surroundMixLevel;}
   if(this.lfeOn){this.startFreq[this.lfeCh]=0;this.endFreq[this.lfeCh]=7;this.numExpGroups[this.lfeCh]=2;this.channelInCpl[this.lfeCh]=0;}
-  if(hdr.bitstreamId>10)return 'eac3';
+  if(hdr.bitstreamId<=10){
+   this.eac3=0;this.snrOffsetStrategy=2;this.blockSwitchSyntax=1;this.ditherFlagSyntax=1;this.bitAllocationSyntax=1;
+   this.fastGainSyntax=0;this.firstCplLeak=0;this.dbaSyntax=1;this.skipSyntax=1;this.channelUsesAht.fill(0);
+   return hdr;
+  }
+  if(!this.allowEac3)return 'eac3';
+  this.eac3=1;
+  return this.parseEac3Header(hdr);
+ }
+ /** ff_eac3_parse_header after the common header fields (volume, mixing and informational metadata are not used for decoding). */
+ private parseEac3Header(hdr:Ac3Header):Ac3Header|string{
+  const gbc=this.gbc;
+  // Reserved frame types and nonzero substream ids already fail ff_ac3_parse_header.
+  if(this.frameType===EAC3_FRAME_TYPE_RESERVED||this.substreamId)return 'frame-type';
+  if(this.bap.srCode===EAC3_SR_CODE_REDUCED){this.messages.push('Reduced sampling rate is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.');return 'patch-welcome';}
+  this.centerMixLevel=hdr.centerMixLevel;this.surroundMixLevel=hdr.surroundMixLevel;
+  let ac3ExponentStrategy:number,parseAhtInfo:number;
+  if(this.numBlocks===6){ac3ExponentStrategy=gbc.bit();parseAhtInfo=gbc.bit();}else{ac3ExponentStrategy=1;parseAhtInfo=0;}
+  this.snrOffsetStrategy=gbc.bits(2);const parseTransientProcInfo=gbc.bit();
+  this.blockSwitchSyntax=gbc.bit();if(!this.blockSwitchSyntax)this.blockSwitch.fill(0);
+  this.ditherFlagSyntax=gbc.bit();if(!this.ditherFlagSyntax)for(let ch=1;ch<=this.fbwChannels;ch++)this.ditherFlag[ch]=1;
+  this.ditherFlag[CPL_CH]=0;this.ditherFlag[this.lfeCh]=0;
+  this.bitAllocationSyntax=gbc.bit();
+  if(!this.bitAllocationSyntax){const p=this.bap;p.slowDecay=slowDecayTab[2];p.fastDecay=fastDecayTab[1];p.slowGain=slowGainTab[1];p.dbPerBit=dbPerBitTab[2];p.floor=floorTab[7];}
+  this.fastGainSyntax=gbc.bit();this.dbaSyntax=gbc.bit();this.skipSyntax=gbc.bit();const parseSpxAttenData=gbc.bit();
+  let numCplBlocks=0;
+  if(this.channelMode>1){
+   for(let blk=0;blk<this.numBlocks;blk++){
+    this.cplStrategyExists[blk]=!blk||gbc.bit()?1:0;
+    this.cplInUse[blk]=this.cplStrategyExists[blk]?gbc.bit():this.cplInUse[blk-1]!;
+    numCplBlocks+=this.cplInUse[blk]!;
+   }
+  }else this.cplInUse.fill(0);
+  if(ac3ExponentStrategy){
+   for(let blk=0;blk<this.numBlocks;blk++)for(let ch=this.cplInUse[blk]?0:1;ch<=this.fbwChannels;ch++)this.expStrategy[blk]![ch]=gbc.bits(2);
+  }else{
+   for(let ch=this.channelMode>1&&numCplBlocks?0:1;ch<=this.fbwChannels;ch++){
+    const frmchexpstr=gbc.bits(5);
+    for(let blk=0;blk<6;blk++)this.expStrategy[blk]![ch]=frmExpstr[frmchexpstr]![blk]!;
+   }
+  }
+  if(this.lfeOn)for(let blk=0;blk<this.numBlocks;blk++)this.expStrategy[blk]![this.lfeCh]=gbc.bit();
+  if(this.frameType===EAC3_FRAME_TYPE_INDEPENDENT&&(this.numBlocks===6||gbc.bit()))gbc.skip(5*this.fbwChannels);
+  if(parseAhtInfo){
+   this.channelUsesAht[CPL_CH]=0;
+   for(let ch=numCplBlocks!==6?1:0;ch<=this.channels;ch++){
+    let useAht=1;
+    for(let blk=1;blk<6;blk++)if(this.expStrategy[blk]![ch]!==EXP_REUSE||(!ch&&this.cplStrategyExists[blk])){useAht=0;break;}
+    this.channelUsesAht[ch]=useAht&&gbc.bit();
+   }
+  }else this.channelUsesAht.fill(0);
+  if(!this.snrOffsetStrategy){
+   const csnroffst=(gbc.bits(6)-15)<<4,snroffst=(csnroffst+gbc.bits(4))<<2;
+   for(let ch=0;ch<=this.channels;ch++)this.snrOffset[ch]=snroffst;
+  }
+  if(parseTransientProcInfo)for(let ch=1;ch<=this.fbwChannels;ch++)if(gbc.bit()){gbc.skip(10);gbc.skip(8);}
+  for(let ch=1;ch<=this.fbwChannels;ch++)this.spxAttenCode[ch]=parseSpxAttenData&&gbc.bit()?gbc.bits(5):-1;
+  if(this.numBlocks>1&&gbc.bit()){
+   gbc.skipLong((this.numBlocks-1)*(4+(31-Math.clz32(this.frameSize-2))));
+   this.messages.push('Block start info is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.');
+  }
+  for(let ch=1;ch<=this.fbwChannels;ch++){this.firstSpxCoords[ch]=1;this.firstCplCoords[ch]=1;}
+  this.firstCplLeak=1;
   return hdr;
  }
  private decodeExponents(expStrategy:number,ngrps:number,absexp:number,dexps:Int8Array,at:number):boolean{
@@ -167,12 +247,19 @@ export class Ac3Decoder {
    coeffs[freq]=mantissa>>exps[freq]!;
   }
  }
- private decodeTransformCoeffs(){
+ /** decode_transform_coeffs_ch: AHT channels read all six blocks' mantissas in block 0. */
+ private decodeChannel(blk:number,ch:number,m:{b1m:[number,number];b2m:[number,number];b4m:number;b1:number;b2:number;b4:number}){
+  if(!this.channelUsesAht[ch]){this.decodeTransformCoeffsCh(ch,m);return;}
+  const pre=this.preMantissa[ch]!,exps=this.dexps[ch]!,coeffs=this.fixedCoeffs[ch]!;
+  if(!blk)decodeAhtChannel(this.gbc,this.baps[ch]!,this.startFreq[ch]!,this.endFreq[ch]!,pre,this.dith,this.messages);
+  for(let bin=this.startFreq[ch]!;bin<this.endFreq[ch]!;bin++)coeffs[bin]=pre[bin*6+blk]!>>exps[bin]!;
+ }
+ private decodeTransformCoeffs(blk:number){
   const m={b1m:[0,0] as [number,number],b2m:[0,0] as [number,number],b4m:0,b1:0,b2:0,b4:0};let got=false;
   for(let ch=1;ch<=this.channels;ch++){
-   this.decodeTransformCoeffsCh(ch,m);
+   this.decodeChannel(blk,ch,m);
    let end:number;
-   if(this.channelInCpl[ch]){if(!got){this.decodeTransformCoeffsCh(CPL_CH,m);this.calcTransformCoeffsCpl();got=true;}end=this.endFreq[CPL_CH]!;}
+   if(this.channelInCpl[ch]){if(!got){this.decodeChannel(blk,CPL_CH,m);this.calcTransformCoeffsCpl();got=true;}end=this.endFreq[CPL_CH]!;}
    else end=this.endFreq[ch]!;
    const coeffs=this.fixedCoeffs[ch]!;do coeffs[end]=0;while(++end<256);
   }
@@ -219,31 +306,75 @@ export class Ac3Decoder {
    case AC3_CHMODE_3F:d[2]!.set(d[1]!);d[1]!.fill(0);break;
   }
  }
- private decodeBandStructure(blk:number,startSubband:number,endSubband:number){
+ /** decode_band_structure: band_struct is reset to the default in block 0, and E-AC-3 may keep the previous structure (flag 0). */
+ private decodeBandStructure(blk:number,startSubband:number,endSubband:number,defaults:readonly number[],bandStruct:Uint8Array,sizesOut:Uint8Array):number{
   const n=endSubband-startSubband;
-  if(!blk)this.cplBandStruct.set(defaultCplBandStruct);
+  if(!blk)bandStruct.set(defaults);
   const at=startSubband+1;
-  for(let subbnd=0;subbnd<n-1;subbnd++)this.cplBandStruct[at+subbnd]=this.gbc.bit();
+  if(!this.eac3||this.gbc.bit())for(let subbnd=0;subbnd<n-1;subbnd++)bandStruct[at+subbnd]=this.gbc.bit();
   let nBands=n;const sizes=[12];
   for(let bnd=0,subbnd=1;subbnd<n;subbnd++){
-   if(this.cplBandStruct[at+subbnd-1]){nBands--;sizes[bnd]=sizes[bnd]!+12;}else sizes[++bnd]=12;
+   if(bandStruct[at+subbnd-1]){nBands--;sizes[bnd]=sizes[bnd]!+12;}else sizes[++bnd]=12;
   }
-  this.numCplBands=nBands;for(let i=0;i<nBands;i++)this.cplBandSizes[i]=sizes[i]!;
+  for(let i=0;i<nBands;i++)sizesOut[i]=sizes[i]!;
+  return nBands;
+ }
+ private spxStrategy(blk:number):number{
+  const gbc=this.gbc;
+  if(this.channelMode===AC3_CHMODE_MONO)this.channelUsesSpx[1]=1;
+  else{let uses=gbc.bits(this.fbwChannels);for(let ch=this.fbwChannels;ch>=1;--ch){this.channelUsesSpx[ch]=uses&1;uses>>=1;}}
+  let dstStartFreq=gbc.bits(2),startSubband=gbc.bits(3)+2;
+  if(startSubband>7)startSubband+=startSubband-7;
+  let endSubband=gbc.bits(3)+5;
+  if(endSubband>7)endSubband+=endSubband-7;
+  dstStartFreq=dstStartFreq*12+25;const srcStartFreq=startSubband*12+25,dstEndFreq=endSubband*12+25;
+  if(startSubband>=endSubband){this.messages.push(`invalid spectral extension range (${startSubband} >= ${endSubband})`);return -1;}
+  if(dstStartFreq>=srcStartFreq){this.messages.push(`invalid spectral extension copy start bin (${dstStartFreq} >= ${srcStartFreq})`);return -1;}
+  this.spxDstStartFreq=dstStartFreq;this.spxSrcStartFreq=srcStartFreq;this.spxDstEndFreq=dstEndFreq;
+  this.numSpxBands=this.decodeBandStructure(blk,startSubband,endSubband,defaultSpxBandStruct,this.spxBandStruct,this.spxBandSizes);
+  return 0;
+ }
+ /** spx_coordinates (float): the blend factors are binary32 as compiled (fdiv, fmaxnm/fminnm clip, fsqrt, fmul). */
+ private spxCoordinates(){
+  const gbc=this.gbc;
+  for(let ch=1;ch<=this.fbwChannels;ch++){
+   if(this.channelUsesSpx[ch]){
+    if(this.firstSpxCoords[ch]||gbc.bit()){
+     this.firstSpxCoords[ch]=0;
+     const spxBlend=F(gbc.bits(5)*(1/32)),master=gbc.bits(2)*3,endFreq=F(this.spxDstEndFreq);
+     let bin=this.spxSrcStartFreq;
+     for(let bnd=0;bnd<this.numSpxBands;bnd++){
+      const bandsize=this.spxBandSizes[bnd]!;
+      let nratio=F(F(F(bin+(bandsize>>1))/endFreq)-spxBlend);
+      nratio=Math.min(1,Math.max(0,nratio));
+      const nblend=F(Math.sqrt(F(3*nratio))),sblend=F(Math.sqrt(F(1-nratio)));
+      bin+=bandsize;
+      const exp=gbc.bits(4);let mant=gbc.bits(2);
+      if(exp===15)mant<<=1;else mant+=4;
+      mant<<=25-exp-master;
+      const coord=F(mant*(1/(1<<23)));
+      this.spxNoiseBlend[ch]![bnd]=F(nblend*coord);this.spxSignalBlend[ch]![bnd]=F(sblend*coord);
+     }
+    }
+   }else this.firstSpxCoords[ch]=1;
+  }
  }
  private couplingStrategy(blk:number,stages:Uint8Array):number{
   const gbc=this.gbc;stages.fill(3);
-  this.cplInUse[blk]=gbc.bit();
+  if(!this.eac3)this.cplInUse[blk]=gbc.bit();
   if(this.cplInUse[blk]){
    if(this.channelMode<AC3_CHMODE_STEREO){this.messages.push('coupling not allowed in mono or dual-mono');return -1;}
-   for(let ch=1;ch<=this.fbwChannels;ch++)this.channelInCpl[ch]=gbc.bit();
+   if(this.eac3&&gbc.bit()){this.messages.push('Enhanced coupling is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.');return -1;}
+   if(this.eac3&&this.channelMode===AC3_CHMODE_STEREO){this.channelInCpl[1]=1;this.channelInCpl[2]=1;}
+   else for(let ch=1;ch<=this.fbwChannels;ch++)this.channelInCpl[ch]=gbc.bit();
    if(this.channelMode===AC3_CHMODE_STEREO)this.phaseFlagsInUse=gbc.bit();
-   const cplStart=gbc.bits(4),cplEnd=gbc.bits(4)+3;
+   const cplStart=gbc.bits(4),cplEnd=this.spxInUse?Math.trunc((this.spxSrcStartFreq-37)/12):gbc.bits(4)+3;
    if(cplStart>=cplEnd){this.messages.push(`invalid coupling range (${cplStart} >= ${cplEnd})`);return -1;}
    this.startFreq[CPL_CH]=cplStart*12+37;this.endFreq[CPL_CH]=cplEnd*12+37;
-   this.decodeBandStructure(blk,cplStart,cplEnd);
+   this.numCplBands=this.decodeBandStructure(blk,cplStart,cplEnd,defaultCplBandStruct,this.cplBandStruct,this.cplBandSizes);
   }else{
    for(let ch=1;ch<=this.fbwChannels;ch++){this.channelInCpl[ch]=0;this.firstCplCoords[ch]=1;}
-   this.phaseFlagsInUse=0;
+   this.firstCplLeak=this.eac3;this.phaseFlagsInUse=0;
   }
   return 0;
  }
@@ -251,7 +382,7 @@ export class Ac3Decoder {
   const gbc=this.gbc;let exist=false;
   for(let ch=1;ch<=this.fbwChannels;ch++){
    if(this.channelInCpl[ch]){
-    if(gbc.bit()){
+    if((this.eac3&&this.firstCplCoords[ch])||gbc.bit()){
      this.firstCplCoords[ch]=0;exist=true;const master=3*gbc.bits(2),coords=this.cplCoords[ch]!;
      for(let bnd=0;bnd<this.numCplBands;bnd++){
       const e=gbc.bits(4),mant=gbc.bits(4);
@@ -264,35 +395,47 @@ export class Ac3Decoder {
   return 0;
  }
  private decodeAudioBlock(blk:number,outptr:readonly {buf:Float32Array;at:number}[]):number{
-  const gbc=this.gbc,fbw=this.fbwChannels,stages=new Uint8Array(AC3_MAX_CHANNELS);
+  const gbc=this.gbc,fbw=this.fbwChannels,stages=new Uint8Array(AC3_MAX_CHANNELS),eac3=this.eac3;
   let differentTransforms=false;
-  for(let ch=1;ch<=fbw;ch++){this.blockSwitch[ch]=gbc.bit();if(ch>1&&this.blockSwitch[ch]!==this.blockSwitch[1])differentTransforms=true;}
-  for(let ch=1;ch<=fbw;ch++)this.ditherFlag[ch]=gbc.bit();
+  if(this.blockSwitchSyntax)for(let ch=1;ch<=fbw;ch++){this.blockSwitch[ch]=gbc.bit();if(ch>1&&this.blockSwitch[ch]!==this.blockSwitch[1])differentTransforms=true;}
+  if(this.ditherFlagSyntax)for(let ch=1;ch<=fbw;ch++)this.ditherFlag[ch]=gbc.bit();
   let i=this.channelMode?0:1;
   do{
    if(gbc.bit()){const range=dynamicRangeTab[gbc.bits(8)]!;this.dynamicRange[i]=this.dynamic(range);}
    else if(blk===0)this.dynamicRange[i]=1;
   }while(i--);
-  // Plain AC-3: spectral extension is never in use (channel_uses_spx stays 0).
-  if(gbc.bit()){if(this.couplingStrategy(blk,stages)<0)return -1;}
-  else if(!blk){this.messages.push('new coupling strategy must be present in block 0');return -1;}
-  else this.cplInUse[blk]=this.cplInUse[blk-1]!;
+  if(eac3&&(!blk||gbc.bit())){
+   this.spxInUse=gbc.bit();
+   if(this.spxInUse&&this.spxStrategy(blk)<0)return -1;
+  }
+  if(!eac3||!this.spxInUse){
+   this.spxInUse=0;
+   for(let ch=1;ch<=fbw;ch++){this.channelUsesSpx[ch]=0;this.firstSpxCoords[ch]=1;}
+  }
+  if(this.spxInUse)this.spxCoordinates();
+  if(eac3?this.cplStrategyExists[blk]:gbc.bit()){if(this.couplingStrategy(blk,stages)<0)return -1;}
+  else if(!eac3){
+   if(!blk){this.messages.push('new coupling strategy must be present in block 0');return -1;}
+   this.cplInUse[blk]=this.cplInUse[blk-1]!;
+  }
   const cplInUse=this.cplInUse[blk]!;
   if(cplInUse&&this.couplingCoordinates(blk)<0)return -1;
   if(this.channelMode===AC3_CHMODE_STEREO){
-   if(gbc.bit()){
+   if((eac3&&!blk)||gbc.bit()){
     this.numRematrixingBands=4;
     if(cplInUse&&this.startFreq[CPL_CH]!<=61)this.numRematrixingBands-=1+(this.startFreq[CPL_CH]===37?1:0);
+    else if(this.spxInUse&&this.spxSrcStartFreq<=61)this.numRematrixingBands--;
     for(let bnd=0;bnd<this.numRematrixingBands;bnd++)this.rematrixingFlags[bnd]=gbc.bit();
    }else if(!blk){this.messages.push('Warning: new rematrixing strategy not present in block 0');this.numRematrixingBands=0;}
   }
   const es=this.expStrategy[blk]!,first=cplInUse?0:1;
-  for(let ch=first;ch<=this.channels;ch++){es[ch]=gbc.bits(2-(ch===this.lfeCh?1:0));if(es[ch]!==EXP_REUSE)stages[ch]=3;}
+  for(let ch=first;ch<=this.channels;ch++){if(!eac3)es[ch]=gbc.bits(2-(ch===this.lfeCh?1:0));if(es[ch]!==EXP_REUSE)stages[ch]=3;}
   for(let ch=1;ch<=fbw;ch++){
    this.startFreq[ch]=0;
    if(es[ch]!==EXP_REUSE){
     const prev=this.endFreq[ch]!;
     if(this.channelInCpl[ch])this.endFreq[ch]=this.startFreq[CPL_CH]!;
+    else if(this.channelUsesSpx[ch])this.endFreq[ch]=this.spxSrcStartFreq;
     else{const bw=gbc.bits(6);if(bw>60){this.messages.push(`bandwidth code = ${bw} > 60`);return -1;}this.endFreq[ch]=bw*3+73;}
     const groupSize=3<<(es[ch]!-1);this.numExpGroups[ch]=Math.trunc((this.endFreq[ch]!+groupSize-4)/groupSize);
     if(blk>0&&this.endFreq[ch]!==prev)stages.fill(3);
@@ -307,29 +450,43 @@ export class Ac3Decoder {
    }
   }
   const p=this.bap;
-  if(gbc.bit()){
-   p.slowDecay=slowDecayTab[gbc.bits(2)]!>>p.srShift;p.fastDecay=fastDecayTab[gbc.bits(2)]!>>p.srShift;
-   p.slowGain=slowGainTab[gbc.bits(2)]!;p.dbPerBit=dbPerBitTab[gbc.bits(2)]!;p.floor=floorTab[gbc.bits(3)]!;
-   for(let ch=first;ch<=this.channels;ch++)stages[ch]=Math.max(stages[ch]!,2);
-  }else if(!blk){this.messages.push('new bit allocation info must be present in block 0');return -1;}
-  if(gbc.bit()){
-   const csnr=(gbc.bits(6)-15)<<4;let snr=0;
+  if(this.bitAllocationSyntax){
+   if(gbc.bit()){
+    p.slowDecay=slowDecayTab[gbc.bits(2)]!>>p.srShift;p.fastDecay=fastDecayTab[gbc.bits(2)]!>>p.srShift;
+    p.slowGain=slowGainTab[gbc.bits(2)]!;p.dbPerBit=dbPerBitTab[gbc.bits(2)]!;p.floor=floorTab[gbc.bits(3)]!;
+    for(let ch=first;ch<=this.channels;ch++)stages[ch]=Math.max(stages[ch]!,2);
+   }else if(!blk){this.messages.push('new bit allocation info must be present in block 0');return -1;}
+  }
+  if(!eac3||!blk){
+   if(this.snrOffsetStrategy&&gbc.bit()){
+    const csnr=(gbc.bits(6)-15)<<4;let snr=0;
+    for(let ch=first;ch<=this.channels;ch++){
+     if(ch===first||this.snrOffsetStrategy===2)snr=(csnr+gbc.bits(4))<<2;
+     if(blk&&this.snrOffset[ch]!==snr)stages[ch]=Math.max(stages[ch]!,1);
+     this.snrOffset[ch]=snr;
+     if(!eac3){
+      const prev=this.fastGain[ch]!;this.fastGain[ch]=fastGainTab[gbc.bits(3)]!;
+      if(blk&&prev!==this.fastGain[ch])stages[ch]=Math.max(stages[ch]!,2);
+     }
+    }
+   }else if(!eac3&&!blk){this.messages.push('new snr offsets must be present in block 0');return -1;}
+  }
+  if(this.fastGainSyntax&&gbc.bit()){
    for(let ch=first;ch<=this.channels;ch++){
-    snr=(csnr+gbc.bits(4))<<2;
-    if(blk&&this.snrOffset[ch]!==snr)stages[ch]=Math.max(stages[ch]!,1);
-    this.snrOffset[ch]=snr;
     const prev=this.fastGain[ch]!;this.fastGain[ch]=fastGainTab[gbc.bits(3)]!;
     if(blk&&prev!==this.fastGain[ch])stages[ch]=Math.max(stages[ch]!,2);
    }
-  }else if(!blk){this.messages.push('new snr offsets must be present in block 0');return -1;}
+  }else if(eac3&&!blk)for(let ch=first;ch<=this.channels;ch++)this.fastGain[ch]=fastGainTab[4];
+  if(this.frameType===EAC3_FRAME_TYPE_INDEPENDENT&&gbc.bit())gbc.skip(10);
   if(cplInUse){
-   if(gbc.bit()){
+   if(this.firstCplLeak||gbc.bit()){
     const fl=gbc.bits(3),sl=gbc.bits(3);
     if(blk&&(fl!==p.cplFastLeak||sl!==p.cplSlowLeak))stages[CPL_CH]=Math.max(stages[CPL_CH]!,2);
     p.cplFastLeak=fl;p.cplSlowLeak=sl;
-   }else if(!blk){this.messages.push('new coupling leak info must be present in block 0');return -1;}
+   }else if(!eac3&&!blk){this.messages.push('new coupling leak info must be present in block 0');return -1;}
+   this.firstCplLeak=0;
   }
-  if(gbc.bit()){
+  if(this.dbaSyntax&&gbc.bit()){
    for(let ch=first;ch<=fbw;ch++){
     this.dbaMode[ch]=gbc.bits(2);
     if(this.dbaMode[ch]===DBA_RESERVED){this.messages.push('delta bit allocation strategy reserved');return -1;}
@@ -344,10 +501,10 @@ export class Ac3Decoder {
   for(let ch=first;ch<=this.channels;ch++){
    if(stages[ch]!>2)calcPsd(this.dexps[ch]!,this.startFreq[ch]!,this.endFreq[ch]!,this.psd[ch]!,this.bandPsd[ch]!);
    if(stages[ch]!>1&&calcMask(p,this.bandPsd[ch]!,this.startFreq[ch]!,this.endFreq[ch]!,this.fastGain[ch]!,ch===this.lfeCh,this.dbaMode[ch]!,this.dbaNsegs[ch]!,this.dbaOffsets[ch]!,this.dbaLengths[ch]!,this.dbaValues[ch]!,this.mask[ch]!)){this.messages.push('error in bit allocation');return -1;}
-   if(stages[ch]!>0)calcBap(this.mask[ch]!,this.psd[ch]!,this.startFreq[ch]!,this.endFreq[ch]!,this.snrOffset[ch]!,p.floor,this.baps[ch]!);
+   if(stages[ch]!>0)calcBap(this.mask[ch]!,this.psd[ch]!,this.startFreq[ch]!,this.endFreq[ch]!,this.snrOffset[ch]!,p.floor,this.baps[ch]!,this.channelUsesAht[ch]?hebapTab:bapTab);
   }
-  if(gbc.bit()){const skipl=gbc.bits(9);gbc.skipLong(8*skipl);}
-  this.decodeTransformCoeffs();
+  if(this.skipSyntax&&gbc.bit()){const skipl=gbc.bits(9);gbc.skipLong(8*skipl);}
+  this.decodeTransformCoeffs(blk);
   if(this.channelMode===AC3_CHMODE_STEREO)this.doRematrixing();
   for(let ch=1;ch<=this.channels;ch++){
    const audioChannel=this.channelMode===AC3_CHMODE_DUALMONO&&ch<=2?2-ch:0;
@@ -355,6 +512,8 @@ export class Ac3Decoder {
    const gain=F(this.dynamicRange[audioChannel]!*(1/4194304)),src=this.fixedCoeffs[ch]!,dst=this.transformCoeffs[ch]!;
    for(let k=0;k<256;k++)dst[k]=F(src[k]!)*gain;
   }
+  if(this.spxInUse)applySpectralExtension({fbwChannels:fbw,dstStartFreq:this.spxDstStartFreq,srcStartFreq:this.spxSrcStartFreq,numBands:this.numSpxBands,bandSizes:this.spxBandSizes,
+   channelUsesSpx:this.channelUsesSpx,attenCode:this.spxAttenCode,noiseBlend:this.spxNoiseBlend,signalBlend:this.spxSignalBlend,transformCoeffs:this.transformCoeffs,dith:this.dith});
   if(differentTransforms){
    if(this.downmixed){this.downmixed=0;this.upmixDelay();}
    this.doImdct(this.channels,outptr);
@@ -363,7 +522,7 @@ export class Ac3Decoder {
  }
  /** ac3_decode_frame for one packet. Throws only for unsupported streams. */
  decode(packet:Uint8Array):Ac3DecodeResult{
-  this.messages=[];
+  this.messages=[];this.superframeSize=0;
   const full=packet.length;let bufSize=full;
   const at=findAc3Syncword(packet,0,full);
   if(at<0)return {frame:null,consumed:full,error:'invalid-data',messages:[]};
@@ -379,15 +538,22 @@ export class Ac3Decoder {
   if(typeof hdr==='string'){
    switch(hdr){
     case 'sync':this.messages.push('frame sync error');return {frame:null,consumed:full,error:'invalid-data',messages:this.messages};
-    case 'eac3':return {frame:null,consumed:full,error:'unsupported-eac3',messages:['E-AC-3 (bsid '+this.bitstreamId+') requires the unimplemented eac3 decoder']};
+    case 'eac3':return {frame:null,consumed:full,error:'unsupported-eac3',messages:['E-AC-3 (bsid '+this.bitstreamId+') frames under the raw ac3 demuxer are not implemented; the eac3 demuxer (-f eac3) decodes them']};
     case 'bsid':this.messages.push('invalid bitstream id');break;
     case 'sample-rate':this.messages.push('invalid sample rate');break;
     case 'frame-size':this.messages.push('invalid frame size');break;
     case 'frame-type':this.messages.push('invalid frame type');break;
     case 'channel-map':this.messages.push('invalid channel map');return {frame:null,consumed:full,error:'invalid-data',messages:this.messages};
+    // AVERROR_PATCHWELCOME (reduced E-AC-3 sample rates): no frame and no concealment.
+    case 'patch-welcome':return {frame:null,consumed:full,error:'patch-welcome',messages:this.messages};
    }
    err=hdr;
   }else if(this.frameSize>bufSize){this.messages.push('incomplete frame');err='frame-size';}
+  // s->frame_type may be left over from the previous frame when this header failed, as in Native.
+  if(this.frameType===EAC3_FRAME_TYPE_DEPENDENT){
+   this.messages.push('Ignoring dependent frame without independent frame.');
+   return {frame:null,consumed:Math.min(full,this.frameSize),error:'no-frame',messages:this.messages};
+  }
   if(!err||(this.channels&&this.outChannels!==this.channels)){
    this.outChannels=this.channels;this.outputMode=this.channelMode|(this.lfeOn?AC3_OUTPUT_LFEON:0);
   }else if(!this.channels){this.messages.push('unable to determine channel mode');return {frame:null,consumed:full,error:'invalid-data',messages:this.messages};}
@@ -412,7 +578,11 @@ export class Ac3Decoder {
    else{
     const next=new BitReader(this.input,this.frameSize,bufSize-this.frameSize),h=parseAc3Header(next);
     if(typeof h==='string')return {frame:null,consumed:full,error:'invalid-data',messages:this.messages};
-    if(h.frameType===EAC3_FRAME_TYPE_DEPENDENT)return {frame:null,consumed:full,error:'unsupported-eac3',messages:['E-AC-3 dependent frames require the unimplemented eac3 decoder']};
+    if(h.frameType===EAC3_FRAME_TYPE_DEPENDENT){
+     if(!this.allowEac3)return {frame:null,consumed:full,error:'unsupported-eac3',messages:['E-AC-3 dependent frames under the raw ac3 demuxer are not implemented']};
+     if(h.numBlocks!==this.numBlocks||this.sampleRate!==h.sampleRate)this.messages.push('Ignoring non-compatible dependent frame.');
+     else return {frame:null,consumed:full,error:'unsupported-eac3',messages:['E-AC-3 dependent substreams (channel extensions such as 7.1) are not implemented']};
+    }
    }
   }
   if(!err)this.avSampleRate=this.sampleRate;
@@ -420,6 +590,6 @@ export class Ac3Decoder {
   const samples=this.numBlocks*AC3_BLOCK_SIZE,planes:Float32Array[]=[];
   for(let ch=0;ch<this.outChannels;ch++)planes.push(this.outputBuffer[ch]!.slice(0,samples));
   const downmix=this.channelMode>AC3_CHMODE_STEREO&&(this.outputMode&~AC3_OUTPUT_LFEON)>AC3_CHMODE_STEREO?{centerMixLevel:this.centerMixLevel,surroundMixLevel:this.surroundMixLevel}:null;
-  return {frame:{sampleRate:this.avSampleRate,channels:this.outChannels,channelLayout,bitRate:this.bitRate,planes,samples,concealed:err!==0,consumed:Math.min(full,this.frameSize+skip),messages:this.messages,downmix,bitstreamId:this.bitstreamId}};
+  return {frame:{sampleRate:this.avSampleRate,channels:this.outChannels,channelLayout,bitRate:this.bitRate,planes,samples,concealed:err!==0,consumed:Math.min(full,(this.superframeSize||this.frameSize)+skip),messages:this.messages,downmix,bitstreamId:this.bitstreamId}};
  }
 }

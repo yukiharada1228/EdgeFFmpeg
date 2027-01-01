@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later
  * Scoped pinned FFmpeg 9.0.2 libavcodec/ac3tab.c, ac3dec_data.c, ac3.c,
- * ac3_channel_layout_tab.h and ac3dec.c table adaptation.
+ * ac3_channel_layout_tab.h and ac3dec.c table adaptation (with the E-AC-3
+ * hebap, spectral extension band structure and 3-in-5 ungrouping tables).
  * See ../../NOTICE-AC3 and ../../COPYING.LGPLv2.1.
  */
 const F=Math.fround;
@@ -66,3 +67,9 @@ export const defaultCoeffs:readonly (readonly (readonly [number,number])[])[]=[
 export const dynamicRangeTab=Float32Array.from({length:256},(_,i)=>{const v=(i>>5)-((i>>7)<<3)-5;return F(2**v*((i&0x1f)|0x20));});
 /** ff_ac3_heavy_dynamic_range_tab. */
 export const heavyDynamicRangeTab=Float32Array.from({length:256},(_,i)=>{const v=(i>>4)-((i>>7)<<4)-4;return F(2**v*((i&0xf)|0x10));});
+/** ff_eac3_hebap_tab (ac3dec_data.c): bit allocation pointer addresses to AHT hebap. */
+export const hebapTab=new Uint8Array([0,1,2,3,4,5,6,7,8,8,8,8,9,9,9,10,10,10,10,11,11,11,11,12,12,12,12,13,13,13,13,14,14,14,14,15,15,15,15,16,16,16,16,17,17,17,17,18,18,18,18,18,18,18,18,19,19,19,19,19,19,19,19,19]);
+/** ff_eac3_default_spx_band_struct (ac3dec_data.c, Table E2.15). */
+export const defaultSpxBandStruct=[0,0,0,0,0,0,0,0,1,0,1,0,1,0,1,0,1] as const;
+/** ff_ac3_ungroup_3_in_5_bits_tab[i] = {i/9, (i%9)/3, (i%9)%3}. */
+export const ungroup3in5Tab=Array.from({length:32},(_,i)=>ungroup3in5(i) as readonly [number,number,number]);

@@ -63,13 +63,13 @@ export function calcMask(s:BitAllocParams,bandPsd:Int16Array,start:number,end:nu
  }
  return 0;
 }
-/** ac3_bit_alloc_calc_bap_c. */
-export function calcBap(mask:Int16Array,psd:Int16Array,start:number,end:number,snrOffset:number,floor:number,bap:Uint8Array){
+/** ac3_bit_alloc_calc_bap_c; table is ff_ac3_bap_tab, or ff_eac3_hebap_tab for AHT channels. */
+export function calcBap(mask:Int16Array,psd:Int16Array,start:number,end:number,snrOffset:number,floor:number,bap:Uint8Array,table:Uint8Array=bapTab){
  if(snrOffset===-960){bap.fill(0);return;}
  let bin=start,band=binToBandTab[start]!,bandEnd:number;
  do{
   const m=(Math.max(mask[band]!-snrOffset-floor,0)&0x1fe0)+floor;
   bandEnd=Math.min(bandStartTab[++band]!,end);
-  for(;bin<bandEnd;bin++){const address=Math.max(0,Math.min(63,(psd[bin]!-m)>>5));bap[bin]=bapTab[address]!;}
+  for(;bin<bandEnd;bin++){const address=Math.max(0,Math.min(63,(psd[bin]!-m)>>5));bap[bin]=table[address]!;}
  }while(end>bandEnd);
 }
