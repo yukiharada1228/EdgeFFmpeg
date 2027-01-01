@@ -1,0 +1,131 @@
+{
+ "generator": "tests/fixtures/vp8/generate.mjs",
+ "encoder": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+ "files": {
+  "base.ivf": {
+   "description": "keyframes every 8 frames, golden/altref refreshes and copies, normal loop filter",
+   "bytes": 25473,
+   "sha256": "27f4751d66fd1ab79685a46ac743711a450d13e08acf8b289ed5d6f170301cd0"
+  },
+  "odd.ivf": {
+   "description": "odd 65x47 picture (partial macroblocks, odd chroma)",
+   "bytes": 6876,
+   "sha256": "58077dba8efdd6a94e2862ef9ef1e01bfc23c3dbb361d6daa91ad620f63d58f4"
+  },
+  "odd-tall.ivf": {
+   "description": "33x151, realtime mode",
+   "bytes": 7903,
+   "sha256": "a8c9021e8b480a5bc85709165b03a2570c9528c1ffde2e5cec2a0c9f937fc1a0"
+  },
+  "narrow.ivf": {
+   "description": "17x9",
+   "bytes": 1393,
+   "sha256": "20b772de1b917bdb437412eb1bce7a3e0e2c4869ddc8625432fb9edceca46576"
+  },
+  "tiny.ivf": {
+   "description": "one macroblock",
+   "bytes": 947,
+   "sha256": "73e9941a79107932a18ab9182f759bdf0b3e9f4a36963c7328e3dff94f444748"
+  },
+  "tiny2.ivf": {
+   "description": "2x2 (filter level 47)",
+   "bytes": 346,
+   "sha256": "6c5d06ebe137647253f7c477b537084b6e02b28b84fcbd1c64a3872704ad04da"
+  },
+  "profile1.ivf": {
+   "description": "version 1: bilinear motion compensation, simple loop filter",
+   "bytes": 16740,
+   "sha256": "1bd6bb4ffb74d930ef182c402f9aa6f46b181f85eda4d6df53ac147ddef34e59"
+  },
+  "profile2.ivf": {
+   "description": "version 2: bilinear, loop filter level 0",
+   "bytes": 17184,
+   "sha256": "f0d2630fbbc53a19f1fe442655c999ea1cc22273a2dcd42bb19380a976e65f1f"
+  },
+  "profile3.ivf": {
+   "description": "version 3: bilinear with full-pixel chroma vectors, simple filter",
+   "bytes": 16814,
+   "sha256": "8c752fc67d1058acf91f85dd6b13dae2aa89399fce526998f82771a359aa86c6"
+  },
+  "parts8.ivf": {
+   "description": "eight token partitions",
+   "bytes": 26286,
+   "sha256": "e94b69bda4db29f780d3996c87df531f177a3c7ff5bd419f0e835f454dfbb715"
+  },
+  "parts2-sharp.ivf": {
+   "description": "two token partitions, sharpness 5",
+   "bytes": 25975,
+   "sha256": "8d6778a782fde11ee08a0d62be93179962d0e874cef0b2ebe01f19105c523e06"
+  },
+  "parts4.ivf": {
+   "description": "four token partitions",
+   "bytes": 13602,
+   "sha256": "ece9dc5c0f13aacea265125de4f86fd9762763163e4830381daaf3df1df1cbe6"
+  },
+  "realtime-seg.ivf": {
+   "description": "segmentation with per-frame map updates, segment quantizers and filter levels",
+   "bytes": 40866,
+   "sha256": "5f31c38f8b468c914079f406455321de71814cee29c065e2c685dddc238eaf56"
+  },
+  "altref.ivf": {
+   "description": "two-pass auto-alt-ref: an invisible altref frame (a gap in the shown pts)",
+   "bytes": 4108,
+   "sha256": "e908d6832706386aa71861114de69f8d583bf1e3af1aba0315c9c0ae649ba29a"
+  },
+  "pan.ivf": {
+   "description": "panning: motion vectors and out-of-frame references",
+   "bytes": 9939,
+   "sha256": "89f6876a5cf4b41fbdf92322557feaea3807b227db39d634de81c89b44db534f"
+  },
+  "pan-odd.ivf": {
+   "description": "odd-sized panning window",
+   "bytes": 4336,
+   "sha256": "839277bd9833192a906ef17dd9940841bcee73f3a88dad6bbeec00fa4ce8892b"
+  },
+  "q0.ivf": {
+   "description": "quantizer index 0",
+   "bytes": 3600,
+   "sha256": "e36419d84ef1c40109098ed8ed24a67476268875c0cda158e348c58ab5515ea0"
+  },
+  "q63.ivf": {
+   "description": "maximum quantizer, high loop filter levels",
+   "bytes": 906,
+   "sha256": "ff898ea5e4a09838f4d0b6a38e991a0b0a4c7f69d856bc0da1942f79a6a303bf"
+  },
+  "noise.ivf": {
+   "description": "deadline best on noisy content (split vectors, every intra mode)",
+   "bytes": 55239,
+   "sha256": "00f9c827272c6ca35b9c5b725d467d020c368a2823a4fa7ac7d14ccaad770ee8"
+  },
+  "life.ivf": {
+   "description": "cellular automaton, realtime",
+   "bytes": 35199,
+   "sha256": "8bdefb0bf2c21852a6ea82296f18a3c5ea83af938f5faa121b1273facd15a691"
+  },
+  "base.webm": {
+   "description": "base.ivf remuxed to WebM by the reference",
+   "bytes": 25817,
+   "sha256": "1ccf71da199dedebdb0538000a7ae1a5c024ee8712e95e07d0bb4c1ea6f0d6de"
+  },
+  "altref.webm": {
+   "description": "altref.ivf remuxed to WebM (millisecond time base, a pts gap)",
+   "bytes": 4376,
+   "sha256": "32b1cdc248937fd69254973ed7c479b89884c6b7c18bd3c5a4e5431e1b0260ff"
+  },
+  "realtime-offset.webm": {
+   "description": "realtime-seg.ivf with the first timestamp at 300 ms",
+   "bytes": 41107,
+   "sha256": "d4fb1d71a64a04d71c5f864a3c681fc5a81b2a39e898d10de0168aeb3c9c574c"
+  },
+  "odd-tall-aspect.mkv": {
+   "description": "Matroska with a display size (sample aspect ratio)",
+   "bytes": 8262,
+   "sha256": "78b6be29739b7e929436c45e1529506f9de81c0936cac486ce7d8d1b8e0818cc"
+  },
+  "vp8-opus.webm": {
+   "description": "VP8 with an Opus track",
+   "bytes": 26268,
+   "sha256": "dbedbc25d66951a2857f17ca9f3c72ed9ccd0306f5b4b1f83be316efcab9e2a7"
+  }
+ }
+}

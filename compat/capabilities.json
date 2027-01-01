@@ -8814,9 +8814,12 @@
       "id": "codec.vp8",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/vp8-decoder-ivf.test.ts",
+        "tests/unit/vp8-decoder-ivf.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8824,7 +8827,8 @@
       "reference": {
         "name": "vp8",
         "flags": "D.V.L."
-      }
+      },
+      "notes": "vp8: decoding see decoder.vp8 (IVF and WebM/Matroska input to rawvideo/framecrc/framemd5, byte-exact against the pinned Native ffmpeg including the arm64 NEON IDCT lane arithmetic; VP7, full-range streams, corrupt-stream recovery and size changes refused); stream copy into IVF see muxer.ivf and into WebM see muxer.webm; no VP8 encoder (the pinned build has none). See docs/contributing/vp8-decoder-ivf.md."
     },
     {
       "id": "codec.vp9",
@@ -17130,9 +17134,12 @@
       "id": "decoder.vp8",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/vp8-decoder-ivf.test.ts",
+        "tests/unit/vp8-decoder-ivf.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -17140,7 +17147,8 @@
       "reference": {
         "name": "vp8",
         "flags": "VFS..D"
-      }
+      },
+      "notes": "Port of the VP8 paths of libavcodec/vp8.c (frame header, segmentation with persistent maps, loop filter deltas, 1/2/4/8 token partitions, quantizer tables, golden/altref refresh, copy and sign bias, probability persistence and refresh_entropy_probs 0, intra 16x16/4x4/chroma modes with the VP8 edge emulation, near/nearest/split motion vector prediction with clamping, token decoding, the normal and simple loop filters with sharpness and hev thresholds, six-tap and bilinear motion compensation with emulated_edge_mc, profile 3 full-pixel chroma, invisible frames) with the single-threaded macroblock layout, vpx_rac.h/vp89_rac.h (the boolean decoder over the padded packet, vpx_rac_is_end), vp8dsp.c, the VP8 entries of h264pred.c and the vp8data.h/vp8data.c tables (packages/avcodec/src/vp8/, NOTICE-VP8-DECODER). darwin-arm64: ff_vp8_idct_add_neon and ff_vp8_luma_dc_wht_neon keep their second-pass sums in 16-bit lanes, which the port reproduces (pixelArithmetic aarch64); the C DSP otherwise (the --disable-x86asm linux-x64 pin). CLI: IVF input (demuxer.ivf) and WebM/Matroska V_VP8 tracks decoded to yuv420p rawvideo (cfr, duplicating across invisible-frame gaps), framecrc and framemd5 (vfr) through the demuxer ts_offset, the IVF r_frame_rate (reliable 1/5..1/100 s time bases) or ff_rfps_calculate for Matroska, video_sync_process and the Matroska display-size sar_override, -frames:v, -threads/-thread_type (output-neutral, accepted), -pix_fmt yuv420p. Byte-exact against the pinned Native ffmpeg (tests/differential/vp8-decoder-ivf.test.ts: 20 libvpx IVF fixtures over keyframes, golden/altref, auto-alt-ref invisible frames, segmentation, profiles 1-3, 1/2/4/8 partitions, sharpness, q 0 and 63, odd and tiny sizes, panning out-of-frame vectors; 6 WebM/Matroska files; patched time bases and offsets; 8 synthesized multi-frame streams covering kept segment maps, absolute/delta segment data, loop filter delta updates, sign bias, reference copies, discarded probability updates, hscale/vscale bits, 1x1 pictures and coefficient overflow in the NEON IDCT; the Node CLI launcher). Refused before any output: VP7, inter frames before the first key frame and packets Native drops (header errors, invalid partitions), partitions that run out mid-frame (Native emits the frame with undecoded rows), the clamping_type full-range bit (Native's range depends on the frame thread), size changes, filters/scaling/pixel conversion/-ss/-t, unreliable IVF time bases, VP8 alpha (Matroska AlphaMode/BlockAdditions), other outputs and encoders. See docs/contributing/vp8-decoder-ivf.md."
     },
     {
       "id": "decoder.vp9",
@@ -20726,9 +20734,12 @@
       "id": "demuxer.ivf",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/vp8-decoder-ivf.test.ts",
+        "tests/unit/vp8-decoder-ivf.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -20737,7 +20748,8 @@
         "name": "ivf",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "libavformat/ivfdec.c in packages/containers/src/ivf.ts (NOTICE-IVF): probe (AVPROBE_SCORE_MAX-2 for DKIF, version 0, header length 32), read_header (codec tag through ff_codec_get_id/ff_codec_bmp_tags including the upper-case second pass, width/height, the rate/scale time base reduced by avpriv_set_pts_info, 'Invalid frame rate'), read_packet (32-bit size, int64 pts). Routed for -f ivf or an undeclared input the probe claims (packages/avformat/src/vp8-ivf.ts): VP8 decoded by decoder.vp8 and VP8/VP9 stream copy into muxer.ivf, byte-exact with Native (tests/differential/vp8-decoder-ivf.test.ts). Truncated or empty frames, decreasing timestamps, time bases above INT_MAX, VP9/AV1/VP7 decoding and other outputs are refused. See docs/contributing/vp8-decoder-ivf.md."
     },
     {
       "id": "demuxer.ivr",
@@ -38538,9 +38550,12 @@
       "id": "muxer.ivf",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/vp8-decoder-ivf.test.ts",
+        "tests/unit/vp8-decoder-ivf.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38549,7 +38564,8 @@
         "name": "ivf",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "libavformat/ivfenc.c in packages/containers/src/ivf.ts (ivf_init's VP8/VP9/AV1 check, ivf_write_header with the codec_ivf_tags tag, width/height and the stream time base, ivf_write_packet, ivf_write_trailer's frame count written up front) for -c copy of VP8 and VP9 from IVF and WebM/Matroska input: ffmpeg_demux.c ts_offset, of_streamcopy's leading non-key drop (vp8/vp9 parser key flags), -frames:v, the IVF header dimensions from the input codec parameters and the vp9_superframe passthrough (naked invisible VP9 frames that the filter would merge are refused). Byte-exact with Native (tests/differential/vp8-decoder-ivf.test.ts). AV1 (av1_metadata rewrites every temporal unit), encoding, non-increasing timestamps (mux_fixup_ts) and other inputs are refused. See docs/contributing/vp8-decoder-ivf.md."
     },
     {
       "id": "muxer.jacosub",
