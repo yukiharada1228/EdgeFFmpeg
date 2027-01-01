@@ -15,6 +15,9 @@ export type {FrameSyncLayout,FrameSyncInputLayout,FrameSyncExtension} from '../f
 /** diagnostic, when set, is the CLI diagnostic code a command layer reports with exitCode (Native option errors, explicit refusals and
  * resource-budget refusals of operators that buffer frames, such as reverse). */
 export class VideoFilterParseError extends Error {constructor(message:string,readonly exitCode=234,readonly diagnostic?:'invalid-arguments'|'unsupported-filter'|'resource-budget'){super(message);}}
+/** A Native filter option or init failure (vf_lut3d.c's file parsers) whose message and exit status every command path reports
+ * as Native does, the linear media path included. */
+export class VideoFilterInitError extends VideoFilterParseError {constructor(message:string,exitCode:number){super(message,exitCode,'invalid-arguments');}}
 /** linear: compileVideoFilterChain; graph: compileVideoFilterGraph/compileMultiInputVideoFilterGraph;
  * stream: createReplayVideoExecution; actor: activation actors; timed: avformat createTimedGraphExecution. */
 export type VideoExecutionPath='linear'|'graph'|'stream'|'actor'|'timed';
@@ -191,6 +194,9 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  /** Files the operator writes through VideoFilterReport.openStats (stats_file), so command planners can validate and open
   * them with the outputs; '-' is standard output. */
  outputFiles?(step:S|T):readonly string[];
+ /** Files the operator opens at init (vf_lut3d.c's file=), read from its options alone because parse needs their content:
+  * command layers load them from the virtual filesystem and install them with withVideoFilterFiles before planning. */
+ inputFiles?(token:FilterToken):readonly string[];
  /** Role join with frameSyncLayout: a fresh stateful instance per node and execution. */
  syncInstance?(step:S|T,context:VideoJoinContext):VideoSyncInstance;
  /** Extra public fields of a linear VideoFilterStage. */

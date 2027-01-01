@@ -32412,9 +32412,12 @@
       "id": "filter.haldclut",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-lut3d.test.ts",
+        "tests/differential/video-lut3d.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32422,7 +32425,8 @@
       "reference": {
         "name": "haldclut",
         "flags": "TS"
-      }
+      },
+      "notes": "haldclut: two-input filter (main, clut) through the framesync-core port (ff_framesync_init_dualinput: main sync 2 EXT_STOP before/EXT_INFINITY after, clut sync 1 EXT_NULL before/EXT_INFINITY after; eof_action/shortest/repeatlast/ts_sync_mode options normalized as ff_framesync_configure) on the graph, stream, actor and timed paths (no linear path: two inputs). Options clut (first/all, default all) and interp (as lut3d), shorthand clut:interp; file= is not an option of this class (Option not found, 8). config_clut: the square min(w,h) must be level^3 pixels ('The Hald CLUT width does not match the level', AVERROR_INVALIDDATA 183, logged at warning level), level^2 <= 256 ('Too large Hald CLUT ...', 234) and >= 2 (allocate_3dlut's 'Too large or invalid 3D LUT size'); the right/bottom padding notes are emitted at info level through the filter report. update_apply_clut: without a CLUT frame (EXT_NULL before the first) the main frame passes unchanged; the LUT is reloaded from every CLUT frame (clut=all) or only the first (clut=first): update_clut_packed reads the square in raster order into lut[i*level2+j*level+k] divided by 255.0f, update_clut_planar reads the G plane into r, B into g and R into b as native does; then lut3d's eight-bit kernel with scale 1 and no prelut. Both inputs and the output share the pix_fmts list (one common format; YUV inputs convert to rgb24 on both pads); only the seven eight-bit layouts run, others are refused at plan time. enable= (TIMELINE_INTERNAL) and runtime commands are refused. The eight-bit kernels follow the reference object code (vf_lut3d.o, darwin-arm64): src * (1.0f/255), apply_prelut (fmaxnm/fminnm clip, lerpf), av_clipf(* scale*lut_max) as FFMAX then FFMIN, NEAR as (int)((double)x + .5), PREV/NEXT on the clipped value, every lerpf contracted to fmadd, tetrahedral as fmadd(w3,D,fmadd(w2,C,fmadd(w0,A,w1*B))), pyramid/prism as source-order fmadd chains ending in fmadd(E*u, v, sum) with E = ((a-b)-c)+d, then * 255.0f through fcvtzs (NaN 0, saturating) and av_clip_uint8; fma32 models the single rounding. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.haldclutsrc",
@@ -33196,9 +33200,13 @@
       "id": "filter.lut1d",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-lut3d.test.ts",
+        "tests/differential/video-lut3d.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -33206,7 +33214,8 @@
       "reference": {
         "name": "lut1d",
         "flags": "TS"
-      }
+      },
+      "notes": "lut1d: adjusts each channel with a 1D LUT from .cube/.1dlut (LUT_1D_SIZE, DOMAIN_MIN/MAX, LUT_1D_INPUT_RANGE, TITLE) or .csp (cineSpace 1D, two-point ranges only) files; without file= the 32-point identity. Options file and interp (nearest/linear default/cosine/cubic/spline, enum order nearest, linear, cubic, cosine, spline); shorthand file:interp. formats() is lut3d's pix_fmts list; frames run in the same seven eight-bit layouts and every other member is refused at plan time by name. Kernels: scale = (scale.c/255.0f)*(lutsize-1), src*scale without clip, NEAR (double add), linear lerpf fmadd, cosine m = (1 - cosf((float)(d*M_PI)))*.5f through the ported libsystem_m cosf (darwinCosf), cubic fmadd(a2,mu,fmadd(a0*mu,mu2,a1*mu2)) + a3, spline as a three-fmadd Horner chain with fmadd-built c2/c3 (verified in vf_lut3d.o), then *255.0f, fcvtzs and av_clip_uint8. LUT files are read through the runtime VFS: the command layer (createMediaBackend and createTimedVideoBackend) finds the file= names in -vf/-filter/-lavfi/-filter_complex options (VideoOperatorDescriptor.inputFiles over lexed graph tokens), loads each absolute virtual path within the resident budget before any planning and installs them with withVideoFilterFiles for the command's synchronous option parsers (library callers wrap their compile calls the same way); a missing file is Native's fopen ENOENT ('<path>: No such file or directory', exit 254), ENOTDIR/EACCES likewise, a directory reads as empty, an empty name is fopen(\"\")'s ENOENT. Relative names (Native resolves them against its working directory) and files nobody loaded are refused by name (unsupported-filter), as is a concurrent command installing different content at the same path. The parsers port fgets into a persistent 512-byte line buffer (511-byte splits, stale bytes past the terminator), fget_next_word, skip_line, strncmp prefixes, darwin strtol base 0 narrowed to int, and av_sscanf's musl %f/%d (inf/infinity/nan(...), hex floats, an exponent marker without digits or a partial inf/nan is a match failure, decimal and hex text correctly rounded to binary32 with subnormals and overflow; ffintscan saturation and int truncation); every init failure keeps Native's log line and status on all paths (Unable to guess the format from the extension 183, Unrecognized '.x' file type 234, Unexpected EOF 183, 3D/1D LUT is empty 183, Too large or invalid 3D/1D LUT size 234, in and out must be defined / invalid in (..) or out (..) 183, Not cineSpace LUT format / Not 3D LUT format / Not 1D LUT format 234, Unsupported number of pre-lut points. / Unsupported size combination 176, Prelut size too large. 183, Invalid file, non increasing prelut. 244 (ENOMEM in native), bare AVERROR_INVALIDDATA 183). enable= and runtime commands (file, interp) are refused. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.lut2",
@@ -33228,9 +33237,13 @@
       "id": "filter.lut3d",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-lut3d.test.ts",
+        "tests/differential/video-lut3d.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -33238,7 +33251,8 @@
       "reference": {
         "name": "lut3d",
         "flags": "TS"
-      }
+      },
+      "notes": "lut3d: adjusts colors with a 3D LUT read from a .cube (Iridas; DOMAIN_MIN/MAX between entries, TITLE), .dat (DaVinci, 3DLUTSIZE), .3dl (17-point integer /4096), .m3d (Pandora in/out/values order) or .csp (cineSpace 3D with two-point ranges or sampled preluts resampled into the 65536-entry prelut) file, extension matched case-insensitively; without file= the 32-point identity (float c = 1./(size-1), k*c). Options (the lut3d_haldclut_options class): file, clut (accepted, unused; first/all consts), interp (nearest/trilinear/tetrahedral default/pyramid/prism; INT with unit consts before default/max/min/none/all as opt.c orders them, ERANGE 222 out of range, EINVAL 234 unparsable, unknown options 8); shorthand file:clut:interp. formats() is native's pix_fmts list in declared order (26: rgb24 bgr24 rgba bgra argb abgr 0rgb 0bgr rgb0 bgr0 rgb48le bgr48le rgba64le bgra64le gbrp gbrap gbrp9le gbrp10le gbrap10le gbrp12le gbrap12le gbrp14le gbrp16le gbrap16le gbrpf32le gbrapf32le); frames run in the seven eight-bit layouts with frame storage here (rgb24, bgr24, rgba, bgra, argb, abgr via ff_fill_rgba_map offsets with alpha copied; gbrp as G,B,R planes). The padded, 16-bit (rgb48/bgr48/rgba64/bgra64, gbrp9-16, gbrap*) and float (gbrpf32/gbrapf32) kernels are not ported: a negotiated format outside the seven is refused at plan time by name before any output ('lut3d pixel format X is not implemented'); with the sources accepted here native never picks one (YUV/gray/nv -> rgb24 through the auto-inserted scale, yuva420p -> argb, packed/gbrp keep their format). The eight-bit kernels follow the reference object code (vf_lut3d.o, darwin-arm64): src * (1.0f/255), apply_prelut (fmaxnm/fminnm clip, lerpf), av_clipf(* scale*lut_max) as FFMAX then FFMIN, NEAR as (int)((double)x + .5), PREV/NEXT on the clipped value, every lerpf contracted to fmadd, tetrahedral as fmadd(w3,D,fmadd(w2,C,fmadd(w0,A,w1*B))), pyramid/prism as source-order fmadd chains ending in fmadd(E*u, v, sum) with E = ((a-b)-c)+d, then * 255.0f through fcvtzs (NaN 0, saturating) and av_clip_uint8; fma32 models the single rounding. LUT files are read through the runtime VFS: the command layer (createMediaBackend and createTimedVideoBackend) finds the file= names in -vf/-filter/-lavfi/-filter_complex options (VideoOperatorDescriptor.inputFiles over lexed graph tokens), loads each absolute virtual path within the resident budget before any planning and installs them with withVideoFilterFiles for the command's synchronous option parsers (library callers wrap their compile calls the same way); a missing file is Native's fopen ENOENT ('<path>: No such file or directory', exit 254), ENOTDIR/EACCES likewise, a directory reads as empty, an empty name is fopen(\"\")'s ENOENT. Relative names (Native resolves them against its working directory) and files nobody loaded are refused by name (unsupported-filter), as is a concurrent command installing different content at the same path. The parsers port fgets into a persistent 512-byte line buffer (511-byte splits, stale bytes past the terminator), fget_next_word, skip_line, strncmp prefixes, darwin strtol base 0 narrowed to int, and av_sscanf's musl %f/%d (inf/infinity/nan(...), hex floats, an exponent marker without digits or a partial inf/nan is a match failure, decimal and hex text correctly rounded to binary32 with subnormals and overflow; ffintscan saturation and int truncation); every init failure keeps Native's log line and status on all paths (Unable to guess the format from the extension 183, Unrecognized '.x' file type 234, Unexpected EOF 183, 3D/1D LUT is empty 183, Too large or invalid 3D/1D LUT size 234, in and out must be defined / invalid in (..) or out (..) 183, Not cineSpace LUT format / Not 3D LUT format / Not 1D LUT format 234, Unsupported number of pre-lut points. / Unsupported size combination 176, Prelut size too large. 183, Invalid file, non increasing prelut. 244 (ENOMEM in native), bare AVERROR_INVALIDDATA 183). Per-pixel kernels have no slice dependency. enable= (TIMELINE_GENERIC) and runtime commands (interp) are refused. The x86 assembly is not ported (darwin-arm64 reference). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.lutrgb",

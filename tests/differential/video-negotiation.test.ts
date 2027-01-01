@@ -48,6 +48,9 @@ const nativeLists:readonly (readonly [string,readonly string[]])[]=[
  ['selectivecolor',list('rgb24 bgr24 rgba bgra argb abgr 0rgb 0bgr rgb0 bgr0 rgb48le bgr48le rgba64le bgra64le')],
  // vf_colortemperature.c: packed RGB/RGBA at 8/16/64-bit, padded-RGB formats, and the GBRP/GBRAP family including f32. No YUV, no gray.
  ['colortemperature',list('rgb24 bgr24 rgba bgra argb abgr 0rgb 0bgr rgb0 bgr0 gbrp gbrap gbrp9le gbrp10le gbrp12le gbrp14le gbrp16le gbrap10le gbrap12le gbrap16le gbrpf32le gbrapf32le rgb48le bgr48le rgba64le bgra64le')],
+ // vf_lut3d.c: lut3d, haldclut and lut1d share one pix_fmts list: packed RGB/RGBA at 8/16/64-bit, padded RGB, GBRP/GBRAP at 8-16 bits and f32.
+ ['lut3d',list('rgb24 bgr24 rgba bgra argb abgr 0rgb 0bgr rgb0 bgr0 rgb48le bgr48le rgba64le bgra64le gbrp gbrap gbrp9le gbrp10le gbrap10le gbrp12le gbrap12le gbrp14le gbrp16le gbrap16le gbrpf32le gbrapf32le')],
+ ['lut1d',list('rgb24 bgr24 rgba bgra argb abgr 0rgb 0bgr rgb0 bgr0 rgb48le bgr48le rgba64le bgra64le gbrp gbrap gbrp9le gbrp10le gbrap10le gbrp12le gbrap12le gbrp14le gbrp16le gbrap16le gbrpf32le gbrapf32le')],
  // vf_colorkey.c: colorkey and colorhold share packed RGBA at 8/16-bit only. No RGB24, no YUV, no gray, no GBRP.
  ['colorkey',list('argb rgba abgr bgra rgba64le bgra64le')],
  ['colorhold',list('argb rgba abgr bgra rgba64le bgra64le')],
@@ -126,7 +129,7 @@ it('picks the format native picks, or refuses that exact format, for every accep
    const log=await nativeLog(['-f','rawvideo','-pixel_format',source,'-s','4x4','-i',join(root,source+'.raw'),'-vf',`${operator.vf},showinfo`,...(target?['-pix_fmt',target]:[]),'-f','null','-'],caseSignal),expected=shown(log),actual=negotiated(source,operator.steps,target),label=`${source}/${operator.vf}/${target}`;
    expect(actual.format,label).toBe(actual.refused?expected:storage(expected));expect(actual.refused,label).toBe(!runs(source,expected,operator.steps));counts[actual.refused?'refused':'matched']++;if(actual.refused)refusedFormats.add(expected);if(notable.has(label))seen.set(label,expected);
   });
-  expect(Object.fromEntries(seen)).toEqual(Object.fromEntries(notable));expect([...refusedFormats].sort().join(' ')).toBe('0rgb ayuv bgr48le gbrap gbrap10le gbrap16le gbrapf32le gbrp10le gbrp10msbbe gbrp12msbbe gbrp14be gray12be nv16 nv24 p010be p016be p212be p212le p412le p416be pal8 x2rgb10le xv36le ya16be ya8 yuv420p10be yuv420p10le yuv420p12be yuv422p14le yuv422p9le yuv444p12le yuv444p14le yuv444p16le yuv444p9be yuva420p9be yuva420p9le yuva422p yuva422p16be yuva422p9le yuva444p yuva444p10be yuva444p12be yuva444p9be yuvj420p yuvj422p yuvj444p yuyv422');expect(counts).toEqual({matched:2368,refused:1865});
+  expect(Object.fromEntries(seen)).toEqual(Object.fromEntries(notable));expect([...refusedFormats].sort().join(' ')).toBe('0rgb ayuv bgr48le gbrap gbrap10le gbrap16le gbrapf32le gbrp10le gbrp10msbbe gbrp12msbbe gbrp14be gray12be nv16 nv24 p010be p016be p212be p212le p412le p416be pal8 x2rgb10le xv36le ya16be ya8 yuv420p10be yuv420p10le yuv420p12be yuv422p14le yuv422p9le yuv444p12le yuv444p14le yuv444p16le yuv444p9be yuva420p9be yuva420p9le yuva422p yuva422p16be yuva422p9le yuva444p yuva444p10be yuva444p12be yuva444p9be yuvj420p yuvj422p yuvj444p yuyv422');expect(counts).toEqual({matched:2470,refused:1865});
  }finally{rmSync(root,{recursive:true,force:true});}
 },300000);
 /** The runs rule for 10/16-bit picks, isolated from the table-wide test above (whose first case still fails on the base commit

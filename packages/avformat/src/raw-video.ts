@@ -25,7 +25,7 @@ import {resolveVideoCommandOptions,inputVideoRates} from './video-output/option-
 import {createPixelDitherState,pixelConversionRefusal} from '@edge-ffmpeg/swscale';
 import type {PixelDitherState} from '@edge-ffmpeg/swscale';
 import type {VideoFilterPlan} from '@edge-ffmpeg/avfilter';
-import {VideoFilterError,compileVideoFilterChain} from '@edge-ffmpeg/avfilter';
+import {VideoFilterError,compileVideoFilterChain,videoFilterInitFailure} from '@edge-ffmpeg/avfilter';
 import {assertVideoCopyFilterCompatibility} from './video-command-filters.js';
 import {canConvertPixelFormat,convertVideoFrame,pixelConversionStateBytes,resizeVideoFrame,pixelResizeStateBytes,canResizePixelFormat,UnstablePixelReferenceError} from '@edge-ffmpeg/swscale';
 
@@ -185,7 +185,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     outputPixel=target;
   }
   let filterPlan:VideoFilterPlan|null=null;
-  try{filterPlan=filterSpec===null&&!disableAutoConvert?null:compileVideoFilterChain(filterSpec??'null').plan(pixelFormat,width,height,{disableAutoConvert,filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),...(outputPixel!==null?{outputPixelFormat:outputPixel}:{}),...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:pixelArithmetic});}catch(error){if(disableAutoConvert&&error instanceof VideoFilterError)throw new ExecutionError('invalid-arguments',error.message,{exitCode:error.exitCode});unsupported(error instanceof Error?error.message:String(error));}
+  try{filterPlan=filterSpec===null&&!disableAutoConvert?null:compileVideoFilterChain(filterSpec??'null').plan(pixelFormat,width,height,{disableAutoConvert,filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),...(outputPixel!==null?{outputPixelFormat:outputPixel}:{}),...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:pixelArithmetic});}catch(error){if(disableAutoConvert&&error instanceof VideoFilterError)throw new ExecutionError('invalid-arguments',error.message,{exitCode:error.exitCode});{const failure=videoFilterInitFailure(error);if(failure)throw new ExecutionError('invalid-arguments',failure.message,{exitCode:failure.exitCode});}unsupported(error instanceof Error?error.message:String(error));}
   try{
   const outputWidth=filterPlan?.width??requestedSize?.width??width,outputHeight=filterPlan?.height??requestedSize?.height??height,layout=pixelLayout(pixelFormat,width,height),outputLayout=pixelLayout(filterPlan?.pixelFormat??outputPixel??layout.pixelFormat,outputWidth,outputHeight),conversion=!filterPlan&&outputLayout.pixelFormat!==layout.pixelFormat,resizing=!filterPlan&&(outputWidth!==width||outputHeight!==height);
   if(codec==='pbm'&&outputLayout.pixelFormat!=='monow')throw new ExecutionError('invalid-arguments','PBM encoder requires monow after strict format negotiation',{exitCode:234});

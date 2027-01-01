@@ -1,3 +1,4 @@
+import {withFilterInputFiles} from '../filter-files.js';
 import {compileExpression} from '@edge-ffmpeg/avutil';
 import type {ExpressionNumericProfile,ExpressionPrint} from '@edge-ffmpeg/avutil';
 import type {ExecutionBackend} from '@edge-ffmpeg/core';
@@ -28,5 +29,5 @@ export function createTimedVideoBackend(options:TimedVideoBackendOptions):Execut
  if(typeof storage!=='function'||!Number.isSafeInteger(limits.maxEvents)||limits.maxEvents<1)throw new Error('Invalid timed video backend options');
  compileExpression('1',{numericProfile:limits.numericProfile});
  if(!['pull','activation','read-frames','queued','scheduled','producer'].includes(limits.scheduler))throw new Error('Invalid timed video scheduler');
- return Object.freeze({async execute(command,context){rejectNativeNumericOptions(command,limits.numericProfile);try{return await executeParsedTimedVideoCommand(command,context.filesystem,context.budget,storage,{...limits,signal:context.signal,...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic}:{})});}catch(error){throw filterParseFailure(error);}}} as ExecutionBackend);
+ return withFilterInputFiles(Object.freeze({async execute(command,context){rejectNativeNumericOptions(command,limits.numericProfile);try{return await executeParsedTimedVideoCommand(command,context.filesystem,context.budget,storage,{...limits,signal:context.signal,...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic}:{})});}catch(error){throw filterParseFailure(error);}}} as ExecutionBackend));
 }

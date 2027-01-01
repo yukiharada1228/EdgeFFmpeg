@@ -1,0 +1,36 @@
+Scoped lut3d, haldclut and lut1d video filters
+
+The option tables, the LUT file parsers (skip_line, fget_next_word,
+NEXT_LINE, allocate_3dlut, parse_dat, parse_cube, parse_3dl, parse_m3d,
+nearest_sample_index, parse_cinespace, set_identity_matrix,
+parse_cinespace_1d, parse_cube_1d, set_identity_matrix_1d, lut3d_init,
+lut1d_init), the interpolation functions (interp_nearest,
+interp_trilinear, interp_tetrahedral, interp_pyramid, interp_prism,
+prelut_interp_1d_linear, apply_prelut, interp_1d_nearest/linear/cosine/
+cubic/spline), the eight-bit DEFINE_INTERP_FUNC* kernels, config_input,
+config_input_1d, the Hald CLUT loaders (update_clut_packed,
+update_clut_planar), config_clut, update_apply_clut and the pix_fmts list
+in src/video-ops/lut3d.ts, src/video-ops/lut1d.ts and
+src/video-ops/lut-file.ts follow libavfilter/vf_lut3d.c and
+libavfilter/lut3d.h. The %f and %d conversions in src/video-ops/lut-file.ts
+follow libavutil/avsscanf.c (fffloatscan, decfloat, hexfloat, scanexp,
+ffintscan), which FFmpeg derived from musl libc (MIT license, Copyright
+(c) 2005-2014 Rich Felker, et al.).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_lut3d.c is Copyright (c) 2013 Clement Boesch and Copyright (c) 2018
+Paul B Mahol. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete filters: only the
+eight-bit packed RGB/RGBA and GBRP formats with frame storage here (rgb24,
+bgr24, rgba, bgra, argb, abgr, gbrp), no timeline and no runtime commands.
+The 16-bit, padded, GBRAP, high depth planar and float kernels are refused
+at plan time, and the x86 assembly (x86/vf_lut3d.asm) is not ported.
+
+Divergences from native: LUT files are read from the runtime's virtual
+filesystem by the command layer before planning (absolute virtual paths
+only) instead of fopen at init; a file whose declared table is larger than
+its content can fill fails without allocating the declared table. The
+multiply-add sites the darwin-arm64 reference build contracts to fmadd
+(verified in vf_lut3d.o) are modelled with a single-rounding fma32; cosf is
+the ported libsystem_m cosf.
