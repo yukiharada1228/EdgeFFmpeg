@@ -18,6 +18,8 @@ import { TextFormatContext } from './textformat.js';
 import { probeWav, wavProbeScore } from './wav.js';
 import { movProbeScore, probeMp4 } from './mp4.js';
 import { probeMpegTs } from './mpegts.js';
+import { h264ProbeFramerate, probeH264Raw } from './h264.js';
+import { probeH264RawInput } from '../h264-raw-input.js';
 import { probeMp3File } from './mp3.js';
 import { probeSubtitles } from './subtitles.js';
 import { assProbeScore, srtProbeScore, webvttProbeScore } from '@edge-ffmpeg/containers';
@@ -182,14 +184,29 @@ export class FFprobe {
     const handle = await openInput(this.#filesystem, url);
     const reader = new ProbeReader(handle, this.#maxReadBytes, this.#maxProbeBytes, signal);
     const forced = command.inputFormat;
-    if (command.showPackets && forced !== 'srt' && forced !== 'ass' && forced !== 'webvtt' && forced !== 'ogg') {
+    if (command.showPackets && forced !== 'srt' && forced !== 'ass' && forced !== 'webvtt' && forced !== 'ogg' && forced !== 'h264') {
       const head = forced === null ? await reader.read(0n, 2048) : new Uint8Array();
-      if (assProbeScore(head) !== 100 && srtProbeScore(head) !== 100 && webvttProbeScore(head) !== 100 && oggProbeScore(head) !== 100) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
+      if (assProbeScore(head) !== 100 && srtProbeScore(head) !== 100 && webvttProbeScore(head) !== 100 && oggProbeScore(head) !== 100 && (forced !== null || !await this.#h264Score(reader, signal))) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
     }
     return this.#probeFormat(command, reader, handle, forced, url, signal);
   }
 
+  /** av_probe_input_buffer2 with the h264 probe alone (0 or AVPROBE_SCORE_EXTENSION + 1). */
+  async #h264Score(reader: ProbeReader, signal: AbortSignal | undefined): Promise<number> {
+    const view: ReadHandle = { size: reader.size, readAt: (offset, length) => reader.read(offset, length) };
+    return probeH264RawInput(view, signal ?? new AbortController().signal, this.#maxReadBytes);
+  }
+
   async #probeFormat(command: FFprobeCommand, reader: ProbeReader, handle: ReadHandle, forced: string | null, url: string, signal: AbortSignal | undefined): Promise<ProbedFile> {
+    const probed = await this.#detect(command, reader, handle, forced, url, signal);
+    // The raw demuxers' framerate AVOption: another demuxer would leave it unconsumed, which is not reproduced.
+    if (command.formatOptions.has('framerate') && probed.format.formatName !== 'h264') throw new FFprobeRefusal('-framerate is supported only for raw H.264 input (-f h264 or a probed h264 stream)');
+    return probed;
+  }
+
+  async #detect(command: FFprobeCommand, reader: ProbeReader, handle: ReadHandle, forced: string | null, url: string, signal: AbortSignal | undefined): Promise<ProbedFile> {
+    const framerateOption = command.formatOptions.get('framerate');
+    if (forced === 'h264') return probeH264Raw(reader, 0, h264ProbeFramerate(framerateOption), command.showPackets);
     if (forced === 'srt' || forced === 'ass' || forced === 'webvtt') return probeSubtitles(reader, forced, 0, command.showPackets);
     if (forced !== null && pcmDemuxers.has(forced)) return probeRawPcm(reader, forced, command.formatOptions);
     if (forced === 'wav') return probeWav(reader, 0);
@@ -224,6 +241,10 @@ export class FFprobe {
     if (ts > 0) throw new FFprobeRefusal(`MPEG-TS detected only with the low probe score ${ts}; Native probing against other formats is not reproduced`);
     const mp3 = await probeMp3(view, { maxReadBytes: this.#maxReadBytes, url, ...(signal ? { signal } : {}) });
     if (mp3.strong) return probeMp3File(reader, url, mp3.score);
+    // h264_probe: AVPROBE_SCORE_EXTENSION + 1 (the .h264 extension match adds nothing to a nonzero score); it wins over the
+    // weaker MP3 and MOV scores below. Other raw video probes (hevc, mpegvideo, m4v) are not ported.
+    const h264 = await this.#h264Score(reader, signal);
+    if (h264 > mp3.score && h264 > mov && h264 > 0) return probeH264Raw(reader, h264, h264ProbeFramerate(framerateOption), command.showPackets);
     if (mp3.score > 0) throw new FFprobeRefusal(`MP3 detected only with the low probe score ${mp3.score}; Native probing against other formats is not reproduced`);
     // mov_probe's low scores (5 for a MOV-packed MPEG-PS or a JPEG 2000/XL ftyp brand): Native widens the probe window and may still pick mov.
     if (mov > 0) throw new FFprobeRefusal(`MP4/MOV detected only with the low probe score ${mov} (a MOV-packed MPEG-PS or a JPEG 2000/XL ftyp brand); Native probing against other formats is not reproduced`);

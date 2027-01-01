@@ -168,11 +168,11 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
       case 'i': setInput(needArg()); break;
       case 'f': {
         const value = needArg();
-        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'mpegts', 'mp3', 'srt', 'ass', 'webvtt', 'ogg'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4, mpegts, mp3, srt, ass, webvtt, ogg and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
+        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'mpegts', 'mp3', 'srt', 'ass', 'webvtt', 'ogg', 'h264'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4, mpegts, mp3, srt, ass, webvtt, ogg, h264 and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
         inputFormat = value;
         break;
       }
-      case 'sample_rate': case 'ch_layout': formatOptions.set(name, needArg()); break;
+      case 'sample_rate': case 'ch_layout': case 'framerate': formatOptions.set(name, needArg()); break;
       default: {
         const base = name.startsWith('no') && refused.has(name.slice(2)) ? name.slice(2) : name;
         const reason = refused.get(base);
@@ -183,6 +183,8 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
   // main() resolves the writer only after parse_options has consumed every argument.
   if (formatterValue !== null) { const parsed = parseFormatter(formatterValue); formatter = parsed.name; formatterOptions = parsed.options; }
   if (logLevel > 16) throw new FFprobeRefusal('Only -v error, fatal, panic or quiet (or numeric levels up to 16) are supported: Native banner, stream dump and warnings on stderr are not reproduced');
-  if (formatOptions.size && (inputFormat === null || !pcmDemuxers.has(inputFormat))) throw new FFprobeRefusal('-sample_rate and -ch_layout are supported only with a forced raw PCM input format (-f s16le etc.)');
+  const pcmOptions = [...formatOptions.keys()].some(key => key !== 'framerate');
+  if (pcmOptions && (inputFormat === null || !pcmDemuxers.has(inputFormat))) throw new FFprobeRefusal('-sample_rate and -ch_layout are supported only with a forced raw PCM input format (-f s16le etc.)');
+  if (formatOptions.has('framerate') && inputFormat !== null && inputFormat !== 'h264') throw new FFprobeRefusal('-framerate is supported only for raw H.264 input (-f h264 or a probed h264 stream)');
   return { logLevel, showFormat, showStreams, showPackets, formatter, formatterOptions, selectStreams, inputFormat, inputFilename, formatOptions };
 }

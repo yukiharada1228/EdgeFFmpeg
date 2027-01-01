@@ -1,0 +1,23 @@
+Raw H.264 Annex B demuxer (h264dec.c) and its stream copy and decode routes
+
+src/h264-raw-input.ts, src/h264-raw-input-cli.ts, src/avc-annexb.ts and src/ffprobe/h264.ts adapt, at FFmpeg commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+- libavformat/h264dec.c: h264_probe and FF_DEF_RAWVIDEO_DEMUXER(h264) (extensions h26l,h264,264,avc);
+- libavformat/rawdec.c: ff_raw_video_read_header (AVSTREAM_PARSE_FULL_RAW, avg_frame_rate from the framerate option,
+  time base 1/1200000), ff_raw_read_partial_packet and raw_options (raw_packet_size 1024, framerate default 25);
+- libavformat/format.c av_probe_input_buffer2 (probe sizes from 2048 doubling to 1 MiB, AVPROBE_SCORE_RETRY);
+- libavformat/demux.c: parse_packet (frame_offset positions for AVSTREAM_PARSE_FULL_RAW, key flags),
+  compute_frame_duration and compute_pkt_fields for AVFMT_NOTIMESTAMPS (no interpolation for H.264, has_b_frames from B
+  pictures), avformat_find_stream_info (codec_info_duration_fields count, max_ts_probe, max_analyze_duration,
+  extract_extradata, r_frame_rate);
+- libavformat/nal.c ff_nal_find_startcode/nal_parse_units and libavformat/avc.c ff_isom_write_avcc (with the
+  ff_avc_decode_sps fields it writes for high profiles);
+- libavformat/mux.c compute_muxer_pkt_fields (pts from dts only without a video delay) and guess_pkt_duration;
+- fftools/ffmpeg_demux.c ist_dts_update and the DECODER_FLAG_TS_UNRELIABLE flag, fftools/ffmpeg_dec.c
+  video_frame_process/video_duration_estimate, fftools/ffmpeg_mux.c of_streamcopy and mux_fixup_ts;
+- fftools/ffprobe.c show_stream/show_format/show_packet for the stream the demuxer leaves.
+The H.264 parser (libavcodec/h264_parser.c) is the port in src/mpegts-input-parse.ts (NOTICE-MPEGTS); the muxers are
+the existing MOV-family, Matroska, MPEG-TS and raw h264 writers.
+Copyright (c) 2000-2003 Fabrice Bellard, (c) 2003 Michael Niedermayer, (c) 2006 Baptiste Coudurier and the FFmpeg
+developers. LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in
+the pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.
