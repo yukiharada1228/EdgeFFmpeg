@@ -13,13 +13,14 @@ import type {Mp4MuxTrack} from './mux-metadata.js';
 export type MovVariantMode='mov'|'ipod'|'3gp'|'3g2'|'psp';
 /** Writer modes: the stream-copy MOV family plus MODE_MP4, which only the encoded ALAC path uses. */
 export type MovWriterMode=MovVariantMode|'mp4';
-export type MovVariantCodec='h264'|'mpeg4'|'aac'|'mjpeg'|'alac'|'mov_text';
+export type MovVariantCodec='h264'|'mpeg4'|'aac'|'mjpeg'|'alac'|'mov_text'|'ac3';
 /** Output codec parameters: what ffmpeg stream copy hands to movenc.c for one stream. */
 export interface MovVariantStream {
  readonly codec:MovVariantCodec;
  /** Sample entry fourcc written by movenc.c (track->tag): 'tx3g' or, for QuickTime text, 'text' for mov_text. */
  readonly tag:string;
- /** AVCodecParameters.extradata: avcC body, MPEG-4 DecoderSpecificInfo, the 36-byte ALAC 'alac' atom or the tx3g sample description. */
+ /** AVCodecParameters.extradata: avcC body, MPEG-4 DecoderSpecificInfo, the 36-byte ALAC 'alac' atom or the tx3g sample description;
+  * for AC-3 the complete 'dac3' box mov_write_ac3_tag derives from the first packet. */
  readonly extradata:Uint8Array;
  /** AVCodecParameters.bit_rate after mov.c demuxing. */
  readonly bitRate:bigint;
@@ -68,7 +69,7 @@ class Writer {
 }
 const ascii=(value:string)=>Uint8Array.from(value,c=>c.charCodeAt(0));
 /** AVMediaType of an output stream. */
-const kindOf=(stream:MovVariantStream):'video'|'audio'|'subtitle'=>stream.codec==='aac'||stream.codec==='alac'?'audio':stream.codec==='mov_text'?'subtitle':'video';
+const kindOf=(stream:MovVariantStream):'video'|'audio'|'subtitle'=>stream.codec==='aac'||stream.codec==='alac'||stream.codec==='ac3'?'audio':stream.codec==='mov_text'?'subtitle':'video';
 const matrix=(w:Writer)=>{w.u32(0x10000);w.u32(0);w.u32(0);w.u32(0);w.u32(0x10000);w.u32(0);w.u32(0);w.u32(0);w.u32(0x40000000);};
 /** movenc.c put_descr: always a four-byte expandable size. */
 const putDescriptor=(w:Writer,tag:number,size:number)=>{w.u8(tag);for(let i=3;i>0;i--)w.u8((size>>>(7*i))|0x80);w.u8(size&0x7f);};
@@ -79,7 +80,8 @@ function identification(streams:readonly MovVariantStream[],mode:MovWriterMode,l
  const major=mode==='3gp'?(hasH264?'3gp6':'3gp4'):mode==='3g2'?(hasH264?'3g2b':'3g2a'):mode==='psp'?'MSNV':mode==='ipod'?(hasVideo?'M4V ':'M4A '):mode==='mp4'?'isom':'qt  ';
  const minor=mode==='3gp'?(hasH264?0x100:0x200):mode==='3g2'?(hasH264?0x20000:0x10000):0x200;
  // mov_write_ftyp_tag: MP4 does not repeat its isom major brand and ends with mp41.
- w.box('ftyp',b=>{b.fourcc(major);b.u32(minor);b.fourcc(major);if(mode!=='mov'){if(mode!=='mp4')b.fourcc('isom');b.fourcc('iso2');if(hasH264)b.fourcc('avc1');}if(mode==='mp4')b.fourcc('mp41');});
+ // MODE_MP4 lists dby1 (has_dolby: an AC-3 stream) before the other compatible brands.
+ w.box('ftyp',b=>{b.fourcc(major);b.u32(minor);b.fourcc(major);if(mode==='mp4'&&streams.some(s=>s.codec==='ac3'))b.fourcc('dby1');if(mode!=='mov'){if(mode!=='mp4')b.fourcc('isom');b.fourcc('iso2');if(hasH264)b.fourcc('avc1');}if(mode==='mp4')b.fourcc('mp41');});
  if(mode==='psp')profile(w,streams);
  w.u32(8);w.fourcc(mode==='mov'?'wide':'free');w.u32(0);w.fourcc('mdat');
  return w;
@@ -200,6 +202,7 @@ function videoEntry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,trackId:
 function audioEntry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,trackId:number,clusters:readonly Cluster[],scale:bigint,trackDuration:bigint,skipChan:boolean){
  const channels=stream.channels!,rate=stream.sampleRate!;
  if(stream.codec==='alac')return alacEntry(w,stream,mode,clusters,scale,trackDuration,skipChan);
+ if(stream.codec==='ac3')return ac3Entry(w,stream,mode,clusters,scale,trackDuration,skipChan);
  // mov_write_audio_tag: AAC is audio_vbr, so MOV writes SoundDescription v1 (v2 above 16-bit rates or two channels).
  if(mode==='mov'&&(rate>65535||!channels||channels>2))throw new Mp4Error('unsupported','MOV SoundDescription version 2 is not implemented');
  w.box(stream.tag,b=>{
@@ -229,6 +232,29 @@ function alacEntry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,clusters:
   b.u32(0);b.u16(0);b.u16(1);b.u16(isMov?1:0);b.u16(0);b.u32(0);
   let sampleRate=rate;b.u16(channels);
   if(isMov){b.u16(16);b.u16(0xfffe);}else{b.u16(stream.bitsPerRawSample!);b.u16(0);while(sampleRate>65535)sampleRate>>>=1;}
+  b.u16(0);b.u16(sampleRate);b.u16(0);
+  if(isMov){
+   b.u32(stream.frameSize!);b.u32(0);b.u32(0);b.u32(2);
+   b.box('wave',v=>{v.u32(12);v.fourcc('frma');v.fourcc(stream.tag);v.bytes(stream.extradata);v.u32(8);v.u32(0);});
+   if(!skipChan&&(channels===1||channels===2))b.box('chan',c=>{c.u32(0);c.u32(channels===1?0x640001:0x650002);c.u32(0);c.u32(0);});
+  }else{
+   b.bytes(stream.extradata);
+   if(mode==='mp4')btrt(b,clusters,scale,trackDuration,stream);
+  }
+ });
+}
+/**
+ * mov_write_audio_tag for AC-3 (audio_vbr: frame_size 1536). MOV writes SoundDescription v1 with a 'wave' atom (frma,
+ * dac3, a null terminator) and 'chan'; the MP4 family writes v0 (16-bit sample size) with 'dac3' and, in MP4 mode only,
+ * 'btrt'. extradata holds the dac3 box.
+ */
+function ac3Entry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,clusters:readonly Cluster[],scale:bigint,trackDuration:bigint,skipChan:boolean){
+ const channels=stream.channels!,rate=stream.sampleRate!,isMov=mode==='mov';
+ if(isMov&&(rate>65535||!channels||channels>2))throw new Mp4Error('unsupported','MOV SoundDescription version 2 (more than two channels) is not implemented');
+ w.box(stream.tag,b=>{
+  b.u32(0);b.u16(0);b.u16(1);b.u16(isMov?1:0);b.u16(0);b.u32(0);
+  let sampleRate=rate;b.u16(channels);b.u16(16);
+  if(isMov)b.u16(0xfffe);else{b.u16(0);while(sampleRate>65535)sampleRate>>>=1;}
   b.u16(0);b.u16(sampleRate);b.u16(0);
   if(isMov){
    b.u32(stream.frameSize!);b.u32(0);b.u32(0);b.u32(2);

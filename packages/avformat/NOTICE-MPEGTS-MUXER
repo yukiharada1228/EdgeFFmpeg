@@ -2,8 +2,8 @@ MPEG-TS muxer (stream copy)
 
 src/mpegts-mux.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2),
 libavformat/mpegtsenc.c for its default options: mpegts_write_section, mpegts_write_section1,
-mpegts_write_pat, mpegts_write_pmt (H.264, MPEG audio and AAC stream types and the ISO 639 language
-descriptor), mpegts_write_sdt, encode_str8, mpegts_add_service, enable_pcr_generation_for_stream,
+mpegts_write_pat, mpegts_write_pmt (H.264, MPEG audio, AAC and AC-3 stream types, the AC-3 registration
+descriptor and the ISO 639 language descriptor), mpegts_write_sdt, encode_str8, mpegts_add_service, enable_pcr_generation_for_stream,
 select_pcr_streams, mpegts_init, retransmit_si_info, write_pcr_bits, write_pts, set_af_flag, extend_af,
 get_ts_payload_start, get_pes_stream_id, mpegts_write_pes, check_h26x_startcode, h26x_prefix_aud,
 mpegts_write_packet_internal (the H.264 access unit delimiter and extradata insertion and the nested adts
@@ -21,5 +21,6 @@ The h264_mp4toannexb filter, the h264 parser key_frame and the adts muxer are re
 containers packages (NOTICE-H264-MP4TOANNEXB, NOTICE-H264-PARSER-KEY-FRAME, NOTICE-ADTS).
 LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
 pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at
-runtime. CBR muxrate, m2ts mode, NIT, the mpegts_* AVOptions, HEVC/VVC/Opus/AC-3/subtitle/data streams and
-LATM are not adapted.
+runtime. CBR muxrate, m2ts mode, NIT, the mpegts_* AVOptions (MPEGTS_FLAG_SYSTEM_B and its DVB AC-3
+descriptor included), HEVC/VVC/Opus/E-AC-3/subtitle/data streams and LATM are not adapted; AC-3 streams are
+written only by the AC-3 encoding route (src/ac3-encode.ts), not copied.

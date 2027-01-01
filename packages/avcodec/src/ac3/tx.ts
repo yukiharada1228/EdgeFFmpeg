@@ -19,7 +19,7 @@ export function fmaf(a:number,b:number,c:number):number{
  if(err===0)return f;
  return (err>0)===(d>0)?other:f;
 }
-function splitRadixPermutation(i:number,len:number,inv:number):number{
+export function splitRadixPermutation(i:number,len:number,inv:number):number{
  len>>=1;if(len<=1)return i&1;
  if(!(i&len))return splitRadixPermutation(i,len,inv)*2;
  len>>=1;return splitRadixPermutation(i,len,inv)*4+1-2*((!(i&len)?1:0)^inv);
@@ -43,6 +43,9 @@ function parityRevtab(revtab:Int32Array,n:number,inv:number,offset:number,isDual
 }
 /** ff_tx_gen_split_radix_parity_revtab(s,len,inv,gather,8,0) as neon_init requests it. */
 export function neonFftMap(len:number):Int32Array{const map=new Int32Array(len);parityRevtab(map,len,1,0,0,0,len,4,0,true);return map;}
+/** ff_tx_gen_split_radix_parity_revtab(s,len,0,scatter,8,0): the forward sub-FFT map of a forward MDCT (ff_tx_mdct_init
+ * requests FF_TX_MAP_SCATTER for !inv). */
+export function neonFftScatterMap(len:number):Int32Array{const map=new Int32Array(len);parityRevtab(map,len,0,0,0,0,len,4,0,false);return map;}
 /** ff_tx_tab_<len>_float: cos(i*2*pi/len) rounded to binary32, then a zero. */
 export function srTable(len:number):Float32Array{const tab=new Float32Array(len/4+1),freq=2*Math.PI/len;for(let i=0;i<len/4;i++)tab[i]=Math.cos(i*freq);return tab;}
 const SQRT1_2=F(0.707106781186547524401),COS16_1=F(0.92387950420379638671875),COS16_3=F(0.3826834261417388916015625);

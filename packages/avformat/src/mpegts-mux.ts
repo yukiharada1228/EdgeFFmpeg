@@ -2,8 +2,8 @@
 // The MPEG-TS muxer of pinned FFmpeg 9.0.2 (946fcce07b6dcd0331c8cc609192aeff5e1924f8) libavformat/mpegtsenc.c for its
 // default options (VBR muxrate 1, one DVB service, default service/provider names, tables_version 0, m2ts_mode off,
 // omit_video_pes_length 1, pes_payload_size 2930, pat_period 0.1 s, sdt_period 0.5 s, pcr_period automatic, no flags):
-// mpegts_write_section/mpegts_write_section1, mpegts_write_pat, mpegts_write_pmt (H.264, MPEG audio and AAC streams with
-// the ISO 639 language descriptor and its audio_type from the stream disposition), mpegts_write_sdt, encode_str8, mpegts_add_service, enable_pcr_generation_for_stream,
+// mpegts_write_section/mpegts_write_section1, mpegts_write_pat, mpegts_write_pmt (H.264, MPEG audio, AAC and AC-3 streams
+// (STREAM_TYPE_ATSC_AUDIO_AC3 with the "AC-3" registration descriptor, PES stream id private_stream_1) with the ISO 639 language descriptor and its audio_type from the stream disposition), mpegts_write_sdt, encode_str8, mpegts_add_service, enable_pcr_generation_for_stream,
 // select_pcr_streams, mpegts_init, retransmit_si_info, write_pcr_bits, write_pts, set_af_flag/extend_af/
 // get_ts_payload_start, get_pes_stream_id, mpegts_write_pes, check_h26x_startcode, h26x_prefix_aud,
 // mpegts_write_packet_internal (the H.264 AUD/extradata insertion and the nested adts muxer for raw AAC),
@@ -18,8 +18,9 @@ export const TS_PACKET_SIZE=188;
 const SYNC_BYTE=0x47,STUFFING_BYTE=0xff,PAT_PID=0x0000,SDT_PID=0x0011;
 const PAT_TID=0x00,PMT_TID=0x02,SDT_TID=0x42;
 const SERVICE_DESCRIPTOR=0x48,ISO_639_LANGUAGE_DESCRIPTOR=0x0a;
-const STREAM_TYPE_AUDIO_MPEG1=0x03,STREAM_TYPE_AUDIO_MPEG2=0x04,STREAM_TYPE_AUDIO_AAC=0x0f,STREAM_TYPE_VIDEO_H264=0x1b;
-const STREAM_ID_AUDIO_STREAM_0=0xc0,STREAM_ID_VIDEO_STREAM_0=0xe0;
+const STREAM_TYPE_AUDIO_MPEG1=0x03,STREAM_TYPE_AUDIO_MPEG2=0x04,STREAM_TYPE_AUDIO_AAC=0x0f,STREAM_TYPE_VIDEO_H264=0x1b,STREAM_TYPE_ATSC_AUDIO_AC3=0x81;
+const STREAM_ID_AUDIO_STREAM_0=0xc0,STREAM_ID_VIDEO_STREAM_0=0xe0,STREAM_ID_PRIVATE_STREAM_1=0xbd;
+const REGISTRATION_DESCRIPTOR=0x05;
 const PCR_TIME_BASE=27000000n,SYSTEM_CLOCK_FREQUENCY_DIVISOR=300n,AV_TIME_BASE=1000000n;
 /** DEFAULT_PES_PAYLOAD_SIZE ((16 - 1) * 184 + 170), rounded as mpegts_init does: (2930 + 14 + 183) / 184 * 184 - 14. */
 export const MPEGTS_PES_PAYLOAD_SIZE=Math.floor((((16-1)*184+170)+14+183)/184)*184-14;
@@ -39,8 +40,8 @@ const invalidData=(message:string)=>new MpegTsMuxError(message,183);
 /** One output stream as the muxer sees its AVStream and AVCodecParameters. */
 export interface MpegTsMuxStream {
  readonly kind:'video'|'audio';
- /** The scoped codec ids: AV_CODEC_ID_H264, AV_CODEC_ID_AAC, AV_CODEC_ID_MP2 and AV_CODEC_ID_MP3. */
- readonly codec:'h264'|'aac'|'mp2'|'mp3';
+ /** The scoped codec ids: AV_CODEC_ID_H264, AV_CODEC_ID_AAC, AV_CODEC_ID_MP2, AV_CODEC_ID_MP3 and AV_CODEC_ID_AC3. */
+ readonly codec:'h264'|'aac'|'mp2'|'mp3'|'ac3';
  /** codecpar->extradata (the avcC record or Annex B parameter sets for H.264, the AudioSpecificConfig for AAC). */
  readonly extradata:Uint8Array|null;
  /** codecpar->sample_rate for audio. */
@@ -267,6 +268,8 @@ export class MpegTsMuxer {
    data[q++]=streamType(stream);
    put16(0xe000|this.#state[index]!.pid);
    const descriptorLength=q;q+=2;
+   // put_registration_descriptor(&q, MKTAG('A', 'C', '-', '3')); the DVB AC-3 descriptor needs MPEGTS_FLAG_SYSTEM_B.
+   if(stream.codec==='ac3'){data[q++]=REGISTRATION_DESCRIPTOR;data[q++]=4;data[q++]=0x41;data[q++]=0x43;data[q++]=0x2d;data[q++]=0x33;}
    if(stream.kind==='audio'){
     // A language value of three or more characters is written even when it is "und": the muxer compares the pointer with
     // its own "und" default, and also writes that default for a clean effects, hearing or visual impaired disposition.
@@ -363,7 +366,8 @@ export class MpegTsMuxer {
    }
    if(isStart){
     buf[q++]=0x00;buf[q++]=0x00;buf[q++]=0x01;
-    buf[q++]=video?STREAM_ID_VIDEO_STREAM_0:STREAM_ID_AUDIO_STREAM_0;
+    // get_pes_stream_id: AC-3 outside m2ts_mode is private_stream_1.
+    buf[q++]=video?STREAM_ID_VIDEO_STREAM_0:stream.codec==='ac3'?STREAM_ID_PRIVATE_STREAM_1:STREAM_ID_AUDIO_STREAM_0;
     let headerLen=0,flags=0;
     if(pts!==null){headerLen+=5;flags|=0x80;}
     if(dts!==null&&pts!==null&&dts!==pts){headerLen+=5;flags|=0x40;}
@@ -474,6 +478,7 @@ function streamType(stream:MpegTsMuxStream):number{
  switch(stream.codec){
   case 'h264':return STREAM_TYPE_VIDEO_H264;
   case 'aac':return STREAM_TYPE_AUDIO_AAC;
+  case 'ac3':return STREAM_TYPE_ATSC_AUDIO_AC3;
   default:return (stream.sampleRate??0)>0&&(stream.sampleRate??0)<32000?STREAM_TYPE_AUDIO_MPEG2:STREAM_TYPE_AUDIO_MPEG1;
  }
 }
@@ -481,6 +486,7 @@ function streamType(stream:MpegTsMuxStream):number{
 export function audioFrameDuration(stream:Pick<MpegTsMuxStream,'codec'|'sampleRate'|'frameSize'>,frameBytes:number):number{
  switch(stream.codec){
   case 'mp2':return 1152;
+  case 'ac3':return 1536;
   case 'mp3':return (stream.sampleRate??0)>0?((stream.sampleRate??0)<=24000?576:1152):0;
   case 'aac':return (stream.frameSize??0)>1&&frameBytes>0?stream.frameSize!:0;
   default:return 0;
