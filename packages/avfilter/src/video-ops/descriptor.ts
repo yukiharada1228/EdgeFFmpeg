@@ -6,7 +6,9 @@ import type {FilterToken,FilterPads} from '../filter-topology.js';
 import type {FrameEvent} from '../setpts/stream.js';
 import type {createCrop} from '../activation/crop.js';
 import type {VideoFrameInfo} from '../frame-select.js';
+import type {VideoJoinSync} from '../join-sync.js';
 export type {VideoFrameInfo} from '../frame-select.js';
+export type {VideoJoinSync,VideoJoinInputSync} from '../join-sync.js';
 /** diagnostic, when set, is the CLI diagnostic code a command layer reports with exitCode (Native option errors and explicit refusals). */
 export class VideoFilterParseError extends Error {constructor(message:string,readonly exitCode=234,readonly diagnostic?:'invalid-arguments'|'unsupported-filter'){super(message);}}
 /** linear: compileVideoFilterChain; graph: compileVideoFilterGraph/compileMultiInputVideoFilterGraph;
@@ -100,6 +102,10 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
   * entries without duplicates, as native query_formats declares them. A negotiated format outside
   * the executable-format table is refused before output. Absent, or undefined for a step, means every negotiable format. */
  formats?(step:S|T):readonly string[]|undefined;
+ /** Role join: the candidates of input pad pad (1 and up) when native query_formats gives that pad its own list
+  * (vf_overlay's overlay pad), in preference order; undefined shares formats() with pad 0 and the output. Every
+  * negotiator reads it; jpegSiblings applies to it as well. */
+ inputFormats?(step:S|T,pad:number):readonly string[]|undefined;
  /** formats() leaves out the yuvj420p, yuvj422p and yuvj444p siblings that native lists beside the yuv420p,
   * yuv422p and yuv444p it names; every negotiator adds them back. Absent means formats() is the native list. */
  readonly jpegSiblings?:boolean;
@@ -112,7 +118,11 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  /** Frame passes unchanged for this configured input size. */
  bypass?(step:S|T,width:number,height:number):boolean;
  frame?(frame:VideoFrameData,step:S|T,options:VideoFrameOptions):VideoFrameData;
- combine?(frames:readonly VideoFrameData[],step:S|T,options:VideoFrameOptions):VideoFrameData;
+ /** Role join: one output frame for one framesync event. An input is null when its synchronization profile runs the
+  * event without it (EXT_NULL before its first frame or after its EOF); profiles without EXT_NULL never pass null. */
+ combine?(frames:readonly (VideoFrameData|null)[],step:S|T,options:VideoFrameOptions):VideoFrameData;
+ /** Role join: per-input framesync settings and output clock. Absent is vf_stack's (stackJoinSync with step.shortest). */
+ joinSync?(step:S|T,inputs:number):VideoJoinSync;
  /** Extra public fields of a linear VideoFilterStage. */
  stageFields?(step:S):Readonly<Record<string,unknown>>;
  /** Activation per-frame callback; absent uses frame and bypass. */

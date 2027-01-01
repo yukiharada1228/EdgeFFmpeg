@@ -1,5 +1,5 @@
 import type {Rational} from '@edge-ffmpeg/avutil';
-import {compileMultiInputVideoFilterGraph,filterTopologyOrder,synchronizationTimeBase,videoOperator} from '@edge-ffmpeg/avfilter';
+import {compileMultiInputVideoFilterGraph,filterTopologyOrder,synchronizationTimeBase,videoOperator,resolveJoinSync} from '@edge-ffmpeg/avfilter';
 import {stackFrameRate} from './output-clock.js';
 export interface SourceClock {readonly frameRate:Rational;readonly timeBase:Rational}
 export interface LinkClock extends SourceClock {readonly durationSource:number|null}
@@ -11,8 +11,9 @@ export function videoGraphClocks(description:string,sources:readonly SourceClock
  const links=new Map<number,LinkClock>();
  for(const index of filterTopologyOrder(graph)){
   const node=graph.nodes[index]!,inputs=incoming[index]!.map((edge,pad)=>edge?links.get(edge.node)!:sourceClocks[bindings.get(`${index}:${pad}`)!]!);if(inputs.some(input=>!input))throw new Error('Unbound timing input');
-  const joined=videoOperator(node.configuration.name)?.role==='join';
-  const clock=joined?Object.freeze({frameRate:stackFrameRate(inputs.map(input=>input.frameRate)),timeBase:synchronizationTimeBase(inputs.map(input=>input.timeBase)),durationSource:null}):inputs[0]!;
+  const op=videoOperator(node.configuration.name),joined=op?.role==='join';
+  // vf_overlay (joinSync clock 'first') configures its output like its main input.
+  const clock=joined&&resolveJoinSync(op,node.configuration as never,inputs.length).clock==='first'?inputs[0]!:joined?Object.freeze({frameRate:stackFrameRate(inputs.map(input=>input.frameRate)),timeBase:synchronizationTimeBase(inputs.map(input=>input.timeBase)),durationSource:null}):inputs[0]!;
   links.set(index,clock);
  }
  return Object.freeze({inputs:Object.freeze(sourceClocks),nodes:Object.freeze(graph.nodes.map((_,index)=>links.get(index)!)),outputs:Object.freeze(graph.outputs.map(pad=>links.get(pad.node)!))});

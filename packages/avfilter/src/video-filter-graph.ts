@@ -1,6 +1,6 @@
 import {filterThreadProfile} from './video-filter-threads.js';
 import {pixelLayout,rescale} from '@edge-ffmpeg/avutil';
-import {synchronizationTimeBase} from './frame-sync.js';
+import {joinOutputPts,joinSyncTimeBase,resolveJoinSync} from './join-sync.js';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import {createPixelResizeContext,pixelResizeStateBytes} from '@edge-ffmpeg/swscale';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
@@ -54,8 +54,9 @@ export function compileMultiFrameGraph(description:string){
    let conversionIndex=0;const pixels={maxFrameBytes:budget.maxFrameBytes,maxStateBytes:budget.maxStateBytes,arithmetic,filterThreads,...(budget.signal?{signal:budget.signal}:{})},convert=(value:VideoFrameData,target:Geometry)=>{const index=conversionIndex++;if(same({format:pixelLayout(value.pixelFormat,value.width,value.height).pixelFormat,width:value.width,height:value.height},target))return value;const resize=resizeContexts[index]??=createPixelResizeContext();return resize(value,target.width,target.height,{...pixels,outputPixelFormat:target.format});},values=new Map<number,VideoFrameData>();
    for(const index of order){budget.signal?.throwIfAborted();const node=graph.nodes[index]!,op=operators[index]!,plan=negotiated.nodes[index]!,inputs=plan.inputs.map((geometry,pad)=>{const edge=incoming[index]![pad];return convert(edge?values.get(edge.node)!:frames[sourceFor(index,pad)]!,geometry);});let current=inputs[0]!;const step=node.configuration;
     if(op.role==='join'){
-     const stamp=inputs[0]!.pts,clock=stamp?synchronizationTimeBase(inputs.map(input=>input.pts!.timeBase)):null;
-     const synchronized=clock?inputs.map(input=>({...input,pts:{value:rescale(input.pts!.value,input.pts!.timeBase,clock),timeBase:clock}})):inputs;
+     const stamp=inputs[0]!.pts,profile=resolveJoinSync(op,step as never,inputs.length),clock=stamp?joinSyncTimeBase(profile,inputs.map(input=>input.pts!.timeBase)):null;
+     // The event pts is the framesync pts; a 'first' clock rescales it back into the first input's time base.
+     const synchronized=clock?inputs.map(input=>{const value=rescale(input.pts!.value,input.pts!.timeBase,clock);return {...input,pts:profile.clock==='first'?{value:joinOutputPts(profile,value,clock,stamp!.timeBase),timeBase:stamp!.timeBase}:{value,timeBase:clock}};}):inputs;
      current=op.combine!(synchronized,step,pixels);
     }
     else if(op.role==='frame'){if(!op.bypass?.(step,current.width,current.height))current=op.frame!(current,step,pixels);}

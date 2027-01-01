@@ -1,0 +1,45 @@
+Scoped overlay video filter
+
+The option table, query_formats lists, alpha_pix_fmts, var_names,
+normalize_xy/eval_expr position evaluation, init_slice_fn dispatch, do_blend,
+and the C blend kernels (blend_slice_packed_rgb, blend_plane_8_8bits,
+alpha_composite_8_8bits, blend_slice_yuv_8_8bits, blend_slice_planar_rgb,
+FAST_DIV255, UNPREMULTIPLY_ALPHA) in src/video-overlay.ts and
+src/video-ops/overlay.ts follow libavfilter/vf_overlay.c and vf_overlay.h.
+The per-input synchronization settings in src/join-sync.ts and the
+generalized consume/advance loops in src/frame-sync.ts,
+src/timed-sync/step.ts and src/timed-sync/stream.ts follow
+libavfilter/framesync.c (ff_framesync_init_dualinput, ff_framesync_configure,
+framesync_sync_level_update, framesync_advance, framesync_inject_status,
+ff_framesync_dualinput_get).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_overlay.c: Copyright (c) 2010 Stefano Sabatini, Copyright (c) 2010
+Baptiste Coudurier, Copyright (c) 2007 Bobby Bingham. framesync.c:
+Copyright (c) 2013 Nicolas George. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete overlay filter:
+format=yuv420 (default), rgb and auto with eight-bit main frames in
+yuv420p, yuvj420p, yuva420p, nv12, nv21, rgb24, bgr24, rgba, bgra, argb and
+abgr, overlay frames in yuva420p or argb/rgba/abgr/bgra, x/y fixed for the
+whole stream (eval=init, or eval=frame expressions that read neither n, t, x,
+y nor stateful functions), eof_action repeat/endall/pass, shortest and
+repeatlast. The reference build has no x86 blend_row; only the C kernels are
+ported, with overlay_straight (alpha=auto/unknown/straight) and main_straight
+for mains with alpha.
+
+Refused before output: alpha=premultiplied, format=yuv420p10, yuv422,
+yuv422p10, yuv444, yuv444p10 and gbrp (their yuva444p/gbrap/10-bit/4:2:2
+frames have no storage here), eval=frame expressions reading n, t, x or y or
+calling stateful functions, any expression reading t or n or calling time(),
+positions outside the int range, enable= timelines, ts_sync_mode=nearest,
+runtime x/y commands, and a straight-alpha 4:2:0 main with an odd width or
+height whose overlay reaches its last chroma column or row with overlay
+samples to spare (blend_plane then reads the main alpha plane's padding).
+
+Divergences from native: this port blends in one slice. Native runs
+ff_filter_execute over several slice threads; with a straight-alpha
+subsampled main (yuva420p) a slice's chroma blend reads main alpha rows that
+another slice's alpha_composite may already have written, so native output
+then depends on thread scheduling. The single-slice result equals native with
+one filtergraph thread (-filter_complex_threads 1 / -filter_threads 1).
