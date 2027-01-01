@@ -19,10 +19,13 @@ packet durations requiring unimplemented Native DTS correction reject explicitly
 await ffmpeg.exec(['-i','/source.bin','-map','0','-c','copy','-f','mp4','/result.mp4']);
 ```
 
-`-f mp4` or `.mp4` selects output; declared MP4/MOV/m4a input also routes to this
-path. Input content is parsed regardless of filename. Explicit non-MP4 output
-formats win over filename hints. General probing without these hints and IPOD/m4a
-output defaults remain unfinished.
+`-f mp4` or `.mp4` selects output; declared MP4/MOV/m4a/3gp/3g2 input also routes
+to this path. Input content is parsed regardless of filename. Explicit non-MP4 output
+formats win over filename hints. The MOV-family muxers (`mov`, `ipod`, `3gp`, `3g2`,
+`psp`, also selected by `.mov`, `.m4a`/`.m4v`/`.m4b`, `.3gp`, `.3g2`, `.psp`) share the
+selection and copy plan but write byte-exact Native containers; see
+[MOV-family muxers](mov-family-muxers.md). General probing without these hints remains
+unfinished.
 
 Automatic video/audio selection follows pinned packet presence, default flag and
 geometry/codec-channel scores. Type/index/ID/language maps, optional and negative maps, ordered or

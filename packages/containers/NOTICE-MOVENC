@@ -1,0 +1,29 @@
+Scoped MOV-family (mov, ipod, 3gp, 3g2, psp) stream-copy muxer
+
+The box layout, per-mode switches and arithmetic in src/mp4/mov-variant.ts
+follow libavformat/movenc.c (mov_write_ftyp_tag, mov_write_uuidprof_tag,
+mov_write_mdat_tag, mov_write_mdat_size, mov_write_moov_tag, mov_write_mvhd_tag,
+mov_write_trak_tag, mov_write_tkhd_tag, mov_write_edts_tag, mov_write_mdhd_tag,
+mov_write_hdlr_tag, mov_write_minf_tag, mov_write_stbl_tag, mov_write_stsd_tag,
+mov_write_video_tag, mov_write_audio_tag, mov_write_wave_tag, mov_write_esds_tag,
+calculate_mpeg4_bit_rates, mov_write_chan_tag, mov_write_stts/stss/ctts/stsc/stsz/
+stco_tag, mov_preroll_write_stbl_atoms, build_chunks, mov_write_udta_tag,
+mov_write_meta_tag, mov_write_ilst_tag, mov_write_uuid_tag_ipod,
+mov_write_uuid_tag_psp, mov_init and mov_write_header), libavformat/isom.c
+(ff_mov_iso639_to_lang, mov_mdhd_language_map), libavformat/mov_chan.c
+(mono/stereo layout tags) and libavformat/mux.c (the "encoder" metadata).
+The source facts in src/mp4/mov-variant-source.ts and src/mp4/mov-variant-plan.ts
+follow libavformat/mov.c (mov_read_hdlr, mov_read_ftyp, mov_read_pasp,
+mov_read_fiel, mov_parse_stsd_video, mov_build_index bit_rate, avg_frame_rate),
+libavformat/isom.c (ff_mp4_read_dec_config_descr), fftools/ffmpeg_mux_init.c
+(stream-copy sample aspect ratio) and libavcodec/mpeg4videodec.c
+(decode_vol_header aspect_ratio_info with libavcodec/h263data.c
+ff_h263_pixel_aspect).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+movenc.c: Copyright (c)2003 Thomas Raivio;(c)2004 Gildas Bazin;(c)2009 Baptiste
+Coudurier. mov.c, isom.c, mov_chan.c, mux.c, mpeg4videodec.c, h263data.c and
+ffmpeg_mux_init.c: the copyright holders named in each pinned file.
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete movenc.c muxer.
