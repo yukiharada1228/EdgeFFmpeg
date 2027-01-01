@@ -39,3 +39,12 @@ reference's own values, recorded on the reference host; each logarithm was
 checked against MPFR to be the correctly rounded value of its reciprocal's.
 tests/fixtures/darwin-libm/loudness.json holds reference values recorded with
 tools/libm-probe/darwin-loudness.c.
+
+log2() was added for astats' entropy. It follows log()'s argument split and
+polynomial (the two leading coefficients divided by ln 2) with its own
+129-entry table of reciprocals and logarithms and 1/ln 2 whole and in two
+parts; its constants were observed in the same libsystem_m. As for log10(),
+the reciprocals are not RN(1/(1+j/128)), so the table holds the reference's
+own values, read from the host's libsystem_m by tools/libm-probe/darwin-log2.c.
+tests/fixtures/darwin-libm/log2.json holds reference values recorded with that
+probe.
