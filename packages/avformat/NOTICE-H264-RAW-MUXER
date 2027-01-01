@@ -1,0 +1,19 @@
+Raw H.264 elementary stream muxer (stream copy)
+
+src/h264-raw-output.ts, src/h264-raw-mp4.ts and the raw h264 routes in src/matroska-input.ts and
+src/mpegts-input-cli.ts adapt, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+- libavformat/rawenc.c: ff_h264_muxer (name, h264/264 extensions, AVFMT_NOTIMESTAMPS,
+  FF_OFMT_FLAG_MAX_ONE_OF_EACH | FF_OFMT_FLAG_ONLY_DEFAULT_CODECS), ff_raw_write_packet and
+  h264_check_bitstream;
+- libavformat/mux.c: init_muxer's one-of-each/default-codec stream checks and messages, check_bitstream
+  (AVFMT_FLAG_AUTO_BSF, decided once on the first packet) and write_packets_from_bsfs (a filter error ends
+  the packet and reaches the caller);
+- libavformat/options_table.h fflags default (autobsf) and libavutil/opt.c flag-string syntax
+  (unsigned token replaces, +token sets, -token clears);
+- fftools/ffmpeg_mux_init.c: map_auto_video/map_auto_audio (no automatic audio for a muxer without a
+  default audio codec) and the encoder selection errors; fftools/ffmpeg_mux.c of_streamcopy (leading
+  non-key packets dropped) and the copy frame limit.
+The h264_mp4toannexb filter itself is in the avcodec package (NOTICE-H264-MP4TOANNEXB).
+Copyright (c) 2000-2003 Fabrice Bellard, (c) 2003 Michael Niedermayer and the FFmpeg developers.
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.

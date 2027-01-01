@@ -19,6 +19,8 @@ import type {MatroskaCopyPacket,MatroskaDemuxedPacket,MatroskaParsedFrame,Matros
 import {executeMatroskaDecode} from './matroska-input-decode.js';
 import type {MatroskaDecodeOptions} from './matroska-input-decode.js';
 import {strtolBase0} from './ffprobe/flac.js';
+import {assertH264RawStreams,h264RawCodecOption,h264RawOutputRequested,preflightH264RawOutput,writeH264Raw} from './h264-raw-output.js';
+import type {H264RawPlan} from './h264-raw-output.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const declaredFormat=(options:readonly {readonly name:string;readonly value:string|null}[])=>options.filter(option=>option.name==='-f').at(-1)?.value??undefined;
@@ -281,6 +283,19 @@ async function executeMatroskaCopy(command:ParsedCommand,context:BackendContext,
   await writeListing(destination,format as 'framecrc'|'framemd5',plans,interleaved,bitexact,input,context);
   return [output.url];
 }
+/** -c copy of one H.264 track into the raw h264 muxer: the framecrc route's copy clock picks the packets, the avcC CodecPrivate is the extradata. */
+async function executeMatroskaH264Raw(context:BackendContext,input:MatroskaInput,plan:H264RawPlan):Promise<readonly string[]>{
+  // map_auto_audio only runs when the muxer has a default audio codec; the h264 muxer has none.
+  const selected=selectMatroskaStreams(input.streams,plan.maps,input.file,{video:plan.video,audio:plan.maps.length?plan.audio:false}).filter(stream=>stream.kind==='video'?plan.video:plan.audio);
+  const ordinals=new Map<string,number>();
+  assertH264RawStreams(selected.map((stream,index)=>{const ordinal=ordinals.get(stream.kind)??0;ordinals.set(stream.kind,ordinal+1);return {kind:stream.kind,codec:stream.codec,codecOption:h264RawCodecOption(plan,stream.kind,ordinal,index)};}));
+  const stream=selected[0]!;
+  const {packets,startUs}=await matroskaDemuxedPackets(input,context);
+  let copied:MatroskaCopyPacket[];
+  try{copied=matroskaCopyClock(packets,input.streams,new Set([stream.index]),{startUs,videoDelay:input.streams.map(entry=>entry.videoDelay),limits:input.streams.map(entry=>entry.index===stream.index?plan.frames:null)});}catch(error){return demuxError(error);}
+  async function* data(){for(const packet of copied)yield {data:await readMatroskaFrame(input.source,packet.frame,stream.track.stripPrefix,context.budget.maxBufferBytes,context.signal)};}
+  return writeH264Raw(context,plan,stream.extradata,data());
+}
 /** Refuses inputs where one stream's DTS runs more than max_interleave_delta (10 s) ahead of a stream still waiting. */
 function refuseInterleaveGaps(packets:readonly MatroskaCopyPacket[],plans:readonly MatroskaStreamPlan[]):void{
   const seconds=(packet:MatroskaCopyPacket)=>Number(packet.dts)*Number(plans[packet.stream]!.timeBase.num)/Number(plans[packet.stream]!.timeBase.den);
@@ -335,9 +350,16 @@ export async function executeMatroskaInput(command:ParsedCommand,context:Backend
   if(command.inputs.length!==1||command.outputs.length!==1)unsupported('Matroska input currently requires one input and one output');
   if(!input.url.startsWith('/')||input.url==='/')unsupported('Matroska input requires an absolute virtual file path');
   if(command.global.some(option=>option.name==='-filter_complex'||option.name==='-lavfi'))unsupported('Matroska input to -filter_complex graphs is not implemented');
+  let raw:H264RawPlan|null=null;
+  if(h264RawOutputRequested(command)){
+    raw=preflightH264RawOutput(command,'Matroska');
+    for(const option of input.options)if(option.name!=='-f')unsupported(`Unsupported Matroska input option for the h264 muxer: ${option.name}`);
+    for(const map of raw.maps)if(!/^0(?::(?:\d+|[va](?::\d+)?))?\??$/.test(map))unsupported(`Unsupported Matroska stream mapping: ${map}`);
+  }
   context.signal.throwIfAborted();
   const opened=options.accepted??await context.filesystem.openRead(input.url),source:ReadHandle=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened)});
   const parsed=await openMatroskaInput(source,context);
+  if(raw)return executeMatroskaH264Raw(context,parsed,raw);
   const output=command.outputs[0]!,codecs=output.options.filter(option=>/^-(c|codec)(?::[va](?::\d+)?|:\d+)?$/.test(option.name)||option.name==='-vcodec'||option.name==='-acodec');
   if(codecs.length&&codecs.every(option=>option.value==='copy'))return executeMatroskaCopy(command,context,parsed);
   if(codecs.some(option=>option.value==='copy'))unsupported('Mixed Matroska stream copy and decoding is not implemented');

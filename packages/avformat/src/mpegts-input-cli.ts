@@ -25,6 +25,8 @@ import {resolveFlacOutput} from './flac-output.js';
 import {compileFlacTransform,executeDecodedAudioTransform} from './flac-transform.js';
 import type {DecodedAudioMetadata,DecodedAudioSource,DecodedAudioSourceOptions} from './decoded-audio-source.js';
 import type {H264BackendConfiguration} from './mp4-h264.js';
+import {assertH264RawStreams,h264RawCodecOption,h264RawOutputRequested,preflightH264RawOutput,writeH264Raw} from './h264-raw-output.js';
+import type {H264RawPacket,H264RawPlan} from './h264-raw-output.js';
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const NOPTS=-(1n<<63n),TB:Rational={num:1n,den:90000n},US:Rational={num:1n,den:1000000n};
 const rq=(value:bigint,source:Rational,target:Rational)=>rescaleQRounding(value,source,target,AV_ROUND_NEAR_INF);
@@ -88,6 +90,7 @@ async function execute(command:ParsedCommand,context:BackendContext,options:Mpeg
  const input=command.inputs[0]!,output=command.outputs[0]!;
  if(!input.url.startsWith('/')||input.url==='/'||!output.url.startsWith('/')||output.url==='/')unsupported('MPEG-TS input requires absolute virtual file paths');
  if(input.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('Input and output paths must differ');
+ if(h264RawOutputRequested(command))return executeH264Raw(command,context,options);
  let overwrite=false,noOverwrite=false,bitexact=false,scalar=false;
  for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;else if(option.name==='-bitexact')bitexact=true;else if(option.name==='-cpuflags'&&option.value==='0')scalar=true;else if(option.name!=='-hide_banner')unsupported(`Unsupported global option for MPEG-TS input: ${option.name}`);}
  for(const option of input.options){
@@ -131,6 +134,43 @@ async function execute(command:ParsedCommand,context:BackendContext,options:Mpeg
  }
  if(stream.audio?.codec!=='mp3')unsupported(`Decoding MPEG-TS ${stream.audio?.codec??stream.codec} audio is not implemented (only MPEG audio layer III)`);
  return decodeAudio(command,reader,ts,stream,codec,format,context,{overwrite,noOverwrite,bitexact,scalar,probeScore});
+}
+/**
+ * -c copy of the H.264 stream into the raw h264 muxer. MPEG-TS packets are Annex B already (and the extradata the parser
+ * extracts is Annex B), so h264_mp4toannexb is either not inserted or passes every packet through; the bytes are the
+ * of_streamcopy packets from the first keyframe on.
+ */
+async function executeH264Raw(command:ParsedCommand,context:BackendContext,options:MpegTsBackendOptions):Promise<readonly string[]>{
+ const plan:H264RawPlan=preflightH264RawOutput(command,'MPEG-TS'),input=command.inputs[0]!;
+ for(const option of input.options){
+  if(option.name==='-f'){if(option.value!=='mpegts')unsupported(`Unsupported input format: ${option.value}`);}
+  else if(['-ss','-sseof','-t','-to','-itsoffset'].includes(option.name))unsupported('MPEG-TS input seeking and time selection (including M2TS seeking) are not supported');
+  else if(!(option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported(`Unsupported MPEG-TS input option: ${option.name}`);
+ }
+ for(const option of plan.codecs)if(option.spec!==''&&!/^([vas]|\d+)(?::\d+)?$/.test(option.spec))unsupported(`Unsupported codec stream specifier: ${option.spec}`);
+ context.signal.throwIfAborted();
+ const opened=options.accepted??await context.filesystem.openRead(input.url),reader:ReadHandle=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened)});
+ const probeScore=options.probeScore||await probeMpegTsInput(reader,context.signal,Math.min(65536,context.budget.maxBufferBytes));
+ const ts=await openInput(reader,context,probeScore);
+ // map_auto_audio only runs when the muxer has a default audio codec; the h264 muxer has none, so audio needs -map.
+ const picked=selectStreams(ts.info.streams,plan.maps,{video:plan.video,audio:plan.maps.length?plan.audio:false,subtitle:true,data:true},[]).map(entry=>entry.stream);
+ const ordinals=new Map<string,number>();
+ assertH264RawStreams(picked.map((stream,index)=>{const kind=stream.codecType as 'video'|'audio'|'subtitle'|'data',ordinal=ordinals.get(kind)??0;ordinals.set(kind,ordinal+1);return {kind,codec:stream.codec,codecOption:h264RawCodecOption(plan,kind,ordinal,index)};}));
+ const stream=picked[0]!;
+ if(!stream.supported)unsupported(`MPEG-TS stream #0:${stream.index} (${stream.codec}, stream type 0x${stream.streamType.toString(16)}) is not supported for stream copy`);
+ async function* packets():AsyncIterable<H264RawPacket>{
+  let started=false,written=0n;
+  if(plan.frames===0n)return;
+  for await(const packet of ts.packets(new Set([stream.index]))){
+   context.signal.throwIfAborted();
+   // of_streamcopy: leading non-key packets are dropped (copy_initial_nonkeyframes off).
+   if(!started&&!(packet.flags&1))continue;
+   started=true;
+   yield {data:packet.data};
+   if(plan.frames!==null&&++written>=plan.frames)return;
+  }
+ }
+ return writeH264Raw(context,plan,stream.video?.extradata??null,packets());
 }
 /** Per-stream ffmpeg demuxer state (DemuxStream) for timestamp fixups. */
 interface CliStream {readonly info:TsStreamInfo;wrapDone:boolean;sawFirstTs:boolean;firstDts:bigint;dts:bigint;nextDts:bigint}

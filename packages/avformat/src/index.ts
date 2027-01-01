@@ -45,6 +45,8 @@ import {executeMatroskaInput,wantsMatroskaInput} from './matroska-input.js';
 import {attachYuv4mpegOutput,prepareYuv4mpegOutput,yuv4mpegNoStreamError} from './video-output/yuv4mpeg-output.js';
 import {matroskaOutputRequested,preflightMatroskaOutput} from './matroska-output.js';
 import {executeMatroskaMp4Copy,probeMp4Ftyp} from './matroska-mp4.js';
+import {executeH264RawMp4} from './h264-raw-mp4.js';
+import {h264RawOutputRequested,preflightH264RawOutput} from './h264-raw-output.js';
 import {executeMatroskaFlacCopy,matroskaFlacCopyRequested} from './matroska-flac.js';
 import {filteredPacketSchedule,slicePacketSchedule} from './packet-schedule.js';
 import {clipPacketSections,packetSectionSamplesForFrames} from './packet-sections.js';
@@ -169,6 +171,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Matroska output of a declared MP4/MOV input is a stream copy route of its own (no PCM/mp4 muxer).
       if(command.inputs.length===1&&['mp4','mov','m4a'].includes(command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value??'')&&matroskaOutputRequested(command))return executeMatroskaMp4Copy(command,context);
       if(command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&matroskaOutputRequested(command)&&command.inputs[0]!.url.startsWith('/'))preflightMatroskaOutput(command);
+      // Raw H.264 output (-f h264, .h264/.264) of a declared MP4/MOV input: stream copy with the auto-inserted h264_mp4toannexb.
+      const rawH264Input=command.inputs.length===1?command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value??undefined:undefined;
+      if(rawH264Input!==undefined&&['mp4','mov','m4a'].includes(rawH264Input)&&h264RawOutputRequested(command))return executeH264RawMp4(command,context);
+      if(command.inputs.length===1&&rawH264Input===undefined&&h264RawOutputRequested(command)&&command.inputs[0]!.url.startsWith('/'))preflightH264RawOutput(command,'this');
       // An undeclared input is magic probed (opened) below. A request already routed to MP4 copy is checked first, so its refusals open nothing.
       if(command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&!wantsMp4H264Decode(command)&&wantsMp4Copy(command))preflightMp4Copy(command,context);
       const probeFilesystem=context.filesystem,probeUrl=command.inputs[0]?.url;
@@ -182,6 +188,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const acceptedReader=probedReader;
       if(acceptedReader)context={...context,filesystem:{...probeFilesystem,openRead:url=>url===probeUrl?Promise.resolve(acceptedReader):probeFilesystem.openRead(url)}};
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&matroskaOutputRequested(command)&&await probeMp4Ftyp(acceptedReader,context.signal))return executeMatroskaMp4Copy(command,context,acceptedReader);
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&h264RawOutputRequested(command)&&await probeMp4Ftyp(acceptedReader,context.signal))return executeH264RawMp4(command,context,acceptedReader);
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePngInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'png_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true,qoiConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}

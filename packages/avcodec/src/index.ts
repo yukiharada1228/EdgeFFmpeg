@@ -111,6 +111,10 @@ export type {H264Resource} from './h264/errors.mjs';
 export {inspectH264AnnexB,inspectH264Sps,H264ParameterSets} from './h264/sps.js';
 export type {H264Inspection,H264Sps} from './h264/sps.js';
 
+/** The h264_mp4toannexb bitstream filter and the raw h264 muxer's check_bitstream decision. */
+export {H264Mp4ToAnnexB,H264BitstreamFilterError,h264NeedsMp4ToAnnexB} from './bsf/h264-mp4toannexb.js';
+export type {H264Mp4ToAnnexBOptions} from './bsf/h264-mp4toannexb.js';
+
 export {parseFlacHeaderCandidate} from './flac/header.js';
 export {createFlacDescriptorParser} from './flac/parser.js';
 export {FlacWindowLimitError} from './flac/graph.js';

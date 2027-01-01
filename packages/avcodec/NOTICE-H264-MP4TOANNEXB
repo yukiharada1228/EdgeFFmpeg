@@ -1,0 +1,14 @@
+h264_mp4toannexb bitstream filter
+
+src/bsf/h264-mp4toannexb.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+- libavcodec/bsf/h264_mp4toannexb.c: h264_mp4toannexb_init (Annex B extradata detection),
+  h264_extradata_to_annexb (AVCDecoderConfigurationRecord walk with its truncation check and the
+  AV_INPUT_BUFFER_PADDING_SIZE overreads), h264_mp4toannexb_save_ps, h264_mp4toannexb_filter_ps,
+  count_or_copy (out-of-band/in-band/first-unit start code sizes), h264_mp4toannexb_filter (SPS/PPS
+  insertion before IDR slices and buffering period SEI, the new-IDR rules, AV_PKT_DATA_NEW_EXTRADATA) and
+  h264_mp4toannexb_flush;
+- libavformat/rawenc.c h264_check_bitstream (the first-packet start code test).
+Copyright (c) 2007 Benoit Fouet <benoit.fouet@free.fr> and the FFmpeg developers.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 in src/h264 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source
+and full notices remain in the pinned upstream submodule. This is a TypeScript adaptation that does not execute or
+link FFmpeg at runtime.

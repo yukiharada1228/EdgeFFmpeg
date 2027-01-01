@@ -37468,9 +37468,12 @@
       "id": "muxer.h264",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/h264-raw-muxer.test.ts",
+        "tests/differential/h264-raw-mux.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -37479,7 +37482,8 @@
         "name": "h264",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Raw H.264 muxer (rawenc.c ff_h264_muxer: -f h264 or .h264/.264, ff_raw_write_packet, AVFMT_NOTIMESTAMPS, one H.264 video stream) for stream copy only, with the h264_mp4toannexb bitstream filter (libavcodec/bsf/h264_mp4toannexb.c, reusable module packages/avcodec/src/bsf/h264-mp4toannexb.ts) auto-inserted by h264_check_bitstream on the first packet when AVFMT_FLAG_AUTO_BSF is set (-fflags AVOption syntax: bitexact replaces autobsf, -autobsf clears it): avcC SPS/PPS with 4-byte start codes before IDR slices, in-band SPS/PPS replacing the saved sets, multiple SPS/PPS sets, buffering-period SEI and new-IDR rules, 3-byte start codes for later units. Routes: MP4/MOV avc1/avc3 copy (declared or ftyp-probed, edit-list discarded samples written), Matroska V_MPEG4/ISO/AVC copy (framecrc copy clock) and MPEG-TS H.264 (Annex B, passed through), from the first keyframe, with -map, -frames. Byte-identical to pinned Native on the API and Node CLI launcher: 26 frozen MP4 inputs, 71 edited MP4 inputs, 15 rewritten avcC records, 4 Matroska and 8 MPEG-TS fixtures and option shapes; encoder selection (status 8) and init_muxer stream errors (status 234) reproduce Native's messages before any output. Filter errors exit 183 without partial output (Native keeps the packets written so far). Encoding, -ss/-t/-to, -bsf, muxer options, pipe output and other inputs are refused before output. See docs/contributing/h264-raw-muxer.md."
     },
     {
       "id": "muxer.hash",
