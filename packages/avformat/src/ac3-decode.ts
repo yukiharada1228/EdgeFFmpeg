@@ -119,14 +119,41 @@ async function* decodeAll(reader:ReadHandle,plan:Ac3Plan,context:BackendContext,
   }
  }
 }
+/**
+ * The stream bytes this port requires the copied stream's sample rate to be known within: well inside
+ * avformat_find_stream_info's probesize (5 MB), which ends its search for codec parameters.
+ */
+const COPY_PARAMETER_WINDOW=1<<20;
+/**
+ * Stream copy under the eac3 demuxer needs AVCodecParameters.sample_rate, which only the parser (a packet it
+ * times) or avformat_find_stream_info decoding a frame sets. When the parser times no packet (frames of another
+ * independent substream end every packet, or the stream is byte-swapped), the decoder must produce a frame;
+ * a stream it never decodes fails in Native's muxer ("sample rate not set", then "Could not write header"),
+ * and this port fails the same way before opening the output.
+ */
+async function requireCopySampleRate(reader:ReadHandle,plan:Ac3Plan,context:BackendContext,timedAt:number):Promise<void>{
+ let decodedAt=-1;
+ try{
+  // Byte offset of every packet that starts inside the window; the first decoded frame's packet locates it.
+  const starts:number[]=[];let offset=0;
+  for await(const packet of readRawAc3Packets(reader,{maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal})){
+   if(offset>=COPY_PARAMETER_WINDOW)break;starts.push(offset);offset+=packet.length;
+  }
+  for await(const {packet} of decodeAll(reader,plan,context,false,null)){decodedAt=starts[packet]??COPY_PARAMETER_WINDOW;break;}
+ }catch(error){containerError(error);}
+ const known=[timedAt,decodedAt].filter(at=>at>=0);
+ if(!known.length)throw new ExecutionError('invalid-arguments','sample rate not set; Could not write header (incorrect codec parameters ?): Invalid argument',{exitCode:234});
+ if(Math.min(...known)>=COPY_PARAMETER_WINDOW)unsupported('E-AC-3 stream copy of a stream whose sample rate neither the parser nor the decoder finds in its first MiB is not implemented (Native depends on avformat_find_stream_info limits)');
+}
 export async function executeAc3(command:ParsedCommand,context:BackendContext,probed:ReadHandle,mode:Ac3InputMode='ac3'):Promise<readonly string[]>{
  const plan=planAc3Command(command,mode),signal=context.signal,budget=Object.freeze({...context.budget});
  const size=probed.size,readAt=probed.readAt.bind(probed),reader:ReadHandle=Object.freeze({size,readAt});
  if(plan.codec==='copy'){
   // Validate the whole stream (AC-3 only) before any output exists.
-  let frames=0;
-  try{for await(const packet of readRawAc3Packets(reader,{maxReadBytes:Math.min(65536,budget.maxBufferBytes),maxFrameBytes:budget.maxBufferBytes,signal})){frames++;if(plan.mode==='ac3')refuseEac3Packet(packet);}}catch(error){containerError(error);}
+  let frames=0,offset=0,timedAt=-1;
+  try{for await(const packet of readRawAc3Packets(reader,{maxReadBytes:Math.min(65536,budget.maxBufferBytes),maxFrameBytes:budget.maxBufferBytes,signal})){frames++;if(plan.mode==='ac3')refuseEac3Packet(packet);else if(timedAt<0&&ac3PacketTiming(packet)!==null)timedAt=offset;offset+=packet.length;}}catch(error){containerError(error);}
   if(!frames)throw new ExecutionError('invalid-data',`No raw ${plan.mode==='eac3'?'E-AC-3':'AC-3'} packets`);
+  if(plan.mode==='eac3'&&(timedAt<0||timedAt>=COPY_PARAMETER_WINDOW))await requireCopySampleRate(reader,plan,context,timedAt);
   await assertOutputPolicy(context,plan.output,plan.overwrite,plan.noOverwrite);
   const group=await openOutputGroup(context.filesystem,[plan.output],plan.overwrite,signal),writer=group.writers[0]!;
   try{
@@ -156,8 +183,6 @@ export async function executeAc3(command:ParsedCommand,context:BackendContext,pr
  const stream:StreamInfo=info,pcmCodec=plan.codec==='pcm_f32le'?'pcm_f32le':'pcm_s16le',width=pcmCodec==='pcm_f32le'?4:2;
  if(1536*stream.channels*Math.max(width,4)>budget.maxBufferBytes)throw new ExecutionError('resource-budget','AC-3 frame exceeds the buffer budget');
  if(plan.format==='wav')try{validateWavOutput({codec:pcmCodec,channels:stream.channels,sampleRate:stream.sampleRate,channelMask:stream.channelLayout},stream.samples,{metadataProfile:'ffmpeg-9.0.2',bitexact:plan.bitexact});}catch(error){throw new ExecutionError('unsupported-command',error instanceof Error?error.message:String(error));}
- await assertOutputPolicy(context,plan.output,plan.overwrite,plan.noOverwrite);
- const group=await openOutputGroup(context.filesystem,[plan.output],plan.overwrite,signal),writer=group.writers[0]!;
  const timeBase={num:1n,den:BigInt(stream.sampleRate)};
  // The decoder path rescales each packet pts (1/90000) to 1/rate (av_rescale_delta's simple round), and
  // wavenc's fact count is maxpts - minpts + last_duration; packet pts follow the demuxer model below.
@@ -189,6 +214,9 @@ export async function executeAc3(command:ParsedCommand,context:BackendContext,pr
  // framemd5 rows carry each decoded frame's pts: its packet pts (1/90000) rescaled to 1/rate with round-to-nearest,
  // or the running sample count for generated timestamps.
  if(plan.format==='framemd5'&&!generated)framePts=(await stampsFor(stream.framePackets!,'framemd5')).map(rescale);
+ // Every timestamp refusal above runs before the output exists.
+ await assertOutputPolicy(context,plan.output,plan.overwrite,plan.noOverwrite);
+ const group=await openOutputGroup(context.filesystem,[plan.output],plan.overwrite,signal),writer=group.writers[0]!;
  async function* packets():AsyncGenerator<MediaPacket>{
   let position=0n,index=0;
   for await(const {frame} of decodeAll(reader,plan,context,true,streamRate)){

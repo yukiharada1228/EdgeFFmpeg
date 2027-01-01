@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import {spawnSync} from 'node:child_process';
-import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {FFmpeg} from '@edge-ffmpeg/core';
@@ -9,7 +9,7 @@ import {createNodeFileSystem} from '@edge-ffmpeg/runtime-node';
 import {ac3HeaderFrame} from '@edge-ffmpeg/avcodec';
 import {synthesizeEac3} from '../helpers/eac3-synth.js';
 import type {Eac3SynthOptions} from '../helpers/eac3-synth.js';
-import {synthesizeAc3} from '../helpers/ac3-synth.js';
+import {crc16,synthesizeAc3} from '../helpers/ac3-synth.js';
 // Native is the pinned arm64 reference at its default cpuflags (the eac3 decoder shares the AC-3 NEON
 // transform, windowing and s16 conversion profile), so no case pins -cpuflags. The pinned build has the
 // eac3 encoder, so encoder-made fixtures are generated at test time; the encoder writes independent
@@ -165,10 +165,44 @@ it('refuses dependent substreams, reduced sample rates, encoders, mismatched mux
       [['-i','/stereo.eac3','-c:a','copy','-f','wav','/o11.wav'],/stream copy/],[['-i','/stereo.eac3','-f','framemd5','-c:a','pcm_f32le','/o12.md5'],/framemd5/],
       [['-i','/in.mkv','-f','s16le','/o13.raw'],/A_EAC3/],[['-i','/in.ts','-f','s16le','/o14.raw'],/MPEG-TS/],[['-i','/in.mp4','-f','s16le','/o15.raw'],/./],
       [['-i','/mixed.ac3','-f','s16le','/o16.raw'],/E-AC-3/],
+      // Leading junk leaves the first packet untimed before timed ones: outside the timestamp model, refused
+      // before the output group (and its temporary file) exists, although Native writes these outputs.
+      [['-f','eac3','-i','/lead.eac3','-f','framemd5','/o17.md5'],/untimed packets before timed ones/],
+      [['-f','eac3','-i','/lead.eac3','-c:a','pcm_f32le','/o18.wav'],/untimed packets before timed ones/],
     ];
+    const junk=Uint8Array.from({length:300},(_,i)=>(i*131+17+7)&255);
+    writeFileSync(join(root,'lead.eac3'),Buffer.concat([junk,readFileSync(join(root,'stereo.eac3'))]));
+    for(const [tail,ext] of [[['-f','framemd5'],'md5'],[['-c:a','pcm_f32le'],'wav']] as const)expect(run(['-f','eac3','-i',join(root,'lead.eac3'),...tail,join(root,`native-lead.${ext}`)]).status).toBe(0);
     for(const [argv,message] of cases){
       const result=await ffmpeg.exec(argv);expect(result.exitCode,argv.join(' ')).not.toBe(0);expect(JSON.stringify(result.diagnostics),argv.join(' ')).toMatch(message);
       expect(existsSync(join(root,argv.at(-1)!.slice(1))),argv.join(' ')).toBe(false);
     }
+    expect(readdirSync(root).filter(name=>name.endsWith('.tmp'))).toEqual([]);
+  }finally{rmSync(root,{recursive:true,force:true});}
+},120000);
+it('fails stream copy like Native when no packet yields a sample rate (frames of independent substream 1 end every packet)',async()=>{
+  const {root,ffmpeg}=await setup('edgeffmpeg-eac3-sub1-');
+  try{
+    encode(root,encoded[1]!);
+    // After each frame, a copy relabelled as independent substream 1 (CRC recomputed): the parser folds it into
+    // the preceding packet, fails the last frame's header, and never sets the sample rate; decoding fails too.
+    const stereo=readFileSync(join(root,'stereo.eac3')),parts:Uint8Array[]=[];
+    for(let at=0;at<stereo.length;){
+      const size=ac3HeaderFrame(stereo.subarray(at,at+32))!.frameSize,frame=stereo.subarray(at,at+size),copy=Uint8Array.from(frame);
+      copy[2]=(copy[2]!&~0x38)|(1<<3);const crc=crc16(copy,2,size-2);copy[size-2]=crc>>8;copy[size-1]=crc&255;
+      parts.push(frame,copy);at+=size;
+    }
+    writeFileSync(join(root,'sub1.eac3'),Buffer.concat(parts));
+    for(const [tail,out] of [[['-c','copy'],'s.ec3'],[['-c:a','copy','-f','eac3'],'s.raw']] as const){
+      const expected=run(['-i',join(root,'sub1.eac3'),...tail,join(root,`native-${out}`)]);
+      expect(expected.status,out).toBe(234);expect(String(expected.stderr)).toMatch(/sample rate not set/);
+      const result=await ffmpeg.exec(['-i','/sub1.eac3',...tail,`/${out}`]);
+      expect(result.exitCode,out).toBe(234);expect(JSON.stringify(result.diagnostics)).toMatch(/sample rate not set/);
+      // Native leaves the empty file its failed header write opened; this port fails before opening it.
+      expect(existsSync(join(root,out)),out).toBe(false);
+    }
+    const decoded=run(['-i',join(root,'sub1.eac3'),'-f','s16le',join(root,'native-sub1.raw')]);expect(decoded.status).not.toBe(0);
+    const result=await ffmpeg.exec(['-i','/sub1.eac3','-f','s16le','/sub1.raw']);expect(result.exitCode).not.toBe(0);
+    expect(readdirSync(root).filter(name=>name.endsWith('.tmp'))).toEqual([]);
   }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
