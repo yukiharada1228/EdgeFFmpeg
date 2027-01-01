@@ -202,3 +202,10 @@ export {parsePsnrOptions,psnrPixelFormats,createPsnrInstance} from './video-ops/
 export type {PsnrStep} from './video-ops/psnr.js';
 export {parseSsimOptions,ssimPixelFormats,createSsimInstance} from './video-ops/ssim.js';
 export type {SsimStep} from './video-ops/ssim.js';
+export {parseBlackdetectOptions,createBlackdetectConverter,blackdetectPixelFormats,blackdetectAlphaPixelFormats,blackdetectExecutableFormats,blackMinDurationTicks,blackPixelThreshold,countBlackPixels} from './video-ops/blackdetect.js';
+export type {BlackdetectStep} from './video-ops/blackdetect.js';
+export {parseFreezedetectOptions,createFreezedetectConverter,freezedetectPixelFormats,freezedetectExecutableFormats,freezeMafd} from './video-ops/freezedetect.js';
+export type {FreezedetectStep} from './video-ops/freezedetect.js';
+export {parseScdetOptions,createScdetConverter,scdetPixelFormats,scdetExecutableFormats,sceneMafd,sceneScore} from './video-ops/scdet.js';
+export type {ScdetStep} from './video-ops/scdet.js';
+export {sceneSad,sadGeometry} from './video-detect.js';

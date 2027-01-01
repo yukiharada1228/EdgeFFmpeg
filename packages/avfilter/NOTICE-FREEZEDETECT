@@ -1,0 +1,23 @@
+freezedetect video filter (src/video-ops/freezedetect.ts, src/video-detect.ts)
+
+src/video-ops/freezedetect.ts adapts FFmpeg libavfilter/vf_freezedetect.c:
+freezedetect_options (n/noise, d/duration), pix_fmts, config_input's plane
+widths (av_image_get_linesize) and heights, is_frozen, set_meta (the INFO log
+and av_dict_set of lavfi.freezedetect.freeze_start, freeze_duration and
+freeze_end) and activate with its reference frame, the pts distance rescaled to
+microseconds (libavutil/mathematics.c av_rescale_q) and the frame-count
+duration over the link frame rate across a discontinuity. src/video-detect.ts
+adapts libavfilter/scene_sad.c ff_scene_sad_c and the option parsing shared
+with blackdetect and scdet.
+
+vf_freezedetect.c and scene_sad.c carry no individual copyright line; they are
+part of FFmpeg.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped adaptation: eight-bit formats with frame storage only (9-16
+bit formats use ff_scene_sad16_c, not ported, and are refused), the actor and
+timed paths of single-input chains, no output -frames/-t/-to bounds, no
+generic thread options, no enable= timeline.

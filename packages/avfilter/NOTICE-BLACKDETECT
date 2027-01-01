@@ -1,0 +1,29 @@
+blackdetect video filter (src/video-ops/blackdetect.ts, src/video-detect.ts)
+
+src/video-ops/blackdetect.ts adapts FFmpeg libavfilter/vf_blackdetect.c and
+vf_blackdetect.h: blackdetect_options (d/black_min_duration,
+picture_black_ratio_th/pic_th, pixel_black_th/pix_th, alpha), query_format's
+yuv_formats and yuva_formats lists, config_input's black_min_duration in time
+base units, filter_frame's pixel_black_th_i, black ratio, lavfi.black_start and
+lavfi.black_end metadata, check_black_end, uninit's open-interval log and
+count_pixels8_c. src/video-detect.ts holds the option parsing (libavutil/opt.c
+set_string_number, write_number, set_string_bool and the AV_OPT_TYPE_DURATION
+setter, libavfilter/avfilter.c ff_filter_opt_parse) and the pass-through
+activation shared with freezedetect and scdet.
+
+Copyright (c) 2012 Stefano Sabatini
+
+Times are printed with packages/avutil/src/timestamp.ts (libavutil/timestamp.c
+av_ts_make_time_string2).
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped adaptation: eight-bit formats with frame storage only (gray,
+yuv420p, yuv422p, yuv444p, nv12, nv21, yuva420p; 9-16 bit formats and the
+yuva444p/yuva422p picks are refused), the actor and timed paths of single-input
+chains, INFO-level log lines only (the VERBOSE configuration line and DEBUG
+frame lines are not emitted), one blackdetect per graph (avfilter_graph_free's
+uninit order is not reproduced), no output -frames/-t/-to bounds, no generic
+thread options, no enable= timeline (Native's AVERROR_PATCHWELCOME is kept).

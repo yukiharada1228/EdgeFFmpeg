@@ -1,0 +1,21 @@
+scdet video filter (src/video-ops/scdet.ts, src/video-detect.ts)
+
+src/video-ops/scdet.ts adapts FFmpeg libavfilter/vf_scdet.c: scdet_options
+(threshold/t, sc_pass/s), pix_fmts, config_input's nb_planes and plane
+geometry, get_scene_score with av_clipf (libavutil/common.h, float), the
+lavfi.scd.mafd, lavfi.scd.score and lavfi.scd.time metadata, the INFO log line
+and activate with sc_pass dropping frames below the threshold.
+src/video-detect.ts adapts libavfilter/scene_sad.c ff_scene_sad_c and the
+option parsing shared with blackdetect and freezedetect.
+
+vf_scdet.c and scene_sad.c carry no individual copyright line; they are part
+of FFmpeg.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped adaptation: eight-bit formats with frame storage only (the
+9-12 bit formats are refused), the actor and timed paths of single-input
+chains, no output -frames/-t/-to bounds, no generic thread options, no enable=
+timeline.
