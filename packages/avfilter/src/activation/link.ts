@@ -12,6 +12,8 @@ export function createActivationLink<T>(options:{source:number;destination:numbe
  return {
   snapshot(){return Object.freeze({queued:queue.length,bytes,currentPts,statusIn,statusOut,statusPts,wanted,blocked,frameIn,frameOut});},
   enqueue(lease:LinkLease<T>,pts:bigint|null){active();pts=known(pts);if(statusIn||statusOut)throw new Error('Frame after activation link status');if(queue.length>=settings.maxFrames||!Number.isSafeInteger(lease.bytes)||lease.bytes<0||lease.bytes>settings.maxBytes-bytes)throw new Error('Activation link queue budget exceeded');if(queue.some(item=>item.lease===lease))throw new Error('Activation link lease already queued');queue.push({lease,pts});bytes+=lease.bytes;wanted=blocked=false;frameIn++;unblock();settings.mark(settings.destination,300);},
+  /** ff_inlink_peek_frame(link, 0) after ff_inlink_check_available_frame: the first queued frame, still queued. */
+  peek(){active();return queue[0]?.lease??null;},
   consume(){active();const item=queue.shift();if(!item)return null;bytes-=item.lease.bytes;if(item.pts!==null){currentPts=item.pts;settings.onPts?.(item.pts);}frameOut++;return item.lease;},
   request(){active();if(statusIn||statusOut)throw new Error('Request after activation link status');wanted=true;settings.mark(settings.source,100);},
   setSourceStatus(code:number,pts:bigint|null){active();status(code);pts=known(pts);if(statusIn===code)return;if(statusIn)throw new Error('Activation link source status already set');statusIn=code;statusPts=pts;wanted=blocked=false;unblock();settings.mark(settings.destination,200);},

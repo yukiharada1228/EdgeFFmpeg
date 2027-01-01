@@ -6,6 +6,7 @@ import type {FilterToken,FilterPads} from '../filter-topology.js';
 import type {FrameEvent} from '../setpts/stream.js';
 import type {createCrop} from '../activation/crop.js';
 import type {VideoFrameInfo} from '../frame-select.js';
+import type {XfadePort,XfadeActivation} from '../video-xfade.js';
 export type {VideoFrameInfo} from '../frame-select.js';
 /** diagnostic, when set, is the CLI diagnostic code a command layer reports with exitCode (Native option errors and explicit refusals). */
 export class VideoFilterParseError extends Error {constructor(message:string,readonly exitCode=234,readonly diagnostic?:'invalid-arguments'|'unsupported-filter'){super(message);}}
@@ -18,7 +19,9 @@ export const videoExecutionPaths:readonly VideoExecutionPath[]=Object.freeze(['l
  * output early with an EOF status carrying the deciding frame's timestamp. */
 /** rate: frame-rate conversion (fps): frames are buffered, repeated or dropped and restamped in a new output clock, and
  * the operator sets its own EOF status timestamp. */
-export type VideoOperatorRole='identity'|'fanout'|'sink'|'resize'|'frame'|'join'|'retime'|'select'|'rate';
+/** transition: a two-input operator with its own activate (xfade): frames of the first input pass, then pairs are blended,
+ * then the second input passes restamped; no frame synchronisation. */
+export type VideoOperatorRole='identity'|'fanout'|'sink'|'resize'|'frame'|'join'|'retime'|'select'|'rate'|'transition';
 export interface VideoStep {readonly name:string}
 /** Role contracts: join steps carry shortest; retime steps carry a setpts expression. */
 export interface VideoJoinStep extends VideoStep {readonly shortest:boolean}
@@ -67,6 +70,12 @@ export interface VideoRateConverter<F> {
  end(statusPts:bigint|null):{readonly frames:Iterable<VideoRateOutput<F>>;readonly statusPts:bigint|null};
  dispose():void;
 }
+/** One input port of a transition activate call and its outcome (see video-xfade.ts). */
+export type VideoTransitionPort<F>=XfadePort<F>;
+export type VideoTransitionActivation<F>=XfadeActivation<F>;
+/** A configured transition instance: activate once per Native activate call, with the output's frame_wanted state;
+ * blend builds the output frame of a blend outcome. */
+export interface VideoTransitionInstance<F> {activate(ports:readonly [VideoTransitionPort<F>,VideoTransitionPort<F>],wanted:boolean):VideoTransitionActivation<F>;blend(a:VideoFrameData,b:VideoFrameData,progress:number,options:{readonly maxFrameBytes:number;readonly signal?:AbortSignal}):VideoFrameData}
 export interface VideoShape {readonly format:string;readonly width:number;readonly height:number;readonly sampleAspectRatio?:Rational}
 export interface VideoSize {readonly width:number;readonly height:number}
 export interface VideoFrameOptions {readonly filterThreads?:number;readonly maxFrameBytes:number;readonly maxStateBytes?:number;readonly arithmetic?:PixelArithmetic;readonly signal?:AbortSignal}
@@ -148,6 +157,11 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  /** The operator generates frames of its own (tpad add mode): command planners refuse it on inputs that decode no frame,
   * where the CLI configures the graph at EOF with an activation order this runtime does not reproduce. */
  generates?(step:T):boolean;
+ /** Role transition: the output clock from both input clocks at plan time (config_output); failures throw
+  * VideoFilterParseError with the Native message. numericProfile is the planner's, when known. */
+ transitionClock?(step:T,inputs:readonly VideoRateClock[],instance:string,numericProfile?:ExpressionNumericProfile):VideoRateClock;
+ /** Role transition, actor and timed paths: a fresh instance for one node with its output clock and negotiated shape. */
+ transition?<F>(step:T,clock:VideoRateClock,shape:VideoShape,ptsOf:(frame:F)=>bigint|null):VideoTransitionInstance<F>;
  /** Timed plan marks the node as carrying per-frame state. */
  stateful?(step:T):boolean;
 }

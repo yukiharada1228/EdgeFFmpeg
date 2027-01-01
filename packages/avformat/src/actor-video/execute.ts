@@ -50,6 +50,21 @@ export async function createTimedGraphExecution(plan:Plan,sources:readonly Facto
     joins.push(join);ledger.register('join:'+index,join.completion);
     output=()=>({async *[Symbol.asyncIterator](){try{for await(const event of join){if(event.kind==='frame'){const pts={...event.pts,value:event.pts.value===-(1n<<63n)?event.pts.value+1n:event.pts.value};yield {kind:'frame' as const,frame:op.combine!(event.values.map(value=>({...value.frame,pts})),step,pixels),duration:0n};}else yield {kind:'end' as const,status:'eof' as const,pts:event.pts,rawPts:event.rawPts,inputPts:null,secondaryErrors:[]};}}finally{await join.close();}}});
    }
+   // vf_xfade.c activate on pull streams: the activator runs with an always-wanting output; each request pulls one event
+   // from that input, and an input the activator closes (ff_inlink_set_status) stops being read.
+   if(op.role==='transition'){const clock=plan.nodes[index]!.outputs[0]!;output=signal=>({async *[Symbol.asyncIterator](){
+    const instance=op.transition!<TimedVideoFrameEvent>(step,{timeBase:clock.timeBase,frameRate:clock.frameRate},clock,event=>event.frame.pts?.value??null);
+    const iterators=preparedInputs.map(factory=>factory(signal)[Symbol.asyncIterator]()),queues:TimedVideoFrameEvent[][]=[[],[]],ends:(TimedVideoOutputEnd|null)[]=[null,null],finished=[false,false],closing:number[]=[];let acknowledged:TimedVideoOutputEnd|null=null;
+    const close=async(pad:number)=>{if(finished[pad])return;finished[pad]=true;queues[pad]!.length=0;await iterators[pad]!.return?.();};
+    const port=(pad:number)=>({peek:()=>queues[pad]![0]??null,consume:()=>queues[pad]!.shift()??null,acknowledge:()=>{const end=ends[pad];if(queues[pad]!.length||!end)return null;acknowledged=end;return {status:end.status==='eof'?-541478725:-5,pts:end.pts};},close:()=>{closing.push(pad);}});
+    try{for(;;){signal.throwIfAborted();const result=instance.activate([port(0),port(1)],true);for(const pad of closing.splice(0))await close(pad);
+     if(result.kind==='frame'){yield {...result.frame,frame:{...result.frame.frame,pts:{value:result.pts,timeBase:clock.timeBase}}};continue;}
+     if(result.kind==='blend'){const frame=instance.blend(result.a.frame,result.b.frame,result.progress,pixels);yield {...result.a,frame:{...frame,pts:{value:result.pts,timeBase:clock.timeBase}}};continue;}
+     if(result.kind==='status'){const stored=acknowledged as TimedVideoOutputEnd|null;yield result.status===-541478725||!stored?{kind:'end',status:'eof',pts:result.pts,rawPts:result.pts,inputPts:null,secondaryErrors:[]}:{...stored,pts:result.pts,rawPts:result.pts};return;}
+     if(result.kind==='request'){const next=await iterators[result.pad]!.next();signal.throwIfAborted();if(next.done)throw new Error('Transition input ended without terminal');if(next.value.kind==='frame')queues[result.pad]!.push(next.value);else ends[result.pad]=next.value;continue;}
+     if(result.kind==='again')continue;
+     throw new Error('Transition activation stalled');
+    }}finally{for(const pad of [0,1])await close(pad);}}});}
    if(op.role==='retime'){const retime=step as VideoRetimeStep,clock=plan.nodes[index]!.inputs[0]!,stage=createSetptsStream(toSource(prepared),{numericProfile:options.numericProfile,...(options.onPrint?{onPrint:(entry:ExpressionPrint)=>options.onPrint!(index,entry)}:{}),...(options.logLevel===undefined?{}:{logLevel:options.logLevel}),expression:retime.expression,stripFps:retime.stripFps,timeBase:clock.timeBase,frameRate:clock.frameRate,maxFrameBytes:options.maxFrameBytes});stages.push(stage);ledger.register('setpts:'+index,stage.completion);output=signal=>stage.open(signal);}
    // trim.c on a pull stream: frames pass unchanged or are dropped. The end decision closes the input (ff_inlink_set_status)
    // and ends the output with the deciding frame's timestamp as EOF status; an upstream status passes with the input

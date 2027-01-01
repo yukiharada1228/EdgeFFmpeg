@@ -58,6 +58,7 @@ The step types come from the registry. `StaticVideoStep` is the union of every d
 | fps | rate (`chainOnly`, `refusesCommands`) | – | – | – | yes | yes |
 | tpad | rate (`chainOnly`, `refusesCommands`) | – | – | – | yes | yes |
 | unsharp | frame (`refusesCommands`) | yes | yes | yes | yes | yes |
+| xfade | transition (`refusesCommands`) | – | – | – | yes | yes |
 
 These flags reproduce the former name allowlists exactly, and the registry test pins them. The one documented change is crop, flagged on all five paths by the crop extension ([crop.md](crop.md)); its `legacy` line in the registry test moved from `['actor']` to every path. The timed executor still refuses inline `enable=` and expression-sized `scale` before it checks flags (`Inline dynamic filter expressions currently require activation execution`). Operators added in later waves get their rows here when the coordinator merges them; operator branches do not edit this table.
 
@@ -75,6 +76,7 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `join` | not allowed | timestamp sync, then `combine` | sync engine, then `combine` | timed synchronization, then `combine` |
 | `retime` | not allowed | not allowed | PTS transform (`VideoRetimeStep`) | setpts stream |
 | `select` | not allowed | not allowed | `selector` decision per consumed frame, given the timestamp and the frame information (`intraFrameInfo`: key, picture type, interlacing, size); the end decision closes the input and sets the output EOF status to that frame's timestamp | the same decisions on the pull stream; the end decision returns the input stream and yields an `eof` end with that timestamp |
+| `transition` | not allowed | not allowed | `transition` instance per node, built with the output clock and the negotiated shape; one `activate(ports, wanted)` per activation over both input links (peek, consume, acknowledge, close), whose outcome forwards a frame with a new pts, blends a pair, sets the output status, requests one input or re-schedules the node; a closed output closes both inputs | the same instance per opened stream, driven with an always-wanting output: each request pulls one event from that input, and an input the instance closes stops being read |
 | `rate` | not allowed | not allowed | `rateConverter` per node, built with the input link clock: frames are pushed while fewer than two are buffered, one output (repeated or next frame, restamped in the output clock with duration 1) per activation, and the acknowledged input status flushes the buffer and sets the output status to the converter's next timestamp; a closed output closes the input | the same converter per opened stream on the pull stream: outputs are yielded lazily, and the input end flushes the buffer and yields an end with the converter's next timestamp |
 
 ## Descriptor contract
@@ -102,6 +104,8 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
 | `refusesCommands` | the activation command API, which throws `<name> runtime commands are not implemented` for any non-`ping` command addressed to the operator (select) | `false` |
 | `rateClock(step, inputClock, instance)` | the timed planner and the actor clocks: the output link clock of a `rate` node (fps `config_props`). Configuration failures throw `VideoFilterParseError` with Native's message; the clock may be invalid (a zero, negative or infinite rate), which the planner reports with the encoder's EINVAL when it reaches an output and refuses before another `rate` node. | – |
 | `rateConverter(step, inputClock, options)` | the activation actors (one per node) and the timed executor (one per opened stream). It returns `outputClock`, `stateBytes`, `retainedFrames`, `push(frame, pts)` and `end(statusPts)`, whose outputs are yielded lazily and reference the pushed frames, and `dispose()`. `options` accounts payload bytes, releases frames it stops holding and observes an abort signal. Outputs may also be generated frames and carry a `duration` (absent is 1, `null` keeps the pushed frame's own), and an optional `activate(port, wanted)` runs one Native `activate` call with the output's `frame_wanted` state, which the actors then use instead of `push` and `end` (tpad). Allowed only with role `rate`. | – |
+| `transitionClock(step, inputClocks, instance, numericProfile)` | the timed planner: the output clock of a `transition` node from both input clocks (xfade `config_output`: equal time bases and frame rates, a known rate). Failures throw `VideoFilterParseError` with Native's message. Allowed only with role `transition`. | – |
+| `transition(step, clock, shape, ptsOf)` | the activation actors (one per node) and the timed executor (one per opened stream): an instance with `activate(ports, wanted)` and `blend(a, b, progress, options)`. Allowed only with role `transition`. | – |
 | `unbounded(step)` | `planTimedCommand`, which refuses the command unless every output has a `-frames`, `-t` or `-to` bound (tpad `stop=-1`). Allowed only with role `rate`. | `false` |
 | `generates(step)` | the timed command, which refuses the command before output when an input decodes no frame (tpad add mode). Allowed only with role `rate`. | `false` |
 | `chainOnly` | `createTimedVideoBackend`, which refuses the operator in graphs with several inputs, outputs, split or join filters, and `createMediaBackend`, which refuses it on every path before any input opens (pad). `select` operators always behave this way. Allowed only with the `actor` and `timed` paths. | `false` |
@@ -120,13 +124,15 @@ A path never infers behaviour from a name. It maps the descriptor's role to one 
   - A `resize` needs `geometry`.
   - A `select` needs `selector`.
   - A `rate` needs `rateClock` and `rateConverter`, and must set `chainOnly` and `refusesCommands`.
+  - A `transition` needs `transitionClock`, `transition` and `geometry`, must set `refusesCommands` and must not set `chainOnly`.
 - **Stream needs graph.** `stream` also requires `graph`, because replay streams compile with the frame-graph planner.
 - **Members outside their role.** These would run on some paths and not on others, so they are rejected:
-  - `geometry` and `timedGeometry` need role `resize`, `frame` or `join`.
-  - `bypass`, `frame`, `stageFields`, `actorFrame` and `instance` need role `frame`; `validate` needs role `frame` or `rate`.
+  - `geometry` and `timedGeometry` need role `resize`, `frame`, `join` or `transition`.
+  - `bypass`, `frame`, `stageFields`, `actorFrame` and `instance` need role `frame`; `validate` needs role `frame`, `rate` or `transition`.
   - `combine` needs role `join`.
   - `selector` needs role `select`.
   - `rateClock`, `rateConverter`, `unbounded` and `generates` need role `rate`.
+  - `transitionClock` and `transition` need role `transition`.
   - `chainOnly` needs the `actor` or `timed` paths only, and so does `instance` without `frame`.
 - **Examples.** `examples` is a non-empty array of non-empty strings.
 
@@ -279,6 +285,7 @@ Each planned operator fits the contract as one module plus the two registry line
 | colorlevels | frame (`refusesCommands`) | `formats`, `frame`. Sixteen DOUBLE in/out bounds per channel plus INT `preserve` with preserve-unit consts; per-frame lrint level tables with auto min/max scans, float32 level kernel and the shared preserve_color path. |
 | colorize | frame (`refusesCommands`) | `formats`, `frame`. Four FLOAT options (hue/saturation/lightness/mix); float32 hsl2rgb/hue2rgb, double rgb2yuv constants, float32 luma lerp and constant chroma fill. |
 | selectivecolor | frame (`refusesCommands`) | `formats`, `frame`. INT `correction_method` (absolute/relative) plus nine sscanf-parsed CMYK string ranges; per-pixel range classification, five get_scale variants, float32 comp_adjust and av_clip_uint8 saturation. |
+| xfade | transition (`refusesCommands`) | `formats`, `validate` (fadegrays outside GBRP), `geometry` (size mismatch), `transitionClock`, `transition`. Two inputs, Native's activate; 26 of the 58 fixed transitions in the eight-bit planar formats. See [xfade.md](xfade.md). |
 | colortemperature | frame (`refusesCommands`) | `formats`, `frame`. Three FLOAT options (temperature/mix/pl); per-frame kelvin2rgb tint, float32 PROCESS with fmadd-modeled lerps and lightness-preserving rescale, packed + GBRP eight-bit kernels. |
 | pixelize | frame | `formats`, `frame` |
 | shuffleplanes | frame | `formats(step)` computed from the maps (throw if none qualifies), `frame` |

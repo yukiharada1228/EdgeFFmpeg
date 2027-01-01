@@ -48,6 +48,7 @@ import {fadeOperator} from './fade.js';
 import {fpsOperator} from './fps.js';
 import {tpadOperator} from './tpad.js';
 import {unsharpOperator} from './unsharp.js';
+import {xfadeOperator} from './xfade.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -97,6 +98,7 @@ export const videoOperators=Object.freeze([
  fpsOperator,
  tpadOperator,
  unsharpOperator,
+ xfadeOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;
@@ -106,8 +108,8 @@ export type StaticVideoStep=Steps['scoped'];
 export type TimedVideoStep=Steps['timed'];
 export type VideoOperatorName=Operator['name'];
 /** Runtime pseudo nodes of the timed planner ('source', 'sink'; '#ptsfloor' cannot match the name pattern); never operator names. */
-const reserved=new Set(['source','sink']),roles:readonly VideoOperatorRole[]=['identity','fanout','sink','resize','frame','join','retime','select','rate'],sized:readonly VideoOperatorRole[]=['resize','frame','join'],frameMembers=['bypass','frame','stageFields','actorFrame','instance'] as const;
-const roleRules:Readonly<Record<VideoOperatorRole,readonly VideoExecutionPath[]>>={identity:videoExecutionPaths,fanout:['graph','stream','actor','timed'],sink:['graph','stream','actor','timed'],resize:videoExecutionPaths,frame:videoExecutionPaths,join:['graph','stream','actor','timed'],retime:['actor','timed'],select:['actor','timed'],rate:['actor','timed']};
+const reserved=new Set(['source','sink']),roles:readonly VideoOperatorRole[]=['identity','fanout','sink','resize','frame','join','retime','select','rate','transition'],sized:readonly VideoOperatorRole[]=['resize','frame','join','transition'],frameMembers=['bypass','frame','stageFields','actorFrame','instance'] as const;
+const roleRules:Readonly<Record<VideoOperatorRole,readonly VideoExecutionPath[]>>={identity:videoExecutionPaths,fanout:['graph','stream','actor','timed'],sink:['graph','stream','actor','timed'],resize:videoExecutionPaths,frame:videoExecutionPaths,join:['graph','stream','actor','timed'],retime:['actor','timed'],select:['actor','timed'],rate:['actor','timed'],transition:['actor','timed']};
 /** Every flag must have the members its role needs on that path; failures name the descriptor. */
 export function validateVideoOperator(op:VideoOperatorDescriptor):void{
  const invalid=(reason:string)=>{throw new Error(`Invalid video operator descriptor ${String(op.name)}: ${reason}`);};
@@ -123,19 +125,24 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
   if(op.role==='resize'&&!op.geometry)invalid(`no resize geometry for ${path}`);
   if(op.role==='select'&&!op.selector)invalid(`no selector for ${path}`);
   if(op.role==='rate'&&(!op.rateClock||!op.rateConverter))invalid(`no rate converter for ${path}`);
+  if(op.role==='transition'&&(!op.transitionClock||!op.transition||!op.geometry))invalid(`no transition functions for ${path}`);
   // Replay streams compile with the frame-graph planner.
   if(path==='stream'&&!op.paths.includes('graph'))invalid('stream requires graph');
  }
  // Members outside their role would run on some paths and not others.
  if((op.geometry||op.timedGeometry)&&!sized.includes(op.role))invalid(`role ${op.role} keeps its input geometry`);
  for(const member of frameMembers)if(op[member]&&op.role!=='frame')invalid(`${member} needs role frame`);
- // Rate operators may refuse a negotiated format they cannot generate frames in (tpad add mode).
- if(op.validate&&op.role!=='frame'&&op.role!=='rate')invalid('validate needs role frame or rate');
+ // Rate operators may refuse a negotiated format they cannot generate frames in (tpad add mode), transitions a format a
+ // kernel cannot reproduce (xfade fadegrays outside GBRP).
+ if(op.validate&&op.role!=='frame'&&op.role!=='rate'&&op.role!=='transition')invalid('validate needs role frame or rate');
  if(op.unbounded&&op.role!=='rate')invalid('unbounded needs role rate');
  if(op.generates&&op.role!=='rate')invalid('generates needs role rate');
  if(op.combine&&op.role!=='join')invalid('combine needs role join');
  if(op.selector&&op.role!=='select')invalid('selector needs role select');
  if((op.rateClock||op.rateConverter)&&op.role!=='rate')invalid('rate converter needs role rate');
+ if((op.transitionClock||op.transition)&&op.role!=='transition')invalid('transition functions need role transition');
+ // Transitions keep per-instance state across both inputs and answer no command.
+ if(op.role==='transition'&&(op.refusesCommands!==true||op.chainOnly))invalid('role transition needs refusesCommands and no chainOnly');
  // Rate operators change the clock of everything downstream; they are proven on single chains only and answer no command.
  if(op.role==='rate'&&(op.chainOnly!==true||op.refusesCommands!==true))invalid('role rate needs chainOnly and refusesCommands');
  if(op.chainOnly!==undefined&&(typeof op.chainOnly!=='boolean'||op.chainOnly&&op.paths.some(path=>path!=='actor'&&path!=='timed')))invalid('chainOnly needs the actor or timed paths only');
