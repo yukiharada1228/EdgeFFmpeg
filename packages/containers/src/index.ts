@@ -25,6 +25,9 @@ export type {RawVideoParameters,RawVideoOptions,RawVideoInfo,RawVideoInput,RawVi
 export {openMp4,Mp4Error} from './mp4/index.js';
 export type {Mp4Options,Mp4Input,Mp4TrackInfo,Mp4Packet,Mp4PacketHeader} from './mp4/index.js';
 
+export {muxMatroska,createMatroskaClock,validateMatroskaTags,matroskaDurationString,MatroskaMuxError} from './matroska/mux.js';
+export type {MatroskaTrack,MatroskaVideo,MatroskaAudio,MatroskaColour,MatroskaPacket,MatroskaMuxOptions,MatroskaClock} from './matroska/mux.js';
+export {regroupPcmPackets,supportsMatroskaPcm} from './matroska/pcm.js';
 export {muxMp4} from './mp4/mux.js';
 export {planMp4Copy} from './mp4/copy-plan.js';
 export type {Mp4MuxOptions} from './mp4/mux.js';

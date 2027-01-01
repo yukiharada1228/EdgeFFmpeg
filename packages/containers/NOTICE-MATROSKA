@@ -1,0 +1,27 @@
+Scoped Matroska muxer: source layout adapted from pinned FFmpeg libavformat/matroskaenc.c
+upstream/ffmpeg/libavformat/matroskaenc.c, matroska.c (ff_mkv_codec_tags), flacenc_header.c (ff_flac_write_header)
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2)
+Copyright (c)2007 David Conrad and the FFmpeg developers. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+
+src/matroska/mux.ts adapts the EBML writer (put_ebml_*, the EbmlWriter element sizing, start/end_ebml_master),
+the CRC32 level-1 elements (start/end_ebml_master_crc32, end_ebml_master_crc32_tentatively), the reserved SeekHead
+(mkv_start_seekhead, mkv_write_seekhead), mkv_write_info with AVFMT_FLAG_BITEXACT, mkv_write_tracks/mkv_write_track/
+mkv_write_track_video/mkv_write_video_color, mkv_put_codecprivate, mkv_write_blockadditionmapping (seekable),
+mkv_write_tags/mkv_write_tag/mkv_write_simpletag with ff_mkv_metadata_conv and the trailer DURATION rewrite,
+mkv_write_packet/mkv_write_packet_internal (cluster limits, the cached audio packet, cue points), mkv_write_block
+(SimpleBlock or BlockGroup with BlockDuration/ReferenceBlock), mkv_assemble_cues and mkv_write_trailer.
+The packet clock adapts fftools/ffmpeg_mux.c mux_fixup_ts (av_packet_rescale_ts, av_rescale_delta's simple branch,
+the invalid-DTS guess and the AVFMT_TS_NONSTRICT monotonic correction) and libavformat/mux.c
+handle_avoid_negative_ts (make_non_negative with avoid_negative_ts_use_pts). LGPL-2.1-or-later.
+
+Stream parameters in packages/avformat/src/matroska-*.ts follow libavformat/mov.c (mov_read_ftyp, mov_read_hdlr,
+mov_parse_stsd_video, mov_read_stts avg_frame_rate, mov_read_pasp), libavcodec/h2645_vui.c and h264_slice.c (VUI
+colour and chroma location), fftools/ffmpeg_mux_init.c (set_encoder_id, set_dispositions, streamcopy_init) and
+libavformat/mux.c (bitexact encoder metadata removal), LGPL-2.1-or-later. These files are part of FFmpeg; their
+original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not the complete matroska/webm muxer: no webm mode, live/dash/non-seekable
+output, muxer options, attachments, chapters, subtitles, block additions, codec private updates, lacing, random UIDs
+or codecs beyond H.264 copy, PCM s16le/s24le/s32le/f32le, FLAC copy and rawvideo. The whole output is held in memory
+until the trailer so the native seek-back updates can be replayed on a sequential WriteHandle.

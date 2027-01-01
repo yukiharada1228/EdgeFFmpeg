@@ -88,6 +88,7 @@ Steps 1 to 9 run before any output exists. Put every refusal that native would r
 | `mux.label`, `mux.order` | The name in refusals and in the supported-output listing, and its listing position. Leave `order` out: unordered muxers follow the five pre-registry ones by name. |
 | `mux.extensions` | Lower-case output extensions that select the format without `-f`. |
 | `mux.defaultCodec` | The codec when no `-c` is given. `supports(defaultCodec)` must be true. |
+| `mux.requiresCodec` | Optional refusal message used instead of `defaultCodec` when no `-c` is given, for a muxer whose native default encoder is not PCM (matroska's is ac3/vorbis). |
 | `mux.supports(codec)`, `mux.refuse(codec)` | The encodings the muxer writes, and optionally the native-status error for others, for example `containerRefusal(message, 234)` for `EINVAL`. |
 | `mux.options` | Output options only this format accepts, for example `['-hash']`. Their values reach `validate` and `write` as `stream.options`, in command order. |
 | `mux.scratchBytes` | Header and trailer bytes held while writing (`outputScratchBytes`). |
@@ -104,8 +105,10 @@ Steps 1 to 9 run before any output exists. Put every refusal that native would r
 - `channelMask`: the source mask, or null after `-ac` conversion. AIFF, AU and raw use it.
 - `layoutMask`: the source mask, or else the default layout when the layout is guessed or converted. WAV and W64 use it.
 - `channelLayout`: the native layout name, or `''` when the mask has none. framecrc refuses `''`.
+- `streamCopy`: set for `-c copy`, where no encoder adds stream `encoder` metadata (matroska writes an `ENCODER` tag only for encoded streams).
+- `retimed`: set when an `asetpts` chain feeds Native frames without `framing`; a muxer that writes packet timestamps (matroska) refuses it in `validate`.
 
-`framing` gives the selected range's packet boundaries (span, first packet, schedule or sections), which framecrc uses to regroup packets.
+`framing` gives the selected range's packet boundaries (span, first packet, schedule or sections), which framecrc and matroska use to regroup packets. `maxResidentBytes` is the command's resident budget, for a muxer that must hold its output until the trailer (matroska).
 
 The registry table checks every export when it loads, and fails with `Invalid container registration: <name>` when any of these is broken:
 
@@ -233,6 +236,7 @@ These requests are dispatched before the PCM path and own their whole pipeline, 
 - rawvideo (`raw-video.ts`, `simple-multi-video.ts`);
 - image2pipe/BMP (`bmp-stream.ts`);
 - `-filter_complex` video.
+- Matroska output from MP4 (`matroska-mp4.ts`), FLAC (`matroska-flac.ts`) and rawvideo (`raw-video.ts` through `matroska-output.ts`) inputs; the PCM-backend `matroska` descriptor serves only WAV/AIFF/AU/raw PCM inputs (see [matroska-mux.md](matroska-mux.md)).
 
 Their routing predicates live in those modules, not in `index.ts`'s PCM path. Their video framecrc/rawvideo output choices (`complex-video-plan.ts`, `multi-video-plan.ts`, `actor-video/command-plan.ts`) are separate video muxers.
 
@@ -245,7 +249,7 @@ A format outside these limits needs a contract change in `registry-descriptor.ts
 - **PCM codecs only.** Streams use the `PcmCodec` union, `decodePcm` and `encodePcm`. ADPCM, DFPWM and other codecs need a codec hook.
 - **One audio stream in and out, no metadata.** Nothing carries tags from a demuxer to a muxer. A demuxer marks tagged inputs with `info.metadata`, and the PCM path refuses them for muxers that would write tags (see `mux.dropsMetadata`).
 - **Known sizes, sequential output.** `stream.samples` is exact before the first byte. There is no seek, pipe or unknown-length output. The output is always one opened file, so a file-less muxer (`null`) is not expressible.
-- **Packet boundaries.** Demuxer packets are re-chunked by the memory plan. Native boundaries exist only as `packetSpan` (time selection, schedules) and `framing` (regrouping). A muxer whose bytes depend on packet boundaries (voc) must regroup with `framing` itself, and only framecrc does that today.
+- **Packet boundaries.** Demuxer packets are re-chunked by the memory plan. Native boundaries exist only as `packetSpan` (time selection, schedules) and `framing` (regrouping). A muxer whose bytes depend on packet boundaries (voc) must regroup with `framing` itself; framecrc and matroska (`regroupPcmPackets`) do that today.
 - **Detection** needs at least four bytes, runs only for undeclared input, and runs after the FLAC magic.
 - **Per-format output options** are typed `name`/`value` pairs, but the CLI parser's option table is separate (`packages/cli/src/index.ts`). A new option name must be added there once, before the option reaches the backend.
 - **Channel layouts.** `stream.channelLayout` comes from the PCM path's layout table: 12 native masks plus the default layouts.

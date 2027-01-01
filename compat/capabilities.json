@@ -37417,9 +37417,12 @@
       "id": "muxer.matroska",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/matroska-mux.test.ts",
+        "tests/differential/matroska-mux.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -37428,7 +37431,8 @@
         "name": "matroska",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "Scoped seekable matroskaenc.c (live=0, write_crc32=1, default reserve_index_space/cluster limits) for -bitexact runs only: EBML header, reserved SeekHead, Info (Lavf apps, no SegmentUID/DateUTC), Tracks, Tags with per-track DURATION and ff_mkv_metadata_conv, CRC32 clusters of SimpleBlocks (BlockGroup with BlockDuration/ReferenceBlock on default-duration mismatch), the cached audio packet, Cues and trailer rewrites; mux_fixup_ts/av_rescale_delta clock and avoid_negative_ts. Routes: PCM backend registry (pcm_s16le/s24le/s32le/f32le encode or copy, incl. filters/resample/remix/raw PCM input), rawvideo V_UNCOMPRESSED (yuv420p yuv422p gray nv12 nv21 rgba), H.264 copy from ISO BMFF MP4 (avcC CodecPrivate, SPS size/VUI colour/chroma siting, pasp/VUI SAR, stts avg_frame_rate, ftyp/hdlr/compressor metadata, multi-track interleave) and FLAC copy (fLaC+STREAMINFO CodecPrivate, copy time selection). Whole files byte-identical to pinned Native plus Native framemd5 of the muxed packets on the API and Node CLI launcher (27 H.264 cases over the 24 frozen inputs plus the 2 cropped HD inputs, 23 PCM, 9 rawvideo, 8 FLAC cases). Non-bitexact runs (random SegmentUID/TrackUID), webm, muxer options, subtitles, attachments, chapters, AAC and other codecs, FLAC encoding/decoding routes, asetpts retiming, QuickTime/creation_time/user metadata and RGB rawvideo are refused before output. Output is held in memory (a quarter of maxResidentBytes). See docs/contributing/matroska-mux.md."
     },
     {
       "id": "muxer.mcc",

@@ -17,7 +17,7 @@ function valid(key:string,format:ContainerDescriptor):boolean{
   if(demux&&(!nonnegative(demux.headerBytes)||!callable(demux.open)||!optional(demux.packetSpan)||!extensions(demux.extensions)||demux.seekBeyondEnd!==undefined&&typeof demux.seekBeyondEnd!=='boolean'||
     demux.probe&&(!Number.isFinite(demux.probe.precedence)||!callable(demux.probe.head)||!optional(demux.probe.confirm))||format.headerless&&(demux.probe||demux.extensions)))return false;
   return !mux||typeof mux.label==='string'&&mux.label.length>0&&(mux.order===undefined||Number.isFinite(mux.order))&&extensions(mux.extensions)&&typeof mux.defaultCodec==='string'&&callable(mux.supports)&&optional(mux.refuse)&&
-    (mux.options===undefined||Array.isArray(mux.options)&&mux.options.every(name=>typeof name==='string'&&/^-[a-z0-9_]{1,32}$/.test(name)))&&nonnegative(mux.scratchBytes)&&(mux.dropsMetadata===undefined||typeof mux.dropsMetadata==='boolean')&&optional(mux.validate)&&callable(mux.write)&&mux.supports(mux.defaultCodec);
+    (mux.options===undefined||Array.isArray(mux.options)&&mux.options.every(name=>typeof name==='string'&&/^-[a-z0-9_]{1,32}$/.test(name)))&&nonnegative(mux.scratchBytes)&&(mux.requiresCodec===undefined||typeof mux.requiresCodec==='string'&&mux.requiresCodec.length>0)&&(mux.dropsMetadata===undefined||typeof mux.dropsMetadata==='boolean')&&optional(mux.validate)&&callable(mux.write)&&mux.supports(mux.defaultCodec);
 }
 /** Module-load check of one registry export: its key is the descriptor's -f name, every hook has the right kind and the default codec is supported. */
 export function assertContainerRegistration(key:string,format:ContainerDescriptor):void{if(!valid(key,format))throw new Error(`Invalid container registration: ${key}`);}
