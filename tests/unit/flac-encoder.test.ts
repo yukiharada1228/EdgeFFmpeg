@@ -322,9 +322,19 @@ describe('FLAC encoding CLI routing',()=>{
       expect(decoded.frames[0]!.samples[0]).toEqual(planar(input.subarray(0,count*2),1,2)[0]);
       expect(Buffer.from(decoded.blocks[1]!.data).toString('latin1')).toContain(args.includes('-bitexact')?'ffmpeg':'encoder=Lavf63.1.102');
     }
-    // -t 0: no frames; ffmpeg opens the encoder with the input packet span (512 at 8 kHz) and the empty-stream STREAMINFO.
-    const empty=await run([...raw,'-t','0','/out.flac']);expect(empty.result.exitCode).toBe(0);
-    const decoded=naiveDecodeFlac(empty.sink.bytes());expect(decoded.frames).toEqual([]);expect(decoded.streamInfo).toMatchObject({minBlock:512,maxBlock:512,minFrame:flacMaxFrameSize(512,1,16),maxFrame:0,samples:0n});
+    // Output -t 0: no frames, but ffmpeg opens the encoder with the first decoded frame (the whole 300-sample file, below
+    // the 512-sample span) before dropping it, so STREAMINFO carries block size 300 and no frame sizes.
+    const trimmed=await run([...raw,'-t','0','/out.flac']);expect(trimmed.result.exitCode).toBe(0);
+    const decoded=naiveDecodeFlac(trimmed.sink.bytes());expect(decoded.frames).toEqual([]);expect(decoded.streamInfo).toMatchObject({minBlock:300,maxBlock:300,minFrame:flacMaxFrameSize(300,1,16),maxFrame:0,samples:0n});
+    // A source with no samples: close_output's 0-sample dummy frame leaves frame_size 0, so flac_encode_init picks the
+    // largest table size within block_time_ms[level] at 8 kHz: 105 ms -> 840 -> 576 (level 5), 27 ms -> 216 -> 192 (level 0).
+    for(const [level,block] of [['5',576],['0',192]] as const){
+      const empty=await run([...raw,'-compression_level',level,'/out.flac'],{source:new Uint8Array(0)});expect(empty.result.exitCode,JSON.stringify(empty.result.diagnostics)).toBe(0);
+      const none=naiveDecodeFlac(empty.sink.bytes());expect(none.frames).toEqual([]);expect(none.streamInfo).toMatchObject({minBlock:block,maxBlock:block,minFrame:flacMaxFrameSize(block,1,16),maxFrame:0,samples:0n});
+    }
+    // Output -t 0 on a 10-sample file opens the encoder with 10 samples: Native's invalid block size (234), no output.
+    const tiny=await run([...raw,'-t','0','/out.flac'],{source:input.subarray(0,20)});
+    expect([tiny.result.exitCode,tiny.last?.message,tiny.opens]).toEqual([234,'invalid block size: 10',0]);
   });
   it('refuses unsupported FLAC encoding requests before opening the output',async()=>{
     for(const [args,code,message,status] of [

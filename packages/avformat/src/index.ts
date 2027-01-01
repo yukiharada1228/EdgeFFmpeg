@@ -331,8 +331,11 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       }
       const filterMemory=filters?pcmFilterMemory(filters,{sampleRate:audio.info.sampleRate,channels:audio.info.channels,sampleFormat:sourceSampleFormat},{...filterCount,samples:inputRange.samples},{width:Math.max(audio.info.channels,channels)*sampleBytes,maxBufferBytes:context.budget.maxBufferBytes,maxResidentBytes:context.budget.maxResidentBytes-(resamplePlan?.stateBytes??0)}):undefined;
       const payloadBudget=resamplePlan||filterMemory?.stateBytes?{...context.budget,maxResidentBytes:context.budget.maxResidentBytes-(resamplePlan?.stateBytes??0)-(filterMemory?.stateBytes??0)}:context.budget;
-      // ffmpeg opens an encoder without AV_CODEC_CAP_VARIABLE_FRAME_SIZE with the first filtered frame's size (the span when nothing is selected).
-      const encoderFrameSize=Number(range.samples===0n||range.samples>=range.span?range.span:range.samples);
+      // ffmpeg opens an encoder without AV_CODEC_CAP_VARIABLE_FRAME_SIZE with the first frame reaching it. An output -t 0 drops
+      // frames only after that encoder open (the first decoded frame, at most one input span), and a source with no samples
+      // sends close_output's dummy frame (nb_samples 0), so the encoder picks its own size (flac: select_blocksize).
+      const firstFrame=(samples:bigint,span:bigint)=>Number(samples<span?samples:span);
+      const encoderFrameSize=range.samples>0n?firstFrame(range.samples,range.span):firstFrame(inputRange.samples,inputSpan);
       const outputScratchBytes=encoder?encoder.scratchBytes({codec:outputCodec,channels,sampleRate:resultRate,options:formatOptions},encoderFrameSize):muxer.scratchBytes;
       const memoryPlan=planPcmMemory({budget:payloadBudget,resample:resampling,channels:Math.max(audio.info.channels,channels),remix:remixing,inputBytesPerSample:getPcmFormat(pcmCodec).bytesPerSample,widestBytesPerSample:sampleBytes,copy:codec==='copy',volumeNodes:filterMemory?.volumeNodes??0,reframeSamples:filterBuffers,sourceSamples:range.samples===0n?0n:readRange.samples,generatedOutput:padding&&range.samples>0n&&readRange.samples===0n,inputHeaderBytes:demuxer.headerBytes,outputScratchBytes});
       const guessLayout = audio.info.channels <= guessLayoutMax;

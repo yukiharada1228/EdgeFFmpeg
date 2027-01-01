@@ -121,6 +121,34 @@ it('matches native for every compression level, LPC type, order method, layout, 
   }finally{rmSync(root,{recursive:true,force:true});}
 },900000);
 
+it('opens the encoder like native when nothing is selected: empty sources use select_blocksize, output -t 0 the first decoded frame',async()=>{
+  checkReference();const root=mkdtempSync(join(tmpdir(),'edgeffmpeg-flac-encoder-empty-'));
+  try{
+    const ffmpeg=await nodeFfmpeg(root,333);
+    writeFileSync(join(root,'empty.raw'),new Uint8Array(0));
+    for(const [name,layout,rate,bits] of [['empty','stereo',44100,16],['empty24','mono',48000,24],['empty51','5.1',96000,16]] as const)
+      execFileSync(native,['-v','error','-y','-f','s16le','-ar',String(rate),'-ch_layout',layout,'-i',join(root,'empty.raw'),'-c:a',bits===16?'pcm_s16le':'pcm_s24le','-fflags','+bitexact','-flags','+bitexact',join(root,`${name}.wav`)]);
+    // Shorter than one packet span (1001 samples), exactly 16 samples, and longer than the span.
+    for(const [index,c] of ([{name:'short',samples:1001,channels:2,layout:'stereo',rate:44100,bits:16,args:[]},{name:'short24',samples:2001,channels:1,layout:'mono',rate:48000,bits:24,args:[]},{name:'min16',samples:16,channels:2,layout:'stereo',rate:44100,bits:16,args:[]},{name:'long',samples:10007,channels:2,layout:'stereo',rate:44100,bits:16,args:[]}] satisfies Case[]).entries())makeWav(root,c,index+41);
+    const rows:(readonly string[])[]=[];
+    for(const name of ['empty','empty24','empty51'])for(const level of ['0','1','5','8','12'])rows.push(['-i',`/${name}.wav`,'-compression_level',level]);
+    rows.push(['-t','0','-i','/empty.wav'],['-i','/empty.wav','-t','0'],['-f','s16le','-ar','44100','-ac','2','-i','/empty.raw'],['-f','s24le','-ar','44100','-ac','2','-i','/empty.raw','-compression_level','1'],['-f','s16le','-ar','8000','-ac','1','-i','/empty.raw','-compression_level','0']);
+    for(const name of ['short','short24','min16','long'])for(const level of ['0','5'])rows.push(['-i',`/${name}.wav`,'-t','0','-compression_level',level]);
+    rows.push(['-f','s16le','-ar','44100','-ac','2','-i','/short.raw','-t','0'],['-f','s16le','-ar','48000','-ac','2','-i','/short.raw','-t','0'],['-t','0','-i','/short.wav']);
+    let compared=0;
+    for(const [index,args] of rows.entries()){
+      const name=`e${index}`;execFileSync(native,['-v','error','-y',...args.map(value=>value.startsWith('/')?join(root,value.slice(1)):value),join(root,`${name}.native.flac`)]);
+      const result=await ffmpeg.exec([...args,`/${name}.flac`]);expect(result.exitCode,`${args.join(' ')} ${JSON.stringify(result.diagnostics)}`).toBe(0);
+      expect(readFileSync(join(root,`${name}.flac`)).equals(readFileSync(join(root,`${name}.native.flac`))),args.join(' ')).toBe(true);compared++;
+    }
+    expect(compared).toBe(15+5+8+3);
+    // STREAMINFO min/max block size: select_blocksize(44100, 105 ms)=4608 for an empty source, the 1001-sample first frame for output -t 0.
+    expect(readFileSync(join(root,'e0.flac')).subarray(8,12).toString('hex')).toBe('04800480');
+    expect(readFileSync(join(root,'e2.flac')).subarray(8,12).toString('hex')).toBe('12001200');
+    expect(readFileSync(join(root,'e20.flac')).subarray(8,12).toString('hex')).toBe('03e903e9');
+  }finally{rmSync(root,{recursive:true,force:true});}
+},300000);
+
 it('streams through a custom filesystem and the CLI launcher with the same bytes as native',async()=>{
   checkReference();const root=mkdtempSync(join(tmpdir(),'edgeffmpeg-flac-encoder-paths-'));
   try{
@@ -164,6 +192,8 @@ it('refuses what native rejects with its status and what is not ported, before c
       [['-i','/in.wav','-lpc_passes','0'],222,'unsupported-command',"Value 0.000000 for parameter 'lpc_passes' out of range [1 - 2.14748e+09]"],
       [['-i','/tiny.wav'],234,'unsupported-command','invalid block size: 9'],
       [['-i','/in.wav','-t','0.0002'],234,'unsupported-command','invalid block size: 9'],
+      // Output -t 0 opens the encoder with the first decoded frame (9 samples here) before dropping it.
+      [['-i','/tiny.wav','-t','0'],234,'unsupported-command','invalid block size: 9'],
       // Native accepts these; they are refused as not implemented.
       [['-i','/in.wav','-ch_mode','mid_side'],0,'unsupported-command','ch_mode other than auto is not implemented'],
       [['-i','/in.wav','-exact_rice_parameters','1'],0,'unsupported-command','exact_rice_parameters is not implemented'],
@@ -187,6 +217,6 @@ it('refuses what native rejects with its status and what is not ported, before c
       expect(result.diagnostics.at(-1)?.message,args.join(' ')).toContain(message);if(status)expect(result.exitCode).toBe(status);
       expect(existsSync(join(root,output.slice(1))),args.join(' ')).toBe(false);refused++;
     }
-    expect(refused).toBe(21);
+    expect(refused).toBe(22);
   }finally{rmSync(root,{recursive:true,force:true});}
 },300000);
