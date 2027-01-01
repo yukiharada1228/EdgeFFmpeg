@@ -494,7 +494,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Native frames through the whole retimed chain, output -ss/-t/-to on their timestamps (output atrim, encoder recording time, -ss shift), then -frames.
       const retimedFrames=(frames:AsyncIterable<AudioFrameData>):AsyncIterable<AudioFrameData>=>{
         const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal,arithmetic:remixArithmetic};
-        const filtered=refuseConvertedTimestampOverflow(filters!.process(frames,{...options,inputFormat:filterInputFormat,maxStateBytes:context.budget.maxResidentBytes}),remixing||resampling||mixSource!==targetSampleFormat,filters!.retimingStep!);
+        const filtered=refuseConvertedTimestampOverflow(filters!.process(frames,{...options,inputFormat:filterInputFormat,maxStateBytes:context.budget.maxResidentBytes,scalar:scalarConversion}),remixing||resampling||mixSource!==targetSampleFormat,filters!.retimingStep!);
         const selected=selectClockedOutput(filtered,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},{...options,resources:new ResourceContext(context.budget,context.signal)});
         return checkRetimedFrames(limitAudioFrames(selected,maxFrames),retimedMode!,outputFormat!,filters!.retimingStep!);
       };
@@ -513,7 +513,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           }
         }
         let samples=0n,frames=0n;
-        for await(const frame of retimedFrames(silent())){samples+=BigInt(frame.samples);frames++;}
+        // A step whose frame boundaries follow the sample values (atempo) plans on the decoded input itself: the planning pass then reads it twice.
+        for await(const frame of retimedFrames(filters!.contentTiming?decoded(selectedPackets()):silent())){samples+=BigInt(frame.samples);frames++;}
         retimedPlan={samples,frames};range={...range,samples};
       }
       async function* encoded() {

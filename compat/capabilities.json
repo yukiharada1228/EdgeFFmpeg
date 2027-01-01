@@ -29527,9 +29527,14 @@
       "id": "filter.atempo",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/atempo.test.ts",
+        "tests/unit/atempo-rdft.test.ts",
+        "tests/unit/audio-filter-registry.test.ts",
+        "tests/differential/atempo.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29537,7 +29542,8 @@
       "reference": {
         "name": "atempo",
         "flags": ".."
-      }
+      },
+      "notes": "atempo: registered audio filter with clock, retime and contentTiming on the PCM/G.711 WAV and raw PCM CLI path; tempo AV_OPT_TYPE_DOUBLE [0.5, 100] parsed like set_string_number (expressions with the default/max/min/none/all constants; out of range refused with write_number's text \"Value 0.400000 for parameter 'tempo' out of range [0.5 - 100]\" and \"Result too large\"). af_atempo.c ported as written on interleaved u8/s16/s32/flt/dbl: yae_reset window (sample_rate/24 to a power of two), ring of three windows, Hann window in double libm cos then float, yae_downmix with fminnm, yae_load_data/yae_load_frag, yae_align drift clamping and the three-multiplication float metric, yae_overlap_add with fused blends and fcvtzs+strb/strh integer stores, yae_apply, yae_flush; filter_frame asks round(n_in/tempo)-sample frames, carries a partial frame over, flushes in 3*window frames, pts = first input pts + samples output; a zero-sample output frame fails like Native (ENOMEM) before output. The av_tx float RDFT (rdft_r2c/c2r_float_c) runs fft_sr_float_neon instruction by instruction on an emulated NEON register file in the default profile and fft_float_c over fft<n>_ns_float_c under -cpuflags 0 (scalar passed from the CLI), both with the object-code contractions; tables, maps and 32 transforms per window (64..16384) match digests recorded from the reference libavutil.a (tools/atempo-probe/rdft-float.c). The planning pass decodes the real input because frame boundaries depend on the samples. Explicitly refused: windows outside 64..16384 (below 792 Hz or above 393215 Hz), FLAC input, rate conversion, non-stateless neighbours other than clock steps, chains whose native format merge is not modelled (atempo,volume), function-call expressions, generic thread options, timeline enable, quoting, the runtime tempo command, -filter_complex. Evidence: tests/differential/atempo.test.ts, byte-exact against the pinned reference at test time on macOS arm64 (sha256 1b86106f...ab92): tempos 0.5/1.25/2/4 and atempo=2,atempo=2 on mono/stereo s16 WAV at 44100/48000 Hz as WAV and framemd5 in both codelet profiles (80 rows), a clicks input that separates the two Native profiles (6 rows), 62 rows over u8/s32/f32/f64, six channels at 96 kHz, raw input, short inputs, tempo up to 100, output and input time options, clock neighbours, seven muxers and option forms; option errors, refusals and a budget refusal. No workerd, production Cloudflare, linux-x64 or compatibility certification evidence."
     },
     {
       "id": "filter.atilt",

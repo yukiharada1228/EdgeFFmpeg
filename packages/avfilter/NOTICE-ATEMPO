@@ -1,0 +1,40 @@
+atempo audio filter (src/audio/atempo.ts, src/audio/atempo-rdft.ts)
+
+src/audio/atempo.ts adapts FFmpeg libavfilter/af_atempo.c: the tempo AVOption
+and its range, yae_reset's window, ring and Hann window, yae_downmix,
+yae_load_data, yae_load_frag, yae_advance_to_next_frag, yae_xcorr_via_rdft,
+yae_align, yae_adjust_position, yae_overlap_add, yae_apply, yae_flush,
+push_samples, filter_frame and request_frame, on interleaved u8, s16, s32,
+flt and dbl samples (sample_fmts). The option rules follow libavutil/opt.c
+(set_string_number, write_number) and libavfilter/avfilter.c
+(ff_filter_opt_parse).
+
+Copyright (c) 2012 Pavel Koshevoy <pkoshevoy at gmail dot com>
+
+src/audio/atempo-rdft.ts adapts the float RDFT that af_atempo calls through
+av_tx: libavutil/tx.c (split_radix_permutation, parity_revtab_generator,
+ff_tx_gen_split_radix_parity_revtab, ff_tx_gen_ptwo_revtab),
+libavutil/tx_template.c (the ff_tx_tab_<len> split-radix tables,
+ff_tx_rdft_init and the r2c/c2r DECL_RDFT bodies, ff_tx_fft, fft4/fft8/fft16,
+DECL_SR_CODELET and ff_tx_fft_sr_combine) and
+libavutil/aarch64/tx_float_neon.S (ff_tx_fft_sr_float_neon and its macros,
+executed instruction by instruction).
+
+Copyright (c) Lynne
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 reference objects af_atempo.o
+and tx_float.o (Apple clang, -ffp-contract=on) and tx_float_neon.o: fused
+multiply-adds where the objects fuse, with one binary32 rounding each;
+fcvtzs conversions for the integer stores; the default profile runs
+fft_sr_float_neon and -cpuflags 0 runs fft_float_c over fft<n>_ns_float_c,
+as Native selects them. The tables use V8 Math.cos and were compared with the
+reference for windows 64 to 16384 (tools/atempo-probe/rdft-float.c).
+
+This is a scoped adaptation: runtime commands, timeline enable, generic
+filter options, quoting, expressions with function calls, windows outside 64
+to 16384 samples, FLAC input, rate conversion and non-clock stateful
+neighbours are refused. The linux/x64 reference is not modelled.
