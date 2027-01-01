@@ -94,7 +94,7 @@ export {muxAviVideoPackets,muxAviVideoPlanned,aviVideoChunks} from './avi/avi-mu
 export type {AviVideoPacket,AviChunk,AviChunkPlan} from './avi/avi-mux.js';
 export {openAviFile,isAviHead,aviAudioPacketSizes,aviAudioPacketLimit,aviStreamBitRate} from './avi/avi-demux.js';
 export type {AviFile,AviStreamInfo,AviVideoInfo,AviAudioInfo,AviChunkEntry,AviReadOptions} from './avi/avi-demux.js';
-export {image2CodecTags,image2MuxerExtensions,image2FrameFilename,image2MaxPatternWidth,image2PatternWidth,image2NumberTest,image2CodecForPath,image2MuxerExtension,image2SelectedByPath,image2FileName,image2NextNumber} from './image2.js';
+export {image2CodecTags,image2MuxerExtensions,image2ShadowedExtensions,image2FrameFilename,image2MaxPatternWidth,image2PatternWidth,image2NumberTest,image2CodecForPath,image2MuxerExtension,image2SelectedByPath,image2FileName,image2NextNumber} from './image2.js';
 export type {Image2NamingOptions,Image2FileName} from './image2.js';
 export {openAviPcm,muxAviAudio,aviAudioStream,aviFramingGroups,supportsAviAudioCodec,validateAviAudioOutput} from './avi.js';
 export type {AviAudioCodec,AviPcmInfo} from './avi.js';

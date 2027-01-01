@@ -110,6 +110,43 @@ it('refuses scoped-out image2 requests before writing any file',async()=>{
     expect(listing(join(root,'src'))).toEqual([]);
   }finally{rmSync(root,{recursive:true,force:true});}
 },300000);
+it('leaves .avif names without -f to the avif muxer like av_guess_format, and writes them as image2 under -f image2',async()=>{
+  pinnedReference();const {root,ffmpeg}=await setup('edgeffmpeg-image2-avif-','scalar');
+  try{
+    const raw=['-f','rawvideo','-pixel_format','rgb24','-s','8x6'],input='/in.raw';writeFileSync(join(root,'in.raw'),pattern(144*3,21));
+    // movenc.c's ff_avif_muxer lists "avif" and precedes image2 in av_muxer_iterate; the equal +5 score keeps it. Native fails
+    // (no bmp/qoi tag in avif: 234 after creating the empty named file; no AV1 encoder for the default codec: 8) and writes no image.
+    const cases:readonly (readonly [readonly string[],string,number])[]=[[['-c:v','bmp','-frames:v','1'],'one.avif',234],[['-c:v','qoi'],'f%d.avif',234],[['-c:v','qoi','-frames:v','1'],'x%d.AvIf',234],[['-c:v','bmp','-frames:v','1'],'U.AVIF',234],[[],'d.avif',8]];
+    for(const [after,name,status] of cases){
+      const directory=join(root,'avif',name.replace(/%/g,'p'));mkdirSync(join(directory,'native'),{recursive:true});mkdirSync(join(directory,'port'),{recursive:true});
+      const nativeRun=spawnSync(native,['-v','error','-nostdin','-y',...raw,'-i',join(root,'in.raw'),...after,join(directory,'native',name)],{encoding:'utf8'});
+      expect(nativeRun.status,`${name} ${nativeRun.stderr}`).toBe(status);
+      for(const file of listing(join(directory,'native')))expect(readFileSync(join(directory,'native',file)).length,`${name} ${file}`).toBe(0);
+      if(status===234)expect(nativeRun.stderr,name).toMatch(/\[avif @ [^\]]*\] Could not find tag for codec/);
+      const result=await ffmpeg.exec(['-y',...raw,'-i',input,...after,`/avif/${name.replace(/%/g,'p')}/port/${name}`]);
+      expect(result.exitCode,name).toBe(1);expect(String(result.diagnostics.at(-1)?.message),name).toMatch(/avif muxer .* is not implemented/);
+      expect(result.outputs,name).toEqual([]);expect(listing(join(directory,'port')),name).toEqual([]);
+    }
+    // -f image2 names the muxer, so the .avif name is an ordinary image2 output on both sides.
+    for(const [after,name] of [[['-f','image2','-c:v','bmp','-frames:v','1'],'fi.avif'],[['-f','image2','-c:v','qoi','-frames:v','2'],'q%d.avif']] as const){
+      const outcome=await compare(root,ffmpeg,raw,input,after,name,`${after.join(' ')} ${name}`);expect(outcome.status).toBe(0);expect(outcome.files).toBeGreaterThan(0);
+    }
+  }finally{rmSync(root,{recursive:true,force:true});}
+},300000);
+it('parses image2 boolean options with av_match_name across commas like set_string_bool',async()=>{
+  pinnedReference();const {root,ffmpeg}=await setup('edgeffmpeg-image2-bool-','scalar');
+  try{
+    const raw=['-f','rawvideo','-pixel_format','rgb24','-s','4x3','-framerate','5'],input='/in.raw';writeFileSync(join(root,'in.raw'),pattern(36*3,13));
+    // av_match_name compares FFMAX(entry length, value length) characters of the remaining list, so "y,yes" matches "true,y,yes,...".
+    const values=['y,yes','Y,YES','true,','yes,enable','enabled,on','yes,no','n,true','false,no','No,Disable','disabled,off','auto,x',',yes','y,x','0,1','true,y,yes,enable,enabled,on','true,y,yes,enable,enabled,on,'];
+    const statuses:number[]=[];
+    for(const value of values){
+      statuses.push((await compare(root,ffmpeg,raw,input,['-update',value,'-frames:v','2'],'u%d.bmp',`-update ${value}`)).status);
+      statuses.push((await compare(root,ffmpeg,raw,input,['-frame_pts',value,'-frames:v','2'],'t%d.bmp',`-frame_pts ${value}`)).status);
+    }
+    expect(statuses.filter(status=>status===0).length).toBe(16);expect(statuses.filter(status=>status===234).length).toBe(16);
+  }finally{rmSync(root,{recursive:true,force:true});}
+},300000);
 it('applies the image2 overwrite rules: a pattern overwrites without asking, a single name is checked once',async()=>{
   pinnedReference();const {root,ffmpeg}=await setup('edgeffmpeg-image2-overwrite-','scalar');
   try{

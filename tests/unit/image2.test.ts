@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {FFmpeg,ExecutionError} from '@edge-ffmpeg/core';
 import type {ReadHandle,VirtualFileSystem,WriteHandle} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
@@ -7,8 +7,8 @@ import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import {parseArgv} from '@edge-ffmpeg/cli';
 import {createMediaBackend} from '@edge-ffmpeg/avformat';
 import {encodeBmp,encodePnm,encodeQoi} from '@edge-ffmpeg/avcodec';
-import {image2CodecForPath,image2CodecTags,image2FileName,image2FrameFilename,image2MuxerExtension,image2MuxerExtensions,image2NextNumber,image2NumberTest,image2PatternWidth,image2SelectedByPath} from '@edge-ffmpeg/containers';
-import {attachImage2Output,claimImage2Output,image2Encoders,isImage2Output,openImage2Sequence,prepareImage2Output} from '../../packages/avformat/src/image2-output.js';
+import {image2CodecForPath,image2CodecTags,image2FileName,image2FrameFilename,image2MuxerExtension,image2MuxerExtensions,image2NextNumber,image2NumberTest,image2PatternWidth,image2SelectedByPath,image2ShadowedExtensions} from '@edge-ffmpeg/containers';
+import {attachImage2Output,avMatchName,claimImage2Output,image2Encoders,isImage2Output,openImage2Sequence,prepareImage2Output} from '../../packages/avformat/src/image2-output.js';
 
 /** IMG_TAGS and the ff_image2_muxer extension list, read from the pinned sources. */
 function pinnedTables(){
@@ -75,6 +75,16 @@ describe('image2 naming',()=>{
     for(const extension of extensions){expect(image2MuxerExtension(`one.${extension}`)).toBe(true);expect(image2MuxerExtension(`ONE.${extension.toUpperCase()}`)).toBe(true);}
     expect(image2MuxerExtension('x.pnm')).toBe(false);expect(image2SelectedByPath('x.pnm')).toBe(false);expect(image2SelectedByPath('x%d.pnm')).toBe(true);expect(image2SelectedByPath('x%d.avi')).toBe(false);
     expect(image2SelectedByPath('a_%d_%d.raw')).toBe(false);expect(image2SelectedByPath('a_%d.raw')).toBe(true);expect(image2SelectedByPath('one.qoi')).toBe(true);expect(image2SelectedByPath('one.wav')).toBe(false);
+    // av_guess_format keeps the first muxer of allformats.c order on equal extension scores: image2 extensions an earlier muxer lists go to it.
+    const directory='upstream/ffmpeg/libavformat/',order=[...readFileSync(directory+'allformats.c','utf8').matchAll(/extern const FFOutputFormat ff_(\w+)_muxer;/g)].map(match=>match[1]!);
+    const listed=new Map<string,string[]>();
+    for(const file of readdirSync(directory).filter(name=>name.endsWith('.c')))for(const match of readFileSync(directory+file,'utf8').matchAll(/FFOutputFormat ff_(\w+)_muxer\s*=\s*\{([\s\S]*?)\n\};/g)){
+      const list=/\.p\.extensions\s*=\s*((?:"[^"]*"\s*)+)/.exec(match[2]!);if(list)listed.set(match[1]!,[...list[1]!.matchAll(/"([^"]*)"/g)].map(part=>part[1]!).join('').split(','));
+    }
+    const earlier=order.slice(0,order.indexOf('image2'));
+    expect(extensions.filter(extension=>earlier.some(name=>listed.get(name)?.includes(extension)))).toEqual([...image2ShadowedExtensions]);expect([...image2ShadowedExtensions]).toEqual(['avif']);
+    for(const name of ['one.avif','ONE.AVIF','f%d.avif','x%03d.AvIf','d.ir/a.avif'])expect(image2SelectedByPath(name),name).toBe(false);
+    expect(image2MuxerExtension('one.avif')).toBe(true);expect(image2SelectedByPath('x.avif.bmp')).toBe(true);expect(image2SelectedByPath('x.bmp.avif')).toBe(false);
     expect(image2NumberTest('a%d')).toBe(true);expect(image2NumberTest('a%d%d')).toBe(false);expect(image2NumberTest('a%%')).toBe(false);
   });
   it('chooses the img2enc.c write_packet file name for counters, pts, -update and the no-pattern fallback',()=>{
@@ -96,6 +106,7 @@ describe('image2 command preparation',()=>{
   it('selects image2 outputs, codecs and muxer options like av_guess_format / av_guess_codec and the AVOption parser',()=>{
     expect(isImage2Output({url:'/f%03d.bmp',options:[]})).toBe(true);expect(isImage2Output({url:'/f.bmp',options:[{name:'-f',value:'image2pipe'}]})).toBe(false);
     expect(isImage2Output({url:'/noext',options:[{name:'-f',value:'image2'}]})).toBe(true);expect(isImage2Output({url:'/a.avi',options:[]})).toBe(false);
+    expect(isImage2Output({url:'/a.avif',options:[]})).toBe(false);expect(isImage2Output({url:'/a.avif',options:[{name:'-f',value:'image2'}]})).toBe(true);
     expect(prepareImage2Output(parse('-f rawvideo -s 2x2 -i /in /out.wav'),'darwin-arm64')).toBeNull();
     const prepared=prepareImage2Output(parse('-f rawvideo -s 2x2 -i /in -frames:v 2 -start_number 1e1 -update 0 -frame_pts on -strftime no -atomic_writing 0 /f%d.pnm'),'darwin-arm64')!;
     expect(prepared.request).toEqual({url:'/f%d.pnm',codec:'ppm',update:false,framePts:true,startNumber:10});
@@ -111,6 +122,31 @@ describe('image2 command preparation',()=>{
     }
     expect([...image2Encoders]).toEqual(['bmp','pam','pbm','pgm','pgmyuv','ppm','qoi']);
   });
+  it('matches av_match_name, including values spanning commas, against a naive restatement',()=>{
+    // Naive avstring.c: for each entry, the value equals the remaining list over max(entry length, value length) characters (ASCII case folded).
+    const fold=(text:string)=>text.replace(/[A-Z]/g,letter=>letter.toLowerCase());
+    const naive=(name:string,names:string)=>{
+      for(let start=0;start<names.length;){
+        const negate=names[start]==='-',from=start+(negate?1:0),comma=names.indexOf(',',start),end=comma<0?names.length:comma,entry=end-from,span=Math.max(entry,name.length),width=Math.max(3,entry);
+        if(fold(name).slice(0,span)===fold(names.slice(from)).slice(0,span)||'ALL'.slice(0,width)===names.slice(from).slice(0,width))return !negate;
+        start=comma<0?names.length:comma+1;
+      }
+      return false;
+    };
+    const lists=['true,y,yes,enable,enabled,on','false,n,no,disable,disabled,off'];
+    for(const [value,expected] of [['y,yes',true],['Y,YES',true],['true,',true],['yes,enable',true],['true,y,yes,enable,enabled,on',true],['true,y,yes,enable,enabled,on,',false],['yes,no',false],[',yes',false],['y,x',false],['',false],['ye',false]] as const)expect(avMatchName(value,lists[0]!),value).toBe(expected);
+    expect(avMatchName('No,Disable',lists[1]!)).toBe(true);expect(avMatchName('x','-x,y')).toBe(false);expect(avMatchName('z','a,ALL')).toBe(true);expect(avMatchName('z','a,all')).toBe(false);
+    expect(avMatchName('\u0130',"i")).toBe(false);expect(avMatchName('YES',lists[0]!)).toBe(true);
+    const next=lcg(77),alphabet=['y','e','s',',','Y','n','o','t','r','u','-','A','L','x'];let checked=0;
+    for(let n=0;n<20000;n++){
+      const word=(length:number)=>{let text='';for(let i=0;i<length;i++)text+=alphabet[next()%alphabet.length];return text;};
+      const name=word(next()%6),names=next()%3===0?lists[next()%2]!:word(1+next()%10);
+      expect(avMatchName(name,names),`${name} | ${names}`).toBe(naive(name,names));checked++;
+    }
+    expect(checked).toBe(20000);
+    for(const [value,expected] of [['y,yes',true],['true,',true],['false,no',false],['No,Disable',false]] as const)expect(prepareImage2Output(parse(`-f rawvideo -s 2x2 -i /in -update ${value} /f.bmp`),'darwin-arm64')!.request.update,value).toBe(expected);
+    for(const value of ['yes,no','n,true',',yes','auto,x','0,1'])expect(prepareImage2Output(parse(`-f rawvideo -s 2x2 -i /in -update ${value} /f.bmp`),'darwin-arm64')!.request.failure?.exitCode,value).toBe(234);
+  });
   it('refuses scoped-out requests before any I/O',()=>{
     const refusals:readonly (readonly [string,RegExp])[]=[
       ['-f rawvideo -s 2x2 -i /in /x%d.png',/png encoder is not implemented \(the pinned reference build has no png encoder\)/],['-f rawvideo -s 2x2 -i /in /x%d.jpg',/mjpeg encoder/],['-f rawvideo -s 2x2 -i /in -f image2 /x',/mjpeg encoder/],
@@ -118,6 +154,7 @@ describe('image2 command preparation',()=>{
       ['-f rawvideo -s 2x2 -i /in -strftime 1 /x%Y.bmp',/strftime/],['-f rawvideo -s 2x2 -i /in -atomic_writing yes /x%d.bmp',/atomic_writing/],['-f rawvideo -s 2x2 -i /in -protocol_opts truncate=0 /x%d.bmp',/protocol_opts/],
       ['-f rawvideo -s 2x2 -i /in /x%5000d.bmp',/pattern widths above 4096/],['-i /in.y4m /x%d.bmp',/declared rawvideo input/],['-f rawvideo -s 2x2 -i /in /a%d.bmp /b%d.bmp',/one input and one output/],
       ['-f rawvideo -s 2x2 -i /in -filter_complex null /x%d.bmp',/-filter_complex/],
+      ['-f rawvideo -s 2x2 -i /in -c:v bmp /one.avif',/avif muxer \(chosen for a \.avif output name without -f\) is not implemented/],['-f rawvideo -s 2x2 -i /in -c:v qoi /f%d.AVIF',/avif muxer/],['-f rawvideo -s 2x2 -i /in /d.avif',/avif muxer/],
     ];
     for(const [text,message] of refusals){let error:unknown;try{prepareImage2Output(parse(text),'darwin-arm64');}catch(caught){error=caught;}expect(error,text).toBeInstanceOf(ExecutionError);expect((error as ExecutionError).code,text).toBe('unsupported-command');expect((error as Error).message,text).toMatch(message);}
   });

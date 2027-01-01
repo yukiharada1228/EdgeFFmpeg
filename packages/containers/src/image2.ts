@@ -14,9 +14,16 @@ export const image2CodecTags:readonly (readonly [codec:string,extension:string])
  ['dpx','dpx'],['exr','exr'],['pictor','pic'],['v210x','yuv10'],['webp','webp'],['xbm','xbm'],['xpm','xpm'],['xface','xface'],['xwd','xwd'],['gem','img'],['gem','ximg'],['gem','timg'],
  ['vbn','vbn'],['jpegxl','jxl'],['jpegxs','jxs'],['qoi','qoi'],['radiance_hdr','hdr'],['wbmp','wbmp']
 ].map(entry=>Object.freeze(entry) as readonly [string,string]));
-/** ff_image2_muxer .p.extensions. No other muxer in the pinned tree lists any of these names. */
+/** ff_image2_muxer .p.extensions (img2enc.c), including avif; see image2ShadowedExtensions for the names it loses. */
 export const image2MuxerExtensions:readonly string[]=Object.freeze(('bmp,dpx,exr,jls,jpeg,jpg,jxs,jxl,ljpg,pam,pbm,pcx,pfm,pgm,pgmyuv,phm,'+
  'png,ppm,sgi,tga,tif,tiff,jp2,j2c,j2k,xwd,sun,ras,rs,im1,im8,im24,sunras,vbn,xbm,xface,pix,y,avif,qoi,hdr,wbmp').split(','));
+/**
+ * Extensions of image2MuxerExtensions that an earlier muxer in av_muxer_iterate order also lists: movenc.c's
+ * ff_avif_muxer (.p.extensions "avif", allformats.c line 96 against image2's line 231). av_guess_format gives
+ * both the same +5 extension score and keeps the first (strict `>`), so a `.avif` name without -f selects avif,
+ * never image2. A native sweep of every image2 extension found avif the only one resolving elsewhere.
+ */
+export const image2ShadowedExtensions:readonly string[]=Object.freeze(['avif']);
 /** av_strcasecmp / av_tolower: ASCII only. */
 const asciiLower=(text:string)=>text.replace(/[A-Z]/g,letter=>String.fromCharCode(letter.charCodeAt(0)+32));
 const isDigit=(code:number)=>code>=48&&code<=57;
@@ -75,8 +82,13 @@ export function image2MuxerExtension(path:string):boolean{
  const dot=path.lastIndexOf('.');if(dot<0)return false;
  return image2MuxerExtensions.includes(asciiLower(path.slice(dot+1)));
 }
-/** av_guess_format(NULL, path, NULL) selects image2: the numbered-pattern shortcut, else the extension match. */
-export function image2SelectedByPath(path:string):boolean{return image2NumberTest(path)&&image2CodecForPath(path)!==null||image2MuxerExtension(path);}
+/** av_guess_format(NULL, path, NULL) selects image2: the numbered-pattern shortcut, else an extension match no earlier muxer wins. */
+export function image2SelectedByPath(path:string):boolean{
+ if(image2NumberTest(path)&&image2CodecForPath(path)!==null)return true;
+ if(!image2MuxerExtension(path))return false;
+ const dot=path.lastIndexOf('.');
+ return !image2ShadowedExtensions.includes(asciiLower(path.slice(dot+1)));
+}
 export interface Image2NamingOptions {
  /** -update: every image goes to the URL itself. */
  readonly update:boolean;

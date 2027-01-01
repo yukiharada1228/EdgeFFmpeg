@@ -7,7 +7,7 @@ import {ExecutionError} from '@edge-ffmpeg/core';
 import type {BackendContext,VirtualFileSystem,WriteHandle,WriteOptions} from '@edge-ffmpeg/core';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import type {Option,ParsedCommand} from '@edge-ffmpeg/cli';
-import {image2CodecForPath,image2FileName,image2MaxPatternWidth,image2NextNumber,image2NumberTest,image2PatternWidth,image2SelectedByPath} from '@edge-ffmpeg/containers';
+import {image2CodecForPath,image2FileName,image2MaxPatternWidth,image2NextNumber,image2NumberTest,image2PatternWidth,image2SelectedByPath,image2ShadowedExtensions} from '@edge-ffmpeg/containers';
 import {parseAvOptionInt} from './video-codec-options.js';
 import {assertOutputPolicy} from './output-policy.js';
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
@@ -25,12 +25,41 @@ export interface Image2Request {
  readonly failure?:ExecutionError;
 }
 const invalidBoolean=(name:string,text:string)=>new ExecutionError('invalid-arguments',`Unable to parse "${name}" option value "${text}" as boolean`,{exitCode:234});
+/** av_tolower: ASCII only. */
+const asciiLowerCode=(code:number)=>code>=65&&code<=90?code+32:code;
+/** av_strncasecmp (or strncmp without folding) == 0: at most length characters, stopping at a common end (NUL compares as 0). */
+function prefixEqual(a:string,b:string,length:number,fold:boolean):boolean{
+ const code=(text:string,at:number)=>at<text.length?fold?asciiLowerCode(text.charCodeAt(at)):text.charCodeAt(at):0;
+ for(let at=0;at<length;at++){
+  const left=code(a,at),right=code(b,at);
+  if(left!==right)return false;
+  if(left===0)return true;
+ }
+ return true;
+}
+/**
+ * av_match_name (libavutil/avstring.c) literally: each comma-separated entry is compared over
+ * FFMAX(entry length, name length) characters of the remaining list, so a name containing commas can match
+ * across entries ("y,yes" matches "true,y,yes,..."), plus the "ALL" wildcard and '-' negation.
+ */
+export function avMatchName(name:string,names:string):boolean{
+ let at=0;
+ while(at<names.length){
+  const negate=names[at]==='-';
+  let end=names.indexOf(',',at);if(end<0)end=names.length;
+  at+=negate?1:0;
+  const length=Math.max(end-at,name.length),entry=names.slice(at);
+  if(prefixEqual(name,entry,length,true)||prefixEqual('ALL',entry,Math.max(3,end-at),false))return !negate;
+  at=end+(end<names.length?1:0);
+ }
+ return false;
+}
 /** set_string_bool for a [0, 1] AV_OPT_TYPE_BOOL. */
 function parseBoolean(name:string,text:string):boolean{
- const lower=text.toLowerCase();let value:number;
+ let value:number;
  if(text==='auto')value=-1;
- else if(['true','y','yes','enable','enabled','on'].includes(lower))value=1;
- else if(['false','n','no','disable','disabled','off'].includes(lower))value=0;
+ else if(avMatchName(text,'true,y,yes,enable,enabled,on'))value=1;
+ else if(avMatchName(text,'false,n,no,disable,disabled,off'))value=0;
  else{const scanned=/^[ \t\n\v\f\r]*([+-]?\d+)$/.exec(text);if(text==='')value=0;else if(!scanned)throw invalidBoolean(name,text);else value=Number(scanned[1]);}
  if(value<0||value>1)throw invalidBoolean(name,text);
  return value===1;
@@ -40,6 +69,11 @@ function parseBoolean(name:string,text:string):boolean{
  * rawvideo and QOI backends encode for; the attached session turns their packets into one file each.
  */
 export function prepareImage2Output(command:ParsedCommand,profile:ExpressionNumericProfile):{readonly command:ParsedCommand;readonly request:Image2Request}|null{
+ // A `.avif` name without -f is the avif muxer (movenc.c), listed before image2: refused, not written as image2.
+ for(const file of command.outputs){
+  const dot=file.url.lastIndexOf('.'),extension=dot<0?'':file.url.slice(dot+1).replace(/[A-Z]/g,letter=>letter.toLowerCase());
+  if(formatOf(file)===undefined&&image2ShadowedExtensions.includes(extension)&&!image2SelectedByPath(file.url))unsupported(`The ${extension} muxer (chosen for a .${extension} output name without -f) is not implemented; use -f image2 to write an image file under that name`);
+ }
  if(!command.outputs.some(isImage2Output))return null;
  if(command.outputs.length!==1||command.inputs.length!==1)unsupported('image2 output currently requires one input and one output');
  if(command.global.some(option=>['-filter_complex','-lavfi'].includes(option.name)))unsupported('image2 output from -filter_complex graphs is not implemented');
