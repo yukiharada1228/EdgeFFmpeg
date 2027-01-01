@@ -108,3 +108,5 @@ export type {FpsStep,FpsSettings} from './video-ops/fps.js';
 export type {PadStep} from './video-ops/pad.js';
 export {trimAudio,planAudioTrim,AudioTrimError} from './audio-trim.js';
 export type {AudioTrimOptions,AudioTrimPlan} from './audio-trim.js';
+
+export * from './audio-graph/index.js';

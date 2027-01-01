@@ -1,0 +1,13 @@
+Scoped amerge audio filter
+
+src/audio-graph/amerge.ts follows libavfilter/af_amerge.c (amerge_options,
+query_formats with layout_mode=legacy and its route[] table, copy_samples,
+try_push_frame and activate), including its deferred query while input layouts
+are unknown (modelled in src/audio-graph/graph.ts).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2011 Nicolas George. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete amerge filter:
+layout_mode=reset and layout_mode=normal (unordered and custom output layouts)
+are refused, and inputs must share a sample rate.

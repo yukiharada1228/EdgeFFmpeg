@@ -49,7 +49,7 @@ export {videoStoragePixelFormat} from './video-storage-format.js';
 export {defaultChannelLayout} from './channel-layout.js';
 export type {DefaultChannelLayout} from './channel-layout.js';
 
-export {channelLayoutName} from './channel-layout-name.js';
+export {channelLayoutName,channelIdFromName,channelLayoutMaskFromName} from './channel-layout-name.js';
 
 export {videoPixelFormatNames,resolveVideoPixelFormatName} from './pixel-format-name.js';
 

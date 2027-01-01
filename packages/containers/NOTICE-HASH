@@ -12,4 +12,7 @@ Copyright (c)2002 Fabrice Bellard;(c)2009 Reimar Döffinger;(c)2013 Reimar Döff
 (c)1995 Mark Adler. LGPL-2.1-or-later.
 See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
 The original source and full notices remain in the pinned upstream submodule.
+The single-stream audio framemd5 writer in src/framemd5.ts follows the header
+of libavformat/framehash.c (ff_framehash_write_header, format version 2) and the
+per-packet rows of hashenc.c (framehash_write_packet).
 This is a scoped TypeScript adaptation,not the complete hash, framehash or crc muxers.

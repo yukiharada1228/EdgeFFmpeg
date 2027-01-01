@@ -30,3 +30,7 @@ export function channelLayoutName(mask:bigint):string {
   for(let id=0;id<64;id++)if(mask>>BigInt(id)&1n)channels.push(names[id]??`USR${id}`);
   return `${channels.length} channels (${channels.join('+')})`;
 }
+/** av_channel_from_string for the named AVChannel ids (channel_names); USR/AMBI forms and unknown names are null. */
+export function channelIdFromName(name:string):number|null{return ids.get(name)??null;}
+/** The channel_layout_map entry named `name` (the first exact match, as av_channel_layout_from_string scans it), else null. */
+export function channelLayoutMaskFromName(name:string):bigint|null{return map.find(([layout])=>layout===name)?.[1]??null;}

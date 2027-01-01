@@ -27,6 +27,7 @@ import {createBmpBackend} from './bmp-stream.js';
 import type {BmpOptions} from '@edge-ffmpeg/avcodec';
 import {wantsMp4Copy,executeMp4Copy,preflightMp4Copy} from './mp4-copy.js';
 import {executeComplexVideo} from './complex-video.js';
+import {executeComplexAudio,wantsComplexAudio} from './complex-audio.js';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {rejectNativeNumericOptions} from './native-numeric.js';
@@ -41,7 +42,7 @@ import type { AudioFrameData, AudioPacketSection, PcmCodec } from '@edge-ffmpeg/
 import {planClockedOutput,selectClockedOutput} from './clocked-output.js';
 import {checkRetimedFrames,limitAudioFrames,refuseConvertedTimestampOverflow,retimedOutputMode,retimedPackets} from './retimed-output.js';
 import { parseFrameLimit } from '@edge-ffmpeg/cli';
-import { compileAudioFilterChain } from '@edge-ffmpeg/avfilter';
+import { compileAudioFilterChain,filterTopologyNames,isAudioGraphFilter } from '@edge-ffmpeg/avfilter';
 import type { AudioFilterChain } from '@edge-ffmpeg/avfilter';
 import { timeOptions, setTimeOption, resolveDuration, pcmTimeRange, pcmPacketSpan } from './time-range.js';
 import type { MediaPacket } from '@edge-ffmpeg/core';
@@ -83,6 +84,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       command={global:command.global.map(option=>({...option})),inputs:command.inputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))})),outputs:command.outputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))}))};
       rejectNativeNumericOptions(command,numericProfile);
       refuseMediaFrameSelection(command);
+      if(wantsComplexAudio(command,description=>{try{return filterTopologyNames(description).some(isAudioGraphFilter);}catch{return false;}}))return executeComplexAudio(command,context,flac);
       for(const option of command.global)if(option.name==='-max_error_rate')parseNativeFloatOption(option.value??'',option.name,numericProfile);
       const filesystem=context.filesystem;
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};

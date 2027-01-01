@@ -28462,9 +28462,12 @@
       "id": "filter.amerge",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/audio-multi-input.test.ts",
+        "tests/differential/audio-multi-input.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28472,7 +28475,8 @@
       "reference": {
         "name": "amerge",
         "flags": ".."
-      }
+      },
+      "notes": "amerge: inputs/layout_mode=legacy per af_amerge.c (disjoint layouts concatenate in native order through route[], overlaps take the default layout or the low-bit mask); packed u8/s16/s32/flt/dbl; the query is deferred until every input layout is known, as Native does. layout_mode=reset/normal refused. Frame sizes follow queued samples, so frames that arrive before configuration make Native's framemd5 run-dependent with three inputs (samples compared). Runs only in complex audio graphs (-filter_complex/-lavfi with WAV, FLAC and raw PCM inputs, and compileAudioFilterComplex) on a scoped port of the libavfilter activation runtime (ff_filter_frame/request/consume/status machinery, ff_filter_graph_run_once, request_oldest with the sink age heap, abuffer/abuffersink) and the ffmpeg filter thread (pre-configuration frame queueing, read_frames, choose_input); sample formats are negotiated like query_formats (rounds with deferred amerge queries, per-round auto_aresample_N, the merge_channel_layouts side effect, reduce/swap/pick) with format-only converters (scalar swresample conversions, 64-bit integer CONV_FUNC formulas). Refused before any output: other filters in the graph (including sendcmd/asendcmd, so no process_command), inputs with different sample rates or (amix/asplit) channel layouts that Native converts with an auto-inserted aresample, float-to-integer conversions without -cpuflags 0, option expressions, input time options, frame limits, output time options and stream copy. Outputs: PCM encoders into the registered PCM muxers (WAV, raw, framecrc, ...) and framemd5, one graph output per file, with a planning pass before any output. Native outputs that depend on thread arrival order are not reproduced (compat/known-differences/audio-graph-arrival-order.json). Native evidence: tests compare with the pinned reference at test time on macOS arm64 (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence. See docs/contributing/audio-filter-graph.md."
     },
     {
       "id": "filter.ametadata",
@@ -28494,9 +28498,12 @@
       "id": "filter.amix",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/audio-multi-input.test.ts",
+        "tests/differential/audio-multi-input.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28504,7 +28511,8 @@
       "reference": {
         "name": "amix",
         "flags": ".."
-      }
+      },
+      "notes": "amix: inputs/duration (longest, shortest, first)/dropout_transition/weights/normalize per af_amix.c; parse_weights via av_strtod decimal tokens (SI/dB/B postfixes, hexadecimal and inf/nan refused); calculate_scales in float32; vector_fmac_scalar/vector_dmac_scalar as one rounding (fused on the reference); mixing format flt/fltp/dbl/dblp chosen like Native (s16/s32/u8 inputs -> flt, a dbl input or pcm_f64le output -> dbl). Byte-exact on deterministic configurations (the first input outlives the others, or duration first/shortest); after the first input ends under duration=longest only dropout_transition=0 samples are compared. Runs only in complex audio graphs (-filter_complex/-lavfi with WAV, FLAC and raw PCM inputs, and compileAudioFilterComplex) on a scoped port of the libavfilter activation runtime (ff_filter_frame/request/consume/status machinery, ff_filter_graph_run_once, request_oldest with the sink age heap, abuffer/abuffersink) and the ffmpeg filter thread (pre-configuration frame queueing, read_frames, choose_input); sample formats are negotiated like query_formats (rounds with deferred amerge queries, per-round auto_aresample_N, the merge_channel_layouts side effect, reduce/swap/pick) with format-only converters (scalar swresample conversions, 64-bit integer CONV_FUNC formulas). Refused before any output: other filters in the graph (including sendcmd/asendcmd, so no process_command), inputs with different sample rates or (amix/asplit) channel layouts that Native converts with an auto-inserted aresample, float-to-integer conversions without -cpuflags 0, option expressions, input time options, frame limits, output time options and stream copy. Outputs: PCM encoders into the registered PCM muxers (WAV, raw, framecrc, ...) and framemd5, one graph output per file, with a planning pass before any output. Native outputs that depend on thread arrival order are not reproduced (compat/known-differences/audio-graph-arrival-order.json). Native evidence: tests compare with the pinned reference at test time on macOS arm64 (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence. See docs/contributing/audio-filter-graph.md."
     },
     {
       "id": "filter.amovie",
@@ -29169,9 +29177,12 @@
       "id": "filter.asplit",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/audio-multi-input.test.ts",
+        "tests/differential/audio-multi-input.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29179,7 +29190,8 @@
       "reference": {
         "name": "asplit",
         "flags": ".."
-      }
+      },
+      "notes": "asplit: outputs per split.c; every output receives every frame, including several output files and composed graphs. Runs only in complex audio graphs (-filter_complex/-lavfi with WAV, FLAC and raw PCM inputs, and compileAudioFilterComplex) on a scoped port of the libavfilter activation runtime (ff_filter_frame/request/consume/status machinery, ff_filter_graph_run_once, request_oldest with the sink age heap, abuffer/abuffersink) and the ffmpeg filter thread (pre-configuration frame queueing, read_frames, choose_input); sample formats are negotiated like query_formats (rounds with deferred amerge queries, per-round auto_aresample_N, the merge_channel_layouts side effect, reduce/swap/pick) with format-only converters (scalar swresample conversions, 64-bit integer CONV_FUNC formulas). Refused before any output: other filters in the graph (including sendcmd/asendcmd, so no process_command), inputs with different sample rates or (amix/asplit) channel layouts that Native converts with an auto-inserted aresample, float-to-integer conversions without -cpuflags 0, option expressions, input time options, frame limits, output time options and stream copy. Outputs: PCM encoders into the registered PCM muxers (WAV, raw, framecrc, ...) and framemd5, one graph output per file, with a planning pass before any output. Native outputs that depend on thread arrival order are not reproduced (compat/known-differences/audio-graph-arrival-order.json). Native evidence: tests compare with the pinned reference at test time on macOS arm64 (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence. See docs/contributing/audio-filter-graph.md."
     },
     {
       "id": "filter.astats",
@@ -32099,9 +32111,12 @@
       "id": "filter.join",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/audio-multi-input.test.ts",
+        "tests/differential/audio-multi-input.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32109,7 +32124,8 @@
       "reference": {
         "name": "join",
         "flags": ".."
-      }
+      },
+      "notes": "join: inputs/channel_layout/map per af_join.c (parse_maps, guess_map_matching then guess_map_any, planar output referencing input planes, pts of input 0); native-order layouts only (names, native '+' lists, masks, <n>c), decimal indices or named channels; custom/unordered/ambisonic layouts and USR/AMBI names refused. A dbl first input negotiates s64p like Native. Native may drop the final partial frame when a middle input is the shortest (not compared). Runs only in complex audio graphs (-filter_complex/-lavfi with WAV, FLAC and raw PCM inputs, and compileAudioFilterComplex) on a scoped port of the libavfilter activation runtime (ff_filter_frame/request/consume/status machinery, ff_filter_graph_run_once, request_oldest with the sink age heap, abuffer/abuffersink) and the ffmpeg filter thread (pre-configuration frame queueing, read_frames, choose_input); sample formats are negotiated like query_formats (rounds with deferred amerge queries, per-round auto_aresample_N, the merge_channel_layouts side effect, reduce/swap/pick) with format-only converters (scalar swresample conversions, 64-bit integer CONV_FUNC formulas). Refused before any output: other filters in the graph (including sendcmd/asendcmd, so no process_command), inputs with different sample rates or (amix/asplit) channel layouts that Native converts with an auto-inserted aresample, float-to-integer conversions without -cpuflags 0, option expressions, input time options, frame limits, output time options and stream copy. Outputs: PCM encoders into the registered PCM muxers (WAV, raw, framecrc, ...) and framemd5, one graph output per file, with a planning pass before any output. Native outputs that depend on thread arrival order are not reproduced (compat/known-differences/audio-graph-arrival-order.json). Native evidence: tests compare with the pinned reference at test time on macOS arm64 (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence. See docs/contributing/audio-filter-graph.md."
     },
     {
       "id": "filter.kirsch",

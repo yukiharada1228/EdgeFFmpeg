@@ -1,0 +1,10 @@
+Scoped asplit audio filter
+
+src/audio-graph/asplit.ts follows libavfilter/split.c (split_init, activate
+and the (a)split options) for ff_af_asplit.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2007 Bobby Bingham. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation: the audio variant only, inside the
+complex audio graph runtime (no video split, no timeline).

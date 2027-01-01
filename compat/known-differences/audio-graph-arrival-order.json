@@ -1,0 +1,42 @@
+{
+  "id": "audio-graph.arrival-order",
+  "status": "known-difference-native-unstable",
+  "reference": {
+    "artifacts": {
+      "ffmpeg": "1b86106f46cfa087eec387b83bc37ba95bdea5043e738259cac9b7c01c2eab92"
+    },
+    "commit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "scope": "Complex audio graphs (amix, amerge, join, asplit) whose Native output depends on the order in which the demuxer/decoder threads deliver frames to the filter thread.",
+  "observed": "The same pinned Native command produces different bytes across runs. fftools/ffmpeg_sched.c sch_filter_receive returns whichever input's frame is queued (and drains any queued frame after a sink frame), so filters that consume what is queued (amix after its first input ends, amerge, join at EOF) see run-dependent input. Edge requests the input with the most failed abuffer requests and never takes an unrequested frame, which is deterministic and matches one of the Native outcomes in the recorded cases.",
+  "interpretation": "Inferred from the pinned scheduler and filter sources plus repeated runs; not a proof of every interleaving. Byte-exact claims exclude these configurations; with amix dropout_transition=0 the samples (not the frame sizes) are fixed and compared.",
+  "fullConformance": false,
+  "records": [
+    {
+      "command": "-cpuflags 0 -i sine440_1.3s.wav -i sine1000_2.0s.wav -filter_complex amix -c:a pcm_s16le -f framemd5 -",
+      "runs": 12,
+      "distinctOutputs": 4,
+      "note": "First input shorter under duration=longest: chunk sizes after it ends and the dropout ramp samples vary."
+    },
+    {
+      "command": "-cpuflags 0 -i anoise_u8_0.8s.wav -i sine440_1.0s.wav -filter_complex amix -c:a pcm_u8 -f framemd5 -",
+      "runs": 8,
+      "distinctOutputs": 3,
+      "note": "Native sometimes mixes the whole remaining second input in one chunk."
+    },
+    {
+      "command": "-i sine440_1.0s.wav -i sine660_0.5s.wav -i sine1000_0.8s.wav -filter_complex join=3:2.1 -f framemd5 -",
+      "runs": 10,
+      "distinctOutputs": 2,
+      "note": "Middle input shortest: Native drops the final partial frame (20480 of 22050 samples) in 5 of 10 runs."
+    },
+    {
+      "command": "-cpuflags 0 -i sine440_1.0s.wav -i sine1000_0.8s.wav -i sine300_0.9s_stereo.wav -filter_complex '[0][1]amerge[st];[st][2:a]amix=duration=first[mix];[mix]asplit[o1][o2]' -map '[o1]' -f framemd5 ...",
+      "runs": 6,
+      "distinctOutputs": 2,
+      "note": "Native batches the frames that arrive before configuration (first frame 8192 samples in 4 runs, 12288 in 2); Edge emits 4096-sample frames. Samples are identical and compared as raw output."
+    }
+  ]
+}

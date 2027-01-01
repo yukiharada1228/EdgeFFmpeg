@@ -1,0 +1,41 @@
+Scoped complex audio filter graph runtime
+
+src/audio-graph/engine.ts follows the activation and link status machinery of
+libavfilter/avfilter.c (ff_filter_frame, ff_request_frame,
+ff_inlink_consume_frame/consume_samples with take_samples,
+ff_inlink_acknowledge_status, ff_inlink_set_status, ff_inlink_request_frame,
+filter_activate_default, request_frame_to_filter, forward_status_change,
+filter_frame_to_filter, guess_status_pts), libavfilter/framequeue.c
+(ff_framequeue_skip_samples), libavfilter/avfiltergraph.c
+(ff_filter_graph_run_once, avfilter_graph_request_oldest and the sink-link age
+heap), libavfilter/buffersrc.c (av_buffersrc_add_frame_flags, activate) and
+libavfilter/buffersink.c (get_frame_internal, activate).
+src/audio-graph/graph.ts follows the sample format negotiation of
+libavfilter/avfiltergraph.c (query_formats rounds with auto-inserted
+converters, reduce_formats, swap_sample_fmts, pick_formats), the channel
+layout merge side effect of libavfilter/formats.c
+(merge_channel_layouts_internal), and the filter thread of
+fftools/ffmpeg_filter.c (configure_filtergraph, send_frame, send_eof,
+read_frames, choose_input, fg_output_step).
+src/audio-graph/convert.ts follows libavfilter/af_aresample.c (activate,
+filter_frame, flush_frame) for format-only conversions and the 64-bit integer
+CONV_FUNC formulas of libswresample/audioconvert.c.
+src/audio-graph/formats.ts, frame.ts, fifo.ts, layout.ts and options.ts follow
+libavutil/samplefmt.c, libavutil/audio_fifo.c, libavutil/channel_layout.c,
+libavutil/opt.c (set_string_number/set_string_bool for constants) and the
+process_options shorthand rules of libavfilter/avfilter.c.
+packages/avformat/src/complex-audio.ts follows the input pad binding and output
+mapping rules of fftools/ffmpeg_filter.c and fftools/ffmpeg_mux_init.c.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2007 Bobby Bingham; (c) 2008 Vitor Sessak; (c) 2011 Stefano
+Sabatini; (c) 2011 Mina Nagy Zaki; (c) 2016 Nicolas George; (c) 2006 Michael
+Niedermayer; (c) 2023 Anton Khirnov. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not libavfilter: only the amix, amerge,
+join and asplit filters, auto-inserted format-only converters, abuffer,
+abuffersink and the pass-through format_out filter exist; no commands, no
+timeline, no resampling or rematrixing converters, and no threads. Where the
+ffmpeg filter thread would receive "any" queued frame (after a sink frame) the
+port requests the input with the most failed requests instead, so outputs whose
+Native bytes depend on thread arrival order are not reproduced.
