@@ -55,7 +55,8 @@ it('parses the common planes/scale/delta options: defaults, positionals, express
   expect(videoOperator(name)).toBe(operator);expect(operator.formats!(parseConvolutionEdgeOptions(name,null))).toBe(convolutionEdgePixelFormats);
   expect(operator.paths).toEqual(['linear','graph','stream','actor','timed']);expect(operator.refusesCommands).toBe(true);expect(operator.timeline).toBeUndefined();expect(operator.geometryCommands).toBeUndefined();
  }
- expect(videoOperator('convolution')).toBeUndefined();
+ // The generic convolution filter is its own operator (convolution.ts) sharing the format list.
+ expect(videoOperator('convolution')!.formats!(undefined as never)).toBe(convolutionEdgePixelFormats);
 });
 it('mirrors like avpriv_mirror and contracts like the reference object code',()=>{
  const reflect=(x:number,w:number)=>{if(w===0)return 0;let v=x;for(;;){if(v>=0&&v<=w)return v;v=v<0?-v:2*w-v;}};
@@ -98,9 +99,9 @@ it('plans the edge operators on every path, refuses formats without frame storag
   expect(()=>compileVideoFilterChain(name).plan(source,4,4),`${name} ${source}`).toThrow(/not implemented|not supported/);
   expect(()=>compileVideoFilterGraph(`[0:v]${name}[o]`).plan({format:source,width:4,height:4},[null]),`${name} ${source}`).toThrow(/not implemented|not supported/);
  }
- // The generic convolution filter is out of scope: not registered, refused by name lookup on every planner.
- expect(()=>compileVideoFilterChain('convolution').plan('gray',4,4)).toThrow('Unsupported video filter');
- expect(()=>compileVideoFilterGraph('[0:v]convolution[o]').plan({format:'gray',width:4,height:4},[null])).toThrow(/Unsupported|convolution/);
+ // The generic convolution filter plans on every planner through its own operator (tests/unit/video-gblur-convolution.test.ts).
+ expect(compileVideoFilterChain('convolution').plan('gray',4,4).stages.map(stage=>stage.operation??'scale')).toEqual(['convolution']);
+ expect(compileVideoFilterGraph('[0:v]convolution[o]').plan({format:'gray',width:4,height:4},[null]).negotiated.nodes[0]!.inputs[0]!.format).toBe('gray');
  const source=frame('gray',8,8,3);
  for(const name of convolutionEdgeNames){
   const actors=createFrameActors(`${name}=scale=0.06:delta=-29.6`,{maxSteps:64,maxQueuedFrames:2,maxQueuedBytes:1<<12,maxFrameBytes:1<<16,arithmetic:'x86_64',numericProfile:'linux-x64',inputs:[{timeBase:{num:1n,den:25n},frameRate:{num:25n,den:1n},geometry:{format:'gray',width:8,height:8}}]});

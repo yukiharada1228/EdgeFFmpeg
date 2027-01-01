@@ -1,0 +1,37 @@
+Scoped convolution video filter
+
+The option table (0m..3m, 0rdiv..3rdiv, 0bias..3bias, 0mode..3mode), the
+matrix parsing and rdiv/copy rules of param_init, the eight-bit filter_3x3,
+filter_5x5, filter_7x7, filter_row and filter_column kernels, the setup_5x5,
+setup_7x7, setup_row and setup_column neighbourhoods, and the filter_slice
+split into mirrored borders and unmirrored middle runs in
+src/video-ops/convolution.ts follow libavfilter/vf_convolution.c
+(convolution_options, same3x3/same5x5/same7x7, filter_3x3, filter_5x5,
+filter_7x7, filter_row, filter_column, setup_5x5, setup_7x7, setup_row,
+setup_column, filter_slice, param_init, filter_frame, ff_vf_convolution) and
+libavfilter/convolution.h (setup_3x3). The shared avpriv_mirror, frame
+checks, float32 fused multiply-add and pix_fmts list come from
+src/video-ops/convolution-edges.ts (see NOTICE-CONVOLUTION-EDGES).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+
+vf_convolution.c is Copyright (c) 2012-2013 Oka Motofumi and Copyright (c)
+2015 Paul B Mahol; convolution.h carries the same two notices.
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not the complete convolution filter:
+only the eight-bit planar formats with frame storage here (gray, yuv420p,
+yuv422p, yuv444p, yuva420p, gbrp; yuvj sources on linear chains), no timeline
+and no runtime commands. The 9..16-bit filter16_* kernels, gbrap and the x86
+ff_filter_3x3_sse4 assembly are not ported; formats without frame storage are
+refused at plan time. An identity square matrix whose copy is cancelled by
+rdiv or bias (Native calls a NULL eight-bit filter) is refused.
+
+Arithmetic: the darwin-arm64 reference converts the wrapped sum with scvtf,
+contracts (int)sum * rdiv + bias to fmadd/fmla (scalar and NEON loops),
+adds 0.5f separately and converts with the saturating fcvtzs (verified in
+vf_convolution.o); the 'aarch64' and 'scalar' profiles model it with an exact
+float32 fused multiply-add. The linux-x86_64 reference (--disable-x86asm,
+baseline x86-64 without FMA) rounds every operation and converts with
+cvttss2si; the 'x86_64' profile models that.

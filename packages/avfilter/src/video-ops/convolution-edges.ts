@@ -2,7 +2,7 @@
 // Adapted from pinned FFmpeg libavfilter/vf_convolution.c and convolution.h (sobel, prewitt, roberts, scharr, kirsch).
 // See ../../NOTICE-CONVOLUTION-EDGES.
 import {pixelLayout} from '@edge-ffmpeg/avutil';
-import type {VideoFrameData} from '@edge-ffmpeg/avutil';
+import type {PixelLayout,VideoFrameData} from '@edge-ffmpeg/avutil';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import {filterOptions} from '../video-syntax.js';
 import {filterIntegerOption} from '../activation/integer-option.js';
@@ -91,26 +91,34 @@ export function convolutionEdgeKernel(name:ConvolutionEdgeName,scale:number,delt
 const checkStep=(step:ConvolutionEdgeStep)=>{
  if(!step||!convolutionEdgeNames.includes(step.name)||!Number.isInteger(step.planes)||step.planes<0||step.planes>15||typeof step.scale!=='number'||!(step.scale>=0&&step.scale<=65535)||f(step.scale)!==step.scale||typeof step.delta!=='number'||!(step.delta>=-65535&&step.delta<=65535)||f(step.delta)!==step.delta)throw new VideoConvolutionEdgeError('Invalid convolution edge settings');
 };
-function edgeLayout(pixelFormat:string,width:number,height:number){
+/** The tight layout of an executable vf_convolution.c format; `noun` names the operator family in the refusal. */
+export function convolutionLayout(pixelFormat:string,width:number,height:number,noun='convolution edge',fail:(message:string)=>Error=message=>new VideoConvolutionEdgeError(message)){
  const layout=pixelLayout(pixelFormat,width,height);
- if(!convolutionEdgeExecutableFormats.includes(layout.pixelFormat))throw new VideoConvolutionEdgeError('Convolution edge pixel format is not supported');
+ if(!convolutionEdgeExecutableFormats.includes(layout.pixelFormat))throw fail(`${noun[0]!.toUpperCase()+noun.slice(1)} pixel format is not supported`);
+ return layout;
+}
+const edgeLayout=(pixelFormat:string,width:number,height:number)=>convolutionLayout(pixelFormat,width,height);
+/** The filter_frame input checks shared by every vf_convolution.c operator: executable layout, frame budget, plane count,
+ * strides and storage, resident input bytes and the time base. Returns the tight output layout. */
+export function checkConvolutionFrame(frame:VideoFrameData,maxFrameBytes:number,noun='convolution edge',fail:(message:string)=>Error=message=>new VideoConvolutionEdgeError(message)){
+ const layout=convolutionLayout(frame.pixelFormat,frame.width,frame.height,noun,fail),title=noun[0]!.toUpperCase()+noun.slice(1);
+ if(!Number.isSafeInteger(maxFrameBytes)||maxFrameBytes<1||layout.bytes>maxFrameBytes)throw fail(`${title} frame exceeds allocation limit`);
+ if(frame.planes.length!==layout.planes.length||frame.linesizes.length!==layout.planes.length)throw fail(`Invalid ${noun} plane count`);
+ let resident=0n;
+ for(const [index,plane]of layout.planes.entries()){
+  const input=frame.planes[index],stride=frame.linesizes[index];
+  if(!(input instanceof Uint8Array)||!Number.isSafeInteger(stride)||stride!<plane.rowBytes||stride!>2147483647||BigInt(input.length)<BigInt(stride!)*BigInt(plane.height-1)+BigInt(plane.rowBytes))throw fail(`Invalid ${noun} plane stride or storage`);
+  resident+=BigInt(input.length);
+ }
+ if(resident>BigInt(maxFrameBytes))throw fail(`${title} input plane storage exceeds allocation limit`);
+ if(frame.pts&&(frame.pts.timeBase.num<=0n||frame.pts.timeBase.den<=0n))throw fail(`Invalid ${noun} timestamp time base`);
  return layout;
 }
 /** filter_frame + filter_slice: per plane (planes mask clear: av_image_copy_plane) every row runs setup_3x3 with
  * avpriv_mirror borders. Slices split rows and every row reads only the input frame, so the slice count never changes bytes. */
 export function convolutionEdgeVideoFrame(frame:VideoFrameData,step:ConvolutionEdgeStep,options:VideoFrameOptions):VideoFrameData{
  const {maxFrameBytes,signal}=options;signal?.throwIfAborted();checkStep(step);
- const layout=edgeLayout(frame.pixelFormat,frame.width,frame.height);
- if(!Number.isSafeInteger(maxFrameBytes)||maxFrameBytes<1||layout.bytes>maxFrameBytes)throw new VideoConvolutionEdgeError('Convolution edge frame exceeds allocation limit');
- if(frame.planes.length!==layout.planes.length||frame.linesizes.length!==layout.planes.length)throw new VideoConvolutionEdgeError('Invalid convolution edge plane count');
- let resident=0n;
- for(const [index,plane]of layout.planes.entries()){
-  const input=frame.planes[index],stride=frame.linesizes[index];
-  if(!(input instanceof Uint8Array)||!Number.isSafeInteger(stride)||stride!<plane.rowBytes||stride!>2147483647||BigInt(input.length)<BigInt(stride!)*BigInt(plane.height-1)+BigInt(plane.rowBytes))throw new VideoConvolutionEdgeError('Invalid convolution edge plane stride or storage');
-  resident+=BigInt(input.length);
- }
- if(resident>BigInt(maxFrameBytes))throw new VideoConvolutionEdgeError('Convolution edge input plane storage exceeds allocation limit');
- if(frame.pts&&(frame.pts.timeBase.num<=0n||frame.pts.timeBase.den<=0n))throw new VideoConvolutionEdgeError('Invalid convolution edge timestamp time base');
+ const layout=checkConvolutionFrame(frame,maxFrameBytes);
  const kernel=convolutionEdgeKernel(step.name,step.scale,step.delta,convolutionEdgeContracts(options.arithmetic)),data=new Uint8Array(layout.bytes);
  for(const [index,plane]of layout.planes.entries()){
   const src=frame.planes[index]!,stride=frame.linesizes[index]!,{width,height}=plane;
@@ -125,6 +133,10 @@ export function convolutionEdgeVideoFrame(frame:VideoFrameData,step:ConvolutionE
    }
   }
  }
+ return convolutionOutputFrame(frame,layout,data);
+}
+/** The tight output frame over `data`, carrying the input's size, pts and metadata (av_frame_copy_props). */
+export function convolutionOutputFrame(frame:VideoFrameData,layout:PixelLayout,data:Uint8Array):VideoFrameData{
  return {width:frame.width,height:frame.height,pixelFormat:layout.pixelFormat,planes:layout.planes.map(plane=>data.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:layout.planes.map(plane=>plane.rowBytes),pts:frame.pts===null?null:{value:frame.pts.value,timeBase:{...frame.pts.timeBase}},metadata:{...frame.metadata}};
 }
 /** Stateless per-frame operators; enable= (native TIMELINE_GENERIC) and runtime commands (native process_command) are refused. */

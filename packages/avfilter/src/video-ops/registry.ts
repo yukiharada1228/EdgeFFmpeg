@@ -52,6 +52,8 @@ import {tpadOperator} from './tpad.js';
 import {unsharpOperator} from './unsharp.js';
 import {blendOperator,tblendOperator} from './blend.js';
 import {sobelOperator,prewittOperator,robertsOperator,scharrOperator,kirschOperator} from './convolution-edges.js';
+import {gblurOperator} from './gblur.js';
+import {convolutionOperator} from './convolution.js';
 import {lutOperator,lutyuvOperator,lutrgbOperator} from './lut.js';
 import {medianOperator} from './median.js';
 import {hueOperator} from './hue.js';
@@ -139,6 +141,8 @@ export const videoOperators=Object.freeze([
  robertsOperator,
  scharrOperator,
  kirschOperator,
+ gblurOperator,
+ convolutionOperator,
  lutOperator,
  lutyuvOperator,
  lutrgbOperator,

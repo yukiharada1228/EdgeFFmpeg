@@ -46,12 +46,11 @@ The linear planner now passes its negotiated arithmetic to frame operators, and 
 
 - `enable=`: `<Name> timeline expressions are not implemented`. Native declares `AVFILTER_FLAG_SUPPORT_TIMELINE_GENERIC` and `process_command`; `refusesCommands` makes the activation actors reject every runtime command with `<name> runtime commands are not implemented`.
 - Any other option (including the generic `threads`/`thread_type`): `Unsupported <name> option`. Out-of-range, NaN or unparsable values: `Invalid <name> planes|scale|delta: ...`. Native fails all of these too.
-- The generic `convolution` filter is not registered (`Unsupported video filter`).
+- The generic `convolution` filter is its own operator sharing these helpers ([convolution.md](convolution.md)).
 - Malformed planes or strides, budgets over `maxFrameBytes`, invalid settings and invalid time bases fail explicitly; the `AbortSignal` is checked per row.
 
 ## Unsupported scope
 
-- `convolution` (user matrices, row/column modes, the SSE4 `ff_filter_3x3_sse4` path).
 - The `filter16_*` kernels for 9..16-bit formats and `gbrap`.
 - `enable=` timelines and runtime commands; parameters are fixed at plan time.
 - The linux-x86_64 `-cpuflags 0` caveat above.

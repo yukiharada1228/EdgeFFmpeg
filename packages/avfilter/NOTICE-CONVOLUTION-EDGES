@@ -17,10 +17,12 @@ The original source and full notices remain in the pinned upstream submodule.
 This is a scoped TypeScript adaptation, not the complete vf_convolution.c:
 only the five fixed-kernel edge operators in the eight-bit planar formats with
 frame storage here (gray, yuv420p, yuv422p, yuv444p, yuva420p, gbrp; yuvj
-sources on linear chains), no timeline and no runtime commands. The generic
-convolution filter, the 9..16-bit filter16_* kernels, gbrap and the x86
-ff_filter_sobel_avx512icl assembly are not ported; formats without frame
-storage are refused at plan time.
+sources on linear chains), no timeline and no runtime commands. The 9..16-bit
+filter16_* kernels, gbrap and the x86 ff_filter_sobel_avx512icl assembly are
+not ported; formats without frame storage are refused at plan time. The
+generic convolution filter is adapted separately in src/video-ops/convolution.ts
+(see NOTICE-CONVOLUTION), which reuses the helpers of this file; gblur
+(NOTICE-GBLUR) reuses its frame checks and fused multiply-add.
 
 Arithmetic: the darwin-arm64 reference contracts sqrtf(...)*scale+delta,
 FFABS(sum)*scale+delta and suma*suma+sumb*sumb to fmadd/fmla (verified in
