@@ -92,7 +92,11 @@ means WAV, AIFF, AU, raw PCM formats, framecrc or framemd5, with no `-c copy`.
   (`adtsAudioStream`, PCE configurations included). The edit-list skip and
   discard side data come from the MP4 demuxer. A video track is ignored for
   formats that cannot carry video. For framecrc and framemd5 it must be
-  deselected with `-vn`; otherwise the request stays with the other MP4 routes.
+  deselected with `-vn` or left out by `-map`; otherwise the request stays with
+  the other MP4 (or Matroska) routes. That decision is made from the tracks and
+  `-vn`/`-map` before the AAC option whitelist runs, so video options such as
+  `-c:v rawvideo`, `-pix_fmt` or `-fps_mode` still reach the H.264 routes
+  (`tests/integration/aac-h264-routing.test.ts`).
   Several audio tracks need `-map`. WAV/AIFF/AU output of files whose `udta`
   holds tags needs `-map_metadata -1`.
 - **Matroska.** An `A_AAC` track with a CodecPrivate AudioSpecificConfig.

@@ -34,13 +34,28 @@ export function aacDecodeOutputRequested(command:ParsedCommand):boolean{
 /** Output formats that could also carry a video stream (Native would select one by default). */
 const videoCapable=(command:ParsedCommand)=>['framecrc','framemd5'].includes(lastFormat(command.outputs[0]!.options)??'');
 
+/** Path validation shared by the option compiler and the pre-open checks of the container routes. */
+function checkPaths(command:ParsedCommand){
+ const inputPath=command.inputs[0]!.url,outputPath=command.outputs[0]!.url;
+ if([inputPath,outputPath].some(path=>!path.startsWith('/')||path==='/'||path.split('/').includes('..')))unsupported('AAC decode requires absolute normalized virtual paths');
+ if(inputPath.replace(/\/{2,}/g,'/')===outputPath.replace(/\/{2,}/g,'/'))unsupported('AAC input/output paths must differ');
+ return {inputPath,outputPath};
+}
+/**
+ * The output's stream selection read without the AAC option whitelist. The container routes use it to leave requests
+ * that select a video stream into a video-capable output (framecrc/framemd5) to the video routes before
+ * compileRequest can refuse their video options.
+ */
+function streamSelection(command:ParsedCommand){
+ const options=command.outputs[0]!.options;
+ return {videoCapable:videoCapable(command),maps:options.filter(option=>option.name==='-map').map(option=>option.value??''),video:!options.some(option=>option.name==='-vn'),audio:!options.some(option=>option.name==='-an')};
+}
+
 interface AacInputFormat {readonly label:string;readonly formats:readonly string[]}
 /** Option validation of one decoded AAC request; every refusal happens before any output I/O. */
 function compileRequest(command:ParsedCommand,input:AacInputFormat){
  const inputFile=command.inputs[0]!,output=command.outputs[0]!;
- const inputPath=inputFile.url,outputPath=output.url;
- if([inputPath,outputPath].some(path=>!path.startsWith('/')||path==='/'||path.split('/').includes('..')))unsupported('AAC decode requires absolute normalized virtual paths');
- if(inputPath.replace(/\/{2,}/g,'/')===outputPath.replace(/\/{2,}/g,'/'))unsupported('AAC input/output paths must differ');
+ const {inputPath,outputPath}=checkPaths(command);
  for(const option of [...command.global,...inputFile.options,...output.options]){
   const flag=['-y','-n','-hide_banner','-bitexact','-vn','-an','-sn','-dn'].includes(option.name);
   if(flag?option.value!==null:typeof option.value!=='string'||option.value.length===0)throw new ExecutionError('invalid-arguments','Invalid AAC option value: '+option.name);
@@ -100,19 +115,28 @@ const MP4:AacInputFormat={label:'MP4',formats:['mp4','mov','m4a']};
  * to the other MP4 routes) when the file has no AAC audio track, or when a video track would be selected too.
  */
 export async function executeAacMp4Decode(command:ParsedCommand,context:BackendContext,accepted?:ReadHandle):Promise<readonly string[]|null>{
- const request=compileRequest(command,MP4);
+ const {inputPath}=checkPaths(command);
  const maxIndexBytes=Math.floor(context.budget.maxResidentBytes/8),maxSamples=Math.min(1048576,Math.floor(maxIndexBytes/128));
  if(maxSamples<1||maxIndexBytes<1024)throw new ExecutionError('resource-budget','MP4 indexing budget is too small');
  context.signal.throwIfAborted();
- const handle=accepted??await waitIo(context.filesystem.openRead(request.inputPath),context.signal);
+ const handle=accepted??await waitIo(context.filesystem.openRead(inputPath),context.signal);
  const reader:ReadHandle=Object.freeze({size:handle.size,readAt:handle.readAt.bind(handle),...(handle.probeRead?{probeRead:handle.probeRead.bind(handle)}:{})});
  const options={maxReadBytes:context.budget.maxBufferBytes,maxMoovBytes:maxIndexBytes,maxIndexBytes,maxPacketBytes:context.budget.maxBufferBytes,maxSamples,maxTracks:64,maxBoxes:Math.max(64,maxSamples*8),maxDepth:32,signal:context.signal,aacConfiguration:adtsAacConfiguration};
  const mp4:Mp4Input=await openMp4Input(reader,options);
  const tracks=mp4.info.tracks,audioTracks=tracks.filter(track=>track.type==='audio');
  const aacTracks=audioTracks.filter(track=>{const stream=adtsAudioStreamSafe(track);return stream?.codec==='aac';});
  if(!aacTracks.length)return null;
- const hasVideo=tracks.some(track=>track.type==='video');
- if(hasVideo&&request.video&&videoCapable(command)&&!request.maps.length)return null;
+ // Checked before the AAC option whitelist: a selected video stream leaves the request to the H.264 routes.
+ const selection=streamSelection(command);
+ if(selection.videoCapable&&tracks.some(track=>track.type==='video')){
+  if(!selection.maps.length){if(selection.video)return null;}
+  else{
+   let picked:Mp4TrackInfo[];
+   try{picked=selectMp4Tracks(tracks,selection.maps,maxSamples,selection.video,selection.audio);}catch{return null;}
+   if(picked.some(track=>track.type==='video'))return null;
+  }
+ }
+ const request=compileRequest(command,MP4);
  let selected:Mp4TrackInfo[];
  if(request.maps.length)selected=selectMp4Tracks(tracks,request.maps,maxSamples,request.video,true);
  else{
@@ -158,8 +182,13 @@ export async function executeAacMatroskaDecode(command:ParsedCommand,context:Bac
  catch(error){if(error instanceof MatroskaDemuxError)throw new ExecutionError(error.code==='resource-limit'?'resource-budget':error.code==='unsupported'?'unsupported-command':'invalid-data',error.message);throw error;}
  const aacTracks=file.tracks.filter(track=>track.type==='audio'&&track.codecId==='A_AAC');
  if(!aacTracks.length)return null;
+ const selection=streamSelection(command);
+ if(selection.videoCapable&&file.tracks.some(track=>track.type==='video')){
+  if(!selection.maps.length){if(selection.video)return null;}
+  // Only maps this route resolves to an audio track stay here; anything else may select video.
+  else if(selection.maps.some(map=>{const match=/^0:(?:(\d+)|a(?::(\d+))?)\??$/.exec(map);if(!match)return true;const found=match[1]!==undefined?file.tracks[Number(match[1])]:file.tracks.filter(track=>track.type==='audio')[Number(match[2]??0)];return found?.type!=='audio';}))return null;
+ }
  const request=compileRequest(command,MATROSKA);
- if(file.tracks.some(track=>track.type==='video')&&request.video&&videoCapable(command)&&!request.maps.length)return null;
  if(file.webm)unsupported('AAC in WebM input is not implemented');
  if(file.attachments)unsupported('Matroska attachments (attachment streams) are not implemented');
  if(file.blockAdditions)unsupported('Matroska BlockAdditions are not implemented');
