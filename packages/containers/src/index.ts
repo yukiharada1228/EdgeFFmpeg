@@ -80,3 +80,8 @@ export {readFlacSeekTimestamp} from './flac/seek-timestamp.js';
 export type {FlacSeekTimestamp} from './flac/seek-timestamp.js';
 export {seekFlacTimestamp} from './flac/seek.js';
 export type {FlacSeekOptions} from './flac/seek.js';
+
+export {createDigest,digestHex} from './hash/digests.js';
+export type {Digest} from './hash/digests.js';
+export {probeGifData,readGifHeader,openGifPackets,readGifRange,GifParser,GifStreamError,GIF_DEMUXER_READ_BYTES,GIF_PIPE_READ_BYTES} from './gif-stream.js';
+export type {GifHeaderInfo,GifHeaderOptions,GifPacketOptions,GifDemuxedPacket,GifParsedFrame} from './gif-stream.js';

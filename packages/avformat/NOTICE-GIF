@@ -1,0 +1,28 @@
+Scoped GIF input probing, stream parameters and command execution
+
+src/gif-probe.ts follows libavformat/demux.c avformat_find_stream_info (the
+packet-analysis stop conditions for one video stream: fps_analyze_framecount,
+max_ts_probe with relative first_dts, probesize, max_analyze_duration,
+codec_info_duration accounting), ff_rfps_add_frame, ff_rfps_calculate,
+tb_unreliable, get_std_framerate and the average-rate fallback, plus the
+-ignore_loop replay of libavformat/gifdec.c gif_read_packet (seek to byte 0
+after EOF, a fresh parser, continuing cur_dts). src/gif-stream.ts follows
+av_guess_frame_rate (libavformat/avformat.c), the AVOption integer/boolean
+parsing and range errors of libavutil/opt.c for the gif demuxer options and
+the gif decoder trans_color, and the decoder error/EOF policy of
+fftools/ffmpeg_dec.c and libavcodec/decode.c (AVERROR_EOF from the decode
+callback sets draining_done and ends decoding silently).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+FFmpeg developers (Fabrice Bellard, Michael Niedermayer et al.).
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+On the darwin-arm64 reference build, demux.o fuses the error*error
+accumulation (fmadd) and the variance subtraction sum2/n - a*a (fmsub) in
+ff_rfps_add_frame/ff_rfps_calculate; the darwin-arm64 numeric profile models
+both with fusedMultiplyAdd, linux-x64 uses unfused double arithmetic.
+Output timing reuses the pinned rawvideo/framecrc synchronization models
+(VSCFR for rawvideo/image2pipe, VFR for framecrc/framemd5). Extension-based
+format guessing, non-seekable inputs, filters, seeking/trimming and
+encoders other than rawvideo, bmp and qoi are refused.

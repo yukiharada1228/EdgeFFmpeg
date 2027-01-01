@@ -144,3 +144,7 @@ export {pngZlibHeaderRejected} from './png-zlib-header.js';
 
 export {decodeImaWavBlock,ImaWavError} from './ima-wav.js';
 export type {ImaWavFormat,ImaWavOptions,ImaWavDecodedBlock} from './ima-wav.js';
+
+export {createGifDecoder,isGifSignature,GifDecodeError,GifResourceError} from './gif-decode.js';
+export type {GifDecoder,GifDecoderOptions,GifDecodeErrorCode} from './gif-decode.js';
+export {GifLzwDecoder} from './lzw-decode.js';

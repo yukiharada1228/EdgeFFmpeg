@@ -2,6 +2,8 @@ import {probeImaWav,waitImaWavIo} from './ima-wav-probe.js';
 import {executeImaWavDecode} from './ima-wav-decode.js';
 import {probeBmpInput} from './bmp-probe.js';
 import {probePngInput} from './png-probe.js';
+import {probeGifInput} from './gif-probe.js';
+import {createGifBackend} from './gif-stream.js';
 import type {QoiBackendConfiguration} from './qoi-stream.js';
 export type {QoiBackendConfiguration} from './qoi-stream.js';
 import {createQoiBackend} from './qoi-stream.js';
@@ -87,17 +89,22 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const filesystem=context.filesystem;
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
+      if(command.inputs.some(file=>['gif','gif_pipe'].includes(file.options.filter(option=>option.name==='-f').at(-1)?.value??'')))return createGifBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='png_pipe'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='qoi_pipe'))return createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='pbm_pipe'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='bmp_pipe'))return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='image2pipe')){
+        // image2pipe with the gif decoder is the gif_pipe demuxer under another name.
+        const asGifPipe=(file:typeof command.inputs[number])=>({...file,options:file.options.map(option=>option.name==='-f'?{...option,value:'gif_pipe'}:option)});
+        if(command.inputs.length===1&&command.inputs[0]!.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='gif')return createGifBackend(pixelArithmetic,numericProfile).execute({...command,inputs:[asGifPipe(command.inputs[0]!)]},context);
         let qoi=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi'),png=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png'),pbm=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm');
         const input=command.inputs[0];
         if(command.inputs.length===1&&command.outputs.length===1&&input&&input.url.startsWith('/')&&input.url!=='/'&&command.outputs[0]!.url.startsWith('/')&&command.outputs[0]!.url!=='/'&&input.url.replace(/\/{2,}/g,'/')!==command.outputs[0]!.url.replace(/\/{2,}/g,'/')&&!input.options.some(option=>pngCodecOption(option.name))){
           // image2pipe selects a decoder from packet bytes. Retain the exact
           // accepted source rather than reopening it after asynchronous probing.
           context.signal.throwIfAborted();const source=await context.filesystem.openRead(input.url),probeRead=source.probeRead?.bind(source),accepted=Object.freeze({size:source.size,readAt:source.readAt.bind(source),...(probeRead?{probeRead}:{})});
+          if(await probeGifInput(accepted,context.signal)){const fs=context.filesystem;return createGifBackend(pixelArithmetic,numericProfile).execute({...command,inputs:[asGifPipe(input)]},{...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(accepted):fs.openRead(url)}});}
           png=await probePngInput(accepted,context.signal);
           if(!png)qoi=await probeQoiInput(accepted,context.signal);
           if(!png&&!qoi)pbm=await probePbmInput(accepted,context.signal);
@@ -122,6 +129,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Non-FLAC dispatch also consumes the same source accepted by the probe.
       const acceptedReader=probedReader;
       if(acceptedReader)context={...context,filesystem:{...probeFilesystem,openRead:url=>url===probeUrl?Promise.resolve(acceptedReader):probeFilesystem.openRead(url)}};
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeGifInput(acceptedReader,context.signal))return createGifBackend(pixelArithmetic,numericProfile,true).execute(command,context);
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePngInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'png_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true,qoiConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
@@ -426,6 +434,10 @@ export {createVideoEncoderSyncQueue} from './video-output/encoder-sync-queue.js'
 export type {VideoEncoderSyncFrame,VideoEncoderSyncQueueOptions} from './video-output/encoder-sync-queue.js';
 
 export {createTimedVideoBackend} from './actor-video/backend.js';
+
+export {createGifBackend,guessGifFrameRate,GifDecodeFailure} from './gif-stream.js';
+export {probeGifInput,probeGifStreamInfo,gifDemuxPackets} from './gif-probe.js';
+export type {GifDemuxerOptions,GifInputFormat,GifStreamInfo} from './gif-probe.js';
 export type {TimedVideoBackendOptions} from './actor-video/backend.js';
 
 

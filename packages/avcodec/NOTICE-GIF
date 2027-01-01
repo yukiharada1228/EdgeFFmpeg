@@ -1,0 +1,27 @@
+Scoped GIF decoder and GIF-mode LZW decoder
+
+src/gif-decode.ts follows libavcodec/gifdec.c (GifState, gif_read_palette,
+gif_fill, gif_fill_rect, gif_copy_img_rect, gif_read_image,
+gif_read_extension, gif_read_header1, gif_parse_next_image,
+gif_decode_frame, the trans_color AVOption) and the constants in
+libavcodec/gif.h. src/lzw-decode.ts follows libavcodec/lzw.c
+(lzw_get_code, ff_lzw_decode_init, ff_lzw_decode, ff_lzw_decode_tail) in
+FF_LZW_GIF mode only. The dimension gate follows av_image_check_size2 in
+libavutil/imgutils.c as ff_set_dimensions applies it.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+gifdec.c: Copyright (c) 2003 Fabrice Bellard, (c) 2006 Baptiste Coudurier,
+(c) 2012 Vitaliy E Sugrobov. lzw.c: Fabrice Bellard, modified for TIFF by
+Konstantin Shishkov. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation. Output is AV_PIX_FMT_RGB32 on a
+little-endian host, i.e. bgra, as a tightly packed owned copy of the
+persistent canvas (Native reuses one reference-counted canvas through
+ff_reget_buffer). Palettes are persistent 256-entry tables, so indices past a
+short palette read stale entries exactly as Native does; canvas mutations made
+before a mid-image error (keyframe fill, disposal, restore snapshot) persist.
+Decoder statuses are returned as GifDecodeError codes (INVALIDDATA, EOF,
+EINVAL, EPERM for the -1 of a failed ff_lzw_decode_init). The TIFF LZW bit
+order is not ported. Frame budgets, cancellation and owned outputs are
+checked; no native FFmpeg runtime dependency is introduced.

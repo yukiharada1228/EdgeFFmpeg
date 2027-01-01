@@ -12355,9 +12355,12 @@
       "id": "decoder.gif",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/gif-decode.test.ts",
+        "tests/differential/gif-decode.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -12365,7 +12368,8 @@
       "reference": {
         "name": "gif",
         "flags": "V....D"
-      }
+      },
+      "notes": "Ports gifdec.c and the GIF mode of lzw.c: bgra canvas (RGB32) per packet, keyframe background/trans_color fill, trans_color option, disposal 0-3 with restore snapshots, transparency, interlace, persistent 256-entry global/local palettes (stale entries like Native), width/height truncation warnings, INVALIDDATA/EINVAL/EPERM(-1 LZW init) statuses, partial frames on truncated LZW, and AVERROR_EOF ending decoding silently (draining_done). Native-verified on darwin-arm64 against the pinned reference (see docs/contributing/gif.md): 41+ fixtures (hand-crafted transparency, disposal 0-3, interlace, local/global and short palettes, overhang, truncated and malformed LZW/blocks; Native-encoded testsrc, palettegen/paletteuse, -transdiff/-offsetting off, vfr, loop, long) compared byte-exactly for decoded bgra frames, ffprobe packets and stream/format fields, and CLI rawvideo/framecrc/framemd5/image2pipe bmp/qoi outputs including -pix_fmt conversions, -frames:v, error-rate and -xerror statuses. Only the media backend CLI path accepts GIF input; filters, seeking/trimming, -r, stream copy, extension-based detection, non-seekable input and encoders other than rawvideo/bmp/qoi (no gif or mjpeg encoder exists) are refused before output opens. Workers/workerd and canonical Linux references not run."
     },
     {
       "id": "decoder.gremlin_dpcm",
@@ -19723,9 +19727,12 @@
       "id": "demuxer.gif",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/gif-decode.test.ts",
+        "tests/differential/gif-decode.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -19734,15 +19741,19 @@
         "name": "gif",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Ports gifdec.c gif_probe/resync/gif_read_header (nb_frames, duration with default_delay, avg_frame_rate, aspect, comment, NETSCAPE loop count), 1024-byte reads through gif_parser.c/ff_combine_frame framing (delay or 10 per packet, 1/100 clock), -ignore_loop 0 replay from byte 0 with continuing timestamps, -min_delay/-max_gif_delay range checks (unused by the pinned demuxer), and find_stream_info r_frame_rate (ff_rfps_add_frame/ff_rfps_calculate with the reference fmadd/fmsub contraction) used through av_guess_frame_rate. Native-verified on darwin-arm64 against the pinned reference (see docs/contributing/gif.md): 41+ fixtures (hand-crafted transparency, disposal 0-3, interlace, local/global and short palettes, overhang, truncated and malformed LZW/blocks; Native-encoded testsrc, palettegen/paletteuse, -transdiff/-offsetting off, vfr, loop, long) compared byte-exactly for decoded bgra frames, ffprobe packets and stream/format fields, and CLI rawvideo/framecrc/framemd5/image2pipe bmp/qoi outputs including -pix_fmt conversions, -frames:v, error-rate and -xerror statuses. Only the media backend CLI path accepts GIF input; filters, seeking/trimming, -r, stream copy, extension-based detection, non-seekable input and encoders other than rawvideo/bmp/qoi (no gif or mjpeg encoder exists) are refused before output opens. Workers/workerd and canonical Linux references not run."
     },
     {
       "id": "demuxer.gif_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/gif-decode.test.ts",
+        "tests/differential/gif-decode.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -19751,7 +19762,8 @@
         "name": "gif_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Ports the img2dec.c gif_pipe probe (score 99) and 4096-byte pipe reads through the gif parser: 1/framerate clock (-framerate, default 25) with GIF delays as packet durations, ff_fetch_timestamp packet positions, concatenated-stream framing (next header attached to the previous packet) and image2pipe with the gif decoder declared or detected. Native-verified on darwin-arm64 against the pinned reference (see docs/contributing/gif.md): 41+ fixtures (hand-crafted transparency, disposal 0-3, interlace, local/global and short palettes, overhang, truncated and malformed LZW/blocks; Native-encoded testsrc, palettegen/paletteuse, -transdiff/-offsetting off, vfr, loop, long) compared byte-exactly for decoded bgra frames, ffprobe packets and stream/format fields, and CLI rawvideo/framecrc/framemd5/image2pipe bmp/qoi outputs including -pix_fmt conversions, -frames:v, error-rate and -xerror statuses. Only the media backend CLI path accepts GIF input; filters, seeking/trimming, -r, stream copy, extension-based detection, non-seekable input and encoders other than rawvideo/bmp/qoi (no gif or mjpeg encoder exists) are refused before output opens. Workers/workerd and canonical Linux references not run."
     },
     {
       "id": "demuxer.gsm",
