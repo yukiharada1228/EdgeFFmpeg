@@ -23,7 +23,9 @@ import {attachYuv4mpegOutput,prepareYuv4mpegOutput} from './video-output/yuv4mpe
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const declaredFormat=(options:readonly Option[])=>options.filter(option=>option.name==='-f').at(-1)?.value;
 /** Pixel formats yuv4_read_header selects that have a frame pipeline in this repository. */
-const SUPPORTED_PIXEL_FORMATS=['yuv420p','yuv422p','yuv444p','gray'];
+const SUPPORTED_PIXEL_FORMATS=['yuv420p','yuv422p','yuv444p','gray','yuv420p10le','yuv422p10le','yuv444p10le','yuv420p16le','gray10le','gray16le'];
+/** The 10/16-bit members: their unscaled conversions model limited-range YUV only. */
+const HIGH_DEPTH=['yuv420p10le','yuv422p10le','yuv444p10le','yuv420p16le','gray10le','gray16le','p010le'];
 const REGULAR_YUV=['yuv420p','yuv422p','yuv444p'];
 const COPY_FORMATS=['framemd5','framecrc','rawvideo','yuv4mpegpipe'];
 /** -f yuv4mpegpipe on the one input. */
@@ -128,9 +130,9 @@ async function executeYuv4mpegDecode(command:ParsedCommand,context:BackendContex
   if(!y4m&&codec!==null&&codec!=='rawvideo')unsupported(`Decoded YUV4MPEG input is implemented for the rawvideo encoder only, not ${codec}`);
   const filtered=output.options.some(option=>['-vf','-filter'].includes(optionBase(option))),resized=output.options.some(option=>optionBase(option)==='-s');
   const requestedPixel=output.options.filter(option=>optionBase(option)==='-pix_fmt').at(-1)?.value?.replace(/^\+/,'')??null;
-  const gray=header.pixelFormat==='gray';
+  const gray=['gray','gray10le','gray16le'].includes(header.pixelFormat);
   // A FULL range YUV input converts differently to non-YUV formats, and filters may read the range; neither is modelled.
-  if(header.colorRange===2&&!gray&&(filtered||requestedPixel!==null&&!REGULAR_YUV.includes(requestedPixel)))unsupported('Filtering or converting a full range (XCOLORRANGE=FULL) YUV4MPEG input to a non-YUV format is not implemented');
+  if(header.colorRange===2&&!gray&&(filtered||requestedPixel!==null&&(!REGULAR_YUV.includes(requestedPixel)||HIGH_DEPTH.includes(requestedPixel)||HIGH_DEPTH.includes(header.pixelFormat))))unsupported('Filtering or converting a full range (XCOLORRANGE=FULL) YUV4MPEG input to a non-YUV format is not implemented');
   // The scaler resets a left/topleft chroma location that the yuv4mpegpipe header would print.
   if(y4m&&(header.chromaLocation===1||header.chromaLocation===3)&&(filtered||resized))unsupported('Filtering or resizing a YUV4MPEG input with a C420mpeg2/C420paldv chroma location to yuv4mpegpipe is not implemented');
   const inputOptions:Option[]=[{name:'-f',value:'rawvideo'},{name:'-pixel_format',value:header.pixelFormat},{name:'-video_size',value:`${header.width}x${header.height}`}];

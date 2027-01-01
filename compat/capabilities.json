@@ -36554,7 +36554,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. 3g2 specifics: ftyp 3g2a/0x10000 (or 3g2b/0x20000 with H.264) + isom/iso2[/avc1]. MJPEG is refused with Native's codec-tag message and exit 234 (Native leaves an empty file). Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than \u00a9too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference)."
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. 3g2 specifics: ftyp 3g2a/0x10000 (or 3g2b/0x20000 with H.264) + isom/iso2[/avc1]. MJPEG is refused with Native's codec-tag message and exit 234 (Native leaves an empty file). Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than ©too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference)."
     },
     {
       "id": "muxer.3gp",
@@ -36575,7 +36575,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. 3gp specifics: ftyp 3gp4 (or 3gp6/0x100 with H.264) + isom/iso2[/avc1], no movie udta without metadata. MJPEG is refused with Native's codec-tag message and exit 234 (Native leaves an empty file); AMR/H.263 are not available from the demuxer and mov_text (3GPP timed text profiles) is refused. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than \u00a9too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference)."
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. 3gp specifics: ftyp 3gp4 (or 3gp6/0x100 with H.264) + isom/iso2[/avc1], no movie udta without metadata. MJPEG is refused with Native's codec-tag message and exit 234 (Native leaves an empty file); AMR/H.263 are not available from the demuxer and mov_text (3GPP timed text profiles) is refused. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than ©too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference)."
     },
     {
       "id": "muxer.a64",
@@ -38347,7 +38347,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. ipod specifics: ftyp 'M4V '/'M4A ' with isom/iso2[/avc1], iPod uuid after avcC, udta/meta/ilst (\u00a9too unless bitexact); selected by .m4a/.m4v/.m4b. MJPEG is refused with Native's 'Could not find tag for codec mjpeg in stream #N, codec not currently supported in container' and exit 234 (Native leaves an empty file). Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than \u00a9too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference). Encoded ALAC (-c:a alac from WAV): SoundDescription v0 with bits_per_raw_sample and the cookie atom, byte-exact (docs/contributing/alac.md). mov_text tracks (encoded from SRT/ASS/WebVTT, copied from MP4/MOV, or encoded from a second text input next to copied streams) go through the byte-exact MOV-family writer; see docs/contributing/mov-text.md. Encoded AC-3 (-c:a ac3/ac3_fixed from WAV, .m4a/-f ipod): ac-3 v0 entry with dac3, byte-exact (docs/contributing/ac3-encoder.md)."
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. ipod specifics: ftyp 'M4V '/'M4A ' with isom/iso2[/avc1], iPod uuid after avcC, udta/meta/ilst (©too unless bitexact); selected by .m4a/.m4v/.m4b. MJPEG is refused with Native's 'Could not find tag for codec mjpeg in stream #N, codec not currently supported in container' and exit 234 (Native leaves an empty file). Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than ©too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference). Encoded ALAC (-c:a alac from WAV): SoundDescription v0 with bits_per_raw_sample and the cookie atom, byte-exact (docs/contributing/alac.md). mov_text tracks (encoded from SRT/ASS/WebVTT, copied from MP4/MOV, or encoded from a second text input next to copied streams) go through the byte-exact MOV-family writer; see docs/contributing/mov-text.md. Encoded AC-3 (-c:a ac3/ac3_fixed from WAV, .m4a/-f ipod): ac-3 v0 entry with dac3, byte-exact (docs/contributing/ac3-encoder.md)."
     },
     {
       "id": "muxer.ircam",
@@ -38697,7 +38697,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels), MJPEG (jpeg, progressive fiel); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. MOV specifics: ftyp 'qt  ', wide placeholder, mhlr/dhlr Pascal handlers, FFMP vendor and copied compressor name, SoundDescription v1 + wave/frma/esds + chan (multichannel_as_mono), Macintosh mdhd languages, udta \u00a9swr; no tmcd (no timecode input). MOV SoundDescription v2 (rates above 65535) is refused. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than \u00a9too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference). An MPEG-4 VOS colour description is refused in MOV (Native writes colr). Encoded ALAC (-c:a alac from WAV): SoundDescription v1 with wave (frma, cookie, terminator) and chan, mono/stereo up to 65535 Hz, byte-exact (docs/contributing/alac.md). mov_text tracks (encoded from SRT/ASS/WebVTT, copied from MP4/MOV, or encoded from a second text input next to copied streams) go through the byte-exact MOV-family writer; see docs/contributing/mov-text.md. Encoded AC-3 (-c:a ac3/ac3_fixed from WAV): SoundDescription v1 with wave (frma, dac3) and chan, mono/stereo only (more channels are refused), byte-exact (docs/contributing/ac3-encoder.md)."
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels), MJPEG (jpeg, progressive fiel); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. MOV specifics: ftyp 'qt  ', wide placeholder, mhlr/dhlr Pascal handlers, FFMP vendor and copied compressor name, SoundDescription v1 + wave/frma/esds + chan (multichannel_as_mono), Macintosh mdhd languages, udta ©swr; no tmcd (no timecode input). MOV SoundDescription v2 (rates above 65535) is refused. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than ©too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference). An MPEG-4 VOS colour description is refused in MOV (Native writes colr). Encoded ALAC (-c:a alac from WAV): SoundDescription v1 with wave (frma, cookie, terminator) and chan, mono/stereo up to 65535 Hz, byte-exact (docs/contributing/alac.md). mov_text tracks (encoded from SRT/ASS/WebVTT, copied from MP4/MOV, or encoded from a second text input next to copied streams) go through the byte-exact MOV-family writer; see docs/contributing/mov-text.md. Encoded AC-3 (-c:a ac3/ac3_fixed from WAV): SoundDescription v1 with wave (frma, dac3) and chan, mono/stereo only (more channels are refused), byte-exact (docs/contributing/ac3-encoder.md)."
     },
     {
       "id": "muxer.mp2",
@@ -39187,7 +39187,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (16 byte-exact outputs; the 206 corpus runs without one video and one audio stream reproduce Native's 'PSP mode need one video and one audio stream' exit 234), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. psp specifics: ftyp MSNV + isom/iso2[/avc1], uuid PROF (avg_frame_rate from stts totals, truncated kbit rates) and per-trak uuid USMT; the video stream must precede the audio stream and MJPEG is refused as not implemented. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than \u00a9too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference)."
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (16 byte-exact outputs; the 206 corpus runs without one video and one audio stream reproduce Native's 'PSP mode need one video and one audio stream' exit 234), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. psp specifics: ftyp MSNV + isom/iso2[/avc1], uuid PROF (avg_frame_rate from stts totals, truncated kbit rates) and per-trak uuid USMT; the video stream must precede the audio stream and MJPEG is refused as not implemented. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than ©too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference)."
     },
     {
       "id": "muxer.rawvideo",
@@ -42171,9 +42171,12 @@
       "id": "pixelFormat.gray10le",
       "kind": "pixelFormat",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/high-depth-formats.test.ts",
+        "tests/differential/high-depth-formats.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -42181,7 +42184,8 @@
       "reference": {
         "name": "gray10le",
         "flags": "IO..."
-      }
+      },
+      "notes": "Tight two-byte little-endian gray layout. Declared rawvideo input/output, rawvideo encode and stream copy, framecrc/framemd5, yuv4mpegpipe input and output (Cmono10, -strict -1) and the linear null/copy/format/hflip/vflip/crop chain. gray<->gray10le<->gray16le through planarCopyWrapper with full-range gray luma (sanitize_fmt): bit replication up, non-shift-only DITHER_COPY down. Byte-exact against the pinned Native ffmpeg on macOS arm64 (tests/differential/high-depth-formats.test.ts: identity, conversion with in-range and out-of-range samples, -filter_threads 1/3/8 slice checks, filter chains on the CLI and plan API, padded-stride API, yuv4mpegpipe; unit restatement in tests/unit/high-depth-formats.test.ts). Refused before output: scaling at high bit depth, gray/YUV and chroma-subsampling changes, RGB targets, full-range YUV sources, big-endian and 9/12/14-bit layouts, encoders other than rawvideo (FFV1 high bit depth unimplemented), Matroska/AVI rawvideo, and the -filter_complex/stream/activation/timed paths. Workers suite not run for this item. See docs/contributing/high-depth-yuv.md."
     },
     {
       "id": "pixelFormat.gray12be",
@@ -42301,9 +42305,12 @@
       "id": "pixelFormat.gray16le",
       "kind": "pixelFormat",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/high-depth-formats.test.ts",
+        "tests/differential/high-depth-formats.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -42311,7 +42318,8 @@
       "reference": {
         "name": "gray16le",
         "flags": "IO..."
-      }
+      },
+      "notes": "Tight two-byte little-endian gray layout. Declared rawvideo input/output, rawvideo encode and stream copy, framecrc/framemd5, yuv4mpegpipe input and output (Cmono16, -strict -1) and the linear null/copy/format/hflip/vflip/crop chain. gray<->gray16le and gray10le<->gray16le through planarCopyWrapper with full-range gray luma (bit replication up, non-shift-only DITHER_COPY down). gray16le<->gray16be swaps are not connected. Byte-exact against the pinned Native ffmpeg on macOS arm64 (tests/differential/high-depth-formats.test.ts: identity, conversion with in-range and out-of-range samples, -filter_threads 1/3/8 slice checks, filter chains on the CLI and plan API, padded-stride API, yuv4mpegpipe; unit restatement in tests/unit/high-depth-formats.test.ts). Refused before output: scaling at high bit depth, gray/YUV and chroma-subsampling changes, RGB targets, full-range YUV sources, big-endian and 9/12/14-bit layouts, encoders other than rawvideo (FFV1 high bit depth unimplemented), Matroska/AVI rawvideo, and the -filter_complex/stream/activation/timed paths. Workers suite not run for this item. See docs/contributing/high-depth-yuv.md."
     },
     {
       "id": "pixelFormat.gray32be",
@@ -42836,9 +42844,12 @@
       "id": "pixelFormat.p010le",
       "kind": "pixelFormat",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/high-depth-formats.test.ts",
+        "tests/differential/high-depth-formats.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -42846,7 +42857,8 @@
       "reference": {
         "name": "p010le",
         "flags": "IO..."
-      }
+      },
+      "notes": "Luma plus interleaved U/V pairs in the high ten bits of little-endian words. Declared rawvideo input/output, rawvideo encode and stream copy, framecrc/framemd5 and the linear null/copy/format/hflip/vflip/crop chain (no YUV4MPEG tag, like Native). yuv420p10le/yuv420p16le->p010le (planarToP01xWrapper) and yuv420p->p010le (planar8ToP01xleWrapper) at even widths; odd widths are refused because Native writes only src_w/2 chroma pairs. p010le->yuv420p10le/yuv420p16le/yuv420p through the generic scaler with unscaled one-tap filters (p010LEToY/UV >> 6, hScale16To15/19, yuv2plane1_10/16/8 with ff_dither_8x8_128, V offset 3). Byte-exact against the pinned Native ffmpeg on macOS arm64 (tests/differential/high-depth-formats.test.ts: identity, conversion with in-range and out-of-range samples, -filter_threads 1/3/8 slice checks, filter chains on the CLI and plan API, padded-stride API, yuv4mpegpipe; unit restatement in tests/unit/high-depth-formats.test.ts). Refused before output: scaling at high bit depth, gray/YUV and chroma-subsampling changes, RGB targets, full-range YUV sources, big-endian and 9/12/14-bit layouts, encoders other than rawvideo (FFV1 high bit depth unimplemented), Matroska/AVI rawvideo, and the -filter_complex/stream/activation/timed paths. Workers suite not run for this item. See docs/contributing/high-depth-yuv.md."
     },
     {
       "id": "pixelFormat.p012be",
@@ -44810,9 +44822,12 @@
       "id": "pixelFormat.yuv420p10le",
       "kind": "pixelFormat",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/high-depth-formats.test.ts",
+        "tests/differential/high-depth-formats.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -44820,7 +44835,8 @@
       "reference": {
         "name": "yuv420p10le",
         "flags": "IO..."
-      }
+      },
+      "notes": "Tight two-byte little-endian planar layout (chroma rounded up). Declared rawvideo input/output, rawvideo encode and stream copy, framecrc/framemd5, yuv4mpegpipe input and output (C420p10, -strict -1) and the linear null/copy/format/hflip/vflip/crop chain. Unscaled swscale conversions ported literally: yuv420p<->yuv420p10le and yuv420p10le<->yuv420p16le through planarCopyWrapper (COPY816/COPY_UP with the HAVE_FAST_64BIT grouped shift, shift-only DITHER_COPY with the dithers table), yuv420p10le->p010le through planarToP01xWrapper (even widths), p010le->yuv420p10le through the generic scaler's identity filters. Byte-exact against the pinned Native ffmpeg on macOS arm64 (tests/differential/high-depth-formats.test.ts: identity, conversion with in-range and out-of-range samples, -filter_threads 1/3/8 slice checks, filter chains on the CLI and plan API, padded-stride API, yuv4mpegpipe; unit restatement in tests/unit/high-depth-formats.test.ts). Refused before output: scaling at high bit depth, gray/YUV and chroma-subsampling changes, RGB targets, full-range YUV sources, big-endian and 9/12/14-bit layouts, encoders other than rawvideo (FFV1 high bit depth unimplemented), Matroska/AVI rawvideo, and the -filter_complex/stream/activation/timed paths. Workers suite not run for this item. See docs/contributing/high-depth-yuv.md."
     },
     {
       "id": "pixelFormat.yuv420p12be",
@@ -44906,9 +44922,12 @@
       "id": "pixelFormat.yuv420p16le",
       "kind": "pixelFormat",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/high-depth-formats.test.ts",
+        "tests/differential/high-depth-formats.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -44916,7 +44935,8 @@
       "reference": {
         "name": "yuv420p16le",
         "flags": "IO..."
-      }
+      },
+      "notes": "Tight two-byte little-endian planar 4:2:0 layout. Declared rawvideo input/output, rawvideo encode and stream copy, framecrc/framemd5, yuv4mpegpipe input and output (C420p16, -strict -1) and the linear null/copy/format/hflip/vflip/crop chain. yuv420p<->yuv420p16le and yuv420p10le<->yuv420p16le through planarCopyWrapper, yuv420p16le->p010le through planarToP01xWrapper (even widths), p010le->yuv420p16le through the generic scaler's identity filters (yuv2plane1_16). Byte-exact against the pinned Native ffmpeg on macOS arm64 (tests/differential/high-depth-formats.test.ts: identity, conversion with in-range and out-of-range samples, -filter_threads 1/3/8 slice checks, filter chains on the CLI and plan API, padded-stride API, yuv4mpegpipe; unit restatement in tests/unit/high-depth-formats.test.ts). Refused before output: scaling at high bit depth, gray/YUV and chroma-subsampling changes, RGB targets, full-range YUV sources, big-endian and 9/12/14-bit layouts, encoders other than rawvideo (FFV1 high bit depth unimplemented), Matroska/AVI rawvideo, and the -filter_complex/stream/activation/timed paths. Workers suite not run for this item. See docs/contributing/high-depth-yuv.md."
     },
     {
       "id": "pixelFormat.yuv420p9be",
@@ -45014,9 +45034,12 @@
       "id": "pixelFormat.yuv422p10le",
       "kind": "pixelFormat",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/high-depth-formats.test.ts",
+        "tests/differential/high-depth-formats.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -45024,7 +45047,8 @@
       "reference": {
         "name": "yuv422p10le",
         "flags": "IO..."
-      }
+      },
+      "notes": "Tight two-byte little-endian planar 4:2:2 layout. Declared rawvideo input/output, rawvideo encode and stream copy, framecrc/framemd5, yuv4mpegpipe input and output (C422p10, -strict -1) and the linear null/copy/format/hflip/vflip/crop chain. yuv422p<->yuv422p10le through planarCopyWrapper (COPY816 up, shift-only DITHER_COPY down). Byte-exact against the pinned Native ffmpeg on macOS arm64 (tests/differential/high-depth-formats.test.ts: identity, conversion with in-range and out-of-range samples, -filter_threads 1/3/8 slice checks, filter chains on the CLI and plan API, padded-stride API, yuv4mpegpipe; unit restatement in tests/unit/high-depth-formats.test.ts). Refused before output: scaling at high bit depth, gray/YUV and chroma-subsampling changes, RGB targets, full-range YUV sources, big-endian and 9/12/14-bit layouts, encoders other than rawvideo (FFV1 high bit depth unimplemented), Matroska/AVI rawvideo, and the -filter_complex/stream/activation/timed paths. Workers suite not run for this item. See docs/contributing/high-depth-yuv.md."
     },
     {
       "id": "pixelFormat.yuv422p12be",
@@ -45298,9 +45322,12 @@
       "id": "pixelFormat.yuv444p10le",
       "kind": "pixelFormat",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/high-depth-formats.test.ts",
+        "tests/differential/high-depth-formats.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -45308,7 +45335,8 @@
       "reference": {
         "name": "yuv444p10le",
         "flags": "IO..."
-      }
+      },
+      "notes": "Tight two-byte little-endian planar 4:4:4 layout. Declared rawvideo input/output, rawvideo encode and stream copy, framecrc/framemd5, yuv4mpegpipe input and output (C444p10, -strict -1) and the linear null/copy/format/hflip/vflip/crop chain. yuv444p<->yuv444p10le through planarCopyWrapper (COPY816 up, shift-only DITHER_COPY down). Byte-exact against the pinned Native ffmpeg on macOS arm64 (tests/differential/high-depth-formats.test.ts: identity, conversion with in-range and out-of-range samples, -filter_threads 1/3/8 slice checks, filter chains on the CLI and plan API, padded-stride API, yuv4mpegpipe; unit restatement in tests/unit/high-depth-formats.test.ts). Refused before output: scaling at high bit depth, gray/YUV and chroma-subsampling changes, RGB targets, full-range YUV sources, big-endian and 9/12/14-bit layouts, encoders other than rawvideo (FFV1 high bit depth unimplemented), Matroska/AVI rawvideo, and the -filter_complex/stream/activation/timed paths. Workers suite not run for this item. See docs/contributing/high-depth-yuv.md."
     },
     {
       "id": "pixelFormat.yuv444p10msbbe",

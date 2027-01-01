@@ -21,7 +21,7 @@ import {decodedRawVideoTimeRange} from './video-output/input-rate-range.js';
 import {muxTimedRawVideo} from './actor-video/dynamic-video-mux.js';
 import {videoPacketDuration} from './video-output/packet-duration.js';
 import {resolveVideoCommandOptions,inputVideoRates} from './video-output/option-order.js';
-import {createPixelDitherState} from '@edge-ffmpeg/swscale';
+import {createPixelDitherState,pixelConversionRefusal} from '@edge-ffmpeg/swscale';
 import type {PixelDitherState} from '@edge-ffmpeg/swscale';
 import type {VideoFilterPlan} from '@edge-ffmpeg/avfilter';
 import {VideoFilterError,compileVideoFilterChain} from '@edge-ffmpeg/avfilter';
@@ -192,6 +192,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   const sampleAspectRatio=videoSampleAspect(displayAspect,outputWidth,outputHeight,codec==='copy',inputAspect??{num:0n,den:1n});
   if(resizing&&!canResizePixelFormat(layout.pixelFormat,outputLayout.pixelFormat))unsupported('Requested raw video resizing or combined format conversion is not implemented');
   if(conversion&&(codec==='copy'||!canConvertPixelFormat(layout.pixelFormat,outputLayout.pixelFormat)))unsupported('Requested raw video pixel-format conversion is not implemented');
+  if(conversion){const refusal=pixelConversionRefusal(layout.pixelFormat,outputLayout.pixelFormat,width);if(refusal)unsupported(refusal);}
   let stateBytes=0;try{stateBytes=resizing?pixelResizeStateBytes(layout.pixelFormat,filterPlan?.width??width,filterPlan?.height??height,outputWidth,outputHeight,outputLayout.pixelFormat,pixelArithmetic):conversion?pixelConversionStateBytes(layout.pixelFormat,outputLayout.pixelFormat,width,height,pixelArithmetic):0;}catch(error){if(error instanceof UnstablePixelReferenceError){if(codec==='bmp'&&maxFrames===0n)stateBytes=0;else unsupported(error.message);}else throw error;}
   stateBytes+=filterPlan?.stateBytes??0;
   const bmpDepth=outputLayout.pixelFormat==='monob'?1:['rgb555le','rgb565le','rgb444le'].includes(outputLayout.pixelFormat)?16:outputLayout.pixelFormat==='bgra'?32:outputLayout.pixelFormat==='bgr24'?24:8;

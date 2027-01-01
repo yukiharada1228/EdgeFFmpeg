@@ -168,7 +168,7 @@ it('matches native packet reading: FRAME parameters, truncated frames, invalid F
 it('refuses YUV4MPEG2 pixel formats without a frame pipeline here, and unported options, before any output',async()=>{
  referencePixelArithmetic();const root=mkdtempSync(join(tmpdir(),'edge-y4m-refuse-')),file=join(root,'input.y4m');let refusals=0;
  const rows:readonly (readonly [string,number,readonly string[]])[]=[
-  ['YUV4MPEG2 W6 H4 C420p10',72,['-f','framemd5']],['YUV4MPEG2 W6 H4 C444alpha',96,['-f','framemd5']],['YUV4MPEG2 W8 H4 C411',64,['-c','copy','-f','framecrc']],['YUV4MPEG2 W6 H4 Cmono16',48,['-f','rawvideo']],
+  ['YUV4MPEG2 W6 H4 C420p12',72,['-f','framemd5']],['YUV4MPEG2 W6 H4 C444alpha',96,['-f','framemd5']],['YUV4MPEG2 W8 H4 C411',64,['-c','copy','-f','framecrc']],['YUV4MPEG2 W6 H4 Cmono12',48,['-f','rawvideo']],
   ['YUV4MPEG2 W6 H4 XYSCSS=444P12',144,['-f','framemd5']],['YUV4MPEG2 W6 H4',36,['-f','matroska','-c:v','rawvideo','-bitexact']],['YUV4MPEG2 W6 H4',36,['-f','avi','-c:v','rawvideo']],
   ['YUV4MPEG2 W6 H4',36,['-c:v','bmp','-f','image2pipe']],['YUV4MPEG2 W6 H4',36,['-c','copy','-t','0.04','-f','framecrc']],
  ];

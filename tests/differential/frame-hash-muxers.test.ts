@@ -151,10 +151,12 @@ it('matches native null muxer exit codes and never creates or checks the output'
     const after=readdirSync(root).sort();
     for(const muxer of ['null','framemd5','framehash']){
       for(const command of [['-i','/in.flac','-f',muxer,'/flac.out'],['-i','/in.flac','-c:a','copy','-f',muxer,'/flac.out'],['-f','rawvideo','-s','40x30','-pix_fmt','gray','-r','25','-i','/in.gray','-f',muxer,'/video.out']]){
+        // Declared rawvideo framemd5 is implemented (tests/differential/high-depth-formats.test.ts); framehash and null stay refused.
+        if(muxer==='framemd5'&&command.includes('rawvideo'))continue;
         const result=await ffmpeg.exec(command);
         expect(result.exitCode,`${muxer} ${command.join(' ')}`).toBe(1);expect(result.diagnostics.at(-1)?.code).toBe('unsupported-command');expect(readdirSync(root).sort()).toEqual(after);checked++;
       }
     }
-    expect(checked).toBe(23);
+    expect(checked).toBe(22);
   }finally{rmSync(root,{recursive:true,force:true});}
 },120000);

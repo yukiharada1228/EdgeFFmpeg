@@ -8,6 +8,8 @@ The finite rawvideo path starts the video phase of the detailed design. It provi
 
 `decodeRawVideo(packet, format, {maxFrameBytes, signal})` accepts exactly one tight frame and creates one owned allocation with disjoint plane views and tight linesizes. Packet PTS/time base are preserved. `encodeRawVideo(frame, frameRate, options)` validates all planes and positive strides, strips row padding and returns an independently owned tight packet. Input-plane aggregate storage and output allocation each must fit maxFrameBytes. Negative strides and unsupported formats fail explicitly. Timestamps are rescaled with bigint rational arithmetic; one output packet represents one frame. Unknown PTS stays unknown in the codec API, while the finite muxers require known timestamps matching their explicit output plan.
 
+The 10/16-bit little-endian layouts yuv420p10le, yuv422p10le, yuv444p10le, yuv420p16le, gray10le, gray16le and p010le store two bytes per sample; their container paths, unscaled conversions and filter scope are in [high bit depth formats](high-depth-yuv.md).
+
 ## Finite I/O and staging
 
 `openRawVideo` takes declared width, height, pixelFormat, frameRate, maxReadBytes and maxFrameBytes. Frame assembly accepts short bounded range reads and holds one frame at a time. Packet ranges and PTS use bigint; no whole-file read is used. Input byte size must be known, fit signed64 and contain an integral number of complete frames. A truncated final frame is rejected before creating CLI output. This strict policy is not a claim of identical native malformed-input recovery.
