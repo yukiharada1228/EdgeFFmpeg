@@ -187,6 +187,31 @@ describe('mp3 decoder and demuxer against recorded native evidence',()=>{
   const count=async(input:typeof ape)=>{let n=0;for await(const packet of input.packets())n+=packet.data.length>0?1:0;return n;};
   expect(await count(ape)).toBe(await count(plain));
  });
+ it('keeps the raw ID3v1 and ID3v2 UTF-8 field bytes of the native dictionary',async()=>{
+  // Independent restatement of id3v1.c get_string and id3v2.c decode_str
+  // encoding 3: bytes are copied up to NUL, trailing spaces trimmed, no
+  // charset conversion.
+  const field=(bytes:number[],size:number)=>[...bytes,...new Array(size-bytes.length).fill(0)];
+  const ascii=(text:string)=>[...text].map(ch=>ch.charCodeAt(0));
+  const title=[...ascii('Caf'),0xe9,0x20,0xc0,...ascii(' la mode  ')],artist=[...new TextEncoder().encode('日本')],album=[0xff,0xfe,0x80,...ascii(' bad')];
+  const tail=[...ascii('TAG'),...field(title,30),...field(artist,30),...field(album,30),...ascii('1999'),...field([0x63,0xe8,0xa0],28),0,7,13];
+  expect(tail.length).toBe(128);
+  const base=load('s44-joint-cbr128-notag'),v1=new Uint8Array([...base,...tail]);
+  const info=(await openMp3(handle(v1),{maxReadBytes:512})).info;
+  const raw=Object.fromEntries(info.tagBytes.map(([key,value])=>[new TextDecoder().decode(key),Array.from(value)]));
+  expect(raw).toEqual({title:title.slice(0,title.length-2),artist,album,date:ascii('1999'),comment:[0x63,0xe8,0xa0],track:ascii('7'),genre:ascii('Pop')});
+  expect(info.tags).toContainEqual(['artist','日本']);expect(info.tags).toContainEqual(['title','Caf� � la mode']);
+  // ID3v2.3: TIT2 and a TXXX description in encoding 3 with invalid UTF-8.
+  const frame=(id:string,body:number[])=>[...ascii(id),0,0,body.length>>8,body.length&255,0,0,...body];
+  const frames=[...frame('TIT2',[3,0x4c,0xe9,0x6f]),...frame('TXXX',[3,0x6b,0xff,0,0x76,0xe0])];
+  const v2=new Uint8Array([...ascii('ID3'),3,0,0,0,0,frames.length>>7,frames.length&127,...frames,...base]);
+  const tagged=(await openMp3(handle(v2),{maxReadBytes:512})).info;
+  expect(tagged.tagBytes.map(([key,value])=>[Array.from(key),Array.from(value)])).toEqual([[ascii('title'),[0x4c,0xe9,0x6f]],[[0x6b,0xff],[0x76,0xe0]]]);
+  expect(tagged.tags).toEqual([['title','L�o'],['k�','v�']]);
+  expect(tagged.streamTagBytes).toEqual([]);
+  const lame=(await openMp3(handle(load('s44-joint-cbr128')),{maxReadBytes:512})).info;
+  expect(lame.streamTagBytes.map(([key,value])=>[new TextDecoder().decode(key),new TextDecoder().decode(value)])).toEqual(lame.streamTags.map(entry=>[...entry]));
+ });
  it('emits packets with the parser timeline and LAME skip/discard side data',async()=>{
   const input=await openMp3(handle(load('s44-joint-cbr128')),{maxReadBytes:1024});
   const packets=[];for await(const packet of input.packets())packets.push(packet);
@@ -225,6 +250,34 @@ describe('mp3 refusals',()=>{
   const other=load('s22-mono-vbr4'),mixed=new Uint8Array([...base,...other]);
   const changing=await openMp3(handle(mixed),{maxReadBytes:512});
   await expect((async()=>{for await(const packet of changing.packets())void packet;})()).rejects.toThrow(/parameter changes|channel count changes/);
+ });
+ it('decodes a WAV with an MP3 extension as WAV but still refuses an unclaimed weak MP3 candidate',async()=>{
+  // PCM noise gives the mp3 probe a stray score of 1; the wav content probe
+  // claims the file first, as Native's 99 outranks it.
+  let state=0x1234567;const pcm=new Uint8Array(44100*2);
+  for(let i=0;i<pcm.length;i++){state^=state<<13;state^=state>>>17;state^=state<<5;pcm[i]=state&255;}
+  const header=new Uint8Array(44),view=new DataView(header.buffer),ascii=(at:number,text:string)=>{for(let i=0;i<4;i++)header[at+i]=text.charCodeAt(i);};
+  ascii(0,'RIFF');view.setUint32(4,36+pcm.length,true);ascii(8,'WAVE');ascii(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+  view.setUint32(24,44100,true);view.setUint32(28,88200,true);view.setUint16(32,2,true);view.setUint16(34,16,true);ascii(36,'data');view.setUint32(40,pcm.length,true);
+  const wav=new Uint8Array([...header,...pcm]);
+  expect((await probeMp3(handle(wav),{maxReadBytes:65536,url:'/noise.mp3'})).score).toBeGreaterThan(0);
+  const directory=mkdtempSync(join(tmpdir(),'edge-mp3-wav-ext-'));
+  try{
+   const filesystem=await createNodeFileSystem({root:directory,maxReadBytes:65536,maxWriteBytes:1<<20});
+   const frontend=new FFmpeg({filesystem,backend:createMediaBackend(),budget:{maxResidentBytes:1<<24,maxBufferBytes:65536,maxPendingPackets:64,maxCpuTimeMs:60000}});
+   for(const extension of ['mp3','mp2','m2a','mpa']){
+    writeFileSync(join(directory,`noise.${extension}`),wav);
+    const result=await frontend.exec(['-y','-i',`/noise.${extension}`,'-bitexact',`/${extension}.wav`]);
+    expect(result.exitCode,JSON.stringify(result.diagnostics)).toBe(0);
+    const out=new Uint8Array(readFileSync(join(directory,`${extension}.wav`)));
+    expect(Buffer.compare(out.subarray(out.length-pcm.length),pcm),extension).toBe(0);
+   }
+   writeFileSync(join(directory,'raw.mp3'),pcm);
+   expect((await probeMp3(handle(pcm),{maxReadBytes:65536,url:'/raw.mp3'})).score).toBeGreaterThan(0);
+   const refused=await frontend.exec(['-y','-i','/raw.mp3','/raw.wav']);
+   expect(refused.exitCode).not.toBe(0);expect(JSON.stringify(refused.diagnostics)).toMatch(/low probe score \d+; specify -f mp3/);
+   expect(existsSync(join(directory,'raw.wav'))).toBe(false);
+  }finally{rmSync(directory,{recursive:true,force:true});}
  });
  it('refuses unsupported CLI requests before any output is opened',async()=>{
   const directory=mkdtempSync(join(tmpdir(),'edge-mp3-refuse-'));

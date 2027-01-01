@@ -51,7 +51,12 @@ native.
   COMM and TCON genre frames; tag- and frame-level unsynchronisation; extended
   headers; v2.4 size repair. The conversion tables, date merge and
   `AVDictionary` overwrite order are native's. When there is no ID3v2
-  metadata, the ID3v1 tail is read instead.
+  metadata, the ID3v1 tail is read instead. Dictionary keys and values keep
+  native's C-string bytes: ID3v1 fields and ID3v2 encoding-3 text are copied
+  unconverted (Latin-1 ID3v1 titles included), and key matching folds ASCII
+  case only, like `av_strcasecmp`. `info.tagBytes`/`info.streamTagBytes` hold
+  those exact bytes; `info.tags`/`info.streamTags` are their UTF-8 text view,
+  where invalid sequences read as U+FFFD.
 - **VBR headers.** The Xing/Info header supplies frames, bytes, the LAME
   encoder delay/padding (`start_skip_samples`, `first/last_discard_sample`,
   `start_time`) and ReplayGain, plus the `encoder` tag when the tag CRC
@@ -86,8 +91,11 @@ is not reproduced.
 An input with `-f mp3`, or an undeclared input, goes to `executeMp3Decode`. An
 undeclared input is probed when it starts with ID3v2, starts with a frame sync
 or has an mp2/mp3/m2a/mpa extension, and is accepted when the probe score
-exceeds `AVPROBE_SCORE_RETRY`. Weaker matches are refused and ask for
-`-f mp3`.
+exceeds `AVPROBE_SCORE_RETRY`. A weaker match is refused and asks for
+`-f mp3`, unless a registered audio container probe (WAV, AIFF, AU, ...)
+claims the bytes by content. Native's higher score for that container wins,
+so a WAV named `.mp3` whose PCM happens to contain a frame sync decodes as
+WAV. The extension fallback of that container probe is not consulted.
 
 Frames come from `decodeMp3AudioFrames`, a `DecodedAudioSource`. It applies
 `skip_samples` and `discard_padding` as `libavcodec/decode.c` does, and timestamps

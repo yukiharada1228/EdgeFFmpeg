@@ -3,7 +3,7 @@ import type {BackendContext,ReadHandle} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {parseFrameLimit} from '@edge-ffmpeg/cli';
 import {getPcmFormat} from '@edge-ffmpeg/avcodec';
-import {openMp3,probeMp3,Mp3DemuxError} from '@edge-ffmpeg/containers';import type {Mp3Info} from '@edge-ffmpeg/containers';
+import {detectAudioContainer,openMp3,probeMp3,Mp3DemuxError} from '@edge-ffmpeg/containers';import type {Mp3Info} from '@edge-ffmpeg/containers';
 import {resolveFlacOutput} from './flac-output.js';
 import {decodeMp3AudioFrames} from './mp3-frames.js';
 import {compileFlacTransform,executeDecodedAudioTransform} from './flac-transform.js';
@@ -67,10 +67,14 @@ export async function executeMp3Decode(command:ParsedCommand,context:BackendCont
  return executeDecodedAudioTransform(reader,stableContext,resources,{label:'MP3',maxReadBytes,maxFrameBytes,createSource:limits=>decodeMp3AudioFrames(reader,accepted,{decoder,scalar,s16,url:inputPath},limits)},transform,outputConfiguration,{input:inputPath,output:outputPath},{frameLimit:frames,overwrite,noOverwrite,bitexact});
 }
 function waitIo<T>(pending:PromiseLike<T>,signal:AbortSignal):Promise<T>{return new Promise((resolve,reject)=>{const abort=()=>reject(signal.reason);signal.addEventListener('abort',abort,{once:true});void Promise.resolve(pending).then(value=>{signal.removeEventListener('abort',abort);if(signal.aborted)reject(signal.reason);else resolve(value);},error=>{signal.removeEventListener('abort',abort);reject(signal.aborted?signal.reason:error);});if(signal.aborted){signal.removeEventListener('abort',abort);abort();}});}
+async function claimedByContainerProbe(reader:ReadHandle,maxReadBytes:number,signal:AbortSignal):Promise<boolean>{
+ try{await detectAudioContainer(reader,maxReadBytes,signal);return true;}catch{signal.throwIfAborted();return false;}
+}
 /** Native format selection for one input: -f mp3, or an undeclared input the
  * mp3 probe scores above AVPROBE_SCORE_RETRY. Only inputs that look like MPEG
  * audio (ID3v2, a frame sync at the start, or an mp3 extension) are probed;
- * weaker candidates are refused rather than guessed. */
+ * weaker candidates are refused rather than guessed, unless a registered
+ * container probe claims the bytes by content (Native picks its higher score). */
 export async function acceptMp3Input(command:ParsedCommand,context:BackendContext,accepted?:ReadHandle):Promise<{reader:ReadHandle;info:Mp3Info}|null>{
  const input=command.inputs[0]!,declared=input.options.filter(option=>option.name==='-f').at(-1)?.value;
  if(declared!==undefined&&declared!=='mp3')return null;
@@ -87,7 +91,10 @@ export async function acceptMp3Input(command:ParsedCommand,context:BackendContex
   let probe;
   try{probe=await probeMp3(stable,{maxReadBytes,signal,url:input.url});}catch(error){if(error instanceof Mp3DemuxError)return null;throw error;}
   if(!probe.strong){
-   if(probe.score>0)unsupported(`MP3 detected only with the low probe score ${probe.score}; specify -f mp3`);
+   // A weak MP3 score loses to any container the later dispatch claims by
+   // content (wav scores 99 natively), so only refuse when none does. The
+   // extension fallback is excluded: it is what made this input a candidate.
+   if(probe.score>0&&!await claimedByContainerProbe(stable,maxReadBytes,signal))unsupported(`MP3 detected only with the low probe score ${probe.score}; specify -f mp3`);
    return null;
   }
  }

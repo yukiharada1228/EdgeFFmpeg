@@ -7,7 +7,7 @@ import {FFmpeg} from '@edge-ffmpeg/core';
 import {createMediaBackend} from '@edge-ffmpeg/avformat';
 import {createNodeFileSystem} from '@edge-ffmpeg/runtime-node';
 import {Mp3Decoder} from '@edge-ffmpeg/avcodec';
-import {openMp3} from '@edge-ffmpeg/containers';
+import {openMp3,probeMp3} from '@edge-ffmpeg/containers';
 import {mp3DerivedTables} from '../../packages/avcodec/src/mp3/derived-tables.js';
 import {applyWindowFloatC,applyWindowFloatNeon,dct32Float,imdct36BlocksFloat} from '../../packages/avcodec/src/mp3/dsp-float.js';
 import {applyWindowFixed,dct32Fixed,imdct36BlocksFixed} from '../../packages/avcodec/src/mp3/dsp-fixed.js';
@@ -145,6 +145,33 @@ describe('mp3 decoder and demuxer against the pinned ffmpeg and ffprobe',()=>{
  },300000);
 });
 
+describe('mp3 metadata bytes against the native dictionary',()=>{
+ it('keeps raw ID3v1 and ID3v2 encoding-3 bytes exactly as ffprobe reports them without string validation',async()=>{
+  const base=readFileSync(join(fixtures,'s44-joint-cbr128-notag.mp3')),directory=mkdtempSync(join(tmpdir(),'edge-mp3-tagbytes-'));
+  const field=(bytes:Buffer,size:number)=>Buffer.concat([bytes,Buffer.alloc(size-bytes.length)]);
+  const frame=(id:string,body:Buffer)=>Buffer.concat([Buffer.from(id,'latin1'),Buffer.from([0,0,body.length>>8,body.length&255,0,0]),body]);
+  const v2=(frames:Buffer)=>Buffer.concat([Buffer.from([0x49,0x44,0x33,3,0,0,0,0,frames.length>>7,frames.length&127]),frames]);
+  const cases:[string,Buffer][]=[
+   ['v1-latin1',Buffer.concat([base,Buffer.from('TAG','latin1'),field(Buffer.from('Caf\xe9 \xc0 la mode  ','latin1'),30),field(Buffer.from('日本','utf8'),30),field(Buffer.from([0xff,0xfe,0x80,0x20,0x62]),30),Buffer.from('1999'),field(Buffer.from([0x63,0xe8,0xa0]),28),Buffer.from([0,7,13])])],
+   ['v1-utf8',Buffer.concat([base,Buffer.from('TAG','latin1'),field(Buffer.from('Ünïcode','utf8'),30),field(Buffer.from('x'),30),field(Buffer.alloc(0),30),Buffer.from('2001'),field(Buffer.from([0xc3]),30),Buffer.from([255])])],
+   ['v2-raw',Buffer.concat([v2(Buffer.concat([frame('TIT2',Buffer.from([3,0x4c,0xe9,0x6f])),frame('TXXX',Buffer.from([3,0x6b,0xff,0,0x76,0xe0])),frame('TPE1',Buffer.from([0,0xe9,0x41]))])),base])]];
+  try{
+   let entries=0;
+   for(const [name,bytes] of cases){
+    const file=join(directory,`${name}.mp3`);writeFileSync(file,bytes);
+    const info=(await openMp3(handle(new Uint8Array(bytes)),{maxReadBytes:4096,url:file})).info;
+    // sv=ignore prints dictionary bytes unchanged; latin1 maps each byte to one char.
+    const probe=JSON.parse(execFileSync(ffprobe,['-v','error','-show_format','-show_streams','-of','json=sv=ignore',file],{maxBuffer:1<<24,timeout:60000}).toString('latin1'));
+    const latin1=(entries:readonly (readonly [Uint8Array,Uint8Array])[])=>entries.map(([key,value])=>[Buffer.from(key).toString('latin1'),Buffer.from(value).toString('latin1')]);
+    expect(latin1(info.tagBytes),name).toEqual(Object.entries(probe.format.tags??{}));
+    expect(latin1(info.streamTagBytes),name).toEqual(Object.entries(probe.streams[0].tags??{}));
+    entries+=info.tagBytes.length;
+   }
+   expect(entries).toBe(14);
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ },60000);
+});
+
 describe('mp3 CLI decoding against native command output',()=>{
  const variants:[string,string[],string[],string[],string][]=[
   ['wav',[],[],['-map_metadata','-1','-bitexact'],'wav'],['wav-scalar',['-cpuflags','0'],[],['-map_metadata','-1','-bitexact'],'wav'],
@@ -190,6 +217,31 @@ describe('mp3 CLI decoding against native command output',()=>{
    expect(compared).toBe(6);
   }finally{rmSync(directory,{recursive:true,force:true});}
  },300000);
+ it('decodes native-generated WAV files carrying an MP3 extension as WAV, like native',async()=>{
+  const directory=mkdtempSync(join(tmpdir(),'edge-mp3-wav-ext-'));
+  try{
+   const filesystem=await createNodeFileSystem({root:directory,maxReadBytes:65536,maxWriteBytes:1<<20});
+   const frontend=new FFmpeg({filesystem,backend:createMediaBackend(),budget:{maxResidentBytes:1<<24,maxBufferBytes:65536,maxPendingPackets:64,maxCpuTimeMs:60000}});
+   let compared=0;
+   for(const [name,source] of [['white','anoisesrc=d=1:c=white:seed=7:r=44100'],['pink','anoisesrc=d=1:c=pink:seed=3:r=22050']] as const){
+    native(['-y','-f','lavfi','-i',source,...(name==='pink'?['-ac','2']:[]),'-bitexact',join(directory,`${name}.wav`)]);
+    const bytes=new Uint8Array(readFileSync(join(directory,`${name}.wav`)));
+    for(const extension of ['mp3','mp2','m2a','mpa']){
+     const file=`${name}.${extension}`;writeFileSync(join(directory,file),bytes);
+     // The stray MPEG sync in the PCM is what made the extension path refuse.
+     expect((await probeMp3(handle(bytes),{maxReadBytes:65536,url:`/${file}`})).score,file).toBeGreaterThan(0);
+     for(const [label,options] of [['wav',['-bitexact']],['f32',['-c:a','pcm_f32le','-bitexact']],['crc',['-f','framecrc']]] as const){
+      const target=`${file}.${label}.${label==='crc'?'crc':'wav'}`;
+      const result=await frontend.exec(['-y','-i',`/${file}`,...options,`/${target}`]);
+      expect(result.exitCode,`${target}: ${JSON.stringify(result.diagnostics)}`).toBe(0);
+      native(['-y','-i',join(directory,file),...options,join(directory,`native.${target}`)]);
+      expect(Buffer.compare(readFileSync(join(directory,target)),readFileSync(join(directory,`native.${target}`))),target).toBe(0);compared++;
+     }
+    }
+   }
+   expect(compared).toBe(2*4*3);
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ },120000);
  it('refuses what native would decode differently, with no output, while native proceeds',async()=>{
   const directory=mkdtempSync(join(tmpdir(),'edge-mp3-refusal-'));
   try{

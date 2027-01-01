@@ -35,10 +35,16 @@ export interface Mp3Info {
  readonly dataOffset:bigint;
  readonly startSkipSamples:number;readonly firstDiscardSample:bigint;readonly lastDiscardSample:bigint;
  readonly vbr:Readonly<{kind:'xing'|'info'|'vbri';frames:number;bytes:number}>|null;
- /** Format metadata (ID3v2 or ID3v1) in native dictionary order. */
+ /** Format metadata (ID3v2 or ID3v1) in native dictionary order, as UTF-8
+  * text: byte sequences that are not valid UTF-8 read as U+FFFD. */
  readonly tags:readonly (readonly [string,string])[];
+ /** The same entries as `tags` with the exact key/value bytes of the native
+  * dictionary (id3v1.c get_string copies raw bytes, e.g. Latin-1 titles). */
+ readonly tagBytes:readonly (readonly [Uint8Array,Uint8Array])[];
  /** Stream metadata (the LAME/Lavc encoder string when its tag CRC is valid). */
  readonly streamTags:readonly (readonly [string,string])[];
+ /** The same entries as `streamTags` as exact dictionary bytes. */
+ readonly streamTagBytes:readonly (readonly [Uint8Array,Uint8Array])[];
  readonly replayGain:Mp3ReplayGain|null;
 }
 /** A parsed packet (one MPEG audio frame) with its skip side data. */
@@ -67,6 +73,14 @@ class Bytes {
 }
 /** C strings are kept byte for byte: no BOM stripping. */
 const utf8=new TextDecoder('utf-8',{fatal:false,ignoreBOM:true});
+/* Dictionary keys and values are byte strings (one char per byte, 0..255) so
+ * they carry the exact C-string bytes of AVDictionary; the UTF-8 text view is
+ * derived only when the info is built. */
+const byteString=(bytes:ArrayLike<number>)=>{let s='';for(let i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]!);return s;};
+const bytesOf=(s:string)=>Uint8Array.from(s,ch=>ch.charCodeAt(0));
+const textOf=(s:string)=>utf8.decode(bytesOf(s));
+/** av_toupper: ASCII only, as av_strcasecmp compares dictionary keys. */
+const asciiUpper=(s:string)=>s.replace(/[a-z]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-32));
 const rb32=(b:Uint8Array,i:number)=>(((b[i]??0)<<24)|((b[i+1]??0)<<16)|((b[i+2]??0)<<8)|(b[i+3]??0))>>>0;
 function id3v2Match(b:Uint8Array,i=0):boolean{
  return b[i]===0x49&&b[i+1]===0x44&&b[i+2]===0x33&&b[i+3]!==0xff&&b[i+4]!==0xff&&((b[i+6]??0)&0x80)===0&&((b[i+7]??0)&0x80)===0&&((b[i+8]??0)&0x80)===0&&((b[i+9]??0)&0x80)===0;
@@ -136,7 +150,7 @@ function checkRead(value:number):number{if(!Number.isSafeInteger(value)||value<1
 /** AVDictionary with the insertion/overwrite order of libavutil/dict.c. */
 class Dict {
  readonly entries:[string,string][]=[];
- private find(key:string,matchCase:boolean,from=0):number{for(let i=from;i<this.entries.length;i++){const k=this.entries[i]![0];if(matchCase?k===key:k.toUpperCase()===key.toUpperCase())return i;}return -1;}
+ private find(key:string,matchCase:boolean,from=0):number{for(let i=from;i<this.entries.length;i++){const k=this.entries[i]![0];if(matchCase?k===key:asciiUpper(k)===asciiUpper(key))return i;}return -1;}
  get(key:string,matchCase=false):string|undefined{const i=this.find(key,matchCase);return i<0?undefined:this.entries[i]![1];}
  set(key:string,value:string|null,flags:{dontOverwrite?:boolean;multikeyDedup?:boolean}={}):void{
   let index=-1;
@@ -153,8 +167,8 @@ const conv34:Record<string,string>={TALB:'album',TCOM:'composer',TCON:'genre',TC
 const conv4:Record<string,string>={TCMP:'compilation',TDRC:'date',TDRL:'date',TDEN:'creation_time',TSOA:'album-sort',TSOP:'artist-sort',TSOT:'title-sort',TSST:'disc_subtitle',TIT1:'grouping'};
 const conv22:Record<string,string>={TAL:'album',TCO:'genre',TCP:'compilation',TT2:'title',TEN:'encoded_by',TP1:'artist',TP2:'album_artist',TP3:'performer',TRK:'track'};
 function metadataConv(dict:Dict,table:Record<string,string>):Dict{
- const out=new Dict(),upper=new Map(Object.entries(table).map(([k,v])=>[k.toUpperCase(),v]));
- for(const [key,value] of dict.entries)out.set(upper.get(key.toUpperCase())??key,value,{multikeyDedup:true});
+ const out=new Dict(),upper=new Map(Object.entries(table).map(([k,v])=>[asciiUpper(k),v]));
+ for(const [key,value] of dict.entries)out.set(upper.get(asciiUpper(key))??key,value,{multikeyDedup:true});
  return out;
 }
 /** UTF-8 bytes of a code point (PUT_UTF8). */
@@ -170,7 +184,7 @@ class Cursor {
  rb16():number{return (this.r8()<<8)|this.r8();}
  rl16():number{const a=this.r8();return a|(this.r8()<<8);}
 }
-/** decode_str: returns the UTF-8 text (C string up to the first NUL) or null on error. */
+/** decode_str: returns the UTF-8 bytes (C string up to the first NUL) as a byte string, or null on error. Encoding 3 bytes are copied unchecked, as in id3v2.c. */
 function decodeStr(c:Cursor,encoding:number,left:{value:number}):string|null{
  const out:number[]=[];let ch=1;
  if(left.value===0)return '';
@@ -196,7 +210,7 @@ function decodeStr(c:Cursor,encoding:number,left:{value:number}):string|null{
   }
   if(left.value<0)left.value+=2;
  }else if(encoding===3){while(left.value&&ch){ch=c.r8();if(ch)out.push(ch);left.value--;}}
- return utf8.decode(Uint8Array.from(out));
+ return byteString(out);
 }
 function parseGenre(text:string):number|null{
  const m=/^\((-?\d+)\)/.exec(text)??/^\s*([-+]?\d+)/.exec(text);
@@ -291,12 +305,14 @@ function parseId3v1(b:Uint8Array,dict:Dict):void{
   let s='',firstSpace=-1;
   for(let i=0;i<size;i++){const c=b[at+i]!;if(c===0)break;if(c===0x20){if(firstSpace<0)firstSpace=s.length;}else firstSpace=-1;s+=String.fromCharCode(c);}
   if(firstSpace>=0)s=s.slice(0,firstSpace);
-  if(s)dict.set(key,utf8.decode(Uint8Array.from(s,ch=>ch.charCodeAt(0))));
+  if(s)dict.set(key,s);
  };
  str('title',3,30);str('artist',33,30);str('album',63,30);str('date',93,4);str('comment',97,30);
  if(b[125]===0&&b[126]!==0)dict.set('track',String(b[126]));
  if(b[127]!<=191)dict.set('genre',id3v1Genres[b[127]!]!);
 }
+const textEntries=(entries:readonly (readonly [string,string])[])=>Object.freeze(entries.map(([key,value])=>Object.freeze([textOf(key),textOf(value)] as const)));
+const byteEntries=(entries:readonly (readonly [string,string])[])=>Object.freeze(entries.map(([key,value])=>Object.freeze([bytesOf(key),bytesOf(value)] as const)));
 const crcArc=(()=>{const t=new Uint16Array(256);for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=(c>>>1)^(c&1?0xA001:0);t[i]=c;}return t;})();
 const rescale=(a:bigint,b:bigint,c:bigint)=>{const r=c/2n;return a<0n?-((-a*b+r)/c):(a*b+r)/c;};
 
@@ -370,7 +386,7 @@ export async function openMp3(input:ReadHandle,options:Mp3Options):Promise<Mp3In
     if(c.rb16()===crc){
      if(rGain!==null||aGain!==null)replayGain=Object.freeze({trackGain:rGain,trackPeak:peak,albumGain:aGain,albumPeak:0});
      let text='';for(const b of version){if(!b)break;text+=String.fromCharCode(b);}
-     streamTags.push(['encoder',utf8.decode(Uint8Array.from(text,ch=>ch.charCodeAt(0)))]);
+     streamTags.push(['encoder',text]);
     }
    }
    // mp3_parse_vbri_tag: always 32 bytes after the header.
@@ -434,7 +450,7 @@ export async function openMp3(input:ReadHandle,options:Mp3Options):Promise<Mp3In
   sampleRate:stream.sampleRate,channels:stream.nbChannels,samplesPerFrame,lsf:stream.lsf===1,layer:stream.layer,timeBase:MP3_TIME_BASE,
   startPts,durationTs,bitRate:streamBitRate,formatStartTimeUs:startUs,formatDurationUs,formatBitRate,size,probeScore:probe.score>0?probe.score:null,
   dataOffset,startSkipSamples:startSkip,firstDiscardSample:firstDiscard,lastDiscardSample:lastDiscard,vbr,
-  tags:Object.freeze(dict.entries.map(entry=>Object.freeze([...entry] as [string,string]))),streamTags:Object.freeze(streamTags.map(entry=>Object.freeze(entry))),replayGain
+  tags:textEntries(dict.entries),tagBytes:byteEntries(dict.entries),streamTags:textEntries(streamTags),streamTagBytes:byteEntries(streamTags),replayGain
  });
  return Object.freeze({info,packets:()=>mp3Packets(bytes,info,stream)});
 }
