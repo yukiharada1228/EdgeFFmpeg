@@ -144,3 +144,6 @@ export {pngZlibHeaderRejected} from './png-zlib-header.js';
 
 export {decodeImaWavBlock,ImaWavError} from './ima-wav.js';
 export type {ImaWavFormat,ImaWavOptions,ImaWavDecodedBlock} from './ima-wav.js';
+
+export {AacEncoder,AacEncoderError,AAC_SAMPLE_RATES,LIBAVCODEC_IDENT} from './aacenc/encoder.js';
+export type {AacEncoderOptions,AacPacket} from './aacenc/encoder.js';

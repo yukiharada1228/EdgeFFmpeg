@@ -1,0 +1,13 @@
+Scoped ADTS muxer
+
+src/adts.ts follows libavformat/adtsenc.c (adts_decode_extradata,
+adts_write_frame_header, adts_write_packet).
+Fixed FFmpeg commit: 946fcce07b6dcd0331c8cc609192aeff5e1924f8
+adtsenc.c is Copyright (c) 2006 Baptiste Coudurier and Mans Rullgard.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation: MPEG-4 ID, AudioSpecificConfig with
+channel configuration 1-7 and no escape sample rate index. Program config
+elements (channel configuration 0), write_id3v2, write_apetag and write_mpeg2
+are not implemented and are refused.
