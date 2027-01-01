@@ -1,0 +1,21 @@
+Scoped image2 file-sequence demuxer
+
+src/image2-demux.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+- libavformat/img2dec.c: find_image_range (the start_number / start_number_range scan and the doubling
+  search for the last index, with its 1 << 30 guard), the non-pipe branches of ff_img_read_header for the
+  AVFMT_NOFILE image2 demuxer (PT_DEFAULT resolved to PT_SEQUENCE without a pb, the fallback to PT_NONE when
+  the URL itself exists, the "Could find no file or sequence" ENOENT failure, the 1/framerate time base,
+  start_time 0 and the duration in images, the ff_guess_image2_codec choice with LJPEG folded into MJPEG and
+  ALIAS_PIX cleared), ff_img_read_packet for the file sequence (one whole file per key packet, io_open /
+  avio_read / close per image, the loop wrap to the first index, the pts counter, the AVERROR_EOF of an empty
+  file, "Could not open file : <name>") and img_read_probe (the unopened numbered-pattern and glob scores and
+  the opened-file extension scores);
+- libavformat/utils.c ff_bprint_get_frame_filename without AV_FRAME_FILENAME_FLAGS_MULTIPLE (through
+  src/image2.ts, see NOTICE-IMAGE2).
+Copyright (c) 2000, 2001, 2002 Fabrice Bellard; (c) 2004 Michael Niedermayer; and the FFmpeg developers.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation over the virtual filesystem (avio_check is an openRead that succeeds;
+missing, unreadable and non-directory paths are absent); it does not execute or link FFmpeg at runtime. Glob
+patterns, ts_from_file, export_path_metadata, split planes (.y), per-packet codec probing and the image pipes
+(image2pipe and the *_pipe demuxers, see their own ports) are not part of it.

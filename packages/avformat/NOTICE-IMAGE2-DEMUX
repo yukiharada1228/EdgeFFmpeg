@@ -1,0 +1,25 @@
+Scoped image2 sequence input (ffmpeg and ffprobe)
+
+src/image2-input.ts and src/ffprobe/image2.ts adapt, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+- libavformat/img2dec.c ff_img_options and COMMON_OPTIONS (framerate, loop, pattern_type with its unit
+  constants, start_number, start_number_range) parsed like libavutil/opt.c set_string_number (av_opt_find of a
+  unit constant, then the expression with the unit constants and default/max/min/none/all, the range check
+  before rounding, ERANGE) and set_string_bool; the "Unknown value '%d' for pattern_type option" failure;
+- libavformat/format.c av_probe_input_format3 and libavformat/demux.c init_input: image2 is the only demuxer
+  probed before a file is opened, and wins above AVPROBE_SCORE_RETRY; an opened .bmp whose reserved field
+  drops bmp_probe to AVPROBE_SCORE_EXTENSION / 4 loses to image2's extension score (libavformat/img2dec.c
+  bmp_probe, img_read_probe);
+- avformat_find_stream_info as it applies here: the first image that decodes sets the stream parameters, no
+  packet at all ends with "Output file does not contain any stream";
+- fftools/ffmpeg_demux.c: a failed io_open ends demuxing ("Error during demuxing", status 0, or the open errno
+  under -xerror); fftools/ffmpeg_dec.c: rejected packets, -xerror and the float32 max_error_rate check;
+  fftools/ffmpeg_enc.c: the VSCFR (rawvideo) and VFR (framecrc/framemd5) synchronisation; libavformat/img2enc.c
+  write_header's gif re-muxing of image2pipe (refused);
+- fftools/ffprobe.c show_stream/show_format fields of the image2 stream with libavcodec/codec_desc.c names,
+  libavcodec/profiles.c MJPEG profile names, libavcodec/pnm.c (pgmyuv color_range), qoidec.c (color_trc),
+  mjpegdec.c (JPEG range, bt470bg, center chroma siting, bits_per_raw_sample 8) and
+  libavformat/avformat.c av_guess_sample_aspect_ratio.
+Copyright (c) 2000, 2001, 2002 Fabrice Bellard; (c) 2004 Michael Niedermayer; (c) 2007 Stefano Sabatini
+(ffprobe); and the FFmpeg developers. LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The
+original source and full notices remain in the pinned upstream submodule. This is a scoped TypeScript
+adaptation that does not execute or link FFmpeg at runtime.

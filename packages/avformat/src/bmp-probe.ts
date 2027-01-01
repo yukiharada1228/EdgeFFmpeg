@@ -16,3 +16,13 @@ export async function probeBmpInput(input:ReadHandle,signal:AbortSignal):Promise
  }
  const size=new DataView(bytes.buffer).getUint32(14,true);return size>=12&&size<=255;
 }
+/**
+ * bmp_probe's score for an input probeBmpInput accepted: AVPROBE_SCORE_EXTENSION + 1 (51) when the reserved
+ * 32-bit field at offset 6 is zero, else AVPROBE_SCORE_EXTENSION / 4 (12).
+ */
+export async function bmpProbeScore(input:ReadHandle,signal:AbortSignal):Promise<number>{
+ signal.throwIfAborted();
+ const reserved=await input.readAt(6n,4,signal);signal.throwIfAborted();
+ if(!(reserved instanceof Uint8Array)||reserved.length!==4)throw new Error('Invalid BMP probe read');
+ return reserved.every(value=>value===0)?51:12;
+}

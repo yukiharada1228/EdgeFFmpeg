@@ -1,7 +1,7 @@
 import {probeImaWav,waitImaWavIo} from './ima-wav-probe.js';
 import {executeImaWavDecode} from './ima-wav-decode.js';import {executeMp3Decode,acceptMp3Input} from './mp3-decode.js';import {executeMpegAudioCopy,wantsMpegAudioCopy} from './mp3-copy.js';
 import {executeAc3,planAc3Command} from './ac3-decode.js';
-import {probeBmpInput} from './bmp-probe.js';
+import {bmpProbeScore,probeBmpInput} from './bmp-probe.js';
 import {probePngInput} from './png-probe.js';
 import {probeGifInput} from './gif-probe.js';
 import {createGifBackend} from './gif-stream.js';
@@ -15,6 +15,7 @@ import {createPbmBackend} from './pbm-stream.js';
 import {createPnmBackend,declaredPnmCodec} from './pnm-backend.js';
 import {probePnmInput} from './pnm-probe.js';
 import {createJpegBackend,declaredJpegInput,refuseRawMjpegInput} from './jpeg-backend.js';
+import {createImage2InputBackend,wantsImage2Input} from './image2-input.js';
 import {image2PipeJpeg,mp4HasJpegVideo,probeJpegInput} from './jpeg-probe.js';
 import type {PngBackendConfiguration} from './png-options.js';
 export type {PngBackendConfiguration} from './png-options.js';
@@ -94,7 +95,7 @@ import {parseImaWavBlockSize} from './ima-wav-encode-options.js';
 import {IMA_WAV_BLOCK_SIZE_DEFAULT,MP2_ENCODER_SAMPLE_RATES,MP2_FRAME_SIZE} from '@edge-ffmpeg/avcodec';
 import {encodeMp2Packets,mp2EncoderArithmetic,mp2ScratchBytes,mp2StreamTotals,parseMp2BitRate,planMp2Output} from './mp2-encode-packets.js';
 import type { ReadHandle, WriteHandle, ExecutionBackend } from '@edge-ffmpeg/core';
-import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,detectRawAc3,outputContainerFor,image2CodecForPath,image2NumberTest} from '@edge-ffmpeg/containers';
+import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,detectRawAc3,outputContainerFor,image2CodecForPath,image2NumberTest,image2OpenedProbeScore} from '@edge-ffmpeg/containers';
 import type {ContainerOption,ContainerOutputStream} from '@edge-ffmpeg/containers';
 function requirePcm(codec: string | null): PcmCodec {
   if (codec === null || !isPcm(codec)) throw new ExecutionError('unsupported-command', `Unsupported PCM codec: ${codec}`);
@@ -149,6 +150,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       {const routed=await routeFfmetadataInput(command,context);if(routed.outputs)return routed.outputs;context=routed.context;}
       // -f concat inputs (concatdec.c) own their whole pipeline.
       if(wantsConcatDemuxer(command))return executeConcatDemuxer(command,context);
+      // image2 sequences (-f image2, or an unopened numbered/glob image name) own their whole pipeline.
+      if(wantsImage2Input(command))return createImage2InputBackend({arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment}).execute(command,context);
       // showwaves/showwavespic graphs (audio in, video out) own their whole pipeline.
       if(wantsShowWavesGraph(command))return executeShowWavesGraph(command,context,{pixelArithmetic,numericProfile,png:pngConfiguration,flac});
       if(wantsConcat(command))return executeConcat(command,context,flac,numericProfile);
@@ -403,7 +406,12 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true,qoiConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')){const input=command.inputs[0]!,pnm=await probePnmInput(acceptedReader,input.url,context.signal);if(pnm)return createPnmBackend(pixelArithmetic,numericProfile).execute({...command,inputs:[{...input,options:[{name:'-f',value:pnm+'_pipe'},...input.options]}]},context);}
-      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeBmpInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeBmpInput(acceptedReader,context.signal)){const input=command.inputs[0]!;
+        // A nonzero reserved field drops bmp_probe to 12, under img_read_probe's AVPROBE_SCORE_EXTENSION (50) for an opened file
+        // with an image tag extension other than raw/gif: the image2 demuxer reads the whole file as one packet (pb open, PT_NONE),
+        // its codec from the first 2048 bytes (bmp_probe is the first image pipe probe).
+        if(image2OpenedProbeScore(input.url)>await bmpProbeScore(acceptedReader,context.signal))return createImage2InputBackend({arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment}).execute({...command,inputs:[{...input,options:[{name:'-f',value:'image2'},{name:'-pattern_type',value:'none'},...(input.options.some(option=>/^-((c|codec)(:v(:0)?|:0)?|vcodec)$/.test(option.name))?[]:[{name:'-c:v',value:'bmp'}]),...input.options]}]},context);
+        return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
       // Raw AC-3: -f ac3/eac3, or an undeclared input the AC-3 probe claims (it must begin with a syncword).
       if(!flacInput&&command.inputs.length===1){
         const input=command.inputs[0]!,declared=input.options.filter(option=>option.name==='-f').at(-1)?.value;

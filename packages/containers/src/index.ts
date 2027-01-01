@@ -115,6 +115,8 @@ export {openAviFile,isAviHead,aviAudioPacketSizes,aviAudioPacketLimit,aviStreamB
 export type {AviFile,AviStreamInfo,AviVideoInfo,AviAudioInfo,AviChunkEntry,AviReadOptions} from './avi/avi-demux.js';
 export {image2CodecTags,image2MuxerExtensions,image2ShadowedExtensions,image2FrameFilename,image2MaxPatternWidth,image2PatternWidth,image2NumberTest,image2CodecForPath,image2MuxerExtension,image2SelectedByPath,image2FileName,image2NextNumber} from './image2.js';
 export type {Image2NamingOptions,Image2FileName} from './image2.js';
+export {findImage2Range,readImage2Header,image2Packets,image2DemuxerCodec,image2UnopenedProbeScore,image2OpenedProbeScore,Image2DemuxError,Image2OpenError,Image2ResourceError} from './image2-demux.js';
+export type {Image2DemuxSource,Image2PatternType,Image2DemuxOptions,Image2DemuxHeader,Image2Packet} from './image2-demux.js';
 export {openAviPcm,muxAviAudio,aviAudioStream,aviFramingGroups,supportsAviAudioCodec,validateAviAudioOutput} from './avi.js';
 export type {AviAudioCodec,AviPcmInfo} from './avi.js';
 export {GifMuxer,GifMuxError,gifMuxerTimeBase,gifDelayOffset} from './gif.js';
