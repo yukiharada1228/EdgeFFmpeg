@@ -3,7 +3,7 @@
 // detection (ogg_probe), the stream parameters find_stream_info hands the CLI (the flac, vorbis and opus decoders'
 // channel layouts and sample rates), stream selection (fftools/ffmpeg_mux_init.c map_auto_audio and -map), -c copy to
 // framecrc/framemd5 (libavformat/framecrcenc.c, hashenc.c, framehash.c with packet side data), to the Ogg muxers and
-// (FLAC) to Matroska, and FLAC decoding over a virtual fLaC stream. See ../NOTICE-OGG.
+// (FLAC) to Matroska, FLAC decoding over a virtual fLaC stream and Vorbis decoding (vorbis-decode.ts). See ../NOTICE-OGG.
 import {ExecutionError} from '@edge-ffmpeg/core';
 import type {BackendContext,ReadHandle,WriteHandle} from '@edge-ffmpeg/core';
 import type {Option,ParsedCommand} from '@edge-ffmpeg/cli';
@@ -20,6 +20,7 @@ import {executeFlacDecode} from './flac-decode.js';
 import type {FlacBackendConfiguration} from './flac-decode.js';
 import {matroskaOutputBytes,matroskaOutputRequested,requireMatroskaBitexact} from './matroska-output.js';
 import {muxOggCopy,oggOutputRequested,preflightOggOutput} from './ogg-output.js';
+import {executeOggVorbisDecode} from './vorbis-decode.js';
 import type {OggOutputPlan} from './ogg-output.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
@@ -62,6 +63,8 @@ export async function wantsOggInput(command:ParsedCommand,accepted:ReadHandle|un
 const demuxError=(error:unknown):never=>{
   // avformat_open_input's AVERROR_EOF: "Error opening input: End of file", exit status 187 (AVERROR_EOF & 0xff).
   if(error instanceof OggDemuxError&&error.eof)throw new ExecutionError('invalid-data','Error opening input: End of file',{exitCode:187});
+  // ogg_read_header failing (a missing Vorbis setup header, for one): avformat_open_input's AVERROR_INVALIDDATA, status 183.
+  if(error instanceof OggDemuxError&&error.message==='Ogg header processing failed')throw new ExecutionError('invalid-data','Error opening input: Invalid data found when processing input (Ogg header processing failed)',{exitCode:183});
   if(error instanceof OggDemuxError)throw new ExecutionError(error.code==='resource-limit'?'resource-budget':error.code==='unsupported'?'unsupported-command':'invalid-data',error.message);
   if(error instanceof OggTimingRefusal)throw new ExecutionError('unsupported-command',error.message);
   throw error;
@@ -275,7 +278,12 @@ function rewriteDecode(command:ParsedCommand):ParsedCommand{
 /** Decoding the Ogg FLAC stream: its frames behind fLaC and the STREAMINFO block, through the FLAC backend. */
 async function executeOggDecode(command:ParsedCommand,context:BackendContext,input:OggInput,flac:FlacBackendConfiguration|null):Promise<readonly string[]>{
   const stream=input.stream,output=command.outputs[0]!;
-  if(stream.codec!=='flac')unsupported(`Decoding Ogg ${stream.codec==='vorbis'?'Vorbis':'Opus'} is not implemented (no ${stream.codec} decoder in the port); use -c copy`);
+  if(stream.codec==='vorbis'){
+    // The vorbis decoder route (vorbis-decode.ts): map_auto_audio or -map resolved here, the options there.
+    const maps=output.options.filter(option=>option.name==='-map').map(option=>option.value??'');
+    return executeOggVorbisDecode(command,context,input,selectOggStream(input.file,stream,maps,!output.options.some(option=>option.name==='-an')));
+  }
+  if(stream.codec!=='flac')unsupported('Decoding Ogg Opus is not implemented (no opus decoder in the port); use -c copy');
   for(const option of [...command.inputs[0]!.options,...output.options])if(['-ss','-t','-to','-sseof','-itsoffset'].includes(option.name))unsupported(`${option.name} on decoded Ogg input is not implemented (ogg_read_timestamp seeking and Ogg packet timestamps drive the native selection)`);
   for(const option of output.options)if(option.name.startsWith('-frames')||option.name==='-aframes')unsupported('-frames on decoded Ogg audio is not implemented');
   const maps=output.options.filter(option=>option.name==='-map').map(option=>option.value??'');

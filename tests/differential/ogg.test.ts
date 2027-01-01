@@ -281,14 +281,15 @@ it('runs the Node CLI launcher on every Ogg route with the same bytes',async()=>
     ['cli-flac',['-i','/tl.flac','-c','copy','-fflags','+bitexact'],'oga'],
     ['cli-mkv',['-i','/f8k.ogg','-c','copy','-bitexact'],'mkv'],
     ['cli-dec',['-i','/f8k.ogg'],'wav'],
+    ['cli-vorbis',['-i','/v44.ogg'],'wav'],
   ] as const){
     launcher(['-y',...args,`/${name}.edge.${extension}`]);
     const nativeArgs=args.map(arg=>arg.replace(/^\//,''));
     expect(run([...nativeArgs,'-y',`${name}.native.${extension}`]).status).toBe(0);
     expect(Buffer.compare(readFileSync(join(root,`${name}.edge.${extension}`)),readFileSync(join(root,`${name}.native.${extension}`))),name).toBe(0);
   }
-  const refused=launcher(['-y','-i','/v44.ogg','/cli-refused.wav'],1);
-  expect(refused.stdout+refused.stderr).toMatch(/Decoding Ogg Vorbis is not implemented/);
+  const refused=launcher(['-y','-i','/o1.opus','/cli-refused.wav'],1);
+  expect(refused.stdout+refused.stderr).toMatch(/Decoding Ogg Opus is not implemented/);
   expect(existsSync(join(root,'cli-refused.wav'))).toBe(false);
 },600000);
 
@@ -296,7 +297,7 @@ it('refuses unported Ogg requests before any output, where Native succeeds',asyn
   fixtures();
   // Each refusal is a command Native completes.
   const cases:[readonly string[],RegExp,string][]=[
-    [['-i','v44.ogg'],/Decoding Ogg Vorbis is not implemented/,'r-vorbis.wav'],
+    [['-i','v44.ogg','-t','1'],/Vorbis output time selection is not supported/,'r-vorbis.wav'],
     [['-i','o1.opus'],/Decoding Ogg Opus is not implemented/,'r-opus.wav'],
     [['-i','v44.ogg','-c','copy','-bitexact'],/Matroska output of Ogg Vorbis is not implemented/,'r-vorbis.mkv'],
     [['-i','o1.opus','-c','copy','-bitexact'],/Matroska output of Ogg Opus is not implemented/,'r-opus.mkv'],

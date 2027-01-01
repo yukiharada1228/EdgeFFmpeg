@@ -55,6 +55,12 @@ remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence
 and changes made after the historical full validation below.
 
+[Vorbis audio](docs/contributing/vorbis.md) in Ogg, Matroska and WebM files is now decoded by a TypeScript
+port of the native `vorbis` decoder (vorbisdec.c with the av_tx inverse MDCT over the AArch64 NEON FFT codelets and
+the NEON coupling and windowing kernels the darwin-arm64 reference selects). Mono to 7.1, blocksizes 64-8192, floor 1
+and residue types 0/1/2 decode byte-exact to WAV/AIFF/AU/raw PCM/framecrc/framemd5, with Native's skip, trimming and
+timestamps; floor 0 streams, time selection and filters after decoding are refused.
+
 [ALAC (Apple Lossless)](docs/contributing/alac.md) is encoded from pcm_s16le/pcm_s24le WAV input
 (`-c:a alac`, every `compression_level` and prediction-order range) into m4a, mp4, mov, Matroska and
 framecrc/framemd5 outputs, and decoded from MP4/MOV and Matroska to PCM outputs, by TypeScript ports of

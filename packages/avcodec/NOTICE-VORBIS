@@ -1,0 +1,36 @@
+Vorbis decoding (vorbis)
+
+src/vorbis/decoder.ts adapts the pinned FFmpeg 9.0.2 libavcodec/vorbisdec.c
+(vorbis_decode_init, vorbis_parse_id_hdr, vorbis_parse_setup_hdr with the
+codebook, time domain transform, floor, residue, mapping and mode parsers,
+vorbisfloat2float, vorbis_floor1_decode, setup_classifs,
+vorbis_residue_decode_internal, vorbis_parse_audio_packet,
+vorbis_decode_frame and vorbis_decode_flush), libavcodec/vorbis.c
+(ff_vorbis_nth_root, ff_vorbis_len2vlc, ff_vorbis_ready_floor1_list,
+render_line_unrolled, render_line, ff_vorbis_floor1_render_list),
+libavcodec/xiph.c (avpriv_split_xiph_headers) and libavcodec/vorbis_data.c
+(ff_vorbis_channel_layout_offsets, ff_vorbis_ch_layouts). src/vorbis/bits.ts
+follows libavcodec/get_bits.h (the little-endian checked reader) and
+libavcodec/vlc.c (ff_vlc_init_sparse, build_table with VLC_INIT_LE, get_vlc2).
+src/vorbis/dsp.ts follows libavcodec/aarch64/vorbisdsp_neon.S
+(ff_vorbis_inverse_coupling_neon) and libavutil/aarch64/float_dsp_neon.S
+(ff_vector_fmul_neon). src/vorbis/tables.ts is generated from
+libavcodec/vorbis_data.c (vwin64 .. vwin8192,
+ff_vorbis_floor1_inverse_db_table) and libavcodec/mathtables.c (ff_inverse).
+The inverse MDCT (src/aac/dsp.ts, libavutil/tx_template.c ff_tx_mdct_init,
+ff_tx_mdct_gen_exp with a negative scale, ff_tx_mdct_inv) now also covers the
+ff_tx_fft16_ns_float_neon and ff_tx_fft32_ns_float_neon codelets of
+libavutil/aarch64/tx_float_neon.S (packages/swresample/src/tx-float.ts).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Vorbis I decoder by Denes Balatoni; (c) the FFmpeg developers; (c) 2008 Mans
+Rullgard (vorbisdsp and float_dsp NEON); (c) 2014 Janne Grunau (AArch64
+ports); (c) Lynne (av_tx). LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+FFmpeg is a development reference only; it is not executed or linked into
+this TypeScript codec. The float arithmetic follows the pinned darwin-arm64
+reference objects (vorbisdec.o fuses the codevector multiply-add,
+vorbisdsp_neon.o, float_dsp_neon.o, tx_float.o). Floor type 0 is parsed and
+validated but refused (its LSP synthesis calls the host libm's atan, cos,
+exp and sqrt); in-band identification headers (decoder reinitialisation),
+streams above eight channels and the vorbis encoder are not adapted.

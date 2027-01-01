@@ -7,20 +7,21 @@
 import {NeonSplitRadix,fma32,splitRadixMap} from '@edge-ffmpeg/swresample';
 
 /**
- * One inverse AV_TX_FLOAT_MDCT context of `len` coefficients (len/2 complex points) with a positive float scale, as
- * av_tx_init selects it on darwin-arm64: ff_tx_mdct_inv_float_c over the preshuffled in-place
- * ff_tx_fft_sr_ns_float_neon (64 <= len/2). The C wrapper follows tx_float.o (-ffp-contract=on): every CMUL computes
- * re = fma(a.re, b.re, -(a.im*b.im)) and im = fma(a.re, b.im, a.im*b.re) with the inner products rounded.
+ * One inverse AV_TX_FLOAT_MDCT context of `len` coefficients (len/2 complex points) with a float scale, as av_tx_init
+ * selects it on darwin-arm64: ff_tx_mdct_inv_float_c over the preshuffled in-place ff_tx_fft_sr_ns_float_neon
+ * (64 <= len/2), ff_tx_fft32_ns_float_neon (len/2 = 32) or ff_tx_fft16_ns_float_neon (len/2 = 16). The C wrapper follows
+ * tx_float.o (-ffp-contract=on): every CMUL computes re = fma(a.re, b.re, -(a.im*b.im)) and im = fma(a.re, b.im,
+ * a.im*b.re) with the inner products rounded.
  */
 export class InverseMdct {
  private readonly fft:NeonSplitRadix;private readonly map:Int32Array;private readonly exp:Float32Array;private readonly z:Float32Array;private readonly copy:Float32Array;
  constructor(readonly len:number,scale:number){
   const half=len>>1;
-  if(half<64||(half&(half-1))!==0)throw new RangeError(`Unsupported inverse MDCT length ${len}`);
+  if(half<16||(half&(half-1))!==0)throw new RangeError(`Unsupported inverse MDCT length ${len}`);
   const sub=splitRadixMap(half,1),identity=new Int32Array(half);for(let i=0;i<half;i++)identity[i]=i;
   this.fft=new NeonSplitRadix(half,identity);
-  // ff_tx_mdct_gen_exp(s, s->map): scale_d is the float scale widened; theta = 1/8 for a positive scale.
-  const exp=new Float32Array(4*half),root=Math.sqrt(Math.abs(Math.fround(scale))),theta=1/8;
+  // ff_tx_mdct_gen_exp(s, s->map): scale_d is the float scale widened; theta is 1/8, plus len/2 for a negative scale.
+  const exp=new Float32Array(4*half),root=Math.sqrt(Math.abs(Math.fround(scale))),theta=(Math.fround(scale)<0?half:0)+1/8;
   for(let i=0;i<half;i++){const alpha=Math.PI/2*(i+theta)/half;exp[2*(half+i)]=Math.cos(alpha)*root;exp[2*(half+i)+1]=Math.sin(alpha)*root;}
   for(let i=0;i<half;i++){exp[2*i]=exp[2*(half+sub[i]!)]!;exp[2*i+1]=exp[2*(half+sub[i]!)+1]!;}
   this.exp=exp;this.map=Int32Array.from(sub,value=>value<<1);this.z=new Float32Array(len);this.copy=new Float32Array(len);
@@ -33,7 +34,8 @@ export class InverseMdct {
    z[2*i]=fma32(re,er,-Math.fround(ei*im));
    z[2*i+1]=fma32(re,ei,Math.fround(im*er));
   }
-  this.copy.set(z);this.fft.run(z,this.copy);
+  this.copy.set(z);
+  if(len2<64)this.fft.runSmall(z,this.copy);else this.fft.run(z,this.copy);
   const post=2*len2;
   for(let i=0;i<len4;i++){
    const i0=len4+i,i1=len4-i-1;

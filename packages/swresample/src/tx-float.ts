@@ -2,8 +2,9 @@
 // The float split-radix FFTs of libavutil/tx the pinned darwin-arm64 reference selects, adapted from pinned FFmpeg libavutil/tx.c
 // (split_radix_permutation, parity_revtab_generator, ff_tx_gen_split_radix_parity_revtab), libavutil/tx_template.c (the
 // ff_tx_tab_<len> split-radix tables and the fft<n>_ns codelets) and libavutil/aarch64/tx_float_neon.S (ff_tx_fft_sr_float_neon
-// and its no-lookup ff_tx_fft_sr_ns_float_neon variant, Copyright (c) Lynne). Shared by af_atempo's RDFT (libavfilter) and the
-// AAC decoder's inverse MDCT (libavcodec), which both depend on this package. See ../NOTICE-TX-FLOAT.
+// and its no-lookup ff_tx_fft_sr_ns_float_neon variant, the ff_tx_fft16/32_ns_float_neon codelets, Copyright (c) Lynne). Shared
+// by af_atempo's RDFT (libavfilter) and the AAC and Vorbis decoders' inverse MDCT (libavcodec), which depend on this package.
+// See ../NOTICE-TX-FLOAT.
 import {fusedMultiplyAdd} from './fma.js';
 /**
  * av_tx_init(AV_TX_FLOAT_RDFT, inv, 2*n, scale 1) with the codelets the reference selects on darwin-arm64: rdft_r2c_float_c or
@@ -366,6 +367,31 @@ export class NeonSplitRadix {
   this.dst=dst;this.src=src;this.x1=0;this.x4=0;this.w19=this.len;this.w20=this.len;
   this.v.set(SUBADD,31*4);
   this.body();
+ }
+ /**
+  * ff_tx_fft16_ns_float_neon (len 16) or ff_tx_fft32_ns_float_neon (len 32), the codelets av_tx selects below the 64-point
+  * split-radix minimum: LOAD_INPUT (through the map, the identity for the preshuffled ns variants), FFT16 (and for 32
+  * points FFT8_X2 and one SR_COMBINE), then the zip1/zip2 .2d stores of FFT16_FN/FFT32_FN.
+  */
+ runSmall(dst:Float32Array,src:Float32Array){
+  this.dst=dst;this.src=src;this.x4=0;
+  this.v.set(SUBADD,31*4);
+  const zipStore=(pairs:readonly (readonly [number,number])[],at:number)=>{
+   for(const [k,[a,b]]of pairs.entries()){this.zip1(16,a,b);this.zip2(17,a,b);this.stq(16,at+8*k);this.stq(17,at+8*k+4);}
+  };
+  if(this.len===16){
+   this.loadInput(0,1,2,3);this.loadInput(4,5,6,7);
+   this.fft16(0,1,2,3,4,5,6,7);
+   zipStore([[0,4],[1,6],[2,5],[3,7]],0);
+   return;
+  }
+  if(this.len!==32)throw new RangeError(`No small NEON FFT codelet for ${this.len} points`);
+  this.setupRecomb(32);
+  this.loadInput(0,1,2,3);this.loadInput(4,5,6,7);this.loadInput(8,9,10,11);this.loadInput(12,13,14,15);
+  this.fft8x2(8,9,10,11,12,13,14,15);
+  this.fft16(0,1,2,3,4,5,6,7);
+  this.srCombine(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15);
+  zipStore([[0,4],[1,6],[2,5],[3,7],[8,12],[9,13],[10,14],[11,15]],0);
  }
 }
 /** ff_tx_gen_ptwo_revtab with a gather map: fft_float_c's input permutation for its fft<n>_ns_float_c sub-transform. */

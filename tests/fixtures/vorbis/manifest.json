@@ -1,0 +1,187 @@
+{
+ "generator": "tests/fixtures/vorbis/generate.mjs",
+ "files": {
+  "e-badpacket.ogg": {
+   "bytes": 6197,
+   "sha256": "8ef64488f4a8c5ded92ef154b876d907c4e4c61c080ee6a5a4fc09f2e177bf7a",
+   "channels": 1,
+   "sampleRate": 44100,
+   "nativeF32le": "988b455c51871c4a1e0adaf4efed40cc431db12698ca9c7109c02b3b5715abe1"
+  },
+  "n-s16-q5.ogg": {
+   "bytes": 8760,
+   "sha256": "919fae747f6e424b6627b2ca5c1b06a62b1e660c151f7369b9f56e0ff54eb0ef",
+   "channels": 2,
+   "sampleRate": 16000,
+   "nativeF32le": "e600f7d8d60650be6aa3cd084557eaeb6ffabba7d37ef0f739d9a471d44b48a7"
+  },
+  "n-s22-q1.ogg": {
+   "bytes": 7012,
+   "sha256": "67e4fb6ff54d3e3d00f46cbb3b180b73f7e94b66b1b59fb1def98ec70aff84b9",
+   "channels": 2,
+   "sampleRate": 22050,
+   "nativeF32le": "454c42d9bb06fb49aea27c1cb24b8061b239b951978218105778ea9e5d3ecea8"
+  },
+  "n-s22-webm.webm": {
+   "bytes": 17754,
+   "sha256": "71009448b6ed3827e051a2b918811bcca8bae54cf583314d6412f2b658f48e44",
+   "channels": 2,
+   "sampleRate": 22050,
+   "nativeF32le": "6422f9121ae9cd5423e8e08d1eb8b16e0da3d110d1160664f298e103569afb82"
+  },
+  "n-s44-mkv.mkv": {
+   "bytes": 14418,
+   "sha256": "88aaf80f56e00611dbe61afd5c7ad12ce4969ce694dde5eb37b42d77b8cd70cd",
+   "channels": 2,
+   "sampleRate": 44100,
+   "nativeF32le": "04820b9d3acc746e261102297523487d03f4ac50cf267322be6ce62022565631"
+  },
+  "n-s44-q3.ogg": {
+   "bytes": 20150,
+   "sha256": "1baea0ed3dd81a7f37563917f01b8b19033ea9738494e38c2e09a9bb66e5e87d",
+   "channels": 2,
+   "sampleRate": 44100,
+   "nativeF32le": "ff747d94dbfc4c2bccfc8012335ebfb4c866b374391ea4a3bff02095b2eafb9a"
+  },
+  "n-s48-mka.mka": {
+   "bytes": 15177,
+   "sha256": "4ad78ed27f113ca5389891cba5b1ab69be8065b02abaa8691da5979c18a5935f",
+   "channels": 2,
+   "sampleRate": 48000,
+   "nativeF32le": "6e749925b22aee845cafc9f97d7537a8981e540e562fc9ed781df4a62ee86a8e"
+  },
+  "n-s48-q8.ogg": {
+   "bytes": 27556,
+   "sha256": "999131aa0c370dcec0137caddef33ade94f8875bfb93be2256ed7f8a120db051",
+   "channels": 2,
+   "sampleRate": 48000,
+   "nativeF32le": "d2ee61810223f5df32f41a035bcc6d9da513cae2c658db0666cb6b48f201d348"
+  },
+  "n-s96-b128.ogg": {
+   "bytes": 9088,
+   "sha256": "4c1c2d0b48be56713448862c47157373e828089cd9d41048fe2bf482ddff3d07",
+   "channels": 2,
+   "sampleRate": 96000,
+   "nativeF32le": "4ea8f1dd8e192bb0a45ded7b60c5f370bd80bfb78a30e1537bd8cf94eb923a38"
+  },
+  "r-badsync.ogg": {
+   "bytes": 3448,
+   "sha256": "d9161aa5687737754ef8f47ded1338655fb6b0cf5d45395c80e07c12f6435742",
+   "channels": 1,
+   "sampleRate": 22050,
+   "nativeF32le": null
+  },
+  "r-errors.ogg": {
+   "bytes": 3162,
+   "sha256": "9363b295c4f065060a98f7ec95b70ba7d212ec8f0a90f6d812dea0cb57c10d69",
+   "channels": 1,
+   "sampleRate": 44100,
+   "nativeF32le": null
+  },
+  "r-floor0.ogg": {
+   "bytes": 5068,
+   "sha256": "96efa7cdcc21fdb631a3741f32a35e0cdd89a651981eb94ac119a02a84a563c6",
+   "channels": 1,
+   "sampleRate": 44100,
+   "nativeF32le": null
+  },
+  "r-lookup2.ogg": {
+   "bytes": 5069,
+   "sha256": "788f46749fd172f89cd65f2dc1c44d5fa900cd325304486541e3957d76157d07",
+   "channels": 1,
+   "sampleRate": 44100,
+   "nativeF32le": null
+  },
+  "r-nosetup.ogg": {
+   "bytes": 2332,
+   "sha256": "5fa08c0999d141f4b5d93f0e5fcc842613d3a444b66975fbfb111d50a8fd058f",
+   "channels": 1,
+   "sampleRate": 44100,
+   "nativeF32le": null
+  },
+  "w-51-44-plain.ogg": {
+   "bytes": 9741,
+   "sha256": "9eee00f11635260bbae11a7d7a401a7bdc1adfc1f56880ee00ef7a7b99ae508d",
+   "channels": 6,
+   "sampleRate": 44100,
+   "nativeF32le": "8f31f0c2283b471ee4d638653755d068f569c944ad4a22a8b51dea89c62bf29a"
+  },
+  "w-51-48-submaps.mkv": {
+   "bytes": 28740,
+   "sha256": "011a2b9fa3cca70a3765fc786135bad9f5d34b44236d2385462ba1b01aea3a98",
+   "channels": 6,
+   "sampleRate": 48000,
+   "nativeF32le": "05fc820b28318dd8e717926ecacd7f00126c62a4f1c6a70f2a0ed10215c0c196"
+  },
+  "w-51-48-submaps.ogg": {
+   "bytes": 28455,
+   "sha256": "f064acfca2fec791a379acd424f6f3998c261f5177d65c1b8c0274afd0a8ccbb",
+   "channels": 6,
+   "sampleRate": 48000,
+   "nativeF32le": "05fc820b28318dd8e717926ecacd7f00126c62a4f1c6a70f2a0ed10215c0c196"
+  },
+  "w-71-48.ogg": {
+   "bytes": 38226,
+   "sha256": "72a6c6609fe7c51bf79093d93adc74d6ef8ac033d4fecd015320e4788f455e78",
+   "channels": 8,
+   "sampleRate": 48000,
+   "nativeF32le": "98c2f7448b551f953b6265bd060ada7bb399012992b90d4bb1240bbfc617ea86"
+  },
+  "w-mono22-short.ogg": {
+   "bytes": 3448,
+   "sha256": "3995532c8272809facdc2da9283891d01ee609717aeef2fc71a0b42e41e9b83a",
+   "channels": 1,
+   "sampleRate": 22050,
+   "nativeF32le": "8e140d0b7dc276c889681690c118dc5752af848a54e39ed858ee59a228b5875b"
+  },
+  "w-mono44-bug.ogg": {
+   "bytes": 3429,
+   "sha256": "0af581e3fba57c588c9b0346d7d7872eeb1320c72122777ab0b985a496e5d007",
+   "channels": 1,
+   "sampleRate": 44100,
+   "nativeF32le": "c8ddc847f29c1b33ad89d31bd55ad59c864eb676c1ed9cec45b4289a85a514b0"
+  },
+  "w-mono44-extreme.ogg": {
+   "bytes": 11307,
+   "sha256": "de83aae5ab70c0ec6acfb8dcc0fb8108ae9ceaf811657a800d6651ee153b6771",
+   "channels": 1,
+   "sampleRate": 44100,
+   "nativeF32le": "3a6145634f738b60a8f5fe457ff39101f1d4ada0d30763da89aa95b3c6cbd279"
+  },
+  "w-mono48-offset.ogg": {
+   "bytes": 6825,
+   "sha256": "207e30937c0cd4cadb07ab9def7aa9eb4bff7ca491e8ae429d59b6c8efb7a650",
+   "channels": 1,
+   "sampleRate": 48000,
+   "nativeF32le": "0bc8e5a9c4af027a1489d60edcf607ccc0c1b3df6e315cb0e85af050fa5d4193"
+  },
+  "w-quad16.ogg": {
+   "bytes": 11542,
+   "sha256": "66b95625a7a113db05de31c489b18551a73e77d5f8c9183f69bf4902d3c76584",
+   "channels": 4,
+   "sampleRate": 16000,
+   "nativeF32le": "dc11e8c3046f333ba800f29cebd364586d4579ecdc06ad970d95ec8b256154b8"
+  },
+  "w-stereo22-overread.ogg": {
+   "bytes": 9485,
+   "sha256": "715b88f44b2b4041e01f791e0d2a9537306490a240b9f32946c09f522e8aa9ae",
+   "channels": 2,
+   "sampleRate": 22050,
+   "nativeF32le": "1fb7d889d9db9eff306fbc2c96bec198570ff06eb0334a3c2c21a5aa9d1408be"
+  },
+  "w-stereo44-split.ogg": {
+   "bytes": 16682,
+   "sha256": "ccfadd085f29e798fea674535ca5beb85c622a254af5988f10fc40a4cd9ac022",
+   "channels": 2,
+   "sampleRate": 44100,
+   "nativeF32le": "62c31ccf792c5fef53755927e5fd38bd12a5fd5694d16e475cb0745455331932"
+  },
+  "w-stereo48-coupled.ogg": {
+   "bytes": 10049,
+   "sha256": "2e19af4fb4eb25944341dd34756e4a9ac18e2738ebbfab8a81cc1b50a561f096",
+   "channels": 2,
+   "sampleRate": 48000,
+   "nativeF32le": "e079fc06e2e6d472d1d4832d31f1a8036e145662956704e4986660fd7153381d"
+  }
+ }
+}

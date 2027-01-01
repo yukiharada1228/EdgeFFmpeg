@@ -35,7 +35,9 @@ export interface MatroskaTrackInfo {
   readonly metadata:readonly (readonly [string,string])[];
 }
 /** One frame as matroska_parse_frame queues it: payload range, pts in the stream time base (null is AV_NOPTS_VALUE) and the lace duration. */
-export interface MatroskaFrame {readonly stream:number;readonly offset:number;readonly size:number;readonly pts:bigint|null;readonly duration:bigint;readonly key:boolean;readonly position:number}
+export interface MatroskaFrame {readonly stream:number;readonly offset:number;readonly size:number;readonly pts:bigint|null;readonly duration:bigint;readonly key:boolean;readonly position:number;
+  /** The BlockGroup's nonzero DiscardPadding in ns (matroska_parse_block hands it to every lace). */
+  readonly discardPadding?:bigint}
 export interface MatroskaFile {
   readonly size:bigint;readonly docType:string;readonly webm:boolean;readonly segmentStart:number;
   /** TimecodeScale in ns (zero replaced by 1000000). */
@@ -404,7 +406,7 @@ export async function openMatroskaFile(input:ReadHandle,options:MatroskaDemuxOpt
   let blockAdditions=false,discardPadding=false,unknownTrackBlocks=false,unknownSizeClusters=false;
   const pushFrame=(frame:MatroskaFrame)=>{if(frames.length>=maxFrames)throw new MatroskaDemuxError('resource-limit','Matroska frame index exceeds budget');frames.push(frame);};
   /** matroska_parse_block for a Block/SimpleBlock payload at [offset, offset+size). */
-  const parseBlock=async(offset:number,size:number,clusterTime:bigint,blockDuration:bigint|null,keyframe:boolean|null)=>{
+  const parseBlock=async(offset:number,size:number,clusterTime:bigint,blockDuration:bigint|null,keyframe:boolean|null,discard=0n)=>{
     const head=await reader.upTo(offset,Math.min(size,12));
     const number=readEbmlNumber(head,0,8);
     if(head.length<number.length+3)invalid('Matroska block is too short');
@@ -453,7 +455,7 @@ export async function openMatroskaFile(input:ReadHandle,options:MatroskaDemuxOpt
     if(!duration&&track.defaultDuration)duration=track.defaultDuration*laces/timecodeScale;
     for(let n=0;n<sizes.length;n++){
       const lace=duration*BigInt(n+1)/laces-duration*BigInt(n)/laces;
-      pushFrame({stream:track.index,offset:dataAt,size:sizes[n]!,pts:timecode===null?null:BigInt.asIntN(64,timecode),duration:lace,key,position:offset-0});
+      pushFrame({stream:track.index,offset:dataAt,size:sizes[n]!,pts:timecode===null?null:BigInt.asIntN(64,timecode),duration:lace,key,position:offset-0,...(discard?{discardPadding:discard}:{})});
       if(timecode!==null)timecode=lace?timecode+lace:null;
       dataAt+=sizes[n]!;
     }
@@ -486,7 +488,7 @@ export async function openMatroskaFile(input:ReadHandle,options:MatroskaDemuxOpt
         if(child.id===ID.SIMPLEBLOCK)await parseBlock(child.dataOffset,child.size,clusterTime!,null,null);
         else{
           if(child.size>maxHeader)throw new MatroskaDemuxError('resource-limit','Matroska BlockGroup exceeds the header budget');
-          let block:{offset:number;size:number}|null=null,blockDuration:bigint|null=null,references=0,groupAt=child.dataOffset;
+          let block:{offset:number;size:number}|null=null,blockDuration:bigint|null=null,references=0,groupAt=child.dataOffset,discard=0n;
           while(groupAt<childEnd){
             const field=await reader.header(groupAt);
             if(field.size===UNKNOWN_LENGTH||field.dataOffset+field.size>childEnd)invalid('Invalid Matroska BlockGroup');
@@ -494,10 +496,10 @@ export async function openMatroskaFile(input:ReadHandle,options:MatroskaDemuxOpt
             else if(field.id===ID.BLOCKDURATION)blockDuration=readUint(await reader.exact(field.dataOffset,field.size));
             else if(field.id===ID.BLOCKREFERENCE)references++;
             else if(field.id===ID.BLOCKADDITIONS)blockAdditions=true;
-            else if(field.id===ID.DISCARDPADDING){if(readSint(await reader.exact(field.dataOffset,field.size))!==0n)discardPadding=true;}
+            else if(field.id===ID.DISCARDPADDING){discard=readSint(await reader.exact(field.dataOffset,field.size));if(discard!==0n)discardPadding=true;}
             groupAt=field.dataOffset+field.size;
           }
-          if(block&&block.size>0)await parseBlock(block.offset,block.size,clusterTime!,blockDuration,references===0);
+          if(block&&block.size>0)await parseBlock(block.offset,block.size,clusterTime!,blockDuration,references===0,discard);
         }
       }
       cursor=childEnd;

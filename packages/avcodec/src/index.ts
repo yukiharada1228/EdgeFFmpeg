@@ -179,6 +179,8 @@ export {mpeg4audioGetConfig,mpeg4audioGetConfigGb,Mpeg4AudioConfigError,copyPceD
 export type {Mpeg4AudioConfig} from './aac/mpeg4audio.js';
 export {AacDecoder,AacError} from './aac/decoder.js';
 export type {AacDecodedFrame,AacDecoderOptions} from './aac/decoder.js';
+export {VorbisDecoder,VorbisError,VORBIS_CHANNEL_MASKS,splitVorbisHeaders} from './vorbis/decoder.js';
+export type {VorbisDecodedFrame} from './vorbis/decoder.js';
 
 export {assSubtitleHeaderDefault,assDialog,LIBAVCODEC_VERSION,ASS_DEFAULT_PLAYRESX,ASS_DEFAULT_PLAYRESY} from './subtitles/ass.js';
 export {AssSplitContext,assSplitDialog,assSplitOverrideCodes} from './subtitles/ass-split.js';
