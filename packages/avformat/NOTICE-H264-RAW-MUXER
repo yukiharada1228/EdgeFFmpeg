@@ -12,8 +12,12 @@ src/mpegts-input-cli.ts adapt, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff
   (unsigned token replaces, +token sets, -token clears);
 - fftools/ffmpeg_mux_init.c: map_auto_video/map_auto_audio (no automatic audio for a muxer without a
   default audio codec) and the encoder selection errors; fftools/ffmpeg_mux.c of_streamcopy (leading
-  non-key packets dropped) and the copy frame limit.
-The h264_mp4toannexb filter itself is in the avcodec package (NOTICE-H264-MP4TOANNEXB).
+  non-key packets dropped) and the copy frame limit;
+- libavformat/mov.c (AVSTREAM_PARSE_HEADERS for H.264) and libavformat/demux.c parse_packet for the MP4 route:
+  zero-size samples are dropped and the key flag is the h264 parser's key_frame;
+- libavformat/mux.c ff_stream_add_bitstream_filter: the filter is initialised on the first packet.
+The h264_mp4toannexb filter and the parser key_frame port are in the avcodec package (NOTICE-H264-MP4TOANNEXB,
+NOTICE-H264-PARSER-KEY-FRAME).
 Copyright (c) 2000-2003 Fabrice Bellard, (c) 2003 Michael Niedermayer and the FFmpeg developers.
 LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
 pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.

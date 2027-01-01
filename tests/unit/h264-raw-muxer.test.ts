@@ -248,9 +248,17 @@ describe('the raw h264 muxer',()=>{
     const limited:Uint8Array[]=[];for await(const packet of limitH264RawPackets(from([first,second,first]),2n))limited.push(packet.data);expect(limited).toEqual([first,second]);
     for await(const packet of limitH264RawPackets(from([first]),0n))throw new Error('unexpected '+packet.data.length);
   });
-  it('fails before output on bad extradata, aborts on a rejected packet (status 183) and honours the output policy and cancellation',async()=>{
+  it('initialises the filter at the first packet (status 183 on bad extradata), aborts on a rejected packet (183) and honours the output policy and cancellation',async()=>{
+    // check_bitstream only runs for a packet: without one the bad extradata is never read and the file is empty.
     let run=context();
-    await expect(writeH264Raw(run.ctx,plan(),Uint8Array.of(1,2,3),from([]))).rejects.toThrow('Invalid extradata size: 3');expect(run.state.opened).toBe(0);
+    await writeH264Raw(run.ctx,plan(),Uint8Array.of(1,2,3),from([]));expect(run.state.committed).toBe(true);expect(run.bytes.length).toBe(0);
+    run=context();
+    const uninitialised=await writeH264Raw(run.ctx,plan(),Uint8Array.of(1,2,3),from([lengthPrefixed([[0x65,0x80]],4)])).catch(error=>error as ExecutionError);
+    expect(uninitialised).toBeInstanceOf(ExecutionError);expect((uninitialised as ExecutionError).exitCode).toBe(183);
+    expect((uninitialised as ExecutionError).message).toBe('Error submitting a packet to the muxer: Invalid data found when processing input');
+    expect(run.diagnostics).toEqual(['Invalid extradata size: 3']);expect(run.state.committed).toBe(false);expect(run.state.aborted).not.toBe(null);expect(run.bytes.length).toBe(0);
+    // An Annex B first packet never initialises the filter, so the same extradata passes.
+    run=context();await writeH264Raw(run.ctx,plan(),Uint8Array.of(1,2,3),from([Uint8Array.of(0,0,0,1,0x65,0x80)]));expect(run.state.committed).toBe(true);
     run=context();
     const rejected=await writeH264Raw(run.ctx,plan(),extradata,from([lengthPrefixed([[0x65,0x80]],4),Uint8Array.of(0,0,0,9,1)])).catch(error=>error as ExecutionError);
     expect(rejected).toBeInstanceOf(ExecutionError);expect((rejected as ExecutionError).exitCode).toBe(183);expect(run.state.committed).toBe(false);expect(run.state.aborted).not.toBe(null);

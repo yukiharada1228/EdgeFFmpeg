@@ -96,6 +96,104 @@ it('matches Native for multiple and missing avcC parameter sets, with and withou
   for(const input of ['manual','cabac-1','skip-direct'])for(const [name,edit] of variants){craftAvcC(`${input}.mp4`,`${name}-${input}.mp4`,edit);await compare(`avcc-${name}-${input}`,[],`${name}-${input}.mp4`,['-c','copy']);}
 },240000);
 
+/** The first box of `type` under the moov/trak/mdia/minf/stbl/stsd/avc1 chain. */
+function box(b:Buffer,type:string):{o:number;size:number}{
+  const children:Record<string,number>={moov:8,trak:8,mdia:8,minf:8,stbl:8,stsd:16,avc1:86};
+  const find=(start:number,end:number):{o:number;size:number}|null=>{for(let o=start;o+8<=end;){const size=b.readUInt32BE(o),name=b.toString('latin1',o+4,o+8);if(size<8)return null;if(name===type)return {o,size};if(children[name]){const found=find(o+children[name]!,o+size);if(found)return found;}o+=size;}return null;};
+  return find(0,b.length)!;
+}
+/** Byte ranges of the samples of the single video track (stsz, stsc, stco). */
+function sampleRanges(b:Buffer):{offset:number;size:number}[]{
+  const stsz=box(b,'stsz'),stsc=box(b,'stsc'),stco=box(b,'stco'),count=b.readUInt32BE(stsz.o+16),sizes:number[]=[];
+  for(let i=0;i<count;i++)sizes.push(b.readUInt32BE(stsz.o+20+4*i));
+  const runs:[number,number][]=[];for(let i=0;i<b.readUInt32BE(stsc.o+12);i++)runs.push([b.readUInt32BE(stsc.o+16+12*i),b.readUInt32BE(stsc.o+20+12*i)]);
+  const out:{offset:number;size:number}[]=[];
+  for(let chunk=0;chunk<b.readUInt32BE(stco.o+12)&&out.length<count;chunk++){
+    let perChunk=0;for(const [first,samples] of runs)if(chunk+1>=first)perChunk=samples;
+    let offset=b.readUInt32BE(stco.o+16+4*chunk);
+    for(let k=0;k<perChunk&&out.length<count;k++){out.push({offset,size:sizes[out.length]!});offset+=sizes[out.length-1]!;}
+  }
+  return out;
+}
+/** Offsets of the NAL units (header byte) of one 4-byte length-prefixed sample. */
+function nalOffsets(b:Buffer,sample:{offset:number;size:number}):number[]{const out:number[]=[];for(let p=sample.offset;p<sample.offset+sample.size;){const size=b.readUInt32BE(p);out.push(p+4);p+=4+size;}return out;}
+/** Writes a copy of `source` after an in-place edit (no sizes change, so every offset stays valid). */
+function edited(source:string,target:string,edit:(b:Buffer)=>void):string{const b=Buffer.from(readFileSync(join(root,source)));edit(b);writeFileSync(join(root,target),b);return target;}
+
+it('takes AV_PKT_FLAG_KEY from the h264 parser (IDR, recovery point SEI, the I-slice heuristic), not from the stss sync samples',async()=>{
+  const args=['-c','copy'];
+  // stss names later samples than the parser's first keyframe: Native starts at the IDR in sample 1 all the same.
+  const plain=await compare('stss-plain',[],'cabac-1.mp4',args);
+  const stss=(source:string,entries:number[])=>(b:Buffer)=>{const table=box(b,'stss');expect(b.readUInt32BE(table.o+12)).toBe(entries.length);entries.forEach((entry,i)=>b.writeUInt32BE(entry,table.o+16+4*i));void source;};
+  for(const [source,entries] of [['cabac-1',[2,4]],['cabac-1',[3,4]],['cabac-1',[4,5]],['manual',[2,4]],['manual',[3,5]]] as const){
+    const name=`stss-${source}-${entries.join('-')}`,bytes=await compare(name,[],edited(`${source}.mp4`,`${name}.mp4`,stss(source,[...entries])),args);
+    if(source==='cabac-1')expect(bytes.equals(plain),name).toBe(true);
+  }
+  const last=sampleRanges(readFileSync(join(root,'moving-main-cabac-temporal-normal.mp4'))).length;
+  await compare('stss-moving-last',[],edited('moving-main-cabac-temporal-normal.mp4','stss-moving-last.mp4',stss('moving',[last])),args);
+  // IDR slices rewritten as non-IDR slices (nal_ref_idc 3 or 0): the key then comes from the I-slice heuristic (SPS
+  // max_num_ref_frames and PPS num_ref_idx_l0_default_active both at most one) or from a later IDR, or never.
+  const flip=(header:number,which:'first'|'all')=>(b:Buffer)=>{for(const [index,sample] of sampleRanges(b).entries()){if(which==='first'&&index)break;for(const at of nalOffsets(b,sample))if((b[at]!&0x1f)===5)b[at]=header;}};
+  const outputs=new Map<string,number>();
+  for(const source of ['cabac-1','cavlc-0','manual','skip-direct','moving-main-cabac-temporal-normal','moving-high-cavlc-spatial-none'])for(const [label,header,which] of [['ref',0x61,'first'],['disposable',0x01,'first'],['all',0x61,'all']] as const){
+    const name=`nonidr-${label}-${source}`,bytes=await compare(name,[],edited(`${source}.mp4`,`${name}.mp4`,flip(header,which)),args);outputs.set(name,bytes.length);
+  }
+  // Native derives different starting points across these shapes (including empty outputs when no packet is a keyframe).
+  expect(new Set(outputs.values()).size).toBeGreaterThan(3);expect([...outputs.values()]).toContain(0);
+  // The x264 user data SEI of sample 1 rewritten as a recovery point message followed by a shorter user data message,
+  // with the IDR slice made non-IDR: the recovery point alone makes sample 1 a keyframe. An out-of-range
+  // recovery_frame_cnt fails the SEI instead.
+  const recovery=(payload:number[])=>(b:Buffer)=>{
+    const sample=sampleRanges(b)[0]!,[sei,slice]=nalOffsets(b,sample) as [number,number],length=b.readUInt32BE(sei-4);
+    expect(b.subarray(sei,sei+5).toString('hex')).toBe('0605ffff66');
+    const rest=length-1-(2+payload.length)-1-3-1,message=b.subarray(sei+5,sei+5+rest);
+    const rewritten=Buffer.from([0x06,0x06,payload.length,...payload,0x05,0xff,0xff,rest-510,...message,0x80]);expect(rewritten.length).toBe(length);
+    rewritten.copy(b,sei);b[slice]=0x41;
+  };
+  const moving='moving-main-cabac-temporal-normal.mp4';
+  const recovered=await compare('sei-recovery',[],edited(moving,'sei-recovery.mp4',recovery([0x84])),args);
+  const unrecovered=await compare('sei-recovery-range',[],edited(moving,'sei-recovery-range.mp4',recovery([0x00,0x00,0xff,0xff])),args);
+  expect(recovered.length).toBeGreaterThan(unrecovered.length);
+  // A zero-size sample never leaves parse_packet (its bytes moved into the next sample).
+  await compare('zero-sample',[],edited('cabac-1.mp4','zero-sample.mp4',b=>{const table=box(b,'stsz'),second=b.readUInt32BE(table.o+24),third=b.readUInt32BE(table.o+28);b.writeUInt32BE(0,table.o+24);b.writeUInt32BE(second+third,table.o+28);}),args);
+  // A failing SEI message type before the recovery point would end Native's walk; that is refused by name.
+  edited(moving,'sei-fallible.mp4',b=>{recovery([0x84])(b);const sei=nalOffsets(b,sampleRanges(b)[0]!)[0]!;b[sei+1]=4;b[sei+2]=1;b[sei+4]=6;b[sei+5]=1;b[sei+6]=0x84;});
+  const refused=await edge(['-y','-i','/sei-fallible.mp4','-c','copy','/sei-fallible.edge.h264']);
+  expect(refused.exitCode).not.toBe(0);expect(refused.diagnostics.at(-1)?.message).toMatch(/recovery point SEI after other SEI message types/);expect(existsSync(join(root,'sei-fallible.edge.h264'))).toBe(false);
+},240000);
+
+it('matches Native for malformed avcC records: no parser keyframe gives an empty file, a filter that cannot initialise gives status 183',async()=>{
+  // The avcC of cabac-1 is 01 4d 4c 0b ff e1 000c <SPS> 01 0004 <PPS>.
+  const bytes=(edits:[number,number][])=>(b:Buffer)=>{const avcc=box(b,'avcC').o+8;expect(b.readUInt32BE(avcc-8)).toBe(35);for(const [at,value] of edits)b[avcc+at]=value;};
+  const variants:[string,(b:Buffer)=>void][]=[
+    ['sps-count',bytes([[5,0xe2]])],['sps-length',bytes([[6,0xff],[7,0xff]])],['length-size-3',bytes([[4,0xfe]])],['length-size-1',bytes([[4,0xfc]])],['start-code',bytes([[0,0],[1,0],[2,1]])],
+  ];
+  for(const [name,edit] of variants){const out=await compare(`avcc-bad-${name}`,[],edited('cabac-1.mp4',`avcc-bad-${name}.mp4`,edit),['-c','copy']);expect(out.length,name).toBe(0);}
+  // Records shorter than 7 bytes and an empty record: ff_h264_decode_extradata leaves nal_length_size 0 (or parses Annex B).
+  craftRecord('cabac-1.mp4','avcc-bad-short.mp4',old=>old.subarray(0,5));craftRecord('cabac-1.mp4','avcc-bad-empty.mp4',()=>Buffer.alloc(0));
+  for(const name of ['short','empty'])expect((await compare(`avcc-bad-${name}`,[],`avcc-bad-${name}.mp4`,['-c','copy'])).length,name).toBe(0);
+  // Without the PPS count byte the parser still decodes the record (the count reads the zero padding), so the IDR is a
+  // keyframe; h264_mp4toannexb reserves that byte and fails to initialise on the first packet.
+  craftRecord('cabac-1.mp4','avcc-bad-nopc.mp4',old=>old.subarray(0,20));
+  const reference=run(['-i','avcc-bad-nopc.mp4','-c','copy','-y','avcc-bad-nopc.native.h264']);
+  expect(reference.status).toBe(183);expect(reference.stderr).toContain('Global extradata truncated, corrupted stream or invalid MP4/AVCC bitstream');
+  expect(reference.stderr).toContain('Error submitting a packet to the muxer: Invalid data found when processing input');
+  const result=await edge(['-y','-i','/avcc-bad-nopc.mp4','-c','copy','/avcc-bad-nopc.edge.h264']);
+  expect(result.exitCode).toBe(183);expect(result.diagnostics.map(entry=>entry.message)).toEqual(['Global extradata truncated, corrupted stream or invalid MP4/AVCC bitstream','Error submitting a packet to the muxer: Invalid data found when processing input']);
+  expect(existsSync(join(root,'avcc-bad-nopc.edge.h264'))).toBe(false);commands++;
+  // -fflags -autobsf never initialises the filter: the AVCC packets are written as they are.
+  await compare('avcc-bad-nopc-noauto',[],'avcc-bad-nopc.mp4',['-c','copy','-fflags','-autobsf']);
+},120000);
+/** Replaces the avcC payload of a file whose moov follows mdat (chunk offsets unchanged). */
+function craftRecord(source:string,target:string,edit:(old:Buffer)=>Buffer):void{
+  const b=readFileSync(join(root,source)),children:Record<string,number>={moov:8,trak:8,mdia:8,minf:8,stbl:8,stsd:16,avc1:86};
+  const find=(start:number,end:number,chain:{o:number;size:number}[]):{o:number;size:number}[]|null=>{for(let o=start;o<end;){const size=b.readUInt32BE(o),type=b.toString('latin1',o+4,o+8);if(type==='avcC')return [...chain,{o,size}];if(children[type]){const found=find(o+children[type]!,o+size,[...chain,{o,size}]);if(found)return found;}o+=size;}return null;};
+  const chain=find(0,b.length,[])!,record=chain.at(-1)!;expect(b.indexOf('mdat')).toBeLessThan(chain[0]!.o);
+  const payload=edit(b.subarray(record.o+8,record.o+record.size)),delta=payload.length+8-record.size,header=Buffer.alloc(8);header.writeUInt32BE(payload.length+8);header.write('avcC',4,'latin1');
+  const out=Buffer.concat([b.subarray(0,record.o),header,payload,b.subarray(record.o+record.size)]);for(const parent of chain.slice(0,-1))out.writeUInt32BE(parent.size+delta,parent.o);
+  writeFileSync(join(root,target),out);
+}
+
 it('matches Native for H.264 stream copy from Matroska inputs (avcC CodecPrivate) with maps and frame limits',async()=>{
   const files=['h264-reorder2','h264-reorder1-pcm','h264-noreorder-offset','h264-flac-pcm'];
   for(const name of files){const bytes=await compare('mkv-'+name,[],`${name}.mkv`,['-c','copy']);expect(startsAnnexB(bytes),name).toBe(true);}
@@ -114,7 +212,10 @@ it('passes MPEG-TS (Annex B) H.264 through unchanged from the first keyframe',as
 },120000);
 
 it('produces the same bytes through the Node CLI launcher for MP4, Matroska and MPEG-TS inputs',()=>{
-  for(const [name,file] of [['mp4','moving-main-cabac-temporal-normal.mp4'],['mkv','h264-reorder2.mkv'],['ts','h264-aac.ts']] as const){
+  // Parser keyframes against a later stss entry, and an avcC whose length size leaves the parser without keyframes.
+  edited('cabac-1.mp4','cli-stss.mp4',b=>{const table=box(b,'stss');b.writeUInt32BE(3,table.o+16);});
+  edited('cabac-1.mp4','cli-lengthsize.mp4',b=>{b[box(b,'avcC').o+12]=0xfe;});
+  for(const [name,file] of [['mp4','moving-main-cabac-temporal-normal.mp4'],['mkv','h264-reorder2.mkv'],['ts','h264-aac.ts'],['stss','cli-stss.mp4'],['lengthsize','cli-lengthsize.mp4']] as const){
     const expected=run(['-i',file,'-c','copy','-y',`cli-${name}.native.h264`]);expect(expected.status,expected.stderr).toBe(0);
     const result=spawnSync(process.execPath,['tools/cli/run.mjs','--root',root,'--','-y','-i','/'+file,'-c','copy',`/cli-${name}.edge.h264`],{encoding:'utf8',timeout:120000});
     expect(result.status,result.stderr+result.stdout).toBe(0);

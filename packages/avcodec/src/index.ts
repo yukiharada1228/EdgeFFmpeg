@@ -114,6 +114,8 @@ export type {H264Inspection,H264Sps} from './h264/sps.js';
 /** The h264_mp4toannexb bitstream filter and the raw h264 muxer's check_bitstream decision. */
 export {H264Mp4ToAnnexB,H264BitstreamFilterError,h264NeedsMp4ToAnnexB} from './bsf/h264-mp4toannexb.js';
 export type {H264Mp4ToAnnexBOptions} from './bsf/h264-mp4toannexb.js';
+/** The h264 parser's key_frame (AV_PKT_FLAG_KEY for AVSTREAM_PARSE_HEADERS demuxers such as mov.c). */
+export {H264ParserKeyFrames,H264ParserRefusal} from './h264/parser-key-frame.js';
 
 export {parseFlacHeaderCandidate} from './flac/header.js';
 export {createFlacDescriptorParser} from './flac/parser.js';

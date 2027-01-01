@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // H.264 stream copy from ISO BMFF/QuickTime inputs into the raw h264 muxer (pinned FFmpeg 9.0.2 libavformat/rawenc.c with
 // the auto-inserted libavcodec/bsf/h264_mp4toannexb.c). The stream extradata is the avcC record mov.c exports; packets
-// follow fftools/ffmpeg_mux.c of_streamcopy (leading non-key packets dropped). See ../NOTICE-H264-RAW-MUXER.
+// follow libavformat/demux.c parse_packet (mov.c sets AVSTREAM_PARSE_HEADERS for H.264: zero-size samples are dropped and
+// AV_PKT_FLAG_KEY is the h264 parser's key_frame, not the stss sync flag) and fftools/ffmpeg_mux.c of_streamcopy (leading
+// non-key packets dropped). See ../NOTICE-H264-RAW-MUXER.
 import {ExecutionError} from '@edge-ffmpeg/core';
+import {H264ParserKeyFrames,H264ParserRefusal} from '@edge-ffmpeg/avcodec';
 import type {BackendContext,ReadHandle} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import type {Mp4Input} from '@edge-ffmpeg/containers';
@@ -14,6 +17,7 @@ import {assertH264RawStreams,limitH264RawPackets,preflightH264RawOutput,writeH26
 import type {H264RawPacket,H264RawPlan} from './h264-raw-output.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
+const refusal=(error:unknown):unknown=>error instanceof H264ParserRefusal?new ExecutionError('unsupported-command',error.message):error;
 /** The avc1/avc3 sample entries mov.c maps to AV_CODEC_ID_H264; other entries keep a non-H.264 codec. */
 const H264_TAGS=['avc1','avc3'];
 
@@ -43,12 +47,24 @@ export async function executeH264RawMp4(command:ParsedCommand,context:BackendCon
   const track=selected[0]!;
   const extradata=readMp4AvcConfiguration(track,context.budget.maxBufferBytes,64,context.signal);
   const view=mapped(source,[track],maxSamples);
-  async function* packets():AsyncIterable<H264RawPacket>{
-    let started=false;
+  // The first keyframe is found before the output opens, so a parser shape this port refuses creates no output. Only the
+  // packets up to it go through the parser: after it, of_streamcopy passes every packet whatever its flag.
+  let start=-1;
+  try{
+    const parser=new H264ParserKeyFrames(extradata);let ordinal=0;
     for await(const packet of view.interleavedPackets()){
-      // of_streamcopy: packets before the first keyframe are dropped (copy_initial_nonkeyframes off).
-      if(!started&&!(packet.flags&1))continue;
-      started=true;
+      context.signal.throwIfAborted();
+      if(!packet.data.length)continue;
+      if(parser.keyFrame(packet.data)){start=ordinal;break;}
+      ordinal++;
+    }
+  }catch(error){throw refusal(error);}
+  async function* packets():AsyncIterable<H264RawPacket>{
+    // No keyframe: every packet is dropped and the raw muxer writes an empty file.
+    if(start<0)return;
+    let ordinal=0;
+    for await(const packet of view.interleavedPackets()){
+      if(!packet.data.length||ordinal++<start)continue;
       yield {data:packet.data};
     }
   }

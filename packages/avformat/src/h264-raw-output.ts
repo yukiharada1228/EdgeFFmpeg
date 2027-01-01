@@ -128,17 +128,31 @@ export interface H264RawPacket {readonly data:Uint8Array;readonly newExtradata?:
  */
 export async function writeH264Raw(context:BackendContext,plan:H264RawPlan,extradata:Uint8Array|null,packets:AsyncIterable<H264RawPacket>):Promise<readonly string[]>{
   const maxOutputBytes=Math.max(1,Math.floor(context.budget.maxResidentBytes/4));
-  // A bitstream filter that cannot initialise fails before any output in this port (Native reports it at the first packet).
-  let probe:H264Mp4ToAnnexB|null=null;
-  if(plan.autoBsf){try{probe=new H264Mp4ToAnnexB(extradata,{maxOutputBytes});}catch(error){throw filterError(error);}}
   await assertOutputPolicy(context,plan.output.url,plan.overwrite,plan.noOverwrite);
   const group=await openOutputGroup(context.filesystem,[plan.output.url],plan.overwrite,context.signal),writer=group.writers[0]!;
   const write=async(data:Uint8Array)=>{for(let offset=0;offset<data.length;offset+=context.budget.maxBufferBytes){context.signal.throwIfAborted();await writer.write(data.subarray(offset,offset+context.budget.maxBufferBytes));}};
   try{
     let checked=false,filter:H264Mp4ToAnnexB|null=null,reported=0;
+    const report=()=>{if(filter)for(;reported<filter.warnings.length;reported++)context.reportDiagnostic?.({code:'bitstream-filter-warning',message:filter.warnings[reported]!});};
     for await(const packet of packets){
       context.signal.throwIfAborted();
-      if(!checked){checked=true;if(probe&&h264NeedsMp4ToAnnexB(packet.data))filter=probe;}
+      if(!checked){
+        checked=true;
+        // check_bitstream on the first packet: ff_stream_add_bitstream_filter initialises the filter from the stream
+        // extradata only now, so a stream whose packets are all dropped never reaches it. An init failure is returned by
+        // av_write_frame to of_streamcopy (status 183).
+        if(plan.autoBsf&&h264NeedsMp4ToAnnexB(packet.data)){
+          try{filter=new H264Mp4ToAnnexB(extradata,{maxOutputBytes});}
+          catch(error){
+            if(error instanceof H264BitstreamFilterError&&error.code==='invalid-data'){
+              context.reportDiagnostic?.({code:'bitstream-filter-error',message:error.message});
+              throw new ExecutionError('invalid-data','Error submitting a packet to the muxer: Invalid data found when processing input',{exitCode:183});
+            }
+            throw filterError(error);
+          }
+          report();
+        }
+      }
       if(!filter){await write(packet.data);continue;}
       // av_bsf_send_packet treats an empty packet as the drain request; later packets would then be refused.
       if(!packet.data.length)unsupported('Empty packets through h264_mp4toannexb (a bitstream filter drain) are not implemented');
@@ -150,7 +164,7 @@ export async function writeH264Raw(context:BackendContext,plan:H264RawPlan,extra
         if(error instanceof H264BitstreamFilterError&&error.code==='invalid-data')throw new ExecutionError('invalid-data','Error applying bitstream filters to an output packet for stream #0: Invalid data found when processing input',{exitCode:183});
         throw filterError(error);
       }
-      for(;reported<filter.warnings.length;reported++)context.reportDiagnostic?.({code:'bitstream-filter-warning',message:filter.warnings[reported]!});
+      report();
       await write(data);
     }
     context.signal.throwIfAborted();await writer.commit();await group.commit();return [plan.output.url];
