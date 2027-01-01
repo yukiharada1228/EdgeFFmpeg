@@ -72,8 +72,9 @@ it('registers each video operator once with frozen flags and examples, keeping t
  for(const name of unknown){expect(videoOperator(name),name).toBeUndefined();for(const path of all)expect(()=>requireVideoPath(name,path),name).toThrow('is not implemented');}
  expect(()=>requireVideoPath('bogus','actor',name=>new RangeError('custom '+name))).toThrow(RangeError);
  // Every path keeps at least one legacy operator it rejects, so the rejection tests below never run empty,
- // unless every registered operator now flags the path (actor: negate was the last holdout).
- for(const path of all){const rejected=unflagged(path).filter(op=>Object.hasOwn(legacy,op.name));expect(rejected.length>0||unflagged(path).length===0,path).toBe(true);}
+ // unless every registered operator now flags the path (actor: negate was the last holdout). paletteuse, a graph and stream
+ // join only, is the one later operator the actor path rejects, so its rejection runs there instead.
+ for(const path of all){const rejected=unflagged(path).filter(op=>Object.hasOwn(legacy,op.name));expect(rejected.length>0||unflagged(path).length===0||path==='actor'&&unflagged(path).map(op=>op.name).join()==='paletteuse',path).toBe(true);}
 });
 it('rejects descriptors that flag a path without the members its role needs',()=>{
  const parse=()=>({inputs:1,outputs:1,configuration:{name:'probe'}}),frame=<T>(value:T)=>value,combine=(frames:readonly VideoFrameData[])=>frames[0]!,geometry=()=>({width:1,height:1}),examples=['probe'];

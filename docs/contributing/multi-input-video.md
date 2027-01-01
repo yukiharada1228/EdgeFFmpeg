@@ -29,6 +29,9 @@ can retain the filter clock. Complex-graph outputs accept `-r`, `-fps_mode`
 or a positive numeric clock). These options are scoped to each output video
 stream. A requested rate conflicts with VFR/passthrough and fails before I/O.
 Stream copy, compressed inputs and arbitrary stream specifiers remain unsupported.
+Outputs may also be `framemd5` (hashenc.c, md5) or GIF (one output; the gif encoder and muxer with VFR timing), and
+unlabeled graph outputs bind to the first output file when it has no `-map`, as for `[0:v][1:v]paletteuse`
+([palette.md](palette.md)). Filter option failures keep Native's status and diagnostic.
 
 Encoder clock values support decimal/scientific values, colon ratios and bounded
 arithmetic expressions with `+ - * / ^`, parentheses, hexadecimal integers and

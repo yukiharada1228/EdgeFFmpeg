@@ -61,3 +61,87 @@ export function synchronizeFrames<T>(sources:readonly SynchronizationSource<T>[]
   }
  }};
 }
+/** One input of the general framesync port: its frames, time base and framesync parameters. */
+export interface FramesyncSource<T> extends SynchronizationSource<T>{readonly sync:number;readonly before:'stop'|'null'|'infinity';readonly after:'stop'|'null'|'infinity'}
+/** The gcd time base of the inputs with a nonzero sync level (ff_framesync_configure). */
+export function framesyncTimeBase(sources:readonly {readonly timeBase:Rational;readonly sync:number}[]):Readonly<Rational>{
+ const bases=sources.filter(source=>source.sync>0).map(source=>source.timeBase);
+ if(!bases.length)throw new Error('Impossible to set time base');
+ return bases.length===1?Object.freeze({num:bases[0]!.num,den:bases[0]!.den}):synchronizationTimeBase(bases);
+}
+/**
+ * The framesync.c state machine for filters that configure their own input parameters (ff_framesync_init_dualinput and
+ * the paletteuse overrides), with opt_repeatlast set, opt_shortest clear and the default ts_sync_mode: consume_from_fifos
+ * waits for every active input, framesync_advance selects the next timestamp, EXT_INFINITY before the first frame takes
+ * it at once, events fire on inputs at the current sync level and EOF lowers the level. Each event gives the framesync
+ * timestamp (in the gcd time base) and the current frame of every input (null when the input has none). Inputs listed
+ * in take are fetched as ff_framesync_get_frame(get=1) does: the current frame is released after the event unless another
+ * synchronized input may still need it.
+ */
+export function framesyncFrames<T>(sources:readonly FramesyncSource<T>[],options:Omit<SynchronizationOptions<T>,'shortest'|'maxPendingFrames'>&{readonly take?:readonly number[]}):AsyncIterable<{readonly pts:Timestamp;readonly frames:readonly (T|null)[]}>{
+ const descriptors=Object.freeze(sources.map(source=>Object.freeze({...source}))),snapshot={...options},take=new Set(options.take??[]);
+ if(descriptors.length<2||descriptors.length>32)throw new Error('Synchronization requires 2..32 inputs');
+ const timeBase=framesyncTimeBase(descriptors);
+ if(typeof snapshot.timestamp!=='function'||typeof snapshot.retain!=='function'||!Number.isSafeInteger(snapshot.maxResidentBytes)||snapshot.maxResidentBytes<1)throw new Error('Invalid synchronization budget');
+ return {async *[Symbol.asyncIterator](){
+  snapshot.signal?.throwIfAborted();
+  interface State {iterator:AsyncIterator<T>;readonly base:Rational;done:boolean;frame:SynchronizationLease<T>|null;pts:bigint;next:SynchronizationLease<T>|null;ptsNext:bigint;haveNext:boolean;state:'bof'|'run'|'eof';sync:number;readonly before:FramesyncSource<T>['before'];readonly after:FramesyncSource<T>['after']}
+  const inputs:State[]=[],leases=new Set<SynchronizationLease<T>>();let resident=0,primary=false,eof=false,frameReady=false,syncLevel=Number.MAX_SAFE_INTEGER,pts=MIN;
+  const drop=(lease:SynchronizationLease<T>|null)=>{if(lease&&leases.delete(lease)){resident-=lease.bytes;lease.release();}};
+  // framesync_sync_level_update: no remaining level ends the output.
+  const levelUpdate=()=>{let level=0;for(const input of inputs)if(input.state!=='eof')level=Math.max(level,input.sync);if(level)syncLevel=level;else{eof=true;frameReady=false;}};
+  try{
+   for(const source of descriptors)inputs.push({iterator:source.frames[Symbol.asyncIterator](),base:Object.freeze({...source.timeBase}),done:false,frame:null,pts:MIN,next:null,ptsNext:MIN,haveNext:false,state:'bof',sync:source.sync,before:source.before,after:source.after});
+   levelUpdate();
+   while(!eof){
+    while(!(frameReady||eof)){
+     // consume_from_fifos: every active input without a next frame is read before advancing.
+     for(const input of inputs){
+      if(input.haveNext||input.state==='eof')continue;
+      snapshot.signal?.throwIfAborted();const item=await input.iterator.next();snapshot.signal?.throwIfAborted();
+      if(item.done){
+       // framesync_inject_status
+       input.done=true;input.sync=0;levelUpdate();input.next=null;
+       input.ptsNext=input.state!=='run'||input.after==='infinity'?MAX:input.pts+1n;input.haveNext=true;continue;
+      }
+      // framesync_inject_frame: AV_ROUND_NEAR_INF | AV_ROUND_PASS_MINMAX into the framesync time base.
+      const stamp=snapshot.timestamp(item.value),value=!stamp||stamp.value===MIN?MIN:rescale(stamp.value,input.base,timeBase);
+      const available=snapshot.maxResidentBytes-resident,lease=snapshot.retain(item.value,available);
+      if(!Number.isSafeInteger(lease.bytes)||lease.bytes<0||lease.bytes>available||leases.has(lease)){if(!leases.has(lease))lease.release();throw new Error('Invalid synchronization lease or resident budget');}
+      leases.add(lease);resident+=lease.bytes;input.next=lease;input.ptsNext=value;input.haveNext=true;
+     }
+     let next=MAX;for(const input of inputs)if(input.haveNext&&input.ptsNext<next)next=input.ptsNext;
+     if(next===MAX){eof=true;frameReady=false;break;}
+     for(const input of inputs){
+      if(input.ptsNext===next||input.before==='infinity'&&input.state==='bof'){
+       drop(input.frame);input.frame=input.next;input.pts=input.ptsNext;input.next=null;input.ptsNext=MIN;input.haveNext=false;
+       input.state=input.frame?'run':'eof';
+       if(input.sync===syncLevel&&input.frame)frameReady=true;
+       if(input.state==='eof'&&input.after==='stop'){eof=true;frameReady=false;}
+      }
+     }
+     if(frameReady)for(const input of inputs)if(input.state==='bof'&&input.before==='stop')frameReady=false;
+     pts=next;
+    }
+    if(eof||!frameReady)break;
+    frameReady=false;
+    const frames=inputs.map(input=>input.frame?.value??null);
+    // ff_framesync_get_frame(get=1): the frame is kept only while another synchronized input may outlast it.
+    const taken:SynchronizationLease<T>[]=[];
+    for(const [index,input]of inputs.entries()){
+     if(!take.has(index)||!input.frame)continue;
+     const until=input.haveNext?input.ptsNext:MAX;
+     if(!inputs.some((other,i)=>i!==index&&other.sync&&(!other.haveNext||other.ptsNext<until))){taken.push(input.frame);input.frame=null;}
+    }
+    // Borrowed frames stay valid until the consumer's next request.
+    yield Object.freeze({pts:Object.freeze({value:pts,timeBase}),frames:Object.freeze(frames)});
+    for(const lease of taken)drop(lease);
+   }
+  }catch(error){primary=true;throw error;}
+  finally{
+   let cleanup:unknown;for(const lease of leases)try{lease.release();}catch(error){cleanup??=error;}leases.clear();resident=0;
+   for(const input of inputs)if(!input.done)try{await input.iterator.return?.();}catch(error){cleanup??=error;}
+   if(!primary&&cleanup!==undefined)throw cleanup;
+  }
+ }};
+}

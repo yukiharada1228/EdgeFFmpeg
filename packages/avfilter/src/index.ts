@@ -126,3 +126,10 @@ export {colorNativePixelFormats,colorPixelFormats} from './video-source/color.js
 export {nullsrcPixelFormats} from './video-source/nullsrc.js';
 export {barsPixelFormats,barsColorSpace,barsColorRange,createBarsRenderer,drawBars,videoSourcePictureBytes} from './video-source/bars.js';
 export type {BarsSourceName} from './video-source/bars.js';
+/** palettegen/paletteuse (vf_palettegen.c, vf_paletteuse.c, palette.c) and the general framesync port. */
+export {PaletteGenerator,PaletteUser,srgbToOklab,oklabToSrgb,linearIntToSrgb,lowbias32} from './video-palette.js';
+export type {PalettegenSettings,PalettegenStatsMode,PaletteuseSettings,PaletteuseDither,Lab as OklabInt} from './video-palette.js';
+export {parsePalettegenOptions,parsePaletteuseOptions} from './video-ops/palette-options.js';
+export {avQsort,libcQsort,libcHeapsort} from './palette-sort.js';
+export {framesyncFrames,framesyncTimeBase} from './frame-sync.js';
+export type {FramesyncSource} from './frame-sync.js';

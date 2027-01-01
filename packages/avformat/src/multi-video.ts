@@ -13,9 +13,12 @@ import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {openRawVideo} from '@edge-ffmpeg/containers';
 import {decodeRawVideo,encodeRawVideo} from '@edge-ffmpeg/avcodec';
 import type {ReplayVideoSource} from '@edge-ffmpeg/avfilter';
-import {createReplayVideoExecution} from '@edge-ffmpeg/avfilter';
+import {createReplayVideoExecution,VideoFilterParseError} from '@edge-ffmpeg/avfilter';
+import {ExecutionError} from '@edge-ffmpeg/core';
 import {planMultiCommand} from './multi-video-plan.js';
 import {muxTimedRawVideo} from './multi-video-mux.js';
+import {claimGifOutput,gifEncoderPixelFormat,GifOutputWriter} from './gif-output.js';
+import {frameHashListing,resolveHashAlgorithm} from '@edge-ffmpeg/containers';
 import {videoGraphClocks} from './video-output/graph-clock.js';
 import {initializeVideoOutput} from './video-output/output-initialization.js';
 import {synchronizeVideoOutput} from './video-output/output-stream.js';
@@ -26,7 +29,12 @@ import {resolveDuration} from './time-range.js';
 import {openOutputGroup,OutputGroupError} from './output-group.js';
 import {ComplexVideoFailure} from './complex-video-failure.js';
 export async function executeMultiVideo(command:ParsedCommand,context:BackendContext,arithmetic:PixelArithmetic='aarch64',numericProfile:ExpressionNumericProfile=arithmetic==='x86_64'?'linux-x64':'darwin-arm64'):Promise<readonly string[]>{
- const plan=planMultiCommand(command,context.budget,arithmetic,numericProfile),controller=new AbortController(),onAbort=()=>controller.abort(context.signal.reason);context.signal.addEventListener('abort',onAbort,{once:true});if(context.signal.aborted)onAbort();const signal=controller.signal;
+ const gifUrl=command.outputs.length===1?command.outputs[0]!.url:null,gif=gifUrl===null?null:claimGifOutput(context,gifUrl);
+ let planned:ReturnType<typeof planMultiCommand>;
+ // Filter option and configuration failures keep Native's status and diagnostic (as on the timed backend).
+ try{planned=planMultiCommand(command,context.budget,arithmetic,numericProfile,{gif:gif?{url:gifUrl!,encoderFormat:natural=>gifEncoderPixelFormat(gif,natural)}:null});}
+ catch(error){if(error instanceof VideoFilterParseError&&error.diagnostic)throw new ExecutionError(error.diagnostic,error.message,{exitCode:error.exitCode});throw error;}
+ const plan=planned,controller=new AbortController(),onAbort=()=>controller.abort(context.signal.reason);context.signal.addEventListener('abort',onAbort,{once:true});if(context.signal.aborted)onAbort();const signal=controller.signal;
  let group:Awaited<ReturnType<typeof openOutputGroup>>|undefined,replay:ReturnType<typeof createReplayVideoExecution>|undefined;const tasks:Promise<unknown>[]=[];
  try{
   const readFailures=new Map<number,InputReadError>(),acceptedSources:ReadHandle[]=[];
@@ -42,7 +50,16 @@ export async function executeMultiVideo(command:ParsedCommand,context:BackendCon
    async function* filtered():AsyncIterable<SyncFrame<VideoFrameData>>{for await(const frame of flow.frames)yield {payload:frame,pts:frame.pts!,duration:link.durationSource===null?0n:1n};}
    tasks.push((async()=>{const initialized=await initializeVideoOutput(filtered(),{...clockOptions,emptyFilterTimeBase:()=>videoGraphClocks(plan.description,ordered.map(source=>source.decoded?source:{...source,timeBase:source.demuxTimeBase,frameRate:{num:source.demuxTimeBase.den,den:source.demuxTimeBase.num}})).outputs[output.pad]!.timeBase,startUs:output.time.seek,durationUs:resolveDuration(output.time),signal}),clock=initialized.clock,encoderRate={num:clock.timeBase.den,den:clock.timeBase.num};let failed=false;try{
    async function* packets():AsyncIterable<MediaPacket>{for await(const run of synchronizeVideoOutput(initialized.frames,{mode:clock.mode,filterTimeBase:link.timeBase,encoderTimeBase:clock.timeBase,sinkFrameRate:link.frameRate,startUs:output.time.seek,durationUs:resolveDuration(output.time),maxFrames:output.frames,signal}))for(let copy=0n;copy<run.count;copy++){signal.throwIfAborted();const pts=run.firstPts+copy,packet=encodeRawVideo({...run.payload,pts:{value:pts,timeBase:clock.timeBase}},encoderRate,{maxFrameBytes:context.budget.maxBufferBytes,signal});yield {...packet,pts,dts:pts,timeBase:clock.timeBase,duration:videoPacketDuration(run.duration,clock.frameRate,clock.timeBase)};}}
-   await muxTimedRawVideo(group!.writers[index]!,packets(),{width:flow.geometry.width,height:flow.geometry.height,pixelFormat:flow.geometry.format,timeBase:clock.timeBase,framecrc:output.format==='framecrc',bitexact:output.bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal});}catch(error){failed=true;throw error;}finally{try{await initialized.close();}catch(error){if(!failed)throw error;}}})().catch(error=>{if(!signal.aborted)controller.abort(error);throw error;}));
+   if(output.format==='gif'){
+    // The gif encoder and muxer: frames in the encoder clock, the encoder framerate for zero durations.
+    const writer=new GifOutputWriter(gif!,{width:flow.geometry.width,height:flow.geometry.height,pixelFormat:flow.geometry.format,sampleAspectRatio:{num:0n,den:1n}}),destination=group!.writers[index]!,limit=context.budget.maxBufferBytes;
+    writer.assertBudget(context.budget,0);
+    const write=async(data:Uint8Array)=>{for(let at=0;at<data.length;at+=limit){signal.throwIfAborted();await destination.write(data.subarray(at,at+limit));signal.throwIfAborted();}};
+    try{for await(const packet of packets())await write(writer.push(packet.data,packet.pts!,packet.duration??0n,packet.timeBase,clock.frameRate,signal));await write(writer.finish());signal.throwIfAborted();await destination.commit();}
+    catch(error){try{await destination.abort(error);}catch(cleanup){throw new AggregateError([error,cleanup],'GIF output and cleanup failed');}throw error;}
+    return;
+   }
+   await muxTimedRawVideo(group!.writers[index]!,packets(),{width:flow.geometry.width,height:flow.geometry.height,pixelFormat:flow.geometry.format,timeBase:clock.timeBase,framecrc:output.format!=='rawvideo',...(output.format==='framemd5'?{listing:frameHashListing(resolveHashAlgorithm('framemd5',[]))}:{}),bitexact:output.bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal});}catch(error){failed=true;throw error;}finally{try{await initialized.close();}catch(error){if(!failed)throw error;}}})().catch(error=>{if(!signal.aborted)controller.abort(error);throw error;}));
   }
   await Promise.all(tasks);signal.throwIfAborted();await replay.close();for(const index of new Set(plan.bindings))await fencePbmSource(acceptedSources[index]!,signal);await group.commit();return Object.freeze(plan.outputs.map(output=>output.path));
  }catch(error){if(error instanceof ExecutionExit&&!group&&!replay&&!tasks.length)throw error;if(!signal.aborted)controller.abort(error);await Promise.allSettled(tasks);const cleanupErrors:unknown[]=[];if(replay)try{await replay.close();}catch(cleanup){cleanupErrors.push(cleanup);}if(error instanceof OutputGroupError)throw error;if(group)try{await group.abort(error);}catch(cleanup){cleanupErrors.push(cleanup);}throw new ComplexVideoFailure(error,group?.effects()??Object.freeze([]),Object.freeze(cleanupErrors));}

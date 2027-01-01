@@ -262,11 +262,13 @@ it('refuses the unported GIF paths explicitly before any output opens',async()=>
   [...before,'-i','/in','-pix_fmt','rgb24','/out.gif'],[...before,'-i','/in','-pix_fmt','+bgr8','/out.gif'],[...before,'-i','/in','-loop:v','1','/out.gif'],
   [...before,'-i','/in','-c:v','libx264','/out.gif'],[...before,'-i','/in','-c:a','pcm_s16le','/out.gif'],[...before,'-i','/in','-flags','+bitexact','/out.gif'],
   [...before,'-i','/in','/a.gif','/b.gif'],[...before,'-i','/in','-filter_complex','[0]hflip','/out.gif'],['-f','gif','-i','/in','-f','rawvideo','/out.raw'],
-  ['-i','/in.gif','-f','rawvideo','/out.raw'],['-c:v','gif','-f','image2pipe','-i','/in','-f','rawvideo','/out.raw'],[...before,'-i','/in','-vf','palettegen','/out.gif'],
-  [...before,'-i','/in','-vf','paletteuse','/out.gif'],['-filter_complex','color=c=red:d=0.1','/out.gif'],[...before,'-i','/in','-c:v','gif','-f','framecrc','/out.crc'],
+  ['-i','/in.gif','-f','rawvideo','/out.raw'],['-c:v','gif','-f','image2pipe','-i','/in','-f','rawvideo','/out.raw'],
+  ['-filter_complex','color=c=red:d=0.1','/out.gif'],[...before,'-i','/in','-c:v','gif','-f','framecrc','/out.crc'],
   [...before,'-i','/in','-c:v','gif','-f','avi','/out.avi'],['-f','s16le','-ar','8000','-ac','1','-i','/in','/out.gif']
  ];
  for(const args of cases){const edge=await runEdge(files,args);expect(edge.exitCode,args.join(' ')).not.toBe(0);expect(edge.opened,args.join(' ')).toBe(0);expect(edge.diagnostics.at(-1)?.code,args.join(' ')+JSON.stringify(edge.diagnostics)).toBe('unsupported-command');}
+ // palettegen on the media backend is a chain-only operator (timed backend only); paletteuse needs two inputs (tests/differential/palette.test.ts).
+ for(const args of [[...before,'-i','/in','-vf','palettegen','/out.gif'],[...before,'-i','/in','-vf','paletteuse','/out.gif']]){const edge=await runEdge(files,args);expect(edge.exitCode,args.join(' ')).not.toBe(0);expect(edge.opened,args.join(' ')).toBe(0);}
  // The timed/actor backend has no GIF muxer.
  const storage=()=>({async append(){throw new Error('unused');},async read(){throw new Error('unused');},async close(){}});
  const timed=createTimedVideoBackend({storage:storage as never,limits:{numericProfile:'darwin-arm64',maxEvents:64}});

@@ -1,6 +1,6 @@
 import {filterThreadProfile} from './video-filter-threads.js';
 import {pixelLayout,rescale} from '@edge-ffmpeg/avutil';
-import {synchronizationTimeBase} from './frame-sync.js';
+import {framesyncTimeBase,synchronizationTimeBase} from './frame-sync.js';
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import {createPixelResizeContext,pixelResizeStateBytes} from '@edge-ffmpeg/swscale';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
@@ -45,7 +45,7 @@ export function compileMultiFrameGraph(description:string){
   for(const [index,pad]of graph.outputs.entries()){const before=negotiated.nodes[pad.node]!.outputs[pad.pad]!,output=negotiated.sinks[index]!;account(before,output);account(output,output,true);}
   const required=sourceBytes+allocated+state;if(required>BigInt(Number.MAX_SAFE_INTEGER)||state>BigInt(Number.MAX_SAFE_INTEGER))throw new Error('Graph payload allocation exceeds safe size');
   const checkBudget=(budget:GraphFrameBudget,storage=Number(sourceBytes))=>{if(!Number.isSafeInteger(budget.maxFrameBytes)||budget.maxFrameBytes<maxFrameBytes||!Number.isSafeInteger(budget.maxStateBytes)||budget.maxStateBytes<Number(state)||!Number.isSafeInteger(budget.maxResidentBytes)||budget.maxResidentBytes<Number(required)+storage-Number(sourceBytes))throw new Error('Graph typed payload exceeds configured budget');};
-  const resizeContexts:ReturnType<typeof createPixelResizeContext>[]=[];
+  const resizeContexts:ReturnType<typeof createPixelResizeContext>[]=[],joinInstances=new Map<number,import('./video-ops/descriptor.js').VideoJoinInstance>();
   const applyBatch=(frames:readonly VideoFrameData[],budget:GraphFrameBudget):readonly VideoFrameData[]=>{
    budget.signal?.throwIfAborted();if(frames.length!==sources.length)throw new Error('Source frame binding count mismatch');let storage=0n;
    for(const [index,frame]of frames.entries()){storage+=BigInt(validate(frame,budget.maxFrameBytes));if(!same({format:pixelLayout(frame.pixelFormat,frame.width,frame.height).pixelFormat,width:frame.width,height:frame.height},sources[index]!))throw new Error('Frame does not match configured graph source');}
@@ -54,9 +54,17 @@ export function compileMultiFrameGraph(description:string){
    let conversionIndex=0;const pixels={maxFrameBytes:budget.maxFrameBytes,maxStateBytes:budget.maxStateBytes,arithmetic,filterThreads,...(budget.signal?{signal:budget.signal}:{})},convert=(value:VideoFrameData,target:Geometry)=>{const index=conversionIndex++;if(same({format:pixelLayout(value.pixelFormat,value.width,value.height).pixelFormat,width:value.width,height:value.height},target))return value;const resize=resizeContexts[index]??=createPixelResizeContext();return resize(value,target.width,target.height,{...pixels,outputPixelFormat:target.format});},values=new Map<number,VideoFrameData>();
    for(const index of order){budget.signal?.throwIfAborted();const node=graph.nodes[index]!,op=operators[index]!,plan=negotiated.nodes[index]!,inputs=plan.inputs.map((geometry,pad)=>{const edge=incoming[index]![pad];return convert(edge?values.get(edge.node)!:frames[sourceFor(index,pad)]!,geometry);});let current=inputs[0]!;const step=node.configuration;
     if(op.role==='join'){
-     const stamp=inputs[0]!.pts,clock=stamp?synchronizationTimeBase(inputs.map(input=>input.pts!.timeBase)):null;
-     const synchronized=clock?inputs.map(input=>({...input,pts:{value:rescale(input.pts!.value,input.pts!.timeBase,clock),timeBase:clock}})):inputs;
-     current=op.combine!(synchronized,step,pixels);
+     const stamp=inputs[0]!.pts,instance=op.joinInstance?joinInstances.get(index)??joinInstances.set(index,op.joinInstance(step)).get(index)!:null;
+     if(op.primaryClock){
+      // The output keeps the main link clock: the main pts goes through the framesync time base and back.
+      const parameters=op.framesync,syncBase=stamp?parameters?framesyncTimeBase(inputs.map((input,pad)=>({timeBase:input.pts!.timeBase,sync:parameters[pad]!.sync}))):synchronizationTimeBase(inputs.map(input=>input.pts!.timeBase)):null;
+      const main=stamp&&syncBase?{...inputs[0]!,pts:{value:rescale(rescale(stamp.value,stamp.timeBase,syncBase),syncBase,stamp.timeBase),timeBase:stamp.timeBase}}:inputs[0]!;
+      const joined=[main,...inputs.slice(1)];current=instance?instance.combine(joined,pixels):op.combine!(joined,step,pixels);
+     }else{
+      const clock=stamp?synchronizationTimeBase(inputs.map(input=>input.pts!.timeBase)):null;
+      const synchronized=clock?inputs.map(input=>({...input,pts:{value:rescale(input.pts!.value,input.pts!.timeBase,clock),timeBase:clock}})):inputs;
+      current=instance?instance.combine(synchronized,pixels):op.combine!(synchronized,step,pixels);
+     }
     }
     else if(op.role==='frame'){if(!op.bypass?.(step,current.width,current.height))current=op.frame!(current,step,pixels);}
     else if(op.role==='resize')current=convert(current,plan.outputs[0]!);

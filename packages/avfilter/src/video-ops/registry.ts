@@ -54,6 +54,8 @@ import {lutOperator,lutyuvOperator,lutrgbOperator} from './lut.js';
 import {medianOperator} from './median.js';
 import {hueOperator} from './hue.js';
 import {drawboxOperator,drawgridOperator} from './drawbox.js';
+import {palettegenOperator} from './palettegen.js';
+import {paletteuseOperator} from './paletteuse.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -117,6 +119,8 @@ export const videoOperators=Object.freeze([
  hueOperator,
  drawboxOperator,
  drawgridOperator,
+ palettegenOperator,
+ paletteuseOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;
@@ -126,7 +130,7 @@ export type StaticVideoStep=Steps['scoped'];
 export type TimedVideoStep=Steps['timed'];
 export type VideoOperatorName=Operator['name'];
 /** Runtime pseudo nodes of the timed planner ('source', 'sink'; '#ptsfloor' cannot match the name pattern); never operator names. */
-const reserved=new Set(['source','sink']),roles:readonly VideoOperatorRole[]=['identity','fanout','sink','resize','frame','join','retime','select','rate'],sized:readonly VideoOperatorRole[]=['resize','frame','join'],frameMembers=['bypass','frame','stageFields','actorFrame','instance'] as const;
+const reserved=new Set(['source','sink']),roles:readonly VideoOperatorRole[]=['identity','fanout','sink','resize','frame','join','retime','select','rate'],sized:readonly VideoOperatorRole[]=['resize','frame','join','rate'],frameMembers=['bypass','frame','stageFields','actorFrame','instance'] as const;
 const roleRules:Readonly<Record<VideoOperatorRole,readonly VideoExecutionPath[]>>={identity:videoExecutionPaths,fanout:['graph','stream','actor','timed'],sink:['graph','stream','actor','timed'],resize:videoExecutionPaths,frame:videoExecutionPaths,join:['graph','stream','actor','timed'],retime:['actor','timed'],select:['actor','timed'],rate:['actor','timed']};
 /** Every flag must have the members its role needs on that path; failures name the descriptor. */
 export function validateVideoOperator(op:VideoOperatorDescriptor):void{
@@ -139,7 +143,7 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
   const scoped=path==='linear'||path==='graph'||path==='stream';
   if(scoped?!op.parse:!op.parse&&!op.parseTimed)invalid(`no parser for ${path}`);
   if(op.role==='frame'&&!op.frame&&!(op.instance&&(path==='actor'||path==='timed'))&&(path!=='actor'||!op.actorFrame))invalid(`no frame function for ${path}`);
-  if(op.role==='join'&&(!op.combine||!op.geometry))invalid(`no join functions for ${path}`);
+  if(op.role==='join'&&(!op.combine&&!op.joinInstance||!op.geometry))invalid(`no join functions for ${path}`);
   if(op.role==='resize'&&!op.geometry)invalid(`no resize geometry for ${path}`);
   if(op.role==='select'&&!op.selector)invalid(`no selector for ${path}`);
   if(op.role==='rate'&&(!op.rateClock||!op.rateConverter))invalid(`no rate converter for ${path}`);
@@ -154,6 +158,8 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
  if(op.unbounded&&op.role!=='rate')invalid('unbounded needs role rate');
  if(op.generates&&op.role!=='rate')invalid('generates needs role rate');
  if(op.combine&&op.role!=='join')invalid('combine needs role join');
+ for(const member of ['padFormats','framesync','primaryClock','joinInstance'] as const)if(op[member]!==undefined&&op.role!=='join')invalid(`${member} needs role join`);
+ if(op.framesync!==undefined&&(!Array.isArray(op.framesync)||op.framesync.some(input=>!Number.isInteger(input.sync)||input.sync<0||![input.before,input.after].every(mode=>mode==='stop'||mode==='null'||mode==='infinity'))))invalid('framesync');
  if(op.selector&&op.role!=='select')invalid('selector needs role select');
  if((op.rateClock||op.rateConverter)&&op.role!=='rate')invalid('rate converter needs role rate');
  // Rate operators change the clock of everything downstream; they are proven on single chains only and answer no command.
