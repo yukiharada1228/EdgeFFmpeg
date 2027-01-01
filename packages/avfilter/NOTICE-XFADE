@@ -1,0 +1,37 @@
+xfade video filter descriptor (src/video-ops/xfade.ts), the transition kernels
+and activate logic (src/video-xfade.ts), the float32 and host libm arithmetic
+they need (src/xfade-libm.ts), and the transition-role extensions (the
+transition members in src/video-ops/descriptor.ts and src/video-ops/registry.ts,
+the link peek in src/activation/link.ts, src/activation/plan.ts,
+src/activation/actors.ts and packages/avformat/src/actor-video/execute.ts)
+
+Adapts FFmpeg libavfilter/vf_xfade.c (xfade_options, pix_fmts, mix, smoothstep,
+frand, the 8-bit FADE, WIPE*, SLIDERIGHT/SLIDEDOWN, CIRCLECROP, RECTCROP,
+DISTANCE, FADEBLACK, FADEWHITE, SMOOTH*, CIRCLEOPEN/CLOSE, VERT*/HORZ*,
+DISSOLVE, PIXELIZE, HBLUR and FADEGRAYS transition macros, config_output,
+xfade_frame, forward_frame and xfade_activate), the AV_OPT_TYPE_INT unit
+constant and DURATION rules of libavutil/opt.c (set_string_number,
+write_number), av_rescale_q of libavutil/mathematics.c and the option
+shorthand rules of libavfilter/avfilter.c ff_filter_opt_parse at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream files carry the
+LGPL-2.1-or-later header. Copyright (c) 2020 Paul B Mahol, Copyright (c)
+2002-2006 Michael Niedermayer and the FFmpeg developers. See
+LICENSES/LGPL-2.1-or-later.txt.
+
+The reference build contracts mix() and parts of smoothstep(), distance, the
+dissolve hash and hblur to fmadd; they are modelled with a correctly rounded
+float32 fmaf. frand() and circlecrop call the host libsystem_m sinf and powf of
+the darwin-arm64 reference, which are not correctly rounded.
+src/xfade-libm.ts restates their evaluation (argument reduction, polynomials,
+the 64-entry reduction table of sinf and the 128-entry log2/exp2 tables of
+powf) from the numeric behaviour and data of the host library the pinned
+ffmpeg links, and tests/differential/xfade-libm.test.ts compares it with that
+library on darwin-arm64. Only numeric results and constants are reproduced; no
+Apple source code is included.
+
+slideleft and slideup read one sample outside the frame at progress 1, custom
+evaluates an expression, fadegrays on YUV and gray reads the second input with
+the first input's linesize, and the other 30 transitions are not ported; they,
+the formats without frame storage here (the alpha and high-bit-depth members
+of pix_fmts), the generic thread options, quoting and option files are refused
+before any output opens.

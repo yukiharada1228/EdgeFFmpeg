@@ -27,6 +27,11 @@ export function planTimedVideoGraph(description:string,sources:readonly SourceDe
   const rate=op.rateClock!(step,{timeBase:clock.timeBase,frameRate:clock.frameRate},instanceName(graph.nodes[index]!,index));
   clock={timeBase:Object.freeze({...rate.timeBase}),frameRate:Object.freeze({...rate.frameRate}),durationSource:null,demuxSource:clock.demuxSource};
  }
+ else if(op.role==='transition'){
+  // config_output of a transition (vf_xfade.c): checks both input clocks and keeps the first input's clock.
+  const rate=op.transitionClock!(step,inputs.map(input=>({timeBase:input.timeBase,frameRate:input.frameRate})),instanceName(graph.nodes[index]!,index),options.numericProfile);
+  clock={timeBase:Object.freeze({...rate.timeBase}),frameRate:Object.freeze({...rate.frameRate}),durationSource:null,demuxSource:null};
+ }
  else if(op.stripsFrameRate?.(step))clock={timeBase:clock.timeBase,frameRate:Object.freeze({num:1n,den:0n}),durationSource:null,demuxSource:clock.demuxSource};clocks.set(index,Object.freeze(clock));}
  // A rate operator may configure a zero, negative or infinite frame rate; its time base reaches the encoder, which fails
  // with EINVAL when it opens (Native: avcodec_open2, 'The encoder timebase is not set.').

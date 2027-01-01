@@ -35931,9 +35931,14 @@
       "id": "filter.xfade",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-xfade.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/xfade.test.ts",
+        "tests/differential/xfade-libm.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35941,7 +35946,8 @@
       "reference": {
         "name": "xfade",
         "flags": ".S"
-      }
+      },
+      "notes": "Registered video operator with the new role transition on the activation actors and the timed executor (refusesCommands; createTimedVideoBackend on every scheduler, createMediaBackend refuses it): xfade_options with the positional order transition, duration, offset, expr; transition accepts only exact unit-constant names (anything else, numbers included, fails with 176 as the pinned binary's set_string_number const_values overflow does), duration 0..60 s and offset int64 through av_parse_time; 8/222/234 statuses and messages, 176 for enable=. formats() is the native 25-entry pix_fmts list shared by all three links; yuv444p, gbrp and gray run here (yuvj444p has kernel storage but is untested and unreachable: the timed backend fails on yuvj444p links with 'Invalid numeric pixel format' for every two-input filter, hstack included, and rawvideo input rejects it; yuv420p/yuv422p convert to yuv444p, rgb24 to gbrp, yuv420p+gray negotiate gray as Native does) and the alpha/high-bit-depth members are refused when negotiated. config_output runs in the timed planner with Native's size, time base, frame rate and custom-without-expr messages (EINVAL 234) before any output opens; the output keeps the first input clock. packages/avfilter/src/video-xfade.ts ports xfade_activate and forward_frame literally (start_pts from the first peeked frame plus av_rescale_q(offset), pass-through before it, pairs blended with progress av_clipf(1 - (float)(pts-start)/duration_pts) and a's properties, EOF back to the first input once pts-start exceeds duration_pts, inputs_offset_pts latched from the first pair or from the second input's first pts when the first input ended early, EOF with s->pts when the second input ends during the transition) and the 8-bit kernels of fade, wipeleft/right/up/down, slideright, slidedown, circlecrop, rectcrop, distance, fadeblack, fadewhite, smoothleft/right/up/down, circleopen/close, vertopen/close, horzopen/close, dissolve, pixelize, hblur and fadegrays (GBRP), all in float32 with the fmadd contractions read from the arm64 vf_xfade.o (mix, smoothstep, distance, the frand argument, hblur size) modelled by a correctly rounded fmaf. frand's sinf and circlecrop's powf reproduce the darwin-arm64 libsystem_m results (not correctly rounded; src/xfade-libm.ts, compared with the host library by tests/differential/xfade-libm.test.ts); dissolve is refused on the linux-x64 profile. Byte-exact against pinned Native: every ported transition at 12x8 and 7x5 in yuv444p, gbrp and gray and at 64x48 (rawvideo and framecrc, activation and pull schedulers), 15 timing profiles on all six schedulers, mixed-format negotiation, neighbouring filters, split sources, chained transitions and an empty second input. Refused before any output opens (unsupported-filter, exit 1): slideleft and slideup (Native reads one sample outside the frame at progress 1), fadegrays in YUV/gray (Native reads the second input with the first input's linesize), custom with expr, the other 30 transitions, generic thread options, quoting and option files, and runtime commands. Frames without timestamps fail at run time; -fps_mode passthrough/vfr with an offset beyond the first input (timestamps going backwards) fails in the rawvideo muxer path where Native clamps. No testsrc/color/concat exist in the project, so inputs are declared rawvideo. See docs/contributing/xfade.md."
     },
     {
       "id": "filter.xmedian",
