@@ -87,10 +87,10 @@ Steps 1 to 9 run before any output exists. Put every refusal that native would r
 | `demux.seekBeyondEnd` | Input `-ss` at or beyond EOF selects nothing, as native does. Set it only where tests show native's behaviour; otherwise the seek is refused as unimplemented. |
 | `mux.label`, `mux.order` | The name in refusals and in the supported-output listing, and its listing position. Leave `order` out: unordered muxers follow the five pre-registry ones by name. |
 | `mux.extensions` | Lower-case output extensions that select the format without `-f`. |
-| `mux.defaultCodec` | The codec when no `-c` is given. `supports(defaultCodec)` must be true. |
+| `mux.defaultCodec` | The codec when no `-c` is given: a PCM codec, or `mp2` for the raw mp2 muxer, whose default is the mp2 encoder. `supports(defaultCodec)` must be true. |
 | `mux.nativeDefaultCodec` | Optional. The native default codec when it is not ported (`avi`: `ac3`). A command without `-c` is then refused (`<label> default audio codec <name> is not implemented`) before the input opens, instead of silently using `defaultCodec`. |
 | `mux.requiresCodec` | Optional refusal message used instead of `defaultCodec` when no `-c` is given, for a muxer whose native default encoder is not PCM (matroska's is ac3/vorbis). |
-| `mux.supports(codec)`, `mux.refuse(codec, {channels, sampleRate})` | The encodings the muxer writes, and optionally the native-status error for others, for example `containerRefusal(message, 234)` for `EINVAL`. `codec` is a PCM codec or the compressed `adpcm_ima_wav` or `adpcm_ms` ([adpcm_ima_wav encoder](adpcm-ima-wav-encoder.md), [adpcm_ms](adpcm-ms.md)); a muxer accepts the compressed codec only when `supports` returns true for it. The stream argument lets a refusal follow native's check order (RSO refuses stereo before ADPCM). |
+| `mux.supports(codec)`, `mux.refuse(codec, {channels, sampleRate})` | The encodings the muxer writes, and optionally the native-status error for others, for example `containerRefusal(message, 234)` for `EINVAL`. `codec` is a PCM codec or the compressed `adpcm_ima_wav`, `adpcm_ms` or `mp2` ([adpcm_ima_wav encoder](adpcm-ima-wav-encoder.md), [adpcm_ms](adpcm-ms.md), [mp2 encoder](mp2-encoder.md)); a muxer accepts the compressed codec only when `supports` returns true for it. The stream argument lets a refusal follow native's check order (RSO refuses stereo before ADPCM). |
 | `mux.options` | Output options only this format accepts, for example `['-hash']`. Their values reach `validate` and `write` as `stream.options`, in command order. |
 | `mux.scratchBytes` | Header and trailer bytes held while writing (`outputScratchBytes`). |
 | `mux.dropsMetadata` | The native muxer writes no input metadata, so inputs with `info.metadata` are accepted. Set on raw PCM, framecrc and w64, not on wav, aiff and au, which write tags. Set it only after checking the native muxer source. |
@@ -99,7 +99,7 @@ Steps 1 to 9 run before any output exists. Put every refusal that native would r
 
 `ContainerOutputStream` has these fields:
 
-- `codec`, `channels`, `sampleRate`. `codec` is `adpcm_ima_wav` or `adpcm_ms` only for a muxer whose `supports` accepts it; then `coded` holds the encoder's `blockAlign` and `frameSize` (and, for `adpcm_ms`, its 32-byte `extradata`, which framecrc/framemd5/framehash print and WAV writes), every packet is one block, and no `framing` is passed.
+- `codec`, `channels`, `sampleRate`. `codec` is `adpcm_ima_wav` or `adpcm_ms` only for a muxer whose `supports` accepts it; then `coded` holds the encoder's `blockAlign` and `frameSize` (and, for `adpcm_ms`, its 32-byte `extradata`, which framecrc/framemd5/framehash print and WAV writes), every packet is one block, and no `framing` is passed. For `mp2` (codec `mp2` or `mp2fixed` on the command line) packets vary in size, start at pts -481, and `coded.variable` gives the encoder `bitRate`, the packet count, the byte total and the muxed duration before the first packet, so WAV can size its header and the raw mp2 muxer can check its output.
 - `samples`: the exact sample count. Every muxer writes sequentially with known sizes and never seeks.
 - `bitexact`.
 - `options`.

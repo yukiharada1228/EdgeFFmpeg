@@ -93,8 +93,15 @@ them, and `mp1float`/`mp2float` are available on request. The mp3 demuxer
 reports codec mp1/mp2 from the frame headers, and `-c copy` writes
 framecrc/framemd5 for all layers. Tables, unscaling, decoder output, ffprobe
 fields and packets, and 644 CLI commands match the reference on 28 fixtures.
-Free format, CRC concealment, encoders and the mp2 muxer remain unfinished.
-See [MP1/MP2](mp2.md).
+Free format and CRC concealment remain unfinished. See [MP1/MP2](mp2.md).
+The mp2 (float) and mp2fixed Layer II encoders port mpegaudioenc.c: the
+analysis filterbank, scale factors, the fixed-SMR bit allocation and both
+quantizers, with `-b:a` parsed like av_opt_set. PCM input encodes to the raw
+mp2 muxer, WAV (WAVE_FORMAT_MPEG) and frame/hash listings byte-exact with the
+reference, including the 481-sample initial padding, the padded last frame and
+its skip-samples side data. Other sample rates (native resamples implicitly),
+downmixing, AVI/Matroska/MPEG-TS/W64 output and decoded inputs are refused.
+See [mp2 encoder](mp2-encoder.md).
 
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.

@@ -67,7 +67,11 @@ export interface ContainerOutputStream {
   readonly options:readonly ContainerOption[];
 }
 /** extradata: the encoder's AVCodecParameters extradata (adpcm_ms: 32 bytes), printed by framecrc/framemd5/framehash and written by WAV. */
-export interface CodedAudioGeometry {readonly blockAlign:number;readonly frameSize:number;readonly extradata?:Uint8Array}
+export interface CodedAudioGeometry {readonly blockAlign:number;readonly frameSize:number;readonly extradata?:Uint8Array;
+  /** Variable-size packets (mp2): avctx->bit_rate, the packet count, the exact byte total of every packet and the muxed
+   * duration (last pts + last duration - first pts) in samples, known before the first packet so headers can be sized. */
+  readonly variable?:CodedAudioTotals}
+export interface CodedAudioTotals {readonly bitRate:bigint;readonly packets:bigint;readonly dataBytes:bigint;readonly durationSamples:bigint}
 export interface ContainerMuxOptions {readonly maxWriteBytes:number;readonly signal:AbortSignal;
   /** The command's resident-byte budget, for muxers that must hold their output until the trailer (matroska). */
   readonly maxResidentBytes?:number;
@@ -109,8 +113,8 @@ export interface ContainerMuxer {
   readonly order?:number;
   /** Lower-case output extensions ('.wav') that select the format without -f. */
   readonly extensions?:readonly string[];
-  /** Codec when no -c is given. */
-  readonly defaultCodec:PcmCodec;
+  /** Codec when no -c is given: a PCM codec, or 'mp2' (the mp2 muxer's default mp2 encoder). */
+  readonly defaultCodec:PcmCodec|'mp2';
   /** The native default codec when it is not implemented here (avi: ac3): a command without -c is refused
    * with `<label> default audio codec <name> is not implemented` before any output, instead of using defaultCodec. */
   readonly nativeDefaultCodec?:string;

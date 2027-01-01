@@ -134,7 +134,7 @@ export const avi=defineContainer({
   // No magic probe: RIFF heads belong to wav's four-byte probe, so undeclared AVI is detected by the dispatcher
   // (packages/avformat avi-input.ts), which declares -f avi for an audio-only file.
   demux:{headerBytes:4096,open:(source,{maxReadBytes,signal})=>openAviPcm(source,{maxReadBytes,signal}),packetSpan:(info:AviPcmInfo)=>info.packetSamples},
-  mux:{label:'AVI',extensions:['.avi'],defaultCodec:'pcm_s16le',nativeDefaultCodec:'ac3',supports:supportsAviAudioCodec,refuse:codec=>containerRefusal(`AVI muxer does not support ${codec}`),scratchBytes:8192,
+  mux:{label:'AVI',extensions:['.avi'],defaultCodec:'pcm_s16le',nativeDefaultCodec:'ac3',supports:supportsAviAudioCodec,refuse:codec=>containerRefusal(codec==='mp2'?'AVI output of mp2 (native writes it with WAVE_FORMAT_MPEG) is not implemented':`AVI muxer does not support ${codec}`),scratchBytes:8192,
     validate:(stream,framing)=>validateAviAudioOutput(stream,framing),
     write:(output,stream,packets,{maxWriteBytes,signal,framing})=>muxAviAudio(output,stream,packets,{maxWriteBytes,signal,...(framing?{framing}:{})})}
 });

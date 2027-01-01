@@ -6,9 +6,9 @@ import { rawPcmCodec } from './raw-pcm.js';
 
 export class FrameCrcError extends Error {}
 export interface FrameCrcAudioFormat {
-  /** A PCM codec, adpcm_ima_wav or adpcm_ms. */
+  /** A PCM codec, adpcm_ima_wav, adpcm_ms or mp2. */
   readonly codec: AudioOutputCodec;
-  /** Codec extradata (adpcm_ms); absent for PCM and adpcm_ima_wav, so no #extradata line. */
+  /** Codec extradata (adpcm_ms); absent for PCM, adpcm_ima_wav and mp2, so no #extradata line. */
   readonly extradata?: Uint8Array;
   readonly sampleRate: number;
   /** FFmpeg channel-layout description supplied by the stream planner. */
@@ -78,7 +78,7 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
     const { maxWriteBytes, signal } = options;
     signal?.throwIfAborted();
     const software=muxerSoftware(options.metadataProfile);
-    if (!Number.isSafeInteger(maxWriteBytes) || maxWriteBytes < 1 || !Number.isInteger(format.sampleRate) || format.sampleRate < 1 || format.sampleRate > 2147483647 || (format.codec !== 'adpcm_ima_wav' && format.codec !== 'adpcm_ms' && rawPcmCodec(format.codec.slice(4)) !== format.codec) || (format.extradata !== undefined && (!(format.extradata instanceof Uint8Array) || format.extradata.length < 1 || format.extradata.length > 65536)) || !/^[a-zA-Z0-9 .()+_-]{1,128}$/.test(format.channelLayout)) throw new FrameCrcError('Invalid framecrc audio parameters');
+    if (!Number.isSafeInteger(maxWriteBytes) || maxWriteBytes < 1 || !Number.isInteger(format.sampleRate) || format.sampleRate < 1 || format.sampleRate > 2147483647 || (format.codec !== 'adpcm_ima_wav' && format.codec !== 'adpcm_ms' && format.codec !== 'mp2' && rawPcmCodec(format.codec.slice(4)) !== format.codec) || (format.extradata !== undefined && (!(format.extradata instanceof Uint8Array) || format.extradata.length < 1 || format.extradata.length > 65536)) || !/^[a-zA-Z0-9 .()+_-]{1,128}$/.test(format.channelLayout)) throw new FrameCrcError('Invalid framecrc audio parameters');
     const framing = options.framing;
     if (framing && (!Number.isSafeInteger(framing.blockAlign) || framing.blockAlign < 1 || framing.samplesPerPacket < 1n || framing.sampleCount < 0n || (framing.firstPacketSamples ?? framing.samplesPerPacket) < 1n || (framing.firstPacketSamples ?? framing.samplesPerPacket) > framing.samplesPerPacket || !framing.packetSchedule && framing.samplesPerPacket * BigInt(framing.blockAlign) > 2147483647n)) throw new FrameCrcError('Invalid framecrc framing');
     const sections=framing?.sections?Array.from(framing.sections,section=>section?{...section}:section):undefined;

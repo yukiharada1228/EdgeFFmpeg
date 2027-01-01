@@ -1,0 +1,41 @@
+MPEG audio Layer II encoders (mp2 and mp2fixed), their encode framing and the b option
+
+The encoder in src/mp2-encode.ts adapts the pinned FFmpeg 9.0.2
+libavcodec/mpegaudioenc.c for both builds of ff_mp2_encoder (the float
+quantizer, scale_factor_inv_table) and ff_mp2fixed_encoder (is_fixed:
+scale_factor_shift and scale_factor_mult): mpa_encode_init (frequency and
+LSF selection, bit rate lookup and the b=0 default, frame size and padding
+increment, filter_bank, scale factor and quantizer tables), idct32, filter,
+compute_scale_factors, psycho_acoustic_model, compute_bit_allocation,
+encode_subbands and encode_frame, with libavcodec/mpegaudiotab.h (costab32,
+bitinv32, quant_snr, fixed_smr, nb_scale_factors), libavcodec/mpegaudiodata.c
+(ff_mpa_bitrate_tab, ff_mpa_freq_tab, ff_mpa_quant_steps, ff_mpa_quant_bits,
+ff_mpa_sblimit_table, ff_mpa_alloc_tables), libavcodec/mpegaudiodsp_data.c
+(ff_mpa_enwindow) and libavcodec/mpegaudio.c (ff_mpa_l2_select_table); the
+shared tables are the ones src/mp3/layer12.ts and src/mp3/tables.ts adapt
+under NOTICE-MP2 and NOTICE-MP3.
+
+The 1152-sample regrouping, silence padding of the last frame, the
+initial_padding pts shift and the last-frame duration and skip-samples side
+data in ../avformat/src/mp2-encode-packets.ts follow libavcodec/encode.c
+(pad_last_frame, encode_set_packet_props), mpa_encode_frame and the fftools
+buffersink frame size; its bit rate parsing follows libavutil/opt.c
+(set_string_number, write_number) for the AV_OPT_TYPE_INT64 b option of
+libavcodec/options_table.h, libavutil/eval.c (av_expr_parse_and_eval) and
+fftools/ffmpeg_opt.c (opt_bitrate). The WAVE_FORMAT_MPEG header and fact
+chunk written for this codec by ../containers/src/wav-mux.ts follow
+libavformat/riffenc.c (ff_put_wav_header) and libavformat/wavenc.c.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c)2000,2001 Fabrice Bellard (mpegaudioenc.c, mpegaudiotab.h);
+(c)2000 Fabrice Bellard (riffenc.c); (c)2001,2002 Fabrice Bellard (wavenc.c,
+mpegaudio.c), (c)2012 Paul B Mahol (wavenc.c); (c)2002 Fabrice Bellard
+(mpegaudiodata.c);
+(c)2005 Michael Niedermayer (opt.c); (c)2002-2006 Michael Niedermayer,
+(c)2006 Oded Shimon (eval.c). LGPL-2.1-or-later. See COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt.
+FFmpeg is only a development reference and is not executed or linked into
+this TypeScript encoder. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation: CRC
+protection, joint stereo, free format and a psychoacoustic model are not part
+of the upstream encoder and are not added.

@@ -138,7 +138,8 @@ sample is present under `upstream/` (the FATE suite is not vendored).
 Evidence comes from the current darwin-arm64 host only. The following remain
 unfinished:
 
-- The mp2/mp2fixed encoders and the mp2 muxer.
+- Stream copy into the mp2 muxer. The mp2/mp2fixed encoders and the mp2
+  muxer for PCM input are in [mp2 encoder](mp2-encoder.md).
 - Stream copy into other containers.
 - Free format and CRC concealment.
 - Seeking and time selection, filters, the Workers runtime suite and Linux

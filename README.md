@@ -113,6 +113,10 @@ template port. By default it uses the fixed `mp1`/`mp2` decoders, as the
 reference CLI does, and `mp1float`/`mp2float` on request. `-c copy` writes
 framecrc/framemd5 for every layer. All of these are byte-exact with native on
 28 fixtures.
+The [mp2 and mp2fixed encoders](docs/contributing/mp2-encoder.md) port
+mpegaudioenc.c for PCM input and write the raw mp2 muxer (`-f mp2`, `.mp2`/`.m2a`/`.mpa`),
+WAV and frame/hash listings byte-exact with native for every sample rate,
+channel count and Layer II bit rate.
 
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte
