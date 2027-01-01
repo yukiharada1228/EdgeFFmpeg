@@ -73,8 +73,9 @@ function parseVideoInput(file:ParsedCommand['inputs'][number],numericProfile:Exp
  const layout=pixelLayout(pixelFormat,width,height);
  return {width:layout.width,height:layout.height,pixelFormat:layout.pixelFormat,frameRate,frameBytes:layout.bytes};
 }
-/** Binds the graph's open input pads to input files like ffmpeg_filter.c: a label names a file (and stream), an unlabeled pad takes
- * the first input stream of its media type not yet bound to an unlabeled pad. Every input file here has one stream. */
+/** Binds the graph's open input pads, in pad order, to input files like ffmpeg_filter.c: a label names a file (and stream), an
+ * unlabeled pad takes the first input stream of its media type not yet bound (ist_find_unused skips every stream whose discard flag
+ * an earlier binding cleared, labeled or not). Every input file here has one stream. */
 function bindInputs(graph:FilterTopology<ConcatSettings>,types:readonly ('video'|'audio')[]):number[]{
  const used=new Set<number>(),node=graph.nodes[0]!;
  return graph.inputs.map(pad=>{
@@ -90,7 +91,7 @@ function bindInputs(graph:FilterTopology<ConcatSettings>,types:readonly ('video'
   if(index>=types.length)invalid(`Invalid file index ${index} in filtergraph description ${JSON.stringify(pad.label)}.`);
   const wanted=match[2]==='v'?'video':match[2]==='a'?'audio':null;
   if(wanted!==null&&wanted!==types[index]||types[index]!==type)unsupported(`Concat input pad ${pad.pad} (${type}) cannot take [${pad.label}]: the stream is ${types[index]} or does not match the label`);
-  return index;
+  used.add(index);return index;
  });
 }
 const codecName=(name:string)=>/^-(?:c|codec)(?::(.+))?$/.exec(name)??(name==='-vcodec'?[name,'v']:name==='-acodec'?[name,'a']:null);
@@ -190,7 +191,10 @@ export async function executeConcat(command:ParsedCommand,context:BackendContext
   context.signal.throwIfAborted();
   if(types[index]==='video'){
    const spec=videoSpecs[index]!,probe=await probeRawRead(await context.filesystem.openRead(file.url),context.signal);if(probe.failure)throw probe.failure;
-   const video=await openRawVideo(probe.input,{width:spec.width,height:spec.height,pixelFormat:spec.pixelFormat,frameRate:spec.frameRate,maxReadBytes:context.budget.maxBufferBytes,maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal});
+   // rawvideo_read_packet returns the short last packet; the rawvideo decoder refuses it ("Invalid buffer size") and decoding goes
+   // on, so only whole frames enter the graph. One complete frame or more keeps the decode error rate under the default 2/3.
+   const video=await openRawVideo(probe.input,{partialFrames:'discard',width:spec.width,height:spec.height,pixelFormat:spec.pixelFormat,frameRate:spec.frameRate,maxReadBytes:context.budget.maxBufferBytes,maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal});
+   if(video.info.dataBytes%BigInt(video.info.frameBytes)!==0n&&video.info.frameCount)context.reportDiagnostic?.({code:'corrupt-input-packet',message:`Incomplete rawvideo packet at end of input ${file.url}: packet size ${video.info.dataBytes%BigInt(video.info.frameBytes)} < expected frame_size ${video.info.frameBytes}`});
    opened.push({kind:'video',url:file.url,...spec,timeBase:video.info.timeBase,reader:probe.input,frameCount:video.info.frameCount});
   }else if(mp3Files[index]){
    const handle=await context.filesystem.openRead(file.url),reader:ReadHandle=Object.freeze({size:handle.size,readAt:handle.readAt.bind(handle)});let info:Mp3Info;
@@ -260,7 +264,7 @@ export async function executeConcat(command:ParsedCommand,context:BackendContext
   const video=videoOutputs[stream.pad]!,clock=rawVideoOutputClock({mode,sinkFrameRate:video.frameRate,filterTimeBase:CONCAT_TIME_BASE});
   async function* frames():AsyncGenerator<SyncFrame<Uint8Array>>{
    for(let segment=0;segment<settings.segments;segment++){
-    const source=sourceOf(segment*outputCount+stream.pad) as VideoInput,raw=await openRawVideo(source.reader,{width:source.width,height:source.height,pixelFormat:source.pixelFormat,frameRate:source.frameRate,maxReadBytes:context.budget.maxBufferBytes,maxFrameBytes:context.budget.maxBufferBytes,signal});
+    const source=sourceOf(segment*outputCount+stream.pad) as VideoInput,raw=await openRawVideo(source.reader,{partialFrames:'discard',width:source.width,height:source.height,pixelFormat:source.pixelFormat,frameRate:source.frameRate,maxReadBytes:context.budget.maxBufferBytes,maxFrameBytes:context.budget.maxBufferBytes,signal});
     for await(const packet of raw.packets()){signal.throwIfAborted();yield {payload:packet.data,pts:{value:rescaleQ(packet.pts!,source.timeBase,CONCAT_TIME_BASE)+deltas[segment]!,timeBase:CONCAT_TIME_BASE},duration:rescaleQ(packet.duration??0n,source.timeBase,CONCAT_TIME_BASE)};}
    }
   }

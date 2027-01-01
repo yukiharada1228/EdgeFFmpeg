@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import {execFileSync,spawnSync} from 'node:child_process';
-import {copyFileSync,existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {copyFileSync,existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {FFmpeg} from '@edge-ffmpeg/core';
@@ -36,6 +36,9 @@ async function harness(prefix:string){
  execFileSync(native,['-v','error','-y','-i',join(root,'s1.wav'),join(root,'s1.flac')]);
  execFileSync(native,['-v','error','-y','-i',join(root,'s2.wav'),'-compression_level','0',join(root,'s2.flac')]);
  execFileSync(native,['-v','error','-y','-i',join(root,'a2.wav'),'-f','s16le',join(root,'a2.raw')]);
+ // rawvideo whose size is not a whole number of 16x12 yuv420p frames (288 bytes): 5 frames and 60 bytes, 1 frame and 100 bytes.
+ writeFileSync(join(root,'t5.yuv'),readFileSync(join(root,'v2.yuv')).subarray(0,1500));
+ writeFileSync(join(root,'t1.yuv'),readFileSync(join(root,'v1.yuv')).subarray(0,388));
  // MPEG audio Layer III inputs (reviewed fixtures; the reference has no MP3 encoder): LAME-tagged (start padding skipped) and untagged.
  for(const name of ['s44-joint-cbr128','s44-joint-vbr2','s44-joint-cbr128-notag','s44-mixed-vbr0','s44-tags-cbr96'])copyFileSync(resolve('tests/fixtures/mp3',`${name}.mp3`),join(root,`${name}.mp3`));
  const filesystem=await createNodeFileSystem({root,maxReadBytes:1<<20,maxWriteBytes:1<<20});
@@ -87,6 +90,11 @@ it('matches native concat of rawvideo and PCM segments with silence padding acro
   // Unlabeled pads bind the first unused stream of each type, unlabeled outputs go to the first file (video then audio).
   compared+=await compare([v1,'a2.wav',v2,'a1.wav'],'concat=v=1:a=1',[[crc,'crc']]);
   compared+=await compare([v1,v2,'a2.wav','a1.wav'],'concat=a=1',[[md5,'md5']]);
+  // Partly labeled graphs: a labeled binding also marks its stream used, so a later unlabeled pad skips it (ist_find_unused).
+  compared+=await compare([v1,'a1.wav',v2,'a2.wav'],'[0][1]concat=v=1:a=1',[[crc,'crc']]);
+  compared+=await compare([v2,'a2.wav',v1,'a1.wav'],'[0:v]concat=v=1:a=1',[[crc,'crc']]);
+  compared+=await compare([v1,'a1.wav',v2,'a2.wav',v3,'a3.wav'],'[4][5]concat=n=3:v=1:a=1',[[md5,'md5']]);
+  compared+=await compare([v1,'a1.wav',v2,'a2.wav'],'[2:v][3:a]concat=v=1:a=1',[[crc,'crc']]);
   // Outputs split across files: video to rawvideo (CFR) and Matroska, audio to WAV.
   compared+=await compare([v1,'a2.wav',v2,'a1.wav'],'[0:v][1:a][2:v][3:a]concat=n=2:v=1:a=1[v][a]',[[[...maps('v'),'-f','rawvideo'],'yuv'],[maps('a'),'wav']]);
   compared+=await compare([v2,'a1.wav',v1,'a3.wav'],'[0:v][1:a][2:v][3:a]concat=n=2:v=1:a=1[v][a]',[[[...maps('v'),'-c:v','rawvideo','-bitexact'],'mkv'],[[...maps('a'),'-c:a','pcm_s16le','-f','framecrc'],'crc']]);
@@ -105,7 +113,7 @@ it('matches native concat of rawvideo and PCM segments with silence padding acro
   compared+=await compare([v2,'s44-joint-cbr128-notag.mp3',v1,'s44-joint-vbr2.mp3'],'[0][1][2][3]concat=v=1:a=1[v][a]',[[[...maps('v','a'),'-c:a','pcm_f32le',...md5],'md5']]);
   compared+=await compare([v1,'s44-joint-cbr128.mp3',v3,'s44-mixed-vbr0.mp3'],'[0][1][2][3]concat=v=1:a=1[v][a]',[[[...maps('v','a'),'-c:a','pcm_f32le',...crc],'crc']]);
   compared+=await compare([v1,'s44-joint-cbr128-notag.mp3',v2,'s44-joint-cbr128-notag.mp3'],'[0][1][2][3]concat=v=1:a=1[v][a]',[[[...maps('v','a'),'-c:v','rawvideo','-c:a','pcm_s16le','-bitexact'],'mkv']],['-cpuflags','0']);
-  expect(compared).toBe(5*3+2+2+2+2+2+2+2+3);
+  expect(compared).toBe(5*3+2+2+4+2+2+2+2+2+3);
  }finally{rmSync(root,{recursive:true,force:true});}
 },600000);
 it('matches native video-only and audio-only concat, including CFR rawvideo output and raw PCM input',async()=>{
@@ -133,7 +141,13 @@ it('matches native video-only and audio-only concat, including CFR rawvideo outp
   compared+=await compare(['a1.wav','a2.wav','a3.wav','a2.wav'],'[0][1][2][3]concat=n=2:v=0:a=2[x][y]',[[[...maps('x'),...md5],'md5'],[[...maps('y'),'-f','s16le'],'raw']]);
   // n=2.5 rounds like llrint, n=1+1 is an expression, unsafe=1 with matching segments changes nothing.
   for(const graph of ['concat=n=2.5','concat=n=1+1','concat=unsafe=1','concat=2:1:0:yes','concat=n=max/max+1'])compared+=await compare([v1,v2],graph,[[crc,'crc']]);
-  expect(compared).toBe(20+3+19+3+3+5);
+  // Partly labeled video-only graphs: [0] then the first stream no binding took (v2, not v1 again).
+  for(const [inputs,graph]of [[[v1,v2],'[0]concat'],[[v1,v2],'[1]concat'],[[v1,v2,v3],'[1]concat=n=3'],[[v1,v2,v3],'[0][2]concat=n=3']] as const)compared+=await compare(inputs,graph,[[crc,'crc']]);
+  // A short last packet: the rawvideo decoder refuses it and decoding goes on with the whole frames (Native exits 0).
+  const t5=[...raw('16x12'),'t5.yuv'],t1=[...raw('16x12'),'t1.yuv'];
+  for(const inputs of [[v1,t5],[t5,v1],[t1,v3,t5]] as const)for(const output of [[crc,'crc'],[['-f','rawvideo'],'yuv']] as const)compared+=await compare(inputs,`concat=n=${inputs.length}`,[output]);
+  compared+=await compare([t5,'a1.wav',t1,'a2.wav'],'[0][1][2][3]concat=v=1:a=1[v][a]',[[[...maps('v','a'),...crc],'crc']]);
+  expect(compared).toBe(20+3+19+3+3+5+4+6+1);
  }finally{rmSync(root,{recursive:true,force:true});}
 },600000);
 it('refuses unsupported concat forms before any output, with Native statuses where Native also fails',async()=>{
@@ -179,6 +193,8 @@ it('refuses unsupported concat forms before any output, with Native statuses whe
   execFileSync(native,['-v','error','-y','-f','lavfi','-i','testsrc=s=16x12:r=25:d=10.2','-f','rawvideo','-pix_fmt','yuv420p',join(root,'long.yuv')]);
   refused+=await refuse([[...raw('16x12'),'long.yuv'],'a1.wav',v1,'a2.wav'],'concat=v=1:a=1[v][a]',[[[...maps('v','a'),...crc],'crc']],{native:'ok',edge:1,message:/10 s muxer interleaving delay|max_interleave_delta|10 s/});
   refused+=await refuse([v1,v2],'concat',[[['-frames:v','2',...crc],'crc']],{native:'ok',edge:1,message:/Unsupported output option/});
-  expect(refused).toBe(31);
+  // Labeled pads bind in pad order, and the unlabeled pad after [0][1] finds no unused video stream (Native also fails).
+  refused+=await refuse([v1,v2],'[0][1]concat=n=3',output,{native:234,edge:234,message:/Cannot find an unused video input stream/});
+  expect(refused).toBe(32);
  }finally{rmSync(root,{recursive:true,force:true});}
 },600000);

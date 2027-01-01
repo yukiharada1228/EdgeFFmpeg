@@ -54,11 +54,12 @@ Each output's frame sequence depends only on its own input frames and on `delta_
 - **Graph.** A `-filter_complex`/`-lavfi` graph whose only filter is `concat` uses this path. Any other filter is refused: `Only a lone concat filter is implemented`. This includes `sendcmd`, so `process_command` (`next`) never runs.
 - **Inputs.**
   - Declared rawvideo (`-f rawvideo -s -pix_fmt -framerate`). The time base is 1/framerate, pts is the frame index, duration is 1, and the link rate is the declared rate.
+  - A rawvideo input whose size is not a whole number of frames keeps its whole frames. Native's rawvideo decoder refuses the short last packet (`Invalid buffer size, packet size 60 < expected frame_size 288`) and goes on; the command exits 0. This port drops the packet too and reports a `corrupt-input-packet` diagnostic. With at least one whole frame the decode error rate stays under the default `-max_error_rate` of 2/3 (`-max_error_rate` and `-xerror` are refused on this path).
   - WAV, raw PCM and FLAC, opened and decoded as on the [audio graph path](audio-filter-graph.md).
   - MP3 (Layer III with `mp3float`, fltp). The decoded pts start at 0 after `skip_samples`, as Native's do once the start time is removed.
   - Everything else is refused before any input opens: PNG, H.264 and other decoded video, and container inputs.
   - Inputs that decode no frame are refused.
-- **Pad binding.** A label `[N]`, `[N:v]`, `[N:a]`, `[N:0]`, `[N:v:0]` or `[N:a:0]` names a file. An unlabeled pad takes the first stream of its type not yet bound. A missing stream fails like Native: `Cannot find an unused video input stream to feed the unlabeled input pad concat.` (234).
+- **Pad binding.** A label `[N]`, `[N:v]`, `[N:a]`, `[N:0]`, `[N:v:0]` or `[N:a:0]` names a file. Pads bind in pad order. An unlabeled pad takes the first stream of its type not yet bound by any earlier pad, labeled or not (`ist_find_unused` skips every stream whose discard flag a binding cleared). So `[0]concat` over two rawvideo inputs binds input 0, then input 1. A missing stream fails like Native: `Cannot find an unused video input stream to feed the unlabeled input pad concat.` (234).
 - **Output streams.** Unlabeled graph outputs are created in the first output file, then each `-map '[label]'` in order. A labeled output that nothing maps fails like Native: `Filter 'concat' has output 0 (v) unconnected` (234). Automatic stream selection is refused: a file without `-map`, or the first file when an input type is left uncovered.
 - **Negotiation.** All segments of an output must share the pixel format, or the sample format, rate and channel layout. Otherwise Native would auto-insert `scale`/`aresample`, and the command is refused. The audio encoder's format may differ: it goes through the format-only converter (fltp MP3 to `pcm_f32le` packing, or float to integer with `-cpuflags 0`, as on the audio graph path).
 - **Outputs.**
@@ -95,6 +96,8 @@ The video filter paths (linear, graph, stream, actor and timed) and `compileAudi
   - Video-only concat, including two video streams per segment, rgb24 and gray.
   - Audio-only concat, including raw PCM input and two audio streams.
   - `llrint`/expression/boolean option forms.
+  - Partly labeled graphs (`[0]concat`, `[0][1]concat=v=1:a=1`, `[2:v][3:a]concat=v=1:a=1`, ...).
+  - rawvideo inputs with a short last packet, first, last and in the middle, into framecrc and rawvideo.
   - Refusals before any output, with Native's status where Native also fails.
 
 Native evidence comes from the pinned macOS arm64 reference at test time. There is no workerd, production Cloudflare or cross-platform certification evidence.
