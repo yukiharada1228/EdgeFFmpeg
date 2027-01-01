@@ -20,7 +20,8 @@ import type {ProbedFile} from './wav.js';
 import {MatroskaTimingRefusal,matroskaDemuxClock,matroskaStreamStartTimes} from '../matroska-input-timing.js';
 import type {MatroskaParsedFrame,MatroskaTimingStream} from '../matroska-input-timing.js';
 import {flacChannelMask} from '../matroska-input.js';
-import {VorbisDecoder,VorbisError} from '@edge-ffmpeg/avcodec';
+import {OpusDecoder,OpusHeaderError,VorbisDecoder,VorbisError} from '@edge-ffmpeg/avcodec';
+import {opusChannelMask} from '../opus-frames.js';
 import {AV_ROUND_NEAR_INF,rescaleQRounding} from '@edge-ffmpeg/avutil';
 
 /** AVStream disposition bits matroska_parse_tracks sets. */
@@ -38,6 +39,8 @@ export async function probeMatroska(reader:ProbeReader,probeScore:number):Promis
   }
   // A single A_VORBIS track: the vorbis decoder's parameters, CodecDelay as initial_padding (DiscardPadding only trims).
   if(file.tracks.length===1&&file.tracks[0]!.type==='audio'&&file.tracks[0]!.codecId==='A_VORBIS'&&!file.blockAdditions&&!file.unknownTrackBlocks&&!file.attachments)return probeMatroskaVorbis(file,reader,probeScore);
+  // A single A_OPUS track likewise: the opus decoder's layout, 48 kHz, CodecDelay as initial_padding at 48 kHz.
+  if(file.tracks.length===1&&file.tracks[0]!.type==='audio'&&file.tracks[0]!.codecId==='A_OPUS'&&!file.blockAdditions&&!file.unknownTrackBlocks&&!file.attachments)return probeMatroskaVorbis(file,reader,probeScore,'opus');
   if(file.webm)throw new FFprobeRefusal('WebM input is not supported by the ffprobe port');
   if(file.attachments)throw new FFprobeRefusal('Matroska attachments are not supported by the ffprobe port');
   if(file.discardPadding||file.blockAdditions||file.unknownTrackBlocks)throw new FFprobeRefusal('Matroska DiscardPadding, BlockAdditions and unknown track numbers are not supported by the ffprobe port');
@@ -89,23 +92,29 @@ export async function probeMatroska(reader:ProbeReader,probeScore:number):Promis
  * One A_VORBIS track: vorbis_decode_init's channel layout and rate (find_stream_info opens the decoder), initial_padding
  * from CodecDelay and the start time update_initial_timestamps gives (first pts, which the demuxer already shifted by the codec delay, plus the skip).
  */
-function probeMatroskaVorbis(file:MatroskaFile,reader:ProbeReader,probeScore:number):ProbedFile{
-  const track=file.tracks[0]!,audio=track.audio!;
+function probeMatroskaVorbis(file:MatroskaFile,reader:ProbeReader,probeScore:number,codec:'vorbis'|'opus'='vorbis'):ProbedFile{
+  const track=file.tracks[0]!,audio=track.audio!,label=codec==='opus'?'Opus':'Vorbis';
   if(track.unsupportedEncoding||track.timeScale!==1||track.maxBlockAdditionId||track.blockAdditionMappings)throw new FFprobeRefusal('Matroska content encodings, TrackTimecodeScale and block additions are not supported by the ffprobe port');
-  if(audio.outputSamplingFrequency!==audio.samplingFrequency||!track.codecPrivate.length)throw new FFprobeRefusal('Matroska A_VORBIS without a plain sampling frequency or CodecPrivate is not supported by the ffprobe port');
-  let decoder:VorbisDecoder;
-  try{decoder=new VorbisDecoder(track.codecPrivate);}
-  catch(error){if(error instanceof VorbisError)throw new FFprobeRefusal(`Matroska Vorbis whose headers the decoder ${error.code==='unsupported'?'port refuses':'rejects'} is not supported by the ffprobe port: ${error.message.trim()}`);throw error;}
+  if(audio.outputSamplingFrequency!==audio.samplingFrequency||!track.codecPrivate.length)throw new FFprobeRefusal(`Matroska ${track.codecId} without a plain sampling frequency or CodecPrivate is not supported by the ffprobe port`);
+  let decoder:{readonly sampleRate:number;readonly channels:number;readonly channelMask:bigint};
+  if(codec==='opus'){
+   if(Math.trunc(audio.outputSamplingFrequency)!==48000)throw new FFprobeRefusal('Matroska A_OPUS whose SamplingFrequency is not 48000 is not supported by the ffprobe port');
+   try{const opus=new OpusDecoder(track.codecPrivate);decoder={sampleRate:opus.sampleRate,channels:opus.channels,channelMask:opusChannelMask(opus.header.mappingFamily,opus.header.channels)};}
+   catch(error){if(error instanceof OpusHeaderError)throw new FFprobeRefusal(`Matroska Opus whose OpusHead the decoder ${error.code==='invalid-data'?'rejects':'port refuses'} is not supported by the ffprobe port: ${error.message}`);throw error;}
+  }else{
+   try{decoder=new VorbisDecoder(track.codecPrivate);}
+   catch(error){if(error instanceof VorbisError)throw new FFprobeRefusal(`Matroska Vorbis whose headers the decoder ${error.code==='unsupported'?'port refuses':'rejects'} is not supported by the ffprobe port: ${error.message.trim()}`);throw error;}
+  }
   const sampleRate=decoder.sampleRate,reduced=reduceBoundedRational(file.timecodeScale,1000000000n),tb={num:Number(reduced.num),den:Number(reduced.den)},timeBase={num:reduced.num,den:reduced.den};
   const ns={num:1n,den:1000000000n},rate={num:1n,den:BigInt(sampleRate)};
   const padding=track.codecDelay>0n?rescaleQRounding(track.codecDelay,ns,rate,AV_ROUND_NEAR_INF):0n;
   const frames=file.frames.filter(frame=>frame.stream===track.index);
-  if(frames.some(frame=>frame.pts===null))throw new FFprobeRefusal('Laced Matroska Vorbis without durations is not supported by the ffprobe port');
+  if(frames.some(frame=>frame.pts===null))throw new FFprobeRefusal(`Laced Matroska ${label} without durations is not supported by the ffprobe port`);
   let disposition=(track.flagDefault?DEFAULT:0)|(track.flagForced?FORCED:0)|(track.flagComment?COMMENT:0)|(track.flagHearingImpaired?HEARING_IMPAIRED:0)|(track.flagVisualImpaired?VISUAL_IMPAIRED:0);
   if(track.flagOriginal!==null)disposition|=track.flagOriginal?ORIGINAL:DUB;
   const startTime=frames.length?frames[0]!.pts!+rescaleQRounding(padding,rate,timeBase,AV_ROUND_NEAR_INF):AV_NOPTS_VALUE;
   const stream:ProbeStream={index:track.index,profile:null,codecType:'audio',codecTag:0,rFrameRate:{num:0,den:0},avgFrameRate:{num:0,den:0},timeBase:tb,startTime:AV_NOPTS_VALUE,duration:AV_NOPTS_VALUE,nbFrames:0n,disposition,tags:dict(track.metadata),
-    codecName:'vorbis',codecLongName:'Vorbis',mimeCodecString:'vorbis',audio:{sampleFormat:'fltp',sampleRate,channels:decoder.channels,channelLayout:channelLayoutName(decoder.channelMask),bitsPerSample:0,initialPadding:Number(padding)},bitRate:0n,bitsPerRawSample:0,extradataSize:track.codecPrivate.length};
+    codecName:codec,codecLongName:codec==='opus'?'Opus (Opus Interactive Audio Codec)':'Vorbis',mimeCodecString:codec,audio:{sampleFormat:'fltp',sampleRate,channels:decoder.channels,channelLayout:channelLayoutName(decoder.channelMask),bitsPerSample:0,initialPadding:Number(padding)},bitRate:0n,bitsPerRawSample:0,extradataSize:track.codecPrivate.length};
   const timings:StreamTiming[]=[{timeBase:tb,startTime,duration:AV_NOPTS_VALUE,bitRate:0n}];
   const durationUs=file.duration?Math.trunc(file.duration*Number(file.timecodeScale)*1000/1000000):0;
   const timing:FormatTiming={startTime:AV_NOPTS_VALUE,duration:durationUs?BigInt(durationUs):AV_NOPTS_VALUE,bitRate:0n};

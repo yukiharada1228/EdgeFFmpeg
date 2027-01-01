@@ -24,7 +24,7 @@ import type {H264RawPlan} from './h264-raw-output.js';
 import {aacDecodeOutputRequested,executeAacMatroskaDecode} from './aac-decode.js';
 import {executeAlacMatroskaDecode} from './alac-decode.js';
 import {opusParserSamples,planWebmStream,vp8ParserFrame,vp9ParserFrame} from './matroska-webm-stream.js';
-import {executeVorbisMatroskaDecode,vorbisDecodeRequested} from './vorbis-decode.js';
+import {executeOpusMatroskaDecode,executeVorbisMatroskaDecode,vorbisDecodeRequested} from './vorbis-decode.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const declaredFormat=(options:readonly {readonly name:string;readonly value:string|null}[])=>options.filter(option=>option.name==='-f').at(-1)?.value??undefined;
@@ -383,6 +383,8 @@ export async function executeMatroskaInput(command:ParsedCommand,context:Backend
   if(!raw&&aacDecodeOutputRequested(command)){const routed=await executeAacMatroskaDecode(command,context,source);if(routed)return routed;}
   // A_VORBIS audio decoded to any output: the vorbis route (matroskadec.c CodecPrivate, CodecDelay and DiscardPadding).
   if(!raw&&vorbisDecodeRequested(command)){const routed=await executeVorbisMatroskaDecode(command,context,source);if(routed)return routed;}
+  // A_OPUS audio decoded to any output: the opus route (the same CodecDelay/DiscardPadding model, the decoder's drain).
+  if(!raw&&vorbisDecodeRequested(command)){const routed=await executeOpusMatroskaDecode(command,context,source);if(routed)return routed;}
   const parsed=await openMatroskaInput(source,context);
   if(raw)return executeMatroskaH264Raw(context,parsed,raw);
   const output=command.outputs[0]!,codecs=output.options.filter(option=>/^-(c|codec)(?::[va](?::\d+)?|:\d+)?$/.test(option.name)||option.name==='-vcodec'||option.name==='-acodec');

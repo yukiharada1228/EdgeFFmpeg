@@ -5265,9 +5265,12 @@
       "id": "codec.opus",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/opus.test.ts",
+        "tests/differential/opus.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -5275,7 +5278,8 @@
       "reference": {
         "name": "opus",
         "flags": "DEAIL."
-      }
+      },
+      "notes": "Decoding only: the native opus decoder (see decoder.opus) from Ogg/.opus (oggparseopus.c timestamps, pre-skip as skip_samples, granule end trimming) and Matroska/WebM A_OPUS (OpusHead CodecPrivate, CodecDelay as initial_padding and skip_samples at 48 kHz, DiscardPadding per block) to WAV, AIFF (up to two channels), AU, raw PCM, framecrc and framemd5 with -c:a opus, -apply_phase_inv, -frames:a, -map, -map_metadata and -bitexact. Frame timestamps follow decode.c discard_samples and ffmpeg_dec.c audio_ts_process; after the last packet the decoder is drained (AV_CODEC_CAP_DELAY) and the drained SILK resampler delay keeps the last packet's pts and skip side data (last_pkt_props), as framecrc/framemd5 show. Rejected packets are dropped like Native (Error submitting packet to decoder). ffprobe -show_streams/-show_format for Ogg and single-track Matroska/WebM Opus. Refused before any output: mapping families 2 and 255, Matroska A_OPUS tracks whose SamplingFrequency is not 48000, other Matroska audio codecs next to the decoded Opus track, fact-chunk WAV codecs over timestamp gaps (the drained frame's repeated pts), decode error rates above -max_error_rate, time selection, filters, -ac/-ar and -cpuflags. The opus encoder is not ported. See docs/contributing/opus.md."
     },
     {
       "id": "codec.osq",
@@ -14133,9 +14137,12 @@
       "id": "decoder.opus",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/opus.test.ts",
+        "tests/differential/opus.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -14143,7 +14150,8 @@
       "reference": {
         "name": "opus",
         "flags": "A....D"
-      }
+      },
+      "notes": "Native opus decoder ported from libavcodec/opus/dec.c, silk.c, celt.c, dec_celt.c, pvq.c (decoding half), rc.c, parse.c, tab.c and dsp.c (packages/avcodec/src/opus): OpusHead parsing (channel mapping families 0 and 1 up to eight channels in the Vorbis order, copied and silent channels, pre-skip and the output gain via the host exp2), TOC and code 0-3 framing with padding, VBR lengths and self-delimited multistream sub-packets, the range decoder with the checked bit reader (reading the bytes after a frame), SILK (NB/MB/WB, 10-60 ms, mono/stereo with mid/side unmixing, LBRR frames skipped like the reference), CELT (every band configuration, 2.5-20 ms, transients, anti-collapse, intensity/dual stereo, folding, the postfilter) and hybrid frames, the SILK/CELT redundancy frames with opus_fade, the SILK 8/12/16 kHz to 48 kHz resampler through the swresample port (filter_size 16, the NEON float kernels, the host sin() filter bank) with its flush on mode/rate switches, the CELT delay and sync FIFOs, and fltp output. The float arithmetic follows the pinned darwin-arm64 object code: clang fmuladd contraction, the vectorized reductions (first N & ~3 products rounded and added in order, the rest fused), the host exp2f and __sincosf_stret (reproduced operation for operation), the av_tx 15xM PFA inverse MDCT over the fft4/fft8/fft16/fft32 NEON codelets, ff_opus_postfilter_neon, ff_opus_deemphasis_neon and the float_dsp NEON kernels. The CELT float tables, exp2f/sincosf, 32 inverse MDCTs and 48 DSP kernel cases match the pinned static libraries and host libm; all twelve RFC 6716/8251 test vectors decode byte-exact (stereo and mono heads) during development; 26 fixtures decode byte-exact over 16 output variants. The apply_phase_inv option is honoured. Refused: mapping families 2 (ambisonics) and 255, a silent channel after the channel of the same stream output (Native leaves that channel to uninitialized buffers). See docs/contributing/opus.md."
     },
     {
       "id": "decoder.osq",

@@ -282,14 +282,16 @@ it('runs the Node CLI launcher on every Ogg route with the same bytes',async()=>
     ['cli-mkv',['-i','/f8k.ogg','-c','copy','-bitexact'],'mkv'],
     ['cli-dec',['-i','/f8k.ogg'],'wav'],
     ['cli-vorbis',['-i','/v44.ogg'],'wav'],
+    ['cli-opus',['-i','/o1.opus'],'wav'],
   ] as const){
     launcher(['-y',...args,`/${name}.edge.${extension}`]);
     const nativeArgs=args.map(arg=>arg.replace(/^\//,''));
     expect(run([...nativeArgs,'-y',`${name}.native.${extension}`]).status).toBe(0);
     expect(Buffer.compare(readFileSync(join(root,`${name}.edge.${extension}`)),readFileSync(join(root,`${name}.native.${extension}`))),name).toBe(0);
   }
-  const refused=launcher(['-y','-i','/o1.opus','/cli-refused.wav'],1);
-  expect(refused.stdout+refused.stderr).toMatch(/Decoding Ogg Opus is not implemented/);
+  // Opus decoding is implemented (docs/contributing/opus.md); output time selection after it is still refused.
+  const refused=launcher(['-y','-i','/o1.opus','-t','1','/cli-refused.wav'],1);
+  expect(refused.stdout+refused.stderr).toMatch(/Opus output time selection is not supported/);
   expect(existsSync(join(root,'cli-refused.wav'))).toBe(false);
 },600000);
 
@@ -298,7 +300,7 @@ it('refuses unported Ogg requests before any output, where Native succeeds',asyn
   // Each refusal is a command Native completes.
   const cases:[readonly string[],RegExp,string][]=[
     [['-i','v44.ogg','-t','1'],/Vorbis output time selection is not supported/,'r-vorbis.wav'],
-    [['-i','o1.opus'],/Decoding Ogg Opus is not implemented/,'r-opus.wav'],
+    [['-i','o1.opus','-t','1'],/Opus output time selection is not supported/,'r-opus.wav'],
     [['-i','f44.ogg','-c:a','flac','-fflags','+bitexact'],/requires stream copy/,'r-reencode.ogg'],
     [['-i','tl.flac','-fflags','+bitexact'],/requires stream copy/,'r-flac-reencode.ogg'],
     [['-i','f44.ogg','-ss','1','-c','copy','-fflags','+bitexact'],/-ss on Ogg stream copy is not implemented/,'r-ss.ogg'],

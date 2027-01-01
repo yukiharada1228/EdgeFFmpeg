@@ -59,6 +59,13 @@ remain unfinished. See the
 [development status](docs/contributing/development-status.md) for scoped evidence
 and changes made after the historical full validation below.
 
+[Opus audio](docs/contributing/opus.md) in Ogg (`.opus`), Matroska and WebM files is now decoded by a TypeScript
+port of the native `opus` decoder (dec.c with the SILK, CELT and hybrid paths, the range decoder, the av_tx 15xM inverse
+MDCT over the AArch64 NEON FFT codelets, the NEON postfilter/deemphasis and the SILK 8/12/16 kHz resampler through the
+swresample port). Mono, stereo and multistream (mapping family 1, up to eight channels) streams decode byte-exact to
+WAV/AIFF/AU/raw PCM/framecrc/framemd5 with Native's pre-skip, end trimming, drain and timestamps, as do all RFC
+6716/8251 test vectors; mapping families 2 and 255, time selection and filters after decoding are refused.
+
 [Vorbis audio](docs/contributing/vorbis.md) in Ogg, Matroska and WebM files is now decoded by a TypeScript
 port of the native `vorbis` decoder (vorbisdec.c with the av_tx inverse MDCT over the AArch64 NEON FFT codelets and
 the NEON coupling and windowing kernels the darwin-arm64 reference selects). Mono to 7.1, blocksizes 64-8192, floor 1

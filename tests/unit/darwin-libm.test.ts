@@ -25,7 +25,7 @@ it('follows the reference special paths: overflow, underflow, zero, negatives, i
 });
 /** Exact BigInt check of the generated tables against their defining formulas (darwin-libm.ts module comment). */
 it('carries tables equal to their defining formulas: T[j] = RD(2^(j/128)) and inv[j] = RN(1/(1+j/128)) to 21 bits',async()=>{
-  const source=readFileSync(new URL('../../packages/avfilter/src/audio/darwin-libm.ts',import.meta.url),'utf8');
+  const source=readFileSync(new URL('../../packages/swresample/src/darwin-libm.ts',import.meta.url),'utf8');
   const block=(name:string)=>source.slice(source.indexOf(`const ${name}=hexTable([`)).split(']);')[0]!.match(/[0-9a-f]{16}/g)!.map(fromHex);
   const exp=block('EXP_TABLE'),log=block('LOG_TABLE');expect(exp).toHaveLength(256);expect(log).toHaveLength(387);
   for(let j=0;j<128;j++){

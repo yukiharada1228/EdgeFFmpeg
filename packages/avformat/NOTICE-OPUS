@@ -1,0 +1,24 @@
+Opus decoding to PCM outputs
+
+src/vorbis-decode.ts, src/vorbis-frames.ts and src/opus-frames.ts route the
+opus decoder (packages/avcodec/src/opus) through the Vorbis decode route's
+adaptation of the pinned FFmpeg 9.0.2 libavcodec/decode.c discard_samples
+rules, now with the AV_CODEC_CAP_DELAY drain (decode_simple_internal with
+NULL packets; ff_decode_frame_props keeps last_pkt_props, so a drained frame
+takes the last packet's pts and skip side data), the fftools/ffmpeg_dec.c
+decoded audio timestamps and the fftools/ffmpeg_demux.c ts_offset. Ogg packets,
+pre-skip (skip_samples) and end trimming come from the oggdec.c/oggparseopus.c
+port (ogg-input.ts). Matroska/WebM A_OPUS follows libavformat/matroskadec.c
+(the OpusHead CodecPrivate as extradata, CodecDelay subtracted from block
+timecodes and injected as initial_padding/skip_samples at 48 kHz for
+AV_CODEC_ID_OPUS, DiscardPadding as skip samples side data per block).
+src/ffprobe/matroska.ts reports single-track Matroska/WebM Opus streams with
+the decoder's parameters.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) the FFmpeg developers. LGPL-2.1-or-later.
+See ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at
+runtime. Time selection, filters, channel or rate conversion, -xerror and
+-max_error_rate, Matroska A_OPUS tracks whose SamplingFrequency is not 48000
+and fact-chunk WAV output over decoded timestamp gaps are not adapted.

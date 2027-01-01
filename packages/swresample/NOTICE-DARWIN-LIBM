@@ -1,0 +1,54 @@
+Reference-host exp(), log() and sin() (src/darwin-libm.ts)
+
+src/darwin-libm.ts reproduces the results of exp() and log() of
+libsystem_m on the pinned darwin-arm64 Native reference host (macOS 26.5,
+Darwin 25.5.0, arm64), which the Native filters acompressor and agate call,
+and of sin() for arguments below its large-argument threshold (2^19), which
+generate_wave_table.c calls for chorus and flanger. It contains no FFmpeg
+code.
+
+The operation sequences, eleven polynomial coefficients and the split
+constants of 128/ln2 and ln2 were observed in that host's libsystem_m so that
+every result matches bit for bit. The lookup tables were not copied: they are
+the values of the defining formulas documented in the module (2^(j/128)
+rounded down with its 128*log2 correction; 1/(1+j/128) and its logarithm at 21
+significant bits with a double tail), regenerated with 400-bit arithmetic and
+compared with the host's tables. For sin(), the operation sequence (three-part
+Cody-Waite reduction by pi/2, the odd and even polynomials and the sign
+selection), the split constants and the thirteen polynomial coefficients were
+observed in the same libsystem_m; there is no table.
+
+The fma fast path follows S. Boldo and G. Melquiond, "Emulation of FMA and
+correctly rounded sums: proved algorithms using rounding to odd", IEEE Transactions on Computers 57(4), 2008, with
+Dekker/Veltkamp exact products; other operands use the exact BigInt
+fusedMultiplyAdd from @edge-ffmpeg/swresample.
+
+The reference values in tests/fixtures/darwin-libm/exp-log.json and sin.json
+were recorded on the same host (see its README).
+
+log10(), __exp10() (clang's pow(10.0, x) on Darwin), exp2() and tan() were
+added for ebur128 and loudnorm. __exp10 and exp2 share exp()'s tables and
+kernel (exp2's coefficients and table corrections are exp()'s scaled by powers
+of two; __exp10 uses 128*log2(10) and its low part), and tan() uses sin()'s
+reduction and both of its polynomials; their constants were observed in the
+same libsystem_m. log10() follows log()'s argument split with its own
+129-entry table of reciprocals and logarithms. Those reciprocals come from a
+search whose rule is not reproduced (each lies within 2^16 ulp of 1/(1+j/128)
+with a logarithm within 2^-12 ulp of a double), so this table holds the
+reference's own values, recorded on the reference host; each logarithm was
+checked against MPFR to be the correctly rounded value of its reciprocal's.
+tests/fixtures/darwin-libm/loudness.json holds reference values recorded with
+tools/libm-probe/darwin-loudness.c.
+
+log2() was added for astats' entropy. It follows log()'s argument split and
+polynomial (the two leading coefficients divided by ln 2) with its own
+129-entry table of reciprocals and logarithms and 1/ln 2 whole and in two
+parts; its constants were observed in the same libsystem_m. As for log10(),
+the reciprocals are not RN(1/(1+j/128)), so the table holds the reference's
+own values, read from the host's libsystem_m by tools/libm-probe/darwin-log2.c.
+tests/fixtures/darwin-libm/log2.json holds reference values recorded with that
+probe.
+
+The module moved here from libavfilter (packages/avfilter/src/audio/darwin-libm.ts, which
+re-exports it) so that the Opus decoder of @edge-ffmpeg/avcodec uses sin() for its SILK
+resampler filter bank and exp2() for the OpusHead output gain (ff_exp10).

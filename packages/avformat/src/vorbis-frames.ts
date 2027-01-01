@@ -20,6 +20,9 @@ export interface VorbisSourcePacket {
 /** The demuxed stream: the decoder extradata, the packet time base and a fresh packet iterator per pass. */
 export interface VorbisPacketSource {
  readonly label:string;readonly extradata:Uint8Array;readonly timeBase:Rational;
+ /** The longest packet duration (samples) when the route knows it: decoders whose frames are not bounded by their
+  * headers (opus) derive maxFrameSamples from it. */
+ readonly maxPacketSamples?:number;
  /** A stable identity of the demuxed stream; both passes must agree. */
  readonly signature:string;
  packets(signal:AbortSignal):AsyncIterator<VorbisSourcePacket>;
@@ -80,37 +83,76 @@ export class AudioFrameClock {
  }
 }
 
+/** One decoded frame of a PacketAudioDecoder: planar float samples, with the decoder's own skip (vorbis's first frame). */
+export interface PacketAudioFrame {readonly planes:readonly Float32Array[];readonly samples:number;readonly skipSamples?:number}
+/** An opened float audio decoder behind the decode.c discard rules. */
+export interface PacketAudioDecoder {
+ readonly sampleRate:number;readonly channels:number;readonly channelMask:bigint;
+ /** The largest frame the decoder returns (DecodedAudioMetadata.maxBlockSamples). */
+ readonly maxFrameSamples:number;
+ /** avcodec_send_packet: a frame, null for none; codec errors are thrown. */
+ decode(data:Uint8Array):PacketAudioFrame|null;
+ /** AV_CODEC_CAP_DELAY draining with NULL packets: the next buffered frame, null when drained. */
+ drain?():PacketAudioFrame|null;
+}
+/** The codec behind decodePacketAudioFrames: opening, and the classification of its errors. */
+export interface PacketAudioCodec {
+ readonly label:string;
+ /** avcodec_open2 from the stream extradata; errors go through openError/translate. */
+ open(extradata:Uint8Array,maxPacketSamples?:number):PacketAudioDecoder;
+ /** avcodec_open2's AVERROR_INVALIDDATA (exit status 183), or null to translate the error. */
+ openError(error:unknown):ExecutionError|null;
+ /** A rejected packet ("Error submitting packet to decoder"): dropped and counted for -max_error_rate. */
+ isPacketError(error:unknown):boolean;
+ translate(error:unknown):unknown;
+}
+const vorbisCodec:PacketAudioCodec={
+ label:'Vorbis',
+ open(extradata){
+  const decoder=new VorbisDecoder(extradata);
+  return {sampleRate:decoder.sampleRate,channels:decoder.channels,channelMask:decoder.channelMask,maxFrameSamples:decoder.blocksize[1]>>1,
+   decode(data){const frame:VorbisDecodedFrame|null=decoder.decode(data);return frame?{planes:frame.planes,samples:frame.samples,skipSamples:frame.skipSamples}:null;}};
+ },
+ // avcodec_open2 failing in the decoder thread: "Error while opening decoder", AVERROR_INVALIDDATA (status 183).
+ openError:error=>error instanceof VorbisError&&error.code==='invalid-data'?new ExecutionError('invalid-data',`Error while opening decoder for input stream #0:0 : Invalid data found when processing input (${error.message.trim()})`,{exitCode:183}):null,
+ isPacketError:error=>error instanceof VorbisError&&error.code==='invalid-data',
+ translate:translateVorbisError,
+};
 /** Demux, decode and apply the decode.c discard rules. Borrowed frames stay valid until the next call or close. */
 export function decodeVorbisAudioFrames(source:VorbisPacketSource,configuration:VorbisSourceConfiguration,options:DecodedAudioSourceOptions):DecodedAudioSource{
+ return decodePacketAudioFrames(source,configuration,options,vorbisCodec);
+}
+/**
+ * The decode.c discard rules, the ffmpeg_dec.c frame clock and the -max_error_rate check over any PacketAudioCodec.
+ * Draining decoders (AV_CODEC_CAP_DELAY) return their buffered frames after the last packet with that packet's
+ * properties (decode.c keeps last_pkt_props while draining: its pts and its skip side data apply again).
+ */
+export function decodePacketAudioFrames(source:VorbisPacketSource,configuration:VorbisSourceConfiguration,options:DecodedAudioSourceOptions,codec:PacketAudioCodec):DecodedAudioSource{
  const {resources,signal,maxBytesPerSample=1,inputSeekUs}=options;
  const maxFrameBytes=Math.min(options.maxFrameBytes,resources.budget.maxBufferBytes);
- if(!Number.isSafeInteger(maxFrameBytes)||maxFrameBytes<1||!Number.isSafeInteger(maxBytesPerSample)||maxBytesPerSample<1||maxBytesPerSample>8)throw new ExecutionError('resource-budget','Invalid Vorbis frame bounds');
- if(inputSeekUs!==undefined)throw new ExecutionError('unsupported-seek','Vorbis input seeking is not supported');
- const controller=new AbortController(),active=controller.signal,returned=Symbol('Vorbis returned');
+ if(!Number.isSafeInteger(maxFrameBytes)||maxFrameBytes<1||!Number.isSafeInteger(maxBytesPerSample)||maxBytesPerSample<1||maxBytesPerSample>8)throw new ExecutionError('resource-budget',`Invalid ${codec.label} frame bounds`);
+ if(inputSeekUs!==undefined)throw new ExecutionError('unsupported-seek',`${codec.label} input seeking is not supported`);
+ const controller=new AbortController(),active=controller.signal,returned=Symbol(`${codec.label} returned`);
  let metadata:DecodedAudioMetadata|null=null,preparing:Promise<DecodedAudioMetadata>|undefined,pending:Promise<IteratorResult<AudioFrameData>>|undefined;
  let closed=false,busy=false,at=0,held:AudioFrameData|undefined,releaseHeld:(()=>void)|undefined,skip=0,heldPts=0n,errors=0,frames=0,expected:bigint|null=null;
- let packets:AsyncIterator<VorbisSourcePacket>|undefined,decoder:VorbisDecoder|undefined,clock:AudioFrameClock|undefined;
+ let packets:AsyncIterator<VorbisSourcePacket>|undefined,decoder:PacketAudioDecoder|undefined,clock:AudioFrameClock|undefined,lastPacket:VorbisSourcePacket|null=null,draining=false;
  const release=()=>{releaseHeld?.();releaseHeld=undefined;held=undefined;at=0;};
  const stop=(reason:unknown)=>{if(!closed){closed=true;release();signal.removeEventListener('abort',abort);resources.signal.removeEventListener('abort',resourceAbort);controller.abort(reason);void packets?.return?.();}};
  const abort=()=>stop(signal.reason),resourceAbort=()=>stop(resources.signal.reason);
  signal.addEventListener('abort',abort,{once:true});resources.signal.addEventListener('abort',resourceAbort,{once:true});if(signal.aborted)abort();else if(resources.signal.aborted)resourceAbort();
- const translate=translateVorbisError;
+ const translate=codec.translate;
  async function prepare():Promise<DecodedAudioMetadata>{
   if(active.aborted)throw active.reason;
   if(!preparing){preparing=(async()=>{
    packets=source.packets(active);
-   // vorbis_decode_init: the stream parameters come from the identification and setup headers.
-   try{decoder=new VorbisDecoder(source.extradata);}
-   catch(error){
-    // avcodec_open2 failing in the decoder thread: "Error while opening decoder", AVERROR_INVALIDDATA (status 183).
-    if(error instanceof VorbisError&&error.code==='invalid-data')throw new ExecutionError('invalid-data',`Error while opening decoder for input stream #0:0 : Invalid data found when processing input (${error.message.trim()})`,{exitCode:183});
-    throw error;
-   }
-   if(decoder.sampleRate<=0)throw new ExecutionError('unsupported-command','Vorbis sample rates beyond the int range are not implemented');
+   // The decoder's init: the stream parameters come from the extradata.
+   try{decoder=codec.open(source.extradata,source.maxPacketSamples);}
+   catch(error){const opened=codec.openError(error);if(opened)throw opened;throw error;}
+   if(decoder.sampleRate<=0)throw new ExecutionError('unsupported-command',`${codec.label} sample rates beyond the int range are not implemented`);
    if(configuration.format==='aiff'&&decoder.channels>2)throw new ExecutionError('unsupported-command','AIFF output with more than two channels (the CHAN chunk layout tags of ff_mov_write_chan) is not implemented');
    clock=new AudioFrameClock(decoder.sampleRate);
    const rate=decoder.sampleRate,mask=decoder.channelMask,sampleFormat=configuration.s16?'s16' as const:'fltp' as const;
-   metadata=Object.freeze({channels:decoder.channels,sampleRate:rate,bitsPerSample:configuration.s16?16:32,totalSamples:0n,maxBlockSamples:decoder.blocksize[1]>>1,channelMask:mask,channelLayout:channelLayoutName(mask),sampleFormat,timeBase:Object.freeze({num:1n,den:BigInt(rate)}),sourceStartUs:0n});
+   metadata=Object.freeze({channels:decoder.channels,sampleRate:rate,bitsPerSample:configuration.s16?16:32,totalSamples:0n,maxBlockSamples:decoder.maxFrameSamples,channelMask:mask,channelLayout:channelLayoutName(mask),sampleFormat,timeBase:Object.freeze({num:1n,den:BigInt(rate)}),sourceStartUs:0n});
    return metadata;
   })().catch(error=>{const translated=translate(error);stop(translated);throw translated;});void preparing.catch(()=>{});}
   return preparing;
@@ -118,26 +160,37 @@ export function decodeVorbisAudioFrames(source:VorbisPacketSource,configuration:
  /** Decode packets until a frame survives the discard rules, or end of stream. */
  async function decodeNext(meta:DecodedAudioMetadata):Promise<boolean>{
   for(;;){
-   const next=await packets!.next();active.throwIfAborted();
-   if(next.done){
-    // decoder_thread: the decode error rate against -max_error_rate (FFMPEG_ERROR_RATE_EXCEEDED after writing).
-    if(errors&&Math.fround(Math.fround(errors)/Math.fround(frames+errors))>MAX_ERROR_RATE)throw new ExecutionError('unsupported-command',`Vorbis decode error rate ${errors}/${frames+errors} exceeds -max_error_rate (Native writes the output and exits with status 69); not implemented`);
-    return false;
-   }
-   const packet=next.value;
-   if(packet.data.length>resources.budget.maxBufferBytes)throw new ExecutionError('resource-budget','Vorbis packet exceeds the buffer budget');
-   if(!packet.data.length)throw new ExecutionError('unsupported-command','Empty Vorbis packets are not supported');
-   const encoded=resources.allocate(packet.data.length);
-   let frame:VorbisDecodedFrame|null;
-   try{
-    encoded.data.set(packet.data);
-    try{frame=decoder!.decode(encoded.data);}
-    catch(error){
-     // "Error submitting packet to decoder": the packet is dropped and decoding goes on.
-     if(error instanceof VorbisError&&error.code==='invalid-data'){errors++;continue;}
-     throw error;
+   let packet!:VorbisSourcePacket,frame:PacketAudioFrame|null=null;
+   if(!draining){
+    const next=await packets!.next();active.throwIfAborted();
+    if(next.done){
+     // decoder_thread: the decode error rate against -max_error_rate (FFMPEG_ERROR_RATE_EXCEEDED after writing).
+     if(errors&&Math.fround(Math.fround(errors)/Math.fround(frames+errors))>MAX_ERROR_RATE)throw new ExecutionError('unsupported-command',`${codec.label} decode error rate ${errors}/${frames+errors} exceeds -max_error_rate (Native writes the output and exits with status 69); not implemented`);
+     if(!decoder!.drain||!lastPacket)return false;
+     draining=true;
+    }else{
+     packet=next.value;
+     if(packet.data.length>resources.budget.maxBufferBytes)throw new ExecutionError('resource-budget',`${codec.label} packet exceeds the buffer budget`);
+     if(!packet.data.length)throw new ExecutionError('unsupported-command',`Empty ${codec.label} packets are not supported`);
+     // decode_get_packet's extract_packet_props: the last submitted packet, rejected or not.
+     lastPacket=packet;
+     const encoded=resources.allocate(packet.data.length);
+     try{
+      encoded.data.set(packet.data);
+      try{frame=decoder!.decode(encoded.data);}
+      catch(error){
+       // "Error submitting packet to decoder": the packet is dropped and decoding goes on.
+       if(codec.isPacketError(error)){errors++;continue;}
+       throw error;
+      }
+     }finally{encoded.release();}
     }
-   }finally{encoded.release();}
+   }
+   if(draining){
+    frame=decoder!.drain!();
+    if(!frame)return false;
+    packet=lastPacket!;
+   }
    if(!frame)continue;
    // decode.c discard_samples: the decoder's first-frame skip, a nonzero skip side data, then discard_padding.
    if(frame.skipSamples)skip=frame.skipSamples;
@@ -154,21 +207,21 @@ export function decodeVorbisAudioFrames(source:VorbisPacketSource,configuration:
    if(padding>0&&padding<=count){if(padding===count)continue;count-=padding;}
    frames++;
    const decodedPts=clock!.process(pts,source.timeBase,count);
-   if(expected!==null&&decodedPts!==expected&&configuration.refuseGaps)throw new ExecutionError('unsupported-command',`Vorbis frame timestamps with gaps (${expected} then ${decodedPts}) change the WAV fact chunk; this ${configuration.format} codec is not implemented for them (pcm_s16le/s24le/s32le/u8 are)`);
+   if(expected!==null&&decodedPts!==expected&&configuration.refuseGaps)throw new ExecutionError('unsupported-command',`${codec.label} frame timestamps with gaps (${expected} then ${decodedPts}) change the WAV fact chunk; this ${configuration.format} codec is not implemented for them (pcm_s16le/s24le/s32le/u8 are)`);
    const samplesPts=configuration.decoderTimestamps||expected===null?decodedPts:expected;
    expected=samplesPts+BigInt(count);
    let planes:Uint8Array[],width:number;
    if(meta.sampleFormat==='s16'){const converted=convertFloatPlanarToS16(frame.planes.map(plane=>plane.subarray(start,start+count)),count,'aarch64');planes=[asBytes(converted)];width=2;}
    else{planes=frame.planes.map(plane=>asBytes(plane.slice(start,start+count)));width=4;}
    const bytes=count*meta.channels*width;
-   if(bytes>maxFrameBytes)throw new ExecutionError('resource-budget','Vorbis decoded frame exceeds the buffer budget');
+   if(bytes>maxFrameBytes)throw new ExecutionError('resource-budget',`${codec.label} decoded frame exceeds the buffer budget`);
    releaseHeld=resources.reserveExternalMemory(bytes);heldPts=samplesPts;
    held={sampleRate:meta.sampleRate,channels:meta.channels,channelLayout:meta.channelLayout,sampleFormat:meta.sampleFormat,samples:count,planes,pts:{value:samplesPts,timeBase:meta.timeBase}};
    return true;
   }
  }
  async function next():Promise<IteratorResult<AudioFrameData>>{
-  if(busy)throw new ExecutionError('invalid-arguments','Concurrent Vorbis frame reads');
+  if(busy)throw new ExecutionError('invalid-arguments',`Concurrent ${codec.label} frame reads`);
   if(active.aborted){if(active.reason===returned)return {done:true,value:undefined};throw active.reason;}
   busy=true;
   pending=(async()=>{try{
@@ -177,7 +230,7 @@ export function decodeVorbisAudioFrames(source:VorbisPacketSource,configuration:
    if(!held&&!await decodeNext(meta)){stop(returned);return {done:true,value:undefined};}
    const frame=held!,packed=meta.sampleFormat==='s16',width=packed?2:4;
    const count=Math.min(frame.samples-at,Math.floor(resources.budget.maxBufferBytes/(frame.channels*Math.max(width,maxBytesPerSample))));
-   if(count<1)throw new ExecutionError('resource-budget','Vorbis converted sample exceeds the buffer budget');
+   if(count<1)throw new ExecutionError('resource-budget',`${codec.label} converted sample exceeds the buffer budget`);
    const planes=packed?[frame.planes[0]!.subarray(at*2*frame.channels,(at+count)*2*frame.channels)]:frame.planes.map(plane=>plane.subarray(at*width,(at+count)*width));
    const out={...frame,samples:count,planes,pts:{value:heldPts+BigInt(at),timeBase:meta.timeBase}};at+=count;return {done:false,value:out};
   }catch(error){const translated=translate(error);stop(translated);throw translated;}finally{busy=false;}})();return pending;

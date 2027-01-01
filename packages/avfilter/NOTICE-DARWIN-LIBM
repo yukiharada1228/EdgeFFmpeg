@@ -1,5 +1,8 @@
 Reference-host exp(), log() and sin() (src/audio/darwin-libm.ts)
 
+The implementation now lives in @edge-ffmpeg/swresample (packages/swresample/src/darwin-libm.ts,
+see packages/swresample/NOTICE-DARWIN-LIBM); src/audio/darwin-libm.ts re-exports it.
+
 src/audio/darwin-libm.ts reproduces the results of exp() and log() of
 libsystem_m on the pinned darwin-arm64 Native reference host (macOS 26.5,
 Darwin 25.5.0, arm64), which the Native filters acompressor and agate call,

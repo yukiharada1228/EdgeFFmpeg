@@ -16,3 +16,4 @@ export type { SwrConfig, SwrFilterOptions, SwrSampleFormat, SwrInternalFormat, S
 export { fma32, fma64 } from './fma.js';
 export { CSplitRadix, NeonSplitRadix, fmaf, ptwoMap, splitRadixMap, splitRadixTable } from './tx-float.js';
 export { convertFltpToS16Neon, interleaveFltp } from './neon-convert.js';
+export { fma as darwinFma, darwinExp, darwinExp10, darwinExp2, darwinLog, darwinLog10, darwinLog2, darwinSin, darwinTan } from './darwin-libm.js';

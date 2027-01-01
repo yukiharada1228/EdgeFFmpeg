@@ -1,0 +1,54 @@
+Opus decoding (opus)
+
+src/opus/ adapts the pinned FFmpeg 9.0.2 libavcodec/opus/dec.c
+(opus_decode_init, opus_decode_packet, opus_decode_subpacket,
+opus_decode_frame, opus_decode_redundancy, opus_init_resample,
+opus_flush_resample, opus_fade, opus_decode_flush), libavcodec/opus/silk.c
+(the whole SILK decoder), libavcodec/opus/dec_celt.c and
+libavcodec/opus/celt.c (ff_celt_decode_frame, ff_celt_flush,
+ff_celt_quant_bands, the decoding half of ff_celt_bitalloc),
+libavcodec/opus/pvq.c (the decoding half of quant_band_template, celt_cwrsi
+and the helpers), libavcodec/opus/rc.c and rc.h (the range decoder),
+libavcodec/opus/parse.c (ff_opus_parse_packet, ff_opus_parse_extradata),
+libavcodec/opus/dsp.c with libavcodec/aarch64/opusdsp_neon.S
+(ff_opus_postfilter_neon, ff_opus_deemphasis_neon), libavutil/aarch64/
+float_dsp_neon.S (vector_fmac_scalar, vector_fmul_scalar; vector_fmul_window
+from src/aac/dsp.ts), libavcodec/get_bits.h (the checked big-endian reader),
+libavcodec/mathops.h (ff_sqrt) and, for the inverse MDCT in src/opus/mdct.ts,
+libavutil/tx.c (mulinv, ff_tx_gen_compound_mapping, the scatter form of
+ff_tx_gen_split_radix_parity_revtab), libavutil/tx_priv.h
+(TX_EMBED_INPUT_PFA_MAP) and libavutil/tx_template.c (ff_tx_init_tab_53, fft3,
+DECL_FFT5, fft15, ff_tx_mdct_pfa_init, ff_tx_mdct_gen_exp and
+DECL_COMP_IMDCT(15)) over the NEON codelets of packages/swresample/
+src/tx-float.ts. src/opus/tables.ts is generated from libavcodec/opus/tab.c,
+libavcodec/opus/frame_duration_tab.c and libavcodec/vorbis_data.c
+(ff_vorbis_channel_layout_offsets) by
+tools/differential-runner/opus/generate-tables.mjs. The SILK resampler is the
+swresample port (packages/swresample, see its NOTICE-SWR).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2012 Andrew D'Addesio; (c) 2013-2014 Mozilla Corporation;
+(c) 2016-2017 Rostislav Pehlivanov; (c) 2007-2008 CSIRO, (c) 2007-2009
+Xiph.Org Foundation, (c) 2008-2009 Gregory Maxwell (PVQ); (c) Lynne (av_tx);
+(c) the FFmpeg developers (opusdsp NEON); (c) 2008 Mans Rullgard, (c) 2014
+Janne Grunau (float_dsp NEON). LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+FFmpeg is a development reference only; it is not executed or linked into
+this TypeScript codec. The float arithmetic follows the pinned darwin-arm64
+reference objects (silk.o, dec_celt.o, pvq.o, dec.o, tx_float.o with clang's
+fused multiply-add contraction and vectorized reductions, opusdsp_neon.o,
+float_dsp_neon.o).
+
+src/opus/libm.ts reproduces exp2f() and __sincosf_stret() of libsystem_m on
+the pinned darwin-arm64 reference host (macOS 26.5, arm64), which the CELT
+decoder calls. It contains no FFmpeg code. The operation sequences, the
+polynomial coefficients and the split constants were observed in that host's
+libsystem_m; the exp2f table is not copied but computed from its defining
+formula (RN(2^(j/128)) in binary64) and was compared with the host's table.
+tests/differential/opus.test.ts compares both with the host libm through
+tools/differential-runner/opus/oracle.c.
+
+Mapping families 2 (ambisonics) and 255, channel maps whose silent channel
+follows the channel of the same stream output (the reference leaves that
+channel to uninitialized frame memory), packet loss concealment beyond the
+reference's zero-filled frames and the opus encoder are not adapted.

@@ -3,7 +3,8 @@
 // detection (ogg_probe), the stream parameters find_stream_info hands the CLI (the flac, vorbis and opus decoders'
 // channel layouts and sample rates), stream selection (fftools/ffmpeg_mux_init.c map_auto_audio and -map), -c copy to
 // framecrc/framemd5 (libavformat/framecrcenc.c, hashenc.c, framehash.c with packet side data), to the Ogg muxers and
-// (FLAC) to Matroska, FLAC decoding over a virtual fLaC stream and Vorbis decoding (vorbis-decode.ts). See ../NOTICE-OGG.
+// (FLAC) to Matroska, FLAC decoding over a virtual fLaC stream and Vorbis and Opus decoding (vorbis-decode.ts). See
+// ../NOTICE-OGG.
 import {ExecutionError} from '@edge-ffmpeg/core';
 import type {BackendContext,ReadHandle,WriteHandle} from '@edge-ffmpeg/core';
 import type {Option,ParsedCommand} from '@edge-ffmpeg/cli';
@@ -22,7 +23,7 @@ import type {FlacBackendConfiguration} from './flac-decode.js';
 import {matroskaOutputBytes,matroskaOutputRequested,requireMatroskaBitexact} from './matroska-output.js';
 import {muxOggCopy,oggOutputRequested,preflightOggOutput} from './ogg-output.js';
 import {MATROSKA_MUXER_OPTIONS,failWebmCodecs,oggAudioTrack,outputStreamCodec,parseWebmMuxerOptions,webmOutputRequested} from './webm-output.js';
-import {executeOggVorbisDecode} from './vorbis-decode.js';
+import {executeOggOpusDecode,executeOggVorbisDecode} from './vorbis-decode.js';
 import type {OggOutputPlan} from './ogg-output.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
@@ -297,7 +298,11 @@ async function executeOggDecode(command:ParsedCommand,context:BackendContext,inp
     const maps=output.options.filter(option=>option.name==='-map').map(option=>option.value??'');
     return executeOggVorbisDecode(command,context,input,selectOggStream(input.file,stream,maps,!output.options.some(option=>option.name==='-an')));
   }
-  if(stream.codec!=='flac')unsupported('Decoding Ogg Opus is not implemented (no opus decoder in the port); use -c copy');
+  if(stream.codec==='opus'){
+    // The opus decoder route (vorbis-decode.ts), like Vorbis.
+    const maps=output.options.filter(option=>option.name==='-map').map(option=>option.value??'');
+    return executeOggOpusDecode(command,context,input,selectOggStream(input.file,stream,maps,!output.options.some(option=>option.name==='-an')));
+  }
   for(const option of [...command.inputs[0]!.options,...output.options])if(['-ss','-t','-to','-sseof','-itsoffset'].includes(option.name))unsupported(`${option.name} on decoded Ogg input is not implemented (ogg_read_timestamp seeking and Ogg packet timestamps drive the native selection)`);
   for(const option of output.options)if(option.name.startsWith('-frames')||option.name==='-aframes')unsupported('-frames on decoded Ogg audio is not implemented');
   const maps=output.options.filter(option=>option.name==='-map').map(option=>option.value??'');
@@ -341,7 +346,7 @@ export async function executeOggInput(command:ParsedCommand,context:BackendConte
     const format=copyPlan.format;
     if(!oggPlan&&!webm&&!matroskaOutputRequested(command)&&format!=='framecrc'&&format!=='framemd5')unsupported('Ogg stream copy is implemented to the ogg/oga/opus muxers, Matroska, WebM and framecrc/framemd5');
   }else if(oggPlan)unsupported('Ogg output of Ogg input requires stream copy (-c copy): re-encoding is not implemented');
-  else if(webm)unsupported('WebM output of Ogg input requires stream copy (-c copy): the default vorbis encoder and Opus/Vorbis decoding are not implemented');
+  else if(webm)unsupported('WebM output of Ogg input requires stream copy (-c copy): the default vorbis/opus encoders are not implemented');
   context.signal.throwIfAborted();
   const opened=options.accepted??await context.filesystem.openRead(command.inputs[0]!.url),source:ReadHandle=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened)});
   const input=await openOggInput(source,context);

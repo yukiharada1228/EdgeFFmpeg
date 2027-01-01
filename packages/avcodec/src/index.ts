@@ -209,3 +209,7 @@ export {Lfg as Ac3Lfg} from './ac3/lfg.js';
 export {MovTextEncoder,MovTextDecoder,utf8Strlen as movTextUtf8Strlen} from './subtitles/mov-text.js';
 export {assSubtitleHeaderFull} from './subtitles/ass.js';
 export type {AssHeaderStyle} from './subtitles/ass.js';
+export { OpusDecoder, OpusError, OpusHeaderError } from './opus/decoder.js';
+export type { OpusDecodedFrame } from './opus/decoder.js';
+export { parseOpusExtradata, parseOpusPacket, newOpusPacket, opusPacketDuration } from './opus/parse.js';
+export type { OpusHeader, OpusPacket, OpusChannelMap } from './opus/parse.js';

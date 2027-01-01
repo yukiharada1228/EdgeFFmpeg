@@ -1,6 +1,6 @@
 // Records log10(), __exp10() (clang's pow(10.0, x) on Darwin), exp2() and tan() of the host libm: one big-endian binary64 hex argument per
 // input line, four hex results per output line in that order. tests/fixtures/darwin-libm/loudness.json was recorded with it on the
-// pinned darwin-arm64 reference host, and packages/avfilter/src/audio/darwin-libm.ts (darwinLog10, darwinExp10, darwinExp2, darwinTan)
+// pinned darwin-arm64 reference host, and packages/swresample/src/darwin-libm.ts (darwinLog10, darwinExp10, darwinExp2, darwinTan)
 // was compared with it argument by argument (tan only below its large-argument threshold).
 // clang -O2 tools/libm-probe/darwin-loudness.c -o darwin-loudness && printf '3ff0000000000000\n' | ./darwin-loudness
 // See docs/contributing/ebur128-loudnorm.md and tests/fixtures/darwin-libm/README.md.
