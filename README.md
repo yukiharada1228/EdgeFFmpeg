@@ -207,6 +207,10 @@ The [mpeg1video and mpeg2video decoders](docs/contributing/mpeg12-video-decoder.
 mpeg12dec.c and the mpegvideo decoding core for 4:2:0 frame pictures, and decode raw
 `.m1v`/`.m2v` (the mpegvideo demuxer), MPEG-TS and Matroska input to rawvideo, framecrc and
 framemd5 byte-exact with native.
+The [VP8 decoder and the IVF demuxer/muxer](docs/contributing/vp8-decoder-ivf.md) port vp8.c,
+vp8dsp.c (with the arm64 NEON IDCT lane arithmetic) and ivfdec.c/ivfenc.c, decode IVF and
+WebM/Matroska VP8 to rawvideo, framecrc and framemd5, and stream-copy VP8/VP9 into `.ivf`
+byte-exact with native.
 
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte

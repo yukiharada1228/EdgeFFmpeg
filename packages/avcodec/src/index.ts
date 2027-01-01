@@ -148,6 +148,9 @@ export type {MjpegEncoderOptions,MjpegHuffman,MjpegForwardDct} from './mjpeg-enc
 export {Mpeg12VideoEncoder,Mpeg12EncoderError,mpeg12FrameRateIndex} from './mpeg12/encoder.js';
 export type {Mpeg12Codec,Mpeg12EncoderOptions,Mpeg12Frame,Mpeg12Packet} from './mpeg12/encoder.js';
 export {mpeg12FrameRates,mpeg2FrameRates} from './mpeg12/tables.js';
+export {Vp8Decoder,Vp8DecodeError,Vp8Picture,vp8FrameHeaderInfo} from './vp8/decoder.js';
+export {Vp8RangeCoder} from './vp8/range-coder.js';
+export type {Vp8DecoderOptions,Vp8DecodeResult,Vp8Frame,Vp8FrameHeaderInfo} from './vp8/decoder.js';
 export {Mpeg12VideoDecoder,Mpeg12DecodeError,Mpeg12UnsupportedError,splitMpeg12Frames,findStartCode as findMpeg12StartCode} from './mpeg12/decoder.js';
 export type {Mpeg12DecoderOptions,Mpeg12DecodedFrame,Mpeg12StreamInfo,Mpeg12Idct,Mpeg12DecoderCodec,Mpeg12Rational} from './mpeg12/decoder.js';
 export {simpleIdctAddC,simpleIdctAddNeon} from './mjpeg-idct.js';

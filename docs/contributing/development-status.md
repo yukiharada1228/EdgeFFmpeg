@@ -288,6 +288,15 @@ decode to rawvideo, framecrc and framemd5 byte-exact with the reference, includi
 port's own encoder output. Field pictures, dual-prime, 4:2:2/4:4:4, scalable extensions,
 D-pictures, soft telecine, open-GOP starts, error concealment, filters and stream copy
 are refused. See [MPEG-1/2 video decoder](mpeg12-video-decoder.md).
+The VP8 decoder ports the VP8 paths of vp8.c (segmentation with kept maps, loop filter
+deltas, token partitions, golden/altref references with sign bias, split motion vectors,
+the normal and simple loop filters, six-tap and bilinear prediction, invisible frames),
+vp8dsp.c and the VP8 intra predictors, with the 16-bit lane arithmetic of the arm64 NEON
+IDCT/WHT. IVF input (ivfdec.c) and WebM/Matroska VP8 tracks decode to rawvideo, framecrc
+and framemd5 byte-exact with the reference over libvpx-encoded fixtures and synthesized
+streams; VP8 and VP9 stream copy into the ivf muxer (ivfenc.c) matches as well. VP7,
+full-range streams, corrupt-stream recovery, size changes, filters and AV1 IVF output are
+refused. See [VP8 decoder and IVF](vp8-decoder-ivf.md).
 
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.

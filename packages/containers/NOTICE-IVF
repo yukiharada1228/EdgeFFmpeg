@@ -1,0 +1,19 @@
+Scoped On2 IVF demuxer and muxer
+
+src/ivf.ts adapts the pinned FFmpeg 9.0.2 sources
+(commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8): libavformat/ivfdec.c
+(probe, read_header, read_packet), libavformat/ivfenc.c (ivf_init's codec
+check, ivf_write_header, ivf_write_packet, ivf_write_trailer's frame count
+over a sequential output with the count known in advance, codec_ivf_tags),
+the ff_codec_bmp_tags entries of libavformat/riff.c that name VP3-VP9 and AV1
+with ff_codec_get_id's upper-case second pass, and the time base reduction of
+avpriv_set_pts_info.
+Copyright (c) 2010 David Conrad (ivfdec.c), (c) 2010 Reimar Döffinger
+(ivfenc.c) and other FFmpeg contributors.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation: the input is seekable and walked once;
+truncated or empty frames and time base fields above INT_MAX are refused, and
+the bitstream filters ivf_init inserts (vp9_superframe, av1_metadata) are the
+caller's concern.

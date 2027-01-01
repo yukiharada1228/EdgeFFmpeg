@@ -1,0 +1,23 @@
+src/vp8-ivf.ts adapts, from the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavformat/ivfdec.c and ivfenc.c through ../containers/src/ivf.ts (see
+  ../containers/NOTICE-IVF), and the V_VP8/V_VP9 tracks of
+  libavformat/matroskadec.c (see ../containers/NOTICE-MATROSKA-DEMUX and
+  NOTICE-MATROSKA-INPUT).
+- libavformat/demux.c: tb_unreliable, the r_frame_rate fallback of
+  avformat_find_stream_info, ff_compute_frame_duration for the IVF packet
+  durations, and (through h264-rate-probe.ts) ff_rfps_add_frame and
+  ff_rfps_calculate; libavformat/avformat.c av_guess_frame_rate.
+  Copyright (c) 2000, 2001, 2002 Fabrice Bellard.
+- fftools/ffmpeg_demux.c (ts_offset), fftools/ffmpeg_dec.c (sar_override and
+  the frame timestamps), fftools/ffmpeg_filter.c (video_sync_process through
+  video-output/sync.ts), fftools/ffmpeg_mux.c and ffmpeg_enc.c (of_streamcopy's
+  key frame start and frame limit). Copyright (c) 2000-2003 Fabrice Bellard and
+  contributors.
+- libavcodec/bsf/vp9_superframe.c (the passthrough test, through
+  matroska-webm-stream.ts). Copyright (c) 2016 Ronald S. Bultje.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

@@ -189,7 +189,7 @@ export async function openMatroskaInput(source:ReadHandle,context:BackendContext
   try{file=await openMatroskaFile(source,{maxReadBytes:context.budget.maxBufferBytes,signal:context.signal,maxHeaderBytes:Math.min(16777216,Math.max(65536,Math.floor(context.budget.maxResidentBytes/8))),maxFrames:Math.max(1,Math.floor(context.budget.maxResidentBytes/128))});}
   catch(error){return demuxError(error);}
   const webmCopy=options.webmCopy===true;
-  if(file.webm&&!webmCopy)unsupported('WebM input is not implemented here (VP8/VP9/Opus WebM is copied to WebM only; those codecs have no decoder in the port)');
+  if(file.webm&&!webmCopy)unsupported('WebM input is not implemented here (WebM VP8 is decoded to rawvideo/framecrc/framemd5, Opus and Vorbis are decoded, and VP8/VP9/Opus are copied into WebM and VP8/VP9 into IVF)');
   if(file.attachments)unsupported('Matroska attachments (attachment streams) are not implemented');
   if(file.blockAdditions)unsupported('Matroska BlockAdditions are not implemented');
   if(file.discardPadding&&!webmCopy)unsupported('Matroska DiscardPadding (skip samples side data) is not implemented');

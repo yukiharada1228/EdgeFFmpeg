@@ -1,0 +1,51 @@
+The VP8 decoder in src/vp8/ (decoder.ts, range-coder.ts, dsp.ts, pred.ts,
+tables.ts) adapts the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/vp8.c, the VP8 paths (is_vp7 = 0): vp8_decode_frame_header,
+  parse_segment_info, update_lf_deltas, setup_partitions, vp8_get_quants,
+  ref_to_update, update_refs, the probability table resets and updates,
+  read_mv_component, clamp_mv, get_submv_prob, decode_splitmvs,
+  vp8_decode_mvs, decode_intra4x4_modes, decode_mb_mode,
+  decode_block_coeffs(_internal), decode_mb_coeffs, backup_mb_border,
+  xchg_mb_border, the intra edge-mode checks, intra_predict, vp8_mc_luma,
+  vp8_mc_chroma, vp8_mc_part, inter_predict, idct_mb, filter_level_for_mb,
+  filter_mb, filter_mb_simple, decode_mb_row_no_filter, filter_mb_row and
+  vp78_decode_frame, with the single-threaded macroblock layout (mb_layout 0,
+  one job) that frame threading and one thread run. libavcodec/vp8.h (the
+  context, macroblock and enumeration layouts). Copyright (C) 2010 David
+  Conrad, (C) 2010 Ronald S. Bultje, (C) 2010 Fiona Glaser, (C) 2012 Daniel
+  Kang, (C) 2014 Peter Ross.
+- libavcodec/vp8dsp.c (the C reference: vp8_luma_dc_wht(_dc), vp8_idct_add,
+  vp8_idct_dc_add(4y/4uv), the normal and simple loop filters, the six-tap,
+  four-tap and bilinear motion compensation). Copyright (C) 2010 David Conrad,
+  (C) 2010 Ronald S. Bultje, (C) 2014 Peter Ross.
+- libavcodec/aarch64/vp8dsp_neon.S: the lane arithmetic of
+  ff_vp8_idct_add_neon and ff_vp8_luma_dc_wht_neon (16-bit second-pass sums,
+  srshr/uaddw/sqxtun), restated in TypeScript for the darwin-arm64 profile.
+  Copyright (c) 2010 Rob Clark, (c) 2011 Mans Rullgard, (c) 2018 Magnus
+  Röös, (c) 2019 Martin Storsjo.
+- libavcodec/vpx_rac.h, vpx_rac.c and vp89_rac.h (the boolean decoder,
+  ff_vpx_norm_shift, vpx_rac_is_end). Copyright (C) 2006 Aurelien Jacobs,
+  (c) 2010 Fiona Glaser.
+- libavcodec/vp8data.h and vp8data.c (extracted by
+  tools/codecs/vp8/generate-tables.mjs; Copyright (C) 2010 David Conrad,
+  (C) 2010 Ronald S. Bultje), libavcodec/mathtables.c (ff_zigzag_scan).
+- libavcodec/h264pred.c and h264pred_template.c: the predictors
+  ff_h264_pred_init installs for AV_CODEC_ID_VP8 at 8 bits (the VP8 4x4
+  vertical/horizontal/vertical-left/TM variants, the 127/129 DC fills, the
+  8x8 and 16x16 TM predictors, the rv40 8x8 DC family and the H.264 4x4,
+  8x8 and 16x16 modes). Copyright (c) 2003 Michael Niedermayer.
+- libavcodec/videodsp_template.c (emulated_edge_mc). Copyright (c) 2002-2012
+  Michael Niedermayer, Ronald S. Bultje.
+- libavcodec/vp8_parser.c (frame type, profile and key frame dimensions).
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.
+
+VP7, hardware acceleration, WebP and slice threading (mb_layout 1) are not
+ported. Header errors and empty partitions raise Vp8DecodeError ('packet',
+where Native drops the packet) and partitions that run out mid-frame raise it
+with kind 'partial' (Native ignores the execute2 status and emits the frame
+with undecoded rows).
