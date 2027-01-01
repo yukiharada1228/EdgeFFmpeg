@@ -59,6 +59,8 @@ export interface AudioFilterChain {
   readonly contentTiming: boolean;
   /** The name of a step that may emit samples without end (aloop loop=-1), or null: callers require an output bound. */
   readonly unbounded: string|null;
+  /** The last converter step (aresample), or null: Native negotiates a later -ar/-ac into it, so callers refuse conversions after the chain. */
+  readonly converter: string|null;
   readonly maxBufferedSamples: number;
   planSamples(inputSamples:bigint,inputRate?:number,options?:AudioCountOptions):AudioFilterCountPlan;
   outputSamples(inputSamples: bigint,inputRate?:number,options?:AudioCountOptions): bigint;
@@ -195,14 +197,17 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   const channelsAt=(inputChannels:number)=>{const result=[inputChannels];for(const layout of layouts)result.push(layout?.channels??result.at(-1)!);return result;};
   // Timestamp selection is proven only beside stateless, rate-preserving steps: other neighbours rewrite or generate timestamps.
   const clockIndex=nodes.findIndex(node=>node.clock===true),clocked=clockIndex>=0;
-  if(clocked){const other=steps.findIndex((_,index)=>nodes[index]!.clock!==true&&(!capabilities[index]!.stateless||capabilities[index]!.changesRate));if(other>=0)throw new AudioFilterError(`${steps[clockIndex]!.name} with the ${steps[other]!.name} filter is not implemented`);}
+  // When every clock step is a converter (aresample retimes Native frames and selects nothing by time), stream steps that emit only their
+  // input's samples may sit beside it: the retimed path runs the real frames through the whole chain and muxes them as they come.
+  const convertersOnly=nodes.every(node=>node.clock!==true||node.converter===true);
+  if(clocked){const other=steps.findIndex((_,index)=>nodes[index]!.clock!==true&&(!capabilities[index]!.stateless||capabilities[index]!.changesRate)&&!(convertersOnly&&!capabilities[index]!.changesRate&&!capabilities[index]!.generatesOutput));if(other>=0)throw new AudioFilterError(`${steps[clockIndex]!.name} with the ${steps[other]!.name} filter is not implemented`);}
   // A step that waits for the end of its input never ends after a step that may emit samples without end.
   const endless=steps.findIndex((step,index)=>nodes[index]!.unbounded?.(step)===true);
   if(endless>=0){const waiting=steps.findIndex((_,index)=>index>endless&&nodes[index]!.buffersInput===true);if(waiting>=0)throw new AudioFilterError(`${steps[waiting]!.name} after the endless ${steps[endless]!.name} is not implemented`);}
   // Generated packets are a count change: without count() the PCM range stops at the input count and silently cuts the tail.
   const tail=steps.findIndex((_,index)=>capabilities[index]!.generatesOutput&&!nodes[index]!.count);
   if(tail>=0)throw new Error(`Invalid audio filter declaration: ${steps[tail]!.name} generates output without count()`);
-  const listedChain=sets.some(listed);
+  const listedChain=sets.some(listed),converters=nodes.map(node=>node.converter===true),converterPicks=new Map<string,AudioSampleFormat>();
   // Native lists for the merge model; the string vocabulary maps to the lists it approximates.
   const natives=steps.map((step,index):readonly AudioNativeSampleFormat[]=>{
     const set=sets[index]!;
@@ -221,11 +226,13 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     if(!sampleFormats.includes(input))throw new AudioFilterError('Invalid format negotiation input');
     const list=natives[index]!;
     let pick:AudioNativeSampleFormat=input;
-    if(!list.includes(input)){
+    // A converter's output link never merges with its input link; reduce_formats gives it the input format when its merged list holds it.
+    if(!list.includes(input)||converters[index]){
       let candidates=list,open=true;
-      for(let after=index+1;open&&after<steps.length;after++){const common=natives[after]!.filter(format=>candidates.includes(format));if(common.length)candidates=common;else open=false;}
+      // A later converter takes every format on its input link, which ends this segment before the encoder.
+      for(let after=index+1;open&&after<steps.length;after++){if(converters[after]){open=false;break;}const common=natives[after]!.filter(format=>candidates.includes(format));if(common.length)candidates=common;else open=false;}
       if(open&&!outputConversion&&candidates.includes(outputHint))candidates=[outputHint];
-      pick=chooseFormat(candidates,input,true);
+      pick=converters[index]&&candidates.includes(input)?input:chooseFormat(candidates,input,true);
     }
     if(!sampleFormats.includes(pick))throw new AudioFilterError(`${steps[index]!.name} with ${input} input negotiates ${pick}, which is not implemented`);
     return pick as AudioSampleFormat;
@@ -233,6 +240,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   const negotiate=(index:number,input:AudioSampleFormat):AudioSampleFormat=>{
     const node=nodes[index]!,set=sets[index]!;
     if(node.negotiate)return node.negotiate(steps[index]!,input,contexts[index]!);
+    if(converters[index]){const memo=converterPicks.get(`${index}:${input}`);if(memo)return memo;}
     if(listed(set))return listedPick(index,input);
     return set==='planar'?`${packed(input)}p` as AudioSampleFormat:pinned(set)??input;
   };
@@ -242,16 +250,17 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   const simulate=(input:AudioSampleFormat,inputFirst:boolean,merged:boolean)=>{
     const segments:{formats:readonly AudioNativeSampleFormat[];readonly members:number[]}[]=inputFirst?[{formats:[input],members:[]}]:[];
     for(const [index,list]of natives.entries()){
-      const current=segments.at(-1),common=current?list.filter(format=>current.formats.includes(format)):[];
+      const current=segments.at(-1),common=current&&!converters[index]?list.filter(format=>current.formats.includes(format)):[];
       if(current&&common.length){current.formats=common;current.members.push(index);}
       else segments.push({formats:list,members:[index]});
     }
     const first=segments[0];
-    if(!inputFirst){if(first?.formats.includes(input))first.formats=[input];else segments.unshift({formats:[input],members:[]});}
+    if(!inputFirst){if(first?.formats.includes(input)&&!converters[first.members[0]!])first.formats=[input];else segments.unshift({formats:[input],members:[]});}
     const last=segments.at(-1)!;
     if(merged&&last.formats.includes(outputHint))last.formats=[outputHint];
+    // A converter fed one format keeps it when its merged output list holds it (reduce_formats runs before swap and pick).
     let reference:AudioNativeSampleFormat=input,single=true;
-    return segments.map(segment=>{const format=chooseFormat(segment.formats,reference,single);reference=format;single=segment.formats.length===1;return {format,members:segment.members};});
+    return segments.map(segment=>{const converter=segment.members.length>0&&converters[segment.members[0]!]===true,format=converter&&single&&segment.formats.includes(reference)?reference:chooseFormat(segment.formats,reference,single);reference=format;single=segment.formats.length===1;return {format,members:segment.members};});
   };
   // In a chain with an array set, every step that is not transparent must work in the native pick's sample type, with and without an input trim
   // (which merges the source format last), or the chain refuses. The pre-registry rules assume a later list merges or pins; a list that blocks the encoder merge is only modelled here.
@@ -291,8 +300,24 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   };
   const planCounts=(inputSamples:bigint,inputRate?:number,options:AudioCountOptions={})=>walkCounts(inputSamples,inputRate,options);
   const targets = (input: AudioSampleFormat, start=0): AudioSampleFormat[] => {
+    // Native negotiates a channel conversion after the chain into the converter's output link together with the encoder format.
+    const converter=steps.findIndex((_,index)=>converters[index]);
+    if(outputConversion&&converter>=0)throw new AudioFilterError(`${steps[converter]!.name} with ${input} input requires unimplemented format negotiation`);
+    // A converter's pick depends on whether its input link is fed one format while formats reduce, which the segment model knows:
+    // a whole-chain negotiation takes converter picks from it and remembers them for per-step queries.
+    const segmentFormats:AudioNativeSampleFormat[]=[];
+    if(start===0&&converter>=0)for(const segment of simulate(input,true,!outputConversion))for(const index of segment.members)segmentFormats[index]=segment.format;
     let current = input;
-    const result=steps.slice(start).map((_,localIndex)=>current=negotiate(start+localIndex,current));
+    const result=steps.slice(start).map((_,localIndex)=>{
+      const index=start+localIndex;
+      if(start===0&&converters[index]){
+        const pick=segmentFormats[index]!;
+        if(!sampleFormats.includes(pick))throw new AudioFilterError(`${steps[index]!.name} with ${current} input negotiates ${pick}, which is not implemented`);
+        converterPicks.set(`${index}:${current}`,pick as AudioSampleFormat);
+        return current=pick as AudioSampleFormat;
+      }
+      return current=negotiate(index,current);
+    });
     if(listedChain&&start===0&&!verified.has(input)){verify(input,result);verified.add(input);}
     return result;
   };
@@ -334,7 +359,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     outputLayout:layouts.reduce<AudioChannelLayout|null>((last,layout)=>layout??last,null),
     maxChannels(inputChannels:number):number{if(!Number.isSafeInteger(inputChannels)||inputChannels<1)throw new AudioFilterError('Invalid channel count');return Math.max(...channelsAt(inputChannels));},
     validateInputFormat:validateConstraints,clocked,retimes:nodes.some(node=>node.retime===true),
-    retimingStep:steps.filter((_,index)=>nodes[index]!.retime===true).at(-1)?.name??null,contentTiming:nodes.some(node=>node.contentTiming===true),unbounded:endless>=0?steps[endless]!.name:null,
+    retimingStep:steps.filter((_,index)=>nodes[index]!.retime===true).at(-1)?.name??null,contentTiming:nodes.some(node=>node.contentTiming===true),unbounded:endless>=0?steps[endless]!.name:null,converter:steps.filter((_,index)=>converters[index]).at(-1)?.name??null,
     reframes:capabilities.some(capability=>capability.reframes),
     maxBufferedSamples:Math.max(0,...steps.map((step,index)=>nodes[index]!.bufferedSamples?.(step)??0)),
     planSamples:planCounts,
@@ -359,8 +384,9 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     outputPacketSamples(inputSpan:bigint):bigint {return steps.reduce((span,step,index)=>nodes[index]!.packetSpan?.(step)??span,inputSpan);},
     outputSampleRate(inputRate: number): number { return steps.reduce((rate,step,index)=>nodes[index]!.outputRate?.(step)??rate,inputRate); },
     requiresScalarRounding(input: AudioSampleFormat): boolean {
+      // A converter rounds its own float-to-integer output with the profile it is given (aresample's swr conversions).
       let current = input, required = false;
-      for (const target of targets(input)) { if (!isInteger(current) && isInteger(target)) required = true; current = target; }
+      for (const [index,target] of targets(input).entries()) { if (!converters[index] && !isInteger(current) && isInteger(target)) required = true; current = target; }
       return required || (!isInteger(current) && isInteger(outputHint));
     },
     apply(frame:AudioFrameData,options:AudioFilterApplyOptions):AudioFrameData {

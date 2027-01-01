@@ -38,3 +38,4 @@ export {flanger} from './flanger.js';
 export {areverse} from './areverse.js';
 export {aloop} from './aloop.js';
 export {atempo} from './atempo.js';
+export {aresample} from './aresample.js';

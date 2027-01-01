@@ -22,7 +22,8 @@ vi.mock('../../packages/avfilter/src/audio/registry.js',async importOriginal=>{
 const native=resolve('.build/reference/ffmpeg');
 /** Native token for each stand-in; neighbours are the pre-registry filters, spelled identically on both sides. */
 const tokens:Record<string,string>={aecho:'aecho',aderivative:'aderivative',aintegral:'aintegral',crystalizer:'crystalizer',afade:'afade',asoftclip:'asoftclip',channelmap:'channelmap=0|1',dcshift:'dcshift=0.1',adynamicsmooth:'adynamicsmooth',haas:'haas',extrastereo:'extrastereo',acompressor:'acompressor',agate:'agate',aphaser:'aphaser',chorus:'chorus=0.7:0.9:55:0.4:0.25:2',flanger:'flanger'};
-const neighbours=['anull','asetnsamples=7','apad=pad_len=3','volume=0.5','volume=0.5:precision=fixed','volume=0.5:precision=double','adelay=2S','aformat=f=fltp','aformat=f=s32','aformat=f=dbl'];
+/** aresample is a converter: its output link format is picked from its own list (all formats, or osf) merged with the later lists and the encoder. */
+const neighbours=['anull','asetnsamples=7','apad=pad_len=3','volume=0.5','volume=0.5:precision=fixed','volume=0.5:precision=double','adelay=2S','aformat=f=fltp','aformat=f=s32','aformat=f=dbl','aresample','aresample=osf=s16p'];
 const filters=Object.keys(tokens),pairs=['aecho','aintegral','crystalizer','afade','channelmap','dcshift'];
 /** Each chain as [ours, native] step lists. */
 const chains:[string[],string[]][]=[
@@ -32,7 +33,9 @@ const chains:[string[],string[]][]=[
  [['volume=0.5:precision=fixed','naecho','volume=0.5'],['volume=0.5:precision=fixed','aecho','volume=0.5']],
  [['anull','ncrystalizer','asetnsamples=7','nafade'],['anull','crystalizer','asetnsamples=7','afade']],
  [['adelay=2S','naderivative','aformat=f=s16'],['adelay=2S','aderivative','aformat=f=s16']],
- [['nafade','volume=0.5:precision=fixed','nchannelmap'],['afade','volume=0.5:precision=fixed','channelmap=0|1']]
+ [['nafade','volume=0.5:precision=fixed','nchannelmap'],['afade','volume=0.5:precision=fixed','channelmap=0|1']],
+ // Two converters: the first keeps its input format (reduce_formats) unless an input conversion feeds it several formats.
+ ...[['aresample=48000','aresample=22050'],['aresample','aresample=osf=s16p'],['naintegral','aresample','aresample'],['aresample','volume=0.5:precision=double','aresample=osf=s32'],['ncrystalizer','aresample=osf=fltp','nhaas']].map(steps=>[steps,steps.map(step=>step.startsWith('n')?tokens[step.slice(1)]!:step)] as [string[],string[]])
 ];
 const inputs=[['u8','u8'],['s16le','s16'],['s32le','s32'],['f32le','flt'],['f64le','dbl']] as const;
 /** Encoder outputs; -ac 1 adds a channel conversion after the chain, which the PCM path compiles with outputConversion. */
@@ -78,10 +81,13 @@ it('reproduces native sample-format negotiation for native format lists, or refu
   }
  }finally{rmSync(root,{recursive:true,force:true});}
  expect(tally.accepted+tally.refused).toBe(chains.length*outputs.length*inputs.length*2);
- // Pinned build: 25,126 cases match native in every non-transparent step (24,906 also in planarity); the rest refuse before any output.
- expect(tally).toEqual({accepted:25126,refused:1194,exact:24906});
+ // Pinned build: 28,536 cases match native in every non-transparent step (28,316 also in planarity); the rest refuse before any output.
+ // aresample (a converter) picks its output link format itself; with -ac 1 after it (1,380 cases) it refuses, as native negotiates the layout into it.
+ expect(tally).toEqual({accepted:28536,refused:2614,exact:28316});
  expect([...refusals.keys()].every(message=>/^\w+ with <input> (requires unimplemented format negotiation|negotiates s64p, which is not implemented)$/.test(message))).toBe(true);
- expect(refusals.get('channelmap with <input> negotiates s64p, which is not implemented')).toBe(308);
+ expect(refusals.get('channelmap with <input> negotiates s64p, which is not implemented')).toBe(328);
+ expect(refusals.get('aresample with <input> requires unimplemented format negotiation')).toBe(1380);
+ expect(refusals.get('aresample with <input> negotiates s64p, which is not implemented')).toBe(20);
  // Alone, every list negotiates natively except channelmap on double input, where native picks s64p.
  expect(singles).toEqual(Array(5).fill('nchannelmap dbl'));
 },600000);

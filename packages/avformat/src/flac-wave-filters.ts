@@ -23,6 +23,8 @@ export interface FlacAudioFilterOptions {
  readonly inputTrimNegotiation?:boolean;
  /** Decoded source format, including the origin used for empty-stream padding. */
  readonly inputFormat?:AudioPadFormat;
+ /** The reference CPU dispatch for SIMD-modelling steps (aresample): 'scalar' under -cpuflags 0. */
+ readonly cpuProfile?:'aarch64'|'scalar';
 }
 const widths:Readonly<Record<AudioSampleFormat,number>>=Object.freeze({u8:1,s16:2,s32:4,flt:4,dbl:8,u8p:1,s16p:2,s32p:4,fltp:4,dblp:8});
 function sampleFormat(value:string):AudioSampleFormat {
@@ -120,7 +122,7 @@ export async function* processFlacAudioFilters(frames:AsyncIterable<AudioFrameDa
  try{
   active.throwIfAborted();
   if(configured){channels=configured.channels;format=sampleFormat(configured.sampleFormat);inputRate=configured.sampleRate;layout=configured.channelLayout;reserve(configured);}
-  for await(const frame of compiled.process(input,{maxFrameBytes,signal:active,...(configured?{inputFormat:configured}:{})})){active.throwIfAborted();yield frame;}
+  for await(const frame of compiled.process(input,{maxFrameBytes,signal:active,...(configured?{inputFormat:configured}:{}),...(options.cpuProfile?{cpuProfile:options.cpuProfile}:{})})){active.throwIfAborted();yield frame;}
  }finally{
   // Source cleanup may finish late; it owns its own input memory. No filtering
   // continues after the abort-aware input iterator rejects.

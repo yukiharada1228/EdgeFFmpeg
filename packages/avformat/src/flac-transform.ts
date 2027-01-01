@@ -71,6 +71,11 @@ export function compileFlacTransform(command:ParsedCommand,output:FlacOutputConf
  * mutable command. A redundant -ac must allow the encoder format to merge. */
 export function bindDecodedAudioTransform(plan:FlacTransformPlan,output:FlacOutputConfiguration,sourceChannels:number):FlacTransformPlan{
  if(!Number.isSafeInteger(sourceChannels)||sourceChannels<1||sourceChannels>64)throw new ExecutionError('invalid-data','Invalid source channel count for filter negotiation');
+ if(plan.filterDescription!==null&&plan.channels!==null){
+  // Native negotiates -ac into a converter's output link (aresample rematrixes inside swr); a separate remix would round differently.
+  const converter=compileFlacAudioFilters(plan.filterDescription,getPcmFormat(output.codec).sampleFormat,false);
+  if(converter.converter&&plan.channels!==(converter.outputLayout?.channels??sourceChannels))throw new ExecutionError('unsupported-command',`Channel conversion after ${converter.converter} is not implemented (native negotiates it into ${converter.converter}; use its ochl option)`);
+ }
  const filters=plan.filterDescription===null?null:compileFlacAudioFilters(plan.filterDescription,getPcmFormat(output.codec).sampleFormat,plan.channels!==null&&plan.channels!==sourceChannels);
  return Object.freeze({...plan,filters,sourceChannels});
 }
@@ -133,11 +138,11 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
    result=trimFlacAudio(result,resolveFlacTimePolicy(time,info.sampleRate,totalSamples,origin),limits);
   }
   if(plan.filters){
-   const filterOptions={...limits,inputTrimNegotiation,inputFormat:{sampleRate:info.sampleRate,channels:info.channels,channelLayout:info.channelLayout,sampleFormat:info.sampleFormat,pts:{value:0n,timeBase:info.timeBase}}};
+   const filterOptions={...limits,inputTrimNegotiation,cpuProfile:plan.scalar?'scalar' as const:'aarch64' as const,inputFormat:{sampleRate:info.sampleRate,channels:info.channels,channelLayout:info.channelLayout,sampleFormat:info.sampleFormat,pts:{value:0n,timeBase:info.timeBase}}};
    // Retimed chains: Native's automatic conversion after asetpts (s16p IMA, s32 FLAC, -ac, codec format) rescales the timestamps first.
    const converted=(plan.filters.resolvedSampleFormat(info.sampleFormat)??info.sampleFormat)!==getPcmFormat(output.codec).sampleFormat||plan.channels!==null&&plan.channels!==info.channels||plan.rate!==null&&plan.rate!==filteredRate;
    const checkFiltered=(frames:AsyncIterable<AudioFrameData>)=>plan.filters?.retimes?refuseConvertedTimestampOverflow(frames,converted):frames;
-   if(timedBuffered)result=processTimedBufferedFlac(result,plan.filters,timePolicy,filterOptions.inputFormat,totalSamples,limits,origin,checkFiltered);
+   if(timedBuffered)result=processTimedBufferedFlac(result,plan.filters,timePolicy,filterOptions.inputFormat,totalSamples,{...limits,cpuProfile:filterOptions.cpuProfile},origin,checkFiltered);
    else result=insertedRate?processFlacFilterRate(result,plan.filters,info.sampleFormat,info.sampleRate,plan.rate!,filterOptions,inputTrimAfterRate?deferredInputTrim??resolveFlacTimePolicy({input:timePolicy.input,output:{seek:0n,duration:null,stop:null}},plan.rate!,null,scaledOrigin()):undefined):checkFiltered(processFlacAudioFilters(result,plan.filters,filterOptions));
   }
   const target=getPcmFormat(output.codec).sampleFormat;
@@ -200,6 +205,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
    const boundary=changingRate&&plan.filters.has('formatConstraint')?negotiateFilterRate(()=>plan.filters!.rateBoundary(initial.sampleFormat,initial.sampleRate,plan.rate!,inputTrimNegotiation)):null;
    plan.filters.validateInputFormat(initial,...(boundary?[{beforeStep:boundary.beforeStep,transform:(frames:AsyncIterable<AudioFrameData>)=>frames,outputFormat:{sampleRate:plan.rate!,channels:initial.channels,channelLayout:initial.channelLayout,sampleFormat:boundary.outputFormat,pts:null}}]:[]));
   }
+  if(plan.filters?.converter&&plan.channels!==null&&plan.channels!==(plan.filters.outputLayout?.channels??initial.channels))unsupported(`Channel conversion after ${plan.filters.converter} is not implemented (native negotiates it into ${plan.filters.converter}; use its ochl option)`);
   const scalarRequired=changingRate||plan.channels!==null&&plan.channels!==initial.channels&&remixInternalFormat(mixSource,getPcmFormat(output.codec).sampleFormat)!=='s16'||(plan.filters?.requiresScalarRounding(initial.sampleFormat)??false);
   if(scalarRequired&&!plan.scalar)unsupported('FLAC conversion requires -cpuflags 0 to pin scalar rounding and rematrix arithmetic');
   // The bridge can split large source frames for bounded raw output. Framecrc

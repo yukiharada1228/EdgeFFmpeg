@@ -355,6 +355,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const filteredLayout=filters?.outputLayout??null,filteredChannels=filteredLayout?.channels??audio.info.channels;
       const channels=outputChannels??filteredChannels,remixing=channels!==filteredChannels;
       if(filteredLayout&&outputChannels!==null&&(remixing||filteredLayout.mask!==(defaultChannelLayout(channels)?.mask??null)))unsupported('Channel conversion after a channel-changing filter is not implemented');
+      // Native negotiates -ac into a converter's output link (aresample rematrixes inside swr); a separate remix would round differently.
+      if(remixing&&filters?.converter)unsupported(`Channel conversion after ${filters.converter} is not implemented (native negotiates it into ${filters.converter}; use its ochl option)`);
       if(remixing){
         if(codec==='copy')unsupported('Channel conversion and stream copy cannot be combined');
         if(![1,2].includes(channels)||![1,2].includes(audio.info.channels))unsupported('Only mono/stereo channel conversion is implemented');
@@ -494,7 +496,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Native frames through the whole retimed chain, output -ss/-t/-to on their timestamps (output atrim, encoder recording time, -ss shift), then -frames.
       const retimedFrames=(frames:AsyncIterable<AudioFrameData>):AsyncIterable<AudioFrameData>=>{
         const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal,arithmetic:remixArithmetic};
-        const filtered=refuseConvertedTimestampOverflow(filters!.process(frames,{...options,inputFormat:filterInputFormat,maxStateBytes:context.budget.maxResidentBytes,scalar:scalarConversion}),remixing||resampling||mixSource!==targetSampleFormat,filters!.retimingStep!);
+        const filtered=refuseConvertedTimestampOverflow(filters!.process(frames,{...options,inputFormat:filterInputFormat,maxStateBytes:context.budget.maxResidentBytes,scalar:scalarConversion,cpuProfile:scalarConversion?'scalar':'aarch64'}),remixing||resampling||mixSource!==targetSampleFormat,filters!.retimingStep!);
         const selected=selectClockedOutput(filtered,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},{...options,resources:new ResourceContext(context.budget,context.signal)});
         return checkRetimedFrames(limitAudioFrames(selected,maxFrames),retimedMode!,outputFormat!,filters!.retimingStep!);
       };
