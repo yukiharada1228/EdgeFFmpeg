@@ -1,0 +1,29 @@
+volumedetect audio filter (src/audio/volumedetect.ts)
+
+src/audio/volumedetect.ts adapts FFmpeg libavfilter/af_volumedetect.c:
+filter_frame's histogram of every int16 sample (packed s16 and planar s16p,
+FILTER_SAMPLEFMTS), logdb, print_stats and uninit. print_stats is restated
+without the 0x10001-entry histogram: below 2^34 samples (shift 0) it reads the
+histogram only as the sample count, the sum of squares, the largest magnitude
+and the 92 histdb buckets, which the port keeps instead; 2^34 samples or more
+are refused. The option handling (no options of its own; Native's errors for
+arguments and the timeline) follows libavfilter/avfilter.c.
+
+Copyright (c) 2012 Nicolas George
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The printed text uses C's %.1f (round-half-even on the binary value,
+formatFixed in @edge-ffmpeg/avutil) and V8 Math.log10, which gives the pinned
+darwin-arm64 reference host's text for every histogram bucket and max_volume,
+and for every mean power within 8 ulp (tools/volumedetect-probe/logdb.c).
+The 'n_samples: 0' line ffmpeg prints when fg_create frees the parsed probe
+graph, and the uninit order of avfilter_graph_free, follow fftools/
+ffmpeg_filter.c and libavfilter/avfiltergraph.c.
+
+This is a scoped adaptation: generic filter options, timeline enable, inputs of
+2^34 samples or more, FLAC input, rate conversion, retiming chains, clock
+neighbours and output -t/-to/-frames limits are refused. The linux/x64
+reference is not modelled.

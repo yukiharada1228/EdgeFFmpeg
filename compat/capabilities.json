@@ -34703,9 +34703,14 @@
       "id": "filter.silencedetect",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/volumedetect-silencedetect.test.ts",
+        "tests/unit/audio-filter-registry.test.ts",
+        "tests/differential/volumedetect-silencedetect.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34713,7 +34718,8 @@
       "reference": {
         "name": "silencedetect",
         "flags": ".."
-      }
+      },
+      "notes": "silencedetect: registered audio stream step (logs 'frame') on the PCM WAV and raw PCM CLI path and the library chain API, in Native's dbl/dblp/flt/fltp/s32/s32p/s16/s16p list; samples pass through unchanged and lavfi.silence_start/silence_end/silence_duration (with a .<channel+1> suffix in mono mode) are set on the frame's metadata in av_dict_set order (AudioFrameData.metadata). Options n/noise (AV_OPT_TYPE_DOUBLE [0, DBL_MAX] through av_expr with the default/max/min constants and av_strtod's dB suffix), d/duration (AV_OPT_TYPE_DURATION [0, 86400 s]) and mono/m (set_string_bool: names, strtol with the int keeping the low 32 bits of a saturated long), positional order n, d, mono; range, parse and boolean errors carry write_number's and opt.c's text. af_silencedetect.c ported as written: config_input's av_rescale of the duration, noise*INT16_MAX/INT32_MAX through a saturating fcvtzs to int32 (no int16 wrap, as af_silencedetect.o), (float) noise for flt; update()'s nb_null_samples/start state per independent channel, silence_start at pts + av_rescale_q(current/channels + 1 - notify*independent/channels), silence_end/silence_duration, uninit closing an open silence at the last frame's end; timestamps printed with av_ts_make_time_string2 (six significant fractional digits below 1, C round-half-even, trailing zeros and its buf[0]-based trimming; tests/fixtures/volumedetect-silencedetect/ts2timestr.json). Lines are filter-log diagnostics '[Parsed_silencedetect_<n>] <line>', mono lines prefixed 'channel: <c> | '. A dB noise is Math.pow's exp2 result, which differs from the host exp2 by one ulp for some values: a working integer or float threshold that changes within that ulp is refused before output, and a dbl sample equal to the threshold within it fails. Function-call expressions, two frame-logging filters in one chain (their line interleaving follows Native's scheduler) and timestampless frames are refused. Explicitly refused: output -t/-to/-frames limits (Native's filter keeps receiving frames past the output trim), retiming chains that run a planning pass (asetpts, atempo, aresample), clock neighbours (atrim), sample rate conversion, FLAC and IMA ADPCM WAV input, chains whose native format merge is not modelled, generic thread options, quoting, -filter_complex and the timed video backend. Evidence: tests/differential/volumedetect-silencedetect.test.ts, byte-exact against the pinned reference at test time on macOS arm64 (sha256 1b86106f...ab92): 7,318 analysis lines over 121 rows of eight option sets (defaults, -30dB/0.5 s, mono, positional, d=0, noise above full scale) on s16/s32/flt/dbl/u8 WAV, raw, 1/2/6 channels, empty and one-sample inputs, d=0 over noise and WAV outputs; 145 lines over 29 rows of planar working formats, neighbours, input/output time options, -ac and boolean forms (with volumedetect); lavfi.silence_* metadata through the library chain API against Native's ametadata=mode=print on Native frame boundaries; the CLI launcher; option errors with Native's statuses and refusals. No workerd, production Cloudflare, linux-x64 or compatibility certification evidence."
     },
     {
       "id": "filter.silenceremove",
@@ -35737,9 +35743,14 @@
       "id": "filter.volumedetect",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/volumedetect-silencedetect.test.ts",
+        "tests/unit/audio-filter-registry.test.ts",
+        "tests/differential/volumedetect-silencedetect.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35747,7 +35758,8 @@
       "reference": {
         "name": "volumedetect",
         "flags": ".."
-      }
+      },
+      "notes": "volumedetect: registered audio stream step (logs 'uninit') on the PCM WAV and raw PCM CLI path and the library chain API, in Native's s16/s16p list (other inputs convert like Native's auto-inserted aresample, pinned with -cpuflags 0 for float sources); frames pass through unchanged (AVFILTER_FLAG_METADATA_ONLY). af_volumedetect.c print_stats restated exactly without the 0x10001-entry histogram: nb_samples, the uint64 sum of squares, the largest magnitude and the 92 histdb buckets are all print_stats reads while shift = av_log2(nb_samples >> 33) is 0; inputs of 2^34 samples or more are refused. Lines n_samples, mean_volume (%.1f of -logdb(rounded mean power)), max_volume and histogram_<i>db up to nb_samples/1000 are reported as filter-log diagnostics '[Parsed_volumedetect_<n>] <line>' (Native's ' @ 0x...' address dropped), including the 'n_samples: 0' that ffmpeg's fg_create prints when it frees the parsed probe graph, the real graph's lines after the last frame in avfilter_graph_free order (instance 0, then the last down to 1), and an empty input's real-graph line. %.1f is C round-half-even on the binary value (formatFixed); Math.log10 reproduces the reference host's text for every histogram bucket and max_volume and, within 8 ulp, every mean power 0..2^30 (tools/volumedetect-probe/logdb.c, tests/fixtures/volumedetect-silencedetect/logdb.json). Timeline enable is refused with Native's text; other options fail as in Native ('No option name near', 'Option not found'). Explicitly refused: output -t/-to/-frames limits (Native's filter keeps receiving frames past the output trim), retiming chains that run a planning pass (asetpts, atempo, aresample), clock neighbours (atrim), sample rate conversion, FLAC and IMA ADPCM WAV input, chains whose native format merge is not modelled, generic thread options, quoting, -filter_complex and the timed video backend. Evidence: tests/differential/volumedetect-silencedetect.test.ts, byte-exact against the pinned reference at test time on macOS arm64 (sha256 1b86106f...ab92): analysis lines and framemd5/WAV/raw/null output for s16/s32/flt/dbl/u8 WAV, raw s16le, 1/2/6 channels, empty, one-sample, six-second and full-scale inputs (161 lines over 32 rows), planar working formats, neighbours (volume, anull, aformat, highpass, apad), two and three volumedetect instances, silencedetect in the same chain, input -ss/-t/-to, output -ss and -ac, the CLI launcher; option errors with Native's statuses, refusals before output and a buffer-budget refusal. No workerd, production Cloudflare, linux-x64 or compatibility certification evidence."
     },
     {
       "id": "filter.vstack",

@@ -39,3 +39,5 @@ export {areverse} from './areverse.js';
 export {aloop} from './aloop.js';
 export {atempo} from './atempo.js';
 export {aresample} from './aresample.js';
+export {volumedetect} from './volumedetect.js';
+export {silencedetect} from './silencedetect.js';

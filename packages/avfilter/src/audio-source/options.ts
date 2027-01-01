@@ -21,7 +21,8 @@ export type AudioSourceOptionKind=
  |{readonly kind:'int';readonly min:number;readonly max:number;readonly defaultValue:number}
  |{readonly kind:'duration';readonly min:bigint;readonly max:bigint;readonly defaultValue:bigint}
  |{readonly kind:'string';readonly defaultValue:string}
- |{readonly kind:'chlayout';readonly defaultValue:string};
+ |{readonly kind:'chlayout';readonly defaultValue:string}
+ |{readonly kind:'bool';readonly defaultValue:number};
 /** One AVOption: its name, the field it writes (aliases share a field) and its type. Tables list them in AVOption order. */
 export interface AudioSourceOption {readonly name:string;readonly field:string;readonly type:AudioSourceOptionKind}
 export type AudioSourceValues=Readonly<Record<string,number|bigint|string>>;
@@ -70,6 +71,20 @@ function durationValue(filter:string,name:string,type:{readonly min:bigint;reado
  if(value<type.min||value>type.max)throw applying(filter,name,'range',`Value ${formatF(Number(value)/1000000)} for parameter '${name}' out of range [${formatG(Number(type.min)/1000000)} - ${formatG(Number(type.max)/1000000)}]`,'Result too large');
  return value;
 }
+/** set_string_bool for an AV_OPT_TYPE_BOOL in [0, 1]: "auto" is -1, av_match_name's case-insensitive true/false names, otherwise strtol
+ * over the whole value (an empty value is 0; an out-of-range long saturates and the int keeps its low 32 bits), then the range check. */
+function boolValue(filter:string,name:string,text:string):number {
+ const lower=text.toLowerCase();let n:bigint;
+ if(text==='auto')n=-1n;
+ else if(['true','y','yes','enable','enabled','on'].includes(lower))n=1n;
+ else if(['false','n','no','disable','disabled','off'].includes(lower))n=0n;
+ else if(text===''||/^[ \t\n\v\f\r]*[+-]?\d+$/.test(text)){
+  const parsed=text===''?0n:BigInt(text.trim()),min=-(1n<<63n);
+  n=BigInt.asIntN(32,parsed>INT64_MAX?INT64_MAX:parsed<min?min:parsed);
+ }else n=-2n;
+ if(n<0n||n>1n)throw applying(filter,name,'invalid',`Unable to parse "${name}" option value "${text}" as boolean`,'Invalid argument');
+ return Number(n);
+}
 /**
  * The native-order channel masks av_channel_layout_from_string returns for the forms ported here: a channel_layout_map name, a '+' list of
  * channel_names entries in ascending channel order (parse_channel_list keeps a native order then), and a nonzero strtoull mask
@@ -115,6 +130,7 @@ export function parseAudioSourceOptions(filter:string,table:readonly AudioSource
   const type=option.type;
   if(type.kind==='double'||type.kind==='int')values[option.field]=numberValue(filter,name,type,value,numericProfile);
   else if(type.kind==='duration')values[option.field]=durationValue(filter,name,type,value);
+  else if(type.kind==='bool')values[option.field]=boolValue(filter,name,value);
   else if(type.kind==='chlayout'){audioSourceChannelMask(value);values[option.field]=value;}
   else values[option.field]=value;
  }

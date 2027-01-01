@@ -16,6 +16,8 @@ export interface VideoFrameData {
 export interface AudioFrameData {
   sampleRate: number; channels: number; channelLayout: string; sampleFormat: string;
   samples: number; planes: Uint8Array[]; pts: Timestamp | null;
+  /** AVFrame.metadata in av_dict order (lavfi.silence_* from silencedetect); absent means none. */
+  metadata?: Readonly<Record<string, string>>;
 }
 /** Compressed audio encoders the PCM output path can feed (frames converted to their s16p input first). */
 export type AudioEncoderCodec = 'adpcm_ima_wav' | 'adpcm_ms';
@@ -48,6 +50,7 @@ export {numberToBoundedRational} from './number-rational.js';
 
 export {snapshotFrameMetadata} from './frame-metadata.js';
 export {formatPrint} from './expression/format-print.js';
+export {formatFixed,timestampString} from './timestamp.js';
 
 export {scaleSampleAspectRatio} from './video-aspect.js';
 

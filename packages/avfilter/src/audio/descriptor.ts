@@ -10,7 +10,15 @@ export interface AudioFilterApplyOptions extends AudioConversionOptions {readonl
  * `scalar` is -cpuflags 0: steps that call libavutil DSP with aarch64 NEON codelets (atempo's av_tx RDFT) run the C codelets instead.
  * cpuProfile: the reference's CPU dispatch for steps that model SIMD kernels (aresample): 'aarch64' (default) or 'scalar' (-cpuflags 0).
  */
-export interface AudioFilterProcessOptions extends AudioFilterApplyOptions {readonly inputFormat?:AudioPadFormat;readonly maxStateBytes?:number;readonly scalar?:boolean;readonly cpuProfile?:'aarch64'|'scalar'}
+export interface AudioFilterProcessOptions extends AudioFilterApplyOptions {readonly inputFormat?:AudioPadFormat;readonly maxStateBytes?:number;readonly scalar?:boolean;readonly cpuProfile?:'aarch64'|'scalar';
+  /** Receives the av_log(AV_LOG_INFO) lines of logging steps (volumedetect, silencedetect) without their trailing newline, by filter instance
+   * name (Parsed_<name>_<index>): frame lines as they are printed, then every uninit line once the chain's output ends, in the order
+   * avfilter_graph_free frees the instances (AudioFilterChain.logging). */
+  readonly log?:AudioFilterLog;
+  /** Set by the chain for each stream step that logs: 'frame' lines pass to `log` at once, 'uninit' lines wait for the end of the chain. */
+  readonly stepLog?:AudioFilterStepLog}
+export type AudioFilterLog=(instance:string,message:string)=>void;
+export type AudioFilterStepLog=(message:string,phase:'frame'|'uninit')=>void;
 /** A channel-changing step's fixed output layout. `channelLayout` follows AudioFormatCheck naming ('mono', 'stereo', 'unspecified' for the
  * default layout of three or more channels, '<n> channels' for an unspecified order, otherwise native's name for the mask);
  * `mask` is the native-order mask, null for an unspecified order.
@@ -139,6 +147,13 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
   /** Output frame boundaries and counts depend on the sample values (atempo's WSOLA alignment moves its input positions), so a planning pass
    * over silent frames of the same boundaries does not predict them: callers plan on the decoded input itself (AudioFilterChain.contentTiming). Requires retime. */
   readonly contentTiming?:true;
+  /** The step prints analysis lines through AudioFilterProcessOptions.stepLog: 'uninit' only when the graph is freed (volumedetect), 'frame' also
+   * while frames pass (silencedetect). Callers run it exactly once over the real input and forward `log`; a planning pass would print twice
+   * (AudioFilterChain.logging). The chain refuses two 'frame' steps: how their lines interleave follows Native's filter scheduling. */
+  readonly logs?:'frame'|'uninit';
+  /** Lines uninit prints for an instance that was created but never configured: ffmpeg's fg_create parses a simple graph once to find its
+   * pads and frees it before the real graph exists (volumedetect: 'n_samples: 0'). Requires logs. */
+  parsedUninit?(step:S):readonly string[];
   /** Output samples are input samples (copied, permuted, delayed or padded with silence), so the working sample format never changes values and the native merge model does not compare it. Implied by formats 'all'. */
   readonly transparent?:boolean;
   /** Output samples are input samples converted to the working format (aformat): later value paths (AudioValuePath) pass through it. Implied by transparent and formats 'all'. */

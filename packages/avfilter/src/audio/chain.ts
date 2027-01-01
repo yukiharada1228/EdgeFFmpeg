@@ -61,6 +61,12 @@ export interface AudioFilterChain {
   readonly unbounded: string|null;
   /** The last converter step (aresample), or null: Native negotiates a later -ar/-ac into it, so callers refuse conversions after the chain. */
   readonly converter: string|null;
+  /** The first step that prints analysis lines (volumedetect, silencedetect), or null: callers run the chain once over the real input with
+   * AudioFilterProcessOptions.log, and refuse planning passes and output bounds that would change what the step sees. */
+  readonly logging: string|null;
+  /** The lines ffmpeg prints when fg_create frees the parsed, never configured graph of a simple filtergraph (before the real graph exists),
+   * in avfilter_graph_free order: instance 0, then the last down to instance 1. */
+  parsedLog(): readonly {readonly instance:string;readonly message:string}[];
   readonly maxBufferedSamples: number;
   planSamples(inputSamples:bigint,inputRate?:number,options?:AudioCountOptions):AudioFilterCountPlan;
   outputSamples(inputSamples: bigint,inputRate?:number,options?:AudioCountOptions): bigint;
@@ -100,7 +106,7 @@ type Descriptor = AudioFilterDescriptor<AudioFilterStepBase>;
 const approximations:ReadonlySet<string>=new Set(['adelay','aformat','volume']);
 const descriptors:ReadonlyMap<string,Descriptor>=new Map(Object.entries(registry).map(([key,descriptor]):[string,Descriptor]=>{
   // Exactly one of apply and stream: process() runs stream when present, so a second hook would classify the step as stateless while it keeps state.
-  if(key!==descriptor.name||!descriptor.apply===!descriptor.stream||descriptor.retime&&!descriptor.clock||descriptor.contentTiming&&!descriptor.retime||!descriptor.examples?.length||!approximations.has(key)&&(descriptor.negotiate!==undefined||descriptor.nativeFormats!==undefined))throw new Error(`Invalid audio filter registration: ${key}`);
+  if(key!==descriptor.name||!descriptor.apply===!descriptor.stream||(descriptor.logs!==undefined||descriptor.parsedUninit!==undefined)&&(!descriptor.stream||descriptor.parsedUninit!==undefined&&descriptor.logs===undefined)||descriptor.retime&&!descriptor.clock||descriptor.contentTiming&&!descriptor.retime||!descriptor.examples?.length||!approximations.has(key)&&(descriptor.negotiate!==undefined||descriptor.nativeFormats!==undefined))throw new Error(`Invalid audio filter registration: ${key}`);
   return [key,descriptor];
 }));
 const capabilitiesOf=(node:Descriptor,step:AudioFilterStepBase):AudioFilterCapabilities=>{
@@ -204,6 +210,12 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   // A step that waits for the end of its input never ends after a step that may emit samples without end.
   const endless=steps.findIndex((step,index)=>nodes[index]!.unbounded?.(step)===true);
   if(endless>=0){const waiting=steps.findIndex((_,index)=>index>endless&&nodes[index]!.buffersInput===true);if(waiting>=0)throw new AudioFilterError(`${steps[waiting]!.name} after the endless ${steps[endless]!.name} is not implemented`);}
+  // Lines printed while frames pass in two instances interleave as Native schedules the filters, which the chain does not model.
+  const frameLoggers=steps.filter((_,index)=>nodes[index]!.logs==='frame');
+  if(frameLoggers.length>1)throw new AudioFilterError(`More than one frame-logging filter (${frameLoggers.map(step=>step.name).join(', ')}) in a chain is not implemented`);
+  const loggingIndex=nodes.findIndex(node=>node.logs!==undefined);
+  /** avfilter_graph_free frees graph->filters[0] and swaps the last filter into its slot: instance 0, then the last down to instance 1. */
+  const freeOrder=steps.length?[0,...steps.map((_,index)=>steps.length-1-index).filter(index=>index>0)]:[];
   // Generated packets are a count change: without count() the PCM range stops at the input count and silently cuts the tail.
   const tail=steps.findIndex((_,index)=>capabilities[index]!.generatesOutput&&!nodes[index]!.count);
   if(tail>=0)throw new Error(`Invalid audio filter declaration: ${steps[tail]!.name} generates output without count()`);
@@ -359,7 +371,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     outputLayout:layouts.reduce<AudioChannelLayout|null>((last,layout)=>layout??last,null),
     maxChannels(inputChannels:number):number{if(!Number.isSafeInteger(inputChannels)||inputChannels<1)throw new AudioFilterError('Invalid channel count');return Math.max(...channelsAt(inputChannels));},
     validateInputFormat:validateConstraints,clocked,retimes:nodes.some(node=>node.retime===true),
-    retimingStep:steps.filter((_,index)=>nodes[index]!.retime===true).at(-1)?.name??null,contentTiming:nodes.some(node=>node.contentTiming===true),unbounded:endless>=0?steps[endless]!.name:null,converter:steps.filter((_,index)=>converters[index]).at(-1)?.name??null,
+    retimingStep:steps.filter((_,index)=>nodes[index]!.retime===true).at(-1)?.name??null,contentTiming:nodes.some(node=>node.contentTiming===true),unbounded:endless>=0?steps[endless]!.name:null,converter:steps.filter((_,index)=>converters[index]).at(-1)?.name??null,logging:loggingIndex<0?null:steps[loggingIndex]!.name,
     reframes:capabilities.some(capability=>capability.reframes),
     maxBufferedSamples:Math.max(0,...steps.map((step,index)=>nodes[index]!.bufferedSamples?.(step)??0)),
     planSamples:planCounts,
@@ -437,10 +449,12 @@ export function compileAudioFilterChain(description: string, negotiation: { read
         const upstream=stream;
         stream={async *[Symbol.asyncIterator](){let first=true;for await(const frame of upstream){if(first){targets(frame.sampleFormat as AudioSampleFormat);first=false;}yield frame;}}};
       }
+      const uninit:string[][]=steps.map(()=>[]);
       for(const [index,step]of steps.entries()){
         if(boundary?.beforeStep===index){stream=boundary.transform(stream);configured=snapshot(boundary.outputFormat);}
-        const node=nodes[index]!;
-        if(node.stream)stream=node.stream(step,stream,options,configured,format=>targets(format,index)[0]!,format=>boundary&&boundary.beforeStep>index?null:valuePath(index,format));
+        const node=nodes[index]!,instance=`Parsed_${step.name}_${index}`;
+        const stepOptions:AudioFilterProcessOptions=node.logs?{...options,stepLog:(message,phase)=>{if(phase==='uninit')uninit[index]!.push(message);else options.log?.(instance,message);}}:options;
+        if(node.stream)stream=node.stream(step,stream,stepOptions,configured,format=>targets(format,index)[0]!,format=>boundary&&boundary.beforeStep>index?null:valuePath(index,format));
         else{
           const upstream=stream;
           stream=(async function*(){for await(const frame of upstream)yield applyRange(frame,options,index,index+1);})();
@@ -451,7 +465,18 @@ export function compileAudioFilterChain(description: string, negotiation: { read
           configured={...(node.configure?.(step,configured)??configured),sampleFormat,...(changed?{channels:changed.channels,channelLayout:changed.channelLayout}:{})};
         }
       }
-      return boundary?.beforeStep===steps.length?boundary.transform(stream):stream;
+      const output=boundary?.beforeStep===steps.length?boundary.transform(stream):stream;
+      if(loggingIndex<0)return output;
+      // uninit runs when the graph is freed, after every frame: each instance's lines, in free order, once the output ends.
+      // A consumer that stops after the last sample it needs (output time selection) closes the chain; uninit still runs then, but not after a failure.
+      return (async function*(){
+        let failed=false;
+        try{yield* output;}catch(error){failed=true;throw error;}
+        finally{if(!failed)for(const index of freeOrder)for(const message of uninit[index]!)options.log?.(`Parsed_${steps[index]!.name}_${index}`,message);}
+      })();
+    },
+    parsedLog(){
+      return Object.freeze(freeOrder.flatMap(index=>(nodes[index]!.parsedUninit?.(steps[index]!)??[]).map(message=>Object.freeze({instance:`Parsed_${steps[index]!.name}_${index}`,message}))));
     },
     capabilities,
     has(capability:keyof AudioFilterCapabilities):boolean {return capabilities.some(entry=>entry[capability]);},

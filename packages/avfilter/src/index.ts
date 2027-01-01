@@ -3,7 +3,7 @@ export {AudioTimestampRefusal,parseAudioSetPts,setAudioPts} from './audio/asetpt
 export type {AudioSetPtsStep} from './audio/asetpts.js';
 export {AudioFilterError} from './audio/descriptor.js';
 export type {AudioFilterStep,AudioRateBoundary,AudioCountRateBoundary,AudioCountOptions,AudioStreamInsertion,AudioFilterCountStage,AudioFilterCountPlan,AudioFilterChain} from './audio/chain.js';
-export type {AudioFilterProcessOptions,AudioFilterCapabilities,AudioFilterDescriptor,AudioFilterDeclaredCapabilities,AudioPacketChange,AudioPacketRun,AudioReservation} from './audio/descriptor.js';
+export type {AudioFilterLog,AudioFilterStepLog,AudioFilterProcessOptions,AudioFilterCapabilities,AudioFilterDescriptor,AudioFilterDeclaredCapabilities,AudioPacketChange,AudioPacketRun,AudioReservation} from './audio/descriptor.js';
 export type {AudioReservationPlan,AudioPlannedReservation} from './audio/chain.js';
 export type {AudioReservationContext} from './audio/descriptor.js';
 export type {AudioFormatSet,AudioNativeSampleFormat,AudioChannelLayout,AudioFilterApplyOptions} from './audio/descriptor.js';
@@ -122,6 +122,10 @@ export {parseAudioReverse,reverseAudio,reverseAudioSamples,audioReverseReservati
 export type {AudioReverseStep} from './audio/areverse.js';
 export {parseAudioLoop,loopAudio,audioLoopSamples,audioLoopUnbounded,aloopNegativeEnd} from './audio/aloop.js';
 export type {AudioLoopStep} from './audio/aloop.js';
+export {VolumeStatistics,volumeLogDb} from './audio/volumedetect.js';
+export type {AudioVolumeDetectStep} from './audio/volumedetect.js';
+export {SilenceDetector,parseSilenceDetect,silenceThreshold,silencedetectFormats} from './audio/silencedetect.js';
+export type {AudioSilenceDetectStep} from './audio/silencedetect.js';
 export type {FpsStep,FpsSettings} from './video-ops/fps.js';
 export type {PadStep} from './video-ops/pad.js';
 export {trimAudio,planAudioTrim,AudioTrimError} from './audio-trim.js';

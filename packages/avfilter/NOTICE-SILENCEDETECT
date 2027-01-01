@@ -1,0 +1,32 @@
+silencedetect audio filter (src/audio/silencedetect.ts)
+
+src/audio/silencedetect.ts adapts FFmpeg libavfilter/af_silencedetect.c:
+silencedetect_options (n/noise, d/duration, mono/m), set_meta, update, the
+SILENCE_DETECT and SILENCE_DETECT_PLANAR loops for dbl, flt, s32 and s16 and
+their planar forms (FILTER_SAMPLEFMTS), config_input, filter_frame and uninit.
+The option rules follow libavutil/opt.c (set_string_number, write_number, the
+AV_OPT_TYPE_DURATION setter and set_string_bool) and libavfilter/avfilter.c
+(ff_filter_opt_parse); frame metadata follows libavutil/dict.c av_dict_set.
+src/audio-source/options.ts gains the set_string_bool setter for this use.
+
+Copyright (c) 2012 Clément Bœsch <u pkh me>
+
+packages/avutil/src/timestamp.ts adapts libavutil/timestamp.c
+av_ts_make_time_string2 (av_ts2timestr) for the printed times.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The integer thresholds follow the pinned darwin-arm64 object af_silencedetect.o:
+noise * INT16_MAX or INT32_MAX converted by a saturating fcvtzs to a 32-bit
+register and compared as int (no int16 wrap); flt converts noise with fcvt.
+The dB suffix of av_strtod uses V8 Math.pow for the host exp2, which differs by
+one ulp for some values (tools/volumedetect-probe/db.c): a working integer or
+float threshold that changes within that ulp is refused, and a dbl sample equal
+to the threshold within it fails.
+
+This is a scoped adaptation: generic filter options, timeline enable, quoting,
+expressions with function calls, two frame-logging filters in one chain, FLAC
+input, rate conversion, retiming chains, clock neighbours and output
+-t/-to/-frames limits are refused. The linux/x64 reference is not modelled.

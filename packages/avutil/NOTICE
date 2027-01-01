@@ -72,3 +72,9 @@ libavutil/mathematics.c at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8
 (Copyright (c) 2005-2012 Michael Niedermayer), retaining LGPL-2.1-or-later.
 int64 and uint64_t arithmetic is reproduced with BigInt; the 128-bit branch
 keeps the low 64 bits of the quotient as the upstream long division does.
+
+timestamp.ts adapts av_ts_make_time_string2 (av_ts2timestr) from pinned FFmpeg
+libavutil/timestamp.c at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8,
+retaining LGPL-2.1-or-later. formatFixed reproduces the host printf %.*f
+(round-half-even on the exact binary value) with BigInt; the trimming loop,
+including its buf[0] test and the 31-character snprintf limit, is kept.
