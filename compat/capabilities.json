@@ -31273,9 +31273,13 @@
       "id": "filter.deband",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-deband.test.ts",
+        "tests/differential/video-deband.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31283,7 +31287,8 @@
       "reference": {
         "name": "deband",
         "flags": "TS"
-      }
+      },
+      "notes": "deband: debanding by pseudo-random reference averages (vf_deband.c, MIT). formats(step) is native's pix_fmts (49) or, with coupling=1, cpix_fmts (18); frames run in the eight-bit members with frame storage (gray, yuv444p, yuv422p, yuv420p, yuvj444p, yuvj422p, yuvj420p, yuva420p, gbrp; coupling yuv444p, yuvj444p, gbrp); the 9-16-bit deband_16_c/deband_16_coupling_c kernels are not ported and their formats are refused at plan time. Options: 1thr..4thr (FLOAT [0.00003,0.5] float32), range/r (INT [INT_MIN,INT_MAX]), direction/d (FLOAT [-2PI,2PI]), blur/b and coupling/c (BOOL), positional values in AVOption order skipping aliases. config_input offset tables as the darwin-arm64 vf_deband.o computes them: fmadd(x,12.9898f,y*78.233f), libsystem_m sinf port, frac, dir/dist (negative range read through an unsigned conversion, dist kept as a truncated float), one __sincosf_stret port for cosf/sinf(dir), fcvtzs offsets; thr[p]=fcvtzs(float maxval*threshold) with depth 0 for missing components. deband_8_c (luma-grid offset index for every plane, int clipping, (sum)/4 averages, blur or all-within-threshold) and deband_8_coupling_c. Stateless: all five paths from frame(), the tables memoized per step and link size. Refused: enable= timelines, generic options, runtime commands (native's process_command), formats outside the executable sets (packed RGBA -> gbrap; with coupling gray -> yuvj444p and yuva420p -> yuva444p, refused by name as native negotiates them). Negotiation matches native on every accepted source with and without coupling. Native evidence: byte-exact rawvideo/framecrc/framemd5 comparisons with the pinned reference binary at test time on the linear plan (raw and testsrc fixtures up to 1280x720, INT_MIN/INT_MAX ranges), media CLI, graph, replay stream, activation actors and timed backend (both schedulers), run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.deblock",
@@ -33743,9 +33748,13 @@
       "id": "filter.noise",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-noise.test.ts",
+        "tests/differential/video-noise.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -33753,7 +33762,8 @@
       "reference": {
         "name": "noise",
         "flags": "TS"
-      }
+      },
+      "notes": "noise: per-component noise tables (vf_noise.c). formats() is native's query_formats (every planar pixdesc entry whose first component depth is a multiple of 8, AVPixelFormat order, 53 formats); frames run in the ten eight-bit layouts with frame storage (yuv420p, yuv422p, yuv444p, yuvj420p, yuvj422p, yuvj444p, nv12, nv21, yuva420p, gbrp), with av_image_fill_linesizes byte widths (the interleaved NV chroma row uses component 1). Options: all/c0..c3 seed (INT [-1,INT_MAX]), strength/s (INT [0,100]) and flags/f (AV_OPT_TYPE_FLAGS u/t/a/p with +/- terms) through opt.c rules, positional values in AVOption order skipping aliases; init's merge (every seed = all_seed or 123457, so per-component seeds are ignored as in native; non-zero all_strength/all_flags override). init_noise ports av_lfg (shared avutil Lfg), RAND_N, the uniform/averaged/pattern branches and the Box-Muller branch with the darwin-arm64 vf_noise.o contractions (fmadd for x1*x1+x2*x2 and y1/2+patt*strength*0.35, 2^-32 multiplications, float fmaxnm/fminnm clip with NaN -> -128, fcvtzs+strb stores, libsystem_m log port); filter_frame draws rand_shift on the first frame and per frame for temporal components, line_noise (clip) and line_noise_avg (int8 source, low byte stored) with prev_shift rewrites, 4096-byte row chunks. C paths only (x86 SIMD not ported). Paths: all five; configurations with a temporal or averaged component carry frame-to-frame state and are refused on the stateless linear/graph/stream paths at plan time (before output) and run on the actor and timed paths with one state per stream. Refused: enable= timelines, generic options, runtime commands, 16-bit/float/gbrap/yuva422p and other non-executable members (gray -> yuvj444p and packed RGBA -> gbrap refused by name, as native negotiates them). Negotiation matches native on every accepted source. Native evidence: byte-exact rawvideo/framecrc/framemd5 comparisons with the pinned reference binary at test time on the linear plan (raw and testsrc fixtures, rows wider than MAX_RES), media CLI, graph, replay stream, activation actors and timed backend (both schedulers), run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.normalize",
@@ -36292,9 +36302,13 @@
       "id": "filter.vignette",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-vignette.test.ts",
+        "tests/differential/video-vignette.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -36302,7 +36316,8 @@
       "reference": {
         "name": "vignette",
         "flags": "T."
-      }
+      },
+      "notes": "vignette: natural lens vignetting (vf_vignette.c). formats() is native's pix_fmts (yuv444p yuv422p yuv420p yuv411p yuv410p yuv440p rgb24 bgr24 gray); frames run in the six members with frame storage (yuv411p/yuv410p/yuv440p refused at plan time). Options: angle/a, x0, y0 expressions (var_names w h n pts r t tb; av_expr_parse at init with native's 'Unable to parse expression for ...' EINVAL), mode forward/backward and eval init/frame (INT with unit consts), dither (BOOL), aspect (AV_OPT_TYPE_RATIONAL: sscanf N/D or N:D stored unreduced, else {d,1} for integral values or av_d2q(d,1<<24) retried at INT_MAX, [0,DBL_MAX]). config_props: xscale/yscale from the link sample aspect ratio divided by aspect (av_div_q, av_q2d stored as float), dmax=hypot(w/2,h/2); update_context evaluates angle/x0/y0 (n/t/pts NaN at init), switches to per-frame evaluation on any NaN, clips the angle through float (fmaxnm/fminnm, NaN -> 0) and builds the float factor map (frintz truncation in double as the reference object code does, libsystem_m hypot/cos ports, backward reciprocal incl. infinities). filter_frame: packed bytes and luma f(src*factor) float32, chroma one float fmadd factor*(src-127)+127 (darwin-arm64 vf_vignette.o), plus the LCG dither d/2^32 (state continues across frames), fcvtzs (darwin-arm64) or cvttsd2si (linux-x64 profile, unverified) then av_clip_uint8. Paths: all five; dither=1 (the default) and expressions of n/t/pts/tb or with st/ld/random/randomi/gauss/while/taylor/root carry frame-to-frame state and are refused on the stateless linear/graph/stream paths at plan time (before output); the actor and timed paths run one state per stream (timedGeometry stamps shape, sample aspect ratio and expression profile). Refused: expressions of r (the input frame rate is not given to frame operators), time()/print(), libm calls without a libsystem_m port, enable= timelines, generic options and runtime commands. Negotiation matches native on every accepted source with zero refusals. Native evidence: byte-exact rawvideo/framecrc/framemd5 comparisons with the pinned reference binary at test time on the linear plan (raw and testsrc fixtures), media CLI, graph, replay stream, activation actors (dither, per-frame n/t/pts/tb, the NaN switch, random and st/ld registers, setsar sample aspect ratios) and timed backend (both schedulers), run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.virtualbass",

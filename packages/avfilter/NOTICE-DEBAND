@@ -1,0 +1,44 @@
+Scoped deband video filter
+
+The option table, query_formats (pix_fmts and the coupling cpix_fmts), frand,
+get_avg, deband_8_c, deband_8_coupling_c, config_input and filter_frame in
+src/video-ops/deband.ts follow libavfilter/vf_deband.c. sinf and the paired
+sinf/cosf (__sincosf_stret) calls use the libsystem_m ports of
+src/showspectrum-libm.ts, and the fused multiply-add uses the float fmaf of
+src/xfade-libm.ts.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_deband.c is Copyright (c) 2015 Niklas Haas and Copyright (c) 2015 Paul B
+Mahol, licensed under the MIT license:
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete deband filter: only
+the eight-bit members of the lists with frame storage here (gray, yuv444p,
+yuv422p, yuv420p, yuvj444p, yuvj422p, yuvj420p, yuva420p, gbrp; with
+coupling yuv444p, yuvj444p, gbrp) run; the 9 to 16-bit deband_16_c and
+deband_16_coupling_c kernels are not ported and their formats are refused at
+plan time. enable= timelines, generic options and runtime commands (Native's
+process_command re-runs config_input) are refused.
+
+Numeric notes: the darwin-arm64 reference build (vf_deband.o) computes
+y*78.233f, fuses x*12.9898f into it (fmadd), calls sinf, evaluates cosf(dir)
+and sinf(dir) through one __sincosf_stret call, keeps dist as the truncated
+float (frintz), reads -range through an unsigned conversion and converts
+the offsets and thresholds with fcvtzs; these are reproduced.
