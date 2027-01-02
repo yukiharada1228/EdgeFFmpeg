@@ -263,3 +263,8 @@ export type {TiffCodecContext,TiffDecodeOptions,TiffDecoder,TiffPicture,TiffPixe
 export {encodeTiff,packBitsEncode,tiffEncoderPixelFormats,tiffEncoderSoftware,TiffEncodeError} from './tiff/encoder.js';
 export type {TiffCompression,TiffEncodeOptions} from './tiff/encoder.js';
 export {TiffLzwDecoder,TiffLzwEncoder,TiffLzwEncodeError} from './tiff/lzw.js';
+export {encodePcmDvdFrame,parsePcmDvdHeader,pcmDvdEncoderGeometry,PcmDvdDecoder,PcmDvdError,PCM_DVD_ENCODER_LAYOUTS,PCM_DVD_ENCODER_SAMPLE_RATES} from './pcm-dvd.js';
+export type {PcmDvdDecodeResult,PcmDvdDecodedFrame,PcmDvdEncoderGeometry,PcmDvdStreamParameters} from './pcm-dvd.js';
+export {decodePcmBlurayFrame,encodePcmBlurayFrame,parsePcmBlurayHeader,pcmBlurayEncoderGeometry,PcmBlurayError,PCM_BLURAY_ENCODER_LAYOUTS,PCM_BLURAY_ENCODER_SAMPLE_RATES} from './pcm-bluray.js';
+export type {PcmBlurayDecodedFrame,PcmBlurayEncoderGeometry,PcmBlurayStreamParameters} from './pcm-bluray.js';
+export {deinterleavePcm,interleavePlanarPcm,isPlanarPcmCodec,PcmPlanarError,PLANAR_PCM_PACKED,PLANAR_PCM_SAMPLE_BYTES} from './pcm-planar.js';

@@ -253,12 +253,12 @@ export function interleaveByDts<T extends {readonly stream:number;readonly dts:b
  * is set) in each stream's packet order, handle_avoid_negative_ts on the first written packet, then the muxer. Output is
  * published only when every packet was written.
  */
-export async function writeMpegTs(context:BackendContext,plan:MpegTsPlan,streams:readonly MpegTsMuxStream[],prepare:()=>Promise<AsyncIterable<MpegTsOrderedPacket>|Iterable<MpegTsOrderedPacket>>,metadata:{serviceName?:Uint8Array|null;serviceProvider?:Uint8Array|null;refusalAfterInit?:string|null}={}):Promise<readonly string[]>{
+export async function writeMpegTs(context:BackendContext,plan:MpegTsPlan,streams:readonly MpegTsMuxStream[],prepare:()=>Promise<AsyncIterable<MpegTsOrderedPacket>|Iterable<MpegTsOrderedPacket>>,metadata:{serviceName?:Uint8Array|null;serviceProvider?:Uint8Array|null;refusalAfterInit?:string|null;m2ts?:boolean}={}):Promise<readonly string[]>{
  const maxWriteBytes=Math.max(4096,context.budget.maxBufferBytes),maxOutputBytes=Math.max(1,Math.floor(context.budget.maxResidentBytes/4));
  // The output is opened (and its overwrite policy checked) before avformat_write_header runs mpegts_init.
  await assertOutputPolicy(context,plan.output.url,plan.overwrite,plan.noOverwrite);
  let muxer:MpegTsMuxer;
- try{muxer=new MpegTsMuxer(streams,{maxDelay:MAX_DELAY,maxPendingBytes:Math.max(188*64,maxWriteBytes*2),serviceName:metadata.serviceName??null,serviceProvider:metadata.serviceProvider??null});}
+ try{muxer=new MpegTsMuxer(streams,{maxDelay:MAX_DELAY,maxPendingBytes:Math.max(188*64,maxWriteBytes*2),serviceName:metadata.serviceName??null,serviceProvider:metadata.serviceProvider??null,m2ts:metadata.m2ts??false});}
  catch(error){
   if(error instanceof MpegTsMuxError){
    if(error.logged)context.reportDiagnostic?.({code:'muxer-error',message:error.message});

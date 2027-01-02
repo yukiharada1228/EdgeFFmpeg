@@ -1,0 +1,48 @@
+Scoped DVD-Video LPCM (pcm_dvd), Blu-ray LPCM (pcm_bluray) and planar PCM codecs, and their container integration
+
+src/pcm-dvd.ts adapts the pinned FFmpeg 9.0.2 libavcodec/pcm-dvdenc.c
+(pcm_dvd_encode_init: the 48/96 kHz and s16/s32 header fields, block_align,
+bit_rate and its 9.8 Mbit/s ceiling, the block and frame_size geometry;
+pcm_dvd_encode_frame: the 16-bit big-endian and 20/24-bit grouped layouts)
+and libavcodec/pcm-dvd.c (pcm_dvd_parse_header, pcm_dvd_decode_samples and
+pcm_dvd_decode_frame with its leftover-sample reassembly across packets).
+
+src/pcm-bluray.ts adapts libavcodec/pcm-blurayenc.c (pcm_bluray_encode_init:
+header word and frame_size; pcm_bluray_encode_frame: payload size and header
+words, the even coded channel count and the Blu-ray channel remapping,
+including the 24-bit 7.1 branch that writes the low 24 bits unshifted) and
+libavcodec/pcm-bluray.c (pcm_bluray_parse_header with its channel layout
+table, pcm_bluray_decode_frame).
+
+src/pcm-planar.ts adapts the planar entries of libavcodec/pcm.c
+(pcm_encode_frame's ENCODE_PLANAR and per-plane memcpy branches,
+pcm_decode_frame's DECODE_PLANAR branches and packet size check) for
+pcm_s8_planar, pcm_s16le_planar, pcm_s16be_planar, pcm_s24le_planar and
+pcm_s32le_planar.
+
+The encode framing (../avformat/src/lpcm-encode-packets.ts) follows
+libavcodec/encode.c (pad_last_frame, encode_set_packet_props) and the
+fftools buffersink frame size. The program stream integration
+(../avformat/src/mpegps-mux.ts, mpegps-audio.ts) follows libavformat/mpegenc.c
+(mpeg_mux_init's PCM_DVD branch, the LPCM private stream 1 sub-header of
+flush_packet, the 3-byte header skip of mpeg_mux_write_packet); the transport
+stream integration (../avformat/src/mpegts-mux.ts, pcm-bluray-encode.ts,
+mpegts-input-ts.ts, mpegts-input-cli.ts) follows libavformat/mpegtsenc.c
+(m2ts_mode: the TP_extra_header of write_packet, M2TS PIDs, the HDMV program
+descriptors of mpegts_write_pmt, get_m2ts_stream_type, the per-packet PES of
+PCM_BLURAY and the null packet padding of mpegts_write_flush) and
+libavformat/mpegts.c (HDMV_types). The per-packet listings follow
+libavformat/framecrcenc.c and hashenc.c (see ../containers/NOTICE-HASH).
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2018 Paul B Mahol (pcm-dvdenc.c); (c) 2013 Christian Schmidt
+(pcm-dvd.c); (c) 2009, 2013 Christian Schmidt (pcm-bluray.c); the FFmpeg
+project (pcm-blurayenc.c, which carries no individual copyright line);
+(c) 2001 Fabrice Bellard (pcm.c);
+(c) 2000, 2001, 2002 Fabrice Bellard (mpegenc.c); (c) 2003 Fabrice Bellard
+(mpegtsenc.c); (c) 2002-2003 Fabrice Bellard (mpegts.c).
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+FFmpeg is only a development reference and is not executed or linked into
+this TypeScript codec. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation, not the
+complete PCM codec family.

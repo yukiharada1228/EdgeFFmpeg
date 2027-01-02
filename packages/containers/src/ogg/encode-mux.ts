@@ -37,7 +37,7 @@ export function parseOggMuxerOptions(options:readonly ContainerOption[]):OggMuxe
 }
 const muxerOptionNames=['-serial_offset','-page_duration'];
 const sampleFormat=(codec:PcmCodec):'s16'|'s32'=>codec==='pcm_s16le'?'s16':'s32';
-const pcmInput=(codec:AudioOutputCodec):PcmCodec=>{if(codec==='adpcm_ima_wav'||codec==='adpcm_ms'||codec==='mp2')throw new FlacEncoderError('invalid-arguments',`FLAC encoder input cannot be ${codec}`);return codec;};
+const pcmInput=(codec:AudioOutputCodec):PcmCodec=>{if(codec==='adpcm_ima_wav'||codec==='adpcm_ms'||codec==='mp2'||codec==='pcm_dvd'||codec==='pcm_bluray'||codec.endsWith('_planar'))throw new FlacEncoderError('invalid-arguments',`FLAC encoder input cannot be ${codec}`);return codec as PcmCodec;};
 /** Regroup intermediate PCM packets into encoder frames of frameSize samples (the last may be shorter). */
 async function* encoderFrames(packets:AsyncIterable<MediaPacket>,blockAlign:number,frameSize:number,signal:AbortSignal):AsyncIterable<{readonly data:Uint8Array;readonly samples:number}>{
   const buffer=new Uint8Array(frameSize*blockAlign);let used=0;

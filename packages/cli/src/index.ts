@@ -10,6 +10,8 @@ const values = new Set(["-dialnorm", "-dsur_mode", "-center_mixlev", "-surround_
   "-hls_time", "-hls_init_time", "-hls_list_size", "-hls_playlist_type", "-hls_segment_filename", "-hls_flags", "-hls_allow_cache", "-hls_segment_type", "-hls_key_info_file", "-hls_enc", "-hls_enc_key", "-hls_enc_key_url", "-hls_enc_iv", "-master_pl_name", "-master_pl_publish_rate", "-var_stream_map", "-cc_stream_map", "-hls_subtitle_path", "-hls_vtt_options", "-hls_fmp4_init_filename", "-hls_fmp4_init_resend", "-method", "-http_user_agent", "-http_persistent", "-headers",
   // MPEG program stream muxer settings (packetsize, muxrate, preload); the program stream routes refuse -muxdelay/-muxpreload explicitly.
   "-packetsize", "-muxrate", "-preload", "-muxdelay", "-muxpreload",
+  // mpegts muxer m2ts_mode; only the pcm_bluray encode route applies it, the MPEG-TS copy routes refuse every mpegts_* option.
+  "-mpegts_m2ts_mode",
   // ffv1 encoder AVOptions; the ffv1 backend refuses the unsupported ones (two-pass, remap) explicitly.
   "-level", "-coder", "-context", "-qtable", "-slicecrc", "-slices", "-g", "-pass", "-passlogfile", "-remap_mode", "-remap_optimizer",
   // native aac encoder AVOptions; the AAC encode job refuses the unimplemented ones (fast coder, PCE) explicitly.

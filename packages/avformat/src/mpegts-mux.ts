@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // The MPEG-TS muxer of pinned FFmpeg 9.0.2 (946fcce07b6dcd0331c8cc609192aeff5e1924f8) libavformat/mpegtsenc.c for its
-// default options (VBR muxrate 1, one DVB service, default service/provider names, tables_version 0, m2ts_mode off,
+// default options (VBR muxrate 1, one DVB service, default service/provider names, tables_version 0, m2ts_mode off or on
+// (the TP_extra_header, M2TS PIDs, HDMV descriptors, get_m2ts_stream_type, PCM_BLURAY PES and the null padding),
 // omit_video_pes_length 1, pes_payload_size 2930, pat_period 0.1 s, sdt_period 0.5 s, pcr_period automatic, no flags):
 // mpegts_write_section/mpegts_write_section1, mpegts_write_pat, mpegts_write_pmt (H.264, MPEG-1/2 video (STREAM_TYPE_VIDEO_MPEG2 for both), MPEG audio, AAC and AC-3 streams
 // (STREAM_TYPE_ATSC_AUDIO_AC3 with the "AC-3" registration descriptor, PES stream id private_stream_1) with the ISO 639 language descriptor and its audio_type from the stream disposition), mpegts_write_sdt, encode_str8, mpegts_add_service, enable_pcr_generation_for_stream,
@@ -18,6 +19,7 @@ export const TS_PACKET_SIZE=188;
 const SYNC_BYTE=0x47,STUFFING_BYTE=0xff,PAT_PID=0x0000,SDT_PID=0x0011;
 const PAT_TID=0x00,PMT_TID=0x02,SDT_TID=0x42;
 const SERVICE_DESCRIPTOR=0x48,ISO_639_LANGUAGE_DESCRIPTOR=0x0a;
+const STREAM_TYPE_PRIVATE_DATA=0x06,STREAM_TYPE_BLURAY_AUDIO_PCM_BLURAY=0x80,STREAM_TYPE_BLURAY_AUDIO_AC3=0x81,NULL_PID=0x1fff,M2TS_PMT_PID=0x0100,M2TS_VIDEO_PID=0x1011,M2TS_AUDIO_START_PID=0x1100;
 const STREAM_TYPE_VIDEO_MPEG2=0x02,STREAM_TYPE_AUDIO_MPEG1=0x03,STREAM_TYPE_AUDIO_MPEG2=0x04,STREAM_TYPE_AUDIO_AAC=0x0f,STREAM_TYPE_VIDEO_H264=0x1b,STREAM_TYPE_VIDEO_HEVC=0x24,STREAM_TYPE_ATSC_AUDIO_AC3=0x81;
 const STREAM_ID_AUDIO_STREAM_0=0xc0,STREAM_ID_VIDEO_STREAM_0=0xe0,STREAM_ID_PRIVATE_STREAM_1=0xbd;
 const REGISTRATION_DESCRIPTOR=0x05;
@@ -41,7 +43,7 @@ const invalidData=(message:string)=>new MpegTsMuxError(message,183);
 export interface MpegTsMuxStream {
  readonly kind:'video'|'audio';
  /** The scoped codec ids: AV_CODEC_ID_H264, AV_CODEC_ID_MPEG1VIDEO, AV_CODEC_ID_MPEG2VIDEO, AV_CODEC_ID_AAC, AV_CODEC_ID_MP2, AV_CODEC_ID_MP3 and AV_CODEC_ID_AC3. */
- readonly codec:'h264'|'hevc'|'mpeg1video'|'mpeg2video'|'aac'|'mp2'|'mp3'|'ac3';
+ readonly codec:'h264'|'hevc'|'mpeg1video'|'mpeg2video'|'aac'|'mp2'|'mp3'|'ac3'|'pcm_bluray';
  /** codecpar->extradata (the avcC record or Annex B parameter sets for H.264, the AudioSpecificConfig for AAC). */
  readonly extradata:Uint8Array|null;
  /** codecpar->sample_rate for audio. */
@@ -67,6 +69,9 @@ export interface MpegTsMuxOptions {
  /** The "service_name" (or else "title") and "service_provider" global metadata values as C string bytes, if present. */
  readonly serviceName?:Uint8Array|null;
  readonly serviceProvider?:Uint8Array|null;
+ /** mpegts_m2ts_mode resolved (true for a .m2ts output or -mpegts_m2ts_mode 1): 192-byte packets with the TP_extra_header,
+  * PMT PID 0x0100, Blu-ray PIDs and stream types, the HDMV program descriptors and the 32-packet null padding. */
+ readonly m2ts?:boolean;
 }
 interface SectionState {readonly pid:number;cc:number}
 interface StreamState {
@@ -141,7 +146,10 @@ export class MpegTsMuxer {
  readonly #state:StreamState[]=[];
  readonly #pat:SectionState={pid:PAT_PID,cc:15};
  readonly #sdt:SectionState={pid:SDT_PID,cc:15};
- readonly #pmt:SectionState={pid:0x1000,cc:15};
+ readonly #pmt:SectionState;
+ readonly #m2ts:boolean;
+ /** ts->total_size: bytes of the 188-byte TS packets written (get_pcr for the m2ts TP_extra_header). */
+ #totalSize=0n;
  readonly #serviceName:Uint8Array;
  readonly #providerName:Uint8Array;
  readonly #pcrPid:number;
@@ -164,6 +172,9 @@ export class MpegTsMuxer {
   if(typeof options.maxDelay!=='bigint'||options.maxDelay<0n||options.maxDelay>2147483647n)throw new RangeError('Invalid MPEG-TS max_delay');
   if(!Number.isSafeInteger(options.maxPendingBytes)||options.maxPendingBytes<TS_PACKET_SIZE*64)throw new RangeError('Invalid MPEG-TS pending byte budget');
   this.#streams=streams;this.#maxDelay=options.maxDelay;this.#maxPendingBytes=options.maxPendingBytes;
+  this.#m2ts=options.m2ts??false;
+  this.#pmt={pid:this.#m2ts?M2TS_PMT_PID:0x1000,cc:15};
+  let m2tsVideoPid=M2TS_VIDEO_PID,m2tsAudioPid=M2TS_AUDIO_START_PID;
   // mpegts_add_service: "Service01" and "FFmpeg" by default. A name encode_str8 rejects logs its error; names that overflow
   // the SDT fail silently. mpegts_init returns AVERROR(ENOMEM) for both.
   try{
@@ -178,7 +189,13 @@ export class MpegTsMuxer {
     try{amux=adtsConfigFromExtradata(stream.extradata);}
     catch(error){if(error instanceof AdtsMuxError)throw new MpegTsMuxError(error.message,error.exitCode);throw error;}
    }
-   this.#state.push({pid:0x100+index,cc:15,payloadSize:0,firstTimestampChecked:false,prevPayloadKey:false,payloadPts:null,payloadDts:null,payloadKey:false,payload:new Uint8Array(MPEGTS_PES_PAYLOAD_SIZE),amux,amuxPce:amux?.pce.length??0,pcrPeriod:0n,lastPcr:0n});
+   let pid=0x100+index;
+   if(this.#m2ts){
+    pid=stream.kind==='video'?m2tsVideoPid++:m2tsAudioPid++;
+    if(m2tsVideoPid>M2TS_VIDEO_PID+1||m2tsAudioPid>M2TS_AUDIO_START_PID+32)throw new MpegTsMuxError(`Cannot automatically assign PID for stream ${index}`,234);
+   }
+   if(stream.codec==='pcm_bluray'&&!this.#m2ts)this.warnings.push(`Stream ${index}, codec pcm_bluray, is muxed as a private data stream and may not be recognized upon reading.`);
+   this.#state.push({pid,cc:15,payloadSize:0,firstTimestampChecked:false,prevPayloadKey:false,payloadPts:null,payloadDts:null,payloadKey:false,payload:new Uint8Array(MPEGTS_PES_PAYLOAD_SIZE),amux,amuxPce:amux?.pce.length??0,pcrPeriod:0n,lastPcr:0n});
   }
   // copyts < 1: first_pcr starts at max_delay in the 27 MHz clock.
   this.#firstPcr=rescaleRounding(options.maxDelay,PCR_TIME_BASE,AV_TIME_BASE,5);
@@ -218,8 +235,15 @@ export class MpegTsMuxer {
  get pendingBytes():number{return this.#pendingBytes;}
 
  #writePacket(packet:Uint8Array):void{
-  if(this.#pendingBytes+TS_PACKET_SIZE>this.#maxPendingBytes)throw new RangeError('MPEG-TS pending output exceeds its budget');
+  if(this.#pendingBytes+TS_PACKET_SIZE+4>this.#maxPendingBytes)throw new RangeError('MPEG-TS pending output exceeds its budget');
+  if(this.#m2ts){
+   // write_packet: the TP_extra_header is get_pcr() % 0x3fffffff as a big-endian 32-bit word; with the VBR mux_rate of 1,
+   // get_pcr is av_rescale(total_size + 11, 8 * PCR_TIME_BASE, 1) + first_pcr.
+   const pcr=(this.#totalSize+11n)*8n*PCR_TIME_BASE+this.#firstPcr,extra=Number(BigInt.asUintN(32,pcr%0x3fffffffn));
+   this.#pending.push(Uint8Array.of(extra>>>24&0xff,extra>>>16&0xff,extra>>>8&0xff,extra&0xff));this.#pendingBytes+=4;
+  }
   this.#pending.push(packet.slice(0,TS_PACKET_SIZE));this.#pendingBytes+=TS_PACKET_SIZE;
+  this.#totalSize+=BigInt(TS_PACKET_SIZE);
  }
 
  /** mpegts_write_section: the CRC, then the section split over TS packets with 0xff padding. */
@@ -264,10 +288,14 @@ export class MpegTsMuxer {
   const data=new Uint8Array(SECTION_LENGTH);let q=0;
   const put16=(value:number)=>{data[q++]=value>>8&0xff;data[q++]=value&0xff;};
   put16(0xe000|this.#pcrPid);
-  put16(0xf000);// program_info_length 0 (no program descriptors outside m2ts mode)
+  if(this.#m2ts){
+   // put_registration_descriptor 'HDMV', then the hdmv_copy_control_descriptor (CA_System_ID 0x0fff, two 0xfc bytes).
+   put16(0xf000|12);
+   data.set([REGISTRATION_DESCRIPTOR,4,0x48,0x44,0x4d,0x56,0x88,0x04,0x0f,0xff,0xfc,0xfc],q);q+=12;
+  }else put16(0xf000);// program_info_length 0 (no program descriptors outside m2ts mode)
   for(const [index,stream] of this.#streams.entries()){
    if(q>SECTION_LENGTH-32){this.warnings.push(`The PMT section cannot fit stream ${index} and all following streams.\nTry reducing the number of languages in the audio streams or the total number of streams.`);break;}
-   data[q++]=streamType(stream);
+   data[q++]=this.#m2ts?m2tsStreamType(stream):streamType(stream);
    put16(0xe000|this.#state[index]!.pid);
    const descriptorLength=q;q+=2;
    // put_registration_descriptor(&q, MKTAG('A', 'C', '-', '3')); the DVB AC-3 descriptor needs MPEGTS_FLAG_SYSTEM_B.
@@ -371,7 +399,7 @@ export class MpegTsMuxer {
    if(isStart){
     buf[q++]=0x00;buf[q++]=0x00;buf[q++]=0x01;
     // get_pes_stream_id: AC-3 outside m2ts_mode is private_stream_1.
-    buf[q++]=video?STREAM_ID_VIDEO_STREAM_0:stream.codec==='ac3'?STREAM_ID_PRIVATE_STREAM_1:STREAM_ID_AUDIO_STREAM_0;
+    buf[q++]=video?STREAM_ID_VIDEO_STREAM_0:stream.codec==='ac3'||stream.codec==='pcm_bluray'?STREAM_ID_PRIVATE_STREAM_1:STREAM_ID_AUDIO_STREAM_0;
     let headerLen=0,flags=0;
     if(pts!==null){headerLen+=5;flags|=0x80;}
     if(dts!==null&&pts!==null&&dts!==pts){headerLen+=5;flags|=0x40;}
@@ -453,6 +481,12 @@ export class MpegTsMuxer {
     }
    }
   }
+  if(stream.codec==='pcm_bluray'&&this.#m2ts){
+   // m2ts mode writes every pcm_bluray packet as its own PES packet, bypassing the audio payload grouping.
+   this.#writePes(index,buf,pts,dts,key);
+   this.#written[index]=(this.#written[index]??0)+1;
+   return;
+  }
   const size=buf.length;
   if(state.payloadSize&&(state.payloadSize+size>MPEGTS_PES_PAYLOAD_SIZE||dts!==null&&state.payloadDts!==null&&dts-state.payloadDts>=maxAudioDelay)){
    this.#writePes(index,state.payload.subarray(0,state.payloadSize),state.payloadPts,state.payloadDts,state.payloadKey);
@@ -480,6 +514,23 @@ export class MpegTsMuxer {
     state.payloadSize=0;
    }
   }
+  if(this.#m2ts){
+   // mpegts_insert_null_packet up to the next multiple of 32 packets (32 more when already aligned).
+   let packets=Number(this.#totalSize/BigInt(TS_PACKET_SIZE))%32;
+   const nul=new Uint8Array(TS_PACKET_SIZE).fill(STUFFING_BYTE);nul[0]=SYNC_BYTE;nul[1]=NULL_PID>>8;nul[2]=NULL_PID&0xff;nul[3]=0x10;
+   while(packets++<32)this.#writePacket(nul);
+  }
+ }
+}
+/** get_m2ts_stream_type for the scoped codecs. */
+function m2tsStreamType(stream:MpegTsMuxStream):number{
+ switch(stream.codec){
+  case 'h264':return STREAM_TYPE_VIDEO_H264;
+  case 'hevc':return STREAM_TYPE_VIDEO_HEVC;
+  case 'mpeg2video':return STREAM_TYPE_VIDEO_MPEG2;
+  case 'pcm_bluray':return STREAM_TYPE_BLURAY_AUDIO_PCM_BLURAY;
+  case 'ac3':return STREAM_TYPE_BLURAY_AUDIO_AC3;
+  default:return STREAM_TYPE_PRIVATE_DATA;
  }
 }
 
@@ -491,6 +542,7 @@ function streamType(stream:MpegTsMuxStream):number{
   case 'mpeg1video':case 'mpeg2video':return STREAM_TYPE_VIDEO_MPEG2;
   case 'aac':return STREAM_TYPE_AUDIO_AAC;
   case 'ac3':return STREAM_TYPE_ATSC_AUDIO_AC3;
+  case 'pcm_bluray':return STREAM_TYPE_PRIVATE_DATA;
   default:return (stream.sampleRate??0)>0&&(stream.sampleRate??0)<32000?STREAM_TYPE_AUDIO_MPEG2:STREAM_TYPE_AUDIO_MPEG1;
  }
 }

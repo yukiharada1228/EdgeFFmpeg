@@ -315,7 +315,10 @@ MPEG-1/2 video (with an mp2-encoded WAV input beside it), mp2/mp2fixed and ac3/a
 encodes of WAV input and `-c copy` from MPEG-TS (H.264, MPEG audio) and MP2/MP3 files are
 byte-exact with the reference, with `-packetsize`, `-muxrate` and `-preload`. The mpegps
 demuxer, subtitle/LPCM/DTS streams, MP4/Matroska inputs and the other muxing options are
-refused. See [MPEG program stream muxers](mpegps-muxer.md).
+refused. See [MPEG program stream muxers](mpegps-muxer.md). pcm_dvd (DVD LPCM, private stream 1
+substream 0xa0) is encoded into these muxers, pcm_bluray into M2TS (the mpegts muxer's m2ts_mode) and decoded back,
+and the planar PCM codecs encode to frame/hash listings and decode as forced input decoders, byte-exact with Native on
+their scope; see [pcm_dvd, pcm_bluray and planar PCM](pcm-dvd-bluray-planar.md).
 The mpeg1video and mpeg2video decoders port mpeg12dec.c, mpeg12.c and the mpegvideo
 decoding, motion compensation and reference handling for 4:2:0 frame pictures (I/P/B,
 half-pel, MPEG-2 interlaced DCT and field prediction inside frame pictures, alternate

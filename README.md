@@ -250,7 +250,9 @@ is connected with Native-tested operation ordering. The non-trellis
 [adpcm_ima_wav encoder](docs/contributing/adpcm-ima-wav-encoder.md) writes WAV and
 frame/hash listings byte-exact with Native on its scope, and
 [adpcm_ms](docs/contributing/adpcm-ms.md) encodes and decodes mono/stereo WAV the same
-way. Broader certification remains unfinished.
+way. [pcm_dvd, pcm_bluray and the planar PCM codecs](docs/contributing/pcm-dvd-bluray-planar.md)
+encode into program streams, M2TS and frame/hash listings, and pcm_bluray decodes from M2TS,
+byte-exact with Native on their scope. Broader certification remains unfinished.
 
 The public [QOI library APIs](docs/contributing/qoi.md) now encode/decode
 bounded RGB24/RGBA packets and parse finite concatenated streams through paged

@@ -47,6 +47,10 @@ The default codecs are mpeg1video (`mpeg`, `vcd`) or mpeg2video (the others), pl
 
 `-c copy` or `-c:a pcm_s16le` of WAV reaches `mpeg_mux_init` and fails like Native: `Unsupported audio codec. Must be one of mp1, mp2, mp3, 16-bit pcm_dvd, pcm_s16be, ac3 or dts.`, exit 234.
 
+`-c:a pcm_dvd` of 16/24/32-bit WAV is muxed as DVD LPCM: stream id 0xa0, the LPCM sub-header and the `lpcm_align`
+stuffing of `flush_packet`, the encoder's 3-byte header dropped by `mpeg_mux_write_packet`. See
+[pcm_dvd, pcm_bluray and planar PCM](pcm-dvd-bluray-planar.md).
+
 ## Muxer
 
 ### Init

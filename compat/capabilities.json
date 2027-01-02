@@ -5560,9 +5560,13 @@
       "id": "codec.pcm_bluray",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts",
+        "tests/unit/mpegts-muxer.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -5570,15 +5574,20 @@
       "reference": {
         "name": "pcm_bluray",
         "flags": "DEAI.S"
-      }
+      },
+      "notes": "Blu-ray LPCM (libavcodec/pcm-blurayenc.c, pcm-bluray.c; packages/avcodec/src/pcm-bluray.ts, NOTICE-PCM-DVD-BLURAY). Encoder (encoder.pcm_bluray): 16/24-bit, the ten Blu-ray layouts (quad/5.0/5.1 relabelled to their side variants for s16/24-bit sources), 48/96/192 kHz, into the mpegts muxer (m2ts_mode for .m2ts or -mpegts_m2ts_mode: 192-byte packets with the TP_extra_header, PMT PID 0x0100, PID 0x1100, HDMV descriptors, stream type 0x80, one PES per packet, the 32-packet null padding; outside m2ts mode private data 0x06 with Native's warning) and into the listing/hash/null muxers. Decoder (decoder.pcm_bluray): HDMV stream type 0x80 of M2TS inputs decoded to PCM/WAV/AIFF/AU/framecrc/framemd5. Byte-exact against the pinned darwin-arm64 reference on the scope in docs/contributing/pcm-dvd-bluray-planar.md. No workerd, Linux or certification evidence."
     },
     {
       "id": "codec.pcm_dvd",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts",
+        "tests/unit/mpegps-muxer.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -5586,7 +5595,8 @@
       "reference": {
         "name": "pcm_dvd",
         "flags": "DEAI.S"
-      }
+      },
+      "notes": "DVD-Video LPCM (libavcodec/pcm-dvdenc.c, pcm-dvd.c; packages/avcodec/src/pcm-dvd.ts, NOTICE-PCM-DVD-BLURAY). Encoder (encoder.pcm_dvd): 16/24-bit, mono/stereo/5.1(side)/7.1 (5.1 relabelled to 5.1(side) for s16/24-bit sources as Native's rematrix leaves the samples unchanged), 48/96 kHz, into the mpeg/vcd/vob/svcd/dvd muxers (private stream 1 substream 0xa0, LPCM sub-header, lpcm_align stuffing) alone or beside MPEG-1/2 video, and into framecrc/framemd5/framehash/md5/hash/crc/streamhash/null. The decoder (decoder.pcm_dvd) is ported and unit-tested but has no CLI route yet (this port has no MPEG program stream demuxer). Byte-exact against the pinned darwin-arm64 reference on the scope in docs/contributing/pcm-dvd-bluray-planar.md. No workerd, Linux or certification evidence."
     },
     {
       "id": "codec.pcm_f16le",
@@ -14470,9 +14480,12 @@
       "id": "decoder.pcm_bluray",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -14480,7 +14493,8 @@
       "reference": {
         "name": "pcm_bluray",
         "flags": "A....D"
-      }
+      },
+      "notes": "Port of pcm_bluray_parse_header (16/24-bit, 48/96/192 kHz, the 16-entry channel layout table with its reserved-value INVALIDDATA texts) and pcm_bluray_decode_frame (even coded channels, pad skipping, remapping). CLI: mpegts-input-ts.ts maps stream type 0x80 of HDMV/HDPR programs (HDMV_types) to pcm_bluray audio and mpegts-input-cli.ts decodes one frame per PES packet, frames following each other from sample 0, to raw PCM/WAV/AIFF/AU/framecrc/framemd5 with PCM conversions. Differential evidence (tests/differential/pcm-dvd-bluray-planar.test.ts): 36 decodes of Native-muxed M2TS files (11 layout/depth/rate cases) to framecrc/framemd5/WAV, conversions to pcm_s16le/pcm_f32le/pcm_s24le, the launcher. Refused: stream copy of the unanalysed stream, header changes, trailing partial sample frames, -af/-ar/-ac/time selection, input seeking. See docs/contributing/pcm-dvd-bluray-planar.md."
     },
     {
       "id": "decoder.pcm_dvd",
@@ -14716,9 +14730,12 @@
       "id": "decoder.pcm_s16be_planar",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -14726,7 +14743,8 @@
       "reference": {
         "name": "pcm_s16be_planar",
         "flags": "A....D"
-      }
+      },
+      "notes": "Planar entry of libavcodec/pcm.c pcm_decode_frame (DECODE_PLANAR / per-plane copy with the truncation to whole sample frames and the 'Invalid PCM packet' INVALIDDATA): -c:a pcm_s16be_planar as an input option replaces the demuxer's codec (choose_decoder); the WAV or raw PCM packets, read at the demuxer's Native packet span, are decoded as planar and continue as pcm_s16be. Outputs: every PCM path output. Differential evidence (tests/differential/pcm-dvd-bluray-planar.test.ts): forced planar decodes of WAV (1/2/6 channels) and raw s16be input to framecrc/framemd5/WAV, the launcher. Refused: inputs whose sample size differs from the codec's, -ss/-t/-to, -af/-ar/-ac/-frames, stream copy. No container in this port demuxes planar PCM natively (nut, ast, film_cpk are not implemented). See docs/contributing/pcm-dvd-bluray-planar.md."
     },
     {
       "id": "decoder.pcm_s16le",
@@ -14759,9 +14777,12 @@
       "id": "decoder.pcm_s16le_planar",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -14769,7 +14790,8 @@
       "reference": {
         "name": "pcm_s16le_planar",
         "flags": "A....D"
-      }
+      },
+      "notes": "Planar entry of libavcodec/pcm.c pcm_decode_frame (DECODE_PLANAR / per-plane copy with the truncation to whole sample frames and the 'Invalid PCM packet' INVALIDDATA): -c:a pcm_s16le_planar as an input option replaces the demuxer's codec (choose_decoder); the WAV or raw PCM packets, read at the demuxer's Native packet span, are decoded as planar and continue as pcm_s16le. Outputs: every PCM path output. Differential evidence (tests/differential/pcm-dvd-bluray-planar.test.ts): forced planar decodes of WAV (1/2/6 channels) and raw s16be input to framecrc/framemd5/WAV, the launcher. Refused: inputs whose sample size differs from the codec's, -ss/-t/-to, -af/-ar/-ac/-frames, stream copy. No container in this port demuxes planar PCM natively (nut, ast, film_cpk are not implemented). See docs/contributing/pcm-dvd-bluray-planar.md."
     },
     {
       "id": "decoder.pcm_s24be",
@@ -14843,9 +14865,12 @@
       "id": "decoder.pcm_s24le_planar",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -14853,7 +14878,8 @@
       "reference": {
         "name": "pcm_s24le_planar",
         "flags": "A....D"
-      }
+      },
+      "notes": "Planar entry of libavcodec/pcm.c pcm_decode_frame (DECODE_PLANAR / per-plane copy with the truncation to whole sample frames and the 'Invalid PCM packet' INVALIDDATA): -c:a pcm_s24le_planar as an input option replaces the demuxer's codec (choose_decoder); the WAV or raw PCM packets, read at the demuxer's Native packet span, are decoded as planar and continue as pcm_s24le. Outputs: every PCM path output. Differential evidence (tests/differential/pcm-dvd-bluray-planar.test.ts): forced planar decodes of WAV (1/2/6 channels) and raw s16be input to framecrc/framemd5/WAV, the launcher. Refused: inputs whose sample size differs from the codec's, -ss/-t/-to, -af/-ar/-ac/-frames, stream copy. No container in this port demuxes planar PCM natively (nut, ast, film_cpk are not implemented). See docs/contributing/pcm-dvd-bluray-planar.md."
     },
     {
       "id": "decoder.pcm_s32be",
@@ -14911,9 +14937,12 @@
       "id": "decoder.pcm_s32le_planar",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -14921,7 +14950,8 @@
       "reference": {
         "name": "pcm_s32le_planar",
         "flags": "A....D"
-      }
+      },
+      "notes": "Planar entry of libavcodec/pcm.c pcm_decode_frame (DECODE_PLANAR / per-plane copy with the truncation to whole sample frames and the 'Invalid PCM packet' INVALIDDATA): -c:a pcm_s32le_planar as an input option replaces the demuxer's codec (choose_decoder); the WAV or raw PCM packets, read at the demuxer's Native packet span, are decoded as planar and continue as pcm_s32le. Outputs: every PCM path output. Differential evidence (tests/differential/pcm-dvd-bluray-planar.test.ts): forced planar decodes of WAV (1/2/6 channels) and raw s16be input to framecrc/framemd5/WAV, the launcher. Refused: inputs whose sample size differs from the codec's, -ss/-t/-to, -af/-ar/-ac/-frames, stream copy. No container in this port demuxes planar PCM natively (nut, ast, film_cpk are not implemented). See docs/contributing/pcm-dvd-bluray-planar.md."
     },
     {
       "id": "decoder.pcm_s64be",
@@ -14984,9 +15014,12 @@
       "id": "decoder.pcm_s8_planar",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -14994,7 +15027,8 @@
       "reference": {
         "name": "pcm_s8_planar",
         "flags": "A....D"
-      }
+      },
+      "notes": "Planar entry of libavcodec/pcm.c pcm_decode_frame (DECODE_PLANAR / per-plane copy with the truncation to whole sample frames and the 'Invalid PCM packet' INVALIDDATA): -c:a pcm_s8_planar as an input option replaces the demuxer's codec (choose_decoder); the WAV or raw PCM packets, read at the demuxer's Native packet span, are decoded as planar and continue as pcm_s8. Outputs: every PCM path output. Differential evidence (tests/differential/pcm-dvd-bluray-planar.test.ts): forced planar decodes of WAV (1/2/6 channels) and raw s16be input to framecrc/framemd5/WAV, the launcher. Refused: inputs whose sample size differs from the codec's, -ss/-t/-to, -af/-ar/-ac/-frames, stream copy. No container in this port demuxes planar PCM natively (nut, ast, film_cpk are not implemented). See docs/contributing/pcm-dvd-bluray-planar.md."
     },
     {
       "id": "decoder.pcm_sga",
@@ -26547,9 +26581,13 @@
       "id": "encoder.pcm_bluray",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts",
+        "tests/unit/mpegts-muxer.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26557,15 +26595,20 @@
       "reference": {
         "name": "pcm_bluray",
         "flags": "A....D"
-      }
+      },
+      "notes": "Port of pcm_bluray_encode_init (s16 -> 16-bit frame_size 240, s32 -> 24-bit frame_size 360; header word from the layout code, freq and quant) and pcm_bluray_encode_frame (be16 payload size and header, Blu-ray channel order with remapping for 5.1/7.0/7.1, a zero pad channel for odd counts, the 24-bit 7.1 branch writing the unshifted low 24 bits). No AV_CODEC_CAP_SMALL_LAST_FRAME: the last frame is silence-padded by encode.c pad_last_frame, keeping the unpadded duration and AV_PKT_DATA_SKIP_SAMPLES. Routes: WAV (pcm_s16le/s24le/s32le) -> mpegts/m2ts (pcm-bluray-encode.ts with the mpegtsenc.c m2ts_mode port in mpegts-mux.ts; -mpegts_m2ts_mode 0/1/auto/boolean names; the PCR period falls back to 512 with 'frame size not set'); the PCM output path -> framecrc/framemd5/framehash/md5/hash/crc/streamhash/null. Differential evidence (tests/differential/pcm-dvd-bluray-planar.test.ts): 27 transport streams over 11 layout/depth/rate cases and the m2ts_mode options, 124 listings shared with pcm_dvd, refusals and launcher runs. Refused before any output: other rates/layouts, 32-bit/float sources needing a rematrix, -af/-ar/-ac/-frames, mpegts muxer options other than -mpegts_m2ts_mode, other muxers. See docs/contributing/pcm-dvd-bluray-planar.md."
     },
     {
       "id": "encoder.pcm_dvd",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts",
+        "tests/unit/mpegps-muxer.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26573,7 +26616,8 @@
       "reference": {
         "name": "pcm_dvd",
         "flags": "A....D"
-      }
+      },
+      "notes": "Port of pcm_dvd_encode_init (s16 -> 16-bit quant 0, s32 -> 24-bit quant 2, block_align, bit_rate with the 9.8 Mbit/s 'Too big bitrate' EINVAL exit 234 before any output, block/frame_size geometry: 2008/block_size, rounded up to a whole block for 24-bit) and pcm_dvd_encode_frame (big-endian 16-bit; 24-bit groups of four high words then four low bytes, two and two for mono; whole blocks only; a 24-bit frame without a whole block is the bare 3-byte header as the pinned build emits). AV_CODEC_CAP_SMALL_LAST_FRAME: the short last frame is not padded. Sample format negotiation: s16 from u8/s16/alaw/mulaw, s32 from s24/s32/flt/dbl (float needs -cpuflags 0). Routes: WAV (pcm_s16le/s24le/s32le) -> mpeg/vcd/vob/svcd/dvd (mpegenc.c PCM_DVD branch: stream id 0xa0, freq/quant/channel header, the 3-byte header skip, 'Unsupported sample rate.' and 'Invalid packet size' EINVAL, the MPEG-1 warning), with -packetsize/-muxrate/-preload and beside mpeg2video from rawvideo; the PCM output path (WAV/raw inputs, time selection) -> framecrc/framemd5/framehash/md5/hash/crc/streamhash/null. Differential evidence (tests/differential/pcm-dvd-bluray-planar.test.ts): 38 program streams, 124 listings shared with pcm_bluray, the bit-rate failure and refusals, launcher runs. Refused before any output: other rates and layouts (Native resamples/rematrixes), -af/-ar/-ac/-frames/-b:a, pcm_u8 and float WAV into program streams, other muxers (WAV exit 178, AIFF/AU 234 natively; here unsupported). See docs/contributing/pcm-dvd-bluray-planar.md."
     },
     {
       "id": "encoder.pcm_f32be",
@@ -26747,9 +26791,12 @@
       "id": "encoder.pcm_s16be_planar",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26757,7 +26804,8 @@
       "reference": {
         "name": "pcm_s16be_planar",
         "flags": "A....D"
-      }
+      },
+      "notes": "Planar entry of libavcodec/pcm.c pcm_encode_frame (ENCODE_PLANAR / per-plane memcpy; packages/avcodec/src/pcm-planar.ts, NOTICE-PCM-DVD-BLURAY): each packet holds channel 0's samples, then channel 1's, in the byte format of pcm_s16be (s16p input). The PCM output path runs the packed sibling's chain (the conversion into the planar sample format is exact) and framecrc.ts regroups each Native packet by channel before hashing; #codec_id prints pcm_s16be_planar. Outputs: framecrc, framemd5, framehash, null, with input/output -ss/-t, -frames and sample format conversions. Differential evidence (tests/differential/pcm-dvd-bluray-planar.test.ts): 141 planar listings over 5 codecs x {{mono, stereo, 5.1}} x {{1, 4097, 9000}} samples under a 4 KiB budget, seeks, frame limits, conversions, raw input, null, launcher runs. Refused before any output: md5/hash/crc/streamhash (I/O-sized chunks, not Native packets), every other muxer (as Native refuses: WAV exit 178, AU/AIFF 234, FLV 178; here unsupported-command), -af/-ar/-ac. See docs/contributing/pcm-dvd-bluray-planar.md."
     },
     {
       "id": "encoder.pcm_s16le",
@@ -26790,9 +26838,12 @@
       "id": "encoder.pcm_s16le_planar",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26800,7 +26851,8 @@
       "reference": {
         "name": "pcm_s16le_planar",
         "flags": "A....D"
-      }
+      },
+      "notes": "Planar entry of libavcodec/pcm.c pcm_encode_frame (ENCODE_PLANAR / per-plane memcpy; packages/avcodec/src/pcm-planar.ts, NOTICE-PCM-DVD-BLURAY): each packet holds channel 0's samples, then channel 1's, in the byte format of pcm_s16le (s16p input). The PCM output path runs the packed sibling's chain (the conversion into the planar sample format is exact) and framecrc.ts regroups each Native packet by channel before hashing; #codec_id prints pcm_s16le_planar. Outputs: framecrc, framemd5, framehash, null, with input/output -ss/-t, -frames and sample format conversions. Differential evidence (tests/differential/pcm-dvd-bluray-planar.test.ts): 141 planar listings over 5 codecs x {{mono, stereo, 5.1}} x {{1, 4097, 9000}} samples under a 4 KiB budget, seeks, frame limits, conversions, raw input, null, launcher runs. Refused before any output: md5/hash/crc/streamhash (I/O-sized chunks, not Native packets), every other muxer (as Native refuses: WAV exit 178, AU/AIFF 234, FLV 178; here unsupported-command), -af/-ar/-ac. See docs/contributing/pcm-dvd-bluray-planar.md."
     },
     {
       "id": "encoder.pcm_s24be",
@@ -26874,9 +26926,12 @@
       "id": "encoder.pcm_s24le_planar",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26884,7 +26939,8 @@
       "reference": {
         "name": "pcm_s24le_planar",
         "flags": "A....D"
-      }
+      },
+      "notes": "Planar entry of libavcodec/pcm.c pcm_encode_frame (ENCODE_PLANAR / per-plane memcpy; packages/avcodec/src/pcm-planar.ts, NOTICE-PCM-DVD-BLURAY): each packet holds channel 0's samples, then channel 1's, in the byte format of pcm_s24le (s32p input). The PCM output path runs the packed sibling's chain (the conversion into the planar sample format is exact) and framecrc.ts regroups each Native packet by channel before hashing; #codec_id prints pcm_s24le_planar. Outputs: framecrc, framemd5, framehash, null, with input/output -ss/-t, -frames and sample format conversions. Differential evidence (tests/differential/pcm-dvd-bluray-planar.test.ts): 141 planar listings over 5 codecs x {{mono, stereo, 5.1}} x {{1, 4097, 9000}} samples under a 4 KiB budget, seeks, frame limits, conversions, raw input, null, launcher runs. Refused before any output: md5/hash/crc/streamhash (I/O-sized chunks, not Native packets), every other muxer (as Native refuses: WAV exit 178, AU/AIFF 234, FLV 178; here unsupported-command), -af/-ar/-ac. See docs/contributing/pcm-dvd-bluray-planar.md."
     },
     {
       "id": "encoder.pcm_s32be",
@@ -26942,9 +26998,12 @@
       "id": "encoder.pcm_s32le_planar",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26952,7 +27011,8 @@
       "reference": {
         "name": "pcm_s32le_planar",
         "flags": "A....D"
-      }
+      },
+      "notes": "Planar entry of libavcodec/pcm.c pcm_encode_frame (ENCODE_PLANAR / per-plane memcpy; packages/avcodec/src/pcm-planar.ts, NOTICE-PCM-DVD-BLURAY): each packet holds channel 0's samples, then channel 1's, in the byte format of pcm_s32le (s32p input). The PCM output path runs the packed sibling's chain (the conversion into the planar sample format is exact) and framecrc.ts regroups each Native packet by channel before hashing; #codec_id prints pcm_s32le_planar. Outputs: framecrc, framemd5, framehash, null, with input/output -ss/-t, -frames and sample format conversions. Differential evidence (tests/differential/pcm-dvd-bluray-planar.test.ts): 141 planar listings over 5 codecs x {{mono, stereo, 5.1}} x {{1, 4097, 9000}} samples under a 4 KiB budget, seeks, frame limits, conversions, raw input, null, launcher runs. Refused before any output: md5/hash/crc/streamhash (I/O-sized chunks, not Native packets), every other muxer (as Native refuses: WAV exit 178, AU/AIFF 234, FLV 178; here unsupported-command), -af/-ar/-ac. See docs/contributing/pcm-dvd-bluray-planar.md."
     },
     {
       "id": "encoder.pcm_s64be",
@@ -27015,9 +27075,12 @@
       "id": "encoder.pcm_s8_planar",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/pcm-dvd-bluray-planar.test.ts",
+        "tests/differential/pcm-dvd-bluray-planar.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -27025,7 +27088,8 @@
       "reference": {
         "name": "pcm_s8_planar",
         "flags": "A....D"
-      }
+      },
+      "notes": "Planar entry of libavcodec/pcm.c pcm_encode_frame (ENCODE_PLANAR / per-plane memcpy; packages/avcodec/src/pcm-planar.ts, NOTICE-PCM-DVD-BLURAY): each packet holds channel 0's samples, then channel 1's, in the byte format of pcm_s8 (u8p input). The PCM output path runs the packed sibling's chain (the conversion into the planar sample format is exact) and framecrc.ts regroups each Native packet by channel before hashing; #codec_id prints pcm_s8_planar. Outputs: framecrc, framemd5, framehash, null, with input/output -ss/-t, -frames and sample format conversions. Differential evidence (tests/differential/pcm-dvd-bluray-planar.test.ts): 141 planar listings over 5 codecs x {{mono, stereo, 5.1}} x {{1, 4097, 9000}} samples under a 4 KiB budget, seeks, frame limits, conversions, raw input, null, launcher runs. Refused before any output: md5/hash/crc/streamhash (I/O-sized chunks, not Native packets), every other muxer (as Native refuses: WAV exit 178, AU/AIFF 234, FLV 178; here unsupported-command), -af/-ar/-ac. See docs/contributing/pcm-dvd-bluray-planar.md."
     },
     {
       "id": "encoder.pcm_u16be",

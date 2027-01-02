@@ -91,6 +91,7 @@ import {aacDecodeOutputRequested,acceptAdtsInput,executeAacAdtsDecode,executeAac
 import {executeAlacMp4Decode} from './alac-decode.js';
 import {alacEncodeRequested,executeAlacEncode} from './alac-encode.js';
 import {ac3EncodeRequested,executeAc3Encode} from './ac3-encode.js';
+import {executePcmBlurayEncode,pcmBlurayEncodeRequested} from './pcm-bluray-encode.js';
 import {attachMpegVideoOutput,prepareMpegVideoOutput} from './mpeg-video-output.js';
 import {h264RawOutputRequested,preflightH264RawOutput} from './h264-raw-output.js';
 import {executeSubtitle,subtitleRouteCandidate} from './subtitle-output.js';
@@ -116,6 +117,10 @@ import { decodePcm, encodePcm, isIntegerPcm, getPcmFormat, isPcmCodec as isPcm }
 import { ExecutionError, ResourceContext } from '@edge-ffmpeg/core';
 import { negotiateFilterRate } from './filter-rate-refusal.js';
 import {encodeImaWavPackets,planAdpcmEncoder} from './ima-wav-encode-packets.js';
+import {isLpcmEncoderCodec,lpcmBlockAlign,lpcmFrameSize,lpcmIntermediate,lpcmPackets,lpcmSampleFormat,planLpcmEncoder} from './lpcm-encode-packets.js';
+import type {LpcmEncoderPlan} from './lpcm-encode-packets.js';
+import {interleavePlanarPcm,isPlanarPcmCodec,PcmPlanarError,PLANAR_PCM_PACKED,PLANAR_PCM_SAMPLE_BYTES} from '@edge-ffmpeg/avcodec';
+import type {PlanarPcmCodec} from '@edge-ffmpeg/avutil';
 import {parseImaWavBlockSize} from './ima-wav-encode-options.js';
 import {IMA_WAV_BLOCK_SIZE_DEFAULT,MP2_ENCODER_SAMPLE_RATES,MP2_FRAME_SIZE} from '@edge-ffmpeg/avcodec';
 import {encodeMp2Packets,mp2EncoderArithmetic,mp2ScratchBytes,mp2StreamTotals,parseMp2BitRate,planMp2Output} from './mp2-encode-packets.js';
@@ -205,6 +210,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(alacEncodeRequested(command))return executeAlacEncode(command,context,numericProfile);
       // AC-3 encoding (-c:a ac3/ac3_fixed, or the ac3 default codec of the ac3 and matroska muxers) of WAV input owns its pipeline.
       if(ac3EncodeRequested(command))return executeAc3Encode(command,context,numericProfile);
+      // pcm_bluray encoding (-c:a pcm_bluray) of WAV input into the mpegts muxer (m2ts mode for .m2ts) owns its pipeline.
+      if(pcmBlurayEncodeRequested(command))return executePcmBlurayEncode(command,context);
       // MPEG-1/2 video encoding (-c:v mpeg1video/mpeg2video, or the default video codec of the m1v, m2v and mpegts muxers) of a
       // lavfi video source or declared rawvideo input: the output is rewritten to rawvideo and the backend hands its frames to
       // the attached encoder session.
@@ -760,6 +767,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       }
       const inputTime = timeOptions(), outputTime = timeOptions();
       let inputFormat: string | null = null, inputRate: number | null = null, inputChannels: number | null = null, guessLayoutMax = 2147483647;
+      // -c:a pcm_*_planar as an input option (choose_decoder): the demuxed packed packets are decoded as planar ones.
+      let forcedPlanarDecoder: PlanarPcmCodec | null = null;
       for (const option of input.options) {
         if (setTimeOption(inputTime,option.name,option.value)) continue;
         if (option.name === '-bitexact') continue;
@@ -771,6 +780,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           guessLayoutMax = Number(option.value);
         }
         else if (option.name === '-ac') inputChannels = positiveInteger(option.value,'input channel count');
+        else if (/^-(?:(?:c|codec)(?::(?:a(?::0)?|0))?|acodec)$/.test(option.name) && isPlanarPcmCodec(option.value ?? '')) forcedPlanarDecoder = option.value as PlanarPcmCodec;
         else unsupported(`Unsupported input option: ${option.name}`);
       }
       // Container routing reads the registry (@edge-ffmpeg/containers registry.ts); no branch here names a format.
@@ -829,6 +839,22 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         codec = muxer.defaultCodec;
       }
       if (codec === null) { if (muxer.requiresCodec) unsupported(muxer.requiresCodec); codec = muxer.defaultCodec; }
+      // Planar PCM encoders (pcm.c ENCODE_PLANAR) take the packed encoder's sample format in planar layout: the chain runs as
+      // for the packed codec of the same name and each Native packet is regrouped by channel in the muxer. pcm_dvd and
+      // pcm_bluray regroup the s16/s32 chain into frame_size frames (lpcmPackets). Filters and conversions, whose Native
+      // format negotiation differs for these sample format lists, are refused.
+      const planarOutput = codec !== 'copy' && isPlanarPcmCodec(codec) ? codec : null;
+      const lpcmCodec = isLpcmEncoderCodec(codec) ? codec : null;
+      const constrained = planarOutput ?? lpcmCodec ?? (forcedPlanarDecoder ? `the ${forcedPlanarDecoder} decoder` : null);
+      if (constrained !== null) {
+        const seek = [...input.options, ...output.options].some(option => option.name === '-ss');
+        for (const [name, present] of [['-af', filterSpec !== null], ['-ar', outputRate !== null], ['-ac', outputChannels !== null], ['-frames', maxFrames !== null && (lpcmCodec !== null || forcedPlanarDecoder !== null)], ['-ss', seek && forcedPlanarDecoder !== null]] as const)
+          if (present) unsupported(`${constrained} with ${name} is not implemented`);
+        if (bitRateValue !== null || blockSizeValue !== null) unsupported(`${constrained} with -b:a or -block_size is not implemented`);
+        if (forcedPlanarDecoder && codec === 'copy') unsupported(`Stream copy with the ${forcedPlanarDecoder} decoder is not implemented (copy ignores the decoder)`);
+      }
+      if (planarOutput) codec = PLANAR_PCM_PACKED[planarOutput];
+      if (lpcmCodec) codec = 'pcm_s16le';
       // adpcm_ima_wav / adpcm_ms: the PCM chain converts to s16 exactly as for pcm_s16le (native's s16p / s16 encoder input is the
       // same samples); encodeImaWavPackets then regroups them into frame_size blocks. Paths whose native framing differs are refused below.
       // mp2 / mp2fixed (AV_CODEC_ID_MP2, AV_SAMPLE_FMT_S16): the same s16 chain; encodeMp2Packets regroups it into 1152-sample frames.
@@ -879,14 +905,30 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       }
       if(remixing&&filterSpec!==null)filters=compileAudioFilterChain(filterSpec,{outputSampleFormat:'flt',outputConversion:true});
       if (!rawProbe.failure && !demuxer.seekBeyondEnd && inputTime.seek > 0n && inputTime.seek * BigInt(audio.info.sampleRate) >= audio.info.durationSamples * 1000000n) throw new ExecutionError('unsupported-seek', 'Input seek at or beyond EOF requires unimplemented native I/O fallback semantics');
-      const pcmCodec = requirePcm(audio.info.codec);
+      // A forced planar decoder reads the packets as its own codec (choose_decoder replaces codecpar->codec_id).
+      const pcmCodec = forcedPlanarDecoder ? PLANAR_PCM_PACKED[forcedPlanarDecoder] : requirePcm(audio.info.codec);
       const encoderInput = muxEncoder ? muxEncoder.input(pcmCodec) : null;
       if (muxEncoder && encoderInput === null) throw muxEncoder.refuseInput(pcmCodec);
       const sourceRefusal = muxEncoder?.refuseSource?.(inputContainer, audio.info) ?? null;
       if (sourceRefusal) throw sourceRefusal;
-      const outputCodec = encoderInput ?? requirePcm(codec === 'copy' ? pcmCodec : codec);
+      const lpcmFormat = lpcmCodec ? lpcmSampleFormat(getPcmFormat(pcmCodec).sampleFormat) : null;
+      const outputCodec = encoderInput ?? (lpcmFormat ? lpcmIntermediate(lpcmFormat) : requirePcm(codec === 'copy' ? pcmCodec : codec));
+      if (forcedPlanarDecoder) {
+        // choose_decoder sets codecpar->codec_id to the decoder's: the planar decoder reads the packed input's packets.
+        // The demuxer's packet sizes follow its own codec; only one whose sample size matches keeps whole sample frames.
+        if (getPcmFormat(requirePcm(audio.info.codec)).bytesPerSample !== PLANAR_PCM_SAMPLE_BYTES[forcedPlanarDecoder]) unsupported(`The ${forcedPlanarDecoder} decoder is implemented for input packets of ${PLANAR_PCM_SAMPLE_BYTES[forcedPlanarDecoder]}-byte samples, not ${audio.info.codec}`);
+        if (audio.info.blockAlign !== audio.info.channels * PLANAR_PCM_SAMPLE_BYTES[forcedPlanarDecoder]) unsupported(`The ${forcedPlanarDecoder} decoder is implemented for inputs whose block alignment is one sample frame`);
+        // Time selection cuts demuxed packets before they are decoded here, which would misplace planar samples.
+        if (inputTime.duration !== null || inputTime.stop !== null || outputTime.duration !== null || outputTime.stop !== null || outputTime.seek !== 0n) unsupported(`The ${forcedPlanarDecoder} decoder with -ss, -t or -to is not implemented`);
+      }
       let encoder: {readonly blockSize:number;readonly blockAlign:number;readonly frameSize:number;readonly extradata?:Uint8Array} | null = null;
-      let mp2Plan: ReturnType<typeof planMp2Output> | null = null, mp2BitRate: bigint | null = null;
+      let mp2Plan: ReturnType<typeof planMp2Output> | null = null, mp2BitRate: bigint | null = null, lpcmPlan: LpcmEncoderPlan | null = null;
+      if (lpcmCodec) {
+        if (filters?.retimes || filters?.clocked) unsupported(`${lpcmCodec} output after timestamp-changing filters is not implemented`);
+        const mask = audio.info.channelMask ? audio.info.channelMask : audio.info.channels <= guessLayoutMax ? Number(defaultChannelLayout(audio.info.channels)?.mask ?? -1) : null;
+        lpcmPlan = planLpcmEncoder(lpcmCodec, lpcmFormat!, channels, mask === -1 ? null : mask, resultRate, {source:pcmCodec});
+        encoder = {blockSize:0, blockAlign:lpcmBlockAlign(lpcmPlan), frameSize:lpcmFrameSize(lpcmPlan)};
+      }
       if (encoderCodec) {
         // Encoder options apply when the output opens (EINVAL/ERANGE), then adpcm_encode_init / mpa_encode_init check the geometry
         // or bit rate (EINVAL): both precede the muxer's codec checks, so they are refused first, and before any output exists.
@@ -909,7 +951,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           encoder = {blockSize, blockAlign:geometry.blockAlign, frameSize:geometry.frameSize, ...(geometry.extradata?{extradata:geometry.extradata}:{})};
         }
       }
-      const muxedCodec = encoderCodec ?? outputCodec;
+      const muxedCodec = encoderCodec ?? lpcmCodec ?? planarOutput ?? outputCodec;
       if (!muxer.supports(muxedCodec)) throw muxer.refuse?.(muxedCodec,{channels,sampleRate:resultRate}) ?? new ExecutionError('unsupported-command',`${muxer.label} muxer does not support ${muxedCodec}`);
       if (audio.info.metadata && !muxer.dropsMetadata) unsupported(`Input metadata for the ${muxer.label} muxer is not implemented`);
       if (!muxer.noFile) await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
@@ -983,15 +1025,15 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // sends close_output's dummy frame (nb_samples 0), so the encoder picks its own size (flac: select_blocksize).
       const firstFrame=(samples:bigint,span:bigint)=>Number(samples<span?samples:span);
       const encoderFrameSize=range.samples>0n?firstFrame(range.samples,range.span):firstFrame(inputRange.samples,inputSpan);
-      const outputScratchBytes=muxEncoder?muxEncoder.scratchBytes({codec:outputCodec,channels,sampleRate:resultRate,options:formatOptions},encoderFrameSize):muxer.scratchBytes+(mp2Plan?mp2ScratchBytes(channels):encoder?encoder.frameSize*channels*2+encoder.blockAlign:0);
+      const outputScratchBytes=muxEncoder?muxEncoder.scratchBytes({codec:outputCodec,channels,sampleRate:resultRate,options:formatOptions},encoderFrameSize):muxer.scratchBytes+(mp2Plan?mp2ScratchBytes(channels):lpcmPlan?encoder!.frameSize*channels*8+8:encoder?encoder.frameSize*channels*2+encoder.blockAlign:0)+(planarOutput?Number(range.span<range.firstPacketSamples?range.firstPacketSamples:range.span)*channels*getPcmFormat(outputCodec).bytesPerSample*2:0);
       const memoryPlan=planPcmMemory({budget:payloadBudget,resample:resampling,channels:widestChannels,remix:remixing,inputBytesPerSample:getPcmFormat(pcmCodec).bytesPerSample,widestBytesPerSample:sampleBytes,copy:codec==='copy',volumeNodes:filterMemory?.volumeNodes??0,reframeSamples:filterBuffers,sourceSamples:range.samples===0n&&!filters?.logging?0n:readRange.samples,generatedOutput:padding&&range.samples>0n&&readRange.samples===0n,inputHeaderBytes:demuxer.headerBytes,outputScratchBytes});
-      if(nativeFramed&&(BigInt(memoryPlan.packetSamples)<(inputSpan<readRange.samples?inputSpan:readRange.samples)||inputSpan*BigInt(audio.info.blockAlign)>BigInt(context.budget.maxBufferBytes)))throw new ExecutionError('resource-budget','Native-frame audio filters require Native input frames within the PCM memory plan');
+      if((nativeFramed||forcedPlanarDecoder)&&(BigInt(memoryPlan.packetSamples)<(inputSpan<readRange.samples?inputSpan:readRange.samples)||inputSpan*BigInt(audio.info.blockAlign)>BigInt(context.budget.maxBufferBytes)))throw new ExecutionError('resource-budget','Native-frame audio filters require Native input frames within the PCM memory plan');
       const guessLayout = audio.info.channels <= guessLayoutMax;
       // A container mask other than the channel count's default reaches the filters under its native name, so layout constraints see it.
       const inputMask=audio.info.channelMask?BigInt(audio.info.channelMask):null,maskLayout=inputMask!==null&&inputMask!==defaultChannelLayout(audio.info.channels)?.mask?channelLayoutName(inputMask):null;
       async function* selectedPackets(): AsyncIterable<MediaPacket> {
         if (readRange.samples === 0n) return;
-        const packets = audio.packets(readRange.start, (retimed||nativeFramed ? Number(inputSpan) : Math.max(1,memoryPlan.packetSamples)) * audio.info.blockAlign);
+        const packets = audio.packets(readRange.start, (retimed||nativeFramed||forcedPlanarDecoder ? Number(inputSpan) : Math.max(1,memoryPlan.packetSamples)) * audio.info.blockAlign);
         let emitted = 0n;
         for await (const packet of packets) {
           const remaining = readRange.samples - emitted;
@@ -1001,9 +1043,13 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           if (emitted === readRange.samples) break;
         }
       }
+      const planarDecode = (data:Uint8Array):Uint8Array => {
+        try { return interleavePlanarPcm(data,audio.info.channels,PLANAR_PCM_SAMPLE_BYTES[forcedPlanarDecoder!]); }
+        catch (error) { if (error instanceof PcmPlanarError) throw new ExecutionError('invalid-data',error.message); throw error; }
+      };
       const sourcePackets = selectedPackets();
       async function* decoded(packets:AsyncIterable<MediaPacket>=sourcePackets):AsyncIterable<AudioFrameData> {
-        for await (const packet of packets) yield decodePcm(packet,{codec:pcmCodec,channels:audio.info.channels,sampleRate:audio.info.sampleRate,...(maskLayout ? {channelLayout:maskLayout} : !guessLayout && !audio.info.channelMask ? {channelLayout:`${audio.info.channels} channels`} : {})},{maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal});
+        for await (const packet of packets) yield decodePcm(forcedPlanarDecoder?{...packet,data:planarDecode(packet.data)}:packet,{codec:pcmCodec,channels:audio.info.channels,sampleRate:audio.info.sampleRate,...(maskLayout ? {channelLayout:maskLayout} : !guessLayout && !audio.info.channelMask ? {channelLayout:`${audio.info.channels} channels`} : {})},{maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal});
       }
       async function* selectedFrames(frames:AsyncIterable<AudioFrameData>):AsyncIterable<AudioFrameData> {
         if(range.samples===0n)return;
@@ -1072,8 +1118,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       }
       const layouts: Record<number,string> = {4:'mono',3:'stereo',11:'2.1',7:'3.0',263:'4.0',51:'quad',55:'5.0',63:'5.1',1543:'5.0(side)',1551:'5.1(side)',1807:'6.1',1599:'7.1'};
       const inferred=defaultChannelLayout(audio.info.channels),filteredMask=filteredLayout?.mask??null,channelMask=filteredLayout?(filteredMask===null?null:Number(filteredMask)):remixing?null:audio.info.channelMask;
-      const channelLayout = filteredLayout?(filteredMask===null?`${channels} channels`:channelLayoutName(filteredMask)):remixing?(channels===1?'mono':'stereo'):audio.info.channelMask ? layouts[audio.info.channelMask] ?? (inferred?.mask===BigInt(audio.info.channelMask)?inferred.name:'') : (guessLayout ? inferred?.name : undefined) ?? `${audio.info.channels} channels`;
-      if (encoder && range.pts !== 0n) unsupported(`${encoderCodec} output with a nonzero first timestamp is not implemented`);
+      const channelLayout = lpcmPlan ? channelLayoutName(BigInt(lpcmPlan.layoutMask)) : filteredLayout?(filteredMask===null?`${channels} channels`:channelLayoutName(filteredMask)):remixing?(channels===1?'mono':'stereo'):audio.info.channelMask ? layouts[audio.info.channelMask] ?? (inferred?.mask===BigInt(audio.info.channelMask)?inferred.name:'') : (guessLayout ? inferred?.name : undefined) ?? `${audio.info.channels} channels`;
+      if (encoder && range.pts !== 0n) unsupported(`${encoderCodec ?? lpcmCodec} output with a nonzero first timestamp is not implemented`);
       const mp2Totals = mp2Plan ? mp2StreamTotals(mp2Plan, range.samples) : null;
       const stream: ContainerOutputStream = {codec:muxedCodec,...(encoder?{coded:{blockAlign:encoder.blockAlign,frameSize:encoder.frameSize,...(encoder.extradata?{extradata:encoder.extradata}:{}),...(mp2Plan&&mp2Totals?{variable:{bitRate:mp2Plan.bitRate,packets:mp2Totals.packets,dataBytes:mp2Totals.bytes,durationSamples:mp2Totals.durationSamples}}:{})}}:{}),channels,sampleRate:resultRate,channelMask,layoutMask:filteredLayout?filteredMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions,...(codec==='copy'?{streamCopy:true}:{}),...(retimed?{retimed:true}:{})};
       const framing = retimed||encoder ? undefined : {blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:clockedSections?{sections:clockedSections}:padding?{sections:paddingSections!}:{})};
@@ -1081,7 +1127,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       muxEncoder?.validate?.(stream,encoderFrameSize,numericProfile);
       context.signal.throwIfAborted();
       const destination = muxer.noFile ? discardedOutput() : await context.filesystem.openWrite(output.url, { overwrite });
-      const packets = codec === 'copy' ? sourcePackets : retimed ? retimedPackets(encoded(),retimedMode!) : mp2Arithmetic ? encodeMp2Packets(encoded(),{arithmetic:mp2Arithmetic,channels,sampleRate:resultRate,bitRate:mp2BitRate,startPts:range.pts,samples:range.samples,signal:context.signal}) : encoder ? encodeImaWavPackets(encoded(),{codec:encoderCodec as 'adpcm_ima_wav'|'adpcm_ms',channels,sampleRate:resultRate,blockSize:encoder.blockSize,startPts:range.pts,samples:range.samples,signal:context.signal}) : encoded();
+      const packets = codec === 'copy' ? sourcePackets : retimed ? retimedPackets(encoded(),retimedMode!) : lpcmPlan ? lpcmPackets(encoded(),{plan:lpcmPlan,channels,sampleRate:resultRate,startPts:range.pts,samples:range.samples,signal:context.signal}) : mp2Arithmetic ? encodeMp2Packets(encoded(),{arithmetic:mp2Arithmetic,channels,sampleRate:resultRate,bitRate:mp2BitRate,startPts:range.pts,samples:range.samples,signal:context.signal}) : encoder ? encodeImaWavPackets(encoded(),{codec:encoderCodec as 'adpcm_ima_wav'|'adpcm_ms',channels,sampleRate:resultRate,blockSize:encoder.blockSize,startPts:range.pts,samples:range.samples,signal:context.signal}) : encoded();
       // The encoder path has no filters, conversions or retiming: a replay decodes and re-packs the same selected samples.
       const encoding = muxEncoder ? {frameSize:encoderFrameSize,async *replay(){const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal};for await(const frame of decoded(selectedPackets()))yield encodePcm(frame,outputCodec,options);}} : undefined;
       await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,maxResidentBytes:context.budget.maxResidentBytes,...(encoding?{encoding}:{}),...(framing?{framing}:{})});
