@@ -101,6 +101,9 @@ import {debandOperator} from './deband.js';
 import {separatefieldsOperator} from './separatefields.js';
 import {weaveOperatorDescriptor,doubleweaveOperator} from './weave.js';
 import {telecineOperator} from './telecine.js';
+import {fieldmatchOperator} from './fieldmatch.js';
+import {decimateOperator} from './decimate.js';
+import {detelecineOperator} from './detelecine.js';
 import {fieldorderOperator} from './fieldorder.js';
 import {setparamsOperatorDescriptor,setfieldOperator} from './setparams.js';
 import {zoompanOperator} from './zoompan.js';
@@ -219,6 +222,9 @@ export const videoOperators=Object.freeze([
  weaveOperatorDescriptor,
  doubleweaveOperator,
  telecineOperator,
+ fieldmatchOperator,
+ decimateOperator,
+ detelecineOperator,
  fieldorderOperator,
  setparamsOperatorDescriptor,
  setfieldOperator,

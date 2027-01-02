@@ -96,6 +96,8 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
  // Configurations completed from the chain feeding input 0 (fieldorder), then colour properties that no converter here reads.
  const converts=(node:Node)=>{const input=node.inputs[0]?.geometry,output=node.outputs[0]?.geometry;return !!input&&!!output&&(input.format!==output.format||input.width!==output.width||input.height!==output.height);};
  for(const node of registration){const op=videoOperator(node.step.name);if(!op?.upstreamStep)continue;const chain:VideoUpstreamNode[]=[];for(let link=node.inputs[0];link&&chain.length<=registration.length;link=link.from.inputs[0])chain.push(Object.freeze({name:link.from.step.name,step:link.from.step,automatic:automaticNodes.has(link.from),converts:converts(link.from)}));node.step=op.upstreamStep(node.step as never,chain,node.inputs[0]!.geometry!) as NegotiatedStep;}
+ // Plan-time checks of the chain fed by output 0 (detelecine's aliased output buffers), nearest first, up to the sink.
+ for(const node of registration){const op=videoOperator(node.step.name);if(!op?.downstreamCheck)continue;const chain:VideoUpstreamNode[]=[];for(let link=node.outputs[0];link&&chain.length<=registration.length;link=link.to.outputs[0])chain.push(Object.freeze({name:link.to.step.name,step:link.to.step,automatic:automaticNodes.has(link.to),converts:converts(link.to)}));op.downstreamCheck(node.step as never,chain);}
  for(const node of registration){if(!videoOperator(node.step.name)?.colorProperties?.(node.step as never).length)continue;
   const pending=[...node.outputs.map(link=>link.to)],seen=new Set<Node>();
   const set=videoOperator(node.step.name)!.colorProperties!(node.step as never);

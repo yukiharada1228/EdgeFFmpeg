@@ -32003,9 +32003,13 @@
       "id": "filter.decimate",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-ivtc.test.ts",
+        "tests/differential/video-ivtc.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32013,7 +32017,8 @@
       "reference": {
         "name": "decimate",
         "flags": ".."
-      }
+      },
+      "notes": "decimate: vf_decimate.c single-input (ppsrc=0, mixed=0). Options cycle/dupthresh/scthresh/blockx/blocky/chroma with Native's bounds; init EINVAL 'blockx and blocky settings must be power of two', configuration EINVAL 'blockx and blocky must be at least one chroma sample' and 'The input needs a constant frame rate; current rate of n/d is invalid' (234). Own activate: calc_diffs half-block sums (chroma blocks shifted by the subsampling), maxbdiff over 2x2 cells (-1 without one) and totdiff, INT64_MAX for the first frame without a predecessor; a complete cycle drops the last scene change when no frame is below dupthresh, else the lowest maxbdiff; kept frames leave unchanged with duration 1 and pts start_pts (first kept pts rescaled) then last pts + 1; EOF forwards the partial cycle and sets the status with the last output pts (0 before any). Output time base 1/fps * cycle/(cycle-1) (av_mul_q), frame rate its inverse (30000/1001 -> 24000/1001). pix_fmts of vf_decimate: yuv420p, yuv422p, yuv444p, yuva420p and gray run; 9-16 bit layouts are refused by name ('decimate of yuv420p10le (more than eight bits per component) is not implemented'). Refused before output: ppsrc=1 and mixed=1 (variable frame rate output). Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Byte-exact against pinned Native (-filter_threads 1) on clips telecined by the pinned build (testsrc, testsrc2, moving noise, a scene cut; yuv420p/yuv422p/yuv444p/gray; 64x48, 48x36, 40x20; 0-30 frames; patterns 23, 3322, 2): 61 chains x 7 time profiles x 2 on six schedulers (-vf and -filter_complex; framecrc, rawvideo, filter time base), the default spellings on all 384 sources, 24 option spellings, 26 errors with Native's status and message, 18 refusals before output, negotiation from 14 rawvideo formats and framemd5 hashes. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options and quoting are refused before output. Native evidence: the tests compare with the reference binary at test time on macOS arm64 against the pinned reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.deconvolve",
@@ -32162,9 +32167,13 @@
       "id": "filter.detelecine",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-ivtc.test.ts",
+        "tests/differential/video-ivtc.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32172,7 +32181,8 @@
       "reference": {
         "name": "detelecine",
         "flags": ".."
-      }
+      },
+      "notes": "detelecine: vf_detelecine.c. Options first_field/pattern/start_frame; init AVERROR_INVALIDDATA (183) 'No pattern provided.', 'Provided pattern includes non-numeric characters.', 'Provided start_frame is too big.' (also for patterns of zeros only); config_output frame rate * 2n/sum, time base * sum/2n (av_mul_q), ts_unit, and the constant frame rate EINVAL. filter_frame under the default activate: start_time latch, skipped fields dropping or buffering frames, the pattern walk with init_len/pattern_pos for start_frame, the buffered picture as is, first_field merges with the buffered picture and as-is copies; outputs take the input's properties, flags and duration, pts start_time + av_rescale(frames sent, ts_unit); guess_status_pts at EOF. query_formats rejects paletted and bitstream formats; every format with frame storage on the timed path runs. Native overwrites its two output buffers on the next input without ff_inlink_make_frame_writable, so its own output races the encoder thread (25 different framecrc in 25 runs of one command): the output here is the snapshot at emission, compared byte for byte with Native's output with a copy filter after detelecine. Refused before output: consumers that may read the reused buffers after the overwrite (anything downstream but pass-through nodes, a converting scale or the output) and rate operators upstream (several queued input frames make Native overwrite before its consumer reads, e.g. telecine,detelecine). Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Byte-exact against pinned Native (-filter_threads 1) on clips telecined by the pinned build (testsrc, testsrc2, moving noise, a scene cut; yuv420p/yuv422p/yuv444p/gray; 64x48, 48x36, 40x20; 0-30 frames; patterns 23, 3322, 2): 61 chains x 7 time profiles x 2 on six schedulers (-vf and -filter_complex; framecrc, rawvideo, filter time base), the default spellings on all 384 sources, 24 option spellings, 26 errors with Native's status and message, 18 refusals before output, negotiation from 14 rawvideo formats and framemd5 hashes. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options and quoting are refused before output. Native evidence: the tests compare with the reference binary at test time on macOS arm64 against the pinned reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.dialoguenhance",
@@ -32683,9 +32693,13 @@
       "id": "filter.fieldmatch",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-ivtc.test.ts",
+        "tests/differential/video-ivtc.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32693,7 +32707,8 @@
       "reference": {
         "name": "fieldmatch",
         "flags": ".."
-      }
+      },
+      "notes": "fieldmatch: vf_fieldmatch.c single-input (ppsrc=0). Options order/mode/field/mchroma/y0/y1/scthresh/combmatch/cthresh/chroma/blockx/blocky/combpel with Native's bounds and constants; init EINVAL (234) 'blockx and blocky settings must be power of two' and 'Combed pixel should not be larger than blockx x blocky'. Own activate: sliding prv/src/nxt window (prv == src at the start, nxt repeated at EOF), one output per input with its pts and duration and the input clock; parity from order or the frame flags (order=auto); compare_fields with build_diff_map over the persistent never-cleared tbuffer, the y0/y1 band and the float32 (int)(accum/6.0f+0.5f) normalisation; combmatch sc scene change with the lastn/lastscdiff cache; checkmm over the mode's alternatives with calc_combed_score on a flat av_image_alloc combing mask (the chroma=1 16-bit writes spill across rows and planes for 4:2:2/4:4:4 as Native's pointer walk does); mC forwards src itself, other matches a fresh copy_fields weave with src's properties; AV_FRAME_FLAG_INTERLACED cleared, or set for frames still combed with the top-field flag from the matching field; every input status passes with its pts. query_formats yuv444p/422p/420p/411p/410p: yuv420p, yuv422p and yuv444p run (gray, RGB, GBRP, NV12 sources convert as in Native); yuv411p/yuv410p have no frame storage and are refused by name. Refused before output: ppsrc=1 (second clean source input), combdbg pcn/pcnub, and the shapes whose Native output is undefined (odd compared plane heights, where compare_fields reads one line past the plane; combed planes below four lines; heights not above blocky/2, where calc_combed_score reads past the mask plane). Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Byte-exact against pinned Native (-filter_threads 1) on clips telecined by the pinned build (testsrc, testsrc2, moving noise, a scene cut; yuv420p/yuv422p/yuv444p/gray; 64x48, 48x36, 40x20; 0-30 frames; patterns 23, 3322, 2): 61 chains x 7 time profiles x 2 on six schedulers (-vf and -filter_complex; framecrc, rawvideo, filter time base), the default spellings on all 384 sources, 24 option spellings, 26 errors with Native's status and message, 18 refusals before output, negotiation from 14 rawvideo formats and framemd5 hashes. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options and quoting are refused before output. Native evidence: the tests compare with the reference binary at test time on macOS arm64 against the pinned reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.fieldorder",
