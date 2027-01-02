@@ -204,6 +204,8 @@ export type {EncodedVideoStream,EncodedVideoMuxOptions} from './encoded-video.js
 export {openFixedPacketVideo,muxPackedVideo,v210DemuxPacketBytes,PackedVideoStreamError} from './v210-stream.js';
 export type {FixedPacketVideoOptions,FixedPacketVideoInfo,FixedPacketVideoInput,PackedVideoMuxOptions} from './v210-stream.js';
 export {openAsf,probeAsf,AsfError,AsfPacketReader,asfCodecLongNames,asfAudioFrameDuration,asfBitsPerSample} from './asf/index.js';
+export {AsfMuxError,AsfPacketWriter,asfHeader} from './asf/mux.js';
+export type {AsfMuxAudioStream,AsfMuxOptions,AsfMuxPacket,AsfMuxSummary} from './asf/mux.js';
 export type {AsfInput,AsfOpenOptions,AsfHeader,AsfStreamHeader,AsfRational,AsfRawPacket,AsfCodec,AsfAudioCodec,AsfVideoCodec,AsfErrorCode} from './asf/index.js';
 export {probeWavFormatTag,openWmaWav,readWmaWavPackets,wmaPacketDuration,WmaWavError,WMA_FAMILY_TAGS} from './wma-wav.js';
 export type {WmaWavInfo,WmaWavOptions,WmaWavPacket} from './wma-wav.js';

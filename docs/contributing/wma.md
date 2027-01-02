@@ -70,7 +70,7 @@ The float arithmetic follows the disassembly of the reference `wmadec.o`, `wma.o
 - The wmapro (0x162), wmavoice (0x0a) and wmalossless (0x163) tags, or `-c:a` forcing those decoders.
 - `WAVEFORMATEXTENSIBLE`, RF64/BW64/RIFX, data chunks of unknown size, `block_align` 1, `XMA2` before `fmt ` and `SMV0` video.
 - WMA v1 with VLC exponents and variable block lengths.
-- `-cpuflags`, filters, `-ac`/`-ar`, `-ss`/`-t`/`-to`/frame limits, `-an`, stream copy, the wmav1/wmav2 encoders, output formats other than s16le/f32le/wav/framecrc/framemd5, and mismatched raw codecs.
+- `-cpuflags`, filters, `-ac`/`-ar`, `-ss`/`-t`/`-to`/frame limits, `-an`, stream copy, re-encoding decoded WMA with wmav1/wmav2 (PCM WAV input is encoded by the route of [wma-encoder-asf-muxer.md](wma-encoder-asf-muxer.md)), output formats other than s16le/f32le/wav/framecrc/framemd5, and mismatched raw codecs.
 
 ## Not routed
 

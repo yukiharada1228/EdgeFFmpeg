@@ -1,6 +1,6 @@
 # ASF/WMV demuxer scope
 
-EdgeFFmpeg ports the default `asf` demuxer, `libavformat/asfdec_f.c`. It does not port `asf_o` (`asfdec_o.c`), the `asf`/`asf_stream` muxers, or DRM decryption. The port has three layers:
+EdgeFFmpeg ports the default `asf` demuxer, `libavformat/asfdec_f.c`. It does not port `asf_o` (`asfdec_o.c`), the `asf_stream` muxer, or DRM decryption. The `asf` muxer is ported for WMA audio encoded from PCM WAV (see [wma-encoder-asf-muxer.md](wma-encoder-asf-muxer.md)); ASF stream copy into it is not. The port has three layers:
 
 | File | Role |
 |---|---|

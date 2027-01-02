@@ -1,0 +1,12 @@
+WMA encoding of PCM WAV input (src/wma-encode.ts)
+
+The CLI behaviour modelled around the wmav1/wmav2 encoders and the asf muxer follows the pinned FFmpeg 9.0.2 sources
+(commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8): fftools/ffmpeg_mux_init.c and ffmpeg_enc.c (the "ab" default of
+128000, the encoder time base 1/sample_rate), libavfilter/buffersink.c (the encoder frame size), libavcodec/encode.c
+(pad_last_frame, encode_set_packet_props), libswresample/audioconvert.c (the u8/s16/s32 to float conversions),
+fftools/ffmpeg_mux.c (av_packet_rescale_ts), libavformat/mux.c (init_muxer's encoder tag,
+handle_avoid_negative_ts), libavutil/mathematics.c (av_rescale_rnd with AV_ROUND_NEAR_INF), libavformat/framehash.c
+and hashenc.c (framecrc/framemd5 of the packets) and libavutil/opt.c (the b and packet_size options).
+Copyright (c) the FFmpeg developers. LGPL-2.1-or-later. See COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original sources and full notices remain in the pinned upstream submodule.
+See docs/contributing/wma-encoder-asf-muxer.md.

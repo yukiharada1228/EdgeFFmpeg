@@ -98,6 +98,7 @@ import {aacDecodeOutputRequested,acceptAdtsInput,executeAacAdtsDecode,executeAac
 import {executeAlacMp4Decode} from './alac-decode.js';
 import {alacEncodeRequested,executeAlacEncode} from './alac-encode.js';
 import {ac3EncodeRequested,executeAc3Encode} from './ac3-encode.js';
+import {executeWmaEncode,wmaEncodeRequested} from './wma-encode.js';
 import {adpcmImaQtMovRequested,executeAdpcmImaQtMov} from './adpcm-ima-qt-mov.js';
 import {parseAvOptionInt} from './video-codec-options.js';
 import {executeAdpcmAiffDecode,executeAdpcmMp4Decode,executeAdpcmWavDecode} from './adpcm-decode.js';
@@ -225,6 +226,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(alacEncodeRequested(command))return executeAlacEncode(command,context,numericProfile);
       // AC-3 encoding (-c:a ac3/ac3_fixed, or the ac3 default codec of the ac3 and matroska muxers) of WAV input owns its pipeline.
       if(ac3EncodeRequested(command))return executeAc3Encode(command,context,numericProfile);
+      // WMA v1/v2 encoding (-c:a wmav1/wmav2, or the wmav2 default of the asf muxer) of PCM WAV input owns its pipeline; a WAV
+      // carrying WMA is handed to the WMA decoder route.
+      if(wmaEncodeRequested(command))return executeWmaEncode(command,context,numericProfile);
       // adpcm_ima_qt encoding (-c:a adpcm_ima_qt) of WAV input into the mov muxer owns its pipeline.
       if(adpcmImaQtMovRequested(command))return executeAdpcmImaQtMov(command,context,numericProfile);
       // pcm_bluray encoding (-c:a pcm_bluray) of WAV input into the mpegts muxer (m2ts mode for .m2ts) owns its pipeline.

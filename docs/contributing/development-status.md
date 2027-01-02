@@ -1,5 +1,12 @@
 # Development status
 
+WMA v1/v2 encoding and the asf muxer: ports of libavcodec/wmaenc.c (on the decoder's ff_wma_init state, with the
+forward NEON av_tx MDCT) and libavformat/asfenc.c encode PCM WAV (u8/s16/s24/s32, mono or stereo, 8-48 kHz) to
+.asf/.wma/.wmv, -f asf and framecrc/framemd5, with -b:a and -packet_size. Packets, headers, payload layout and the
+trailer's header rewrite match Native byte for byte, including single-payload fragments at high bit rates; encoded
+files round-trip through the asf demuxer and the wma decoders. Video streams (ASF stream copy), chapters, languages,
+-metadata, resampling and float input are refused. See [WMA encoders and ASF muxer](wma-encoder-asf-muxer.md).
+
 HuffYUV and FFVHuff now encode and decode the 8-bit scope (huffyuv yuv422p/rgb24/bgra;
 ffvhuff yuv420p/yuv422p/yuv444p/gray/gbrp/yuva420p/rgb24/bgra) with left/plane/median
 prediction and ffvhuff context tables. Packets, extradata and complete seekable AVI

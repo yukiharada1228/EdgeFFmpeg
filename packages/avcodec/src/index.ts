@@ -312,4 +312,7 @@ export type {SunrastEncodeOptions} from './sunrast.js';
 export {createPcxDecoder,encodePcx,pcxEncoderPixelFormats,pcxLineBytes,pcxPacketBytes,systematicPaletteEntry,PcxEncodeError} from './pcx.js';
 export type {PcxEncodeOptions} from './pcx.js';
 export {WmaDecoder,WmaDecodeError,wmaFrameLenBits,wmaTotalGainToBits,wmaSineWindow} from './wma/decoder.js';
+export {WmaEncoder,WmaEncodeError} from './wma/encoder.js';
+export type {WmaEncoderConfig} from './wma/encoder.js';
+export {ForwardMdct as WmaForwardMdct} from './wma/mdct-forward.js';
 export type {WmaDecoderConfig,WmaDecodedFrame,WmaDecodeResult} from './wma/decoder.js';
