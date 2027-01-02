@@ -66,7 +66,7 @@ export class TsByteReader {
   return filled===length?out:out.subarray(0,filled);
  }
 }
-export type TsCodec='bin_data'|'h264'|'mp3'|'mp2'|'mp1'|'aac'|'aac_latm'|'ac3'|'eac3'|'dts'|'hevc'|'mpeg2video'|'mpeg4'|'dvb_teletext'|'dvb_subtitle'|'data'|'unknown';
+export type TsCodec='pcm_bluray'|'bin_data'|'h264'|'mp3'|'mp2'|'mp1'|'aac'|'aac_latm'|'ac3'|'eac3'|'dts'|'hevc'|'mpeg2video'|'mpeg4'|'dvb_teletext'|'dvb_subtitle'|'data'|'unknown';
 export interface TsStream {
  readonly index:number;readonly pid:number;streamType:number;codec:TsCodec;codecType:'video'|'audio'|'subtitle'|'data';
  /** sti->request_probe: 50 for 0x04/0x0f, 25 for 0x06. */requestProbe:number;language:string|null;discard:boolean;
@@ -204,6 +204,9 @@ export class MpegTsDemuxer {
   if(streamType===0x04||streamType===0x0f)stream.requestProbe=50;
   // PRIVATE_DATA: request_probe AVPROBE_SCORE_STREAM_RETRY, then bin_data with request_probe 5 until the content probe decides.
   if(streamType===0x06){stream.codec='bin_data';stream.codecType='data';stream.requestProbe=5;}
+  // HDMV_types for an HDMV/HDPR program (checked before MISC_types); only STREAM_TYPE_BLURAY_AUDIO_PCM_BLURAY is mapped here,
+  // the types it shares with MISC_types resolve the same way below.
+  if(!iso&&streamType===0x80&&(this.programRegistration===0x564d4448||this.programRegistration===0x52504448)){stream.codec='pcm_bluray';stream.codecType='audio';return;}
   if(!iso&&MISC_TYPES[streamType])[stream.codec,stream.codecType]=MISC_TYPES[streamType]!;
   if(!iso&&!MISC_TYPES[streamType]&&streamType!==0x06)stream.codec='unknown';
  }

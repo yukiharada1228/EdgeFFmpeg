@@ -21,6 +21,11 @@ The two-stream interleave of src/mpeg-video-output.ts restates libavformat/mux.c
 ff_interleave_packet_per_dts. Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
 LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
 pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at
-runtime. Subtitle (dvdsub), LPCM (pcm_s16be, pcm_dvd), DTS and MLP/TrueHD streams are not adapted (the
-LPCM sub-header code is kept but no route produces such a stream), nor the mpegps demuxer of
-libavformat/mpeg.c.
+runtime. Subtitle (dvdsub), pcm_s16be LPCM, DTS and MLP/TrueHD streams are not adapted. pcm_dvd streams
+(mpeg_mux_init's PCM_DVD branch and mpeg_mux_write_packet's header skip) are, see
+../avcodec/NOTICE-PCM-DVD-BLURAY.
+src/mpegps-input.ts adapts the mpegps demuxer of libavformat/mpeg.c (mpegps_probe, mpegps_read_header,
+find_next_start_code, mpegps_psm_parse, mpegps_read_pes_header, mpegps_read_packet) for program streams
+carrying pcm_dvd audio, and src/mpegps-pcm-dvd.ts the CLI decode route around it (libavformat/demux.c
+compute_pkt_fields and av_add_stable for PES packets without a PTS, fftools/ffmpeg_demux.c ts_offset).
+Copyright (c) 2000, 2001, 2002 Fabrice Bellard (mpeg.c); the FFmpeg developers (demux.c, ffmpeg_demux.c).

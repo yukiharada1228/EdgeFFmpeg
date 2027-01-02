@@ -13,7 +13,7 @@ Reused modules: `H264Mp4ToAnnexB` and `H264ParserKeyFrames` (avcodec), `adtsConf
 
 ## Routes
 
-The output format is `-f mpegts`, or a name ending in `.ts`, `.m2t` or `.mts` without `-f`. The extension match ignores case, as `av_match_ext` does. `mpegts_init` switches to `m2ts_mode` for a `.m2ts` name, even with `-f mpegts`. That mode is refused.
+The output format is `-f mpegts`, or a name ending in `.ts`, `.m2t` or `.mts` without `-f`. The extension match ignores case, as `av_match_ext` does. `mpegts_init` switches to `m2ts_mode` for a `.m2ts` name, even with `-f mpegts`. That mode is refused for stream copy; it is ported for pcm_bluray encoding of WAV input (with `-mpegts_m2ts_mode`), see [pcm_dvd, pcm_bluray and planar PCM](pcm-dvd-bluray-planar.md).
 
 | Input | Streams | Notes |
 |---|---|---|

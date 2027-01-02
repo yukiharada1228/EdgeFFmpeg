@@ -15,11 +15,11 @@ import {rescaleRounding,AV_ROUND_NEAR_INF} from '@edge-ffmpeg/avutil';
 export type MpegPsFormat='mpeg'|'vcd'|'vob'|'svcd'|'dvd';
 export const MPEG_PS_FORMATS:readonly MpegPsFormat[]=Object.freeze(['mpeg','vcd','vob','svcd','dvd']);
 /** The scoped codec ids a stream may carry; pcm_s16le stands for the audio codecs mpeg_mux_init refuses. */
-export type MpegPsCodec='mpeg1video'|'mpeg2video'|'h264'|'mp1'|'mp2'|'mp3'|'ac3'|'pcm_s16le';
+export type MpegPsCodec='mpeg1video'|'mpeg2video'|'h264'|'mp1'|'mp2'|'mp3'|'ac3'|'pcm_dvd'|'pcm_s16le';
 /** AV_NOPTS_VALUE. */
 export const MPEG_PS_NOPTS=-(1n<<63n);
 const PACK_START_CODE=0x000001ba,SYSTEM_HEADER_START_CODE=0x000001bb,PRIVATE_STREAM_1=0x1bd,PADDING_STREAM=0x1be,PRIVATE_STREAM_2=0x1bf;
-const AUDIO_ID=0xc0,VIDEO_ID=0xe0,H264_ID=0xe2,AC3_ID=0x80;
+const AUDIO_ID=0xc0,VIDEO_ID=0xe0,H264_ID=0xe2,AC3_ID=0x80,LPCM_ID=0xa0;
 const AV_TIME_BASE=1000000n;
 const INT64_MAX=(1n<<63n)-1n,INT_MIN=-2147483648;
 const i32=(value:number)=>value|0;
@@ -36,6 +36,8 @@ export interface MpegPsMuxStream {
  readonly bitRate:number;
  /** The AV_PKT_DATA_CPB_PROPERTIES coded side data (max_bitrate and buffer_size), or null without it. */
  readonly cpb:{readonly maxBitrate:number;readonly bufferSize:number}|null;
+ /** pcm_dvd: codecpar->sample_rate, ch_layout.nb_channels and bits_per_coded_sample (the LPCM sub-header and alignment). */
+ readonly sampleRate?:number;readonly channels?:number;readonly bitsPerCodedSample?:number;
 }
 export interface MpegPsMuxOptions {
  /** AVFormatContext packet_size (0 for the 2048-byte default). */
@@ -119,13 +121,23 @@ export class MpegPsMuxer {
   this.maxDelay=options.maxDelay<0?Number(AV_TIME_BASE)*7/10:options.maxDelay;
   this.preload=options.preload??500000;this.avoidNegativeTs=options.avoidNegativeTs??1;
   let audioBound=0,videoBound=0;
-  let mpaId=AUDIO_ID,ac3Id=AC3_ID,mpvId=VIDEO_ID,h264Id=H264_ID;
+  let mpaId=AUDIO_ID,ac3Id=AC3_ID,mpvId=VIDEO_ID,h264Id=H264_ID,lpcmId=LPCM_ID;
   this.streams=[];
   for(const [i,st] of streams.entries()){
    const stream:StreamInfo={kind:st.kind,codec:st.codec,fifo:new ByteFifo(),id:0,maxBufferSize:0,bufferIndex:0,predecodePacket:null,lastPacket:null,premuxPacket:null,packetNumber:0,lpcmHeader:new Uint8Array(3),lpcmAlign:0,bytesToIframe:0,alignIframe:0,vobuStartPts:0n};
    if(st.kind==='audio'){
-    if(!this.isMpeg2&&st.codec==='ac3')this.warnings.push(`${st.codec} in MPEG-1 system streams is not widely supported, consider using the vob or the dvd muxer to force a MPEG-2 program stream.`);
+    if(!this.isMpeg2&&(st.codec==='ac3'||st.codec==='pcm_dvd'))this.warnings.push(`${st.codec} in MPEG-1 system streams is not widely supported, consider using the vob or the dvd muxer to force a MPEG-2 program stream.`);
     if(st.codec==='ac3')stream.id=ac3Id++;
+    else if(st.codec==='pcm_dvd'){
+     const freq=st.sampleRate===48000?0:st.sampleRate===96000?1:st.sampleRate===44100?2:st.sampleRate===32000?3:-1;
+     if(freq<0)throw new MpegPsMuxError('Unsupported sample rate.',234);
+     const channels=st.channels??0,bits=st.bitsPerCodedSample??0;
+     stream.lpcmHeader[0]=0x0c;
+     stream.lpcmHeader[1]=((freq<<4)|(((bits-16)/4)<<6)|(channels-1))&0xff;
+     stream.lpcmHeader[2]=0x80;
+     stream.id=lpcmId++;
+     stream.lpcmAlign=Math.trunc(channels*bits/8);
+    }
     else if(st.codec!=='mp1'&&st.codec!=='mp2'&&st.codec!=='mp3')throw new MpegPsMuxError('Unsupported audio codec. Must be one of mp1, mp2, mp3, 16-bit pcm_dvd, pcm_s16be, ac3 or dts.',234);
     else stream.id=mpaId++;
     stream.maxBufferSize=4*1024;
@@ -486,6 +498,11 @@ export class MpegPsMuxer {
   }
   if(dts!==MPEG_PS_NOPTS)dts+=preload;
   if(pts!==MPEG_PS_NOPTS)pts+=preload;
+  if(stream.codec==='pcm_dvd'){
+   // The first 3 bytes are the encoder's PCM header; flush_packet writes the muxer's own.
+   if(data.length<3)throw new MpegPsMuxError(`Invalid packet size ${data.length}`,234);
+   data=data.subarray(3);
+  }
   const size=data.length;
   if(stream.fifo.size+size>this.maxFifoBytes)throw new RangeError('MPEG program stream FIFO exceeds the buffer budget');
   const desc:PacketDesc={pts,dts,size,unwrittenSize:size,next:null};

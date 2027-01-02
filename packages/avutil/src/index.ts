@@ -22,8 +22,11 @@ export interface AudioFrameData {
 }
 /** Compressed audio codecs the PCM output path can feed (frames converted to their s16p / s16 encoder input first); mp2 is
  * AV_CODEC_ID_MP2, written by the mp2 and mp2fixed encoders. */
-export type AudioEncoderCodec = 'adpcm_ima_wav' | 'adpcm_ms' | 'mp2';
-export type AudioOutputCodec = PcmCodec | AudioEncoderCodec;
+export type AudioEncoderCodec = 'adpcm_ima_wav' | 'adpcm_ms' | 'mp2' | 'pcm_dvd' | 'pcm_bluray';
+export type AudioOutputCodec = PcmCodec | AudioEncoderCodec | PlanarPcmCodec;
+/** The planar PCM encoders of pcm.c (s16p/s32p/u8p input); each packet holds channel 0's samples, then channel 1's, in the
+ * byte representation of the packed codec of the same name. Only the per-packet listing and null muxers carry them here. */
+export type PlanarPcmCodec = 'pcm_s8_planar' | 'pcm_s16le_planar' | 'pcm_s16be_planar' | 'pcm_s24le_planar' | 'pcm_s32le_planar';
 export type PcmCodec = 'pcm_u8' | 'pcm_s16le' | 'pcm_s24le' | 'pcm_s32le' | 'pcm_f32le' | 'pcm_f64le' | 'pcm_alaw' | 'pcm_mulaw' | 'pcm_s8' | 'pcm_s16be' | 'pcm_s24be' | 'pcm_s32be' | 'pcm_f32be' | 'pcm_f64be' | 'pcm_u16le' | 'pcm_u16be' | 'pcm_u24le' | 'pcm_u24be' | 'pcm_u32le' | 'pcm_u32be';
 
 export {parseTimeDuration,TimeRangeError,TimeSyntaxError} from './duration.js';

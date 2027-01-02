@@ -266,3 +266,8 @@ export {TiffLzwDecoder,TiffLzwEncoder,TiffLzwEncodeError} from './tiff/lzw.js';
 /** ProRes encoder (prores / prores_aw, Anatoliy) for 10-bit planar 4:2:2/4:4:4(+alpha) frames. */
 export {createProresEncoder,ProresError,PRORES_PROFILE_UNKNOWN} from './prores/encoder.js';
 export type {ProresEncoder,ProresEncoderOptions,ProresEncoderInfo,ProresEncoderPixelFormat,ProresProfile,ProresCodecTag,ProresErrorCode} from './prores/encoder.js';
+export {encodePcmDvdFrame,parsePcmDvdHeader,pcmDvdEncoderGeometry,PcmDvdDecoder,PcmDvdError,PCM_DVD_ENCODER_LAYOUTS,PCM_DVD_ENCODER_SAMPLE_RATES} from './pcm-dvd.js';
+export type {PcmDvdDecodeResult,PcmDvdDecodedFrame,PcmDvdEncoderGeometry,PcmDvdStreamParameters} from './pcm-dvd.js';
+export {decodePcmBlurayFrame,encodePcmBlurayFrame,parsePcmBlurayHeader,pcmBlurayEncoderGeometry,PcmBlurayError,PCM_BLURAY_ENCODER_LAYOUTS,PCM_BLURAY_ENCODER_SAMPLE_RATES} from './pcm-bluray.js';
+export type {PcmBlurayDecodedFrame,PcmBlurayEncoderGeometry,PcmBlurayStreamParameters} from './pcm-bluray.js';
+export {deinterleavePcm,interleavePlanarPcm,isPlanarPcmCodec,PcmPlanarError,PLANAR_PCM_PACKED,PLANAR_PCM_SAMPLE_BYTES} from './pcm-planar.js';

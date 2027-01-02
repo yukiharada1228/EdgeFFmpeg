@@ -50,6 +50,7 @@ The rows differ from framecrc's in three ways:
 - PCM packets carry no side data, so they have no `, S=` suffix. adpcm_ima_wav's padded last packet carries skip-samples side data: framehash then appends `, S=1` and `, %8zu, <hex>` (a fresh digest of the ten side-data bytes), and framecrc appends `, S=1, Skip Samples, 10, 0x%08x` (seed-0 Adler-32). The suffix is only written for `format_version` 2. See [adpcm_ima_wav encoder](adpcm-ima-wav-encoder.md).
 - mp2 packets (mp2/mp2fixed encoders) start at pts/dts -481, vary in size, and carry the same skip-samples suffix on a padded last packet whose duration min(n + 481, 1152) leaves a discard. See [mp2 encoder](mp2-encoder.md).
 - adpcm_ms has codec extradata, so its listings carry `#extradata 0, %31d, <hex>` after `#hash` (framecrc: `#extradata 0: %8d, 0x%08x` before `#software`). See [adpcm_ms](adpcm-ms.md).
+- pcm_bluray's padded last packet carries the same skip-samples side data as adpcm_ima_wav's; pcm_dvd's short last packet carries none. Planar PCM packets are regrouped by channel per Native packet before they are hashed, and md5/hash/crc/streamhash refuse the planar codecs. See [pcm_dvd, pcm_bluray and planar PCM](pcm-dvd-bluray-planar.md).
 
 Packet boundaries and timestamps come from the PCM framing plan that framecrc uses. This includes packet schedules, clocked and padding sections, and for asetpts output the AVFMT_TS_NONSTRICT handling in `retimed-output.ts`. `retimedOutputMode` maps `framemd5` and `framehash` to the framecrc mode and `null` to the timestamp-free mode.
 

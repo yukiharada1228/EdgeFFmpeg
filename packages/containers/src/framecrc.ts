@@ -3,11 +3,15 @@ import type {ReferenceMetadataProfile} from './reference-metadata.js';
 import type { WriteHandle } from '@edge-ffmpeg/core';
 import type { MediaPacket, AudioOutputCodec, AudioPacketSchedule, PacketSideData } from '@edge-ffmpeg/avutil';
 import { rawPcmCodec } from './raw-pcm.js';
+import { deinterleavePcm, isPlanarPcmCodec, PLANAR_PCM_SAMPLE_BYTES } from '@edge-ffmpeg/avcodec';
 
 export class FrameCrcError extends Error {}
 export interface FrameCrcAudioFormat {
-  /** A PCM codec, adpcm_ima_wav, adpcm_ms or mp2. */
+  /** A PCM codec, a planar PCM codec, adpcm_ima_wav, adpcm_ms, mp2, pcm_dvd or pcm_bluray. */
   readonly codec: AudioOutputCodec;
+  /** Channel count; required for a planar PCM codec, whose packets arrive as the packed codec's bytes and are regrouped
+   * by channel per Native packet (pcm.c ENCODE_PLANAR) before they are checksummed. */
+  readonly channels?: number;
   /** Codec extradata (adpcm_ms); absent for PCM, adpcm_ima_wav and mp2, so no #extradata line. */
   readonly extradata?: Uint8Array;
   readonly sampleRate: number;
@@ -78,8 +82,11 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
     const { maxWriteBytes, signal } = options;
     signal?.throwIfAborted();
     const software=muxerSoftware(options.metadataProfile);
-    if (!Number.isSafeInteger(maxWriteBytes) || maxWriteBytes < 1 || !Number.isInteger(format.sampleRate) || format.sampleRate < 1 || format.sampleRate > 2147483647 || (format.codec !== 'adpcm_ima_wav' && format.codec !== 'adpcm_ms' && format.codec !== 'mp2' && rawPcmCodec(format.codec.slice(4)) !== format.codec) || (format.extradata !== undefined && (!(format.extradata instanceof Uint8Array) || format.extradata.length < 1 || format.extradata.length > 65536)) || !/^[a-zA-Z0-9 .()+_-]{1,128}$/.test(format.channelLayout)) throw new FrameCrcError('Invalid framecrc audio parameters');
+    if (!Number.isSafeInteger(maxWriteBytes) || maxWriteBytes < 1 || !Number.isInteger(format.sampleRate) || format.sampleRate < 1 || format.sampleRate > 2147483647 || (format.codec !== 'adpcm_ima_wav' && format.codec !== 'adpcm_ms' && format.codec !== 'mp2' && format.codec !== 'pcm_dvd' && format.codec !== 'pcm_bluray' && !isPlanarPcmCodec(format.codec) && rawPcmCodec(format.codec.slice(4)) !== format.codec) || (isPlanarPcmCodec(format.codec) && (!Number.isInteger(format.channels) || format.channels! < 1 || format.channels! > 64)) || (format.extradata !== undefined && (!(format.extradata instanceof Uint8Array) || format.extradata.length < 1 || format.extradata.length > 65536)) || !/^[a-zA-Z0-9 .()+_-]{1,128}$/.test(format.channelLayout)) throw new FrameCrcError('Invalid framecrc audio parameters');
     const framing = options.framing;
+    // Planar codecs: packets are the packed codec's bytes; each Native packet is regrouped by channel before hashing.
+    const planar = isPlanarPcmCodec(format.codec) ? {channels:format.channels!,sampleBytes:PLANAR_PCM_SAMPLE_BYTES[format.codec]} : null;
+    if (planar && framing && framing.blockAlign !== planar.channels * planar.sampleBytes) throw new FrameCrcError('Invalid planar framecrc framing');
     if (framing && (!Number.isSafeInteger(framing.blockAlign) || framing.blockAlign < 1 || framing.samplesPerPacket < 1n || framing.sampleCount < 0n || (framing.firstPacketSamples ?? framing.samplesPerPacket) < 1n || (framing.firstPacketSamples ?? framing.samplesPerPacket) > framing.samplesPerPacket || !framing.packetSchedule && framing.samplesPerPacket * BigInt(framing.blockAlign) > 2147483647n)) throw new FrameCrcError('Invalid framecrc framing');
     const sections=framing?.sections?Array.from(framing.sections,section=>section?{...section}:section):undefined;
     if(sections&&(!Array.isArray(sections)||sections.length>65||sections.some(section=>!section||typeof section.samples!=='bigint'||section.samples<1n||typeof section.span!=='bigint'||section.span<1n||(section.firstPacketSamples!==undefined&&(typeof section.firstPacketSamples!=='bigint'||section.firstPacketSamples<1n||section.firstPacketSamples>section.span))||section.span*BigInt(framing!.blockAlign)>2147483647n)||sections.reduce((sum,section)=>sum+section.samples,0n)!==framing!.sampleCount))throw new FrameCrcError('Invalid framecrc packet sections');
@@ -104,6 +111,8 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
       await write(`0, ${integer(dts).padStart(10)}, ${integer(pts).padStart(10)}, ${integer(duration ?? 0n).padStart(8)}, ${String(size).padStart(8)}, ${sum.finish(flags, sideData)}\n`);
     };
     let received = 0n, emitted = 0n, groupSamples = 0n, checksum = listing.row();
+    // A planar group is held whole (at most one Native packet) until its row is written.
+    let held: Uint8Array[] = [];
     let scheduledPacket=0n;
     const scheduledLimit=()=>{if(!packetSchedule||scheduledPacket===packetSchedule.packetCount)return 1n;const next=packetSchedule.samplesForPackets(scheduledPacket+1n);if(typeof next!=='bigint'||next<=emitted||next>framing!.sampleCount||(next-emitted)*BigInt(framing!.blockAlign)>2147483647n)throw new FrameCrcError('Invalid framecrc scheduled packet');return next-emitted;};
     let groupLimit = framing?.firstPacketSamples ?? framing?.samplesPerPacket ?? 1n;
@@ -116,7 +125,7 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
       if (!framing) {
         const sideData = packet.sideData;
         if (sideData !== undefined && (!Array.isArray(sideData) || sideData.length > 64 || sideData.some(entry => !entry || !Object.hasOwn(packetSideDataName, entry.type) || !(entry.data instanceof Uint8Array)))) throw new FrameCrcError('Invalid framecrc packet side data');
-        const sum = listing.row(); sum.update(packet.data,signal);
+        const sum = listing.row(); sum.update(planar ? deinterleavePcm(packet.data,planar.channels,planar.sampleBytes) : packet.data,signal);
         await row(packet.dts,packet.pts,packet.duration,packet.data.length,sum,packet.flags,sideData);
         continue;
       }
@@ -132,9 +141,16 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
         const available = BigInt((packet.data.length - offset) / align);
         const count = available < groupLimit - groupSamples ? available : groupLimit - groupSamples;
         const bytes = Number(count) * align;
-        checksum.update(packet.data.subarray(offset,offset + bytes),signal);
+        if (planar) held.push(packet.data.slice(offset,offset + bytes));
+        else checksum.update(packet.data.subarray(offset,offset + bytes),signal);
         offset += bytes; groupSamples += count;
         if (groupSamples === groupLimit || (received === framing.sampleCount && offset === packet.data.length)) {
+          if (planar) {
+            const group = new Uint8Array(held.reduce((sum,part)=>sum+part.length,0));
+            let at = 0; for (const part of held) { group.set(part,at); at += part.length; }
+            held = [];
+            checksum.update(deinterleavePcm(group,planar.channels,planar.sampleBytes),signal);
+          }
           const pts = (framing.startPts ?? 0n) + emitted;
           await row(pts,pts,groupSamples,Number(groupSamples) * align,checksum,1);
           emitted += groupSamples;

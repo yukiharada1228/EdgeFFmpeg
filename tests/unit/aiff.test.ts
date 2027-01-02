@@ -35,3 +35,16 @@ it('checks cancellation and aborts exactly once on failed AIFF data production',
   async function* packets():AsyncIterable<MediaPacket>{yield{streamIndex:0,data:new Uint8Array([128,0,127]),pts:0n,dts:0n,duration:3n,timeBase:{num:1n,den:8000n},flags:1};}
   await expect(muxAiff({...sink.output,async abort(reason){aborted++;await sink.output.abort(reason);}},{codec:'pcm_s8',channels:1,sampleRate:8000},packets(),{sampleCount:4n,maxWriteBytes:7})).rejects.toThrow('duration');expect(aborted).toBe(1);expect(sink.aborted).toBe(true);expect(sink.committed).toBe(false);
 });
+it('writes the CHAN chunk as ff_mov_write_chan does: the mov layout tag when listed, else the channel bitmap',async()=>{
+  // isom.c mov_channel_layout restated: (tag << 16) | channel count for the first entry of the mask.
+  const listed:Readonly<Record<number,number>>={0x7:113,0x107:115,0x33:132,0x603:132,0x37:117,0x607:117,0x3f:121,0x60f:121,0x63f:128,0x6cf:126,0x6000003f:130,0xb:133,0x10b:134,0x3b:135,0x60b:135,0xf:136,0x10f:137,0x103:131};
+  for(const [mask,channels] of [[0x7,3],[0x107,4],[0x33,4],[0x603,4],[0x37,5],[0x607,5],[0x3f,6],[0x60f,6],[0x63f,8],[0x6cf,8],[0xb,3],[0x10f,5],[0x103,3],[0x107|0x800,5],[0x3f|0x100,7]] as const){
+    const sink=collectingOutput();
+    async function* packets():AsyncIterable<MediaPacket>{yield{streamIndex:0,data:new Uint8Array(2*channels),pts:0n,dts:0n,duration:1n,timeBase:{num:1n,den:48000n},flags:1};}
+    await muxAiff(sink.output,{codec:'pcm_s16be',channels,sampleRate:48000,channelMask:mask},packets(),{sampleCount:1n,maxWriteBytes:4096});
+    const bytes=sink.bytes(),view=new DataView(bytes.buffer,bytes.byteOffset),chan=38;
+    expect(String.fromCharCode(...bytes.subarray(chan,chan+4))).toBe('CHAN');expect(view.getUint32(chan+4,false)).toBe(12);
+    const tag=listed[mask];
+    expect([view.getUint32(chan+8,false),view.getUint32(chan+12,false),view.getUint32(chan+16,false)]).toEqual(tag===undefined?[0x10000,mask,0]:[(tag*65536+channels)>>>0,0,0]);
+  }
+});

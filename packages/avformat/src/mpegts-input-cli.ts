@@ -13,7 +13,7 @@ import type {Option,ParsedCommand} from '@edge-ffmpeg/cli';
 import {rescaleQRounding,AV_ROUND_NEAR_INF,AV_ROUND_PASS_MINMAX} from '@edge-ffmpeg/avutil';
 import type {AudioFrameData,Rational} from '@edge-ffmpeg/avutil';
 import {createDigest,digestHex,ffmpegReferenceMuxerSoftware,frameCrcChecksum} from '@edge-ffmpeg/containers';
-import {Mp3Decoder,Mp3Error,createH264Decoder,validateH264DecoderOptions,H264ResourceError,H264InputError,getPcmFormat} from '@edge-ffmpeg/avcodec';
+import {decodePcmBlurayFrame,PcmBlurayError,Mp3Decoder,Mp3Error,createH264Decoder,validateH264DecoderOptions,H264ResourceError,H264InputError,getPcmFormat} from '@edge-ffmpeg/avcodec';
 import type {H264DecodedFrame} from '@edge-ffmpeg/avcodec';
 import {convertFloatPlanarToS16} from '@edge-ffmpeg/swresample';
 import {assertOutputPolicy} from './output-policy.js';
@@ -34,7 +34,7 @@ const rq=(value:bigint,source:Rational,target:Rational)=>rescaleQRounding(value,
 export function translateMpegTsError(error:unknown):unknown{
  if(error instanceof MpegTsError)return new ExecutionError(error.code==='unsupported'?'unsupported-command':error.code==='resource-limit'?'resource-budget':'invalid-data',error.message);
  if(error instanceof H264ResourceError){const normalized=new ExecutionError('resource-budget',error.message);normalized.cause=error;return normalized;}
- if(error instanceof H264InputError||error instanceof Mp3Error)return new ExecutionError('invalid-data',error.message);
+ if(error instanceof H264InputError||error instanceof Mp3Error||error instanceof PcmBlurayError)return new ExecutionError('invalid-data',error.message);
  return error;
 }
 /**
@@ -116,7 +116,8 @@ async function execute(command:ParsedCommand,context:BackendContext,options:Mpeg
  const ts=await openInput(reader,context,probeScore),info=ts.info;
  const selected=selectStreams(info.streams,maps,flags,codecs);
  if(!selected.length)throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
- for(const {stream} of selected)if(!stream.supported)unsupported(`MPEG-TS stream #0:${stream.index} (${stream.codec}, stream type 0x${stream.streamType.toString(16)}) is not supported for decoding or stream copy`);
+ // pcm_bluray (HDMV stream type 0x80) is not analyzed by find_stream_info here; it is decoded packet by packet below.
+ for(const {stream,codec} of selected)if(!stream.supported&&!(stream.codec==='pcm_bluray'&&codec!=='copy'))unsupported(`MPEG-TS stream #0:${stream.index} (${stream.codec}, stream type 0x${stream.streamType.toString(16)}) is not supported for decoding or stream copy`);
  const copy=selected.every(entry=>entry.codec==='copy');
  if(copy){
   if(!format||!['framecrc','framemd5'].includes(format))unsupported('MPEG-TS stream copy requires -f framecrc or -f framemd5');
@@ -132,6 +133,7 @@ async function execute(command:ParsedCommand,context:BackendContext,options:Mpeg
   if(!format||!['framecrc','framemd5'].includes(format))unsupported('Decoded MPEG-TS video requires -f framemd5 or -f framecrc');
   return decodeVideo(ts,stream,options.h264!,format as 'framecrc'|'framemd5',output.url,context,{overwrite,noOverwrite,bitexact});
  }
+ if(stream.codec==='pcm_bluray')return decodePcmBlurayAudio(command,reader,stream,codec,format,context,{overwrite,noOverwrite,bitexact,probeScore});
  if(stream.audio?.codec!=='mp3')unsupported(`Decoding MPEG-TS ${stream.audio?.codec??stream.codec} audio is not implemented (only MPEG audio layer III)`);
  return decodeAudio(command,reader,ts,stream,codec,format,context,{overwrite,noOverwrite,bitexact,scalar,probeScore});
 }
@@ -353,6 +355,61 @@ function decodeTsMp3Frames(reader:ReadHandle,stream:TsStreamInfo,configuration:{
   if(count<1)throw new ExecutionError('resource-budget','MP3 converted sample exceeds the buffer budget');
   const planes=packed?[frame.planes[0]!.subarray(at*2*frame.channels,(at+count)*2*frame.channels)]:frame.planes.map(plane=>plane.subarray(at*width,(at+count)*width));
   const out={...frame,samples:count,planes,pts:{value:position,timeBase:meta.timeBase}};at+=count;position+=BigInt(count);return {done:false,value:out};
+ };
+ const close=async()=>{closed=true;drop();await packets?.return(undefined);};
+ return {[Symbol.asyncIterator](){return this;},get metadata(){return metadata;},prepare,next,close,async return(){await close();return {done:true,value:undefined};},async throw(reason?:unknown){await close();throw reason;}};
+}
+/**
+ * pcm_bluray decoding of an HDMV stream (type 0x80) to the shared PCM outputs: every PES packet is one pcm_bluray frame
+ * (pcm_bluray_decode_frame), the decoded s16/s32 frames follow each other from sample 0 as the MP3 route's do. The
+ * stream parameters come from the first packet's header; a header change between packets is refused.
+ */
+async function decodePcmBlurayAudio(command:ParsedCommand,reader:ReadHandle,stream:TsStreamInfo,codec:string,format:string|null,context:BackendContext,settings:{overwrite:boolean;noOverwrite:boolean;bitexact:boolean;probeScore:number}):Promise<readonly string[]>{
+ const label='MPEG-TS pcm_bluray',output=command.outputs[0]!;
+ if(codec&&codec==='pcm_bluray')unsupported('Re-encoding decoded MPEG-TS pcm_bluray audio to pcm_bluray is not implemented');
+ // Filters, conversions and output time selection over these frames are not verified against Native.
+ for(const option of output.options)if(/^-(af|filter(:a(:0)?)?|ar(:a(:0)?)?|ac(:a(:0)?)?|ss|t|to|frames(:a(:0)?)?|aframes)$/.test(option.name))unsupported(`${option.name} with decoded MPEG-TS pcm_bluray audio is not implemented`);
+ const outputConfiguration=resolveFlacOutput(format,codec||null,output.url,label,{frameMd5:true});
+ const filtered:ParsedCommand={global:command.global,inputs:command.inputs.map(file=>({url:file.url,options:file.options.filter(option=>option.name!=='-f')})),outputs:[{url:output.url,options:output.options.filter((option:Option)=>!['-map','-vn','-sn','-dn','-an','-map_metadata'].includes(option.name))}]};
+ const transform=compileFlacTransform(filtered,outputConfiguration,true,label)!;
+ const resources=new ResourceContext(Object.freeze({...context.budget}),context.signal);
+ return executeDecodedAudioTransform(reader,context,resources,{label,maxReadBytes:65536,maxFrameBytes:4194304,createSource:limits=>decodeTsPcmBlurayFrames(reader,stream,{probeScore:settings.probeScore,context},limits)},transform,outputConfiguration,{input:command.inputs[0]!.url,output:output.url},{frameLimit:null,overwrite:settings.overwrite,noOverwrite:settings.noOverwrite,bitexact:settings.bitexact});
+}
+const BLURAY_LAYOUT_NAMES:Readonly<Record<number,string>>={0x4:'mono',0x3:'stereo',0x7:'3.0',0x103:'3.0(back)',0x107:'4.0',0x603:'quad(side)',0x607:'5.0(side)',0x60f:'5.1(side)',0x637:'7.0',0x63f:'7.1'};
+function decodeTsPcmBlurayFrames(reader:ReadHandle,stream:TsStreamInfo,configuration:{probeScore:number;context:BackendContext},options:DecodedAudioSourceOptions):DecodedAudioSource{
+ const {resources,signal}=options;let metadata:DecodedAudioMetadata|null=null,packets:AsyncGenerator<TsPacket>|undefined,first:TsPacket|undefined,release:(()=>void)|undefined,position=0n,closed=false,header:string|null=null;
+ const drop=()=>{release?.();release=undefined;};
+ const prepare=async():Promise<DecodedAudioMetadata>=>{
+  if(metadata)return metadata;
+  const input=await openInput(reader,configuration.context,configuration.probeScore);
+  packets=input.packets(new Set([stream.index]));
+  const next=await packets.next();
+  if(next.done)unsupported('MPEG-TS pcm_bluray stream without packets is not implemented');
+  first=next.value;
+  let parsed;try{parsed=decodePcmBlurayFrame(next.value.data);}catch(error){throw translateMpegTsError(error);}
+  const p=parsed.parameters,name=BLURAY_LAYOUT_NAMES[p.layoutMask];
+  if(!name)unsupported(`pcm_bluray channel layout 0x${p.layoutMask.toString(16)} is not implemented`);
+  header=`${p.bitsPerCodedSample}/${p.sampleRate}/${p.layoutMask}`;
+  metadata=Object.freeze({channels:p.channels,sampleRate:p.sampleRate,bitsPerSample:p.sampleFormat==='s16'?16:32,totalSamples:0n,maxBlockSamples:parsed.nbSamples,channelMask:BigInt(p.layoutMask),channelLayout:name!,sampleFormat:p.sampleFormat,timeBase:Object.freeze({num:1n,den:BigInt(p.sampleRate)}),sourceStartUs:0n});
+  return metadata;
+ };
+ const next=async():Promise<IteratorResult<AudioFrameData>>=>{
+  if(closed)return {done:true,value:undefined};
+  const meta=await prepare();drop();
+  let packet=first;first=undefined;
+  if(!packet){const item=await packets!.next();signal.throwIfAborted();if(item.done){closed=true;return {done:true,value:undefined};}packet=item.value;}
+  if(packet.data.length>resources.budget.maxBufferBytes)throw new ExecutionError('resource-budget','pcm_bluray packet exceeds the buffer budget');
+  let frame;try{frame=decodePcmBlurayFrame(packet.data);}catch(error){throw translateMpegTsError(error);}
+  const p=frame.parameters;
+  if(`${p.bitsPerCodedSample}/${p.sampleRate}/${p.layoutMask}`!==header)unsupported('pcm_bluray stream parameters changed between packets');
+  // A trailing partial sample frame would be decoded again as a new packet by decode.c; it is refused.
+  if(frame.consumed!==packet.data.length)unsupported('pcm_bluray packets with trailing bytes are not implemented');
+  const width=p.sampleFormat==='s16'?2:4,bytes=new Uint8Array(frame.samples.buffer,frame.samples.byteOffset,frame.samples.byteLength);
+  if(bytes.length>resources.budget.maxBufferBytes)throw new ExecutionError('resource-budget','pcm_bluray frame exceeds the buffer budget');
+  release=resources.reserveExternalMemory(frame.nbSamples*meta.channels*width);
+  const out:AudioFrameData={sampleRate:meta.sampleRate,channels:meta.channels,channelLayout:meta.channelLayout,sampleFormat:p.sampleFormat,samples:frame.nbSamples,planes:[bytes],pts:{value:position,timeBase:meta.timeBase}};
+  position+=BigInt(frame.nbSamples);
+  return {done:false,value:out};
  };
  const close=async()=>{closed=true;drop();await packets?.return(undefined);};
  return {[Symbol.asyncIterator](){return this;},get metadata(){return metadata;},prepare,next,close,async return(){await close();return {done:true,value:undefined};},async throw(reason?:unknown){await close();throw reason;}};

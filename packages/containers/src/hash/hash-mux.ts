@@ -10,6 +10,7 @@ import {muxFrameCrc} from '../framecrc.js';
 import type {PacketListing} from '../framecrc.js';
 import type {PacketSideData} from '@edge-ffmpeg/avutil';
 import {adler32Update,classifyDigestName,createDigest,digestHex} from './digests.js';
+import {isPlanarPcmCodec} from '@edge-ffmpeg/avcodec';
 class HashMuxError extends Error {constructor(readonly code:'invalid-data'|'resource-limit',message:string){super(message);}}
 export type HashMuxerName='md5'|'hash'|'crc'|'streamhash';
 export type FrameHashMuxerName='framemd5'|'framehash';
@@ -82,7 +83,9 @@ export function frameHashListing(algorithm:string):PacketListing{
 const scratchBytes=256;
 const algorithmOf=(name:HashMuxerName|FrameHashMuxerName,options:readonly ContainerOption[])=>resolveHashAlgorithm(name,options);
 function hashMuxer(name:HashMuxerName,options:boolean):ContainerMuxer{
-  return {label:name,defaultCodec:'pcm_s16le',supports:()=>true,scratchBytes,dropsMetadata:true,...(options?{options:['-hash']}:{}),
+  // Planar PCM packets are regrouped by channel per Native packet; this path hands whole-stream muxers I/O-sized packed
+  // chunks, so the planar codecs (which native accepts) are refused here rather than hashed in the wrong order.
+  return {label:name,defaultCodec:'pcm_s16le',supports:codec=>!isPlanarPcmCodec(codec),refuse:codec=>containerRefusal(`${name} muxer output of the planar ${codec} codec is not implemented (framecrc, framemd5, framehash and null are)`),scratchBytes,dropsMetadata:true,...(options?{options:['-hash']}:{}),
     validate:stream=>validateHashOutput(name,stream.options),
     write:(output,stream,packets,{maxWriteBytes,signal})=>muxHash(output,name,packets,{maxWriteBytes,signal,algorithm:algorithmOf(name,stream.options)})};
 }
@@ -90,7 +93,7 @@ function hashMuxer(name:HashMuxerName,options:boolean):ContainerMuxer{
 function frameHashMuxer(name:FrameHashMuxerName):ContainerMuxer{
   return {label:name,defaultCodec:'pcm_s16le',supports:()=>true,scratchBytes:512,dropsMetadata:true,options:['-hash'],
     validate:stream=>{resolveHashAlgorithm(name,stream.options);if(!stream.channelLayout)throw containerRefusal(`Unknown channel mask for ${name} output`);},
-    write:(output,{codec,coded,sampleRate,channelLayout,bitexact,options},packets,{maxWriteBytes,signal,framing})=>muxFrameCrc(output,{codec,sampleRate,channelLayout,...(coded?.extradata?{extradata:coded.extradata}:{})},packets,{...(bitexact?{}:{metadataProfile:'ffmpeg-9.0.2' as const}),maxWriteBytes,signal,bitexact,listing:frameHashListing(algorithmOf(name,options)),...(framing?{framing}:{})})};
+    write:(output,{codec,coded,channels,sampleRate,channelLayout,bitexact,options},packets,{maxWriteBytes,signal,framing})=>muxFrameCrc(output,{codec,channels,sampleRate,channelLayout,...(coded?.extradata?{extradata:coded.extradata}:{})},packets,{...(bitexact?{}:{metadataProfile:'ffmpeg-9.0.2' as const}),maxWriteBytes,signal,bitexact,listing:frameHashListing(algorithmOf(name,options)),...(framing?{framing}:{})})};
 }
 /** Registered by `export {md5} from './hash/hash-mux.js';` (and hash, crc, streamhash, framemd5, framehash) in registry.ts. */
 export const md5=defineContainer({name:'md5',mux:hashMuxer('md5',true)});
