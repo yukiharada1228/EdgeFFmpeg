@@ -1,0 +1,25 @@
+Shared support for acrusher, acontrast, crossfeed, asubboost and aexciter
+(src/audio/simple-effects.ts, src/audio/darwin-sin-large.ts)
+
+src/audio/simple-effects.ts adapts the AV_OPT_TYPE_BOOL parsing of FFmpeg
+libavutil/opt.c (set_string_bool: "auto", the case-insensitive true/false
+names of av_match_name, otherwise a whole strtol value within the option
+range) on top of the shared AVOption parser in src/audio/modulation.ts (see
+NOTICE-MODULATION).
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+libavutil/opt.c is part of FFmpeg.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+
+src/audio/darwin-sin-large.ts reproduces the large-argument path (|x| at or
+above 0x412000013be57a40, about 2^19) of sin() of libsystem_m on the pinned
+darwin-arm64 Native reference host (macOS 26.5, Darwin 25.5.0, arm64), which
+src/audio/darwin-libm.ts does not cover. It contains no FFmpeg code. The
+instruction sequence (the 64-bit significand times a 192-bit window of the
+binary expansion of 1/pi, the reflection and quadrant selection, the
+normalization and both fixed-point polynomial tails), the 1/pi words, the
+pi/4 fixed-point constant and the polynomial coefficients were observed in
+that host's libsystem_m; the words are the binary expansion of 1/pi and the
+coefficients are darwin-libm.ts's sin() coefficients. The reference values in
+tests/fixtures/darwin-libm/sin-large.json were recorded on the same host with
+tools/libm-probe/darwin-sin.c.

@@ -1,0 +1,26 @@
+asubboost audio filter (src/audio/asubboost.ts)
+
+src/audio/asubboost.ts adapts FFmpeg libavfilter/af_asubboost.c: the dry,
+wet, boost, decay, feedback, cutoff, slope, delay and channels AVOptions,
+get_coeffs(), config_input()'s rate / 10 delay buffer and filter_channels() on
+planar double samples (FILTER_SINGLE_SAMPLEFMT(AV_SAMPLE_FMT_DBLP)), with the
+channels option selecting the filtered channels by id.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+af_asubboost.c is part of FFmpeg and carries no individual copyright line.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 reference object
+af_asubboost.o: sin/cos from one __sincos_stret call (the reference host's
+libsystem_m, src/audio/darwin-libm.ts), alpha with its fused multiply-add,
+the biquad, delay-buffer and smoothing updates fused as there, and av_clipd as
+FFMIN(FFMAX(x, 0), max) (fmaxnm), so NaN clips to 0.
+
+This is a scoped adaptation: channels strings that
+av_channel_layout_from_string does not parse into a native or custom order
+(native ignores the failure and bypasses every channel), channel selections on
+inputs without a known layout, rates whose delay buffer would be empty (native
+writes out of bounds), timeline enable, runtime commands, generic filter
+options, quoting and escaping, automatic rate conversion and FLAC input are
+refused. The linux/x64 reference (glibc libm, no contraction) is not modelled.

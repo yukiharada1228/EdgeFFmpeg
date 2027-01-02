@@ -52,3 +52,8 @@ export {speechnorm} from './speechnorm.js';
 export {aeval} from './aeval.js';
 export {adeclick,adeclip} from './adeclick.js';
 export {anlmdn} from './anlmdn.js';
+export {acrusher} from './acrusher.js';
+export {acontrast} from './acontrast.js';
+export {crossfeed} from './crossfeed.js';
+export {asubboost} from './asubboost.js';
+export {aexciter} from './aexciter.js';
