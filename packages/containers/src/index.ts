@@ -80,3 +80,10 @@ export {readFlacSeekTimestamp} from './flac/seek-timestamp.js';
 export type {FlacSeekTimestamp} from './flac/seek-timestamp.js';
 export {seekFlacTimestamp} from './flac/seek.js';
 export type {FlacSeekOptions} from './flac/seek.js';
+
+export {planAviVideo,muxAviVideo,AviMuxError} from './avi/mux.js';
+export type {AviVideoStream,AviMuxOptions,AviVideoLayout} from './avi/mux.js';
+export {openAviVideo,isAviSignature,AviDemuxError} from './avi/demux.js';
+export type {AviDemuxOptions,AviVideoInfo,AviVideoInput} from './avi/demux.js';
+export {muxEncodedVideo,EncodedVideoMuxError} from './encoded-video.js';
+export type {EncodedVideoStream,EncodedVideoMuxOptions} from './encoded-video.js';

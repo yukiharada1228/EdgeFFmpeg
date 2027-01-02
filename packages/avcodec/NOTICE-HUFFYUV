@@ -1,0 +1,35 @@
+Scoped HuffYUV / FFVHuff encoder and decoder
+
+src/huffyuv/encoder.ts, decoder.ts, huffman.ts and format.ts adapt
+libavcodec/huffyuvenc.c (encode_init, store_table, store_huffman_tables,
+encode_422_bitstream, encode_plane_bitstream, encode_gray_bitstream,
+encode_bgra_bitstream, encode_frame, the context/non_deterministic/pred
+AVOptions), libavcodec/huffyuvdec.c (decode_init, read_len_table,
+read_huffman_tables, decode_422/plane/gray/bgr_bitstream, decode_slice,
+decode_frame), libavcodec/huffyuv.c (ff_huffyuv_generate_bits_table),
+libavcodec/huffman.c (ff_huff_gen_len_table, heap_sift), and the scalar C
+paths of libavcodec/huffyuvdsp.c, huffyuvencdsp.c, lossless_videodsp.c and
+lossless_videoencdsp.c (diff_bytes, sub_median_pred, add_left_pred,
+add_median_pred, add_hfyu_left_pred_bgr32).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+huffyuvenc.c, huffyuvdec.c, huffyuv.c: Copyright (c) 2002-2014 Michael
+Niedermayer; huffman.c: Copyright (c) 2006 Konstantin Shishkov, (c) 2007
+Loren Merritt. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not the complete codec: 8-bit
+samples only. Encoder formats: huffyuv yuv422p/rgb24/bgra; ffvhuff
+yuv420p/yuv422p (legacy interleaved path), yuv444p/gray/gbrp/yuva420p
+(version 3 planar path), rgb24/bgra. High bit depth formats and the 8-bit
+version 3 layouts without frame storage here are refused. Two-pass
+statistics (stats_in/stats_out, AV_CODEC_FLAG_PASS1/2) are not implemented.
+The decoder accepts version 2/3 extradata only (no classic-table version 0/1
+streams) and reads codes with a canonical-table lookup instead of the joint
+VLC tables; both give identical symbols for valid streams. Pictures whose
+native encode/decode touches rows outside the picture or leaves chroma
+undefined, unknown predictors, packets whose size is not a multiple of four
+and overreads past the zeroed AV_INPUT_BUFFER_PADDING_SIZE are refused.
+Corrupt-stream recovery (native temp-buffer reuse on truncated packets) is
+not certified. Huffman weights are exact doubles; statistics beyond 2^53
+after the <<14 shift are refused rather than wrapped as uint64.

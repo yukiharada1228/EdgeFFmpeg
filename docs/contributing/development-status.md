@@ -1,5 +1,12 @@
 # Development status
 
+HuffYUV and FFVHuff now encode and decode the 8-bit scope (huffyuv yuv422p/rgb24/bgra;
+ffvhuff yuv420p/yuv422p/yuv444p/gray/gbrp/yuva420p/rgb24/bgra) with left/plane/median
+prediction and ffvhuff context tables. Packets, extradata and complete seekable AVI
+files match Native byte for byte; AVI decoding to rawvideo/framecrc matches Native.
+High bit depth, automatic conversion, two-pass and non-deterministic threading are
+refused. See [HuffYUV](huffyuv.md).
+
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.
 An actual pinned decoder callback and fresh WAV CLI comparisons cover the finite

@@ -144,3 +144,7 @@ export {pngZlibHeaderRejected} from './png-zlib-header.js';
 
 export {decodeImaWavBlock,ImaWavError} from './ima-wav.js';
 export type {ImaWavFormat,ImaWavOptions,ImaWavDecodedBlock} from './ima-wav.js';
+
+/** Scoped 8-bit HuffYUV/FFVHuff encoder and decoder (huffyuvenc.c/huffyuvdec.c). */
+export {createHuffyuvEncoder,createHuffyuvDecoder,HuffyuvError,huffGenLenTable,generateBitsTable,storeTable,readLenTable,huffyuvEncoderFormat,huffyuvEncoderFormats,huffyuvFormatInfo,HUFFYUV_LEFT,HUFFYUV_PLANE,HUFFYUV_MEDIAN} from './huffyuv/index.js';
+export type {HuffyuvEncoder,HuffyuvEncoderOptions,HuffyuvDecoder,HuffyuvDecoderOptions,HuffyuvStreamInfo,HuffyuvCodec,HuffyuvPredictor,HuffyuvFormatInfo} from './huffyuv/index.js';

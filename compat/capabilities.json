@@ -3128,9 +3128,13 @@
       "id": "codec.ffvhuff",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/huffyuv.test.ts",
+        "tests/differential/huffyuv-codec.test.ts",
+        "tests/differential/huffyuv-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -3138,7 +3142,8 @@
       "reference": {
         "name": "ffvhuff",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "ffvhuff codec: encoder (yuv420p, yuv422p (legacy bitstream_bpp 12/16 path), yuv444p, gray, gbrp, yuva420p (version 3 planar), rgb24, bgra) and decoder as described on encoder.ffvhuff and decoder.ffvhuff. Scoped port of huffyuvenc.c (encode_init extradata/table construction, ff_huff_gen_len_table, ff_huffyuv_generate_bits_table, store_table, encode_422/plane/gray/bgra_bitstream, encode_frame) with the scalar lossless_videoencdsp/huffyuvencdsp paths, 8-bit samples only. Packets and extradata (method byte with decorrelate bit, bitstream_bpp or version-3 depth/subsampling byte, interlace/context flags, RLE Huffman length tables) are byte-identical to Native for -pred left/plane/median (AV_OPT_TYPE_INT through av_expr with left/plane/median/default/min/max consts, range error 222, llrint), -flags +ilme (interlaced prediction) and bitexact, in AVI (HFYU/FFVH fourcc), framecrc (with #extradata) and rawvideo packet output. Routes: declared rawvideo input (-pix_fmt/-s/-framerate, -frames:v, -map 0:v, -threads) only; the input pixel format must be one the encoder accepts (no automatic conversion, -pix_fmt must equal it) and the input size must be whole frames; frame rates that native rawvideo stream probing retimes and >1000 fps AVI rates (rewritten to 600/1 natively) are refused. Encoder-init errors (odd width for 4:2:0/4:2:2, median with RGB) fail with 234 before output opens. Median legacy-YUV pictures too small for the encoder's unchecked row reads, and interlaced pictures under 6 rows, are refused. No -vf/filters, no two-pass (-pass/-flags +pass1/stats), no -b:v. ffvhuff adds -context 0/1 (per-frame tables; stats halving) and -non_deterministic (AV_OPT_TYPE_BOOL); context=1 with non_deterministic=1 is refused because native then frame-threads nondeterministically; huffyuv ignores -context like native. Scoped port of huffyuvdec.c (decode_init version 2/3 extradata, read_len_table/read_huffman_tables, decode_422/plane/gray/bgr_bitstream, left/plane/median reconstruction, decode_frame) with the scalar lossless_videodsp/huffyuvdsp paths. Output (rawvideo or framecrc, tb = AVI scale/rate reduced) matches Native decoding of Native- and Edge-encoded AVI streams, including the 24-bit bgr0 padding byte pattern (255 first coded row, then left/plane accumulation), interlaced and context=1 streams. Input: plain RIFF AVI with one vids stream (HFYU/FFVH, case-insensitive), idx1 must agree with the sequential movi chunks, no OpenDML AVIX, no dropped (empty) chunks, nonzero strh start refused; undeclared AVI inputs are probed by signature. Version 0/1 (classic tables, no extradata), >8-bit depths, version-3 layouts without frame storage here (yuv410p/411p/440p, yuva422p/444p, gbrap), unknown predictors, odd-dimension subsampled version-3 pictures (native leaves the last chroma row/column undefined), packets whose size is not a multiple of four and bitstream overreads beyond the zeroed padding are refused; corrupt-stream recovery is not certified. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "codec.fic",
@@ -3755,9 +3760,13 @@
       "id": "codec.huffyuv",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/huffyuv.test.ts",
+        "tests/differential/huffyuv-codec.test.ts",
+        "tests/differential/huffyuv-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -3765,7 +3774,8 @@
       "reference": {
         "name": "huffyuv",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "huffyuv codec: encoder (yuv422p, rgb24, bgra (RGB32)) and decoder as described on encoder.huffyuv and decoder.huffyuv. Scoped port of huffyuvenc.c (encode_init extradata/table construction, ff_huff_gen_len_table, ff_huffyuv_generate_bits_table, store_table, encode_422/plane/gray/bgra_bitstream, encode_frame) with the scalar lossless_videoencdsp/huffyuvencdsp paths, 8-bit samples only. Packets and extradata (method byte with decorrelate bit, bitstream_bpp or version-3 depth/subsampling byte, interlace/context flags, RLE Huffman length tables) are byte-identical to Native for -pred left/plane/median (AV_OPT_TYPE_INT through av_expr with left/plane/median/default/min/max consts, range error 222, llrint), -flags +ilme (interlaced prediction) and bitexact, in AVI (HFYU/FFVH fourcc), framecrc (with #extradata) and rawvideo packet output. Routes: declared rawvideo input (-pix_fmt/-s/-framerate, -frames:v, -map 0:v, -threads) only; the input pixel format must be one the encoder accepts (no automatic conversion, -pix_fmt must equal it) and the input size must be whole frames; frame rates that native rawvideo stream probing retimes and >1000 fps AVI rates (rewritten to 600/1 natively) are refused. Encoder-init errors (odd width for 4:2:0/4:2:2, median with RGB) fail with 234 before output opens. Median legacy-YUV pictures too small for the encoder's unchecked row reads, and interlaced pictures under 6 rows, are refused. No -vf/filters, no two-pass (-pass/-flags +pass1/stats), no -b:v. -context is silently unused for huffyuv, like native. Scoped port of huffyuvdec.c (decode_init version 2/3 extradata, read_len_table/read_huffman_tables, decode_422/plane/gray/bgr_bitstream, left/plane/median reconstruction, decode_frame) with the scalar lossless_videodsp/huffyuvdsp paths. Output (rawvideo or framecrc, tb = AVI scale/rate reduced) matches Native decoding of Native- and Edge-encoded AVI streams, including the 24-bit bgr0 padding byte pattern (255 first coded row, then left/plane accumulation), interlaced and context=1 streams. Input: plain RIFF AVI with one vids stream (HFYU/FFVH, case-insensitive), idx1 must agree with the sequential movi chunks, no OpenDML AVIX, no dropped (empty) chunks, nonzero strh start refused; undeclared AVI inputs are probed by signature. Version 0/1 (classic tables, no extradata), >8-bit depths, version-3 layouts without frame storage here (yuv410p/411p/440p, yuva422p/444p, gbrap), unknown predictors, odd-dimension subsampled version-3 pictures (native leaves the last chroma row/column undefined), packets whose size is not a multiple of four and bitstream overreads beyond the zeroed padding are refused; corrupt-stream recovery is not certified. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "codec.hymt",
@@ -12057,9 +12067,13 @@
       "id": "decoder.ffvhuff",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/huffyuv.test.ts",
+        "tests/differential/huffyuv-codec.test.ts",
+        "tests/differential/huffyuv-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -12067,7 +12081,8 @@
       "reference": {
         "name": "ffvhuff",
         "flags": "VF..BD"
-      }
+      },
+      "notes": "ffvhuff decoder: Scoped port of huffyuvdec.c (decode_init version 2/3 extradata, read_len_table/read_huffman_tables, decode_422/plane/gray/bgr_bitstream, left/plane/median reconstruction, decode_frame) with the scalar lossless_videodsp/huffyuvdsp paths. Output (rawvideo or framecrc, tb = AVI scale/rate reduced) matches Native decoding of Native- and Edge-encoded AVI streams, including the 24-bit bgr0 padding byte pattern (255 first coded row, then left/plane accumulation), interlaced and context=1 streams. Input: plain RIFF AVI with one vids stream (HFYU/FFVH, case-insensitive), idx1 must agree with the sequential movi chunks, no OpenDML AVIX, no dropped (empty) chunks, nonzero strh start refused; undeclared AVI inputs are probed by signature. Version 0/1 (classic tables, no extradata), >8-bit depths, version-3 layouts without frame storage here (yuv410p/411p/440p, yuva422p/444p, gbrap), unknown predictors, odd-dimension subsampled version-3 pictures (native leaves the last chroma row/column undefined), packets whose size is not a multiple of four and bitstream overreads beyond the zeroed padding are refused; corrupt-stream recovery is not certified. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "decoder.fic",
@@ -12675,9 +12690,13 @@
       "id": "decoder.huffyuv",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/huffyuv.test.ts",
+        "tests/differential/huffyuv-codec.test.ts",
+        "tests/differential/huffyuv-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -12685,7 +12704,8 @@
       "reference": {
         "name": "huffyuv",
         "flags": "VF..BD"
-      }
+      },
+      "notes": "huffyuv decoder: Scoped port of huffyuvdec.c (decode_init version 2/3 extradata, read_len_table/read_huffman_tables, decode_422/plane/gray/bgr_bitstream, left/plane/median reconstruction, decode_frame) with the scalar lossless_videodsp/huffyuvdsp paths. Output (rawvideo or framecrc, tb = AVI scale/rate reduced) matches Native decoding of Native- and Edge-encoded AVI streams, including the 24-bit bgr0 padding byte pattern (255 first coded row, then left/plane accumulation), interlaced and context=1 streams. Input: plain RIFF AVI with one vids stream (HFYU/FFVH, case-insensitive), idx1 must agree with the sequential movi chunks, no OpenDML AVIX, no dropped (empty) chunks, nonzero strh start refused; undeclared AVI inputs are probed by signature. Version 0/1 (classic tables, no extradata), >8-bit depths, version-3 layouts without frame storage here (yuv410p/411p/440p, yuva422p/444p, gbrap), unknown predictors, odd-dimension subsampled version-3 pictures (native leaves the last chroma row/column undefined), packets whose size is not a multiple of four and bitstream overreads beyond the zeroed padding are refused; corrupt-stream recovery is not certified. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "decoder.hymt",
@@ -18333,9 +18353,13 @@
       "id": "demuxer.avi",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/huffyuv.test.ts",
+        "tests/differential/huffyuv-codec.test.ts",
+        "tests/differential/huffyuv-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -18344,7 +18368,8 @@
         "name": "avi",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Single video stream subset of avidec.c for HuffYUV/FFVHuff: RIFF AVI hdrl/strl/strh/strf (extradata per the biSize/strf-size rule), sequential movi 00dc/00db chunks validated against idx1, time base from reduced scale/rate. Refuses multiple streams, non-video streams, other codec tags, OpenDML AVIX segments, rec lists, empty chunks, nonzero start and idx1 that disagrees with movi. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "demuxer.avr",
@@ -25111,9 +25136,13 @@
       "id": "encoder.ffvhuff",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/huffyuv.test.ts",
+        "tests/differential/huffyuv-codec.test.ts",
+        "tests/differential/huffyuv-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -25121,7 +25150,8 @@
       "reference": {
         "name": "ffvhuff",
         "flags": "VF...D"
-      }
+      },
+      "notes": "ffvhuff encoder formats: yuv420p, yuv422p (legacy bitstream_bpp 12/16 path), yuv444p, gray, gbrp, yuva420p (version 3 planar), rgb24, bgra. Scoped port of huffyuvenc.c (encode_init extradata/table construction, ff_huff_gen_len_table, ff_huffyuv_generate_bits_table, store_table, encode_422/plane/gray/bgra_bitstream, encode_frame) with the scalar lossless_videoencdsp/huffyuvencdsp paths, 8-bit samples only. Packets and extradata (method byte with decorrelate bit, bitstream_bpp or version-3 depth/subsampling byte, interlace/context flags, RLE Huffman length tables) are byte-identical to Native for -pred left/plane/median (AV_OPT_TYPE_INT through av_expr with left/plane/median/default/min/max consts, range error 222, llrint), -flags +ilme (interlaced prediction) and bitexact, in AVI (HFYU/FFVH fourcc), framecrc (with #extradata) and rawvideo packet output. Routes: declared rawvideo input (-pix_fmt/-s/-framerate, -frames:v, -map 0:v, -threads) only; the input pixel format must be one the encoder accepts (no automatic conversion, -pix_fmt must equal it) and the input size must be whole frames; frame rates that native rawvideo stream probing retimes and >1000 fps AVI rates (rewritten to 600/1 natively) are refused. Encoder-init errors (odd width for 4:2:0/4:2:2, median with RGB) fail with 234 before output opens. Median legacy-YUV pictures too small for the encoder's unchecked row reads, and interlaced pictures under 6 rows, are refused. No -vf/filters, no two-pass (-pass/-flags +pass1/stats), no -b:v. ffvhuff adds -context 0/1 (per-frame tables; stats halving) and -non_deterministic (AV_OPT_TYPE_BOOL); context=1 with non_deterministic=1 is refused because native then frame-threads nondeterministically; huffyuv ignores -context like native. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "encoder.fits",
@@ -25319,9 +25349,13 @@
       "id": "encoder.huffyuv",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/huffyuv.test.ts",
+        "tests/differential/huffyuv-codec.test.ts",
+        "tests/differential/huffyuv-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -25329,7 +25363,8 @@
       "reference": {
         "name": "huffyuv",
         "flags": "VF...D"
-      }
+      },
+      "notes": "huffyuv encoder formats: yuv422p, rgb24, bgra (RGB32). Scoped port of huffyuvenc.c (encode_init extradata/table construction, ff_huff_gen_len_table, ff_huffyuv_generate_bits_table, store_table, encode_422/plane/gray/bgra_bitstream, encode_frame) with the scalar lossless_videoencdsp/huffyuvencdsp paths, 8-bit samples only. Packets and extradata (method byte with decorrelate bit, bitstream_bpp or version-3 depth/subsampling byte, interlace/context flags, RLE Huffman length tables) are byte-identical to Native for -pred left/plane/median (AV_OPT_TYPE_INT through av_expr with left/plane/median/default/min/max consts, range error 222, llrint), -flags +ilme (interlaced prediction) and bitexact, in AVI (HFYU/FFVH fourcc), framecrc (with #extradata) and rawvideo packet output. Routes: declared rawvideo input (-pix_fmt/-s/-framerate, -frames:v, -map 0:v, -threads) only; the input pixel format must be one the encoder accepts (no automatic conversion, -pix_fmt must equal it) and the input size must be whole frames; frame rates that native rawvideo stream probing retimes and >1000 fps AVI rates (rewritten to 600/1 natively) are refused. Encoder-init errors (odd width for 4:2:0/4:2:2, median with RGB) fail with 234 before output opens. Median legacy-YUV pictures too small for the encoder's unchecked row reads, and interlaced pictures under 6 rows, are refused. No -vf/filters, no two-pass (-pass/-flags +pass1/stats), no -b:v. -context is silently unused for huffyuv, like native. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "encoder.jpeg2000",
@@ -35987,9 +36022,13 @@
       "id": "muxer.avi",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/huffyuv.test.ts",
+        "tests/differential/huffyuv-codec.test.ts",
+        "tests/differential/huffyuv-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35998,7 +36037,8 @@
         "name": "avi",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Single HuffYUV/FFVHuff video stream subset of avienc.c/riffenc.c for seekable output: avih/strh/strf (ff_put_bmp_header with extradata and odd pad), 256-entry JUNK OpenDML master-index reservation, odml/dmlh JUNK, LIST/INFO ISFT Lavf63.1.102 unless -bitexact/-fflags +bitexact, 1016-byte JUNK padding, 00dc chunks with even padding and keyframe idx1; counters, suggested buffer size and sizes are planned from a first encoding pass so the header is final before output opens. Byte-identical to Native file output. No audio or other codecs, no vprp (SAR), no metadata, no OpenDML beyond 1 GiB, no non-seekable (pipe) layout, no reserve_index_space/write_channel_mask/flipped_raw_rgb options, >1000 fps rates refused. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "muxer.avif",
