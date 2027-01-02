@@ -103,6 +103,7 @@ import {MATROSKA_MUXER_OPTIONS,refuseWebmOutput,webmOutputFormat,webmOutputReque
 import {executeMatroskaWebm} from './matroska-webm.js';
 import {executeMatroskaFlacCopy,matroskaFlacCopyRequested} from './matroska-flac.js';
 import {executeFfv1RawVideo,wantsFfv1RawVideo} from './ffv1-output.js';
+import {aviInputIsHuffyuv,executeHuffyuv,wantsHuffyuv} from './huffyuv-stream.js';
 import {filteredPacketSchedule,slicePacketSchedule} from './packet-schedule.js';
 import {clipPacketSections,packetSectionSamplesForFrames} from './packet-sections.js';
 import {remixAudioFrame,remixInternalFormat,convertAudioFrame,resampleAudio,resampleInternalFormat,resampledSampleCount,planAudioResample} from '@edge-ffmpeg/swresample';
@@ -201,6 +202,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const filesystem=context.filesystem;
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
+      if(wantsHuffyuv(command))return executeHuffyuv(command,context,numericProfile);
       if(command.inputs.some(file=>['gif','gif_pipe'].includes(file.options.filter(option=>option.name==='-f').at(-1)?.value??'')))return createGifBackend(pixelArithmetic,numericProfile).execute(command,context);
       // HLS output (or any HLS muxer option) is refused or accepted before any input is opened.
       if(wantsHlsMux(command)){preflightHlsCopy(command,context,numericProfile);return executeHlsCopy(command,context,numericProfile);}
@@ -709,6 +711,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&command.inputs.length===1){
         const declared=command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value;
         if(declared==='avi'||declared===undefined&&acceptedReader&&await probeAviInput(acceptedReader,context.signal)){
+          // HFYU/FFVH video streams go to the HuffYUV/FFVHuff decoder route; every other AVI stays on the rawvideo/PCM routes.
+          if(await aviInputIsHuffyuv(command,context)){const input=command.inputs[0]!;return executeHuffyuv(declared==='avi'?command:{...command,inputs:[{...input,options:[{name:'-f',value:'avi'},...input.options]}]},context,numericProfile);}
           const routed=await executeAviInput(command,context,{...(acceptedReader?{accepted:acceptedReader}:{}),pixelArithmetic,numericProfile});
           if(routed)return routed;
           if(declared===undefined){const input=command.inputs[0]!;command={...command,inputs:[{...input,options:[{name:'-f',value:'avi'},...input.options]}]};}

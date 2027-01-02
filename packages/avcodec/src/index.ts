@@ -285,3 +285,6 @@ export type {TtaDecoderConfig,TtaDecodeOptions,TtaDecodedFrame,TtaSampleFormat} 
 export {encodeTtaFrame,ttaEncoderParameters} from './tta/encode.js';
 export type {TtaEncoderConfig,TtaEncoderParameters,TtaEncodeOptions} from './tta/encode.js';
 export {ttaCrc32,ttaCrcUpdate} from './tta/data.js';
+/** Scoped 8-bit HuffYUV/FFVHuff encoder and decoder (huffyuvenc.c/huffyuvdec.c). */
+export {createHuffyuvEncoder,createHuffyuvDecoder,HuffyuvError,huffGenLenTable,generateBitsTable,storeTable,readLenTable,huffyuvEncoderFormat,huffyuvEncoderFormats,huffyuvFormatInfo,HUFFYUV_LEFT,HUFFYUV_PLANE,HUFFYUV_MEDIAN} from './huffyuv/index.js';
+export type {HuffyuvEncoder,HuffyuvEncoderOptions,HuffyuvDecoder,HuffyuvDecoderOptions,HuffyuvStreamInfo,HuffyuvCodec,HuffyuvPredictor,HuffyuvFormatInfo} from './huffyuv/index.js';

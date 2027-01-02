@@ -21,7 +21,9 @@ const values = new Set(["-sws_flags", "-dialnorm", "-dsur_mode", "-center_mixlev
   // ProRes encoder AVOptions (-profile is listed above); -bits_per_mb/-quant_mat are prores_ks-only and prores_aw ignores them with a warning.
   "-vendor", "-bits_per_mb", "-quant_mat",
   // dca decoder AVOptions; the DTS route refuses channel_order/downmix explicitly.
-  "-core_only", "-channel_order", "-downmix"]);
+  "-core_only", "-channel_order", "-downmix",
+  // huffyuv/ffvhuff encoder AVOptions (-pred and -context are listed above); -non_deterministic with -context 1 is refused.
+  "-non_deterministic"]);
 /**
  * libavutil/hash.c names av_hash_alloc accepts (av_strcasecmp, ASCII folding) whose digests are not ported: refused here, before any
  * backend runs. md5, sha160, sha224, sha256, crc32 and adler32 pass; other values pass too and the muxer refuses them as av_hash_alloc does.

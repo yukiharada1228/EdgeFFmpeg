@@ -193,3 +193,9 @@ export {openTta,probeTta,hasTtaId3v2,ttaSeekFrame,TtaDemuxError} from './tta/dem
 export type {TtaDemuxInfo,TtaDemuxInput,TtaDemuxOptions,TtaTagInfo,TtaApeItem} from './tta/demux.js';
 export {muxTta,planTtaMux,validateTtaMux,TtaMuxError} from './tta/mux.js';
 export type {TtaMuxParameters,TtaMuxFrame,TtaMuxOptions} from './tta/mux.js';
+export {planAviVideo,muxAviVideo,AviMuxError} from './avi/mux.js';
+export type {AviVideoStream as AviCodedVideoStream,AviMuxOptions,AviVideoLayout} from './avi/mux.js';
+export {openAviVideo,isAviSignature,AviDemuxError} from './avi/demux.js';
+export type {AviDemuxOptions,AviVideoInfo as AviCodedVideoInfo,AviVideoInput} from './avi/demux.js';
+export {muxEncodedVideo,EncodedVideoMuxError} from './encoded-video.js';
+export type {EncodedVideoStream,EncodedVideoMuxOptions} from './encoded-video.js';

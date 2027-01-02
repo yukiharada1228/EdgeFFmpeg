@@ -17,3 +17,31 @@ LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt
 The original source and full notices remain in the pinned upstream submodule.
 This is a scoped TypeScript adaptation; it does not execute or link FFmpeg at runtime, and it is not the
 complete AVI muxer or demuxer (no OpenDML AVIX segments, compressed codecs or multiple streams).
+
+Additionally, the HuffYUV/FFVHuff AVI muxer/demuxer and encoded-video framecrc output:
+
+src/avi/mux.ts adapts libavformat/avienc.c (avi_init master index size,
+avi_write_header, write_odml_master, avi_write_packet_internal,
+avi_write_idx1, avi_write_counters, avi_write_trailer) and
+libavformat/riffenc.c (ff_start_tag, ff_end_tag, ff_put_bmp_header,
+ff_parse_specific_params, ff_riff_write_info, ff_riff_write_info_tag).
+src/avi/demux.ts adapts the hdrl/strl/strh/strf and idx1 handling of
+libavformat/avidec.c and riffdec.c ff_get_bmp_header.
+src/encoded-video.ts adapts libavformat/framecrcenc.c, framehash.c
+(ff_framehash_write_header extradata line) and rawenc.c.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+avienc.c, riffenc.c: Copyright (c) 2000 Fabrice Bellard; avidec.c:
+Copyright (c) 2001 Fabrice Bellard; framecrcenc.c: Copyright (c) 2002
+Fabrice Bellard. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation: one HuffYUV/FFVHuff video stream,
+seekable-output layout only. The muxer plans packet sizes from a first
+encoding pass so the header already holds the values native patches at the
+trailer. Audio, other codecs, vprp/SAR, metadata, OpenDML RIFF-AVIX segments
+beyond 1 GiB, non-seekable layouts, frame skipping/duplication and the
+reserve_index_space, write_channel_mask and flipped_raw_rgb options are not
+implemented. The demuxer reads movi chunks sequentially and refuses files
+whose idx1 differs, multiple streams, AVIX segments, empty chunks and
+nonzero stream starts.

@@ -1,5 +1,12 @@
 # Development status
 
+HuffYUV and FFVHuff now encode and decode the 8-bit scope (huffyuv yuv422p/rgb24/bgra;
+ffvhuff yuv420p/yuv422p/yuv444p/gray/gbrp/yuva420p/rgb24/bgra) with left/plane/median
+prediction and ffvhuff context tables. Packets, extradata and complete seekable AVI
+files match Native byte for byte; AVI decoding to rawvideo/framecrc matches Native.
+High bit depth, automatic conversion, two-pass and non-deterministic threading are
+refused. See [HuffYUV](huffyuv.md).
+
 SAMI, SubViewer 1/2, VPlayer, RealText, JACOsub, Spruce STL, PJS, MPSub and AQTitle join the text subtitle path: ports
 of their libavformat demuxers (with the SMIL chunk reader, queue merging and the reference libc's unstable qsort order)
 and of the sami, subviewer, realtext, jacosub and vplayer/stl/pjs/subviewer1 decoders, the jacosub muxer for stream copy,
