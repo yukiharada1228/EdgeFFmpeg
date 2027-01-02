@@ -1,0 +1,18 @@
+Scoped NUT container muxer and demuxer for one PCM audio stream
+
+The startcodes, frame-code flags, PCM codec tags, ff_lsb2full and syncpoint bookkeeping in src/nut/common.ts follow
+libavformat/nut.h and nut.c (ff_nut_audio_tags, ff_nut_audio_extra_tags, ff_nut_codec_tags with ff_codec_wav_tags,
+ff_nut_reset_ts, ff_lsb2full, ff_nut_add_sp). The muxer in src/nut/mux.ts follows libavformat/nutenc.c (nut_write_header,
+build_elision_headers, build_frame_code, write_mainheader, write_streamheader, write_globalinfo, write_streaminfo,
+put_packet, put_v/put_s/put_str/put_tt, get_needed_flags, find_best_header_idx, nut_write_packet, write_index,
+nut_write_trailer and the syncpoints/write_index AVOptions). The demuxer in src/nut/demux.ts and src/nut/reader.ts follows
+libavformat/nutdec.c (nut_probe, get_packetheader, get_str, get_s, get_fourcc, skip_reserved, decode_main_header,
+decode_stream_header, decode_info_header, decode_syncpoint, find_and_decode_index, decode_frame_header, decode_frame,
+nut_read_packet, read_seek) and the ffio_read_varlen/ff_crc04C11DB7_update checksum of libavformat/aviobuf.c. The option
+parsing in src/nut/options.ts follows libavutil/opt.c (set_string_number for flags, set_string_bool).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c)2004-2007 Michael Niedermayer;(c)2003 Alex Beregszaszi.
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete nut demuxer or muxer.

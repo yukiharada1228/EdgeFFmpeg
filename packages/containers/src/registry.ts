@@ -23,6 +23,7 @@ export {nistsphere} from './nistsphere.js';
 export {nullMuxer as null} from './hash/null-mux.js';
 export {oga} from './ogg/encode-mux.js';
 export {ogg} from './ogg/encode-mux.js';
+export {nut} from './nut/descriptor.js';
 export {pvf} from './pvf.js';
 export * from './formats/raw-pcm.js';
 export {rso} from './rso.js';

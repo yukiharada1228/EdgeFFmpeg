@@ -274,8 +274,15 @@ export async function acceptAdtsInput(command:ParsedCommand,context:BackendConte
  if(declared==='aac')return reader;
  const length=Number(reader.size<2048n?reader.size:2048n);
  if(length<9)return null;
- const head=await waitIo(reader.readAt(0n,length,context.signal),context.signal);
- return adtsProbeScore(head)>=51?reader:null;
+ // The probe window is read in budget-sized pieces: a filesystem may cap single reads below 2048 bytes.
+ const head=new Uint8Array(length),step=Math.max(1,Math.min(length,context.budget.maxBufferBytes));
+ let filled=0;
+ while(filled<length){
+  const piece=await waitIo(reader.readAt(BigInt(filled),Math.min(step,length-filled),context.signal),context.signal);
+  if(!piece.length)break;
+  const used=Math.min(piece.length,length-filled);head.set(piece.subarray(0,used),filled);filled+=used;
+ }
+ return adtsProbeScore(head.subarray(0,filled))>=51?reader:null;
 }
 /** Raw ADTS input (libavformat/aacdec.c): one packet per ADTS frame, header included; the decoder parses each header. */
 export async function executeAacAdtsDecode(command:ParsedCommand,context:BackendContext,reader:ReadHandle):Promise<readonly string[]>{

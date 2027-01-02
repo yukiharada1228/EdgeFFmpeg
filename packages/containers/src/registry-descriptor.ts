@@ -11,6 +11,8 @@ export interface ContainerStreamInfo {
   /** Global metadata the native demuxer exports beyond its software tag (WAV LIST/INFO other than ISFT, bext, ...),
    * known only to demuxers that detect it; encoding muxers that would write it refuse such inputs. */
   readonly tags?:boolean;
+  /** The stream's native `encoder` metadata tag, which fftools copies to the output stream on stream copy (muxers that write stream metadata read it as ContainerOutputStream.streamEncoder). */
+  readonly streamEncoder?:string;
 }
 /** An opened finite input: packets start at an exact sample frame and carry at most maxPacketBytes. */
 export interface ContainerInput<I extends ContainerStreamInfo=ContainerStreamInfo> {readonly info:I;packets(startSample?:bigint,maxPacketBytes?:number):AsyncIterable<MediaPacket>}
@@ -42,6 +44,9 @@ export interface ContainerDemuxer<I extends ContainerStreamInfo=ContainerStreamI
   packetSpan?(info:I):bigint;
   /** Input -ss at or beyond the end selects nothing, as native does, instead of failing as unimplemented. */
   readonly seekBeyondEnd?:boolean;
+  /** Native input -ss lands on a packet boundary at or before the target (a NUT syncpoint) rather than on the exact sample, and decoding
+   * trims the first packet: decoded output then starts with the rest of the packet holding the target. Stream copy with input -ss is refused. */
+  readonly packetSeek?:boolean;
 }
 export interface ContainerOption {readonly name:string;readonly value:string|null}
 export type ContainerFraming=NonNullable<FrameCrcOptions['framing']>;
@@ -65,6 +70,10 @@ export interface ContainerOutputStream {
   readonly retimed?:boolean;
   /** This format's own output options (mux.options), in command order. */
   readonly options:readonly ContainerOption[];
+  /** The output stream's `encoder` metadata as fftools sets it: "Lavc63.1.102 <codec>" when encoding ("Lavc <codec>" when bitexact),
+   * the input stream's tag on stream copy, else null. Absent when the processing path does not plan it (only the finite PCM backend
+   * sets it); muxers that write stream metadata (nut) read it and refuse an absent value. */
+  readonly streamEncoder?:string|null;
 }
 /** extradata: the encoder's AVCodecParameters extradata (adpcm_ms: 32 bytes), printed by framecrc/framemd5/framehash and written by WAV. */
 export interface CodedAudioGeometry {readonly blockAlign:number;readonly frameSize:number;readonly extradata?:Uint8Array;
@@ -115,7 +124,7 @@ export interface ContainerMuxer {
   readonly extensions?:readonly string[];
   /** Codec when no -c is given: a PCM codec, or 'mp2' (the mp2 muxer's default mp2 encoder). */
   readonly defaultCodec:PcmCodec|'mp2';
-  /** The native default codec when it is not implemented here (avi: ac3): a command without -c is refused
+  /** The native default codec when it is not implemented here (avi: ac3) or not muxed here (nut: mp2): a command without -c is refused
    * with `<label> default audio codec <name> is not implemented` before any output, instead of using defaultCodec. */
   readonly nativeDefaultCodec?:string;
   /** Refusal message when no -c is given because the native default encoder is not PCM (matroska); absent, defaultCodec applies. */

@@ -22337,9 +22337,12 @@
       "id": "demuxer.nut",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/nut.test.ts",
+        "tests/differential/nut.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -22348,7 +22351,8 @@
         "name": "nut",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "NUT demux + mux for one PCM audio stream (also muxer.nut). Scoped port of nut.c/nutenc.c/nutdec.c in packages/containers/src/nut/; scope, refusals and evidence in docs/contributing/nut-support.md. Byte-exact against the pinned darwin-arm64 reference: header/main/stream/info packets, the default frame-code table, syncpoints, checksummed frames, elision headers and the trailing index for all 20 PCM codecs; -syncpoints (default/none under -f_strict experimental, flag arithmetic) and -write_index; demux via framecrc/WAV/AIFF/raw/NUT outputs (framecrc is compared), including input -ss through the index (decoded output). Refused with native statuses: -syncpoints none/timestamped without experimental (88), bad option values (234), header-only input (183). Refused explicitly (exit 1): the native default codec mp2 (no -c:a; this port muxes PCM tags only), NUT output from filter-graph/concat/audio-source paths (no planned stream encoder tag), damaged info packets before the first syncpoint (native logs them and continues), timestamped/broadcast syncpoints, video/subtitle/data streams, several streams, non-PCM codec tags, chapters, damaged input needing resync, varying packet durations or timestamp gaps, stream copy with input -ss, input -ss on syncpoints-none files. Not covered: rawvideo and other video codecs (ffv1/mpeg4/mp2 packets are not muxed by this port), FLAC, metadata other than encoder tags, Workers/R2 and Linux runs."
     },
     {
       "id": "demuxer.nuv",
@@ -39986,9 +39990,12 @@
       "id": "muxer.nut",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/nut.test.ts",
+        "tests/differential/nut.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -39997,7 +40004,8 @@
         "name": "nut",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "NUT demux + mux for one PCM audio stream (also demuxer.nut). Scoped port of nut.c/nutenc.c/nutdec.c in packages/containers/src/nut/; scope, refusals and evidence in docs/contributing/nut-support.md. Byte-exact against the pinned darwin-arm64 reference: header/main/stream/info packets, the default frame-code table, syncpoints, checksummed frames, elision headers and the trailing index for all 20 PCM codecs; -syncpoints (default/none under -f_strict experimental, flag arithmetic) and -write_index; demux via framecrc/WAV/AIFF/raw/NUT outputs (framecrc is compared), including input -ss through the index (decoded output). Refused with native statuses: -syncpoints none/timestamped without experimental (88), bad option values (234), header-only input (183). Refused explicitly (exit 1): the native default codec mp2 (no -c:a; this port muxes PCM tags only), NUT output from filter-graph/concat/audio-source paths (no planned stream encoder tag), damaged info packets before the first syncpoint (native logs them and continues), timestamped/broadcast syncpoints, video/subtitle/data streams, several streams, non-PCM codec tags, chapters, damaged input needing resync, varying packet durations or timestamp gaps, stream copy with input -ss, input -ss on syncpoints-none files. Not covered: rawvideo and other video codecs (ffv1/mpeg4/mp2 packets are not muxed by this port), FLAC, metadata other than encoder tags, Workers/R2 and Linux runs."
     },
     {
       "id": "muxer.obu",

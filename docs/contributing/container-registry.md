@@ -88,7 +88,7 @@ Steps 1 to 9 run before any output exists. Put every refusal that native would r
 | `mux.label`, `mux.order` | The name in refusals and in the supported-output listing, and its listing position. Leave `order` out: unordered muxers follow the five pre-registry ones by name. |
 | `mux.extensions` | Lower-case output extensions that select the format without `-f`. |
 | `mux.defaultCodec` | The codec when no `-c` is given: a PCM codec, or `mp2` for the raw mp2 muxer, whose default is the mp2 encoder. `supports(defaultCodec)` must be true. |
-| `mux.nativeDefaultCodec` | Optional. The native default codec when it is not ported (`avi`: `ac3`). A command without `-c` is then refused (`<label> default audio codec <name> is not implemented`) before the input opens, instead of silently using `defaultCodec`. |
+| `mux.nativeDefaultCodec` | Optional. The native default codec when it is not ported (`avi`: `ac3`) or not muxed here (`nut`: `mp2`). A command without `-c` is then refused (`<label> default audio codec <name> is not implemented`) before the input opens, instead of silently using `defaultCodec`. |
 | `mux.requiresCodec` | Optional refusal message used instead of `defaultCodec` when no `-c` is given, for a muxer whose native default encoder is not PCM (matroska's is ac3/vorbis). |
 | `mux.supports(codec)`, `mux.refuse(codec, {channels, sampleRate})` | The encodings the muxer writes, and optionally the native-status error for others, for example `containerRefusal(message, 234)` for `EINVAL`. `codec` is a PCM codec or the compressed `adpcm_ima_wav`, `adpcm_ms`, `adpcm_ima_qt`, `adpcm_swf`, `adpcm_yamaha` or `mp2` ([adpcm_ima_wav encoder](adpcm-ima-wav-encoder.md), [adpcm_ms](adpcm-ms.md), [adpcm_ima_qt, adpcm_swf and adpcm_yamaha](adpcm-ima-qt-swf-yamaha.md), [mp2 encoder](mp2-encoder.md)); a muxer accepts the compressed codec only when `supports` returns true for it. The stream argument lets a refusal follow native's check order (RSO refuses stereo before ADPCM). |
 | `mux.options` | Output options only this format accepts, for example `['-hash']`. Their values reach `validate` and `write` as `stream.options`, in command order. |
@@ -109,7 +109,14 @@ Steps 1 to 9 run before any output exists. Put every refusal that native would r
 - `streamCopy`: set for `-c copy`, where no encoder adds stream `encoder` metadata (matroska writes an `ENCODER` tag only for encoded streams).
 - `retimed`: set when an `asetpts` chain feeds Native frames without `framing`; a muxer that writes packet timestamps (matroska) refuses it in `validate`.
 
-`framing` gives the selected range's packet boundaries (span, first packet, schedule or sections), which framecrc and matroska use to regroup packets. `maxResidentBytes` is the command's resident budget, for a muxer that must hold its output until the trailer (matroska).
+- `streamEncoder` (optional): the output stream's `encoder` tag as fftools sets it (`Lavc63.1.102 <codec>`, `Lavc <codec>` when bitexact, or the input's `ContainerStreamInfo.streamEncoder` on stream copy). Only the finite PCM backend sets it; muxers that write stream metadata (nut) read it and refuse an absent value, so filter-graph and concat paths are refused for them.
+
+`framing` gives the selected range's packet boundaries (span, first packet, schedule or sections), which framecrc and matroska use to regroup packets. `maxResidentBytes` is the command's resident budget, for a muxer that must hold its output until the trailer (matroska). `nativePcmPacketSizes` (`pcm-native-packets.ts`) yields the same packet sizes for muxers that need each packet's size before its bytes (nut).
+
+Two optional fields were added for the NUT port ([NUT support](nut-support.md)), which also sets `mux.nativeDefaultCodec` (mp2). No other format sets them:
+
+- `demux.packetSeek`: native input `-ss` lands on a packet boundary before the target and decoding trims that packet. `pcmTimeRange` then starts the first output packet at the next input packet boundary. Stream copy, and reframing or resampling chains, are refused with input `-ss`.
+- `info.streamEncoder`: the input stream's `encoder` tag, carried to `ContainerOutputStream.streamEncoder` on stream copy.
 
 The registry table checks every export when it loads, and fails with `Invalid container registration: <name>` when any of these is broken:
 

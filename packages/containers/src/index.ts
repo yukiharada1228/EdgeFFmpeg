@@ -55,7 +55,7 @@ export type {MovVideoStream,MovVideoMuxOptions} from './mov/video-mux.js';
 export {openBmpStream,BmpStreamError} from './bmp-stream.js';
 export type {BmpStreamOptions} from './bmp-stream.js';
 
-export {ffmpegReferenceMuxerSoftware,muxerSoftware} from './reference-metadata.js';
+export {ffmpegReferenceEncoderSoftware,ffmpegReferenceMuxerSoftware,muxerSoftware} from './reference-metadata.js';
 export type {ReferenceMetadataProfile} from './reference-metadata.js';
 
 export {openFlacPacketRanges} from './flac/ranges.js';

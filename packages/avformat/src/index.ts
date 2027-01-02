@@ -139,7 +139,7 @@ import {parseImaWavBlockSize} from './ima-wav-encode-options.js';
 import {ADPCM_SWF_SAMPLE_RATES,IMA_WAV_BLOCK_SIZE_DEFAULT,MP2_ENCODER_SAMPLE_RATES,MP2_FRAME_SIZE} from '@edge-ffmpeg/avcodec';
 import {encodeMp2Packets,mp2EncoderArithmetic,mp2ScratchBytes,mp2StreamTotals,parseMp2BitRate,planMp2Output} from './mp2-encode-packets.js';
 import type { ReadHandle, WriteHandle, ExecutionBackend } from '@edge-ffmpeg/core';
-import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,detectRawAc3,detectRawDts,detectWv,outputContainerFor,image2CodecForPath,image2NumberTest,image2OpenedProbeScore,probeWavFormatTag,WMA_FAMILY_TAGS} from '@edge-ffmpeg/containers';
+import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,detectRawAc3,ffmpegReferenceEncoderSoftware,detectRawDts,detectWv,outputContainerFor,image2CodecForPath,image2NumberTest,image2OpenedProbeScore,probeWavFormatTag,WMA_FAMILY_TAGS} from '@edge-ffmpeg/containers';
 import type {ContainerOption,ContainerOutputStream} from '@edge-ffmpeg/containers';
 function requirePcm(codec: string | null): PcmCodec {
   if (codec === null || !isPcm(codec)) throw new ExecutionError('unsupported-command', `Unsupported PCM codec: ${codec}`);
@@ -1054,6 +1054,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if(codec==='copy'||remixing)unsupported('Rate conversion currently requires unchanged channels and encoding');
       }
       const padding=filters?.has('generatesOutput')??false;
+      if(demuxer.packetSeek&&inputTime.seek>0n){
+        if(codec==='copy')unsupported('Input seeking with stream copy from this input format is not implemented');
+        if(resampling||filters&&(filters.reframes||filters.clocked||filters.retimes||padding))unsupported('Input seeking from this input format with a reframing, clocked, retiming, padding or resampling chain is not implemented');
+      }
       const packetDuration=resolveDuration(outputTime);
       const packetSubsample=(padding||resampling)&&packetDuration!==null&&packetDuration>0n&&(packetDuration*BigInt(resultRate)+500000n)/1000000n===0n;
       const packetTime=packetSubsample?{...outputTime,duration:null,stop:null}:outputTime;
@@ -1088,7 +1092,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         ? pcmTimeRange(transformedSamples,resultRate,timeOptions(),packetTime,false,null,resultRate)
         : filters?.reframes
         ? pcmTimeRange(filters.outputSamples(inputRange.samples,audio.info.sampleRate,{configuredInput:true,channels:audio.info.channels}),filteredRate,timeOptions(),padding?packetTime:outputTime,false,padding?null:maxFrames,filteredRate,filters.outputPacketSamples(inputRange.span,audio.info.sampleRate))
-        : pcmTimeRange(audio.info.durationSamples, audio.info.sampleRate, inputTime, outputTime, codec === 'copy', maxFrames, filteredRate, inputSpan);
+        : pcmTimeRange(audio.info.durationSamples, audio.info.sampleRate, inputTime, outputTime, codec === 'copy', maxFrames, filteredRate, inputSpan, demuxer.packetSeek ?? false);
       let resampledSchedule=resampling?filteredPacketSchedule(inputRange.samples,inputSpan,audio.info.sampleRate,resultRate,filterSamplePlan):undefined;
       if(resampledSchedule){
         resampledSchedule=slicePacketSchedule(resampledSchedule,range.start,range.samples);
@@ -1211,7 +1215,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const channelLayout = lpcmPlan ? channelLayoutName(BigInt(lpcmPlan.layoutMask)) : filteredLayout?(filteredMask===null?`${channels} channels`:channelLayoutName(filteredMask)):remixing?(channels===1?'mono':'stereo'):audio.info.channelMask ? layouts[audio.info.channelMask] ?? (inferred?.mask===BigInt(audio.info.channelMask)?inferred.name:'') : (guessLayout ? inferred?.name : undefined) ?? `${audio.info.channels} channels`;
       if (encoder && range.pts !== 0n) unsupported(`${encoderCodec ?? lpcmCodec} output with a nonzero first timestamp is not implemented`);
       const mp2Totals = mp2Plan ? mp2StreamTotals(mp2Plan, range.samples) : null;
-      const stream: ContainerOutputStream = {codec:muxedCodec,...(encoder?{coded:{blockAlign:encoder.blockAlign,frameSize:encoder.frameSize,...(encoder.extradata?{extradata:encoder.extradata}:{}),...(mp2Plan&&mp2Totals?{variable:{bitRate:mp2Plan.bitRate,packets:mp2Totals.packets,dataBytes:mp2Totals.bytes,durationSamples:mp2Totals.durationSamples}}:{})}}:{}),channels,sampleRate:resultRate,channelMask,layoutMask:filteredLayout?filteredMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions,...(codec==='copy'?{streamCopy:true}:{}),...(retimed?{retimed:true}:{})};
+      const stream: ContainerOutputStream = {codec:muxedCodec,...(encoder?{coded:{blockAlign:encoder.blockAlign,frameSize:encoder.frameSize,...(encoder.extradata?{extradata:encoder.extradata}:{}),...(mp2Plan&&mp2Totals?{variable:{bitRate:mp2Plan.bitRate,packets:mp2Totals.packets,dataBytes:mp2Totals.bytes,durationSamples:mp2Totals.durationSamples}}:{})}}:{}),channels,sampleRate:resultRate,channelMask,layoutMask:filteredLayout?filteredMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions,...(codec==='copy'?{streamCopy:true}:{}),...(retimed?{retimed:true}:{}),streamEncoder:codec==='copy'?audio.info.streamEncoder??null:`${bitexact?'Lavc':ffmpegReferenceEncoderSoftware} ${muxedCodec}`};
       const framing = retimed||encoder ? undefined : {blockAlign:getPcmFormat(outputCodec).bytesPerSample * channels,samplesPerPacket:range.span,firstPacketSamples:range.firstPacketSamples,sampleCount:range.samples,startPts:range.pts,...(resampledSchedule?{packetSchedule:resampledSchedule}:clockedSections?{sections:clockedSections}:padding?{sections:paddingSections!}:{})};
       muxer.validate?.(stream,framing);
       muxEncoder?.validate?.(stream,encoderFrameSize,numericProfile);
