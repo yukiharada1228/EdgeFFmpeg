@@ -55,18 +55,20 @@ The float arithmetic follows the disassembly of the reference `wmadec.o`, `wma.o
 
 ## Demuxing and timestamps
 
+- **Chunk walk.** As in `wav_read_header` on seekable input, every `data` chunk overwrites the data position, so the last one is decoded; a `data` chunk before `fmt ` is accepted. Chunk ids the demuxer does not handle (and `XMA2` after `fmt `) are skipped. A `LIST`/`list` chunk shorter than 4 bytes, a missing `data` chunk and a `bext` chunk whose fixed fields (or coding history) run past the end of the file fail the header with `AVERROR_INVALIDDATA`, exit status 183, before any output.
+- **Decoder open.** The Native statuses of `avcodec_open2` failures are kept: no channels or `block_align` 0 give `AVERROR(EINVAL)` (234), `ff_wma_init`'s -1 for more than two channels, a sample rate above 50000 or no bit rate gives 255, and a too large `byte_offset_bits` gives `AVERROR_PATCHWELCOME` (176). The packet read budget is checked only after the decoder has opened.
 - **Packets.** `wav_read_packet` reads `max_size` bytes, where `ff_pcm_default_packet_size` is `block_align << av_log2(bit_rate / 8 / 10 / block_align)`, at least one block. Packet pts accumulate `get_audio_frame_duration`'s `bytes * 8 * sample_rate / bit_rate` from 0.
 - **Decoder.** The decoder consumes `block_align` bytes per call, and `decode.c` resubmits the rest of the packet. Only a packet's first frame gets its pts; later frames get none. An error drops the rest of the packet. `skip_samples` starts at `avctx->delay = 2 * frame_len`: whole frames are dropped, and a partly skipped frame's pts advances by the skip.
 - **CLI decoder.** `ffmpeg_dec.c`'s `audio_ts_process` gives a frame without pts the previous pts plus its duration, or 0 for the first frame. The packet time base is `1/sample_rate`, so no rescale rounding occurs. The decode-error rate (errors / (frames + errors) in binary32 > 2/3) gives exit status 69 after the output is complete.
 - **Muxer.** `mux_fixup_ts` moves a packet whose dts is below the last muxed dts up to it for the `AVFMT_TS_NONSTRICT` muxers (wav, framecrc, framemd5). The raw PCM muxers keep every timestamp. Their `Application provided invalid, non monotonically increasing dts` error is logged but the packet is still written.
 - **WAV fact.** A pcm_f32le WAV's fact value is `maxpts - minpts + last_duration` of the muxed packets. Without any packet it is `INT64_MIN - INT64_MAX`, which wraps to 1.
 - **No frames at all.** When every packet fails, Native still writes the muxer header and trailer (the encoder is opened from the decoder parameters at EOF). EdgeFFmpeg does the same.
-- **Metadata.** An input `LIST INFO` holding only `ISFT` is replaced by the output muxer's own. Other metadata is copied by Native into WAV output, so WAV output of such input is refused unless `-map_metadata -1`. Raw, framemd5 and framecrc outputs carry no metadata.
+- **Metadata.** An input `LIST INFO` holding only `ISFT` is replaced by the output muxer's own. Other metadata is copied by Native into WAV output, so WAV output of such input is refused unless `-map_metadata -1`. That covers a `LIST INFO` with other entries, `cue ` and `ID3 ` chunks, and a `bext` chunk with a non-empty description, originator or origination date (they become the `comment`, `encoded_by` and `date` INFO tags); an all-empty `bext`, a non-INFO `LIST` and unknown chunks carry nothing. Raw, framemd5 and framecrc outputs carry no metadata.
 
 ## Refused before any output
 
 - The wmapro (0x162), wmavoice (0x0a) and wmalossless (0x163) tags, or `-c:a` forcing those decoders.
-- `WAVEFORMATEXTENSIBLE`, RF64/BW64/RIFX and data chunks of unknown size.
+- `WAVEFORMATEXTENSIBLE`, RF64/BW64/RIFX, data chunks of unknown size, `block_align` 1, `XMA2` before `fmt ` and `SMV0` video.
 - WMA v1 with VLC exponents and variable block lengths.
 - `-cpuflags`, filters, `-ac`/`-ar`, `-ss`/`-t`/`-to`/frame limits, `-an`, stream copy, the wmav1/wmav2 encoders, output formats other than s16le/f32le/wav/framecrc/framemd5, and mismatched raw codecs.
 
@@ -84,6 +86,7 @@ Pinned macOS arm64 reference (`.build/reference/ffmpeg`, ffmpeg sha256 prefix `1
   - **Error handling.** Five bases, each with the `nb_frames = 0` reservoir quirk, 37 truncated bytes, leading junk bits and ten corrupted variants (bit flips and 40 overwritten bytes), compared as f32le and framemd5 with matching exit status. An all-failing stream gives exit 69 with an empty raw file, a header-only framemd5 and WAVs with fact 1: 134 comparisons.
   - **Oracle.** Decoder tables for nine configurations, `ff_exp10` for 6001 gains, and the inverse MDCT of all five lengths against the static-library oracle.
   - **Metadata.** `-map_metadata -1` with and without `-bitexact`, raw and framemd5 output of titled input, and the WAV refusal.
+  - **Chunk layouts and header failures.** 19 files built from a Native encode, each compared as s16le, framemd5 and WAV with matching exit status: two data chunks (equal to the second chunk alone), data before fmt, unknown chunks, an empty `bext`, `LIST adtl`, `XMA2` after fmt, short `LIST`/`list` (183), no data (183), a truncated `bext` (183), and header-patched channels 0/3, 96000 and 50001 Hz, bit rate 0 and huge, and `block_align` 0 (234/255/176). A `bext` description is shown to become an ICMT tag in Native's output, refused without `-map_metadata -1`: 58 comparisons.
   - **CLI launcher.** The CLI launcher (`tools/cli/run.mjs`) for s16le, bitexact WAV, framemd5 and f32le.
   - **Refusals.** Thirteen refusals, with no output created.
 - `tests/unit/wma.test.ts` checks the following against independent restatements:

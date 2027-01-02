@@ -80,9 +80,10 @@ describe('WMA decoder initialisation restated',()=>{
  });
  it('refuses the stream parameters avcodec_open2 refuses, and the unmodelled v1 VLC/variable-block combination',()=>{
   const ok={version:2 as const,sampleRate:44100,channels:2,bitRate:64000,blockAlign:1000,extradata:extradata(2,1)};
-  for(const [change,code] of [[{blockAlign:0},'invalid-data'],[{sampleRate:50001},'invalid-data'],[{channels:3},'invalid-data'],[{bitRate:0},'invalid-data'],[{version:1 as const,extradata:extradata(1,5)},'unsupported']] as const){
+  // Native statuses: avcodec_open2/wma_decode_init AVERROR(EINVAL) 234, ff_wma_init's -1 255, byte_offset_bits 176.
+  for(const [change,code,status] of [[{blockAlign:0},'invalid-data',234],[{channels:0},'invalid-data',234],[{channels:0,sampleRate:96000},'invalid-data',234],[{sampleRate:50001},'invalid-data',255],[{channels:3},'invalid-data',255],[{bitRate:0},'invalid-data',255],[{channels:3,version:1 as const,extradata:extradata(1,5)},'invalid-data',255],[{bitRate:1000000000},'unsupported',176],[{version:1 as const,extradata:extradata(1,5)},'unsupported',undefined]] as const){
    let error:unknown;try{new WmaDecoder({...ok,...change});}catch(caught){error=caught;}
-   expect(error).toBeInstanceOf(WmaDecodeError);expect((error as WmaDecodeError).code).toBe(code);
+   expect(error).toBeInstanceOf(WmaDecodeError);expect((error as WmaDecodeError).code).toBe(code);expect((error as WmaDecodeError).exitCode,JSON.stringify(change)).toBe(status);
   }
   // The 0xd workaround needs 8 extradata bytes.
   const e8=new Uint8Array(8);e8[4]=0x0d;
@@ -135,6 +136,39 @@ describe('WMA in WAV',()=>{
   }
   const rifx=Uint8Array.from(bytes);rifx.set([0x52,0x49,0x46,0x58],0);
   await expect(openWmaWav(reader(rifx),{maxReadBytes:64})).rejects.toBeInstanceOf(WmaWavError);
+ });
+ it('walks chunks like wav_read_header on seekable input: last data chunk, data before fmt, ignored and metadata chunks',async()=>{
+  const base=wav(2,2,44100,64000,1000,Uint8Array.of(0,0,0,0,1,0),new Uint8Array(0)),fmt=base.subarray(12,12+8+24);
+  const chunk=(id:string,payload:Uint8Array)=>{const out=new Uint8Array(8+payload.length+(payload.length&1));for(let i=0;i<4;i++)out[i]=id.charCodeAt(i);new DataView(out.buffer).setUint32(4,payload.length,true);out.set(payload,8);return out;};
+  const riff=(...chunks:Uint8Array[])=>{const body=chunks.reduce((n,c)=>n+c.length,0),out=new Uint8Array(12+body);out.set([0x52,0x49,0x46,0x46],0);new DataView(out.buffer).setUint32(4,4+body,true);out.set([0x57,0x41,0x56,0x45],8);let at=12;for(const c of chunks){out.set(c,at);at+=c.length;}return out;};
+  const first=new Uint8Array(3000).fill(1),second=new Uint8Array(5000).fill(2);
+  // Independent restatement: the decoded data is the payload of the last 'data' chunk (offset = its header + 8).
+  const two=riff(fmt,chunk('data',first),chunk('abcd',new Uint8Array(3)),chunk('data',second));
+  const info=await openWmaWav(reader(two),{maxReadBytes:64});
+  expect([info.dataOffset,info.dataBytes,info.metadata]).toEqual([BigInt(12+fmt.length+8+3000+8+4+8),5000n,'none']);
+  const dataFirst=riff(chunk('data',first),fmt);
+  expect(await probeWavFormatTag(reader(dataFirst),{maxReadBytes:64})).toBe(0x161);
+  expect((await openWmaWav(reader(dataFirst),{maxReadBytes:64})).dataOffset).toBe(20n);
+  const meta=async(...extra:Uint8Array[])=>(await openWmaWav(reader(riff(fmt,...extra,chunk('data',first))),{maxReadBytes:64})).metadata;
+  const bext=new Uint8Array(602);expect(await meta(chunk('bext',bext))).toBe('none');
+  for(const at of [0,256,320]){const b=Uint8Array.from(bext);b[at]=65;expect(await meta(chunk('bext',b)),`bext byte ${at}`).toBe('other');}
+  const b288=Uint8Array.from(bext);b288[288]=65;expect(await meta(chunk('bext',b288))).toBe('none');
+  expect(await meta(chunk('LIST',Uint8Array.of(0x61,0x64,0x74,0x6c)))).toBe('none');
+  expect(await meta(chunk('list',Uint8Array.from([...'INFOISFT'].map(c=>c.charCodeAt(0)).concat([2,0,0,0,65,0]))))).toBe('encoder');
+  expect(await meta(chunk('XMA2',new Uint8Array(34)),chunk('fact',new Uint8Array(4)))).toBe('none');
+  expect(await meta(chunk('cue ',new Uint8Array(4)))).toBe('other');
+  for(const [bytes,message,status] of [
+   [riff(fmt,chunk('LIST',Uint8Array.of(73,78)),chunk('data',first)),/too short LIST/,183],[riff(fmt,chunk('data',first),chunk('list',new Uint8Array(0))),/too short LIST/,183],
+   [riff(fmt),/no 'data' tag/,183],[riff(fmt,chunk('data',first),chunk('bext',new Uint8Array(100))),/bext/,183],
+   [riff(fmt,chunk('SMV0',new Uint8Array(40)),chunk('data',first)),/SMV/,undefined],[riff(chunk('XMA2',new Uint8Array(34)),fmt,chunk('data',first)),/XMA2/,undefined],
+  ] as const){
+   let error:unknown;try{await openWmaWav(reader(bytes),{maxReadBytes:64});}catch(caught){error=caught;}
+   expect(error).toBeInstanceOf(WmaWavError);expect((error as WmaWavError).message).toMatch(message);expect((error as WmaWavError).exitCode).toBe(status);
+  }
+  // block_align 0 is left to the decoder (wma_decode_init); packets are never read for it.
+  const ba0=Uint8Array.from(two);new DataView(ba0.buffer).setUint16(32,0,true);
+  const ba0Info=await openWmaWav(reader(ba0),{maxReadBytes:64});expect(ba0Info.packetBytes).toBe(0);
+  await expect(readWmaWavPackets(reader(ba0),ba0Info,{maxReadBytes:64}).next()).rejects.toThrow(/block_align/);
  });
  it('writes framemd5 rows like av_hash MD5 with the framehash header',async()=>{
   const chunks:Uint8Array[]=[];let committed=false;

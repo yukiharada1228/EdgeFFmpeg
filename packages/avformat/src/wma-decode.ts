@@ -77,8 +77,10 @@ export function planWmaCommand(command:ParsedCommand):WmaPlan{
 export interface WmaFrame {readonly planes:readonly Float32Array[];readonly samples:number;readonly pts:bigint}
 export interface WmaStreamEvent {readonly frame?:WmaFrame;readonly message?:string}
 const containerError=(error:unknown):never=>{
- if(error instanceof WmaWavError)throw new ExecutionError(error.code==='resource-limit'?'resource-budget':error.code==='unsupported'?'unsupported-command':'invalid-data',error.message);
- if(error instanceof WmaDecodeError)throw new ExecutionError(error.code==='unsupported'?'unsupported-command':'invalid-data',error.message);
+ // Failures that mirror a Native demuxer or avcodec_open2 failure carry Native's exit status.
+ const status=(exitCode:number|undefined)=>exitCode===undefined?{}:{exitCode};
+ if(error instanceof WmaWavError)throw new ExecutionError(error.code==='resource-limit'?'resource-budget':error.code==='unsupported'?'unsupported-command':'invalid-data',error.message,status(error.exitCode));
+ if(error instanceof WmaDecodeError)throw new ExecutionError(error.code==='unsupported'?'unsupported-command':'invalid-data',error.message,status(error.exitCode));
  throw error;
 };
 /** Opens the decoder exactly as avcodec_open2 would for the stream, or refuses it. */

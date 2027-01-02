@@ -175,6 +175,64 @@ it('matches Native metadata handling: encoder-only INFO is replaced, other metad
  }finally{rmSync(root,{recursive:true,force:true});}
 },300000);
 
+/** The chunks of a RIFF/WAVE file, and a builder for new layouts. */
+function chunksOf(bytes:Uint8Array):{id:string;payload:Uint8Array}[]{
+ const out=[];let at=12;
+ while(at+8<=bytes.length){const size=new DataView(bytes.buffer,bytes.byteOffset).getUint32(at+4,true);out.push({id:String.fromCharCode(...bytes.subarray(at,at+4)),payload:Uint8Array.from(bytes.subarray(at+8,at+8+size))});at+=8+size+(size&1);}
+ return out;
+}
+function riff(...chunks:readonly (readonly [string,Uint8Array])[]):Uint8Array{
+ const parts=chunks.map(([id,payload])=>{const c=new Uint8Array(8+payload.length+(payload.length&1));for(let i=0;i<4;i++)c[i]=id.charCodeAt(i);new DataView(c.buffer).setUint32(4,payload.length,true);c.set(payload,8);return c;});
+ const body=parts.reduce((n,c)=>n+c.length,0),out=new Uint8Array(12+body);out.set(Buffer.from('RIFF'),0);new DataView(out.buffer).setUint32(4,4+body,true);out.set(Buffer.from('WAVE'),8);
+ let at=12;for(const c of parts){out.set(c,at);at+=c.length;}return out;
+}
+
+it('matches Native wav_read_header chunk handling: last data chunk, data before fmt, ignored chunks and header failures',async()=>{
+ const {root,ffmpeg}=await setup('edgeffmpeg-wma-chunks-');let compared=0;
+ try{
+  encode(root,['src','wmav2',44100,'stereo','128k']);
+  const chunks=chunksOf(Uint8Array.from(readFileSync(join(root,'src.wav')))),fmt=chunks.find(c=>c.id==='fmt ')!.payload,data=chunks.find(c=>c.id==='data')!.payload;
+  const blockAlign=new DataView(fmt.buffer).getUint16(12,true),split=blockAlign*Math.floor(data.length/blockAlign/2);
+  const head=data.subarray(0,split),tail=data.subarray(split),text=(s:string)=>Uint8Array.from(Buffer.from(s,'latin1'));
+  const bext=new Uint8Array(602),described=new Uint8Array(602);described.set(text('A description'),0);
+  const files:Record<string,Uint8Array>={
+   // Native overwrites data_ofs/data_end with every data chunk on seekable input: the second one is decoded.
+   twodata:riff(['fmt ',fmt],['data',head],['data',tail]),
+   taildata:riff(['fmt ',fmt],['data',tail]),headdata:riff(['fmt ',fmt],['data',head]),
+   datafirst:riff(['data',data],['fmt ',fmt]),
+   unknown:riff(['fmt ',fmt],['abcd',text('xyz')],['data',data],['wxyz',new Uint8Array(10)]),
+   bext:riff(['fmt ',fmt],['bext',bext],['data',data]),
+   adtl:riff(['fmt ',fmt],['LIST',text('adtl')],['data',data]),
+   xma2after:riff(['fmt ',fmt],['XMA2',new Uint8Array(34)],['data',data]),
+   // wav_read_header failures: AVERROR_INVALIDDATA, status 183.
+   shortlist:riff(['fmt ',fmt],['LIST',text('IN')],['data',data]),
+   shortlistafter:riff(['fmt ',fmt],['data',data],['list',new Uint8Array(0)]),
+   nodata:riff(['fmt ',fmt],['abcd',data]),
+   shortbext:riff(['fmt ',fmt],['data',data],['bext',new Uint8Array(100)]),
+  };
+  // Decoder open failures: avcodec_open2/wma_decode_init AVERROR(EINVAL) 234, ff_wma_init -1 255, byte_offset_bits 176.
+  const patched=(name:string,at:number,value:number,width:2|4)=>{const f=Uint8Array.from(fmt),v=new DataView(f.buffer);if(width===2)v.setUint16(at,value,true);else v.setUint32(at,value,true);files[name]=riff(['fmt ',f],['data',data]);};
+  patched('ch0',2,0,2);patched('ch3',2,3,2);patched('sr96',4,96000,4);patched('sr50001',4,50001,4);patched('br0',8,0,4);patched('ba0',12,0,2);patched('brhuge',8,200000000,4);
+  for(const [name,bytes] of Object.entries(files)){
+   writeFileSync(join(root,`${name}.wav`),bytes);
+   await compare(ffmpeg,root,`${name}.wav`,{after:['-f','s16le'],ext:'s16'},`${name}-s16`);
+   await compare(ffmpeg,root,`${name}.wav`,{after:['-f','framemd5'],ext:'md5'},`${name}-md5`);
+   await compare(ffmpeg,root,`${name}.wav`,{after:[],ext:'wav'},`${name}-wav`);
+   compared+=3;
+  }
+  expect(readFileSync(join(root,'twodata-md5.md5')).equals(readFileSync(join(root,'taildata-md5.md5')))).toBe(true);
+  expect(readFileSync(join(root,'native-twodata-md5.md5')).equals(readFileSync(join(root,'native-headdata-md5.md5')))).toBe(false);
+  // A bext description becomes an ICMT INFO tag in Native's WAV output: still refused unless metadata is stripped.
+  writeFileSync(join(root,'described.wav'),riff(['fmt ',fmt],['bext',described],['data',data]));
+  expect(run(['-i',join(root,'described.wav'),join(root,'native-described-out.wav')]).status).toBe(0);
+  expect(readFileSync(join(root,'native-described-out.wav')).includes(Buffer.from('ICMT'))).toBe(true);
+  const refused=await ffmpeg.exec(['-i','/described.wav','/described-out.wav']);
+  expect(refused.exitCode).not.toBe(0);expect(JSON.stringify(refused.diagnostics)).toMatch(/map_metadata -1/);expect(existsSync(join(root,'described-out.wav'))).toBe(false);
+  await compare(ffmpeg,root,'described.wav',{after:['-map_metadata','-1'],ext:'wav'},'described-stripped');compared++;
+  expect(compared).toBe(19*3+1);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},600000);
+
 it('matches Native output through the CLI launcher',()=>{
  const root=mkdtempSync(join(tmpdir(),'edgeffmpeg-wma-cli-'));
  try{

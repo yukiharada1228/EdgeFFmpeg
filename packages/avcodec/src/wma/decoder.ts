@@ -22,8 +22,11 @@ const VLCBITS=9,VLCMAX=3,EXPVLCBITS=8,EXPMAX=3,HGAINVLCBITS=9,HGAINMAX=2,PADDING
 const M_LOG2_10=3.32192809488736234787;
 
 export class WmaDecodeError extends Error {
- constructor(readonly code:'invalid-data'|'unsupported',message:string){super(message);}
+ /** exitCode: the Native process status when avcodec_open2 fails the same way (the negated AVERROR, modulo 256). */
+ constructor(readonly code:'invalid-data'|'unsupported',message:string,readonly exitCode?:number){super(message);}
 }
+/** Native exit statuses of decoder open failures: AVERROR(EINVAL), ff_wma_init's bare -1 and AVERROR_PATCHWELCOME. */
+const EINVAL_STATUS=234,MINUS_ONE_STATUS=255,PATCHWELCOME_STATUS=176;
 export interface WmaDecoderConfig {
  /** 1 for wmav1 (format tag 0x160), 2 for wmav2 (0x161). */
  readonly version:1|2;
@@ -138,8 +141,10 @@ export class WmaDecoder {
   const {version,sampleRate,channels,bitRate,blockAlign,extradata}=config;
   if(version!==1&&version!==2)throw new WmaDecodeError('unsupported','Only WMA v1 and v2 are implemented');
   if(!Number.isSafeInteger(sampleRate)||!Number.isSafeInteger(channels)||!Number.isSafeInteger(bitRate)||!Number.isSafeInteger(blockAlign)||!(extradata instanceof Uint8Array))throw new WmaDecodeError('invalid-data','Invalid WMA decoder parameters');
+  // avcodec_open2 refuses a decoder without channels before calling wma_decode_init.
+  if(channels<1)throw new WmaDecodeError('invalid-data','Decoder requires channel layout to be set',EINVAL_STATUS);
   // wma_decode_init
-  if(!blockAlign)throw new WmaDecodeError('invalid-data','block_align is not set');
+  if(!blockAlign)throw new WmaDecodeError('invalid-data','block_align is not set',EINVAL_STATUS);
   this.version=version;this.channels=channels;this.sampleRate=sampleRate;this.blockAlign=blockAlign;
   let flags2=0;
   if(version===1&&extradata.length>=4)flags2=extradata[2]!|extradata[3]!<<8;
@@ -150,12 +155,12 @@ export class WmaDecoder {
    warnings.push('Disabling use_variable_block_len, if this fails contact the ffmpeg developers and send us the file');vbl=false;
   }
   this.useVariableBlockLen=vbl;this.initWarnings=Object.freeze(warnings);
+  // ff_wma_init
+  if(sampleRate>50000||channels>2||bitRate<=0)throw new WmaDecodeError('invalid-data','Unsupported WMA stream parameters (sample rate above 50000, more than two channels or no bit rate)',MINUS_ONE_STATUS);
+  if(sampleRate<1)throw new WmaDecodeError('invalid-data','Invalid WMA sample rate');
   // ff_wma_init fills only exponent_bands[0] for WMA v1 (from the smallest block size), so decode_exp_vlc on any
   // other block length walks past that row into the rest of WMACodecContext. That memory walk is not modelled.
   if(version===1&&this.useExpVlc&&vbl)throw new WmaDecodeError('unsupported','WMA v1 with both VLC exponents and variable block lengths reads exponent bands outside the decoder tables in Native; this combination is not implemented');
-  // ff_wma_init
-  if(sampleRate>50000||channels>2||bitRate<=0)throw new WmaDecodeError('invalid-data','Unsupported WMA stream parameters (sample rate above 50000, more than two channels or no bit rate)');
-  if(channels<1||sampleRate<1)throw new WmaDecodeError('invalid-data','Invalid WMA channel count or sample rate');
   const frameLenBits=wmaFrameLenBits(sampleRate,version);
   this.frameLenBits=frameLenBits;this.blockLenBits=this.nextBlockLenBits=this.prevBlockLenBits=frameLenBits;
   const frameLen=this.frameLen=1<<frameLenBits;
@@ -168,7 +173,7 @@ export class WmaDecoder {
   }
   const bps=F(F(bitRate)/F(channels*sampleRate));
   this.byteOffsetBits=log2(Math.trunc(F(bps*frameLen)/8+0.5))+2;
-  if(this.byteOffsetBits+3>25)throw new WmaDecodeError('unsupported',`byte_offset_bits ${this.byteOffsetBits} is too large`);
+  if(this.byteOffsetBits+3>25)throw new WmaDecodeError('unsupported',`byte_offset_bits ${this.byteOffsetBits} is too large`,PATCHWELCOME_STATUS);
   let bps1=bps;if(channels===2)bps1=F(bps*1.6);
   if(sampleRate1===44100){if(bps1>=0.61)useNoiseCoding=false;else highFreq=F(highFreq*0.4);}
   else if(sampleRate1===22050){if(bps1>=1.16)useNoiseCoding=false;else if(bps1>=0.72)highFreq=F(highFreq*0.7);else highFreq=F(highFreq*0.6);}

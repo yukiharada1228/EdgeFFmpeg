@@ -7,8 +7,11 @@
 import type {ReadHandle} from '@edge-ffmpeg/core';
 
 export class WmaWavError extends Error {
- constructor(readonly code:'invalid-data'|'unsupported'|'resource-limit',message:string){super(message);}
+ /** exitCode: the Native process status when this mirrors a Native demuxer failure (AVERROR_INVALIDDATA is 183). */
+ constructor(readonly code:'invalid-data'|'unsupported'|'resource-limit',message:string,readonly exitCode?:number){super(message);}
 }
+/** The process status of a Native wav_read_header AVERROR_INVALIDDATA failure. */
+const INVALIDDATA_STATUS=183;
 export interface WmaWavOptions {readonly maxReadBytes:number;readonly signal?:AbortSignal}
 /** The Native codec names the WAV demuxer assigns to the WMA-family format tags this module recognises. */
 export const WMA_FAMILY_TAGS:Readonly<Record<number,string>>=Object.freeze({0x0a:'wmavoice',0x160:'wmav1',0x161:'wmav2',0x162:'wmapro',0x163:'wmalossless'});
@@ -25,8 +28,8 @@ export interface WmaWavInfo {
  /** wav->max_size: the byte size of every packet but the last. */
  readonly packetBytes:number;
  /**
-  * 'none': only fmt/fact/data/JUNK/PAD chunks; 'encoder': plus a LIST INFO with nothing but an ISFT entry (which an
-  * output muxer replaces); 'other': any other chunk Native turns into metadata.
+  * 'none': no chunk Native turns into format metadata; 'encoder': a LIST INFO with nothing but ISFT entries (which an
+  * output muxer replaces); 'other': a LIST INFO with other entries, a bext chunk with a mapped string, or cue/ID3 chunks.
   */
  readonly metadata:'none'|'encoder'|'other';
 }
@@ -46,7 +49,10 @@ async function readExact(input:ReadHandle,offset:bigint,length:number,options:Wm
  return out;
 }
 
-/** The format tag of the first 'fmt ' chunk of a RIFF/WAVE file (null for anything else). Reads chunk headers only. */
+/**
+ * The format tag of the first 'fmt ' chunk of a RIFF/WAVE file (null for anything else). Reads chunk headers only. Like
+ * wav_read_header on seekable input, a 'data' chunk of known size before 'fmt ' is stepped over.
+ */
 export async function probeWavFormatTag(input:ReadHandle,options:WmaWavOptions):Promise<number|null>{
  if(input.size<12n)return null;
  const header=await readExact(input,0n,12,options);
@@ -55,7 +61,7 @@ export async function probeWavFormatTag(input:ReadHandle,options:WmaWavOptions):
  for(let chunks=0;chunks<4096&&offset+8n<=input.size;chunks++){
   const h=await readExact(input,offset,8,options),size=BigInt(new DataView(h.buffer).getUint32(4,true));
   if(fourcc(h)==='fmt '){if(size<2n||offset+10n>input.size)return null;const tag=await readExact(input,offset+8n,2,options);return tag[0]!|tag[1]!<<8;}
-  if(fourcc(h)==='data')return null;
+  if(fourcc(h)==='data'&&(size===0n||size===0xffffffffn))return null;
   offset+=8n+size+(size&1n);
  }
  return null;
@@ -99,28 +105,46 @@ export async function openWmaWav(input:ReadHandle,options:WmaWavOptions):Promise
     if(sampleRate<=0)throw new WmaWavError('invalid-data',`Invalid sample rate: ${sampleRate}`);
     fmt={codec:family,formatTag:tag as 0x160|0x161,channels,sampleRate,bitRate,blockAlign,bitsPerCodedSample,extradata:bytes.slice(18,18+Math.max(0,cbSize))};
    }
+  }else if(id==='XMA2'){
+   // Only parsed while no 'fmt ' has been seen; after one it is ignored.
+   if(!fmt)throw new WmaWavError('unsupported','XMA2 WAV input is not implemented');
   }else if(id==='data'){
-   if(!data){
-    if(size===0||size===0xffffffff)throw new WmaWavError('unsupported','WAV data chunks of unknown size are not implemented for WMA');
-    const available=input.size-payload;
-    data={offset:payload,bytes:BigInt(size)<available?BigInt(size):available<0n?0n:available};
+   // wav_read_header on seekable input: every data chunk overwrites data_ofs/data_end, so the last one is decoded.
+   if(size===0||size===0xffffffff)throw new WmaWavError('unsupported','WAV data chunks of unknown size are not implemented for WMA');
+   const available=input.size-payload;
+   data={offset:payload,bytes:BigInt(size)<available?BigInt(size):available<0n?0n:available};
+  }else if(id==='LIST'||id==='list'){
+   if(size<4)throw new WmaWavError('invalid-data','too short LIST tag',INVALIDDATA_STATUS);
+   const type=payload+4n<=input.size?fourcc(await readExact(input,payload,4,options)):'';
+   // Only LIST INFO sets format metadata (LIST adtl titles chapters, which only 'cue ' creates).
+   if(type==='INFO'){
+    const body=size<=65536&&payload+BigInt(size)<=input.size?await readExact(input,payload,size,options):null;
+    if(!body||!infoIsEncoderOnly(body))metadata='other';
+    else if(metadata==='none')metadata='encoder';
    }
-  }else if(id==='LIST'){
-   const body=size<=65536&&payload+BigInt(size)<=input.size?await readExact(input,payload,size,options):null;
-   if(!body||!infoIsEncoderOnly(body))metadata='other';
-   else if(metadata==='none')metadata='encoder';
-  }else if(!['fact','JUNK','PAD ','junk'].includes(id))metadata='other';
+  }else if(id==='bext'){
+   // wav_parse_bext_tag reads its fixed fields from the chunk start regardless of the chunk size; description,
+   // originator and origination_date become comment, encoded_by and date, which the WAV muxer writes as INFO tags.
+   if(payload+338n>input.size||size>602&&payload+BigInt(size)>input.size)throw new WmaWavError('invalid-data','Truncated WAV bext chunk',INVALIDDATA_STATUS);
+   const fields=await readExact(input,payload,338,options);
+   if(fields[0]!==0||fields[256]!==0||fields[320]!==0)metadata='other';
+  }else if(id==='SMV0'){
+   if(!fmt)throw new WmaWavError('invalid-data',"found no 'fmt ' tag before the 'SMV0' tag",INVALIDDATA_STATUS);
+   throw new WmaWavError('unsupported','SMV video in WAV input is not implemented');
+  }else if(id==='cue '||id==='ID3 '||id==='id3 ')metadata='other';
+  // Native ignores every other chunk id (fact only matters for the sample count, JUNK/PAD/unknown ids are skipped).
   offset=payload+BigInt(size)+BigInt(size&1);
  }
- if(!fmt)throw new WmaWavError('invalid-data','Missing WAV format chunk');
- if(!data)throw new WmaWavError('invalid-data','Missing WAV data chunk');
- if(fmt.blockAlign<=1)throw new WmaWavError('unsupported','WMA WAV input with block_align below 2 is not implemented');
+ if(!fmt)throw new WmaWavError('invalid-data',"no 'fmt ' or 'XMA2' tag found",INVALIDDATA_STATUS);
+ if(!data)throw new WmaWavError('invalid-data',"no 'data' tag found",INVALIDDATA_STATUS);
+ // block_align 0 is refused by wma_decode_init (AVERROR(EINVAL)) when the decoder opens; no packet is read before that.
+ if(fmt.blockAlign===0)return Object.freeze({...fmt,dataOffset:data.offset,dataBytes:data.bytes,packetBytes:0,metadata});
+ if(fmt.blockAlign===1)throw new WmaWavError('unsupported','WMA WAV input with block_align 1 is not implemented');
  // set_max_size: ff_pcm_default_packet_size, where WMA has no exact bits per sample, so the header bit rate decides.
  let blocks:number;
  if(fmt.bitRate>0){const n=Math.floor(fmt.bitRate/8/10/fmt.blockAlign);blocks=n<1?1:n>Math.floor(2147483647/fmt.blockAlign)?Math.floor(2147483647/fmt.blockAlign):n;blocks=2**Math.floor(Math.log2(blocks));}
  else blocks=Math.max(1,Math.min(Math.floor(4096/fmt.blockAlign),Math.floor(2147483647/fmt.blockAlign)));
  const packetBytes=fmt.blockAlign*blocks;
- if(packetBytes>maxReadBytes*64)throw new WmaWavError('resource-limit','WMA WAV packet exceeds the read budget');
  return Object.freeze({...fmt,dataOffset:data.offset,dataBytes:data.bytes,packetBytes,metadata});
 }
 
@@ -132,6 +156,9 @@ export function wmaPacketDuration(info:Pick<WmaWavInfo,'bitRate'|'sampleRate'|'b
 
 /** wav_read_packet: max_size-byte packets (block aligned) up to the end of the data, timed by their durations from 0. */
 export async function* readWmaWavPackets(input:ReadHandle,info:WmaWavInfo,options:WmaWavOptions):AsyncGenerator<WmaWavPacket>{
+ if(info.packetBytes<1)throw new WmaWavError('invalid-data','block_align is not set');
+ // Checked here rather than in openWmaWav so that a decoder that refuses to open (as Native does) is reported first.
+ if(info.packetBytes>options.maxReadBytes*64)throw new WmaWavError('resource-limit','WMA WAV packet exceeds the read budget');
  let position=0n,pts=0n,index=0;
  while(position<info.dataBytes){
   const left=info.dataBytes-position,length=Number(left<BigInt(info.packetBytes)?left:BigInt(info.packetBytes));
