@@ -117,7 +117,7 @@ it('runs the Node CLI launcher with the same stdout bytes and exit statuses as N
   }
   // -show_packets is implemented for Ogg (tests/differential/ogg.test.ts) and SRT/ASS inputs only; a WAV input is refused at probe time.
   const refused=spawnSync(process.execPath,[resolve('tools/cli/ffprobe.mjs'),'--root',root,'--','-v','error','-show_packets','tone.wav'],{timeout:60000});
-  expect(refused.status).toBe(1);expect(refused.stdout.length).toBe(0);expect(refused.stderr.toString()).toContain('-show_packets is implemented for Ogg and text subtitle (SRT/ASS/WebVTT/MicroDVD/MPL2/LRC) inputs only');
+  expect(refused.status).toBe(1);expect(refused.stdout.length).toBe(0);expect(refused.stderr.toString()).toContain('-show_packets is implemented for Ogg and text subtitle (SRT/ASS/WebVTT/MicroDVD/MPL2/LRC/SAMI/SubViewer/VPlayer/RealText/JACOsub/STL/PJS/MPSub/AQTitle) inputs only');
   const unported=spawnSync(process.execPath,[resolve('tools/cli/ffprobe.mjs'),'--root',root,'--','-v','error','-show_frames','tone.wav'],{timeout:60000});
   expect(unported.status).toBe(1);expect(unported.stdout.length).toBe(0);expect(unported.stderr.toString()).toContain("Unsupported ffprobe option '-show_frames'");
  }finally{rmSync(root,{recursive:true,force:true});}

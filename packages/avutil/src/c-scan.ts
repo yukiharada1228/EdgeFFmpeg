@@ -64,7 +64,7 @@ export const cAtoi = (text: string, start = 0): number => toInt32(cStrtol(text, 
  */
 export type CScanValue = number | string | bigint;
 export interface CScanResult {
-  /** The sscanf return value: assigned conversions, or -1 (EOF) for an input failure before any conversion. */
+  /** The sscanf return value: assigned conversions, or -1 (EOF) for an input failure before any assigned conversion (the darwin libc does not count suppressed ones). */
   readonly count: number;
   /** Assigned values (and %n positions) in format order. */
   readonly values: readonly CScanValue[];
@@ -138,7 +138,7 @@ export function cSscanf(inputText: string, format: string): CScanResult {
       const value = strtod(input.slice(pos, pos + taken));
       pos += taken;
       if (!suppress) { values.push(value); assigned++; }
-      conversions++;
+      if (!suppress) conversions++;
       continue;
     }
     if (size > 2 || (size && conversion !== 'd' && conversion !== 'u' && conversion !== 'x' && conversion !== 'X')) throw new Error(`Unsupported sscanf length modifier for %${conversion ?? ''}`);
@@ -150,7 +150,7 @@ export function cSscanf(inputText: string, format: string): CScanResult {
       // A short %c field at end of input stores what was read (FreeBSD: n < width is accepted when n > 0).
       pos += taken.length;
       if (!suppress) { values.push(taken); assigned++; }
-      conversions++;
+      if (!suppress) conversions++;
       continue;
     }
     if (conversion === '[') {
@@ -162,7 +162,7 @@ export function cSscanf(inputText: string, format: string): CScanResult {
       while (pos < input.length && pos - begin < limit && set.test(input[pos]!)) pos++;
       if (pos === begin) return matchFailure();
       if (!suppress) { values.push(input.slice(begin, pos)); assigned++; }
-      conversions++;
+      if (!suppress) conversions++;
       continue;
     }
     if (conversion === 'd' || conversion === 'i' || conversion === 'u' || conversion === 'x' || conversion === 'X') {
@@ -191,7 +191,7 @@ export function cSscanf(inputText: string, format: string): CScanResult {
       const value = cStrto(text, 0, base, unsigned).value;
       // LP64: %d/%u store int/unsigned, %ld/%lld store long/long long (64 bits).
       if (!suppress) { values.push(size ? value : unsigned ? toUint32(value) : toInt32(value)); assigned++; }
-      conversions++;
+      if (!suppress) conversions++;
       continue;
     }
     throw new Error(`Unsupported sscanf conversion %${conversion ?? ''}`);

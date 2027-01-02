@@ -4,7 +4,8 @@ The first subtitle path in EdgeFFmpeg: ports of the pinned FFmpeg 9.0.2 (`946fcc
 
 WebVTT (`.vtt`) inputs and outputs use the same route; see [WebVTT subtitles](webvtt.md). So do MicroDVD (`.sub`),
 MPL2 (`.txt`/`.mpl2`) and LRC (`.lrc`) inputs and the microdvd and lrc outputs; see
-[MicroDVD, MPL2 and LRC](microdvd-mpl2-lrc.md). mov_text (encoding into
+[MicroDVD, MPL2 and LRC](microdvd-mpl2-lrc.md), and SAMI, SubViewer 1/2, VPlayer, RealText, JACOsub, Spruce STL, PJS,
+MPSub and AQTitle inputs and the jacosub output; see [legacy text subtitles](legacy-text-subtitles.md). mov_text (encoding into
 mp4/mov/ipod, decoding MP4/MOV tx3g/text tracks, stream copy) extends it; see [mov_text subtitles](mov-text.md).
 
 Provenance is in `packages/containers/NOTICE-SUBTITLES`, `packages/avcodec/NOTICE-SUBTITLES` and `packages/avformat/NOTICE-SUBTITLES`; the libc conversions are described in `packages/avutil/NOTICE`.

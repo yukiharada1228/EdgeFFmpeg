@@ -1,0 +1,9 @@
+$FontName = Arial
+$FontSize = 30
+// comment
+
+00:00:01:00 , 00:00:02:50 , Hello|world
+00:00:03:10,00:00:04:00,Second {x}
+$ColorIndex1 = 0
+00:00:06:00 , 00:00:05:00 , reversed
+00:00:04:50  ,  00:00:05:50  ,  out of order\

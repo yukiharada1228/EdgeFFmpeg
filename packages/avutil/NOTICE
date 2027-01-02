@@ -82,8 +82,9 @@ including its buf[0] test and the 31-character snprintf limit, is kept.
 c-scan.ts reproduces the C library conversions the text subtitle ports rely on (sscanf with the integer
 conversions (also 64-bit with ll), %lf (the parsefloat prefix then strtod), character, scanset and %n conversions,
 strtol/strtoul, atoi) as the darwin-arm64 reference's libc
-(FreeBSD-derived vfscanf and strtol) performs them on LP64; it contains no FFmpeg code. Recorded libc
-results are checked in tests/fixtures/subtitles/libc-vectors.json and text-format-vectors.json. color-table.ts (moved here from
+(FreeBSD-derived vfscanf and strtol) performs them on LP64 (an input failure before any assigned conversion returns
+EOF: suppressed conversions do not count); it contains no FFmpeg code. Recorded libc results are checked in
+tests/fixtures/subtitles/libc-vectors.json, text-format-vectors.json and legacy-format-vectors.json. color-table.ts (moved here from
 avfilter so the subtitle decoder can share it) is the av_parse_color name table described in
 ../avfilter/NOTICE-COLORS.
 

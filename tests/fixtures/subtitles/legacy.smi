@@ -1,0 +1,20 @@
+<SAMI>
+<HEAD>
+<TITLE>Legacy</TITLE>
+<STYLE TYPE="text/css"><!--
+P { font-family: Arial; }
+.ENCC { Name: English; lang: en-US; }
+--></STYLE>
+</HEAD>
+<BODY>
+<SYNC Start=1000><P Class=ENCC>Hello <i>italic</i> and <b>bold</b><br>second   line
+<SYNC Start=2500><P Class=ENCC>&nbsp;
+<SYNC Start=3000><P Class=ENCC>one<P Class=ENCC>two <font color="#00ff00" size=20>green</font>
+<sync start="6000"><p class="ENCC">lower case <PRE>pre</PRE> tags
+<SYNC Start=4500><P Class=ENCC>out of order {\an8} and \ back
+<SYNC Start=4500><P Class=ENCC>out of order {\an8} and \ back
+<SYNC><P>no start attribute
+<SYNC Start=7000><P Class=ENCC>café 日本 <u>under</u> <unknown>tag</unknown>
+<SYNC Start=8000><P Class=ENCC
+</BODY>
+</SAMI>

@@ -44,6 +44,35 @@ MicroDVD, MPL2 and LRC inputs for `tests/differential/subtitles-microdvd-mpl2-lr
 | `plain.lrc` | a timestamp first (probe score 50), a negative offset after events, a duplicate, an empty lyric |
 | `offset.lrc` | `offset:` first (probe score 40) |
 
+Legacy inputs for `tests/differential/subtitles-legacy-text.test.ts` and `tests/unit/subtitles-legacy-text.test.ts`
+(also written by `generate.py`):
+
+| File | What it exercises |
+| --- | --- |
+| `legacy.smi` | a SAMI head (extradata), out-of-order `<SYNC>` events, several `<P>` paragraphs, HTML tags, `<BR>`, a `<PRE>` decoy, an `&nbsp;` event (a decode error), a duplicate, a missing `Start`, a paragraph without `>` |
+| `legacy-source.smi` | `ID=Source` speakers kept across events, BOM, CRLF, no head, text after `</body>` |
+| `legacy.sub` | SubViewer 2: the `[INFORMATION]` header (format metadata, a replaced key, a value cut at `]`), style lines, 1/2/3/4-digit fractions, `[br]`, joined lines, reversed and out-of-order events |
+| `legacy-plain.sub` | SubViewer 2 without a header: BOM, CRLF, a duplicate, no final newline |
+| `legacy-ties.sub` | twelve SubViewer events at three equal times: the libc qsort order (every subviewer event has pos 0) |
+| `legacy-v1.sub` | SubViewer 1: `[DELAY]`, empty text lines ending the previous event, garbage, END SCRIPT |
+| `legacy-vplayer.txt` | VPlayer separators `:`/space/`=`, a bad separator, `|` breaks, braces and backslashes, CRLF |
+| `legacy-latin1.vplayer.txt` | an invalid UTF-8 VPlayer event among three (a decode error under the rate limit) |
+| `legacy.rt` | the RealText `<window>` (duration), an untimed first event, begin/end forms, `<br/>`, `<clear/>`, blank runs, an unterminated tag |
+| `legacy.jss` | JACOsub `#TIMERES`/`#S` (extradata), directives (alignment, `[x]`, lower case), the codes, a continuation line, `@frame` stamps, a line with leading blanks (pts 0) |
+| `legacy-frames.jss` | JACOsub at 30 fps after `#TIMERES 0`, a second `#S` kept in the extradata only, CRLF |
+| `legacy.stl` | Spruce STL `$` settings and `//` comments, tight and loose separators, a reversed event |
+| `legacy.pjs` | PJS quotes (extra, missing), a reversed event (skipped), CRLF |
+| `legacy-mpsub.sub` | MPSub `FORMAT=TIME`: relative starts, `0.5` read as -0.5, long fractions, a negative start, the common-factor time base |
+| `legacy-mpsub-frames.sub` | MPSub `FORMAT=25` (probe score 16: declared) |
+| `legacy.aqt` | AQTitle markers, multi-line events, an empty event, an out-of-order marker, CRLF |
+| `legacy-invalid.sub`, `legacy-twowindows.rt`, `legacy-huge.smi`, `legacy-mpsub-overflow.sub`, `legacy-longheader.jss` | read_header failures (AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVERROR(ENOMEM)) |
+| `legacy-nbsp.smi`, `legacy-nbsp-few.smi` | `&nbsp;` decode errors above and below `-max_error_rate` |
+| `legacy-date.jss`, `legacy-random.smi` | refused: the JACOsub date code (it also probes as VPlayer) and a random SAMI colour |
+
+`legacy-format-vectors.json` holds darwin-arm64 libc `sscanf` results for the legacy formats and libavutil `av_sscanf`
+results for the MPSub value format, recorded by `libc/record-legacy-formats.mjs`; `qsort-order.txt` holds the order
+and comparison count of the host qsort on 400 arrays, recorded by `libc/qsort-order.c`.
+
 `text-format-vectors.json` holds darwin-arm64 libc `sscanf` results for the MicroDVD/MPL2/LRC formats and libavutil
 `av_sscanf` results for the LRC timestamp format, recorded by `libc/record-text-formats.mjs` (it links the pinned
 reference `libavutil.a`; run it after `npm run bootstrap`).

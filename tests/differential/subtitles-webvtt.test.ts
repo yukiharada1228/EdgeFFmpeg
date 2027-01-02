@@ -40,6 +40,12 @@ const clear = (...names: string[]) => { for (const name of names) rmSync(join(ro
  */
 const signed = (name: string) => /^(\xef\xbb\xbf)?WEBVTT([\n\r\t ]|$)/.test(readFileSync(join(root, name)).subarray(0, 10).toString('latin1'));
 const edgeArgs = (args: readonly string[]) => args.map((arg, i, all) => (all[i - 1] === '-i' ? '/' + arg : arg));
+/** Native attributes the file (above AVPROBE_SCORE_RETRY) to a ported text subtitle demuxer other than webvtt. */
+function otherTextDemuxer(name: string): boolean {
+  const probed = spawnSync(nativeProbe, ['-v', 'error', '-show_entries', 'format=format_name,probe_score', '-of', 'csv=p=0', name], {cwd: root, encoding: 'latin1'});
+  const [formatName, score] = probed.stdout.trim().split(',');
+  return probed.status === 0 && Number(score) > 25 && ['srt', 'ass', 'microdvd', 'mpl2', 'lrc', 'sami', 'subviewer', 'subviewer1', 'vplayer', 'realtext', 'jacosub', 'stl', 'pjs', 'mpsub', 'aqtitle'].includes(formatName ?? '');
+}
 let serial = 0;
 /**
  * One command written as Native argv with the input name after -i and the output last: Native writes n<k>.<ext> and Edge
@@ -139,6 +145,8 @@ it(`matches Native on ${FUZZ_FILES} generated hostile WebVTT files, declared and
         const args = line.split(' '), reference = run(['-y', ...args.slice(0, -1), 'probe.out']);
         clear('probe.out');
         if (reference.status === 0 && signed(name)) await compare(line);
+        // An unsigned file Native reads with another ported text demuxer (a first line "00:00:00.00 --> ..." is VPlayer).
+        else if (reference.status === 0 && otherTextDemuxer(name)) await compare(line);
         else {
           const result = await edge(['-y', ...edgeArgs(args.slice(0, -1)), '/probe-edge.out']);
           expect(result.exitCode, line).not.toBe(0);

@@ -1,0 +1,16 @@
+SAMI, SubViewer, RealText, JACOsub, VPlayer, Spruce STL, PJS and SubViewer v1 subtitle decoders
+
+src/subtitles/legacy-text.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2),
+libavcodec/samidec.c (sami_paragraph_to_ass, sami_decode_frame, sami_flush), libavcodec/subviewerdec.c
+(subviewer_event_to_ass, subviewer_decode_frame), libavcodec/realtextdec.c (rt_event_to_ass, realtext_decode_frame),
+libavcodec/jacosubdec.c (the ass_codes_map table, jacosub_to_ass, jacosub_decode_frame) and libavcodec/textdec.c (the
+vplayer, stl, pjs and subviewer1 decoders: linebreak_init's '|' line break), each Copyright (c) 2012 Clément Bœsch;
+with libavcodec/htmlsubtitles.c (ff_htmlmarkup_to_ass, through src/subtitles/html.ts), Copyright (c) 2010 Aurelien
+Jacobs and (c) 2017 Clément Bœsch, libavcodec/ass.c (ff_ass_bprint_text_event's custom line breaks in
+src/subtitles/microdvd-mpl2-text.ts, ff_ass_add_rect), Copyright (c) 2010 Aurelien Jacobs, and the bounded buffers of
+libavutil/bprint.c, Copyright (c) 2012 Nicolas George. The ASS helpers they share with the subrip decoder are described
+in NOTICE-SUBTITLES.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at
+runtime. The JACOsub \D and \T codes (the current local date and time) and SAMI paragraphs whose ASS conversion exceeds
+the decoder's 2048-byte buffer are refused.

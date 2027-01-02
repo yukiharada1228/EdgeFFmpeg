@@ -1,0 +1,9 @@
+﻿<SAMI>
+<BODY>
+<SYNC Start=500><P Class=ENCC ID=Source>Narrator<P Class=ENCC>first line
+<SYNC Start=1500><P Class=ENCC>speaker kept
+<SYNC Start=2500><P ID="Source">Other <i>voice</i><P>new speaker<br/>two lines
+<SYNC Start=3500>
+<P Class=ENCC>   leading blanks   
+</body>
+<SYNC Start=9000><P>after the body

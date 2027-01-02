@@ -188,7 +188,7 @@ function parseWithLevel(argv: readonly string[], setLevel: (level: number) => vo
       case 'i': setInput(needArg()); break;
       case 'f': {
         const value = needArg();
-        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'm4a', '3gp', '3g2', 'mj2', 'mpegts', 'mp3', 'srt', 'ass', 'webvtt', 'microdvd', 'mpl2', 'lrc', 'ogg', 'image2', 'h264', 'hevc', 'yuv4mpegpipe', 'ape'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4/m4a/3gp/3g2/mj2, mpegts, mp3, srt, ass, webvtt, microdvd, mpl2, lrc, ogg, image2, h264, hevc, yuv4mpegpipe, ape and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
+        if (!['wav', 'flac', 'matroska', 'mov', 'mp4', 'm4a', '3gp', '3g2', 'mj2', 'mpegts', 'mp3', 'srt', 'ass', 'webvtt', 'microdvd', 'mpl2', 'lrc', 'sami', 'subviewer', 'subviewer1', 'vplayer', 'realtext', 'jacosub', 'stl', 'pjs', 'mpsub', 'aqtitle', 'ogg', 'image2', 'h264', 'hevc', 'yuv4mpegpipe', 'ape'].includes(value) && !pcmDemuxers.has(value)) throw new FFprobeRefusal(`Unsupported input format '${value}': only wav, flac, matroska, mov/mp4/m4a/3gp/3g2/mj2, mpegts, mp3, srt, ass, webvtt, microdvd, mpl2, lrc, sami, subviewer, subviewer1, vplayer, realtext, jacosub, stl, pjs, mpsub, aqtitle, ogg, image2, h264, hevc, yuv4mpegpipe, ape and raw PCM (${[...pcmDemuxers.keys()].join(', ')}) can be forced`);
         inputFormat = value;
         break;
       }

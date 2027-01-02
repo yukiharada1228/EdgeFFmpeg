@@ -262,16 +262,17 @@ export class Mpl2Decoder {
 }
 
 /**
- * ff_ass_bprint_text_event without custom line breaks: { escaped as \{{} and \ followed by U+2060 (unless
- * keep_ass_markup, or the word joiner already follows), a line feed before more data as \N, CR LF pairs and a final
- * line feed dropped; the packet ends at its size or its first NUL.
+ * ff_ass_bprint_text_event: the custom line break characters (the '|' of the vplayer, stl, pjs and subviewer1 decoders)
+ * as \N, { escaped as \{{} and \ followed by U+2060 (unless keep_ass_markup, or the word joiner already follows), a line
+ * feed before more data as \N, CR LF pairs and a final line feed dropped; the packet ends at its size or its first NUL.
  */
-export function textEventToAss(data: string, keepAssMarkup: boolean): string {
+export function textEventToAss(data: string, keepAssMarkup: boolean, linebreaks: string | null = null): string {
   let out = '';
   const end = data.length;
   for (let p = 0; p < end && data[p] !== '\0'; p++) {
     const c = data[p]!;
-    if (!keepAssMarkup && c === '{') out += '\\{{}';
+    if (linebreaks !== null && linebreaks.includes(c)) out += '\\N';
+    else if (!keepAssMarkup && c === '{') out += '\\{{}';
     else if (!keepAssMarkup && c === '\\') out += end - p <= 3 || data.slice(p + 1, p + 4) !== '\xe2\x81\xa0' ? '\\\xe2\x81\xa0' : '\\';
     else if (c === '\n') { if (p < end - 1) out += '\\N'; }
     else if (c === '\r' && p < end - 1 && data[p + 1] === '\n') continue;
@@ -280,14 +281,17 @@ export function textEventToAss(data: string, keepAssMarkup: boolean): string {
   return out;
 }
 
-/** The text decoder (raw UTF-8 text): the default ASS header, one dialogue per packet with a non-empty C string. */
+/**
+ * The text decoder (raw UTF-8 text): the default ASS header, one dialogue per packet with a non-empty C string.
+ * `linebreaks` is the TextContext.linebreaks string of the decoders sharing text_decode_frame.
+ */
 export class TextSubtitleDecoder {
   #readorder = 0;
-  constructor(readonly keepAssMarkup = false, readonly bitexact = false) {}
+  constructor(readonly keepAssMarkup = false, readonly bitexact = false, readonly linebreaks: string | null = null) {}
   get subtitleHeader(): string { return assSubtitleHeaderDefault(this.bitexact); }
   decode(data: string): string | null {
     if (data.length <= 0 || data[0] === '\0') return null;
-    const dialog = assDialog(this.#readorder, 0, null, null, textEventToAss(data, this.keepAssMarkup));
+    const dialog = assDialog(this.#readorder, 0, null, null, textEventToAss(data, this.keepAssMarkup, this.linebreaks));
     this.#readorder = toInt32(BigInt(this.#readorder) + 1n);
     return dialog;
   }

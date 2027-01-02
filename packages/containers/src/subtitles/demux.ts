@@ -119,6 +119,115 @@ export interface QueueEntry { data: string; pts: bigint; duration: bigint; pos: 
 /** The C string view of a payload (strcmp stops at the first NUL). */
 const cPayload = (data: string): string => { const nul = data.indexOf('\0'); return nul < 0 ? data : data.slice(0, nul); };
 
+/**
+ * qsort(3) of the darwin-arm64 reference's libc (Apple Libc stdlib/FreeBSD/qsort.c: Bentley and McIlroy's "Engineering a
+ * Sort Function" with Apple's changes): a recursion depth limit of 2 * (flsl(n) - 1) that falls back to heapsort(3),
+ * insertion sort up to 7 elements, median of three (ninther above 40), the split-end partition with equal elements
+ * swapped to the ends and then to the middle, a bounded switch to insertion sort (at most 1 + n / 4 swaps, else the
+ * recursion continues on the partly sorted array) when a partition pass swapped nothing, recursion on the left part and
+ * iteration on the right one. It is not stable, so the order of elements that compare equal is the one Native gets.
+ * The algorithm was pinned against the reference host's qsort (same comparison sequence on tests/fixtures/subtitles/
+ * qsort-order.txt's arrays, including heapsort fallbacks).
+ */
+export function libcQsort<T>(items: T[], cmp: (a: T, b: T) => number): void {
+  const swap = (i: number, j: number): void => { const t = items[i]!; items[i] = items[j]!; items[j] = t; };
+  const vecswap = (i: number, j: number, n: number): void => { for (let k = 0; k < n; k++) swap(i + k, j + k); };
+  const c = (i: number, j: number): number => cmp(items[i]!, items[j]!);
+  const med3 = (a: number, b: number, d: number): number => (c(a, b) < 0 ? (c(b, d) < 0 ? b : c(a, d) < 0 ? d : a) : c(b, d) > 0 ? b : c(a, d) < 0 ? a : d);
+  /** The bounded insertion sort: true when it finished, false when it gave up after `limit` swaps. */
+  const boundedInsertion = (a: number, n: number, limit: number): boolean => {
+    let swaps = 0;
+    for (let pm = a + 1; pm < a + n; pm++) {
+      for (let pl = pm; pl > a && c(pl - 1, pl) > 0; pl--) {
+        swap(pl, pl - 1);
+        if (++swaps > limit) return false;
+      }
+    }
+    return true;
+  };
+  const sort = (start: number, count: number, depth: number): void => {
+    let a = start, n = count, depthLimit = depth;
+    for (;;) {
+      if (depthLimit-- <= 0) { libcHeapsort(items, a, n, cmp); return; }
+      let swapped = false;
+      if (n <= 7) { boundedInsertion(a, n, Infinity); return; }
+      let pm = a + (n >> 1);
+      if (n > 7) {
+        let pl = a, pn = a + n - 1;
+        if (n > 40) {
+          const d = n >> 3;
+          pl = med3(pl, pl + d, pl + 2 * d);
+          pm = med3(pm - d, pm, pm + d);
+          pn = med3(pn - 2 * d, pn - d, pn);
+        }
+        pm = med3(pl, pm, pn);
+      }
+      swap(a, pm);
+      let pa = a + 1, pb = a + 1, pc = a + n - 1, pd = a + n - 1;
+      for (;;) {
+        let r: number;
+        while (pb <= pc && (r = c(pb, a)) <= 0) {
+          if (r === 0) { swapped = true; swap(pa, pb); pa++; }
+          pb++;
+        }
+        while (pb <= pc && (r = c(pc, a)) >= 0) {
+          if (r === 0) { swapped = true; swap(pc, pd); pd--; }
+          pc--;
+        }
+        if (pb > pc) break;
+        swap(pb, pc);
+        swapped = true;
+        pb++; pc--;
+      }
+      const pn = a + n;
+      let d = Math.min(pa - a, pb - pa);
+      vecswap(a, pb - d, d);
+      d = Math.min(pd - pc, pn - pd - 1);
+      vecswap(pb, pn - d, d);
+      // Switch to insertion sort, abandoned ("nevermind") after 1 + n / 4 swaps.
+      if (!swapped && boundedInsertion(a, n, 1 + Math.floor(n / 4))) return;
+      let r = pb - pa;
+      if (r > 1) sort(a, r, depthLimit);
+      r = pd - pc;
+      if (r <= 1) return;
+      a = pn - r; n = r;
+    }
+  };
+  const flsl = (x: number): number => (x ? 32 - Math.clz32(x) : 0);
+  sort(0, items.length, 2 * (flsl(items.length) - 1));
+}
+/** heapsort(3) of FreeBSD heapsort.c over items[start, start + n) (the depth-limit fallback of the Apple qsort). */
+function libcHeapsort<T>(items: T[], start: number, nmemb: number, cmp: (a: T, b: T) => number): void {
+  if (nmemb <= 1) return;
+  // Items are numbered from 1 to nmemb.
+  const at = (i: number): T => items[start + i - 1]!;
+  const set = (i: number, value: T): void => { items[start + i - 1] = value; };
+  let n = nmemb;
+  for (let l = Math.floor(n / 2) + 1; --l;) {
+    for (let parI = l, childI = parI * 2; childI <= n; parI = childI, childI = parI * 2) {
+      if (childI < n && cmp(at(childI), at(childI + 1)) < 0) childI++;
+      if (cmp(at(childI), at(parI)) <= 0) break;
+      const t = at(parI); set(parI, at(childI)); set(childI, t);
+    }
+  }
+  while (n > 1) {
+    const k = at(n);
+    set(n, at(1));
+    --n;
+    let parI = 1;
+    for (let childI = 2; childI <= n; parI = childI, childI = parI * 2) {
+      if (childI < n && cmp(at(childI), at(childI + 1)) < 0) childI++;
+      set(parI, at(childI));
+    }
+    for (;;) {
+      const childI = parI;
+      parI = Math.floor(childI / 2);
+      if (childI === 1 || cmp(k, at(parI)) < 0) { set(childI, k); break; }
+      set(childI, at(parI));
+    }
+  }
+}
+
 /** FFDemuxSubtitlesQueue with SUB_SORT_TS_POS. */
 export class SubtitleQueue {
   subs: QueueEntry[] = [];
@@ -129,11 +238,24 @@ export class SubtitleQueue {
     this.subs.push(entry);
     return entry;
   }
-  /** ff_subtitles_queue_finalize: qsort by (pts, pos) (a total order here: positions are distinct), duration repair, drop_dups. */
+  /**
+   * ff_subtitles_queue_insert with merge: the data is appended to the last event, or (on an empty queue) becomes a new
+   * event with av_packet_alloc's pts 0, duration 0 and pos -1.
+   */
+  insertMerged(data: string): QueueEntry {
+    const last = this.subs.at(-1);
+    if (!last) return this.insert(data);
+    last.data += data;
+    return last;
+  }
+  /**
+   * ff_subtitles_queue_finalize: the libc qsort by (pts, pos) (the reference's FreeBSD-derived qsort, so events with
+   * equal pts and pos keep Native's order), duration repair, drop_dups.
+   */
   finalize(warn: (message: string) => void): void {
     if (!this.subs.length) return;
     const sign = (a: bigint, b: bigint) => (a > b ? 1 : a < b ? -1 : 0);
-    this.subs.sort((a, b) => (a.pts === b.pts ? sign(a.pos, b.pos) : sign(a.pts, b.pts)));
+    libcQsort(this.subs, (a, b) => (a.pts === b.pts ? sign(a.pos, b.pos) : sign(a.pts, b.pts)));
     for (let i = 0; i < this.subs.length; i++) {
       const sub = this.subs[i]!, next = this.subs[i + 1];
       if (sub.duration < 0n && next && BigInt.asUintN(64, next.pts - sub.pts) <= INT64_MAX) sub.duration = int64(next.pts - sub.pts);
@@ -176,8 +298,8 @@ export class SubtitleQueue {
   }
 }
 
-export type SubtitleFormat = 'srt' | 'ass' | 'webvtt' | 'microdvd' | 'mpl2' | 'lrc';
-export type SubtitleCodec = 'subrip' | 'ass' | 'webvtt' | 'microdvd' | 'mpl2' | 'text';
+export type SubtitleFormat = 'srt' | 'ass' | 'webvtt' | 'microdvd' | 'mpl2' | 'lrc' | 'sami' | 'subviewer' | 'subviewer1' | 'vplayer' | 'realtext' | 'jacosub' | 'stl' | 'pjs' | 'mpsub' | 'aqtitle';
+export type SubtitleCodec = 'subrip' | 'ass' | 'webvtt' | 'microdvd' | 'mpl2' | 'text' | 'sami' | 'subviewer' | 'subviewer1' | 'vplayer' | 'realtext' | 'jacosub' | 'stl' | 'pjs';
 /** An opened text subtitle input: one subtitle stream whose packets come from the finalized queue. */
 export interface SubtitleInput {
   readonly format: SubtitleFormat;
@@ -370,7 +492,7 @@ export function webvttProbeScore(head: Uint8Array): number {
  * line (two line feeds, or a CR counted after a CR), a NUL or the end of the file ends the chunk, a run of four buffered
  * line-break characters ends it too, and trailing line breaks are not kept.
  */
-function readChunk(src: ByteSource): string {
+export function readChunk(src: ByteSource): string {
   let buf = '', eol = '', n = 0, nbEol = 0, lastWasCr = false;
   for (;;) {
     const c = src.r8();

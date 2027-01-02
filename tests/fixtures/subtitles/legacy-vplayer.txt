@@ -1,0 +1,7 @@
+0:00:01.50:Hello|world
+0:00:03:second line
+00:00:05.00=third {x} and \ back
+0:00:04 out of order
+0:00:07,bad separator
+not timed
+0:00:08.99:last|
