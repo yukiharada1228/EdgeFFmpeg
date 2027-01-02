@@ -43,9 +43,9 @@ export function compileVideoFilterChain(description:string):{readonly steps:read
   const stage=(nextWidth:number,nextHeight:number,nextFormat:string,step?:VideoFilterStep)=>{
    const op=step&&videoOperator(step.name)!,operation=step?.name;
    const layout=pixelLayout(nextFormat,nextWidth,nextHeight);if(!operation&&width===nextWidth&&height===nextHeight&&pixelFormat===layout.pixelFormat)return;
-   if(op&&!op.geometry&&(width!==nextWidth||height!==nextHeight||pixelFormat!==layout.pixelFormat&&!op.outputFormats))throw new VideoFilterError('Flip must preserve geometry and pixel format');
+   if(op&&!op.geometry&&(width!==nextWidth||height!==nextHeight||pixelFormat!==layout.pixelFormat&&!op.outputFormats&&!op.dynamicOutputFormats))throw new VideoFilterError('Flip must preserve geometry and pixel format');
    if(!operation&&!canResizePixelFormat(pixelFormat,layout.pixelFormat)&&!(width===nextWidth&&height===nextHeight&&canConvertPixelFormat(pixelFormat,layout.pixelFormat)))throw new VideoFilterError('Scale pixel format is not implemented');
-   if(op?.validate)try{op.validate(op.outputFormats?pixelFormat:layout.pixelFormat,step!,{numericProfile:arithmetic==='x86_64'?'linux-x64':'darwin-arm64',input:{format:pixelFormat,width,height},filterThreads});}catch(error){throw planFailure(error,`Invalid ${operation} configuration`);}
+   if(op?.validate)try{op.validate(op.outputFormats||op.dynamicOutputFormats?pixelFormat:layout.pixelFormat,step!,{numericProfile:arithmetic==='x86_64'?'linux-x64':'darwin-arm64',input:{format:pixelFormat,width,height},filterThreads});}catch(error){throw planFailure(error,`Invalid ${operation} configuration`);}
    const bytes=operation?0:pixelResizeStateBytes(pixelFormat,width,height,nextWidth,nextHeight,layout.pixelFormat,arithmetic);
    const configured:VideoFilterStage=Object.freeze({...(operation?{operation}:{}),...op?.stageFields?.(step!),inputPixelFormat:pixelFormat,inputWidth:width,inputHeight:height,pixelFormat:layout.pixelFormat,width:nextWidth,height:nextHeight,stateBytes:bytes});
    const index=stages.length;stages.push(configured);runners.push(op?(frame,options)=>op.frame!(frame,step!,options):(frame,options)=>control.resize(index,frame,{...options,arithmetic,filterThreads}));state+=BigInt(bytes);intermediate+=BigInt(layout.bytes);maxFrameBytes=Math.max(maxFrameBytes,layout.bytes);width=nextWidth;height=nextHeight;pixelFormat=layout.pixelFormat;
@@ -54,7 +54,7 @@ export function compileVideoFilterChain(description:string):{readonly steps:read
   if(negotiation.outputSize)negotiatedSteps.push({name:'scale',width:negotiation.outputSize.width,height:negotiation.outputSize.height});
   const target=negotiation.outputPixelFormat===undefined?undefined:pixelLayout(negotiation.outputPixelFormat,1,1).pixelFormat;
   let operations:ReturnType<typeof negotiateVideoFormats>;
-  try{operations=negotiateVideoFormats(legacyRange?requestedFormat:source.pixelFormat,negotiatedSteps,target,[...registrationOrder.map(index=>index+offset),...(negotiation.inputTrim?[0]:[]),...(negotiation.outputSize?[steps.length+offset]:[])],negotiation.disableAutoConvert??false);}catch(error){throw new VideoFilterError(error instanceof Error?error.message:'Video format negotiation failed');}
+  try{operations=negotiateVideoFormats(legacyRange?requestedFormat:source.pixelFormat,negotiatedSteps,target,[...registrationOrder.map(index=>index+offset),...(negotiation.inputTrim?[0]:[]),...(negotiation.outputSize?[steps.length+offset]:[])],negotiation.disableAutoConvert??false);}catch(error){if(error instanceof VideoFilterInitError)throw planFailure(error,'Video format negotiation failed');throw new VideoFilterError(error instanceof Error?error.message:'Video format negotiation failed',error instanceof VideoFilterParseError?error.exitCode:234);}
   // Format conversions downstream of an operator writing the frame colour properties, up to the next such operator.
   for(const [index,stage] of operations.entries()){const writer=videoOperator(stage.step.name)!;if(!writer.colorPropertyConversion)continue;let from=stage.negotiatedFormat??stage.pixelFormat;
    for(const next of operations.slice(index+1)){const op=videoOperator(next.step.name)!;if(op.colorPropertyConversion)break;const to=next.negotiatedFormat??next.pixelFormat;if(op.role==='resize'&&to!==from){const refusal=writer.colorPropertyConversion(stage.step as never,from,to);if(refusal)throw new VideoFilterError(refusal,1);}from=to;}}
@@ -62,7 +62,7 @@ export function compileVideoFilterChain(description:string):{readonly steps:read
   // list (colorspace format=) sees its input link's name, the others their (identical) output link's.
   let linkName=legacyRange?requestedFormat:undefined;
   for(const next of operations){
-   const op=videoOperator(next.step.name)!,inputName=op.outputFormats?linkName:next.negotiatedFormat;linkName=next.negotiatedFormat;if(op.bypass?.(next.step,width,height))continue;
+   const op=videoOperator(next.step.name)!,inputName=op.outputFormats||op.dynamicOutputFormats?linkName:next.negotiatedFormat;linkName=next.negotiatedFormat;if(op.bypass?.(next.step,width,height))continue;
    let size={width,height};if(op.geometry)try{size=op.geometry(next.step,[{format:pixelFormat,width,height,...(op.role==='frame'&&inputName!==undefined?{negotiatedFormat:inputName}:{})}]);}catch(error){throw planFailure(error,`Invalid ${next.step.name} geometry`);}
    stage(size.width,size.height,next.pixelFormat,next.operation===undefined?undefined:next.step);
   }

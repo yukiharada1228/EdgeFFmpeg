@@ -23,7 +23,10 @@ function rawNodes(text:string):string[]{
 }
 /** Rebind a one-input/one-output graph while preserving its original filter tokens. */
 function bindSimpleGraph(description:string,source:number,output:number):string {
- const graph=parseFilterTopology(description,resolveVideoFilter);filterTopologyOrder(graph);if(graph.inputs.length!==1||graph.outputs.length!==1)unsupported('Simple video filter requires exactly one input and one output');
+ const graph=parseFilterTopology(description,resolveVideoFilter);filterTopologyOrder(graph);
+ // ffmpeg_filter.c fg_create: a simple graph with one input and several outputs (extractplanes with several planes) fails with EINVAL.
+ if(graph.inputs.length===1&&graph.outputs.length>1)throw new ExecutionError('invalid-arguments',`Simple filtergraph '(null)' was expected to have exactly 1 input and 1 output. However, it had 1 input(s) and ${graph.outputs.length} output(s). Please adjust, or use a complex filtergraph (-filter_complex) instead.`,{exitCode:234});
+ if(graph.inputs.length!==1||graph.outputs.length!==1)unsupported('Simple video filter requires exactly one input and one output');
  const raw=rawNodes(description);if(raw.length!==graph.nodes.length)invalid('Simple graph token count mismatch');
  const label=(node:number,pad:number)=>`__edge_simple_${output}_${node}_${pad}`,sink=graph.outputs[0]!,input=graph.inputs[0]!;
  return graph.nodes.map((node,index)=>{

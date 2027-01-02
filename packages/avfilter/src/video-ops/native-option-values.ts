@@ -8,7 +8,7 @@ import {compileExpression,parseVideoFrameRate,parseVideoSize} from '@edge-ffmpeg
 import type {Rational} from '@edge-ffmpeg/avutil';
 import {scanTrimOptions} from '../trim-options.js';
 import {parseAvColor} from './colorkey.js';
-import {VideoFilterParseError} from './descriptor.js';
+import {VideoFilterInitError,VideoFilterParseError} from './descriptor.js';
 /** Native statuses: EINVAL 234, ERANGE 222, AVERROR_OPTION_NOT_FOUND 8. Refusals exit 1. */
 export const nativeOptionError=(message:string,exitCode:number)=>new VideoFilterParseError(message,exitCode,'invalid-arguments');
 export const optionRefusal=(message:string)=>new VideoFilterParseError(message,1,'unsupported-filter');
@@ -89,6 +89,12 @@ export function scanNativeOptions(filter:string,args:string|null,shorthand:reado
   result.push(pair);
  }
  return {options:result,enable};
+}
+/** Runs option parsing and init, giving Native's option and init failures (invalid-arguments) as VideoFilterInitError so
+ * every command path, the linear media path included, reports their message and status. Refusals pass unchanged. */
+export function nativeInit<T>(run:()=>T):T{
+ try{return run();}
+ catch(error){if(error instanceof VideoFilterParseError&&!(error instanceof VideoFilterInitError)&&error.diagnostic==='invalid-arguments')throw new VideoFilterInitError(error.message,error.exitCode);throw error;}
 }
 /** After every option value is applied (so Native's option errors win): enable= fails. */
 export function finishNativeOptions(filter:string,scan:{readonly enable:boolean},timeline:boolean):void{

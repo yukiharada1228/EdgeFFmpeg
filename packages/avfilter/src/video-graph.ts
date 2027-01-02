@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Single-path pad linking follows pinned FFmpeg libavfilter/graphparser.c.
 import {filterToken} from './video-syntax.js';
-import {parseVideoFilterToken} from './video-parse.js';
+import {linearVideoFilterPads,parseVideoFilterToken} from './video-parse.js';
+import {VideoFilterInitError} from './video-ops/descriptor.js';
 import type {ParsedVideoStep} from './video-parse.js';
 export class VideoGraphError extends Error {}
 interface Node {name:string;instance:string|null;options:string|null;chain:number;inputLabel:string|null;outputLabel:string|null;input:number|null;output:number|null}
@@ -24,6 +25,10 @@ function nodesFrom(description:string):Node[]{
 }
 export function parseVideoGraph(description:string):{readonly steps:readonly GraphVideoStep[];readonly registrationOrder:readonly number[]}{
  const nodes=nodesFrom(description),parsed=nodes.map(node=>parseVideoFilterToken({name:node.name,options:node.options})),inputs:number[]=[],outputs:number[]=[];
+ // A filter with several output pads (extractplanes with several planes) leaves the simple graph with several outputs
+ // (ffmpeg_filter.c fg_create, whose message names the -vf graph '(null)'): EINVAL before any output opens.
+ const extra=nodes.reduce((count,node)=>count+linearVideoFilterPads({name:node.name,options:node.options}).outputs-1,0);
+ if(extra>0)throw new VideoFilterInitError(`Simple filtergraph '(null)' was expected to have exactly 1 input and 1 output. However, it had 1 input(s) and ${1+extra} output(s). Please adjust, or use a complex filtergraph (-filter_complex) instead.`,234);
  const link=(source:number,destination:number)=>{if(source===destination)throw new VideoGraphError('A filter cannot link to itself');if(nodes[source]!.output!==null||nodes[destination]!.input!==null)throw new VideoGraphError('Filter pad already linked');nodes[source]!.output=destination;nodes[destination]!.input=source;};
  // Search only current/later declarations, consuming each matched pad once.
  for(const [index,node]of nodes.entries()){

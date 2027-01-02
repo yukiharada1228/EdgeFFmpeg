@@ -12,7 +12,7 @@ export function synchronizeTimedFrames<T,V extends T|null=T>(sources:readonly {t
  if(typeof options.timestamp!=='function'||typeof options.retain!=='function'||options.checkpoint!==undefined&&typeof options.checkpoint!=='function')throw new Error('Invalid timed synchronization callbacks');
  if(!Number.isSafeInteger(options.maxResidentBytes)||options.maxResidentBytes<1)throw new Error('Invalid timed sync budget');
  if(options.maxPendingFrames!==undefined&&(!Number.isSafeInteger(options.maxPendingFrames)||options.maxPendingFrames<2*descriptors.length)||options.maxOperatorSteps!==undefined&&(!Number.isSafeInteger(options.maxOperatorSteps)||options.maxOperatorSteps<1)||options.checkpointEvery!==undefined&&(!Number.isSafeInteger(options.checkpointEvery)||options.checkpointEvery<1))throw new Error('Invalid timed sync work or pending budget');
- if(descriptors.length<2||descriptors.length>32)throw new Error('Synchronization requires 2..32 inputs');
+ if(descriptors.length<1||descriptors.length>32)throw new Error('Synchronization requires 1..32 inputs');
  // sync: per-input FFFrameSyncIn settings (join-sync.ts); absent is vf_stack's with shortest.
  const profile=checkJoinSync(options.sync??stackJoinSync(descriptors.length,options.shortest),descriptors.length),timeBase=joinSyncTimeBase(profile,descriptors.map(source=>source.timeBase));
  const inputErrors:unknown[]=[],cleanupErrors:unknown[]=[];let acquired=false;

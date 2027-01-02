@@ -9,7 +9,7 @@ import type {VideoJoinSync,VideoJoinInputSync} from './join-sync.js';
 const MAX=(1n<<63n)-1n,MIN=-(1n<<63n);
 const gcd=(a:bigint,b:bigint):bigint=>b?gcd(b,a%b):a;
 export function synchronizationTimeBase(bases:readonly Rational[]):Readonly<Rational>{
- if(bases.length<2||bases.length>32)throw new Error('Synchronization requires 2..32 inputs');
+ if(bases.length<1||bases.length>32)throw new Error('Synchronization requires 1..32 inputs');
  const declared=bases.map(base=>{if(typeof base.num!=='bigint'||typeof base.den!=='bigint'||base.num<=0n||base.den<=0n||base.num>2147483647n||base.den>2147483647n)throw new Error('Unsupported synchronization time base');return {num:base.num,den:base.den};});
  let value=declared[0]!;for(const next of declared.slice(1)){const denominator=value.den/gcd(value.den,next.den)*next.den;value=denominator<500000n?{num:gcd(value.num,next.num),den:denominator}:{num:1n,den:1000000n};}
  return Object.freeze(value);
@@ -29,7 +29,7 @@ interface Input<T>{iterator:AsyncIterator<T>;base:Rational;settings:VideoJoinInp
  */
 export function synchronizeFrames<T,V extends T|null=T>(sources:readonly SynchronizationSource<T>[],options:SynchronizationOptions<T>):AsyncIterable<{readonly pts:Timestamp;readonly frames:readonly V[]}>{
  const descriptors=Object.freeze(sources.map(source=>Object.freeze({...source}))),bases=descriptors.map(source=>Object.freeze({...source.timeBase})),snapshot={...options};
- if(descriptors.length<2||descriptors.length>32)throw new Error('Synchronization requires 2..32 inputs');
+ if(descriptors.length<1||descriptors.length>32)throw new Error('Synchronization requires 1..32 inputs');
  const profile=checkJoinSync(snapshot.sync??stackJoinSync(descriptors.length,snapshot.shortest===true),descriptors.length),timeBase=joinSyncTimeBase(profile,bases);
  if(typeof snapshot.timestamp!=='function'||typeof snapshot.retain!=='function')throw new Error('Missing synchronization ownership callbacks');
  if(!Number.isSafeInteger(snapshot.maxPendingFrames)||snapshot.maxPendingFrames<2*descriptors.length||!Number.isSafeInteger(snapshot.maxResidentBytes)||snapshot.maxResidentBytes<1)throw new Error('Invalid synchronization budget');
@@ -94,7 +94,7 @@ export function framesyncTimeBase(sources:readonly {readonly timeBase:Rational;r
  */
 export function framesyncFrames<T>(sources:readonly FramesyncSource<T>[],options:Omit<SynchronizationOptions<T>,'shortest'|'maxPendingFrames'>&{readonly take?:readonly number[]}):AsyncIterable<{readonly pts:Timestamp;readonly frames:readonly (T|null)[]}>{
  const descriptors=Object.freeze(sources.map(source=>Object.freeze({...source}))),snapshot={...options},take=new Set(options.take??[]);
- if(descriptors.length<2||descriptors.length>32)throw new Error('Synchronization requires 2..32 inputs');
+ if(descriptors.length<1||descriptors.length>32)throw new Error('Synchronization requires 1..32 inputs');
  const timeBase=framesyncTimeBase(descriptors);
  if(typeof snapshot.timestamp!=='function'||typeof snapshot.retain!=='function'||!Number.isSafeInteger(snapshot.maxResidentBytes)||snapshot.maxResidentBytes<1)throw new Error('Invalid synchronization budget');
  return {async *[Symbol.asyncIterator](){

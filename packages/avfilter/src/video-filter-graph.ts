@@ -42,7 +42,7 @@ export function compileMultiFrameGraph(description:string){
    for(const [pad,geometry]of plan.inputs.entries()){const edge=incoming[index]![pad];account(edge?negotiated.nodes[edge.node]!.outputs[edge.pad]!:sources[sourceFor(index,pad)]!,geometry);}
    // Joins and frame operators materialize owned frames; resizes add converter state.
    if(op.role==='join'){account(input,output!,true);if(op.frameSyncLayout){op.frameSyncLayout(step);op.syncInstance!(step,{instance:filterInstanceName(node,index),inputs:plan.inputs,filterThreads,report:dryJoinReport});}}
-   else if(op.role==='frame'){op.validate?.(input.format,step,{numericProfile:arithmetic==='x86_64'?'linux-x64':'darwin-arm64',input,filterThreads});if(!op.bypass?.(step,input.width,input.height))account(input,output!,true);}
+   else if(op.role==='frame'){op.validate?.(input.format,step,{numericProfile:arithmetic==='x86_64'?'linux-x64':'darwin-arm64',input,filterThreads});if(node.outputs>1&&!op.padFrame)throw new Error(`Video filter ${step.name} has no frame function for several outputs`);if(!op.bypass?.(step,input.width,input.height))for(const geometry of plan.outputs)account(input,geometry,true);}
    else if(op.role==='resize')account(input,output!);
    else if(op.role!=='identity'&&op.role!=='fanout'&&op.role!=='sink')throw new Error(`Video filter ${step.name} has no frame graph role`);
   }
@@ -58,8 +58,11 @@ export function compileMultiFrameGraph(description:string){
    for(const [index,frame]of frames.entries()){storage+=BigInt(validate(frame,budget.maxFrameBytes));if(!same({format:pixelLayout(frame.pixelFormat,frame.width,frame.height).pixelFormat,width:frame.width,height:frame.height},sources[index]!))throw new Error('Frame does not match configured graph source');}
    const first=frames[0]!.pts;for(const frame of frames){const pts=frame.pts;if(pts===null?first!==null:first===null||pts.value*pts.timeBase.num*first.timeBase.den!==first.value*first.timeBase.num*pts.timeBase.den)throw new Error('Batch frames must be synchronized before graph processing');}
    if(storage>BigInt(Number.MAX_SAFE_INTEGER))throw new Error('Source storage exceeds safe size');checkBudget(budget,Number(storage));
-   let conversionIndex=0;const pixels={maxFrameBytes:budget.maxFrameBytes,maxStateBytes:budget.maxStateBytes,arithmetic,filterThreads,...(budget.signal?{signal:budget.signal}:{})},convert=(value:VideoFrameData,target:Geometry)=>{const index=conversionIndex++;if(same({format:pixelLayout(value.pixelFormat,value.width,value.height).pixelFormat,width:value.width,height:value.height},target))return value;const resize=resizeContexts[index]??=createPixelResizeContext();return resize(value,target.width,target.height,{...pixels,outputPixelFormat:target.format});},values=new Map<number,VideoFrameData>();
-   for(const index of order){budget.signal?.throwIfAborted();const node=graph.nodes[index]!,op=operators[index]!,plan=negotiated.nodes[index]!,inputs=plan.inputs.map((geometry,pad)=>{const edge=incoming[index]![pad];return convert(edge?values.get(edge.node)!:frames[sourceFor(index,pad)]!,geometry);});let current=inputs[0]!;const step=node.configuration;
+   let conversionIndex=0;const pixels={maxFrameBytes:budget.maxFrameBytes,maxStateBytes:budget.maxStateBytes,arithmetic,filterThreads,...(budget.signal?{signal:budget.signal}:{})},convert=(value:VideoFrameData,target:Geometry)=>{const index=conversionIndex++;if(same({format:pixelLayout(value.pixelFormat,value.width,value.height).pixelFormat,width:value.width,height:value.height},target))return value;const resize=resizeContexts[index]??=createPixelResizeContext();return resize(value,target.width,target.height,{...pixels,outputPixelFormat:target.format});},values=new Map<number,VideoFrameData>(),padValues=new Map<string,VideoFrameData>();
+   // A node's output pad value: the node value (every pad of a fanout), or the stored pad of a frame operator with several
+   // pads (extractplanes).
+   const output=(node:number,pad:number)=>(pad?padValues.get(`${node}:${pad}`):undefined)??values.get(node)!;
+   for(const index of order){budget.signal?.throwIfAborted();const node=graph.nodes[index]!,op=operators[index]!,plan=negotiated.nodes[index]!,inputs=plan.inputs.map((geometry,pad)=>{const edge=incoming[index]![pad];return convert(edge?output(edge.node,edge.pad):frames[sourceFor(index,pad)]!,geometry);});let current=inputs[0]!;const step=node.configuration;
     if(op.role==='join'){
      if(op.frameSyncLayout){
       const stamp=inputs[0]!.pts,clock=stamp?synchronizationTimeBase(inputs.map(input=>input.pts!.timeBase)):null;
@@ -80,11 +83,11 @@ export function compileMultiFrameGraph(description:string){
      }
      }
     }
-    else if(op.role==='frame'){if(!op.bypass?.(step,current.width,current.height))current=op.frame!(current,step,pixels);}
+    else if(op.role==='frame'){if(op.padFrame&&node.outputs>1){const frame=current;for(let pad=1;pad<node.outputs;pad++)padValues.set(`${index}:${pad}`,op.padFrame(frame,step,pad,pixels));current=op.padFrame(frame,step,0,pixels);}else if(!op.bypass?.(step,current.width,current.height))current=op.frame!(current,step,pixels);}
     else if(op.role==='resize')current=convert(current,plan.outputs[0]!);
     values.set(index,current);
    }
-   return Object.freeze(graph.outputs.map((pad,index)=>clone(convert(values.get(pad.node)!,negotiated.sinks[index]!),budget)));
+   return Object.freeze(graph.outputs.map((pad,index)=>clone(convert(output(pad.node,pad.pad),negotiated.sinks[index]!),budget)));
   };
   return Object.freeze({sources,negotiated,arithmetic,filterThreads,maxFrameBytes,stateBytes:Number(state),allocatedFrameBytes:Number(allocated),requiredPayloadBytes:Number(required),applyBatch,
    /** Ends every stateful join instance (Native uninit: summary logs); later batches are refused. */

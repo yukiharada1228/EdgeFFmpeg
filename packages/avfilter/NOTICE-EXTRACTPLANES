@@ -1,0 +1,23 @@
+Scoped extractplanes video filter
+
+The option table, init, query_formats, config_input, config_output,
+extract_from_packed, extract_plane and activate in
+src/video-ops/extractplanes.ts follow libavfilter/vf_extractplanes.c
+(ExtractPlanesContext, extractplanes_options, the EIGHTBIT_FORMATS,
+HIGHDEPTH_FORMATS and FLOAT_FORMATS lists, out*_pixfmts), with the
+ff_fill_rgba_map maps of libavfilter/drawutils.c (fill_map).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_extractplanes.c was written by Paul B Mahol (2013). LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete extractplanes
+filter: frames run in the eight-bit packed and planar layouts with frame
+storage here and the planar 10/16-bit little-endian layouts (linear chains
+only); ya8's alpha plane, big-endian inputs, inputs without a kernel here,
+a planes value selecting no plane, the timeline and runtime commands are
+refused before output.
+
+Divergences from native: FF_FILTER_FORWARD_STATUS_BACK_ALL is modelled for
+finished CLI outputs only (the other outputs keep running, as the ffmpeg CLI
+does because its buffersinks never set a status); the filters that close
+their input on a branch, where native stalls, are chain-only here.
