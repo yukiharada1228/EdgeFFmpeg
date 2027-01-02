@@ -1,0 +1,29 @@
+fieldmatch, decimate and detelecine video filter descriptors
+(src/video-ops/fieldmatch.ts, decimate.ts, detelecine.ts) and the inverse
+telecine kernels and converters (src/video-ivtc.ts)
+
+Adapts FFmpeg libavfilter/vf_fieldmatch.c (fieldmatch_options, luma_abs_diff,
+fill_buf, calc_combed_score, build_abs_diff_mask, build_diff_map,
+get_field_base, select_frame, compare_fields, copy_fields, create_weave_frame,
+checkmm, filter_frame, activate, query_formats, config_input, fieldmatch_init,
+config_output), libavfilter/vf_decimate.c (decimate_options, calc_diffs,
+filter_frame, activate, decimate_init, pix_fmts, config_output) and
+libavfilter/vf_detelecine.c (detelecine_options, init, query_formats,
+config_input, config_output, filter_frame), the default activate,
+guess_status_pts and frame_count bookkeeping of libavfilter/avfilter.c, the
+av_image_alloc layout of libavutil/imgutils.c, av_mul_q/av_inv_q of
+libavutil/rational.h and the AV_OPT_TYPE_INT, AV_OPT_TYPE_BOOL and
+AV_OPT_TYPE_DOUBLE rules of libavutil/opt.c at pinned commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream files carry the
+LGPL-2.1-or-later header.
+
+  Copyright (c) 2012 Fredrik Mellbin
+  Copyright (c) 2013 Clément Bœsch
+  Copyright (c) 2015 Himangi Saraogi
+  and the FFmpeg developers.
+
+vf_fieldmatch.c is a port of the VFM filter (VapourSynth) by Fredrik Mellbin,
+itself a light clone of the TIVTC/TFM (AviSynth) filter by Kevin Stone
+(tritical).
+
+See LICENSES/LGPL-2.1-or-later.txt.

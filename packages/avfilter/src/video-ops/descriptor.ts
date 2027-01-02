@@ -277,6 +277,10 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
   * first, and the negotiated input shape (frame flags and buffer writability that depend on the upstream filters, as
   * fieldorder reads them). Refusals throw VideoFilterParseError. */
  upstreamStep?(step:T,upstream:readonly VideoUpstreamNode[],input:VideoShape):T;
+ /** Timed planner, after upstreamStep: the chain fed by output 0, nearest first, up to the 'sink' pseudo node (with the same
+  * fields as upstreamStep's nodes). Refusals throw VideoFilterParseError (detelecine refuses consumers that would still
+  * hold its reused output buffers). */
+ downstreamCheck?(step:T,downstream:readonly VideoUpstreamNode[]):void;
  /** The frame colour properties the operator sets (setparams range, colorspace, ...), which frames here do not carry: the
   * timed planner refuses any pixel format or size conversion downstream, where Native's converter would read them, and any
   * downstream operator whose readsColorProperties names one of them. Empty sets none. */

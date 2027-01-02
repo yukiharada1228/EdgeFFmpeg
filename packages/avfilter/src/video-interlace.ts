@@ -15,10 +15,10 @@ const int64=(value:bigint)=>BigInt.asIntN(64,value);
 const int32=(value:bigint)=>BigInt.asIntN(32,value);
 /** Scalar state of one field filter instance (counters, flags, pattern position, the status and current pts). */
 export const fieldScalarBytes=64;
-interface Plane {readonly data:Uint8Array;readonly stride:number;readonly rowBytes:number;readonly height:number}
+export interface Plane {readonly data:Uint8Array;readonly stride:number;readonly rowBytes:number;readonly height:number}
 /** The planes of a frame against its tight layout (av_pix_fmt_count_planes planes, av_image_fill_linesizes widths,
  * AV_CEIL_RSHIFT chroma heights), with the storage checked. */
-function planesOf(frame:VideoFrameData,filter:string):Plane[]{
+export function planesOf(frame:VideoFrameData,filter:string):Plane[]{
  const layout=pixelLayout(videoStoragePixelFormat(frame.pixelFormat),frame.width,frame.height);
  if(frame.planes.length!==layout.planes.length||frame.linesizes.length!==layout.planes.length)throw new VideoFieldError(`Invalid ${filter} plane count`);
  return layout.planes.map((plane,index)=>{
@@ -28,7 +28,7 @@ function planesOf(frame:VideoFrameData,filter:string):Plane[]{
  });
 }
 /** A fresh tight frame (ff_get_video_buffer) of this format and size, with the properties of source (av_frame_copy_props). */
-function allocate(source:VideoFrameData,width:number,height:number,maxFrameBytes:number,filter:string){
+export function allocate(source:VideoFrameData,width:number,height:number,maxFrameBytes:number,filter:string){
  const layout=pixelLayout(videoStoragePixelFormat(source.pixelFormat),width,height);
  if(!Number.isSafeInteger(maxFrameBytes)||maxFrameBytes<1||layout.bytes>maxFrameBytes)throw new VideoFieldError(`${filter} frame exceeds allocation limit`);
  const data=new Uint8Array(layout.bytes);
@@ -37,7 +37,7 @@ function allocate(source:VideoFrameData,width:number,height:number,maxFrameBytes
  return {frame,planes};
 }
 /** av_image_copy_plane: rows rows of rowBytes bytes. */
-function copyPlane(dst:Uint8Array,dstOffset:number,dstStride:number,src:Uint8Array,srcOffset:number,srcStride:number,rowBytes:number,rows:number){
+export function copyPlane(dst:Uint8Array,dstOffset:number,dstStride:number,src:Uint8Array,srcOffset:number,srcStride:number,rowBytes:number,rows:number){
  for(let row=0;row<rows;row++)dst.set(src.subarray(srcOffset+row*srcStride,srcOffset+row*srcStride+rowBytes),dstOffset+row*dstStride);
 }
 /**
@@ -118,7 +118,7 @@ export function shiftFieldOrder(frame:VideoFrameData,dstTff:boolean,inPlace:bool
  return out.frame;
 }
 /** The frame accessors and bounds every field converter needs. */
-function accessors<F>(filter:string,options:VideoRateConverterOptions<F>){
+export function accessors<F>(filter:string,options:VideoRateConverterOptions<F>){
  if(!options.video)throw new Error(`${filter} converter needs the pixel data of pushed frames`);
  if(options.maxFrameBytes===undefined)throw new Error(`${filter} converter needs a frame allocation bound`);
  const flag=(read:((frame:F)=>boolean)|undefined,frame:F)=>read?.(frame)===true;
@@ -227,8 +227,8 @@ export function telecineSettings(firstField:0|1,pattern:string):TelecineSettings
  return Object.freeze({firstField,pattern:Object.freeze(digits),ptsNum:BigInt(2*digits.length),ptsDen:BigInt(sum),outCount:Math.trunc((Math.max(...digits)+1)/2)});
 }
 /** av_mul_q: av_reduce of the int64 products with INT_MAX. */
-const mulQ=(a:Rational,b:Rational):Rational=>{const r=reduceBoundedRational(a.num*b.num,a.den*b.den);return Object.freeze({num:r.num,den:r.den});};
-const invQ=(a:Rational):Rational=>Object.freeze({num:a.den,den:a.num});
+export const mulQ=(a:Rational,b:Rational):Rational=>{const r=reduceBoundedRational(a.num*b.num,a.den*b.den);return Object.freeze({num:r.num,den:r.den});};
+export const invQ=(a:Rational):Rational=>Object.freeze({num:a.den,den:a.num});
 /** telecine config_output: frame rate times den / num of pts (EINVAL on an unknown input rate), time base times pts and
  * ts_unit = 1 / (frame rate * time base). */
 export function telecineClock(settings:TelecineSettings,input:VideoRateClock):VideoRateClock&{readonly tsUnit:Rational}{

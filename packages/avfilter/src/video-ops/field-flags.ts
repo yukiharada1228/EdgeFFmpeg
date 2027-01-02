@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Frame flag provenance for the field filters: which upstream filters set AV_FRAME_FLAG_INTERLACED and
-// AV_FRAME_FLAG_TOP_FIELD_FIRST as pinned FFmpeg does (vf_weave.c, vf_telecine.c, vf_setparams.c, vf_fieldorder.c,
+// AV_FRAME_FLAG_TOP_FIELD_FIRST as pinned FFmpeg does (vf_weave.c, vf_telecine.c, vf_setparams.c, vf_fieldorder.c, vf_fieldmatch.c,
 // vf_separatefields.c; vf_scale.c scale_frame restores the input flags on its output), and whether the frame a filter receives is writable
 // (av_frame_is_writable). See ../../NOTICE-INTERLACE.
 import {videoOperator} from './registry.js';
 import type {VideoUpstreamNode} from './descriptor.js';
 import {optionRefusal} from './native-option-values.js';
 /** The field filters of this family: their frames carry the flags exactly as Native sets them. */
-export const fieldFamily:ReadonlySet<string>=new Set(['separatefields','weave','doubleweave','telecine','fieldorder','setfield','setparams']);
+export const fieldFamily:ReadonlySet<string>=new Set(['separatefields','weave','doubleweave','telecine','fieldorder','setfield','setparams','fieldmatch','decimate','detelecine']);
 /** Filters that may leave a frame flagged interlaced or top field first (setparams and setfield only with a field mode). */
 function setsFlags(node:VideoUpstreamNode):boolean{
  if(node.name==='setfield'||node.name==='setparams')return (node.step as {readonly mode?:number}).mode!==-1;
- return node.name==='weave'||node.name==='doubleweave'||node.name==='telecine'||node.name==='fieldorder';
+ return node.name==='weave'||node.name==='doubleweave'||node.name==='telecine'||node.name==='fieldorder'||node.name==='fieldmatch';
 }
 /** Pass-through nodes that hand the same frame on (no new buffer, flags untouched or set by the field family). */
 const passThrough=new Set(['setfield','setparams','setpts','#ptsfloor','format','null','trim','select']);
@@ -51,7 +51,8 @@ export function fieldorderWritable(upstream:readonly VideoUpstreamNode[]):boolea
  for(const node of upstream){
   if(passThrough.has(node.name)||node.name==='scale'&&!node.converts)continue;
   if(node.name==='weave'||node.name==='doubleweave'||node.name==='scale')return true;
-  if(node.name==='telecine')return false;
+  // telecine and detelecine keep references to their output buffers.
+  if(node.name==='telecine'||node.name==='detelecine')return false;
   // The decoder's frame shares the packet buffer, which the decoder thread may still reference: Native's
   // av_frame_is_writable there depends on thread timing (in place or copied varies between runs).
   if(node.name==='source')throw optionRefusal('fieldorder of interlaced frames straight from the decoder is not implemented (Native processes them in place or copied depending on thread timing)');
