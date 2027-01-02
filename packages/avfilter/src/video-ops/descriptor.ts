@@ -115,7 +115,8 @@ export interface TimedGeometry {readonly width:number;readonly height:number;rea
 /** Activation node services for one consumed frame. */
 /** The run's platform for plan-time validation: linux-x64 is the x86_64 pixel arithmetic of the scoped paths and the
  * numeric profile of the activation paths. */
-export interface VideoValidateContext {readonly numericProfile:ExpressionNumericProfile}
+/** input and filterThreads, when the planner knows them, are the negotiated input shape and the graph's slice thread profile. */
+export interface VideoValidateContext {readonly numericProfile:ExpressionNumericProfile;readonly input?:VideoShape;readonly filterThreads?:number}
 export interface ActorFrameContext {
  readonly event:FrameEvent;readonly maxFrameBytes:number;readonly configured:VideoShape;
  /** The graph's filter thread profile (ff_filter_get_nb_threads), for slice-dependent kernels. */
@@ -163,7 +164,7 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  /** Role frame: the output pad's own candidates when native query_formats gives it a separate list from the input
   * (vf_extractplanes' gray output), in preference order; formats() then lists the input pad only. Every negotiator
   * reads it, and validate receives the negotiated input format. */
- outputFormats?(step:S|T):readonly string[];
+ outputFormats?(step:S|T):readonly string[]|undefined;
  /** formats() leaves out the yuvj420p, yuvj422p and yuvj444p siblings that native lists beside the yuv420p,
   * yuv422p and yuv444p it names; every negotiator adds them back. Absent means formats() is the native list. */
  readonly jpegSiblings?:boolean;
@@ -271,6 +272,11 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
   * warnings of vf_psnr.c, vf_ssim.c and vf_alphamerge.c, vf_overlay.c alpha_mode): the timed planner refuses it downstream
   * of an operator that sets one of them. */
  readonly readsColorProperties?:readonly VideoColorProperty[];
+ /** The operator writes the frame colour properties into VideoFrameData.metadata (vf_colorspace.c): every planner calls it for
+  * each pixel format conversion (an automatic or explicit scale) downstream of the node, up to the next such operator, with the
+  * negotiated source and target formats, and refuses the plan with the returned message. The command layers also refuse
+  * outputs whose encoder or muxer records colour properties (see videoColorPropertyWriter). */
+ colorPropertyConversion?(step:T,from:string,to:string):string|undefined;
 }
 /** AVFrame colour properties set by setparams (color_range, color_primaries, color_trc, colorspace, chroma_location, alpha_mode). */
 export type VideoColorProperty='range'|'colorPrimaries'|'colorTrc'|'colorspace'|'chromaLocation'|'alphaMode';

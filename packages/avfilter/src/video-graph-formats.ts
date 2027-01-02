@@ -5,6 +5,7 @@ import {parseFilterTopology,filterTopologyOrder} from './filter-topology.js';
 import {resolveVideoFilter} from './video-graph-resolver.js';
 import type {GraphVideoStep} from './video-graph-resolver.js';
 import {requireVideoPath,videoOperator} from './video-ops/registry.js';
+import {VideoFilterParseError} from './video-ops/descriptor.js';
 import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,packedFrameStorageFormat,requireExecutableFormat,declaredFormats,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from './video-ops/formats.js';
 import type {FormatGroup as Group} from './video-ops/formats.js';
 export interface Geometry{readonly format:string;readonly width:number;readonly height:number}
@@ -58,6 +59,7 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
  // Refuse before geometry or output: a negotiated format without storage here is never substituted.
  // An indexed output an operator declares (paletteuse's PAL8) is carried as indexed frames.
  for(const node of registration)for(const link of node.inputs)if(!packedFrameStorageFormat(link.selected!)&&!(link.selected==='pal8'&&videoOperator(link.from.step.name)?.padFormats?.(link.from.step as never).outputs[link.fromPad]?.includes('pal8')))requireExecutableFormat(link.selected!,node.step.name==='sink'?'Video output':`Video filter ${node.step.name} input`);
+ refuseColorPropertyConversions(registration);
  // Geometry follows dependencies independently of declaration/query registration.
  const remaining=new Set(registration);for(let round=0;remaining.size&&round<=registration.length;round++){
   let progressed=false;for(const node of remaining){if(node.inputs.some(link=>link.geometry===null))continue;const input=node.inputs[0]?.geometry??(node.step.name==='source'?node.step.geometry:sources[0]!);let width=input.width,height=input.height;
@@ -68,4 +70,19 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
  }
  if(remaining.size)throw new Error('Video graph geometry budget exceeded');
  return Object.freeze({nodes:Object.freeze(nodes.map(node=>Object.freeze({name:node.step.name,inputs:Object.freeze(node.inputs.map(link=>link.geometry!)),outputs:Object.freeze(node.outputs.map(link=>link.geometry!))}))),sinks:Object.freeze(sinks.map(node=>node.inputs[0]!.geometry!))});
+}
+/** Format conversions (scale nodes whose input and output links differ) downstream of an operator writing the frame colour
+ * properties, up to the next such operator: the operator's colorPropertyConversion decides. Multi-input filters downstream are
+ * refused. */
+export function refuseColorPropertyConversions(registration:readonly {readonly step:{readonly name:string};readonly inputs:readonly ({readonly selected:string|null}|undefined)[];readonly outputs:readonly ({readonly selected:string|null;readonly to:unknown}|undefined)[]}[]):void{
+ type N=typeof registration[number];
+ for(const node of registration){const writer=videoOperator(node.step.name);if(!writer?.colorPropertyConversion)continue;
+  const pending=node.outputs.map(link=>link!.to as N),seen=new Set<N>();
+  while(pending.length){const next=pending.pop()!;if(seen.has(next))continue;seen.add(next);const op=videoOperator(next.step.name);if(op?.colorPropertyConversion)continue;
+   // Multi-input filters negotiate one colorspace and range across their inputs: Native converts the branches that differ.
+   if(next.inputs.length>1)throw new VideoFilterParseError(`${node.step.name} upstream of the multi-input filter ${next.step.name} is not implemented (Native negotiates one colorspace and range for its inputs and converts the others)`,1,'unsupported-filter');
+   const from=next.inputs[0]?.selected,to=next.outputs[0]?.selected;
+   if(next.step.name==='scale'&&from&&to&&from!==to){const refusal=writer.colorPropertyConversion(node.step as never,from,to);if(refusal)throw new VideoFilterParseError(refusal,1,'unsupported-filter');}
+   for(const link of next.outputs)pending.push(link!.to as N);}
+ }
 }

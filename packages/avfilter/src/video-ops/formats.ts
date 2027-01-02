@@ -86,8 +86,9 @@ export const packedFrameStorageFormat=(format:string)=>/^(rgb|bgr)(444|555|565)(
  * executable only between the operators of highDepthOperators; every other consumer refuses them at plan time. */
 export const highDepthFormats:readonly string[]=Object.freeze(['yuv420p10le','yuv422p10le','yuv444p10le','yuv420p16le','gray10le','gray16le','p010le']);
 export const highDepthFormat=(format:string)=>highDepthFormats.includes(format);
-/** Operators whose frames are sample-size agnostic (identity, reflection, crop) plus the unscaled converter of scale. */
-export const highDepthOperators:ReadonlySet<string>=new Set(['null','copy','format','hflip','vflip','crop','scale']);
+/** Operators whose frames are sample-size agnostic (identity, reflection, crop), the unscaled converter of scale, and
+ * colorspace, whose kernels read and write the ten-bit layouts. */
+export const highDepthOperators:ReadonlySet<string>=new Set(['null','copy','format','hflip','vflip','crop','scale','colorspace']);
 export const frameStorageFormat=(format:string)=>executable.has(format)||highDepthFormat(format)||['bgr555le','bgr555be','bgr565le','bgr565be','bgr444le','bgr444be','rgb555le','rgb565le','rgb444le','rgb555be','rgb565be','rgb444be','gray16be','rgb48be','rgba64be','ya8','ya16be','pal8','rgb0','bgr0','0rgb','0bgr'].includes(format);
 const descriptor=(format:string)=>{const value=table.get(format);if(!value)throw new Error('Unsupported video negotiation format');return value;};
 /** get_pix_fmt_score; alpha is pick_format's has_alpha, which masks FF_LOSS_ALPHA. */

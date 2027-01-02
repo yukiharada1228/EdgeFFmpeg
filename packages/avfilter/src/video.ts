@@ -16,6 +16,8 @@ import type {PixelResizeOptions,PixelArithmetic} from '@edge-ffmpeg/swscale';
 export class VideoFilterError extends Error {constructor(message:string,readonly exitCode=234){super(message);}}
 const initFailures=new WeakMap<VideoFilterError,VideoFilterInitError>();
 /** The Native filter init failure behind an error: the error itself, or the one a linear chain's VideoFilterError wraps. */
+/** A plan-time operator failure (validate, geometry); Native configuration failures keep their status for the command layers. */
+const planFailure=(error:unknown,fallback:string)=>{const wrapped=new VideoFilterError(error instanceof Error?error.message:fallback,error instanceof VideoFilterInitError?error.exitCode:234);if(error instanceof VideoFilterInitError)initFailures.set(wrapped,error);return wrapped;};
 export function videoFilterInitFailure(error:unknown):VideoFilterInitError|null{return error instanceof VideoFilterInitError?error:error instanceof VideoFilterError?initFailures.get(error)??null:null;}
 export type VideoFilterStep=GraphVideoStep;
 export interface VideoFilterNegotiation {readonly filterThreads?:number;readonly disableAutoConvert?:boolean;readonly inputTrim?:boolean;readonly outputPixelFormat?:string;readonly outputSize?:{readonly width:number;readonly height:number};readonly arithmetic?:PixelArithmetic}
@@ -43,7 +45,7 @@ export function compileVideoFilterChain(description:string):{readonly steps:read
    const layout=pixelLayout(nextFormat,nextWidth,nextHeight);if(!operation&&width===nextWidth&&height===nextHeight&&pixelFormat===layout.pixelFormat)return;
    if(op&&!op.geometry&&(width!==nextWidth||height!==nextHeight||pixelFormat!==layout.pixelFormat&&!op.outputFormats))throw new VideoFilterError('Flip must preserve geometry and pixel format');
    if(!operation&&!canResizePixelFormat(pixelFormat,layout.pixelFormat)&&!(width===nextWidth&&height===nextHeight&&canConvertPixelFormat(pixelFormat,layout.pixelFormat)))throw new VideoFilterError('Scale pixel format is not implemented');
-   if(op?.validate)try{op.validate(op.outputFormats?pixelFormat:layout.pixelFormat,step!,{numericProfile:arithmetic==='x86_64'?'linux-x64':'darwin-arm64'});}catch(error){throw new VideoFilterError(error instanceof Error?error.message:`Invalid ${operation} configuration`);}
+   if(op?.validate)try{op.validate(op.outputFormats?pixelFormat:layout.pixelFormat,step!,{numericProfile:arithmetic==='x86_64'?'linux-x64':'darwin-arm64',input:{format:pixelFormat,width,height},filterThreads});}catch(error){throw planFailure(error,`Invalid ${operation} configuration`);}
    const bytes=operation?0:pixelResizeStateBytes(pixelFormat,width,height,nextWidth,nextHeight,layout.pixelFormat,arithmetic);
    const configured:VideoFilterStage=Object.freeze({...(operation?{operation}:{}),...op?.stageFields?.(step!),inputPixelFormat:pixelFormat,inputWidth:width,inputHeight:height,pixelFormat:layout.pixelFormat,width:nextWidth,height:nextHeight,stateBytes:bytes});
    const index=stages.length;stages.push(configured);runners.push(op?(frame,options)=>op.frame!(frame,step!,options):(frame,options)=>control.resize(index,frame,{...options,arithmetic,filterThreads}));state+=BigInt(bytes);intermediate+=BigInt(layout.bytes);maxFrameBytes=Math.max(maxFrameBytes,layout.bytes);width=nextWidth;height=nextHeight;pixelFormat=layout.pixelFormat;
@@ -53,9 +55,15 @@ export function compileVideoFilterChain(description:string):{readonly steps:read
   const target=negotiation.outputPixelFormat===undefined?undefined:pixelLayout(negotiation.outputPixelFormat,1,1).pixelFormat;
   let operations:ReturnType<typeof negotiateVideoFormats>;
   try{operations=negotiateVideoFormats(legacyRange?requestedFormat:source.pixelFormat,negotiatedSteps,target,[...registrationOrder.map(index=>index+offset),...(negotiation.inputTrim?[0]:[]),...(negotiation.outputSize?[steps.length+offset]:[])],negotiation.disableAutoConvert??false);}catch(error){throw new VideoFilterError(error instanceof Error?error.message:'Video format negotiation failed');}
+  // Format conversions downstream of an operator writing the frame colour properties, up to the next such operator.
+  for(const [index,stage] of operations.entries()){const writer=videoOperator(stage.step.name)!;if(!writer.colorPropertyConversion)continue;let from=stage.negotiatedFormat??stage.pixelFormat;
+   for(const next of operations.slice(index+1)){const op=videoOperator(next.step.name)!;if(op.colorPropertyConversion)break;const to=next.negotiatedFormat??next.pixelFormat;if(op.role==='resize'&&to!==from){const refusal=writer.colorPropertyConversion(stage.step as never,from,to);if(refusal)throw new VideoFilterError(refusal,1);}from=to;}}
+  // The negotiated name of the current link when its frames store a legacy yuvj layout: a frame operator with its own output
+  // list (colorspace format=) sees its input link's name, the others their (identical) output link's.
+  let linkName=legacyRange?requestedFormat:undefined;
   for(const next of operations){
-   const op=videoOperator(next.step.name)!;if(op.bypass?.(next.step,width,height))continue;
-   let size={width,height};if(op.geometry)try{size=op.geometry(next.step,[{format:pixelFormat,width,height,...(op.role==='frame'&&next.negotiatedFormat!==undefined?{negotiatedFormat:next.negotiatedFormat}:{})}]);}catch(error){throw new VideoFilterError(error instanceof Error?error.message:`Invalid ${next.step.name} geometry`);}
+   const op=videoOperator(next.step.name)!,inputName=op.outputFormats?linkName:next.negotiatedFormat;linkName=next.negotiatedFormat;if(op.bypass?.(next.step,width,height))continue;
+   let size={width,height};if(op.geometry)try{size=op.geometry(next.step,[{format:pixelFormat,width,height,...(op.role==='frame'&&inputName!==undefined?{negotiatedFormat:inputName}:{})}]);}catch(error){throw planFailure(error,`Invalid ${next.step.name} geometry`);}
    stage(size.width,size.height,next.pixelFormat,next.operation===undefined?undefined:next.step);
   }
   if(state>BigInt(Number.MAX_SAFE_INTEGER)||intermediate>BigInt(Number.MAX_SAFE_INTEGER))throw new VideoFilterError('Video graph payload exceeds safe size');

@@ -30,7 +30,7 @@ import {probeFlacInput,executeFlacCopy} from './flac-copy.js';
 import {executeFlacRemux} from './flac-wave-remux.js';
 import {channelLayoutName,defaultChannelLayout} from '@edge-ffmpeg/avutil';
 import {executeSimpleMultiVideo} from './simple-multi-video.js';
-import {refuseMediaFrameSelection} from './frame-selection-refusal.js';
+import {refuseColorPropertyOutputs,refuseMediaFrameSelection} from './frame-selection-refusal.js';
 import {probeRawRead} from './raw-read-probe.js';
 import {assertOutputPolicy} from './output-policy.js';
 import {createMp4H264Backend,wantsMp4H264Decode} from './mp4-h264.js';
@@ -167,6 +167,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       command={global:command.global.map(option=>({...option})),inputs:command.inputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))})),outputs:command.outputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))}))};
       rejectNativeNumericOptions(command,numericProfile);
       refuseMediaFrameSelection(command);
+      refuseColorPropertyOutputs(command);
       // The matroska/webm muxer options are implemented for WebM outputs only.
       for(const file of [...command.inputs,...command.outputs])for(const option of file.options)if(MATROSKA_MUXER_OPTIONS.includes(option.name)&&(command.inputs.includes(file)||!webmOutputFormat(file.options.filter(entry=>entry.name==='-f').at(-1)?.value??null,file.url)))throw new ExecutionError('unsupported-command',`${option.name} is implemented only for WebM outputs`);
       // The microdvd demuxer's subfps, the text decoder's keep_ass_markup and the lrc muxer's precision belong to the text subtitle route.

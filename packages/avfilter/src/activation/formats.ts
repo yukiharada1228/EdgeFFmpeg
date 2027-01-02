@@ -10,6 +10,7 @@ import type {GraphVideoStep} from "./resolver.js";
 import {videoOperator} from "../video-ops/registry.js";
 import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,packedFrameStorageFormat,requireExecutableFormat,executableFormat,declaredFormats,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from "../video-ops/formats.js";
 import {VideoFilterParseError} from "../video-ops/descriptor.js";
+import {refuseColorPropertyConversions} from "../video-graph-formats.js";
 import type {VideoUpstreamNode,VideoColorProperty} from "../video-ops/descriptor.js";
 import type {FormatGroup as Group} from "../video-ops/formats.js";
 /** setparams option names of the frame colour properties. */
@@ -21,7 +22,7 @@ interface Link{from:Node;fromPad:number;to:Node;toPad:number;selected:string|nul
 export interface RegisteredVideoNode {readonly index:number;readonly step:NegotiatedStep;readonly originalIndex:number|null;readonly sourceIndex:number|null;readonly sinkIndex:number|null;readonly automatic:boolean;readonly inputs:readonly Geometry[];readonly outputs:readonly Geometry[]}
 export interface RegisteredVideoLink {readonly from:{readonly node:number;readonly pad:number};readonly to:{readonly node:number;readonly pad:number};readonly geometry:Geometry}
 export interface NegotiatedTopology{readonly registration:readonly RegisteredVideoNode[];readonly links:readonly RegisteredVideoLink[];readonly nodes:readonly {readonly name:string;readonly inputs:readonly Geometry[];readonly outputs:readonly Geometry[]}[];readonly sinks:readonly Geometry[]}
-export function negotiateVideoTopology(description:string,source:Geometry|readonly Geometry[],targets:readonly (string|null)[],options:{readonly numericProfile?:ExpressionNumericProfile;readonly inputTrim?:boolean|readonly boolean[];readonly inputRegistrationOrder?:readonly number[];readonly outputRegistrationOrder?:readonly number[];readonly outputSizes?:readonly ({readonly width:number;readonly height:number}|null)[]}={}):NegotiatedTopology{
+export function negotiateVideoTopology(description:string,source:Geometry|readonly Geometry[],targets:readonly (string|null)[],options:{readonly numericProfile?:ExpressionNumericProfile;readonly filterThreads?:number;readonly inputTrim?:boolean|readonly boolean[];readonly inputRegistrationOrder?:readonly number[];readonly outputRegistrationOrder?:readonly number[];readonly outputSizes?:readonly ({readonly width:number;readonly height:number}|null)[]}={}):NegotiatedTopology{
  const topology=parseFilterTopology(description,resolveVideoFilter);filterTopologyOrder(topology);
  const descriptions=Array.isArray(source)?source:[source as Geometry];if(!descriptions.length||descriptions.length>32||topology.inputs.length!==descriptions.length||targets.length!==topology.outputs.length)throw new Error('Video graph requires one source per external input and one target per output');
  const sources:readonly Geometry[]=Object.freeze(descriptions.map((geometry:Geometry)=>{const layout=pixelLayout(geometry.format,geometry.width,geometry.height);if(geometry.sampleAspectRatio)scaledSampleAspectRatio(geometry.sampleAspectRatio,1,1,1,1);return Object.freeze({format:layout.pixelFormat,width:geometry.width,height:geometry.height,...(geometry.sampleAspectRatio?{sampleAspectRatio:Object.freeze({...geometry.sampleAspectRatio})}:{})});}));
@@ -67,10 +68,11 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
   if(!executableFormat(link.selected!))try{videoOperator(node.step.name)?.validate?.(link.selected!,node.step,{numericProfile:options.numericProfile??'darwin-arm64'});}catch(error){if(error instanceof VideoFilterParseError)throw error;}
   requireExecutableFormat(link.selected!,node.step.name==='sink'?'Video output':`Video filter ${node.step.name} input`);
  }
+ refuseColorPropertyConversions(registration);
  // Geometry follows dependencies independently of declaration/query registration.
  const remaining=new Set(registration);for(let round=0;remaining.size&&round<=registration.length;round++){
   let progressed=false;for(const node of remaining){if(node.inputs.some(link=>link.geometry===null))continue;const input=node.inputs[0]?.geometry??(node.step.name==='source'?node.step.geometry:sources[0]!);let width=input.width,height=input.height,aspect=input.sampleAspectRatio;
-   const op=videoOperator(node.step.name),inputs=node.inputs.map(link=>link.geometry!);op?.validate?.(input.format,node.step,{numericProfile:options.numericProfile??'darwin-arm64'});
+   const op=videoOperator(node.step.name),inputs=node.inputs.map(link=>link.geometry!);op?.validate?.(input.format,node.step,{numericProfile:options.numericProfile??'darwin-arm64',input,...(options.filterThreads===undefined?{}:{filterThreads:options.filterThreads})});
    if(op?.timedGeometry){const upstream:string[]=[];for(let link=node.inputs[0];link&&upstream.length<=registration.length;link=link.from.inputs[0])upstream.push(link.from.step.name);const shape=op.timedGeometry(node.step,{input,inputs,outputFormat:node.outputs[0]?.selected??null,numericProfile:options.numericProfile??'darwin-arm64',upstream});width=shape.width;height=shape.height;aspect=shape.sampleAspectRatio;if(shape.step)node.step=shape.step as NegotiatedStep;}
    else if(op?.geometry)({width,height}=op.geometry(node.step,inputs));
    for(const link of node.outputs){pixelLayout(link.selected!,width,height);link.geometry=Object.freeze({format:link.selected!,width,height,...(aspect?{sampleAspectRatio:aspect}:{})});}
