@@ -73,7 +73,7 @@ export function planAc3Command(command:ParsedCommand,mode:Ac3InputMode='ac3'):Ac
  if(!['s16le','f32le','wav','framemd5','ac3','eac3'].includes(format!))unsupported('Unsupported AC-3 output format: '+format);
  const defaults:Record<OutputFormat,string>={s16le:'pcm_s16le',f32le:'pcm_f32le',wav:'pcm_s16le',framemd5:'pcm_s16le',ac3:'ac3',eac3:'eac3'};
  const selected=codec??defaults[format as OutputFormat];
- if(['ac3','ac3_fixed','eac3'].includes(selected))unsupported(`The ${selected} encoder is not implemented; ${format==='eac3'?'E-AC-3':'AC-3'} output requires -c:a copy`);
+ if(['ac3','ac3_fixed','eac3'].includes(selected))unsupported(`Transcoding AC-3/E-AC-3 input with the ${selected} encoder is not implemented (it encodes only WAV input); ${format==='eac3'?'E-AC-3':'AC-3'} output from this input requires -c:a copy`);
  const muxer=eac3?'eac3':'ac3';
  // FF_OFMT_FLAG_ONLY_DEFAULT_CODECS: the ac3 muxer takes only ac3 streams and the eac3 muxer only eac3 streams.
  if(selected==='copy'&&format!==muxer)unsupported(format==='ac3'||format==='eac3'?`The ${format} muxer supports only codec ${format}; this ${muxer} stream is copied only into the raw ${muxer} muxer`:`${eac3?'E-AC-3':'AC-3'} stream copy is implemented only into the raw ${muxer} muxer`);
