@@ -52,7 +52,7 @@ const NOPTS=null;
 const fourcc=(tag:number)=>String.fromCharCode(tag&255,(tag>>8)&255,(tag>>16)&255,(tag>>>24)&255);
 const rl32=(s:string)=>(s.charCodeAt(0)|s.charCodeAt(1)<<8|s.charCodeAt(2)<<16|s.charCodeAt(3)<<24)>>>0;
 
-const VOP_STARTCODE=0x1b6,VISUAL_OBJ_STARTCODE=0x1b5,SLICE_STARTCODE=0x1b7,EXT_STARTCODE=0x1b8;
+const VOP_STARTCODE=0x1b6,VISUAL_OBJ_STARTCODE=0x1b5,SLICE_STARTCODE=0x1b7,EXT_STARTCODE=0x1b8,VOS_STARTCODE=0x1b0,USER_DATA_STARTCODE=0x1b2,GOP_STARTCODE=0x1b3;
 /** mpeg4video_probe (libavformat/m4vdec.c). */
 export function m4vProbe(buf:Uint8Array):number{
  let temp=0xffffffff,vo=0,vol=0,vop=0,viso=0,res=0,resMain=0;
@@ -73,6 +73,22 @@ export function m4vProbe(buf:Uint8Array):number{
  return 0;
 }
 
+/**
+ * A head that starts like an MPEG-4 Part 2 elementary stream without VOL headers: a GOP, user data or VOP start code at
+ * offset 0, at least one VOP, and no visual object sequence, visual object or VOL start code (mpeg4video_probe counting).
+ */
+function headerlessM4v(buf:Uint8Array):boolean{
+ if(buf.length<4||buf[0]!==0||buf[1]!==0||buf[2]!==1||![GOP_STARTCODE&0xff,USER_DATA_STARTCODE&0xff,VOP_STARTCODE&0xff].includes(buf[3]!))return false;
+ let temp=0xffffffff,vop=0;
+ for(let i=0;i<buf.length;i++){
+  temp=((temp<<8)+buf[i]!)>>>0;
+  if(temp&0xfffffe00||temp<2)continue;
+  if(temp===VOP_STARTCODE)vop++;
+  else if(temp===VISUAL_OBJ_STARTCODE||temp===VOS_STARTCODE||temp>=0x100&&temp<0x130)return false;
+ }
+ return vop>0;
+}
+
 /** One demuxed packet: its payload reader and the timestamps compute_pkt_fields gives it (stream time base). */
 interface Mpeg4Packet {readonly read:()=>Promise<Uint8Array>;readonly pts:bigint|null;readonly dts:bigint|null;readonly duration:bigint}
 interface Mpeg4Stream {
@@ -90,6 +106,8 @@ interface Mpeg4Stream {
  readonly codecTag:number;readonly extradata:Uint8Array|null;
  /** The stream kinds of the input's other streams. */
  readonly others:readonly string[];
+ /** compute_pkt_fields' duration for a packet the demuxer left without one (compute_frame_duration), given the VOL. */
+ readonly fillDuration?:(info:Mpeg4StreamInfo)=>bigint;
 }
 
 export interface Mpeg4VideoInputOptions {readonly pixelArithmetic:PixelArithmetic}
@@ -135,6 +153,10 @@ export async function routeMpeg4Video(command:ParsedCommand,context:BackendConte
   let score=m4vProbe(head);
   if(score<50&&source.size>2048n)score=m4vProbe(await readHead(source,Math.min(Number(source.size),1048576),context));
   if(score>=25)stream=await rawStream(source,context);
+  // An elementary stream written with -flags +global_header starts with a GOP or VOP and carries no VOL: mpeg4video_probe
+  // gives it 0 and Native's result depends on which other probe claims the bytes (no demuxer: exit 183; h261_probe can
+  // take some such streams and decode them as H.261). Those probes are not ported, so this is refused explicitly.
+  else if(headerlessM4v(head))unsupported('Probing an MPEG-4 elementary stream without in-band VOL headers (written with -flags +global_header) is not implemented: mpeg4video_probe rejects it and the other Native probes are not ported (declare -f m4v)');
  }
  if(!stream)return null;
  return decodeStream(command,context,options,stream);
@@ -273,6 +295,18 @@ async function mp4Stream(source:ReadHandle,context:BackendContext):Promise<Mpeg4
  }};
 }
 
+/** av_rescale_rnd(1, num * tb.den, den * tb.num, AV_ROUND_DOWN): a num/den second duration in the stream time base. */
+function rescaleRoundDown(num:bigint,den:bigint,tb:Rational):bigint{return num*tb.den/(den*tb.num);}
+
+/** av_mul_q(avctx->framerate, 1/1): the VOL rate reduced (av_reduce turns n/0 into 1/0). */
+function volFrameRate(info:Mpeg4StreamInfo):Rational{
+ const a=BigInt(info.frameRate.num),b=BigInt(info.frameRate.den);
+ if(!a)return {num:0n,den:1n};
+ if(!b)return {num:1n,den:0n};
+ let x=a,y=b;while(y){const t=x%y;x=y;y=t;}
+ return {num:a/x,den:b/x};
+}
+
 async function matroskaStream(source:ReadHandle,context:BackendContext):Promise<Mpeg4Stream|null>{
  const maxRead=Math.min(65536,context.budget.maxBufferBytes);
  let file;
@@ -302,18 +336,46 @@ async function matroskaStream(source:ReadHandle,context:BackendContext):Promise<
  if(frames.some(frame=>frame.pts===null))unsupported('Matroska MPEG-4 blocks without timestamps are not implemented');
  const tb:Rational={num:file.timecodeScale,den:1000000000n};
  const packets=frames.map(frame=>({read:()=>readMatroskaFrame(source,frame,track.stripPrefix,maxRead,context.signal),pts:frame.pts,dts:NOPTS,duration:frame.duration}));
- const avg=track.defaultDuration>0n?reduceBoundedRational(1000000000n,track.defaultDuration,30000n):{num:0n,den:1n};
+ // matroskadec.c: av_reduce(1000000000 / div, default_duration / div, 30000), div = 2 above INT64_MAX.
+ const avg=track.defaultDuration>0n?track.defaultDuration<=0x7fffffffffffffffn?reduceBoundedRational(1000000000n,track.defaultDuration,30000n):reduceBoundedRational(500000000n,track.defaultDuration/2n,30000n):{num:0n,den:1n};
  const sorted=frames.map(frame=>frame.pts!).sort((a,b)=>a<b?-1:a>b?1:0);
+ // compute_frame_duration for blocks without BlockDuration or DefaultDuration: the mpeg4video parser is set
+ // (AVSTREAM_PARSE_HEADERS) and the VOL gives avctx->framerate, so r_frame_rate is not used; a time base coarser than
+ // 1/1000 is one tick, else one frame of the VOL rate (ticks_per_frame 1), rounded down.
+ const fillDuration=(info:Mpeg4StreamInfo):bigint=>{
+  if(tb.num*1000n>tb.den)return rescaleRoundDown(tb.num,tb.den,tb);
+  const num=BigInt(info.frameRate.num),den=BigInt(info.frameRate.den);
+  return den*1000n>num&&num>0n?rescaleRoundDown(den,num,tb):0n;
+ };
  const startUs=rescaleQRounding(sorted[0]!,tb,US,AV_ROUND_NEAR_INF);
- return {label:'Matroska MPEG-4 video',packets,timeBase:tb,tsUnreliable:false,startUs,avgFrameRate:avg,sarOverride,codecTag:0,extradata:track.codecPrivate.length?track.codecPrivate:null,others:file.tracks.filter(entry=>entry!==track).map(entry=>entry.type),frameRate:()=>{
-  if(tb.den<101n*tb.num&&tb.den>=5n*tb.num)return {num:tb.den,den:tb.num};
-  // ff_rfps_calculate over the demuxed (in-order) timestamps of the analysed packets.
-  const probe=createH264RateProbe(tb);
-  for(const pts of sorted)probe.feed(pts,track.defaultDuration>0n?rescaleQRounding(track.defaultDuration,{num:1n,den:1000000000n},tb,AV_ROUND_NEAR_INF):null);
-  const rate=probe.finish(avg,{num:0n,den:1n},null);
+ return {label:'Matroska MPEG-4 video',packets,timeBase:tb,tsUnreliable:false,startUs,avgFrameRate:avg,sarOverride,codecTag:0,extradata:track.codecPrivate.length?track.codecPrivate:null,others:file.tracks.filter(entry=>entry!==track).map(entry=>entry.type),frameRate:info=>{
+  // matroska_parse_tracks (FF_API_R_FRAME_RATE): a DefaultDuration rate strictly between 5 and 1000 per second is already
+  // r_frame_rate, so avformat_find_stream_info neither analyses more frames for it nor lets ff_rfps_calculate replace it,
+  // whatever the block timestamps (wider gaps, uneven spacing) say.
+  if(avg.num<avg.den*1000n&&avg.num>avg.den*5n)return avg;
+  // Without it, avformat_find_stream_info: tb_unreliable judges the decoder's VOL rate (avctx->framerate = vop_time_increment_resolution
+  // / fixed_vop_time_increment, reduced by av_mul_q) when it is set, not the Matroska time base; ff_rfps_calculate only
+  // guesses from the block timestamps when that rate is unreliable. Otherwise r_frame_rate is the VOL rate when the stream
+  // time base is at least as fine, else 1/time_base. The mpeg4 descriptor has no AV_CODEC_PROP_FIELDS (mul = 1).
+  const fr=volFrameRate(info);
+  const codecTb:Rational=fr.num?{num:fr.den,den:fr.num}:tb;
+  let rate:Rational={num:0n,den:1n};
+  if(codecTb.den>=101n*codecTb.num||codecTb.den<5n*codecTb.num){
+   // ff_rfps_calculate over the demuxed (in-order) timestamps of the analysed packets; codec_info_duration sums their
+   // pkt->duration (BlockDuration, else DefaultDuration * laces / TimestampScale as matroska_parse_frame sets it).
+   const probe=createH264RateProbe(tb);
+   for(let i=0;i<sorted.length;i++)probe.feed(sorted[i]!,frames[i]!.duration>0n?frames[i]!.duration:fillDuration(info));
+   rate=probe.rfps(null);
+  }
+  if(!rate.num)rate=fr.num&&fr.den&&tb.num*fr.num<=fr.den*tb.den?fr:{num:tb.den,den:tb.num};
+  // av_guess_frame_rate.
+  if(avg.num>0n&&avg.den>0n&&rate.num>0n&&rate.den>0n&&Number(avg.num)/Number(avg.den)<70&&Number(rate.num)/Number(rate.den)>210)rate=avg;
   if(rate.num<=0n||rate.den<=0n)unsupported('Matroska MPEG-4 track without a usable frame rate is not implemented');
+  // av_guess_frame_rate falls back to avg_frame_rate above 210, and without DefaultDuration that is find_stream_info's
+  // estimate over the analysed packets, which is not modelled.
+  if(Number(rate.num)/Number(rate.den)>210)unsupported(`Matroska MPEG-4 track without DefaultDuration whose frame rate guess is ${rate.num}/${rate.den} is not implemented (av_guess_frame_rate then depends on find_stream_info's average frame rate estimate)`);
   return rate;
- }};
+ },fillDuration};
 }
 
 /** The ffmpeg_dec.c / idctdsp choice of -idct and -cpuflags for the profile: [idct, idct_algo is auto]. */
@@ -380,6 +442,8 @@ function planDecode(command:ParsedCommand,stream:Mpeg4Stream):Plan{
  return {overwrite,noOverwrite,format:format as Plan['format'],bitexact,limit};
 }
 
+/** A failure after Native has already opened (and published) its output. */
+class Mpeg4Failure extends ExecutionError {constructor(code:string,message:string,exitCode:number,readonly publishedOutputs:readonly string[]){super(code,message,{exitCode});}}
 function translate(error:unknown):unknown{
  if(error instanceof Mpeg4UnsupportedError)return new ExecutionError('unsupported-command',error.message);
  if(error instanceof Mpeg4DecodeError)return new ExecutionError('unsupported-command',`Damaged MPEG-4 video data (${error.message}): error concealment is not implemented`);
@@ -423,15 +487,30 @@ async function decodeStream(command:ParsedCommand,context:BackendContext,options
    decoded.push({tag:frame.tag,out,repeated:frame.repeated});
   }
  };
+ // VOPs met before any VOL header (a stream written with -flags +global_header, its VOL out of band): Native's decoder
+ // rejects each such packet and decoding goes on.
+ let noVol:Mpeg4DecodeError|null=null;
  try{
   for(let i=0;i<stream.packets.length;i++){
    context.signal.throwIfAborted();
    const data=await stream.packets[i]!.read();
    pictTypes.push(packetPictType(data));
-   check(decoder.decode(data,i),i);
+   try{check(decoder.decode(data,i),i);}
+   catch(error){if(!(error instanceof Mpeg4DecodeError&&error.reason==='no-vol'&&!decoder.streamInfo))throw error;noVol??=error;}
   }
   check(decoder.flush(),-1);
  }catch(error){throw translate(error);}
+ if(noVol){
+  // Pictures after a late VOL would follow rejected packets (the error rate then decides the status): not implemented.
+  if(decoded.length||decoder.streamInfo)throw translate(noVol);
+  // No packet decoded: the filter graph and encoder never open, the muxer leaves its already opened output empty
+  // ("Nothing was written into output file") and the decode error rate (1 > -max_error_rate 2/3) ends the run with 69.
+  await assertOutputPolicy(context,output.url,plan.overwrite,plan.noOverwrite);
+  context.signal.throwIfAborted();
+  const empty=await context.filesystem.openWrite(output.url,{overwrite:plan.overwrite});
+  await empty.commit();
+  throw new Mpeg4Failure('decode-error-rate','Decode error rate exceeds maximum (every MPEG-4 packet lacks a preceding VOL header)',69,[output.url]);
+ }
  if(decoder.skippedBFrames)unsupported(`${stream.label} with B-VOPs Native skips (no forward reference, or VOP times out of order) is not implemented`);
  if(!info||!decoded.length)unsupported(`${stream.label} input contains no decodable VOP`);
  const lowDelay=decoder.streamInfo!.lowDelay;
@@ -461,7 +540,7 @@ async function decodeStream(command:ParsedCommand,context:BackendContext,options
   const reordered=packetPts[frame.tag]!;
   const dts=frame.out>=0?packetDts[frame.out]!:null;
   let pts=correct(reordered??null,dts??null);
-  const duration=own.duration;
+  const duration=own.duration>0n?own.duration:stream.fillDuration?.(info!)??own.duration;
   if(pts===null)pts=lastPts===null?0n:lastPts+lastEstimate;
   // video_duration_estimate.
   const tsDiff=lastPts!==null?pts-lastPts:-1n;
@@ -485,7 +564,10 @@ async function decodeStream(command:ParsedCommand,context:BackendContext,options
  const clock=rawVideoOutputClock({mode,sinkFrameRate:rate,filterTimeBase:tb});
  const sync=createVideoEncoderSync<number>({mode,timeBase:clock.timeBase});
  const runs=[];
- for(let i=0;i<timed.length;i++)runs.push(...sync.push({payload:i,pts:{value:timed[i]!.pts,timeBase:tb},duration:timed[i]!.duration}));
+ // ffmpeg_filter.c: a frame leaving the graph without a duration gets one frame of the buffersink rate (the buffersrc
+ // frame_rate, av_guess_frame_rate here) in the filter time base.
+ const sinkDuration=rescaleQRounding(1n,{num:rate.den,den:rate.num},tb,AV_ROUND_NEAR_INF);
+ for(let i=0;i<timed.length;i++)runs.push(...sync.push({payload:i,pts:{value:timed[i]!.pts,timeBase:tb},duration:timed[i]!.duration>0n?timed[i]!.duration:sinkDuration}));
  runs.push(...sync.finish());
  const outputs:{readonly index:number;readonly pts:bigint;readonly duration:bigint}[]=[];
  outer:for(const run of runs)for(let k=0n;k<run.count;k++){

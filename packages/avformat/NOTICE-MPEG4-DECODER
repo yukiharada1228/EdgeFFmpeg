@@ -13,7 +13,10 @@ src/mpeg4-video-input.ts adapts, from the pinned FFmpeg 9.0.2 sources at commit
   size); see NOTICE-AVI, ../containers/NOTICE-MP4 and
   ../containers/NOTICE-MATROSKA-DEMUX.
 - libavformat/demux.c (compute_pkt_fields' presentation delay for parsed
-  headers), libavcodec/decode.c (ff_decode_frame_props, the pkt_dts of the
+  headers, compute_frame_duration, tb_unreliable and the r_frame_rate choice of
+  avformat_find_stream_info), libavformat/matroskadec.c (the DefaultDuration
+  avg_frame_rate/r_frame_rate of matroska_parse_tracks), fftools/ffmpeg_filter.c
+  (the buffersink-rate duration of frames without one), libavcodec/decode.c (ff_decode_frame_props, the pkt_dts of the
   outputting packet, guess_correct_pts), fftools/ffmpeg_demux.c
   (DECODER_FLAG_TS_UNRELIABLE, the ts_offset), fftools/ffmpeg_dec.c
   (video_frame_process, video_duration_estimate, sar_override, the idct and

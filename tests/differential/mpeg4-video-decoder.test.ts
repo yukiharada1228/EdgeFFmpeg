@@ -9,7 +9,7 @@ import {createMediaBackend} from '@edge-ffmpeg/avformat';
 import {createNodeFileSystem} from '@edge-ffmpeg/runtime-node';
 import {pinnedReference} from '../helpers/reference-identity.js';
 import {referencePixelArithmetic} from '../helpers/reference-pixel-profile.js';
-import {notCodedAviChunks,notCodedVops,packAviBFrames,replaceUserData} from '../helpers/mpeg4-synth.js';
+import {notCodedAviChunks,notCodedVops,packAviBFrames,replaceUserData,voidDefaultDuration} from '../helpers/mpeg4-synth.js';
 pinnedReference();
 const native=resolve('.build/reference/ffmpeg');
 const root=mkdtempSync(join(tmpdir(),'edge-mpeg4-decoder-'));
@@ -150,6 +150,63 @@ it('decodes MOV/MP4 (esds extradata, pasp, ctts) and Matroska (CodecPrivate, dis
   await compare(['-f',extension==='mkv'?'matroska':'mp4','-i',name,'-f','rawvideo'],'out.yuv');
  }
 },900000);
+it('takes the Matroska frame rate from DefaultDuration, else from the VOL clock or ff_rfps_calculate, whatever the block timestamp spacing',async()=>{
+ // A DefaultDuration rate in (5, 1000) is r_frame_rate from the header on; without one, tb_unreliable judges the decoder's
+ // VOL rate and only an unreliable one (above 100 or below 5 per second) lets ff_rfps_calculate guess from the timestamps.
+ const t2='testsrc2=size=176x144:rate=25';
+ const cases:readonly (readonly [string,readonly string[]])[]=[
+  [t2,['-vf','setpts=N*2/25/TB','-fps_mode','vfr','-bf','2']],[t2,['-vf','setpts=N*2/25/TB','-fps_mode','vfr']],
+  [t2,['-vf','setpts=N*2/25/TB','-fps_mode','vfr','-bf','1','-bitexact']],[t2,['-vf','setpts=N*3/25/TB','-fps_mode','vfr','-bf','2']],
+  ['testsrc2=size=176x144:rate=50',['-vf','setpts=N*2/50/TB','-fps_mode','vfr','-bf','2']],
+  [t2,['-vf','setpts=N+floor(N/5)*3','-fps_mode','vfr','-bf','1']],['testsrc2=size=96x64:rate=12',['-vf','setpts=N*4/12/TB','-fps_mode','vfr']],
+  // VOL rates tb_unreliable rejects (above 100 or below 5 per second): ff_rfps_calculate over the timestamps.
+  ['testsrc2=size=96x64:rate=120',['-vf','setpts=N*2/120/TB','-fps_mode','vfr','-bf','1']],['testsrc2=size=96x64:rate=4',['-vf','setpts=N*2/4/TB','-fps_mode','vfr']],
+  ['testsrc2=size=96x64:rate=30000/1001',['-vf','setpts=N*2/(30000/1001)/TB','-fps_mode','vfr','-bf','2']],
+  [t2,['-bf','2']],['testsrc2=size=96x64:rate=120',['-bf','1']],
+ ];
+ let id=9500;
+ for(const [source,args] of cases){
+  const name=clip(source,args,'mkv',20);
+  await md5(name);
+  await compare(['-i',name,'-f','rawvideo'],'out.yuv');
+  const bare=derived(`edit-${id++}.mkv`,voidDefaultDuration(bytes(name)));
+  await md5(bare);
+  await compare(['-i',bare,'-f','rawvideo'],'out.yuv');
+ }
+ expect(cases.length).toBe(12);
+ // Without DefaultDuration, a guess above 210 per second leaves av_guess_frame_rate to find_stream_info's average estimate.
+ await refused(['-i',derived(`edit-${id++}.mkv`,voidDefaultDuration(bytes(clip('testsrc2=size=64x48:rate=240',['-bf','1'],'mkv',12)))),'-f','framemd5'],'out.md5',/frame rate guess is .* not implemented/);
+},900000);
+it('matches Native on raw m4v streams whose VOL is out of band (-flags +global_header)',async()=>{
+ const sources:readonly (readonly [string,readonly string[],number])[]=[
+  ['testsrc2=size=176x144:rate=25',['-bf','2'],183],['testsrc2=size=176x144:rate=25',[],183],['mandelbrot=size=320x240:rate=25',['-flags','+mv4','-bf','1'],0],
+ ];
+ for(const [source,args,undeclared] of sources){
+  const name=clip(source,[...args,'-flags','+global_header'],'m4v',20);
+  // -f m4v: every packet fails to decode, the output is left empty and the decode error rate gives exit 69.
+  for(const [format,output] of [['framemd5','out.md5'],['rawvideo','out.yuv'],['framecrc','out.crc']] as const){
+   const id=serial++,nativeDirectory=join(root,'native',String(id)),portDirectory=join(root,'port',String(id));
+   mkdirSync(nativeDirectory,{recursive:true});mkdirSync(portDirectory,{recursive:true});
+   const run=spawnSync(native,['-v','quiet','-nostdin','-y','-f','m4v','-i',join(root,name),'-f',format,join(nativeDirectory,output)],{encoding:'utf8',timeout:60000,cwd:root});
+   const result=await api.exec(['-y','-f','m4v','-i','/'+name,'-f',format,`/port/${id}/${output}`]);
+   expect(run.status,`${name} ${format}`).toBe(69);
+   expect(result.exitCode,`${name} ${format} ${JSON.stringify(result.diagnostics.at(-1))}`).toBe(69);
+   expect(result.outputs).toEqual([`/port/${id}/${output}`]);
+   expect(readdirSync(portDirectory)).toEqual(readdirSync(nativeDirectory));
+   expect(readFileSync(join(portDirectory,output)).equals(readFileSync(join(nativeDirectory,output)))).toBe(true);
+   expect(readFileSync(join(portDirectory,output)).length).toBe(0);
+  }
+  // Undeclared: mpeg4video_probe rejects the stream; Native fails with 183 when no other probe takes it, while h261_probe
+  // takes the third one (decoded as H.261, exit 0). The port refuses explicitly, before any output, instead of reaching an unrelated route.
+  const id=serial++;mkdirSync(join(root,'port',String(id)),{recursive:true});
+  const run=spawnSync(native,['-v','quiet','-nostdin','-y','-i',join(root,name),'-f','framemd5',join(root,'native',`undeclared-${id}.md5`)],{encoding:'utf8',timeout:60000,cwd:root});
+  expect(run.status,name).toBe(undeclared);
+  const result=await api.exec(['-y','-i','/'+name,'-f','framemd5',`/port/${id}/out.md5`]);
+  expect(result.exitCode).toBe(1);expect(result.outputs).toEqual([]);
+  expect(String((result.diagnostics.at(-1) as {message?:string}|undefined)?.message)).toMatch(/without in-band VOL headers/);
+  expect(existsSync(join(root,'port',String(id),'out.md5'))).toBe(false);
+ }
+},600000);
 it('decodes the port\'s own mpeg4 encoder output from raw m4v, AVI, MP4 and Matroska files like Native',async()=>{
  const cases:readonly (readonly [string,readonly string[],string])[]=[
   ['testsrc=size=176x144:rate=25',[],'m4v'],['rgbtestsrc=size=160x112:rate=25',['-flags','+aic','-q:v','3'],'m4v'],['testsrc=size=97x71:rate=25',['-threads','4'],'avi'],

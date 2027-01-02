@@ -33,7 +33,8 @@ import type {Mpeg4RlTable} from './vlc.js';
 import {xvidIdctAdd,xvidIdctPut} from './xvid-idct.js';
 
 /** Damaged or inconsistent data: Native would log the error and conceal or drop the picture. */
-export class Mpeg4DecodeError extends Error {constructor(message:string){super(message);this.name='Mpeg4DecodeError';}}
+/** Damaged or unusable data Native's decoder rejects; reason 'no-vol' marks a VOP met before any VOL header. */
+export class Mpeg4DecodeError extends Error {constructor(message:string,readonly reason:'no-vol'|null=null){super(message);this.name='Mpeg4DecodeError';}}
 /** A valid stream feature outside the ported subset. */
 export class Mpeg4UnsupportedError extends Error {constructor(message:string){super(message);this.name='Mpeg4UnsupportedError';}}
 
@@ -451,7 +452,7 @@ export class Mpeg4VideoDecoder {
 
  /** decode_vop_header for rectangular, progressive, non-sprite layers. */
  private decodeVopHeader(gb:BitReader):'ok'|'skipped'{
-  if(!this.sawVol)throw new Mpeg4DecodeError('MPEG-4 VOP without a preceding VOL header');
+  if(!this.sawVol)throw new Mpeg4DecodeError('MPEG-4 VOP without a preceding VOL header','no-vol');
   this.pictType=gb.read(2)+I_TYPE;
   if(this.pictType===S_TYPE)throw new Mpeg4UnsupportedError('MPEG-4 S-VOPs (sprites/GMC) are not supported');
   if(this.pictType===B_TYPE&&this.lowDelay&&this.volControlParameters===0)this.lowDelay=0;

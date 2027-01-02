@@ -95,3 +95,19 @@ export function notCodedAviChunks(avi:Uint8Array,timeIncrementBits:number,positi
  const {before,chunks}=aviChunks(avi);
  return rebuildAvi(before,chunks.map((chunk,i)=>positions.includes(i)?{id:chunk.id,data:notCodedVops(chunk.data,timeIncrementBits,[0])}:chunk));
 }
+/**
+ * Overwrites the Matroska DefaultDuration element (ID 0x23E383, one-byte size) in place with an EBML Void element of the
+ * same length, so the track carries no default duration (and no demuxer-set frame rate).
+ */
+export function voidDefaultDuration(file:Uint8Array):Uint8Array{
+ const out=file.slice();
+ let found=0;
+ for(let i=0;i+4<=out.length;i++){
+  if(out[i]!==0x23||out[i+1]!==0xe3||out[i+2]!==0x83||!(out[i+3]!&0x80))continue;
+  const total=4+(out[i+3]!&0x7f);
+  out[i]=0xec;out[i+1]=0x80|(total-2);out.fill(0,i+2,i+total);
+  found++;i+=total-1;
+ }
+ if(found!==1)throw new Error(`expected one DefaultDuration element, found ${found}`);
+ return out;
+}

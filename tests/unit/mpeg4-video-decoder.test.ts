@@ -219,6 +219,16 @@ describe('MPEG-4 Part 2 decoder',()=>{
   // A VOP without the VOL before it.
   const vop=data[1]!,at=vop.findIndex((_,i)=>vop[i]===0&&vop[i+1]===0&&vop[i+2]===1&&vop[i+3]===0xb6);
   expect(()=>new Mpeg4VideoDecoder().decode(vop.subarray(at))).toThrow(/without a preceding VOL/);
+  // The no-VOL rejection is marked so the route can keep going like Native (the packet is dropped, decoding continues),
+  // and the decoder stays without stream info until a VOL arrives.
+  const headless=new Mpeg4VideoDecoder();
+  for(let k=0;k<2;k++){
+   let caught:unknown=null;try{headless.decode(vop.subarray(at));}catch(error){caught=error;}
+   expect(caught).toBeInstanceOf(Mpeg4DecodeError);expect((caught as Mpeg4DecodeError).reason).toBe('no-vol');
+  }
+  expect(headless.streamInfo).toBeNull();
+  let truncated:unknown=null;try{decodeAll(new Mpeg4VideoDecoder(),[data[0]!.subarray(0,data[0]!.length-40)]);}catch(error){truncated=error;}
+  expect((truncated as Mpeg4DecodeError).reason).toBeNull();
   // A stream that starts with a P-VOP.
   expect(()=>decodeAll(new Mpeg4VideoDecoder(),[concat([data[0]!.subarray(0,data[0]!.findIndex((_,i)=>data[0]![i]===0&&data[0]![i+1]===0&&data[0]![i+2]===1&&data[0]![i+3]===0xb3)),vop])])).toThrow(/do not start with an I-VOP/);
   expect(()=>new Mpeg4VideoDecoder({idct:'x' as 'c'})).toThrow(TypeError);
