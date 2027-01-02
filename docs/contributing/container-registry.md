@@ -248,6 +248,7 @@ These requests are dispatched before the PCM path and own their whole pipeline, 
 - HLS output with MPEG-TS segments (`hls-copy.ts`, `hls-mux.ts`, `hls-mpegts-mux.ts`; see [HLS muxer](hls-muxer.md)), routed first whenever the output is HLS or any HLS muxer option other than `-start_number` appears;
 - Segment output with MPEG-TS segments (`segment-output.ts`, `segment-mux.ts` around `mpegts-mux.ts` and the stream-copy plans of `mpegts-output.ts`; see [segment muxer](segment-muxer.md)), routed before the other output routes whenever the output is `-f segment`/`stream_segment`/`ssegment` or any segment muxer option other than `-strftime` appears;
 - ASF/WMV stream copy to framecrc (`asf/copy.ts`, routed by `-f asf` or the ASF header GUID; see [ASF support](asf-support.md));
+- raw DV decoded to rawvideo/framecrc/framemd5 with its pcm_s16le audio (`dv-input.ts` over `containers/src/dv/demux.ts`, routed by `-f dv` or a `dv_probe` score of 75; see [DV decoder and demuxer](dv.md));
 - rawvideo (`raw-video.ts`, `simple-multi-video.ts`);
 - image2pipe/BMP (`bmp-stream.ts`);
 - `-filter_complex` video.

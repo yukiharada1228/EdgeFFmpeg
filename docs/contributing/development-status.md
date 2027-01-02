@@ -376,6 +376,15 @@ reference, including the port's own encoder output. Quarter-pel, GMC/sprites, in
 video, data partitioning/RVLC, the studio profile, raw streams whose clock Native takes
 from avformat's frame rate guess, error concealment, filters and stream copy are refused.
 See [MPEG-4 Part 2 video decoder](mpeg4-video-decoder.md).
+The dvvideo decoder ports dvdec.c, dv.c, dv_profile.c and dvdata.c for every DV profile
+(DV25 525/60 4:1:1 and 625/50 4:2:0, DVCPRO25 625/50 4:1:1, DVCPRO50 4:2:2, DVCPRO HD
+1080i/720p): the run/level VLC with partial codes, the three-pass video segment decode with
+its bit spill and STA concealment, the 2-4-8 IDCT, DV100 field macroblocks and every block
+placement. The raw DV demuxer (libavformat/dv.c) adds the embedded 16-bit and 12-bit PCM
+audio with its timestamp resynchronisation; `.dv` input decodes to rawvideo, framecrc and
+framemd5 (video plus the pcm_s16le audio, with -map and the sync-queue frame limits)
+byte-exact with the reference. The encoder, the muxer, stream copy, filters, seeking and
+profile or aspect changes mid-stream are refused. See [DV decoder and demuxer](dv.md).
 The VP8 decoder ports the VP8 paths of vp8.c (segmentation with kept maps, loop filter
 deltas, token partitions, golden/altref references with sign bias, split motion vectors,
 the normal and simple loop filters, six-tap and bilinear prediction, invisible frames),

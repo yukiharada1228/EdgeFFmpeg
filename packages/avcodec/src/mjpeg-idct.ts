@@ -23,26 +23,27 @@ const clipUint8=(value:number)=>value<0?0:value>255?255:value;
 export function simpleIdctPutC(block:Int16Array,dest:Uint8Array,offset:number,stride:number):void{simpleIdctC(block,dest,offset,stride,false);}
 /** ff_simple_idct_add_int16_8bit: the same row pass, then idctSparseColAdd (av_clip_uint8(dest + (x >> COL_SHIFT))). */
 export function simpleIdctAddC(block:Int16Array,dest:Uint8Array,offset:number,stride:number):void{simpleIdctC(block,dest,offset,stride,true);}
-function simpleIdctC(block:Int16Array,dest:Uint8Array,offset:number,stride:number,add:boolean):void{
- for(let r=0;r<8;r++){
-  const o=r*8;
-  if(block[o+1]===0&&block[o+2]===0&&block[o+3]===0&&block[o+4]===0&&block[o+5]===0&&block[o+6]===0&&block[o+7]===0){
-   // (row[0] * (1 << DC_SHIFT)) & 0xffff replicated to every coefficient of the row.
-   const dc=int16(block[o]!*8);
-   for(let c=0;c<8;c++)block[o+c]=dc;
-   continue;
-  }
-  const r0=block[o]!,r1=block[o+1]!,r2=block[o+2]!,r3=block[o+3]!,r4=block[o+4]!,r5=block[o+5]!,r6=block[o+6]!,r7=block[o+7]!;
-  let a0=(Math.imul(W4,r0)+1024)|0;let a1=a0,a2=a0,a3=a0;
-  a0=(a0+Math.imul(W2,r2))|0;a1=(a1+Math.imul(W6,r2))|0;a2=(a2-Math.imul(W6,r2))|0;a3=(a3-Math.imul(W2,r2))|0;
-  let b0=(Math.imul(W1,r1)+Math.imul(W3,r3))|0,b1=(Math.imul(W3,r1)-Math.imul(W7,r3))|0,b2=(Math.imul(W5,r1)-Math.imul(W1,r3))|0,b3=(Math.imul(W7,r1)-Math.imul(W5,r3))|0;
-  a0=(a0+Math.imul(W4,r4)+Math.imul(W6,r6))|0;a1=(a1-Math.imul(W4,r4)-Math.imul(W2,r6))|0;a2=(a2-Math.imul(W4,r4)+Math.imul(W2,r6))|0;a3=(a3+Math.imul(W4,r4)-Math.imul(W6,r6))|0;
-  b0=(b0+Math.imul(W5,r5)+Math.imul(W7,r7))|0;b1=(b1-Math.imul(W1,r5)-Math.imul(W5,r7))|0;b2=(b2+Math.imul(W7,r5)+Math.imul(W3,r7))|0;b3=(b3+Math.imul(W3,r5)-Math.imul(W1,r7))|0;
-  block[o]=int16(((a0+b0)|0)>>11);block[o+7]=int16(((a0-b0)|0)>>11);
-  block[o+1]=int16(((a1+b1)|0)>>11);block[o+6]=int16(((a1-b1)|0)>>11);
-  block[o+2]=int16(((a2+b2)|0)>>11);block[o+5]=int16(((a2-b2)|0)>>11);
-  block[o+3]=int16(((a3+b3)|0)>>11);block[o+4]=int16(((a3-b3)|0)>>11);
+/** idctRowCondDC_int16_8bit (simple_idct_template.c, extra_shift 0) on the row of `block` starting at `o`. */
+export function simpleIdctRowCondDc(block:Int16Array,o:number):void{
+ if(block[o+1]===0&&block[o+2]===0&&block[o+3]===0&&block[o+4]===0&&block[o+5]===0&&block[o+6]===0&&block[o+7]===0){
+  // (row[0] * (1 << DC_SHIFT)) & 0xffff replicated to every coefficient of the row.
+  const dc=int16(block[o]!*8);
+  for(let c=0;c<8;c++)block[o+c]=dc;
+  return;
  }
+ const r0=block[o]!,r1=block[o+1]!,r2=block[o+2]!,r3=block[o+3]!,r4=block[o+4]!,r5=block[o+5]!,r6=block[o+6]!,r7=block[o+7]!;
+ let a0=(Math.imul(W4,r0)+1024)|0;let a1=a0,a2=a0,a3=a0;
+ a0=(a0+Math.imul(W2,r2))|0;a1=(a1+Math.imul(W6,r2))|0;a2=(a2-Math.imul(W6,r2))|0;a3=(a3-Math.imul(W2,r2))|0;
+ let b0=(Math.imul(W1,r1)+Math.imul(W3,r3))|0,b1=(Math.imul(W3,r1)-Math.imul(W7,r3))|0,b2=(Math.imul(W5,r1)-Math.imul(W1,r3))|0,b3=(Math.imul(W7,r1)-Math.imul(W5,r3))|0;
+ a0=(a0+Math.imul(W4,r4)+Math.imul(W6,r6))|0;a1=(a1-Math.imul(W4,r4)-Math.imul(W2,r6))|0;a2=(a2-Math.imul(W4,r4)+Math.imul(W2,r6))|0;a3=(a3+Math.imul(W4,r4)-Math.imul(W6,r6))|0;
+ b0=(b0+Math.imul(W5,r5)+Math.imul(W7,r7))|0;b1=(b1-Math.imul(W1,r5)-Math.imul(W5,r7))|0;b2=(b2+Math.imul(W7,r5)+Math.imul(W3,r7))|0;b3=(b3+Math.imul(W3,r5)-Math.imul(W1,r7))|0;
+ block[o]=int16(((a0+b0)|0)>>11);block[o+7]=int16(((a0-b0)|0)>>11);
+ block[o+1]=int16(((a1+b1)|0)>>11);block[o+6]=int16(((a1-b1)|0)>>11);
+ block[o+2]=int16(((a2+b2)|0)>>11);block[o+5]=int16(((a2-b2)|0)>>11);
+ block[o+3]=int16(((a3+b3)|0)>>11);block[o+4]=int16(((a3-b3)|0)>>11);
+}
+function simpleIdctC(block:Int16Array,dest:Uint8Array,offset:number,stride:number,add:boolean):void{
+ for(let r=0;r<8;r++)simpleIdctRowCondDc(block,r*8);
  for(let c=0;c<8;c++){
   const c0=block[c]!,c1=block[8+c]!,c2=block[16+c]!,c3=block[24+c]!,c4=block[32+c]!,c5=block[40+c]!,c6=block[48+c]!,c7=block[56+c]!;
   let a0=Math.imul(W4,c0+32);let a1=a0,a2=a0,a3=a0;

@@ -1,0 +1,39 @@
+The DV video decoder (dvvideo) in src/dv/decoder.ts, src/dv/profile.ts,
+src/dv/idct.ts and src/dv/tables.ts adapts the pinned FFmpeg 9.0.2 sources at
+commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/dvdec.c: dv_init_static (the run/level VLC with the sign bit
+  folded in, built like ff_vlc_init_from_lengths), dv_init_weight_tables
+  (including the DV100 dv100_qstep quanta), dv_decode_ac with partial codes,
+  bit_copy, put_block_8x4, dv100_idct_put_last_row_field_luma/_chroma,
+  dv_decode_video_segment (the three passes, the STA/error-concealment retry
+  and the block placement for 4:1:1, 4:2:0, SD 4:2:2 and DV100) and
+  dvvideo_decode_frame (profile, sample aspect ratio, field order), plus the
+  dv_iweight_88, dv_iweight_248 and DV100 weight tables. Copyright (c) 2002
+  Fabrice Bellard; (c) 2004 Roman Shaposhnik; DVCPRO50 support (c) 2006 Daniel
+  Maas; DVCPRO HD support by Daniel Maas and Roman Shaposhnik.
+- libavcodec/dv.c (dv_calc_mb_coordinates, ff_dv_init_dynamic_tables) and
+  libavcodec/dv_internal.h (dv_work_pool_size, dv_calculate_mb_xy). Copyright
+  (c) 2002 Fabrice Bellard; (c) 2004 Roman Shaposhnik; (c) 2006 Daniel Maas.
+- libavcodec/dv_profile.c (dv_profiles, dv_audio_shuffle525/625, the block
+  size tables, ff_dv_frame_profile) and libavcodec/dv.h (the pack types, the
+  profile predicates and the time scales). Copyright (c) 2002 Fabrice Bellard;
+  (c) 2004 Roman Shaposhnik.
+- libavcodec/dvdata.c (ff_dv_zigzag248_direct, ff_dv_quant_shifts,
+  ff_dv_quant_offset, ff_dv_vlc_len/run/level). Copyright (c) 2002 Fabrice
+  Bellard; (c) 2004 Roman Shaposhnik.
+- libavcodec/simple_idct.c (ff_simple_idct248_put with idct4col_put) and the
+  row pass idctRowCondDC_int16_8bit of libavcodec/simple_idct_template.c,
+  exported from src/mjpeg-idct.ts as simpleIdctRowCondDc. Copyright (c) 2001
+  Michael Niedermayer.
+- The 8x8 IDCTs (ff_simple_idct_put_neon with FF_IDCT_PERM_PARTTRANS on the
+  darwin-arm64 reference, the C simple IDCT for -idct simple and -cpuflags 0)
+  and ff_zigzag_direct are shared with the MJPEG decoder (NOTICE-MJPEG). DV100's
+  in-place idsp.idct followed by put_block_8x4 clips exactly like the put of
+  the same IDCT, which is what src/dv/decoder.ts uses.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.
+
+lowres decoding and the DV encoder are not ported.

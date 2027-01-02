@@ -45,6 +45,7 @@ import {executeHevcRawInput,hevcRawInputDeclared,hevcRawInputNamed,probeHevcRawI
 import {routeVp8Ivf} from './vp8-ivf.js';
 import {routeProresMov} from './prores-mov.js';
 import {routeMpeg4Video} from './mpeg4-video-input.js';
+import {routeDvInput} from './dv-input.js';
 import {routeWebpInput} from './webp-input.js';
 import {routeTiffInput} from './tiff-input.js';
 import {probeImageCodecPipe,routeImageCodecInput} from './image-codec-input.js';
@@ -263,6 +264,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           if(await probeYuv4mpegInput(source,context.signal))return executeYuv4mpegInput(command,context,{accepted:source,pixelArithmetic,numericProfile});
         }
       }
+      // Raw DV (dv.c demuxer, dvdec.c decoder): -f dv, or one undeclared input whose head dv_probe scores 75, decoded to
+      // rawvideo/framecrc/framemd5 with the embedded pcm_s16le audio. Other files and commands fall through.
+      {const routed=await routeDvInput(command,context,{pixelArithmetic});if(routed)return routed;}
       // IVF (ivfdec.c/ivfenc.c) and VP8 (vp8.c): -f ivf, or one undeclared input the ivf probe claims (DKIF, score 98),
       // decoded to rawvideo/framecrc/framemd5 or stream-copied into the ivf muxer; WebM/Matroska VP8 tracks decoded to the
       // same outputs and VP8/VP9 tracks copied into -f ivf/.ivf outputs. Other commands fall through.
