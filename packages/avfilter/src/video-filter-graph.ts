@@ -42,7 +42,7 @@ export function compileMultiFrameGraph(description:string){
    for(const [pad,geometry]of plan.inputs.entries()){const edge=incoming[index]![pad];account(edge?negotiated.nodes[edge.node]!.outputs[edge.pad]!:sources[sourceFor(index,pad)]!,geometry);}
    // Joins and frame operators materialize owned frames; resizes add converter state.
    if(op.role==='join'){account(input,output!,true);if(op.frameSyncLayout){op.frameSyncLayout(step);op.syncInstance!(step,{instance:filterInstanceName(node,index),inputs:plan.inputs,filterThreads,report:dryJoinReport});}}
-   else if(op.role==='frame'){op.validate?.(input.format,step,{numericProfile:arithmetic==='x86_64'?'linux-x64':'darwin-arm64'});if(!op.bypass?.(step,input.width,input.height))account(input,output!,true);}
+   else if(op.role==='frame'){op.validate?.(input.format,step,{numericProfile:arithmetic==='x86_64'?'linux-x64':'darwin-arm64',input,filterThreads});if(!op.bypass?.(step,input.width,input.height))account(input,output!,true);}
    else if(op.role==='resize')account(input,output!);
    else if(op.role!=='identity'&&op.role!=='fanout'&&op.role!=='sink')throw new Error(`Video filter ${step.name} has no frame graph role`);
   }

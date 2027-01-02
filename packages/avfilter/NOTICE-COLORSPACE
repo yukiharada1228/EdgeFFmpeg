@@ -1,0 +1,34 @@
+Scoped colorspace video filter
+
+The option table, the default property tables, the transfer characteristics,
+fill_gamma_table, fill_whitepoint_conv_table, create_filtergraph,
+get_range_off, filter_frame's output properties, query_formats and
+config_props in src/video-ops/colorspace.ts follow libavfilter/vf_colorspace.c.
+ff_matrix_invert_3x3, ff_matrix_mul_3x3, ff_fill_rgb2xyz_table and
+ff_fill_rgb2yuv_table follow libavfilter/colorspace.c. The yuv2rgb, rgb2yuv,
+rgb2yuv_fsb, yuv2yuv and multiply3x3 kernels follow
+libavfilter/colorspacedsp.c, libavfilter/colorspacedsp_template.c and
+libavfilter/colorspacedsp_yuv2yuv_template.c. The colour primaries and luma
+coefficient tables follow libavutil/csp.c, and the colour property names
+libavutil/pixdesc.c.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_colorspace.c, colorspace.c and the colorspacedsp files are
+Copyright (c) 2016 Ronald S. Bultje <rsbultje@gmail.com>; csp.c also credits
+Leo Izen and Kevin Wheatley. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete colorspace filter:
+eight- and ten-bit 4:2:0/4:2:2/4:4:4 links (the yuvj links store the
+eight-bit layouts with full range), no timeline and no runtime commands.
+Twelve-bit links have no frame storage here and are refused at plan time, as
+are dither=fsb over more than one slice job, the yuvj-to-planar pass-through
+that fails in Native's av_frame_copy, downstream multi-input filters and
+format conversions other than the verified ones, and outputs whose encoder or
+muxer records colour properties.
+
+Divergences from native: none on the scoped subset. The double-precision
+coefficient computations contract to fmadd where clang -ffp-contract=on does
+on the reference build (verified in colorspace.o and vf_colorspace.o and
+against the reference-flag compilation of the pinned sources); pow is V8's
+Math.pow, which agreed with the reference libm on every gamma LUT entry of the
+listed transfers.

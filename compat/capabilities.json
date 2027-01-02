@@ -31132,9 +31132,12 @@
       "id": "filter.colorspace",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-colorspace.test.ts",
+        "tests/differential/video-colorspace.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31142,7 +31145,8 @@
       "reference": {
         "name": "colorspace",
         "flags": "TS"
-      }
+      },
+      "notes": "colorspace: converts YUV between colour spaces (matrix, primaries, transfer, range, bit depth, subsampling). Options all/space/range/primaries/trc/format/fast/dither/wpadapt/clipgamut/iall/ispace/irange/iprimaries/itrc with Native's unit constants, ranges and statuses; init() fails without output luma coefficients. Input properties come from the frame metadata (rawvideo frames carry none) overridden by iall then the i* options; output frames carry Native's colorspace/range/primaries/transfer. create_filtergraph runs in Native's order with Native's messages: option-decided failures at plan time, frame-decided ones at the first frame (234, no byte written); odd sizes fail with Invalid odd size (176). Coefficients are the int16 lrint of the double tables with clang's fmadd contractions modelled (checked on 129161 combinations against the pinned source compiled with the reference flags); integer yuv2rgb/LUT/multiply3x3/rgb2yuv/rgb2yuv_fsb/yuv2yuv kernels. formats() is query_formats' list (420/422/444 at 8/10/12 bits, then yuvj420p/422p/444p); format= sets the output pad alone. Frames run at 8 and 10 bits (10-bit links on linear chains only; the graph and activation negotiators refuse them); 12-bit links have no storage and are refused. Byte-exact with Native on linear, graph, stream, actor and timed paths (bt601->bt709, bt709->bt2020 with primaries/trc, tv<->pc, fast=1, dither=fsb, 10-bit output, wpadapt, clipgamut, YCgCo/GBR). Refused: enable= and runtime commands; dither=fsb over more than one slice job (Native's slice jobs share the scratch rows; use -filter_threads 1, or -filter_complex_threads 1 for -filter_complex); format= from a yuvj link to its planar format where Native's av_frame_copy fails; downstream conversions other than 8-bit planar YUV to RGB/planar YUV with a converter-table matrix (grey targets, YCgCo, GBR, 10-bit sources); downstream multi-input filters (Native converts mismatched colour properties); outputs other than rawvideo in rawvideo/framecrc/framemd5 (Native records the colour properties in encoders and muxers); upstream setparams colour properties; format= numbers outside the nine named formats."
     },
     {
       "id": "filter.colorspectrum",
