@@ -16,7 +16,7 @@ export const FLV_EINVAL_EXIT=234,FLV_INVALIDDATA_EXIT=183;
 /** One output stream as flv_init and write_metadata see its AVStream and AVCodecParameters. */
 export interface FlvMuxStream {
   readonly kind:'video'|'audio';
-  readonly codec:'h264'|'aac'|'mp3'|'pcm_s16le'|'pcm_u8';
+  readonly codec:'h264'|'aac'|'mp3'|'pcm_s16le'|'pcm_u8'|'adpcm_swf';
   /** codecpar->extradata: the avcC record for H.264, the AudioSpecificConfig for AAC; null for MP3 and PCM. */
   readonly extradata:Uint8Array|null;
   /** codecpar->bit_rate (videodatarate / audiodatarate are bit_rate / 1024.0). */
@@ -50,7 +50,7 @@ const TAG_AUDIO=0x08,TAG_VIDEO=0x09,TAG_META=0x12;
 const AMF_NUMBER=0x00,AMF_BOOL=0x01,AMF_STRING=0x02,AMF_MIXEDARRAY=0x08,AMF_END_OF_OBJECT=0x09;
 const FLV_FRAME_KEY=0x10,FLV_FRAME_INTER=0x20,FLV_CODECID_H264=7;
 /** The ff_codec_get_tag(flv_audio_codec_ids, ...) codec tags (codecpar->codec_tag after init_muxer). */
-const AUDIO_TAGS:Readonly<Record<string,number>>={mp3:2,pcm_u8:0,pcm_s16le:3,aac:10};
+const AUDIO_TAGS:Readonly<Record<string,number>>={mp3:2,pcm_u8:0,pcm_s16le:3,aac:10,adpcm_swf:1};
 /** Metadata keys write_metadata skips (exact strcmp). */
 const RESERVED_KEYS=new Set(['width','height','videodatarate','framerate','videocodecid','audiodatarate','audiosamplerate','audiosamplesize','stereo','audiocodecid','duration','onMetaData','datasize','lasttimestamp','totalframes','hasAudio','hasVideo','hasCuePoints','hasMetadata','hasKeyframes']);
 const MAX_UINT16=0xffff;
@@ -73,6 +73,8 @@ export function flvAudioFlags(stream:Pick<FlvMuxStream,'codec'|'sampleRate'|'cha
     case 'mp3':flags|=0x20|0x02;break;
     case 'pcm_u8':flags|=0x00;break;
     case 'pcm_s16le':flags|=0x30|0x02;break;
+    // FLV_CODECID_ADPCM | FLV_SAMPLESSIZE_16BIT (bits_per_coded_sample 4 leaves the 8-bit flag, which this ORs over).
+    case 'adpcm_swf':flags|=0x10|0x02;break;
   }
   return flags;
 }

@@ -264,7 +264,8 @@ is connected with Native-tested operation ordering. The non-trellis
 [adpcm_ima_wav encoder](docs/contributing/adpcm-ima-wav-encoder.md) writes WAV and
 frame/hash listings byte-exact with Native on its scope, and
 [adpcm_ms](docs/contributing/adpcm-ms.md) encodes and decodes mono/stereo WAV the same
-way. [pcm_dvd, pcm_bluray and the planar PCM codecs](docs/contributing/pcm-dvd-bluray-planar.md)
+way, as do [adpcm_ima_qt, adpcm_swf and adpcm_yamaha](docs/contributing/adpcm-ima-qt-swf-yamaha.md)
+in MOV/AIFF-C, FLV and WAV. [pcm_dvd, pcm_bluray and the planar PCM codecs](docs/contributing/pcm-dvd-bluray-planar.md)
 encode into program streams, M2TS and frame/hash listings, and decode back from them,
 byte-exact with Native on their scope. Broader certification remains unfinished.
 

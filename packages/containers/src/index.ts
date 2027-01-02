@@ -1,5 +1,5 @@
 export { openWav, WavError, wavAdpcmBlockSamples } from './wav.js';
-export type { WavInfo,ImaWavStreamInfo, AdpcmMsStreamInfo, WavInput, WavOptions } from './wav.js';
+export type { WavInfo,ImaWavStreamInfo, AdpcmMsStreamInfo, AdpcmYamahaStreamInfo, WavInput, WavOptions } from './wav.js';
 export { muxWav, validateWavOutput, supportsWavCodec, isWavCodedCodec } from './wav-mux.js';
 export type { WavPcmCodec, WavOutputFormat, WavCodedOutputFormat, WavMuxOptions, WavCodedGeometry, WavCodedCodec } from './wav-mux.js';
 export { createWavMuxState, serializeWavMuxState, deserializeWavMuxState, wavMuxPatches } from './wav-mux-state.js';
@@ -12,8 +12,8 @@ export {muxFrameMd5} from './framemd5.js';
 export type {FrameMd5Options} from './framemd5.js';
 export {muxFrameHashStreams} from './framehash-streams.js';
 export type {FrameHashStream,FrameHashStreamsOptions} from './framehash-streams.js';
-export { openAiff, muxAiff, supportsAiffCodec, validateAiffOutput, AiffError } from './aiff.js';
-export type { AiffCodec, AiffOptions, AiffInfo, AiffInput, AiffOutputFormat, AiffMuxOptions } from './aiff.js';
+export { openAiff, muxAiff, supportsAiffCodec, validateAiffOutput, AiffError, openAiffImaQt, muxAiffImaQt, validateAiffImaQtOutput } from './aiff.js';
+export type { AiffCodec, AiffOptions, AiffInfo, AiffInput, AiffOutputFormat, AiffMuxOptions, AiffImaQtInfo, AiffImaQtOutputFormat } from './aiff.js';
 export { detectAudioContainer } from './detect.js';
 export {defineContainer,containerRefusal} from './registry-descriptor.js';
 export type {ContainerDescriptor,ContainerDemuxer,ContainerMuxer,ContainerProbe,ContainerInput,ContainerStreamInfo,ContainerOpenOptions,ContainerDeclaration,ContainerOutputStream,ContainerOption,ContainerMuxOptions,ContainerFraming,CodedAudioGeometry,ContainerEncoder,ContainerEncoding,ContainerNumericProfile} from './registry-descriptor.js';

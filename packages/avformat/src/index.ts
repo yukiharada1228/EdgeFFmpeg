@@ -96,6 +96,9 @@ import {aacDecodeOutputRequested,acceptAdtsInput,executeAacAdtsDecode,executeAac
 import {executeAlacMp4Decode} from './alac-decode.js';
 import {alacEncodeRequested,executeAlacEncode} from './alac-encode.js';
 import {ac3EncodeRequested,executeAc3Encode} from './ac3-encode.js';
+import {adpcmImaQtMovRequested,executeAdpcmImaQtMov} from './adpcm-ima-qt-mov.js';
+import {parseAvOptionInt} from './video-codec-options.js';
+import {executeAdpcmAiffDecode,executeAdpcmMp4Decode,executeAdpcmWavDecode} from './adpcm-decode.js';
 import {executePcmBlurayEncode,pcmBlurayEncodeRequested} from './pcm-bluray-encode.js';
 import {executeMpegPsPcmDvd,mpegPsPcmDvdCandidate} from './mpegps-pcm-dvd.js';
 import {attachMpegVideoOutput,prepareMpegVideoOutput} from './mpeg-video-output.js';
@@ -130,7 +133,7 @@ import type {LpcmEncoderPlan} from './lpcm-encode-packets.js';
 import {interleavePlanarPcm,isPlanarPcmCodec,PcmPlanarError,PLANAR_PCM_PACKED,PLANAR_PCM_SAMPLE_BYTES} from '@edge-ffmpeg/avcodec';
 import type {PlanarPcmCodec} from '@edge-ffmpeg/avutil';
 import {parseImaWavBlockSize} from './ima-wav-encode-options.js';
-import {IMA_WAV_BLOCK_SIZE_DEFAULT,MP2_ENCODER_SAMPLE_RATES,MP2_FRAME_SIZE} from '@edge-ffmpeg/avcodec';
+import {ADPCM_SWF_SAMPLE_RATES,IMA_WAV_BLOCK_SIZE_DEFAULT,MP2_ENCODER_SAMPLE_RATES,MP2_FRAME_SIZE} from '@edge-ffmpeg/avcodec';
 import {encodeMp2Packets,mp2EncoderArithmetic,mp2ScratchBytes,mp2StreamTotals,parseMp2BitRate,planMp2Output} from './mp2-encode-packets.js';
 import type { ReadHandle, WriteHandle, ExecutionBackend } from '@edge-ffmpeg/core';
 import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,detectRawAc3,detectRawDts,detectWv,outputContainerFor,image2CodecForPath,image2NumberTest,image2OpenedProbeScore} from '@edge-ffmpeg/containers';
@@ -220,6 +223,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(alacEncodeRequested(command))return executeAlacEncode(command,context,numericProfile);
       // AC-3 encoding (-c:a ac3/ac3_fixed, or the ac3 default codec of the ac3 and matroska muxers) of WAV input owns its pipeline.
       if(ac3EncodeRequested(command))return executeAc3Encode(command,context,numericProfile);
+      // adpcm_ima_qt encoding (-c:a adpcm_ima_qt) of WAV input into the mov muxer owns its pipeline.
+      if(adpcmImaQtMovRequested(command))return executeAdpcmImaQtMov(command,context,numericProfile);
       // pcm_bluray encoding (-c:a pcm_bluray) of WAV input into the mpegts muxer (m2ts mode for .m2ts) owns its pipeline.
       if(pcmBlurayEncodeRequested(command))return executePcmBlurayEncode(command,context);
       // pcm_dvd decoding of an MPEG program stream input (-f mpeg, or a probed .vob/.mpg/.dvd input) into a decoded-PCM output.
@@ -675,9 +680,18 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           // An ALAC track decodes through the ALAC route (null leaves the file to the AAC and other MP4 routes).
           const alac=await executeAlacMp4Decode(command,context,acceptedReader);
           if(alac)return alac;
+          // An ima4 track decodes through the adpcm_ima_qt route (null leaves the file to the other MP4 routes).
+          const ima4=await executeAdpcmMp4Decode(command,context,acceptedReader);
+          if(ima4)return ima4;
           const routed=await executeAacMp4Decode(command,context,acceptedReader);
           if(routed)return routed;
         }
+      }
+      // AIFF-C 'ima4' (adpcm_ima_qt) decoded to a PCM output (declared aiff, or an undeclared FORM/AIFC input); other AIFF
+      // files continue to the PCM backend.
+      if(!flacInput&&aacDecodeOutputRequested(command)){
+        const declared=command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value;
+        if(declared==='aiff'||declared===undefined&&acceptedReader){const routed=await executeAdpcmAiffDecode(command,context,acceptedReader);if(routed)return routed;}
       }
       // Multi-frame MJPEG in MOV/MP4 (jpeg/mjpa/mjpb sample entries) is not this route: say so before the MP4 paths guess.
       // A MOV-family (mov/ipod/3gp/3g2/psp) copy output is the exception: mov-variant-plan copies or refuses MJPEG like movenc.c.
@@ -774,7 +788,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           context.signal.throwIfAborted();const handle=acceptedReader??await waitImaWavIo(context.filesystem.openRead(input.url),context.signal),reader=Object.freeze({size:handle.size,readAt:handle.readAt.bind(handle)});
           const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(reader):fs.openRead(url)}};
           const info=await probeImaWav(reader,context.signal,Math.min(65536,context.budget.maxBufferBytes));
-          if(info){if(yuv4mpeg)throw yuv4mpegNoStreamError();return executeImaWavDecode(command,context,reader,info);}
+          if(info){if(yuv4mpeg)throw yuv4mpegNoStreamError();if(info.adpcmYamaha)return executeAdpcmWavDecode(command,context,reader,info);return executeImaWavDecode(command,context,reader,info);}
         }
       }
       if(wantsMp4H264Decode(command)){if(!h264)unsupported('H264 codec module is not configured');return h264!.execute(command,context);}
@@ -835,6 +849,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       let blockSizeValue: string | null = null;
       // -b:a / -ab (the bit_rate AVOption of the audio stream, fftools opt_bitrate); applied only to the mp2 encoders here.
       let bitRateValue: string | null = null;
+      // -trellis (the global AVCodecContext trellis option), applied here to the adpcm_ima_qt/adpcm_swf/adpcm_yamaha encoders only.
+      let trellisValue: string | null = null;
       for (const option of output.options) {
         if (setTimeOption(outputTime, option.name, option.value)) { if (option.name === '-ss') outputSeek = true; continue; }
         if (['-c', '-codec', '-c:a', '-codec:a', '-c:a:0', '-codec:a:0', '-c:0', '-codec:0'].includes(option.name)) codec = option.value;
@@ -852,6 +868,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           if (++maps > 1 || !['0', '0:0', '0:a', '0:a:0'].includes(option.value ?? '')) unsupported('Only one mapping of the PCM audio stream is supported');
         } else if (/^-block_size(?::(?:a(?::0)?|0))?$/.test(option.name)) blockSizeValue = option.value ?? '';
         else if (/^-(?:b:(?:a(?::0)?|0)|ab)$/.test(option.name)) bitRateValue = option.value ?? '';
+        else if (/^-trellis(?::(?:a(?::0)?|0))?$/.test(option.name)) trellisValue = option.value ?? '';
         else if (option.name.startsWith('-block_size')) unsupported(`Unsupported output option: ${option.name}`);
         else if (containerOutputOptions.has(option.name)) formatOptions.push({name:option.name,value:option.value});
         else if (!['-vn', '-sn', '-dn'].includes(option.name)) unsupported(`Unsupported output option: ${option.name}`);
@@ -861,6 +878,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if (!muxer) return unsupported(`Output requires ${containerOutputListing} or an explicit raw PCM format`);
       const foreignOption = formatOptions.find(option => !muxer.options?.includes(option.name));
       if (foreignOption) unsupported(`Unsupported output option: ${foreignOption.name}`);
+      // flvenc.c's default audio codec without libmp3lame is adpcm_swf, which this PCM path encodes.
+      if (codec === null && muxer.nativeDefaultCodec === 'adpcm_swf') codec = 'adpcm_swf';
       if (codec === null && muxer.nativeDefaultCodec !== undefined) unsupported(`${muxer.label} default audio codec ${muxer.nativeDefaultCodec} is not implemented; select an implemented codec with -c:a`);
       // An encoding muxer (FLAC) takes the decoded samples unchanged: only its own codec, no filters, conversions, seeks or frame limits.
       const muxEncoder = muxer.encoder;
@@ -892,10 +911,13 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // same samples); encodeImaWavPackets then regroups them into frame_size blocks. Paths whose native framing differs are refused below.
       // mp2 / mp2fixed (AV_CODEC_ID_MP2, AV_SAMPLE_FMT_S16): the same s16 chain; encodeMp2Packets regroups it into 1152-sample frames.
       const mp2Arithmetic = codec === null ? null : mp2EncoderArithmetic(codec), mp2Encoder = mp2Arithmetic ? codec as 'mp2'|'mp2fixed' : null;
-      const encoderCodec = codec === 'adpcm_ima_wav' || codec === 'adpcm_ms' ? codec : mp2Arithmetic ? 'mp2' as const : null;
+      const encoderCodec = codec === 'adpcm_ima_wav' || codec === 'adpcm_ms' || codec === 'adpcm_ima_qt' || codec === 'adpcm_swf' || codec === 'adpcm_yamaha' ? codec : mp2Arithmetic ? 'mp2' as const : null;
+      // adpcm_ima_qt and adpcm_swf have no AVClass: their block_size AVOption never applies (avcodec_open2 leaves it unused).
+      const blockSizeCodec = encoderCodec !== null && encoderCodec !== 'mp2' && encoderCodec !== 'adpcm_ima_qt' && encoderCodec !== 'adpcm_swf';
       if (bitRateValue !== null && !mp2Arithmetic) unsupported(`The bit_rate option (-b:a) is implemented only for the mp2 and mp2fixed encoders`);
+      if (trellisValue !== null && encoderCodec !== 'adpcm_ima_qt' && encoderCodec !== 'adpcm_swf' && encoderCodec !== 'adpcm_yamaha') unsupported('Unsupported output option: -trellis');
       if (encoderCodec) codec = 'pcm_s16le';
-      if (blockSizeValue !== null && (encoderCodec === null || encoderCodec === 'mp2')) context.reportDiagnostic?.({code:'unused-option',message:'Codec AVOption block_size (set the block size) has not been used for any stream'});
+      if (blockSizeValue !== null && !blockSizeCodec) context.reportDiagnostic?.({code:'unused-option',message:'Codec AVOption block_size (set the block size) has not been used for any stream'});
       let filters: AudioFilterChain | undefined;
       if (filterSpec !== null) {
         try { filters = compileAudioFilterChain(filterSpec,{outputSampleFormat:getPcmFormat(requirePcm(codec === 'copy' ? 'pcm_s16le' : codec)).sampleFormat}); }
@@ -966,13 +988,21 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         // Encoder options apply when the output opens (EINVAL/ERANGE), then adpcm_encode_init / mpa_encode_init check the geometry
         // or bit rate (EINVAL): both precede the muxer's codec checks, so they are refused first, and before any output exists.
         if (mp2Arithmetic && bitRateValue !== null) mp2BitRate = parseMp2BitRate(bitRateValue, numericProfile);
-        const blockSize = mp2Arithmetic || blockSizeValue === null ? IMA_WAV_BLOCK_SIZE_DEFAULT : parseImaWavBlockSize(blockSizeValue, numericProfile);
+        const blockSize = !blockSizeCodec || blockSizeValue === null ? IMA_WAV_BLOCK_SIZE_DEFAULT : parseImaWavBlockSize(blockSizeValue, numericProfile);
+        // adpcm_encode_init: (unsigned)trellis > 16 is "invalid trellis size" (AVERROR(EINVAL)); 1..16 runs the trellis search.
+        if (trellisValue !== null) {
+          const trellis = parseAvOptionInt(trellisValue, {default:0,max:2147483647,min:-2147483648,none:0,all:-1}, -2147483648, 2147483647, numericProfile, 'trellis');
+          if (trellis < 0 || trellis > 16) throw new ExecutionError('invalid-arguments', 'invalid trellis size', {exitCode:234});
+          if (trellis > 0) unsupported(`The ${encoderCodec} trellis search (-trellis 1 to 16) is not implemented`);
+        }
         if (filteredLayout) unsupported(`${encoderCodec} output after a channel-changing filter is not implemented`);
         if (channels > 2) unsupported(`${encoderCodec} encodes mono or stereo; native's automatic ${channels}-channel downmix is not implemented`);
         const mask = remixing ? null : audio.info.channelMask;
         if ((mask !== null && mask !== 0 && mask !== (channels === 1 ? 4 : 3)) || (!remixing && !mask && audio.info.channels > guessLayoutMax)) unsupported(`${encoderCodec} output requires a canonical mono or stereo channel layout`);
         if (filters?.retimes || filters?.clocked) unsupported(`${encoderCodec} output after timestamp-changing filters is not implemented`);
         if (maxFrames !== null) unsupported(`-frames with ${encoderCodec} (native counts frame_size encoder frames) is not implemented`);
+        // CODEC_SAMPLERATES of adpcm_swf: native negotiates any other rate to the closest supported one through an implicit resampler.
+        if (encoderCodec === 'adpcm_swf' && !ADPCM_SWF_SAMPLE_RATES.includes(resultRate)) unsupported(`adpcm_swf encodes ${ADPCM_SWF_SAMPLE_RATES.join(', ')} Hz; native's automatic conversion from ${resultRate} Hz is not implemented (use -ar)`);
         if (mp2Encoder) {
           // CODEC_SAMPLERATES: native negotiates any other rate to a supported one through an implicit resampler.
           if (!MP2_ENCODER_SAMPLE_RATES.includes(resultRate)) unsupported(`${mp2Encoder} encodes ${MP2_ENCODER_SAMPLE_RATES.join(', ')} Hz; native's automatic conversion from ${resultRate} Hz is not implemented (use -ar)`);
@@ -980,7 +1010,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           // ff_put_wav_header's MP2 block_align, (144 * bit_rate - 1) / sample_rate + 1 stored in an int and written as le16; frame_size is MPA_FRAME_SIZE.
           encoder = {blockSize, blockAlign:Number(BigInt.asIntN(32,(144n * mp2Plan.bitRate - 1n) / BigInt(resultRate) + 1n)) & 0xffff, frameSize:MP2_FRAME_SIZE};
         } else {
-          const geometry = planAdpcmEncoder(encoderCodec as 'adpcm_ima_wav'|'adpcm_ms', blockSize, channels, resultRate);
+          const geometry = planAdpcmEncoder(encoderCodec, blockSize, channels, resultRate);
           encoder = {blockSize, blockAlign:geometry.blockAlign, frameSize:geometry.frameSize, ...(geometry.extradata?{extradata:geometry.extradata}:{})};
         }
       }
@@ -1160,7 +1190,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       muxEncoder?.validate?.(stream,encoderFrameSize,numericProfile);
       context.signal.throwIfAborted();
       const destination = muxer.noFile ? discardedOutput() : await context.filesystem.openWrite(output.url, { overwrite });
-      const packets = codec === 'copy' ? sourcePackets : retimed ? retimedPackets(encoded(),retimedMode!) : lpcmPlan ? lpcmPackets(encoded(),{plan:lpcmPlan,channels,sampleRate:resultRate,startPts:range.pts,samples:range.samples,signal:context.signal}) : mp2Arithmetic ? encodeMp2Packets(encoded(),{arithmetic:mp2Arithmetic,channels,sampleRate:resultRate,bitRate:mp2BitRate,startPts:range.pts,samples:range.samples,signal:context.signal}) : encoder ? encodeImaWavPackets(encoded(),{codec:encoderCodec as 'adpcm_ima_wav'|'adpcm_ms',channels,sampleRate:resultRate,blockSize:encoder.blockSize,startPts:range.pts,samples:range.samples,signal:context.signal}) : encoded();
+      const packets = codec === 'copy' ? sourcePackets : retimed ? retimedPackets(encoded(),retimedMode!) : lpcmPlan ? lpcmPackets(encoded(),{plan:lpcmPlan,channels,sampleRate:resultRate,startPts:range.pts,samples:range.samples,signal:context.signal}) : mp2Arithmetic ? encodeMp2Packets(encoded(),{arithmetic:mp2Arithmetic,channels,sampleRate:resultRate,bitRate:mp2BitRate,startPts:range.pts,samples:range.samples,signal:context.signal}) : encoder ? encodeImaWavPackets(encoded(),{codec:encoderCodec as Exclude<typeof encoderCodec,'mp2'|null>,channels,sampleRate:resultRate,blockSize:encoder.blockSize,startPts:range.pts,samples:range.samples,signal:context.signal}) : encoded();
       // The encoder path has no filters, conversions or retiming: a replay decodes and re-packs the same selected samples.
       const encoding = muxEncoder ? {frameSize:encoderFrameSize,async *replay(){const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal};for await(const frame of decoded(selectedPackets()))yield encodePcm(frame,outputCodec,options);}} : undefined;
       await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,maxResidentBytes:context.budget.maxResidentBytes,...(encoding?{encoding}:{}),...(framing?{framing}:{})});

@@ -426,7 +426,9 @@ general scheduling and broad certification remain unfinished. See
 Native for mono/stereo, several rates and block sizes; see
 [adpcm_ima_wav encoder](adpcm-ima-wav-encoder.md). Microsoft ADPCM (adpcm_ms) encodes and
 decodes mono/stereo WAV (tag 2 with its coefficient extradata) byte-exact with Native on its scope through the same
-paths; see [adpcm_ms](adpcm-ms.md).
+paths; see [adpcm_ms](adpcm-ms.md). adpcm_ima_qt (MOV from WAV input, AIFF-C), adpcm_swf (FLV, also its default
+codec) and adpcm_yamaha (WAV tag 0x20) encode and decode mono/stereo byte-exact with Native on their scope; see
+[adpcm_ima_qt, adpcm_swf and adpcm_yamaha](adpcm-ima-qt-swf-yamaha.md).
 
 A dedicated TTA (True Audio) backend now ports the pinned decoder, encoder,
 demuxer and muxer. It decodes .tta to PCM/WAV/AIFF/AU/framecrc through the

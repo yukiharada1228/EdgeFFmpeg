@@ -154,5 +154,7 @@ export function defineContainer<const D extends ContainerDescriptor>(descriptor:
   if(mux){Object.freeze(mux.extensions);Object.freeze(mux.options);Object.freeze(mux.encoder);Object.freeze(mux);}
   return Object.freeze(descriptor);
 }
+/** The ADPCM block encoders of adpcmenc.c that the PCM output path feeds (frame_size blocks of s16 samples). */
+export const isAdpcmEncoderCodec=(codec:string):boolean=>codec==='adpcm_ima_wav'||codec==='adpcm_ms'||codec==='adpcm_ima_qt'||codec==='adpcm_swf'||codec==='adpcm_yamaha';
 /** The refusal error class of the PCM backend: unsupported-command, exit 1 unless a native status is given. */
 export function containerRefusal(message:string,exitCode?:number):ExecutionError{return new ExecutionError('unsupported-command',message,exitCode===undefined?{}:{exitCode});}

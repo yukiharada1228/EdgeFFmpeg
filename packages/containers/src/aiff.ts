@@ -120,3 +120,101 @@ export async function muxAiff(output:WriteHandle,format:AiffOutputFormat,packets
     await muxRawPcm({write:chunk=>output.write(chunk),async commit(){signal?.throwIfAborted();if(dataBytes&1n){await output.write(new Uint8Array(1));signal?.throwIfAborted();}await output.commit();},async abort(reason){abortAttempted=true;await output.abort(reason);}},stable,packets,options);
   }catch(error){if(!abortAttempted)try{await output.abort(error);}catch(abortError){throw new AggregateError([error,abortError],'AIFF output and abort failed');}throw error;}
 }
+
+/** aiffenc.c for adpcm_ima_qt ('ima4', AIFF-C): block_align 34 * channels bytes per 64-sample packet, one packet per block. */
+export interface AiffImaQtOutputFormat {readonly channels:number;readonly sampleRate:number;readonly blockAlign:number;readonly frameSize:number}
+function imaQtHeader(format:AiffImaQtOutputFormat,samples:bigint){
+  const {channels,sampleRate,blockAlign,frameSize}=format;
+  if((channels!==1&&channels!==2)||!Number.isInteger(sampleRate)||sampleRate<1||sampleRate>2147483647||blockAlign!==34*channels||frameSize!==64||typeof samples!=='bigint'||samples<0n)throw new AiffError('invalid-data','Invalid AIFF adpcm_ima_qt output parameters');
+  // aiff_write_header (aifc): FORM/AIFC, FVER, COMM of 24 bytes (channels, the block count aiff_write_trailer patches in as
+  // (data_size - ssnd - 12) / block_align, bits_per_coded_sample 4, the 80-bit rate, the 'ima4' tag and an empty Pascal
+  // name), then SSND with zero offset and block size. No metadata chunks (the PCM route carries none) and no ID3 trailer.
+  const blocks=(samples+63n)/64n,dataBytes=blocks*BigInt(blockAlign),headerSize=12+12+8+24+16,formSize=BigInt(headerSize-8)+dataBytes;
+  if(formSize>=0xffffffffn||blocks>0xffffffffn)throw new AiffError('unsupported','AIFF output exceeds 32-bit FORM size');
+  const bytes=new Uint8Array(headerSize),view=new DataView(bytes.buffer),text=(value:string,offset:number)=>{for(let i=0;i<value.length;i++)bytes[offset+i]=value.charCodeAt(i);};
+  text('FORM',0);view.setUint32(4,Number(formSize),false);text('AIFC',8);
+  text('FVER',12);view.setUint32(16,4,false);view.setUint32(20,0xa2805140,false);
+  text('COMM',24);view.setUint32(28,24,false);view.setUint16(32,channels,false);view.setUint32(34,Number(blocks),false);view.setUint16(38,4,false);
+  const exponent=BigInt(sampleRate).toString(2).length-1;view.setUint16(40,16383+exponent,false);view.setBigUint64(42,BigInt(sampleRate)<<BigInt(63-exponent),false);
+  text('ima4',50);
+  text('SSND',56);view.setUint32(60,Number(dataBytes+8n),false);
+  return {bytes,blocks};
+}
+export function validateAiffImaQtOutput(format:AiffImaQtOutputFormat,samples:bigint):void{imaQtHeader(format,samples);}
+/** Known-size sequential AIFF-C adpcm_ima_qt output; every packet must be one block_align block. Owns the transaction. */
+export async function muxAiffImaQt(output:WriteHandle,format:AiffImaQtOutputFormat,packets:AsyncIterable<MediaPacket>,options:AiffMuxOptions):Promise<void>{
+  try{
+    const {bytes,blocks}=imaQtHeader({...format},options.sampleCount),{maxWriteBytes,signal}=options;
+    if(!Number.isSafeInteger(maxWriteBytes)||maxWriteBytes<1)throw new AiffError('resource-limit','Invalid AIFF write budget');
+    const write=async(data:Uint8Array)=>{for(let at=0;at<data.length;at+=maxWriteBytes){signal?.throwIfAborted();await output.write(data.subarray(at,at+maxWriteBytes));}};
+    await write(bytes);
+    let count=0n;
+    for await(const packet of packets){
+      signal?.throwIfAborted();
+      if(packet.streamIndex!==0||packet.data.length!==format.blockAlign||count>=blocks)throw new AiffError('invalid-data','Invalid AIFF adpcm_ima_qt packet');
+      await write(packet.data);count++;
+    }
+    if(count!==blocks)throw new AiffError('invalid-data','AIFF adpcm_ima_qt packet count differs from the planned block count');
+    signal?.throwIfAborted();await output.commit();
+  }catch(error){try{await output.abort(error);}catch(abortError){throw new AggregateError([error,abortError],'AIFF output and abort failed');}throw error;}
+}
+
+/** AIFF-C 'ima4' input as aiffdec.c reads it: block_align 34 * channels, one block per packet (aiff_read_packet), 64 samples each. */
+export interface AiffImaQtInfo {
+  readonly channels:number;readonly sampleRate:number;readonly blockAlign:number;
+  /** COMM numSampleFrames (the block count for ima4). */
+  readonly frames:bigint;
+  readonly dataOffset:bigint;readonly dataBytes:bigint;
+  /** NAME/AUTH/copyright/ANNO/ID3 chunks: global metadata aiffdec exports. */
+  readonly metadata:boolean;
+}
+const AIFF_META_CHUNKS=['NAME','AUTH','(c) ','ANNO','ID3 '];
+/**
+ * The AIFF-C header when its COMM compression type is 'ima4' (mono or stereo, exact integer rate, FVER version 1); null
+ * for any other FORM, so the PCM AIFF reader keeps every other file.
+ */
+export async function openAiffImaQt(input:ReadHandle,options:AiffOptions):Promise<AiffImaQtInfo|null>{
+  const {maxReadBytes,signal}=options,maxChunks=options.maxChunks??4096;
+  if(!Number.isSafeInteger(maxReadBytes)||maxReadBytes<1)throw new AiffError('resource-limit','Invalid AIFF read limits');
+  const read=async(offset:bigint,length:number)=>{
+    signal?.throwIfAborted();if(offset<0n||offset+BigInt(length)>input.size)throw new AiffError('invalid-data','AIFF read outside input');
+    const data=new Uint8Array(length);let filled=0;
+    while(filled<length){const requested=Math.min(length-filled,maxReadBytes),chunk=await input.readAt(offset+BigInt(filled),requested,signal);signal?.throwIfAborted();if(!chunk.length||chunk.length>requested)throw new AiffError('invalid-data','Unexpected AIFF read length');data.set(chunk,filled);filled+=chunk.length;}
+    return data;
+  };
+  if(input.size<12n)return null;
+  const header=await read(0n,12);
+  if(fourcc(header)!=='FORM'||fourcc(header,8)!=='AIFC')return null;
+  const size=new DataView(header.buffer).getUint32(4,false),end=BigInt(size)+8n;
+  if(size===0xffffffff||end<12n||end>input.size)return null;
+  let common:{channels:number;sampleRate:number;frames:bigint}|undefined,sound:{offset:bigint;bytes:bigint}|undefined,version=false,metadata=false,position=12n,chunks=0;
+  while(position+8n<=end){
+    if(++chunks>maxChunks)throw new AiffError('resource-limit','AIFF chunk count exceeds limit');
+    const chunk=await read(position,8),length=new DataView(chunk.buffer).getUint32(4,false),payload=position+8n,next=payload+BigInt(length)+BigInt(length&1),tag=fourcc(chunk);
+    if(next>end)throw new AiffError('invalid-data','AIFF chunk exceeds FORM bounds');
+    if(tag==='COMM'){
+      if(common||length<22)throw new AiffError('invalid-data','Invalid or duplicate AIFF COMM');
+      const data=await read(payload,22);
+      if(fourcc(data,18)!=='ima4')return null;
+      const view=new DataView(data.buffer),channels=view.getUint16(0,false);
+      if(channels!==1&&channels!==2)throw new AiffError('unsupported',`AIFF-C ima4 with ${channels} channels is not supported (the adpcm_ima_qt decoder takes one or two)`);
+      common={channels,frames:BigInt(view.getUint32(2,false)),sampleRate:rate80(data,8)};
+    }else if(tag==='SSND'){
+      if(sound||length<8)throw new AiffError('invalid-data','Invalid AIFF sound chunk');
+      const data=await read(payload,8),offset=new DataView(data.buffer).getUint32(0,false);
+      if(offset>length-8)throw new AiffError('invalid-data','AIFF sound offset exceeds chunk');
+      sound={offset:payload+8n+BigInt(offset),bytes:BigInt(length-8-offset)};
+    }else if(tag==='FVER'){
+      if(length!==4)throw new AiffError('invalid-data','Invalid AIFF version chunk');
+      const data=await read(payload,4);if(new DataView(data.buffer).getUint32(0,false)!==0xa2805140)throw new AiffError('unsupported','Unsupported AIFC version');version=true;
+    }else if(tag==='CHAN'||tag==='wave')throw new AiffError('unsupported',`AIFF-C ima4 with a ${tag} chunk is not implemented`);
+    else if(AIFF_META_CHUNKS.includes(tag))metadata=true;
+    position=next;
+  }
+  if(!common)return null;
+  if(!version)throw new AiffError('unsupported','AIFC version chunk is required by this profile');
+  if(!sound)throw new AiffError('invalid-data','Missing AIFF SSND');
+  const blockAlign=34*common.channels;
+  if(sound.bytes%BigInt(blockAlign)!==0n)throw new AiffError('unsupported','AIFF-C ima4 sound data ending inside a block (a short last packet the decoder rejects) is not implemented');
+  return Object.freeze({channels:common.channels,sampleRate:common.sampleRate,blockAlign,frames:common.frames,dataOffset:sound.offset,dataBytes:sound.bytes,metadata});
+}

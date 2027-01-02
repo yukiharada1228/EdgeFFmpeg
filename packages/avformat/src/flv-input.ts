@@ -25,6 +25,7 @@ import {MpegTsError} from './mpegts-input-ts.js';
 import {assertFlvCopy,createFlvCopyClock,flvAudioFrameDuration,flvCodecFor,flvCopyTimestamps,flvGlobalMetadata,flvOutputFormat,interleaveFlv,preflightFlvOutput,writeFlv} from './flv-output.js';
 import type {FlvOrderedPacket} from './flv-output.js';
 import {aacDecodeOutputRequested,executeAacFlvDecode} from './aac-decode.js';
+import {executeAdpcmFlvDecode} from './adpcm-decode.js';
 import {resolveFlacOutput} from './flac-output.js';
 import {compileFlacTransform,executeDecodedAudioTransform} from './flac-transform.js';
 import type {DecodedAudioMetadata,DecodedAudioSource,DecodedAudioSourceOptions} from './decoded-audio-source.js';
@@ -256,6 +257,9 @@ function streamHandler(stream:FlvDemuxStream,file:FlvFile,short:boolean):StreamH
    return out;
   }};
  }
+ // adpcm_swf: only the decode route reads these packets; their copy durations (av_get_audio_frame_duration2 without a
+ // frame size) are not modeled, so the copy routes refuse the codec.
+ if(stream.codec==='adpcm_swf')return {info:base,packet(raw){return [{streamIndex:stream.index,data:raw.data,pts:raw.pts,dts:raw.dts,duration:0n,key:true}];},flush:()=>[]};
  // PCM: compute_frame_duration from the packet size.
  const bytesPerSample=stream.codec==='pcm_s16le'?2:1;
  return {info:base,packet(raw){
@@ -361,6 +365,7 @@ async function executeFlvCopyListing(command:ParsedCommand,context:BackendContex
  }
  const flv=await openSource(command,context,options.accepted);
  const selected=selectFlvStreams(flv,maps,{video,audio});
+ if(selected.some(stream=>stream.codec==='adpcm_swf'))unsupported('Frame listings of copied FLV adpcm_swf audio are not implemented (its packet durations are not modeled); decode it to a PCM output');
  if(!selected.length)throw einval('Output file does not contain any stream');
  const ordinals=new Map<string,number>();
  for(const [index,stream] of selected.entries()){const ordinal=ordinals.get(stream.kind)??0;ordinals.set(stream.kind,ordinal+1);const codec=flvCodecFor({codecs},stream.kind,ordinal,index);if(codec!=='copy')unsupported(codec===null?`Decoding FLV ${stream.kind} for ${format} output is not implemented; use -c copy`:`Encoding for ${format} output of FLV input is not implemented: only stream copy is supported`);}
@@ -420,6 +425,7 @@ async function executeFlvRemux(command:ParsedCommand,context:BackendContext,opti
  const flv=await openSource(command,context,options.accepted);
  const selected=selectFlvStreams(flv,plan.maps,{video:plan.video,audio:plan.audio});
  if(!selected.length)throw einval('Output file does not contain any stream');
+ if(selected.some(stream=>stream.codec==='adpcm_swf'))unsupported('FLV to FLV copy of adpcm_swf audio is not implemented (its packet durations are not modeled); decode it to a PCM output');
  const ordinals=new Map<string,number>();
  for(const [index,stream] of selected.entries()){const ordinal=ordinals.get(stream.kind)??0;ordinals.set(stream.kind,ordinal+1);assertFlvCopy(flvCodecFor(plan,stream.kind,ordinal,index),stream.kind);}
  if(selected.filter(stream=>stream.kind==='video').length>1||selected.filter(stream=>stream.kind==='audio').length>1)unsupported('FLV output of more than one video or audio stream (enhanced FLV multitrack) is not implemented');
@@ -474,6 +480,7 @@ async function executeFlvAudioDecode(command:ParsedCommand,context:BackendContex
  if((format==='wav'||format===null&&/\.wav$/i.test(output.url))&&outCodec!==null&&!['pcm_u8','pcm_s16le','pcm_s24le','pcm_s32le'].includes(outCodec))unsupported('WAV output of decoded FLV audio with a fact chunk (codec tag other than PCM: its sample count comes from the frame timestamps audio_ts_process clamps) is not implemented');
  if(stream.frameSize===0&&stream.codec==='aac')unsupported('Decoding FLV AAC whose parameters find_stream_info took from the container (a multichannel configuration tag) is not implemented');
  const packets=flv.packets.filter(packet=>packet.streamIndex===stream.index);
+ if(stream.codec==='adpcm_swf')return executeAdpcmFlvDecode(command,context,reader,stream,packets.map(packet=>packet.data),flv.file.metadata);
  if(stream.codec==='aac')return executeAacFlvDecode(command,context,reader,{index:stream.index,extradata:stream.extradata!,sampleRate:stream.sampleRate,channels:stream.channels,packets,metadata:flv.file.metadata});
  if(stream.codec!=='mp3')unsupported(`Decoding FLV ${stream.codec} audio is not implemented (AAC and MP3 are)`);
  let overwrite=false,noOverwrite=false,bitexact=false;let codec:string|null=null;

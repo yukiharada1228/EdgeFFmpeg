@@ -7,7 +7,7 @@ import { deinterleavePcm, isPlanarPcmCodec, PLANAR_PCM_SAMPLE_BYTES } from '@edg
 
 export class FrameCrcError extends Error {}
 export interface FrameCrcAudioFormat {
-  /** A PCM codec, a planar PCM codec, adpcm_ima_wav, adpcm_ms, mp2, pcm_dvd or pcm_bluray. */
+  /** A PCM codec, a planar PCM codec, adpcm_ima_wav, adpcm_ms, adpcm_ima_qt, adpcm_swf, adpcm_yamaha, mp2, pcm_dvd or pcm_bluray. */
   readonly codec: AudioOutputCodec;
   /** Channel count; required for a planar PCM codec, whose packets arrive as the packed codec's bytes and are regrouped
    * by channel per Native packet (pcm.c ENCODE_PLANAR) before they are checksummed. */
@@ -82,7 +82,7 @@ export async function muxFrameCrc(output: WriteHandle, format: FrameCrcAudioForm
     const { maxWriteBytes, signal } = options;
     signal?.throwIfAborted();
     const software=muxerSoftware(options.metadataProfile);
-    if (!Number.isSafeInteger(maxWriteBytes) || maxWriteBytes < 1 || !Number.isInteger(format.sampleRate) || format.sampleRate < 1 || format.sampleRate > 2147483647 || (format.codec !== 'adpcm_ima_wav' && format.codec !== 'adpcm_ms' && format.codec !== 'mp2' && format.codec !== 'pcm_dvd' && format.codec !== 'pcm_bluray' && !isPlanarPcmCodec(format.codec) && rawPcmCodec(format.codec.slice(4)) !== format.codec) || (isPlanarPcmCodec(format.codec) && (!Number.isInteger(format.channels) || format.channels! < 1 || format.channels! > 64)) || (format.extradata !== undefined && (!(format.extradata instanceof Uint8Array) || format.extradata.length < 1 || format.extradata.length > 65536)) || !/^[a-zA-Z0-9 .()+_-]{1,128}$/.test(format.channelLayout)) throw new FrameCrcError('Invalid framecrc audio parameters');
+    if (!Number.isSafeInteger(maxWriteBytes) || maxWriteBytes < 1 || !Number.isInteger(format.sampleRate) || format.sampleRate < 1 || format.sampleRate > 2147483647 || (format.codec !== 'adpcm_ima_wav' && format.codec !== 'adpcm_ms' && format.codec !== 'adpcm_ima_qt' && format.codec !== 'adpcm_swf' && format.codec !== 'adpcm_yamaha' && format.codec !== 'mp2' && format.codec !== 'pcm_dvd' && format.codec !== 'pcm_bluray' && !isPlanarPcmCodec(format.codec) && rawPcmCodec(format.codec.slice(4)) !== format.codec) || (isPlanarPcmCodec(format.codec) && (!Number.isInteger(format.channels) || format.channels! < 1 || format.channels! > 64)) || (format.extradata !== undefined && (!(format.extradata instanceof Uint8Array) || format.extradata.length < 1 || format.extradata.length > 65536)) || !/^[a-zA-Z0-9 .()+_-]{1,128}$/.test(format.channelLayout)) throw new FrameCrcError('Invalid framecrc audio parameters');
     const framing = options.framing;
     // Planar codecs: packets are the packed codec's bytes; each Native packet is regrouped by channel before hashing.
     const planar = isPlanarPcmCodec(format.codec) ? {channels:format.channels!,sampleBytes:PLANAR_PCM_SAMPLE_BYTES[format.codec]} : null;

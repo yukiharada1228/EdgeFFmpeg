@@ -221,7 +221,8 @@ it('refuses unported shapes before any output',async()=>{
  await refused('mp2',['-i','/l2-s44-joint-192.mp2','-c','copy','/refuse.flv'],/layer 2/);
  await refused('sbr',['-i','/s44-stereo-sbr-signalled.m4a','-c','copy','/refuse.flv'],/SBR/);
  await refused('mpeg4-video',['-i','/s44-stereo-with-video.mp4','-c','copy','/refuse.flv'],/only H.264/);
- await refused('pcm-default',['-i','/pcm-s16-44100-2.wav','/refuse.flv'],/default audio codec adpcm_swf/);
+ // flvenc.c's default audio codec (adpcm_swf without libmp3lame) encodes like Native.
+ await compare('pcm-default','pcm-s16-44100-2.wav',[]);
  await refused('pcm-f32',['-i','/pcm-s16-44100-2.wav','-c:a','pcm_f32le','/refuse.flv'],/FLV muxer does not support pcm_f32le/);
  await refused('pcm-surround',['-i','/'+wav('refuse-6ch',44100,6,'pcm_s16le',0.2),'-c','copy','/refuse.flv'],/more than two channels/);
  // FLV input: outputs and decodes outside the scope.

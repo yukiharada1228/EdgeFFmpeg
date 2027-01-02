@@ -848,9 +848,12 @@
       "id": "codec.adpcm_ima_qt",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -858,7 +861,8 @@
       "reference": {
         "name": "adpcm_ima_qt",
         "flags": "DEAIL."
-      }
+      },
+      "notes": "ADPCM IMA QuickTime (adpcm_ima_qt, 'ima4'), mono and stereo: decoder (decoder.adpcm_ima_qt) and non-trellis encoder (encoder.adpcm_ima_qt) ported from libavcodec/adpcm.c and adpcmenc.c with the shared adpcm_data.c step/index tables. Encoded into MOV (from pcm_s16le WAV input: SoundDescription v1, compression ID -2, 64 samples per packet, chan), AIFF-C ('ima4' COMM, block count) and the frame/hash muxers; decoded from MOV (per-sample stts index) and AIFF-C to PCM/WAV/AIFF/AU/framecrc/framemd5. Byte-exact against the pinned darwin-arm64 reference: 48 AIFF-C and 61 MOV files, 48 listings, 10 conversion outputs, decoded MOV/AIFF-C outputs and round trips, Native refusal statuses (raw/AU/IRCAM/SoX 234, RSO 183, WAV/FLV 178, W64 255, MP4-family 'Could not find tag' 234). Refused: CAF output, MOV output from other inputs or with filters/conversions, chunk-packetized MOV tracks (one stts entry of duration 1), nontrivial edit lists, partial AIFF-C blocks, decode filters/time options. Non-trellis encoders (-trellis 0 accepted; above 16 or negative 'invalid trellis size', exit 234 like Native; 1..16 refused). No workerd, Linux, production Cloudflare or compatibility certification evidence. See docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "codec.adpcm_ima_rad",
@@ -1126,9 +1130,12 @@
       "id": "codec.adpcm_swf",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -1136,7 +1143,8 @@
       "reference": {
         "name": "adpcm_swf",
         "flags": "DEAIL."
-      }
+      },
+      "notes": "ADPCM Shockwave Flash (adpcm_swf), mono and stereo: decoder (decoder.adpcm_swf) and non-trellis encoder (encoder.adpcm_swf) from libavcodec/adpcm.c and adpcmenc.c. Encoded into FLV (codec id 1, get_audio_flags, onMetaData audiodatarate from the default 128000 bit_rate, guess_pkt_duration for 0 ms last packets; also the FLV muxer's default audio codec) and the frame/hash muxers; decoded from FLV to PCM/WAV/AIFF/AU. Byte-exact against the pinned reference: 48 FLV files plus the default-codec file, 48 listings, 10 conversion outputs, decoded FLV outputs and a round trip, Native refusal statuses. Refused: rates other than 11025/22050/44100 Hz (Native resamples automatically), WAV/W64/MOV output, FLV-to-FLV copy and copy listings of adpcm_swf, framecrc/framemd5 of decoded FLV audio. Non-trellis encoders (-trellis 0 accepted; above 16 or negative 'invalid trellis size', exit 234 like Native; 1..16 refused). No workerd, Linux, production Cloudflare or compatibility certification evidence. See docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "codec.adpcm_thp",
@@ -1222,9 +1230,12 @@
       "id": "codec.adpcm_yamaha",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -1232,7 +1243,8 @@
       "reference": {
         "name": "adpcm_yamaha",
         "flags": "DEAIL."
-      }
+      },
+      "notes": "ADPCM Yamaha (adpcm_yamaha), mono and stereo: decoder (decoder.adpcm_yamaha) and non-trellis encoder (encoder.adpcm_yamaha) from libavcodec/adpcm.c and adpcmenc.c with the adpcm_data.c yamaha tables. WAV tag 0x0020 in both directions (riffenc.c header with cbSize 0 and bytespersec from the default 128000 bit_rate, WAVEFORMATEXTENSIBLE above 48 kHz, fact; wavdec.c exact-bits duration and ff_pcm_default_packet_size packets) plus the frame/hash muxers. Byte-exact against the pinned reference: 192 WAV files over four block sizes and three rates, 48 listings, 10 conversion outputs, decoded outputs and a round trip, Native refusal statuses (block size 234/222, raw/AU/IRCAM/SoX/AIFF 234, RSO/CAF 183, FLV 178, MP4-family 234). Refused: W64 and MOV output, non-default channel masks and tagged input on decode, decode filters/time options. Non-trellis encoders (-trellis 0 accepted; above 16 or negative 'invalid trellis size', exit 234 like Native; 1..16 refused). No workerd, Linux, production Cloudflare or compatibility certification evidence. See docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "codec.adpcm_zork",
@@ -10309,9 +10321,12 @@
       "id": "decoder.adpcm_ima_qt",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -10319,7 +10334,8 @@
       "reference": {
         "name": "adpcm_ima_qt",
         "flags": "A....D"
-      }
+      },
+      "notes": "Port of adpcm.c ADPCM_IMA_QT: get_nb_samples (34 * channels bytes, 64 samples, one block consumed per call so a multi-block packet decodes as several frames), the block header's top-9-bit predictor and 7-bit step index applied only when the step index changes or the predictor moves by more than 0x7f, 'ERROR: step_index[n] = v' above 88 (AVERROR_INVALIDDATA), ff_adpcm_ima_qt_expand_nibble and the low-then-high nibble order. Inputs: MOV 'ima4' tracks (SoundDescription v0/v1, one packet per stts sample as mov_build_index's per-sample branch) and AIFF-C 'ima4' (aiffdec.c: block_align 34 * channels, one block per packet); outputs raw PCM, WAV, AIFF, AU, framecrc and framemd5, byte-exact with Native on native-encoded files and round trips. Refused: mov.c chunk packetization (one stts entry of duration 1), edit lists other than one rate-1 entry covering the media, SoundDescription v2, more than two channels, AIFF-C data ending inside a block, CAF input, filters/-ac/-ar/time selection after decoding. Non-trellis encoders (-trellis 0 accepted; above 16 or negative 'invalid trellis size', exit 234 like Native; 1..16 refused). No workerd, Linux, production Cloudflare or compatibility certification evidence. See docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "decoder.adpcm_ima_rad",
@@ -10553,9 +10569,12 @@
       "id": "decoder.adpcm_swf",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -10563,7 +10582,8 @@
       "reference": {
         "name": "adpcm_swf",
         "flags": "A....D"
-      }
+      },
+      "notes": "Port of adpcm.c ADPCM_SWF: get_nb_samples (4096-sample blocks of 22 * channels header bits and 4095 codes, plus a partial last block from the 2-bit code size) and adpcm_swf_decode (2- to 5-bit codes, swf_index_tables, av_clip to 0..88 and int16, whole packet consumed). Input: flvdec.c codec id 1 tags (rate and channel flags); outputs raw PCM, WAV, AIFF and AU, byte-exact with Native. Refused: framecrc/framemd5 of decoded FLV audio (audio_ts_process timestamps), stream copy and copy listings of adpcm_swf, filters/-ac/-ar/time selection after decoding, FLV metadata other than the encoder tag into WAV/AIFF/AU without -map_metadata -1. Non-trellis encoders (-trellis 0 accepted; above 16 or negative 'invalid trellis size', exit 234 like Native; 1..16 refused). No workerd, Linux, production Cloudflare or compatibility certification evidence. See docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "decoder.adpcm_thp",
@@ -10649,9 +10669,12 @@
       "id": "decoder.adpcm_yamaha",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -10659,7 +10682,8 @@
       "reference": {
         "name": "adpcm_yamaha",
         "flags": "A....D"
-      }
+      },
+      "notes": "Port of adpcm.c ADPCM_YAMAHA: get_nb_samples (buf_size * 2 / channels), adpcm_yamaha_expand_nibble (predictor 0 / step 127 start, yamaha difflookup and indexscale, step clamp 127..24576) with the state carried across packets, low nibble first (status[0], status[st]). Input: WAV tag 0x0020 (openWav: one or two channels, wavdec's data_size * 8 / (channels * 4) duration, packets of block_align << av_log2(4 * rate * channels / 8 / block_align / 10) bytes); outputs raw PCM, WAV, AIFF, AU, framecrc and framemd5, byte-exact with Native. Refused: more than two channels, non-default channel masks, tagged input without -map_metadata -1, filters/-ac/-ar/time selection after decoding. Non-trellis encoders (-trellis 0 accepted; above 16 or negative 'invalid trellis size', exit 234 like Native; 1..16 refused). No workerd, Linux, production Cloudflare or compatibility certification evidence. See docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "decoder.adpcm_zork",
@@ -18392,7 +18416,9 @@
         "tests/unit/aiff.test.ts",
         "tests/unit/ffmpeg.test.ts",
         "tests/differential/aiff.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -18403,7 +18429,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite AIFF/AIFC with nine fixed-width PCM/G.711 codecs, exact integer 80-bit rates, known sample counts, bounded chunk/range I/O and staged output. Mono/stereo bitexact file fixtures, AIFF 4096-byte semantic packet timing/EOF seeks and selected named/bitmap channel layouts match native; workerd/R2 roundtrip is tested. Fractional rates, blocked/multiple sound chunks, custom layouts/orderings, metadata copying, unknown lengths and full malformed-input compatibility remain incomplete."
+      "notes": "Finite AIFF/AIFC with nine fixed-width PCM/G.711 codecs, exact integer 80-bit rates, known sample counts, bounded chunk/range I/O and staged output. Mono/stereo bitexact file fixtures, AIFF 4096-byte semantic packet timing/EOF seeks and selected named/bitmap channel layouts match native; workerd/R2 roundtrip is tested. Fractional rates, blocked/multiple sound chunks, custom layouts/orderings, metadata copying, unknown lengths and full malformed-input compatibility remain incomplete. AIFF-C 'ima4' (adpcm_ima_qt, one 34 * channels block per packet) decodes through the adpcm_ima_qt route; see docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "demuxer.aix",
@@ -20099,7 +20125,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/flv.test.ts",
-        "tests/differential/flv.test.ts"
+        "tests/differential/flv.test.ts",
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -20110,7 +20138,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "flv demuxer: flvdec.c port for the classic subset (flv_probe/live_flv_probe, flv_read_header, onMetaData through amf_get_string/amf_parse_object: duration, videodatarate/audiodatarate as codecpar bit rates, framerate through av_d2q, the %.f/true/false/string values stored in s->metadata; create_stream in tag order; H.264 (codec id 7), AAC, MP3 and PCM/PCM_LE audio (u8/s16le) with the sequence headers as extradata, the sign-extended composition time, skipped empty tags, video info frames and AVC end-of-sequence tags, the AAC AudioPacketTypeMultichannelConfig tag with its empty packet on stream 0, and the previous-tag-size check). demux.c layer: the h264 parser key_frame, packet durations from the SPS VUI timing (h264_parser.c framerate with the x264 build rule, repeat_pict, compute_frame_duration), the mpegaudio parser (with av_parser_init's zeroed ParseContext) and its durations, AAC durations from the decoder frame size after find_stream_info's first decode (container parameters and no durations when the multichannel tag's empty packet pre-empts that decode), PCM durations from the packet size, update_initial_timestamps and update_stream_timings' start time; H.264 without VUI timing inside find_stream_info's read window with guess_pkt_duration from the onMetaData framerate. Routes: -c copy to framecrc/framemd5 (ts_offset, of_streamcopy, the NONSTRICT mux_fixup_ts, ff_interleave_packet_per_dts, guess_pkt_duration) and to FLV (metadata and codecpar bit rates carried as the CLI does), AAC (aac decoder) and MP3 (mp3float) decoding to WAV (PCM codec tags), AIFF, AU and raw PCM. Byte-identical to the pinned reference on FLV files Native muxed from the H.264/AAC/MP3/PCM corpora. Refused: enhanced FLV (FourCC video/audio, multitrack, ModEx), other codecs (flv1, VP6, screen video, ADPCM, Nellymoser, Speex, G.711), script-data subtitle/data streams, AMF dates, codec/parameter changes, repeated sequence headers, size mismatches/resync, truncated tags, in-band SPS/PPS differing from the avcC, H.264 without VUI timing beyond find_stream_info's window or without an onMetaData framerate, streams starting late, PCM decoding, framecrc/framemd5 and fact-chunk WAV of decoded audio (audio_ts_process timestamps), FLV-to-FLV copy without an onMetaData framerate or of VBR MP3 without audiodatarate, MP4/MPEG-TS output from FLV input, live_flv, time selection. See docs/contributing/flv.md."
+      "notes": "flv demuxer: flvdec.c port for the classic subset (flv_probe/live_flv_probe, flv_read_header, onMetaData through amf_get_string/amf_parse_object: duration, videodatarate/audiodatarate as codecpar bit rates, framerate through av_d2q, the %.f/true/false/string values stored in s->metadata; create_stream in tag order; H.264 (codec id 7), AAC, MP3 and PCM/PCM_LE audio (u8/s16le) with the sequence headers as extradata, the sign-extended composition time, skipped empty tags, video info frames and AVC end-of-sequence tags, the AAC AudioPacketTypeMultichannelConfig tag with its empty packet on stream 0, and the previous-tag-size check). demux.c layer: the h264 parser key_frame, packet durations from the SPS VUI timing (h264_parser.c framerate with the x264 build rule, repeat_pict, compute_frame_duration), the mpegaudio parser (with av_parser_init's zeroed ParseContext) and its durations, AAC durations from the decoder frame size after find_stream_info's first decode (container parameters and no durations when the multichannel tag's empty packet pre-empts that decode), PCM durations from the packet size, update_initial_timestamps and update_stream_timings' start time; H.264 without VUI timing inside find_stream_info's read window with guess_pkt_duration from the onMetaData framerate. Routes: -c copy to framecrc/framemd5 (ts_offset, of_streamcopy, the NONSTRICT mux_fixup_ts, ff_interleave_packet_per_dts, guess_pkt_duration) and to FLV (metadata and codecpar bit rates carried as the CLI does), AAC (aac decoder) and MP3 (mp3float) decoding to WAV (PCM codec tags), AIFF, AU and raw PCM. Byte-identical to the pinned reference on FLV files Native muxed from the H.264/AAC/MP3/PCM corpora. Refused: enhanced FLV (FourCC video/audio, multitrack, ModEx), other codecs (flv1, VP6, screen video, ADPCM, Nellymoser, Speex, G.711), script-data subtitle/data streams, AMF dates, codec/parameter changes, repeated sequence headers, size mismatches/resync, truncated tags, in-band SPS/PPS differing from the avcC, H.264 without VUI timing beyond find_stream_info's window or without an onMetaData framerate, streams starting late, PCM decoding, framecrc/framemd5 and fact-chunk WAV of decoded audio (audio_ts_process timestamps), FLV-to-FLV copy without an onMetaData framerate or of VBR MP3 without audiodatarate, MP4/MPEG-TS output from FLV input, live_flv, time selection. See docs/contributing/flv.md. ADPCM (codec id 1, adpcm_swf) audio now decodes to PCM outputs; its copy routes remain refused. See docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "demuxer.frm",
@@ -21745,7 +21773,9 @@
         "tests/unit/ffprobe-writers.test.ts",
         "tests/differential/ffprobe-writers.test.ts",
         "tests/differential/prores-decoder.test.ts",
-        "tests/unit/prores-decoder.test.ts"
+        "tests/unit/prores-decoder.test.ts",
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -21756,7 +21786,7 @@
         "kind": "demuxer",
         "flags": "D"
       },
-      "notes": "Public bounded local nonfragmented MP4 video/version0 audio packet API and scoped MP4 streamcopy CLI. Finite planned nonfragmented MP4 mux and one-input/output MP4 streamcopy CLI, including auto/type/index/optional/ordered/duplicate maps, codec option scope, AAC-LC priming/padding, co64 and version1 timing. Pinned Native packet content/clocks and selected stream/codec/disposition fields match 197 Node CLI cases and 204 local workerd/R2 CLI cases; 92 container API copies and seven duration boundaries. Transactional publication/cancellation/source generation faults and lost acknowledgment recovery tested. No container-byte-exact claim, compressed encoding/decoding, time selection, negative maps, general edits/fragments, IPOD output defaults, full metadata/protocols, production Workers or measured total heap/CPU conformance. Scoped input negative/ID/language maps now retain ordered disabled mappings, reproduce Native signed32 ID matching while exposing unsigned container IDs (including zero), and preserve MDHD language through v0/v1 muxing.65536 language values are checked against pinned C; Node/R2 selector matrices cover numeric bases/signs/whitespace/quoting/optional markers. General selector and metadata semantics remain incomplete. Scoped video edits now cover71 frozen Native inputs: version0/version1 pairs, two source/movie clocks, nonaligned starts, preroll/postroll, multiple keyframes, all-discard output, values above2^32 and int64-limit overflow-to-zero duration. Original sample count and reconstructed packet count are distinct. Native decoded raw PTS remains intact while best-effort timestamps and mux DTS are corrected separately. Edited copy reproduces Native presentation/end-edit duration, strict MP4 DTS normalization, positive empty output edits and packet payloads. General multiple/empty input edits, signed-CTTS combinations and full metadata/error/resource conformance remain incomplete. Leading unit-rate video delays and true zero-entry/all-empty lists now have78 frozen Native inputs and36 multitrack mappings. Default entry-count mismatch recovery follows MOV body length. startTime is in stream ticks; startTimeUs is original-file AV_TIME_BASE microseconds before output selection. Copy normalization shifts headers and payload timestamps consistently while preserving later-stream offsets, including positive mux DTS origins. Node/R2 data, clocks, selection, zero-frame headers and transactional failures are scoped. General multiple media intervals, fractional rates, all malformed/error variants and production resource conformance remain incomplete. Isolated multiple-edit continuation has60 frozen Native v0/v1 unit-rate cases with2/3/4/8 entries, repeated/backward media order, intervening empty and zero-duration intervals. Raw and default packet probes plus Node/R2 copies match; scoped H264 functional validation passed720 Native/Node and480 Native/workerd-R2 comparisons plus3 rollback controls. Legacy H264 regressions passed852 edited Node,1296 leading Node and568 edited workerd comparisons. Index expansion/entry metadata budgets and packet clock overflow guards are enforced. General rate/probing/unrestricted-SPS/resource/metadata/error conformance remains incomplete. Default MOV video edit rate words now match96 frozen/fresh Native Node and96 R2 copies: the reference stores but ignores the uint32 field during advanced index reconstruction. This does not implement retiming; general strict/probing/edit semantics remain incomplete. Isolated default negative-media continuation has66 Native-only probes and Node/R2 copies on v0/v1, including INT64_MIN input search positions. Rescaled-duration overflow matches unsigned64 addition, while reconstructed output timestamps keep their signed bounds. Formal H264792Node/528R2 comparisons and3rollback controls passed; general strict/probing/error/resource semantics remain incomplete. Isolated AAC-LC edits add69 Native-only mono/stereo/primed/unprimed and mixed-clock inputs with leading v0/v1 delays and subframe priming. Source packet skip/discard padding and original-file origin are preserved;114 Node/R2 copies match. AAC mux presentation duration accounts for nominal frame samples/discard padding separately from STTS; source side-data changes abort output. General multi-media AAC edits, long-range unaligned trimming and strict/error/resource conformance remain open. Bounded AAC-LC multiple edit intervals are checked by288 owned default-MOV cases across repeated/reversed/empty/zero/long-trim intervals; matching sample/ASC/track clocks only. General audio composition, probing/errors and production resources remain open. Signed64 AAC edit search wrapping before first-DTS clamp is compared against192 owned Native boundary cases. Full edit/probe/error/production conformance remains open. Independent AAC-LC MDHD and sample clocks are checked by864 Native cases, including rescaled timing tables; sample-clock continuity/output rescaling preserves source stamps and rollback. General ASC/sample-entry disagreement, composition/probing/errors and production resource limits remain open. Supported AAC-LC ASC parameter precedence over differing/zero sample-entry words and copy header regeneration are compared across108 Native cases. Other ASC types,probe/error behavior and production resource conformance remain open. Equivalent explicit24-bit AAC-LC frequency syntax is checked on384 owned/leading/multiple/faststart/widev1 inputs using calibrated pinned libavformat packet oracle. No AAC decoder claim;other ASC/probe/error/production conformance remains open. Zero explicit AAC frequency follows Native MOV MDHD fallback forscale>1;60raw/48positivecopy/12unresolved-copy-failure cases are tested. Scoped unresolved-rate exits now matchNative234;full diagnostic/OS effect protocol remains uncertified;codec/probe/production coverage remains incomplete. ffprobe: -show_streams/-show_format (default and json writers, nw/nk/c, -select_streams, -f mov/mp4) byte-exact for non-fragmented MP4/MOV with H.264 avc1/avc3 (8-bit 4:2:0 progressive, VUI bitstream_restriction; profile/level, SAR from pasp/tkhd/VUI, has_b_frames from mov_estimate_video_delay and num_reorder_frames, constant-stts r_frame_rate, avg_frame_rate, stream-size bit rate, is_avc/nal_length_size), AAC-LC mono/stereo (ASC, backward-compatible SBR flag 0), MP3 (object type 0x6B, edit-list priming) and version-0 QuickTime PCM (sowt/twos/raw /ulaw/alaw with the sample-size retargeting) tracks, with dispositions, stream tags (creation_time, language, handler_name, vendor_id, encoder) and format tags (major_brand, minor_version, compatible_brands, creation_time, encoder from ilst or QuickTime udta), the format duration from update_stream_timings (never the mvhd duration, which FFmpeg does not propagate; covered by edit-list-free remuxes whose mvhd differs from the stream extent), and the moov-atom-not-found error. Refused: mov_probe scores below 95 (including mov_probe's score 5 for a MOV-packed MPEG-PS hdlr/mhlr/MPEG atom, which Native opens with probe_score=5), display matrices and other side data, track or other udta metadata, QuickTime version-1 sound descriptions (AAC in wave, 24/32-bit and float PCM), HE-AAC/PS, multichannel AAC, other codecs, H.264 without bitstream_restriction, interlaced/high bit depth/colour-described H.264, variable stts. Evidence: tests/differential/ffprobe-containers.test.ts, tests/unit/ffprobe-containers.test.ts; see docs/contributing/ffprobe.md. ALAC tracks (v0 entries and QuickTime SoundDescription v1 'alac' entries with wave) are demuxed for the ALAC decoder (docs/contributing/alac.md). 3GPP timed text ('sbtl'/'text' handler, tx3g/text entry) tracks are read on the mov_text routes (decode to text subtitles, stream copy into the MOV family), with the edit list applied like video and update_stream_timings' text start time; other routes keep refusing them. See docs/contributing/mov-text.md. ffprobe writers: -of compact/csv/flat/ini/xml (with every private option) and -show_entries selections give byte-exact stdout against the pinned Native ffprobe on this demuxer's ffprobe-supported inputs (tests/differential/ffprobe-writers.test.ts, docs/contributing/ffprobe.md). ProRes sample entries (apch/apcn/apcs/apco/ap4h/ap4x, isom_tags.c) are read on the ProRes decode route (decoder.prores; pasp/tkhd sample aspect ratio, clap and other sample entry boxes refused); see docs/contributing/prores-decoder.md."
+      "notes": "Public bounded local nonfragmented MP4 video/version0 audio packet API and scoped MP4 streamcopy CLI. Finite planned nonfragmented MP4 mux and one-input/output MP4 streamcopy CLI, including auto/type/index/optional/ordered/duplicate maps, codec option scope, AAC-LC priming/padding, co64 and version1 timing. Pinned Native packet content/clocks and selected stream/codec/disposition fields match 197 Node CLI cases and 204 local workerd/R2 CLI cases; 92 container API copies and seven duration boundaries. Transactional publication/cancellation/source generation faults and lost acknowledgment recovery tested. No container-byte-exact claim, compressed encoding/decoding, time selection, negative maps, general edits/fragments, IPOD output defaults, full metadata/protocols, production Workers or measured total heap/CPU conformance. Scoped input negative/ID/language maps now retain ordered disabled mappings, reproduce Native signed32 ID matching while exposing unsigned container IDs (including zero), and preserve MDHD language through v0/v1 muxing.65536 language values are checked against pinned C; Node/R2 selector matrices cover numeric bases/signs/whitespace/quoting/optional markers. General selector and metadata semantics remain incomplete. Scoped video edits now cover71 frozen Native inputs: version0/version1 pairs, two source/movie clocks, nonaligned starts, preroll/postroll, multiple keyframes, all-discard output, values above2^32 and int64-limit overflow-to-zero duration. Original sample count and reconstructed packet count are distinct. Native decoded raw PTS remains intact while best-effort timestamps and mux DTS are corrected separately. Edited copy reproduces Native presentation/end-edit duration, strict MP4 DTS normalization, positive empty output edits and packet payloads. General multiple/empty input edits, signed-CTTS combinations and full metadata/error/resource conformance remain incomplete. Leading unit-rate video delays and true zero-entry/all-empty lists now have78 frozen Native inputs and36 multitrack mappings. Default entry-count mismatch recovery follows MOV body length. startTime is in stream ticks; startTimeUs is original-file AV_TIME_BASE microseconds before output selection. Copy normalization shifts headers and payload timestamps consistently while preserving later-stream offsets, including positive mux DTS origins. Node/R2 data, clocks, selection, zero-frame headers and transactional failures are scoped. General multiple media intervals, fractional rates, all malformed/error variants and production resource conformance remain incomplete. Isolated multiple-edit continuation has60 frozen Native v0/v1 unit-rate cases with2/3/4/8 entries, repeated/backward media order, intervening empty and zero-duration intervals. Raw and default packet probes plus Node/R2 copies match; scoped H264 functional validation passed720 Native/Node and480 Native/workerd-R2 comparisons plus3 rollback controls. Legacy H264 regressions passed852 edited Node,1296 leading Node and568 edited workerd comparisons. Index expansion/entry metadata budgets and packet clock overflow guards are enforced. General rate/probing/unrestricted-SPS/resource/metadata/error conformance remains incomplete. Default MOV video edit rate words now match96 frozen/fresh Native Node and96 R2 copies: the reference stores but ignores the uint32 field during advanced index reconstruction. This does not implement retiming; general strict/probing/edit semantics remain incomplete. Isolated default negative-media continuation has66 Native-only probes and Node/R2 copies on v0/v1, including INT64_MIN input search positions. Rescaled-duration overflow matches unsigned64 addition, while reconstructed output timestamps keep their signed bounds. Formal H264792Node/528R2 comparisons and3rollback controls passed; general strict/probing/error/resource semantics remain incomplete. Isolated AAC-LC edits add69 Native-only mono/stereo/primed/unprimed and mixed-clock inputs with leading v0/v1 delays and subframe priming. Source packet skip/discard padding and original-file origin are preserved;114 Node/R2 copies match. AAC mux presentation duration accounts for nominal frame samples/discard padding separately from STTS; source side-data changes abort output. General multi-media AAC edits, long-range unaligned trimming and strict/error/resource conformance remain open. Bounded AAC-LC multiple edit intervals are checked by288 owned default-MOV cases across repeated/reversed/empty/zero/long-trim intervals; matching sample/ASC/track clocks only. General audio composition, probing/errors and production resources remain open. Signed64 AAC edit search wrapping before first-DTS clamp is compared against192 owned Native boundary cases. Full edit/probe/error/production conformance remains open. Independent AAC-LC MDHD and sample clocks are checked by864 Native cases, including rescaled timing tables; sample-clock continuity/output rescaling preserves source stamps and rollback. General ASC/sample-entry disagreement, composition/probing/errors and production resource limits remain open. Supported AAC-LC ASC parameter precedence over differing/zero sample-entry words and copy header regeneration are compared across108 Native cases. Other ASC types,probe/error behavior and production resource conformance remain open. Equivalent explicit24-bit AAC-LC frequency syntax is checked on384 owned/leading/multiple/faststart/widev1 inputs using calibrated pinned libavformat packet oracle. No AAC decoder claim;other ASC/probe/error/production conformance remains open. Zero explicit AAC frequency follows Native MOV MDHD fallback forscale>1;60raw/48positivecopy/12unresolved-copy-failure cases are tested. Scoped unresolved-rate exits now matchNative234;full diagnostic/OS effect protocol remains uncertified;codec/probe/production coverage remains incomplete. ffprobe: -show_streams/-show_format (default and json writers, nw/nk/c, -select_streams, -f mov/mp4) byte-exact for non-fragmented MP4/MOV with H.264 avc1/avc3 (8-bit 4:2:0 progressive, VUI bitstream_restriction; profile/level, SAR from pasp/tkhd/VUI, has_b_frames from mov_estimate_video_delay and num_reorder_frames, constant-stts r_frame_rate, avg_frame_rate, stream-size bit rate, is_avc/nal_length_size), AAC-LC mono/stereo (ASC, backward-compatible SBR flag 0), MP3 (object type 0x6B, edit-list priming) and version-0 QuickTime PCM (sowt/twos/raw /ulaw/alaw with the sample-size retargeting) tracks, with dispositions, stream tags (creation_time, language, handler_name, vendor_id, encoder) and format tags (major_brand, minor_version, compatible_brands, creation_time, encoder from ilst or QuickTime udta), the format duration from update_stream_timings (never the mvhd duration, which FFmpeg does not propagate; covered by edit-list-free remuxes whose mvhd differs from the stream extent), and the moov-atom-not-found error. Refused: mov_probe scores below 95 (including mov_probe's score 5 for a MOV-packed MPEG-PS hdlr/mhlr/MPEG atom, which Native opens with probe_score=5), display matrices and other side data, track or other udta metadata, QuickTime version-1 sound descriptions (AAC in wave, 24/32-bit and float PCM), HE-AAC/PS, multichannel AAC, other codecs, H.264 without bitstream_restriction, interlaced/high bit depth/colour-described H.264, variable stts. Evidence: tests/differential/ffprobe-containers.test.ts, tests/unit/ffprobe-containers.test.ts; see docs/contributing/ffprobe.md. ALAC tracks (v0 entries and QuickTime SoundDescription v1 'alac' entries with wave) are demuxed for the ALAC decoder (docs/contributing/alac.md). 3GPP timed text ('sbtl'/'text' handler, tx3g/text entry) tracks are read on the mov_text routes (decode to text subtitles, stream copy into the MOV family), with the edit list applied like video and update_stream_timings' text start time; other routes keep refusing them. See docs/contributing/mov-text.md. ffprobe writers: -of compact/csv/flat/ini/xml (with every private option) and -show_entries selections give byte-exact stdout against the pinned Native ffprobe on this demuxer's ffprobe-supported inputs (tests/differential/ffprobe-writers.test.ts, docs/contributing/ffprobe.md). ProRes sample entries (apch/apcn/apcs/apco/ap4h/ap4x, isom_tags.c) are read on the ProRes decode route (decoder.prores; pasp/tkhd sample aspect ratio, clap and other sample entry boxes refused); see docs/contributing/prores-decoder.md. 'ima4' (adpcm_ima_qt) audio tracks with a per-sample stts index decode to PCM outputs; see docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "demuxer.mp3",
@@ -24733,7 +24763,9 @@
         "tests/unit/ffprobe.test.ts",
         "tests/differential/ffprobe.test.ts",
         "tests/unit/ffprobe-writers.test.ts",
-        "tests/differential/ffprobe-writers.test.ts"
+        "tests/differential/ffprobe-writers.test.ts",
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -24744,7 +24776,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM and scoped mono/stereo IMA WAV 2/3/4/5-bit compressed metadata/packet ranges. IMA Native default packet byte grouping, nominal fact duration and bounded compressed CLI connection have finite pinned Native Node/workerd/R2 evidence. PCM packet boundaries remain budget-dependent. RF64/BW64/RIFX, streaming unknown sizes, multiple data chunks, arbitrary metadata preservation and other compressed audio remain unimplemented. IMA ancillary metadata requires stripping; encoding/copy remains refused. Strict malformed-input checks can differ from Native. PCM seeking at/beyond EOF retains its explicit unsupported fallback; IMA byte-rate block seeking has separate scoped evidence. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; general filter/ratio/production/platform behavior remains unfinished. See docs/contributing/audio-remix-rate-order.md. Scoped atrim (stateless neighbours, unchanged rate) now runs on IMA input with Native output time; see docs/contributing/atrim.md. Scoped asetpts (expression subset, Native frame boundaries, stateless neighbours, unchanged rate) now runs on PCM/G.711 WAV and IMA input with Native output time and mux timestamps; see docs/contributing/asetpts.md. WAVE_FORMAT_ADPCM (tag 2, adpcm_ms) mono/stereo input now dispatches to the shared ADPCM WAV decode path; see docs/contributing/adpcm-ms.md. ffprobe: -show_streams/-show_format are byte-exact with the pinned Native ffprobe (default and json writers, Node and in-memory VFS paths) for RIFF PCM 8/16/24/32-bit, float 32/64 and G.711, plain or WAVEFORMATEXTENSIBLE (mask layouts, subformat codec_tag), cbSize extradata, nAvgBytesPerSec override, fact/truncated-data durations, LIST/INFO tags with ff_riff_info_conv, footer chunks and the Native invalid-data errors; RIFX/RF64/BW64, compressed tags, bext/ID3/cue/SMV0/XMA2, valid-bits/f16 hacks and IEC 61937 bursts are refused (docs/contributing/ffprobe.md). ffprobe writers: -of compact/csv/flat/ini/xml (with every private option) and -show_entries selections give byte-exact stdout against the pinned Native ffprobe on this demuxer's ffprobe-supported inputs (tests/differential/ffprobe-writers.test.ts, docs/contributing/ffprobe.md)."
+      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM and scoped mono/stereo IMA WAV 2/3/4/5-bit compressed metadata/packet ranges. IMA Native default packet byte grouping, nominal fact duration and bounded compressed CLI connection have finite pinned Native Node/workerd/R2 evidence. PCM packet boundaries remain budget-dependent. RF64/BW64/RIFX, streaming unknown sizes, multiple data chunks, arbitrary metadata preservation and other compressed audio remain unimplemented. IMA ancillary metadata requires stripping; encoding/copy remains refused. Strict malformed-input checks can differ from Native. PCM seeking at/beyond EOF retains its explicit unsupported fallback; IMA byte-rate block seeking has separate scoped evidence. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; general filter/ratio/production/platform behavior remains unfinished. See docs/contributing/audio-remix-rate-order.md. Scoped atrim (stateless neighbours, unchanged rate) now runs on IMA input with Native output time; see docs/contributing/atrim.md. Scoped asetpts (expression subset, Native frame boundaries, stateless neighbours, unchanged rate) now runs on PCM/G.711 WAV and IMA input with Native output time and mux timestamps; see docs/contributing/asetpts.md. WAVE_FORMAT_ADPCM (tag 2, adpcm_ms) mono/stereo input now dispatches to the shared ADPCM WAV decode path; see docs/contributing/adpcm-ms.md. ffprobe: -show_streams/-show_format are byte-exact with the pinned Native ffprobe (default and json writers, Node and in-memory VFS paths) for RIFF PCM 8/16/24/32-bit, float 32/64 and G.711, plain or WAVEFORMATEXTENSIBLE (mask layouts, subformat codec_tag), cbSize extradata, nAvgBytesPerSec override, fact/truncated-data durations, LIST/INFO tags with ff_riff_info_conv, footer chunks and the Native invalid-data errors; RIFX/RF64/BW64, compressed tags, bext/ID3/cue/SMV0/XMA2, valid-bits/f16 hacks and IEC 61937 bursts are refused (docs/contributing/ffprobe.md). ffprobe writers: -of compact/csv/flat/ini/xml (with every private option) and -show_entries selections give byte-exact stdout against the pinned Native ffprobe on this demuxer's ffprobe-supported inputs (tests/differential/ffprobe-writers.test.ts, docs/contributing/ffprobe.md). WAVE_FORMAT_YAMAHA_ADPCM (tag 0x20) mono/stereo input decodes through the adpcm_yamaha route; see docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "demuxer.wavarc",
@@ -25357,9 +25389,12 @@
       "id": "encoder.adpcm_ima_qt",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -25367,7 +25402,8 @@
       "reference": {
         "name": "adpcm_ima_qt",
         "flags": "A....D"
-      }
+      },
+      "notes": "Non-trellis port of adpcmenc.c ADPCM_IMA_QT: adpcm_encode_init (frame_size 64, block_align 34 * channels, no AVClass so -block_size is reported unused), adpcm_ima_qt_compress_sample and the block layout (9-bit unquantised prev_sample and 7-bit step index header per channel, high nibble = second sample, state carried across packets); silence-padded last frame with its real duration. Outputs: AIFF-C through the PCM path (aiffenc.c: FVER, 24-byte COMM with the block count, 'ima4', SSND), MOV from pcm_s16le WAV input (movenc.c audio_vbr SoundDescription v1 with chan, -bitexact and the (c)swr tag), framecrc/framemd5/framehash/md5/hash/crc/streamhash/null; byte-exact with the pinned reference. Native refusals mirrored: raw PCM/AU/IRCAM/SoX 234, RSO 183, WAV and FLV 178, W64 255, MP4-family 234. Refused explicitly: CAF, MOV above 65535 Hz, from empty/non-WAV/non-s16 input or with filters, conversions, time options or -movflags. Non-trellis encoders (-trellis 0 accepted; above 16 or negative 'invalid trellis size', exit 234 like Native; 1..16 refused). No workerd, Linux, production Cloudflare or compatibility certification evidence. See docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "encoder.adpcm_ima_ssi",
@@ -25445,9 +25481,12 @@
       "id": "encoder.adpcm_swf",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -25455,15 +25494,19 @@
       "reference": {
         "name": "adpcm_swf",
         "flags": "A....D"
-      }
+      },
+      "notes": "Non-trellis port of adpcmenc.c ADPCM_SWF: adpcm_encode_init (frame_size 4096, block_align (2 + ch * (22 + 4 * 4095) + 7) / 8, no AVClass so -block_size is reported unused, CODEC_SAMPLERATES 11025/22050/44100) and the frame layout (2-bit code size 2, per channel a 16-bit first sample and the 6-bit clipped carried step index, 4095 interleaved adpcm_ima_compress_sample codes shared with adpcm_ima_wav); silence-padded last frame. Outputs: FLV (flvenc.c codec id 1 with the 16-bit flag, audiodatarate 125, audiosamplesize 16, av_packet_rescale_ts into 1/1000 and mux.c guess_pkt_duration's 4096-sample fallback for 0 ms durations; the flv muxer's default codec) and the frame/hash muxers and null, byte-exact. Native refusals mirrored: raw PCM/AU/IRCAM/SoX/AIFF 234, RSO/CAF 183, MP4-family 234. Refused explicitly: other sample rates (Native's automatic conversion), WAV ('SF' tag), W64 and MOV output. Non-trellis encoders (-trellis 0 accepted; above 16 or negative 'invalid trellis size', exit 234 like Native; 1..16 refused). No workerd, Linux, production Cloudflare or compatibility certification evidence. See docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "encoder.adpcm_yamaha",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -25471,7 +25514,8 @@
       "reference": {
         "name": "adpcm_yamaha",
         "flags": "A....D"
-      }
+      },
+      "notes": "Non-trellis port of adpcmenc.c ADPCM_YAMAHA: adpcm_encode_init (power-of-two block_size 32..8192, 'adpcm_yamaha: block size must be power of 2' exit 234, unparsable 234 / out of range 222; frame_size = block_size * 2 / channels, block_align = block_size), adpcm_yamaha_compress_sample and the byte layout (low nibble status[0], high status[st]), state carried across packets; silence-padded last frame with skip samples. Outputs: WAV (tag 0x0020, 4 bits, cbSize 0, bytespersec 16000, WAVEFORMATEXTENSIBLE above 48 kHz, fact, LIST/INFO unless -bitexact) and framecrc/framemd5/framehash/md5/hash/crc/streamhash/null, byte-exact with the pinned reference on mono/stereo, 8000-96000 Hz and every tested block size. Refused explicitly: W64 and MOV output. Non-trellis encoders (-trellis 0 accepted; above 16 or negative 'invalid trellis size', exit 234 like Native; 1..16 refused). No workerd, Linux, production Cloudflare or compatibility certification evidence. See docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "encoder.alac",
@@ -37434,7 +37478,9 @@
         "tests/unit/aiff.test.ts",
         "tests/unit/ffmpeg.test.ts",
         "tests/differential/aiff.test.ts",
-        "tests/workers/runtime.test.ts"
+        "tests/workers/runtime.test.ts",
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -37445,7 +37491,7 @@
         "kind": "muxer",
         "flags": "DE"
       },
-      "notes": "Finite AIFF/AIFC with nine fixed-width PCM/G.711 codecs, exact integer 80-bit rates, known sample counts, bounded chunk/range I/O and staged output. Mono/stereo bitexact file fixtures, AIFF 4096-byte semantic packet timing/EOF seeks and selected named/bitmap channel layouts match native; workerd/R2 roundtrip is tested. Fractional rates, blocked/multiple sound chunks, custom layouts/orderings, metadata copying, unknown lengths and full malformed-input compatibility remain incomplete."
+      "notes": "Finite AIFF/AIFC with nine fixed-width PCM/G.711 codecs, exact integer 80-bit rates, known sample counts, bounded chunk/range I/O and staged output. Mono/stereo bitexact file fixtures, AIFF 4096-byte semantic packet timing/EOF seeks and selected named/bitmap channel layouts match native; workerd/R2 roundtrip is tested. Fractional rates, blocked/multiple sound chunks, custom layouts/orderings, metadata copying, unknown lengths and full malformed-input compatibility remain incomplete. adpcm_ima_qt output as AIFF-C 'ima4' (FVER, 24-byte COMM with the block count, SSND) is byte-exact; see docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "muxer.alaw",
@@ -38372,7 +38418,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/flv.test.ts",
-        "tests/differential/flv.test.ts"
+        "tests/differential/flv.test.ts",
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -38383,7 +38431,7 @@
         "kind": "muxer",
         "flags": "DE"
       },
-      "notes": "flv muxer: flvenc.c port for the classic subset with the default flvflags and no_sequence_end/no_metadata/no_duration_filesize: the FLV header, the onMetaData tag (duration and filesize backfilled from a measuring pass since the output is written sequentially; width/height from the decoder-reported SPS, videodatarate/audiodatarate from the codecpar bit rates, framerate from avg_frame_rate, codec ids, audiosamplerate/audiosamplesize/stereo, then the input metadata minus the reserved keys, with the CLI's metadata copy, creation_time/company/product removals and the Lavf encoder tag or its bitexact removal), the AVC (avcC) and AAC sequence headers, the AudioPacketTypeMultichannelConfig tag for native-order AAC layouts other than mono/stereo, get_audio_flags for AAC/MP3/pcm_s16le/pcm_u8 with its sample-rate failures (Native message, exit 178), AVC NALU tags with composition times, the DTS-order/packet-size/ADTS checks and the AVC end-of-sequence tags. mux.c/CLI layer: codec tags, of_streamcopy, mux_fixup_ts (av_rescale_delta, AVFMT_TS_NONSTRICT), guess_pkt_duration, ff_interleave_packet_per_dts with stable equal-DTS order and the 10 s max_interleave_delta, avoid_negative_ts MAKE_NON_NEGATIVE. Routes: MP4/MOV H.264 (h264 parser key flags) + AAC (first frame decoded for the find_stream_info sample rate and layout), MP3 files (ID3 metadata), FLV input remux, and the registry's flv descriptor for WAV/raw PCM (pcm_s16le/pcm_u8 copy or encoding; default adpcm_swf refused). Byte-identical to pinned Native on the API and Node CLI launcher for the 26 frozen H.264 MP4 inputs, H.264+AAC at 10 rates and layouts, long and outlasting A/V files, the 26 AAC and all MP3 fixtures (the non-FLV rates fail like Native), WAV/raw PCM at 6 rates, flvflags and bitexact spellings. Refused before output: encoding, add_keyframe_index, aac_seq_header_detect, -metadata/-muxdelay and other muxing options, bitstream filters, pipe/RTMP output, enhanced FLV codecs (HEVC, AV1, VP9, Opus, FLAC, AC-3) and multitrack, MPEG-4 part 2 and other video, non-AAC MP4 audio, SBR/PS AAC, MP2/MP1, MP4 udta metadata, PCM other than s16le/u8 or above two channels, Matroska/Ogg/MPEG-TS/FLAC inputs. See docs/contributing/flv.md."
+      "notes": "flv muxer: flvenc.c port for the classic subset with the default flvflags and no_sequence_end/no_metadata/no_duration_filesize: the FLV header, the onMetaData tag (duration and filesize backfilled from a measuring pass since the output is written sequentially; width/height from the decoder-reported SPS, videodatarate/audiodatarate from the codecpar bit rates, framerate from avg_frame_rate, codec ids, audiosamplerate/audiosamplesize/stereo, then the input metadata minus the reserved keys, with the CLI's metadata copy, creation_time/company/product removals and the Lavf encoder tag or its bitexact removal), the AVC (avcC) and AAC sequence headers, the AudioPacketTypeMultichannelConfig tag for native-order AAC layouts other than mono/stereo, get_audio_flags for AAC/MP3/pcm_s16le/pcm_u8 with its sample-rate failures (Native message, exit 178), AVC NALU tags with composition times, the DTS-order/packet-size/ADTS checks and the AVC end-of-sequence tags. mux.c/CLI layer: codec tags, of_streamcopy, mux_fixup_ts (av_rescale_delta, AVFMT_TS_NONSTRICT), guess_pkt_duration, ff_interleave_packet_per_dts with stable equal-DTS order and the 10 s max_interleave_delta, avoid_negative_ts MAKE_NON_NEGATIVE. Routes: MP4/MOV H.264 (h264 parser key flags) + AAC (first frame decoded for the find_stream_info sample rate and layout), MP3 files (ID3 metadata), FLV input remux, and the registry's flv descriptor for WAV/raw PCM (pcm_s16le/pcm_u8 copy or encoding; default adpcm_swf refused). Byte-identical to pinned Native on the API and Node CLI launcher for the 26 frozen H.264 MP4 inputs, H.264+AAC at 10 rates and layouts, long and outlasting A/V files, the 26 AAC and all MP3 fixtures (the non-FLV rates fail like Native), WAV/raw PCM at 6 rates, flvflags and bitexact spellings. Refused before output: encoding, add_keyframe_index, aac_seq_header_detect, -metadata/-muxdelay and other muxing options, bitstream filters, pipe/RTMP output, enhanced FLV codecs (HEVC, AV1, VP9, Opus, FLAC, AC-3) and multitrack, MPEG-4 part 2 and other video, non-AAC MP4 audio, SBR/PS AAC, MP2/MP1, MP4 udta metadata, PCM other than s16le/u8 or above two channels, Matroska/Ogg/MPEG-TS/FLAC inputs. See docs/contributing/flv.md. adpcm_swf encoding (codec id 1, also the muxer's default audio codec) is byte-exact on the scope in docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "muxer.framecrc",
@@ -39478,7 +39526,9 @@
         "tests/differential/prores-encoder.test.ts",
         "tests/unit/mp4-fragment.test.ts",
         "tests/differential/mp4-fragment.test.ts",
-        "tests/differential/h263-video-encoder.test.ts"
+        "tests/differential/h263-video-encoder.test.ts",
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -39489,7 +39539,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels), MJPEG (jpeg, progressive fiel); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. MOV specifics: ftyp 'qt  ', wide placeholder, mhlr/dhlr Pascal handlers, FFMP vendor and copied compressor name, SoundDescription v1 + wave/frma/esds + chan (multichannel_as_mono), Macintosh mdhd languages, udta ©swr; no tmcd (no timecode input). MOV SoundDescription v2 (rates above 65535) is refused. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than ©too, -movflags without fragmentation. Fragmented mov output (-movflags frag_keyframe/empty_moov/separate_moof/... and -frag_duration) is byte-exact on the corpora and generated inputs, MJPEG included; see docs/contributing/mp4-fragmented.md. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference). An MPEG-4 VOS colour description is refused in MOV (Native writes colr). Encoded ALAC (-c:a alac from WAV): SoundDescription v1 with wave (frma, cookie, terminator) and chan, mono/stereo up to 65535 Hz, byte-exact (docs/contributing/alac.md). mov_text tracks (encoded from SRT/ASS/WebVTT, copied from MP4/MOV, or encoded from a second text input next to copied streams) go through the byte-exact MOV-family writer; see docs/contributing/mov-text.md. Encoded AC-3 (-c:a ac3/ac3_fixed from WAV): SoundDescription v1 with wave (frma, dac3) and chan, mono/stereo only (more channels are refused), byte-exact (docs/contributing/ac3-encoder.md). Encoded MPEG-4 Part 2 video (the mp4/mov default codec mpeg4 of the reference build, or -c:v mpeg4 for .m4v/ipod, from lavfi or rawvideo input): mp4v with the encoder's global-header extradata in esds, the encoder compressor name, pasp, in MOV mode the tapt atom (clef/prof/enof) for a non-square stream sample aspect ratio (mov_write_trak_tag), the doubled track timescale and movie timescale 1000, byte-exact (docs/contributing/mpeg4-video-encoder.md). Encoded ProRes video (-c:v prores/prores_aw from rawvideo, packages/containers/src/mov/video-mux.ts, NOTICE-MOV-VIDEO, docs/contributing/prores-encoder.md): a separate single-track mOV muxer (movenc.c MODE_MOV) for one keyframe-only video stream produced by the ProRes encoder path: ftyp qt, wide+mdat, moov with mvhd (av_gcd_q movie timescale, at least 1000), tkhd, edts/elst, mdhd (track timescale doubled to at least 10000, language 32767), mhlr/dhlr handlers, vmhd, dinf, stsd video entry (FFMP vendor, compressor name from the encoder metadata: Lavc <encoder> with codec or format bitexact, otherwise Lavc63.1.102 <encoder>; bits_per_coded_sample depth; fiel for the field order), stts, stsc/stco from build_chunks (1 MiB chunks), stsz constant or table, and udta ©swr Lavf63.1.102 unless -fflags bitexact. Sample sizes are planned by a first encoding pass because the sequential WriteHandle needs the mdat size before the payload; layout refusals happen before the output is opened and the output commits only after the moov. Explicitly refused or not compared: every other codec/stream combination (audio, multiple tracks, streamcopy), colr/pasp/clap/gama/metadata/chapters, version-1 duration boxes, co64 and 64-bit mdat, edit delays, fragmentation/movflags, faststart, timecode tracks. Native evidence: byte-exact file comparisons in tests/differential/prores-encoder.test.ts against the pinned reference on macOS arm64. No workerd, production Cloudflare or compatibility certification evidence. Encoded H.263 (the h263 encoding route, docs/contributing/h263-video-encoder.md): the 'h263' sample entry with d263 (FFMP, level 10), fiel (progressive) and pasp with -c:v h263, byte-exact with the pinned reference (tests/differential/h263-video-encoder.test.ts)."
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels), MJPEG (jpeg, progressive fiel); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. MOV specifics: ftyp 'qt  ', wide placeholder, mhlr/dhlr Pascal handlers, FFMP vendor and copied compressor name, SoundDescription v1 + wave/frma/esds + chan (multichannel_as_mono), Macintosh mdhd languages, udta ©swr; no tmcd (no timecode input). MOV SoundDescription v2 (rates above 65535) is refused. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than ©too, -movflags without fragmentation. Fragmented mov output (-movflags frag_keyframe/empty_moov/separate_moof/... and -frag_duration) is byte-exact on the corpora and generated inputs, MJPEG included; see docs/contributing/mp4-fragmented.md. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference). An MPEG-4 VOS colour description is refused in MOV (Native writes colr). Encoded ALAC (-c:a alac from WAV): SoundDescription v1 with wave (frma, cookie, terminator) and chan, mono/stereo up to 65535 Hz, byte-exact (docs/contributing/alac.md). mov_text tracks (encoded from SRT/ASS/WebVTT, copied from MP4/MOV, or encoded from a second text input next to copied streams) go through the byte-exact MOV-family writer; see docs/contributing/mov-text.md. Encoded AC-3 (-c:a ac3/ac3_fixed from WAV): SoundDescription v1 with wave (frma, dac3) and chan, mono/stereo only (more channels are refused), byte-exact (docs/contributing/ac3-encoder.md). Encoded MPEG-4 Part 2 video (the mp4/mov default codec mpeg4 of the reference build, or -c:v mpeg4 for .m4v/ipod, from lavfi or rawvideo input): mp4v with the encoder's global-header extradata in esds, the encoder compressor name, pasp, in MOV mode the tapt atom (clef/prof/enof) for a non-square stream sample aspect ratio (mov_write_trak_tag), the doubled track timescale and movie timescale 1000, byte-exact (docs/contributing/mpeg4-video-encoder.md). Encoded ProRes video (-c:v prores/prores_aw from rawvideo, packages/containers/src/mov/video-mux.ts, NOTICE-MOV-VIDEO, docs/contributing/prores-encoder.md): a separate single-track mOV muxer (movenc.c MODE_MOV) for one keyframe-only video stream produced by the ProRes encoder path: ftyp qt, wide+mdat, moov with mvhd (av_gcd_q movie timescale, at least 1000), tkhd, edts/elst, mdhd (track timescale doubled to at least 10000, language 32767), mhlr/dhlr handlers, vmhd, dinf, stsd video entry (FFMP vendor, compressor name from the encoder metadata: Lavc <encoder> with codec or format bitexact, otherwise Lavc63.1.102 <encoder>; bits_per_coded_sample depth; fiel for the field order), stts, stsc/stco from build_chunks (1 MiB chunks), stsz constant or table, and udta ©swr Lavf63.1.102 unless -fflags bitexact. Sample sizes are planned by a first encoding pass because the sequential WriteHandle needs the mdat size before the payload; layout refusals happen before the output is opened and the output commits only after the moov. Explicitly refused or not compared: every other codec/stream combination (audio, multiple tracks, streamcopy), colr/pasp/clap/gama/metadata/chapters, version-1 duration boxes, co64 and 64-bit mdat, edit delays, fragmentation/movflags, faststart, timecode tracks. Native evidence: byte-exact file comparisons in tests/differential/prores-encoder.test.ts against the pinned reference on macOS arm64. No workerd, production Cloudflare or compatibility certification evidence. Encoded H.263 (the h263 encoding route, docs/contributing/h263-video-encoder.md): the 'h263' sample entry with d263 (FFMP, level 10), fiel (progressive) and pasp with -c:v h263, byte-exact with the pinned reference (tests/differential/h263-video-encoder.test.ts). Encoded adpcm_ima_qt from WAV input ('ima4' SoundDescription v1 with chan) is byte-exact; see docs/contributing/adpcm-ima-qt-swf-yamaha.md."
     },
     {
       "id": "muxer.mp2",
@@ -41116,7 +41166,9 @@
         "tests/differential/adpcm-ima-wav-encoder.test.ts",
         "tests/unit/adpcm-ms.test.ts",
         "tests/differential/adpcm-ms.test.ts",
-        "tests/differential/mp2-encoder.test.ts"
+        "tests/differential/mp2-encoder.test.ts",
+        "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -41127,7 +41179,7 @@
         "kind": "muxer",
         "flags": "DE"
       },
-      "notes": "Finite linear/G.711 PCM WAV output with known sample count, bounded sequential writes and transactional output contract. Contiguous zero-based sample timestamps required. RF64, unknown-length output, arbitrary timestamp gaps, metadata and other compressed codecs are unimplemented. Headers need not be byte-identical to FFmpeg. adpcm_ima_wav output (WAVEFORMATEX/EXTENSIBLE with wSamplesPerBlock, fact chunk, one block_align block per packet) is byte-exact on the scope in docs/contributing/adpcm-ima-wav-encoder.md. adpcm_ms output (tag 0x0002 WAVEFORMATEX/EXTENSIBLE with the encoder's 32-byte extradata, fact chunk) is byte-exact on the scope in docs/contributing/adpcm-ms.md. mp2 output (mp2/mp2fixed encoders) writes ff_put_wav_header's WAVE_FORMAT_MPEG (0x50): bps 0, block_align (144 * bit_rate - 1) / sample_rate + 1 and bytespersec bit_rate / 8 stored as int, the 22-byte MPEG1WAVEFORMAT extension (fwHeadLayer 2, dwHeadBitrate, fwHeadMode 1/8, wHeadEmphasis 1, fwHeadFlags 16) and a fact chunk of maxpts - minpts + last_duration; 60 files byte-exact (tests/differential/mp2-encoder.test.ts)."
+      "notes": "Finite linear/G.711 PCM WAV output with known sample count, bounded sequential writes and transactional output contract. Contiguous zero-based sample timestamps required. RF64, unknown-length output, arbitrary timestamp gaps, metadata and other compressed codecs are unimplemented. Headers need not be byte-identical to FFmpeg. adpcm_ima_wav output (WAVEFORMATEX/EXTENSIBLE with wSamplesPerBlock, fact chunk, one block_align block per packet) is byte-exact on the scope in docs/contributing/adpcm-ima-wav-encoder.md. adpcm_ms output (tag 0x0002 WAVEFORMATEX/EXTENSIBLE with the encoder's 32-byte extradata, fact chunk) is byte-exact on the scope in docs/contributing/adpcm-ms.md. mp2 output (mp2/mp2fixed encoders) writes ff_put_wav_header's WAVE_FORMAT_MPEG (0x50): bps 0, block_align (144 * bit_rate - 1) / sample_rate + 1 and bytespersec bit_rate / 8 stored as int, the 22-byte MPEG1WAVEFORMAT extension (fwHeadLayer 2, dwHeadBitrate, fwHeadMode 1/8, wHeadEmphasis 1, fwHeadFlags 16) and a fact chunk of maxpts - minpts + last_duration; 60 files byte-exact (tests/differential/mp2-encoder.test.ts). adpcm_yamaha output (tag 0x0020, cbSize 0, bytespersec 16000, fact) is byte-exact on the scope in docs/contributing/adpcm-ima-qt-swf-yamaha.md; adpcm_ima_qt is refused with Native's 178."
     },
     {
       "id": "muxer.webm",
