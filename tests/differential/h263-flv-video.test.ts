@@ -60,6 +60,19 @@ function cut(source:string,name:string,picture:number):string{
  writeFileSync(join(root,name),bytes.subarray(starts[picture]!));inputs.add(name);
  return name;
 }
+/** The FLV file without its first video tags (starting at a P picture: the dummy reference), as a cut-off recording. */
+function flvCut(source:string,name:string,drop:number):string{
+ const bytes=new Uint8Array(readFileSync(join(root,source))),parts:Uint8Array[]=[];
+ let at=new DataView(bytes.buffer).getUint32(5)+4,index=0;
+ parts.push(bytes.subarray(0,at));
+ while(at+11<=bytes.length){
+  const type=bytes[at]!&0x1f,size=(bytes[at+1]!<<16)|(bytes[at+2]!<<8)|bytes[at+3]!,end=at+11+size+4;
+  if(type!==9||index++>=drop)parts.push(bytes.subarray(at,end));
+  at=end;
+ }
+ writeFileSync(join(root,name),Buffer.concat(parts));inputs.add(name);
+ return name;
+}
 let serial=0;
 const resolveNative=(arg:string)=>inputs.has(arg)?join(root,arg):arg,resolvePort=(arg:string)=>inputs.has(arg)?'/'+arg:arg;
 /** The framemd5 listing Native gives when decoding one file. */
@@ -184,6 +197,11 @@ it('decodes FLV1 to framecrc and rawvideo, with droppable pictures, audio disabl
  await compare(['-i',droppable('qvga.flv','drop-early.flv',[1,2,5]),'-f','framemd5'],'out.md5');
  await compare(['-i',droppable('r30.flv','drop-late.flv',[3,4,5,20,39]),'-f','framemd5'],'out.md5');
  await compare(['-i',droppable('qcif.flv','drop-raw.flv',[2,7,8]),'-f','rawvideo'],'out.yuv');
+ // A first P picture predicts from color_frame's dummy: luma 16 / chroma 128 over the visible size only, the macroblock
+ // padding of sizes that are not multiples of 16 keeps the zeroed pool memory.
+ await compare(['-i',flvCut('small.flv','p-first-small.flv',1),'-f','framemd5'],'out.md5');
+ await compare(['-i',flvCut('odd.flv','p-first-odd.flv',1),'-f','rawvideo'],'out.yuv');
+ await compare(['-i',flvCut('qcif.flv','p-first-qcif.flv',2),'-f','framemd5'],'out.md5');
  const av=made('av.flv',['-f','lavfi','-i','testsrc2=size=320x240:rate=25','-f','lavfi','-i','sine=r=22050','-t','1','-c:v','flv','-c:a','adpcm_swf']);
  await compare(['-i',av,'-an','-f','framemd5'],'out.md5');
  await compare(['-i',av,'-map','0:v','-f','framecrc'],'out.crc');
@@ -260,10 +278,12 @@ it('refuses unported encoder features, decoder inputs and routes before any outp
  await refused(['-i',made('r33.flv',[...lavfi('testsrc2=size=176x144:rate=33.3',20),'-c:v','flv']),'-f','framemd5'],'out.md5',/constant-rate streams of at least 4 frames/);
  await refused(['-i',made('few.flv',[...lavfi('testsrc2=size=176x144:rate=25',2),'-c:v','flv']),'-f','framemd5'],'out.md5',/constant-rate streams of at least 4 frames/);
  await refused(['-i','qvga.flv','-vf','hflip','-f','framemd5'],'out.md5',/-vf on decoded FLV1 video input is not implemented/);
+ await refused(['-i','qvga.flv','-pix_fmt','rgb24','-f','framemd5'],'out.md5',/Converting decoded FLV1 video to rgb24 is not implemented/);
  const plus=made('plus.h263',[...lavfi('testsrc2=size=176x144:rate=25',3),'-c:v','h263p','-f','rawvideo']);
  await refused(['-f','h263','-i',plus,'-f','framemd5'],'out.md5',/H\.263\+ \(H\.263-1998 PLUSPTYPE\) pictures are not supported/);
  await refused(['-f','h263','-i',made('obmc.h263',[...lavfi('testsrc2=size=176x144:rate=25',3),'-c:v','h263','-obmc','1']),'-f','framemd5'],'out.md5',/Annex F/);
  h263Corpus();
+ await refused(['-i','qcif.h263','-pix_fmt','rgb24','-f','framemd5'],'out.md5',/Converting decoded Raw H\.263 video to rgb24 is not implemented/);
  await refused(['-i','qcif.h263','-c','copy','-f','framemd5'],'out.md5',/Stream copy of Raw H\.263 video input is not implemented/);
  await refused(['-f','h263','-i','qcif.h263','-c:v','mpeg4'],'out.avi',/Raw H\.263 video input is implemented for rawvideo, framecrc, framemd5 outputs only/);
  const x86=new FFmpeg({filesystem,backend:createMediaBackend({pixelArithmetic:'x86_64'}),budget});

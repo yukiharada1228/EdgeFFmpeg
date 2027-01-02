@@ -141,7 +141,8 @@ interface Planes {y:Uint8Array;u:Uint8Array;v:Uint8Array}
  * the median vector prediction with the picture-edge and GOB rules, half-pel bilinear prediction with the chroma rounding
  * of 6.1.1 from references clamped at the macroblock-aligned picture, the H.263 dequantisation and the C simple IDCT. It
  * keeps the reference rules of the decoders it restates: droppable FLV pictures are skipped until a reference exists and
- * never become one; a first inter picture predicts from luma 16 / chroma 128.
+ * never become one; a first inter picture predicts from luma 16 / chroma 128 over the visible picture and 0 in the
+ * macroblock padding.
  */
 function naiveDecode(codec:'h263'|'flv',packets:readonly Uint8Array[]):Array<{width:number;height:number;planes:[Uint8Array,Uint8Array,Uint8Array];type:string}>{
  const out:Array<{width:number;height:number;planes:[Uint8Array,Uint8Array,Uint8Array];type:string}>=[];
@@ -162,7 +163,12 @@ function naiveDecode(codec:'h263'|'flv',packets:readonly Uint8Array[]):Array<{wi
   if(type==='D'&&!last)continue;
   const cur:Planes={y:new Uint8Array(W*H),u:new Uint8Array(W*H/4),v:new Uint8Array(W*H/4)};
   last=next;if(type!=='D')next=cur;
-  if(!last&&type!=='I')last={y:new Uint8Array(W*H).fill(16),u:new Uint8Array(W*H/4).fill(128),v:new Uint8Array(W*H/4).fill(128)};
+  if(!last&&type!=='I'){
+   // Only the visible picture (and its rounded-up chroma) is painted; the padding to the macroblock grid stays zero.
+   last={y:new Uint8Array(W*H),u:new Uint8Array(W*H/4),v:new Uint8Array(W*H/4)};
+   for(let y=0;y<height;y++)for(let x=0;x<width;x++)last.y[y*W+x]=16;
+   for(let y=0;y<Math.ceil(height/2);y++)for(let x=0;x<Math.ceil(width/2);x++){last.u[y*W/2+x]=128;last.v[y*W/2+x]=128;}
+  }
   const mv=new Int32Array(2*mbw*mbh);let sliceRow=0;
   const sample=(plane:Uint8Array,pw:number,ph:number,x:number,y:number)=>plane[Math.min(ph-1,Math.max(0,y))*pw+Math.min(pw-1,Math.max(0,x))]!;
   for(let mby=0;mby<mbh;mby++)for(let mbx=0;mbx<mbw;mbx++){
@@ -273,9 +279,15 @@ describe('H.263 and FLV1 decoding against an independent restatement',()=>{
    expect(frames.every(frame=>frame.info.sampleAspectRatio.num===0&&frame.info.frameRate.num===0)).toBe(true);
   }
  });
- it('predicts a first inter picture from the luma 16 / chroma 128 dummy reference',()=>{
+ it('predicts a first inter picture from the luma 16 / chroma 128 dummy reference, zero in the macroblock padding',()=>{
   const stream:Stream={codec:'flv',width:64,height:48};
   expectSame('flv',[writePicture(stream,'P',3,0,5),writePicture(stream,'P',3,1,6)],'dummy');
+  // Sizes off the macroblock grid: vectors reaching into the padding predict from 0 there, not from 16 / 128.
+  for(const [width,height] of [[100,50],[37,23],[300,260]] as const)for(const flvEscape of [0,1] as const){
+   const odd:Stream={codec:'flv',width,height,flvEscape};
+   const frames=expectSame('flv',['P','D','P','I','P'].map((type,i)=>writePicture(odd,type as 'I'|'P'|'D',[3,5,2,6,4][i]!,i,width*3+height+flvEscape)),`dummy ${width}x${height} escape ${flvEscape}`);
+   expect(frames.length).toBe(5);
+  }
   const h263:Stream={codec:'h263',width:128,height:96};
   const decoder=new H263VideoDecoder({codec:'h263',idct:'c'});
   decoder.decode(writePicture(h263,'P',6,0,7));

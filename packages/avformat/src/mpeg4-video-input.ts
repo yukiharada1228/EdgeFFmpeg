@@ -430,7 +430,7 @@ function planDecode(command:ParsedCommand,stream:Mpeg4Stream):Plan{
   if(option.name==='-map'){maps.push(option.value??'');continue;}
   if(['-an','-sn','-dn'].includes(option.name))continue;
   if(frameLimitOption(option.name)){try{limit=parseFrameLimit(option.value??'');}catch(error){throw new ExecutionError('invalid-arguments',error instanceof Error?error.message:String(error));}continue;}
-  if(base==='-pix_fmt'){if(option.value?.replace(/^\+/,'')!=='yuv420p')unsupported(`Converting decoded MPEG-4 video to ${option.value} is not implemented (the decoder's yuv420p is)`);continue;}
+  if(base==='-pix_fmt'){if(option.value?.replace(/^\+/,'')!=='yuv420p')unsupported(`Converting decoded ${stream.decoder?stream.label:'MPEG-4 video'} to ${option.value} is not implemented (the decoder's yuv420p is)`);continue;}
   if(['-vf','-filter','-s','-r','-aspect','-enc_time_base'].includes(base))unsupported(`${option.name} on decoded ${stream.label} input is not implemented (the decoder's chroma location and colour description are not carried)`);
   if(['-ss','-t','-to'].includes(base))unsupported(`${option.name} on decoded ${stream.label} input is not implemented`);
   if(option.name==='-vn')unsupported(`-vn on ${stream.label} input is not implemented`);

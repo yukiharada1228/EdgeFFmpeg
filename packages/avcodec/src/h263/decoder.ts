@@ -172,8 +172,12 @@ export class H263VideoDecoder extends Mpeg4VideoDecoder {
   this.last=this.next;
   if(!this.droppable)this.next=cur;
   if(!this.last&&this.pictType!==I_TYPE){
-   // "warning: first frame is no keyframe": a dummy reference with luma 16 and chroma 0x80.
-   const dummy=this.allocPicture(true);dummy.y.fill(16);dummy.u.fill(0x80);dummy.v.fill(0x80);
+   // "warning: first frame is no keyframe": color_frame paints only the visible width x height with luma 16 (and the
+   // ceil-halved chroma with 0x80); the macroblock padding keeps the zeroed (av_buffer_allocz) pool memory.
+   const dummy=this.allocPicture(true);
+   const yStride=this.mbWidth*16,cStride=this.mbWidth*8,cw=(this.width+1)>>1,ch=(this.height+1)>>1;
+   for(let i=0;i<this.height;i++)dummy.y.fill(16,i*yStride,i*yStride+this.width);
+   for(let i=0;i<ch;i++){dummy.u.fill(0x80,i*cStride,i*cStride+cw);dummy.v.fill(0x80,i*cStride,i*cStride+cw);}
    this.last=dummy;this.dummyReferences++;
   }
  }
