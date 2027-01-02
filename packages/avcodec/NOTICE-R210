@@ -1,0 +1,16 @@
+Scoped r210 and r10k codecs
+
+src/r210.ts adapts FFmpeg libavcodec/r210dec.c (decode_frame for
+AV_CODEC_ID_R210 and AV_CODEC_ID_R10K) and libavcodec/r210enc.c
+(encode_init alignment, encode_frame).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+r210dec.c: Copyright (c) 2009 Reimar Doeffinger <Reimar.Doeffinger@gmx.de>
+r210enc.c: Copyright (c) 2012 Paul B Mahol
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation: AVRP (little-endian words) and the
+codec-tag variants of the decoder (r10x word layout, DpxE little-endian
+R10k extradata) are not ported; the rawvideo demuxer path used here never
+sets those tags. As in the C encoder, gbrp10le samples are shifted without
+masking, so values above 1023 spill into neighbouring fields modulo 2^32.

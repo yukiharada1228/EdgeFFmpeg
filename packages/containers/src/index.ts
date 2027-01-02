@@ -199,3 +199,5 @@ export {openAviVideo,isAviSignature,AviDemuxError} from './avi/demux.js';
 export type {AviDemuxOptions,AviVideoInfo as AviCodedVideoInfo,AviVideoInput} from './avi/demux.js';
 export {muxEncodedVideo,EncodedVideoMuxError} from './encoded-video.js';
 export type {EncodedVideoStream,EncodedVideoMuxOptions} from './encoded-video.js';
+export {openFixedPacketVideo,muxPackedVideo,v210DemuxPacketBytes,PackedVideoStreamError} from './v210-stream.js';
+export type {FixedPacketVideoOptions,FixedPacketVideoInfo,FixedPacketVideoInput,PackedVideoMuxOptions} from './v210-stream.js';

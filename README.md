@@ -274,6 +274,12 @@ reconfigure for changing decoded dimensions and pixel layouts while retaining
 the negotiated output size and format. Native, local workerd/R2 and launcher
 checks cover the documented scope; full stream/error conformance is unfinished.
 
+The scoped [packed 10-bit codecs](docs/contributing/v210.md) encode v210
+(from yuv422p10le, yuv422p and fourteen converted 8-bit layouts), r210 and r10k
+(from gbrp10le), and decode raw `-f v210`/`-f v210x` input or forced
+v210/v210x/r210/r10k decoders to rawvideo or framecrc with Native-compared
+bytes and exit statuses. MOV/AVI muxing and 10-bit conversions remain unfinished.
+
 The scoped [PNG command path](docs/contributing/png.md) supports bounded
 image2pipe/png_pipe and automatic input, raw/PNG encoding, packet copy and
 static linear scale/format filters using a trusted zlib Wasm module.

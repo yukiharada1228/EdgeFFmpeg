@@ -288,3 +288,9 @@ export {ttaCrc32,ttaCrcUpdate} from './tta/data.js';
 /** Scoped 8-bit HuffYUV/FFVHuff encoder and decoder (huffyuvenc.c/huffyuvdec.c). */
 export {createHuffyuvEncoder,createHuffyuvDecoder,HuffyuvError,huffGenLenTable,generateBitsTable,storeTable,readLenTable,huffyuvEncoderFormat,huffyuvEncoderFormats,huffyuvFormatInfo,HUFFYUV_LEFT,HUFFYUV_PLANE,HUFFYUV_MEDIAN} from './huffyuv/index.js';
 export type {HuffyuvEncoder,HuffyuvEncoderOptions,HuffyuvDecoder,HuffyuvDecoderOptions,HuffyuvStreamInfo,HuffyuvCodec,HuffyuvPredictor,HuffyuvFormatInfo} from './huffyuv/index.js';
+export {encodeV210,createV210Decoder,resolveV210Stride,v210Stride,v210PacketBytes,v210EncoderInitError,V210Error} from './v210.js';
+export type {PackedVideoCodecOptions,V210DecoderOptions,V210Decoder} from './v210.js';
+export {decodeV210x,v210xDecoderInitError} from './v210x.js';
+export type {V210xDecodeOptions} from './v210x.js';
+export {decodeR210,encodeR210,r210AlignedWidth,r210PacketBytes} from './r210.js';
+export type {R210Codec,R210DecodeOptions} from './r210.js';
