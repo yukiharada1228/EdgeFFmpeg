@@ -136,7 +136,7 @@ export {adtsConfigFromExtradata,adtsFrameHeader,muxAdts,AdtsMuxError,ADTS_HEADER
 export type {AdtsConfig,AdtsMuxOptions} from './adts.js';
 export {aacConfiguration,mp4AudioDecoderConfig} from './mp4/aac.js';
 export type {Mp4AudioDecoderConfig,AacConfiguration} from './mp4/aac.js';
-export {openMp3,probeMp3,Mp3DemuxError,MP3_TIME_BASE} from './mp3.js';
+export {openMp3,probeMp3,mp3ProbeBufferScore,Mp3DemuxError,MP3_TIME_BASE} from './mp3.js';
 export {id3v1Genres} from './mp3-genres.js';
 export {muxMpegAudioCopyListing} from './mp3-copy-listing.js';
 export type {MpegAudioCopyListingFormat,MpegAudioCopyListingOptions} from './mp3-copy-listing.js';
@@ -177,6 +177,8 @@ export {readMp4UserDataTags,mp4CreationTimeString} from './mp4/udta-tags.js';
 export type {Mp4UserDataTag} from './mp4/udta-tags.js';
 export {probeAc3Buffer,detectRawAc3,readRawAc3Packets,muxRawAc3,Ac3ContainerError} from './ac3.js';
 export type {Ac3ProbeResult,Ac3DetectOptions,RawAc3ReadOptions,RawAc3MuxOptions} from './ac3.js';
+export {probeDtsBuffer,detectRawDts,startsWithDtsSync,readRawDtsPackets,muxRawDts,DtsContainerError} from './dts.js';
+export type {DtsDetectOptions,RawDtsReadOptions,RawDtsMuxOptions} from './dts.js';
 export {IvfContainerError,IVF_HEADER_SIZE,IVF_FRAME_HEADER_SIZE,ivfProbeScore,ivfCodecOfTag,parseIvfHeader,openIvfFile,ivfFileHeader,ivfFrameHeader,muxIvf} from './ivf.js';
 export type {IvfHeader,IvfFrame,IvfFile,IvfMuxHeader} from './ivf.js';
 export {parseWvHeader,probeWvBuffer,detectWv,openWvDemux,muxWv,apeTag,matroskaWavpackBlock,WvContainerError,WV_HEADER_SIZE} from './wv.js';

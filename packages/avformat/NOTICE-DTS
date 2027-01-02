@@ -1,0 +1,25 @@
+Scoped raw DTS and Matroska A_DTS input route
+
+src/dts-decode.ts adapts, from the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavformat/matroskadec.c (A_DTS tracks with AVSTREAM_PARSE_HEADERS: blocks reach
+  the decoder unchanged) and fftools/ffmpeg_opt.c/ffmpeg_demux.c (the default
+  -start_time ts_offset) for Matroska input;
+- libavformat/demux.c (parse_packet's audio packet duration,
+  av_rescale_q_rnd(parser duration, 1/sample_rate, 1/90000, AV_ROUND_DOWN), and
+  compute_pkt_fields advancing cur_dts from start_time 0) and
+  libavcodec/dca_parser.c (the av_rescale of the header duration to the sample
+  rate the first parsed packet exported) for the raw dts demuxer's packet pts;
+- fftools/ffmpeg_dec.c (audio_ts_process: av_rescale_delta's simple round for
+  1/90000 packet time bases and its running-count branch with the gap reset for
+  Matroska's 1/1000, libavutil/mathematics.c, the decode error rate check against
+  -max_error_rate 2/3 with status 69) and libavformat/wavenc.c's fact count
+  (maxpts - minpts + last duration);
+- libswresample/audioconvert.c (the fltp -> s32 av_clipl_int32(llrintf(x * 2^31))
+  and s32p -> s16/flt conversions; fltp -> s16 uses the NEON conversion of
+  packages/swresample/NOTICE-AC3).
+Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original
+source and full notices remain in the pinned upstream submodule. This is a
+scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.

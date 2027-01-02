@@ -11,6 +11,9 @@
 import type {ReadHandle} from '@edge-ffmpeg/core';
 import {rescaleQRounding,rescaleRounding,AV_ROUND_DOWN,AV_ROUND_NEAR_INF,AV_ROUND_PASS_MINMAX} from '@edge-ffmpeg/avutil';
 import type {Rational} from '@edge-ffmpeg/avutil';
+import {probeAc3Buffer,probeDtsBuffer} from '@edge-ffmpeg/containers';
+/** AVPROBE_SCORE_STREAM_RETRY (AVPROBE_SCORE_MAX / 4 - 1). */
+const AVPROBE_SCORE_STREAM_RETRY=24;
 import {MpegTsDemuxer,MpegTsError,NOPTS_VALUE} from './mpegts-input-ts.js';
 import type {TsRawPacket,TsStream} from './mpegts-input-ts.js';
 import {H264Parser,MpegAudioParser,ParserState,decodeMpaHeader,extractH264Extradata,reduce} from './mpegts-input-parse.js';
@@ -29,12 +32,15 @@ interface StreamState {
  hasBFrames:number;parser:ParserState|null;h264:H264Parser|null;audio:AudioContext|null;parseSide:number|null;
  codecInfoFrames:number;decoderOpened:boolean;decoded:boolean;extradata:Uint8Array|null;framerate:{num:number;den:number};
  rFrameRate:Rational;avgFrameRate:Rational;info:FindInfo|null;requestProbe:number;probeData:Uint8Array;probePackets:number;
- sps:H264Sps|null;fieldOrder:number;width:number;height:number;codedWidth:number;codedHeight:number;frameSize:number
+ sps:H264Sps|null;fieldOrder:number;width:number;height:number;codedWidth:number;codedHeight:number;frameSize:number;
+ /** The content probe ended without a decision for an unmapped or private stream type whose payload dts_probe or ac3_eac3_probe claims. */unprobed:boolean
 }
 export interface TsStreamInfo {
  readonly index:number;readonly pid:number;readonly streamType:number;readonly codec:TsStream['codec'];readonly codecType:TsStream['codecType'];readonly language:string|null;
  /** null for streams outside the decoded/parsed scope (recorded but not analyzed). */
  readonly supported:boolean;
+ /** Native would identify this stream as DTS or AC-3/E-AC-3 by its demuxer content probes (dts_probe/ac3_eac3_probe claim the payload): not implemented. */
+ readonly unprobed?:boolean;
  readonly startTime:bigint|null;readonly duration:bigint|null;readonly timeBase:Rational;
  readonly video?:{readonly width:number;readonly height:number;readonly codedWidth:number;readonly codedHeight:number;readonly hasBFrames:number;readonly rFrameRate:Rational;readonly avgFrameRate:Rational;readonly codecFrameRate:Rational;readonly extradata:Uint8Array|null;readonly sps:H264Sps;readonly fieldOrder:number;readonly profile:number;readonly level:number};
  readonly audio?:{readonly sampleRate:number;readonly channels:number;readonly bitRate:number;readonly frameSize:number;readonly codec:'mp1'|'mp2'|'mp3'};
@@ -62,7 +68,7 @@ export class MpegTsInput {
  private createStates(){for(const ts of this.demux.streams)this.ensureState(ts);}
  private ensureState(ts:TsStream):StreamState{
   let state=this.states[ts.index];if(state)return state;
-  state={ts,index:ts.index,startTime:NOPTS,duration:NOPTS,firstDts:NOPTS,curDts:RELATIVE_TS_BASE,wrapReference:NOPTS,wrapBehavior:0,lastIpPts:NOPTS,lastIpDuration:0n,ptsBuffer:new Array<bigint>(MAX_REORDER_DELAY+1).fill(NOPTS),reorderError:new Array<bigint>(MAX_REORDER_DELAY+1).fill(0n),reorderErrorCount:new Array<number>(MAX_REORDER_DELAY+1).fill(0),lastDtsForOrderCheck:NOPTS,dtsOrdered:0,dtsMisordered:0,updateInitialDurationsDone:false,hasBFrames:0,parser:null,h264:null,audio:null,parseSide:null,codecInfoFrames:0,decoderOpened:false,decoded:false,extradata:null,framerate:{num:0,den:1},rFrameRate:{num:0n,den:1n},avgFrameRate:{num:0n,den:1n},info:{lastDts:NOPTS,durationCount:0,rfpsDurationSum:0n,durationGcd:0n,errors:null,codecInfoDuration:0n,codecInfoDurationFields:0n,frameDelayEvidence:false,lastDuration:0n},requestProbe:ts.requestProbe,probeData:new Uint8Array(0),probePackets:2500,sps:null,fieldOrder:0,width:0,height:0,codedWidth:0,codedHeight:0,frameSize:0};
+  state={ts,index:ts.index,startTime:NOPTS,duration:NOPTS,firstDts:NOPTS,curDts:RELATIVE_TS_BASE,wrapReference:NOPTS,wrapBehavior:0,lastIpPts:NOPTS,lastIpDuration:0n,ptsBuffer:new Array<bigint>(MAX_REORDER_DELAY+1).fill(NOPTS),reorderError:new Array<bigint>(MAX_REORDER_DELAY+1).fill(0n),reorderErrorCount:new Array<number>(MAX_REORDER_DELAY+1).fill(0),lastDtsForOrderCheck:NOPTS,dtsOrdered:0,dtsMisordered:0,updateInitialDurationsDone:false,hasBFrames:0,parser:null,h264:null,audio:null,parseSide:null,codecInfoFrames:0,decoderOpened:false,decoded:false,extradata:null,framerate:{num:0,den:1},rFrameRate:{num:0n,den:1n},avgFrameRate:{num:0n,den:1n},info:{lastDts:NOPTS,durationCount:0,rfpsDurationSum:0n,durationGcd:0n,errors:null,codecInfoDuration:0n,codecInfoDurationFields:0n,frameDelayEvidence:false,lastDuration:0n},requestProbe:ts.requestProbe,probeData:new Uint8Array(0),probePackets:2500,sps:null,fieldOrder:0,width:0,height:0,codedWidth:0,codedHeight:0,frameSize:0,unprobed:false};
   this.states[ts.index]=state;return state;
  }
  private parsed(state:StreamState):boolean{return state.ts.codec==='h264'||state.ts.codec==='mp3';}
@@ -93,6 +99,8 @@ export class MpegTsInput {
    if(++this.packetCount>(this.options.maxPackets??1<<22))throw new MpegTsError('resource-limit','MPEG-TS packet count exceeds the budget');
    for(const ts of this.demux.streams)this.ensureState(ts);
    const state=this.states[packet.streamIndex]!,stamps=this.wrap(state,packet),wrapped:TsRawPacket={...packet,dts:stamps.dts,pts:stamps.pts};
+   // A PES start on an unmapped stream type sets request_probe = 1 (mpegts_push_data) after the stream state exists.
+   if(state.requestProbe===0&&state.ts.codec==='unknown'&&state.ts.requestProbe>0)state.requestProbe=state.ts.requestProbe;
    if(state.requestProbe<=0&&!head)return wrapped;
    this.rawBuffer.push(wrapped);this.rawBufferSize+=wrapped.data.length;
    this.probe(state,wrapped);
@@ -101,6 +109,7 @@ export class MpegTsInput {
  /**
   * probe_codec for a stream type 0x04/0x0f/0x06 request: MPEG audio is accepted once
   * mp3_read_probe would find seven consecutive frames (AVPROBE_SCORE_EXTENSION + 2);
+  * unmapped/private payloads are probed with dts_probe and ac3_eac3_probe until the probe ends;
   * other contents would need the full set of demuxer probes and stay unanalyzed.
   */
  private probe(state:StreamState,packet:TsRawPacket|null){
@@ -112,10 +121,16 @@ export class MpegTsInput {
   if(!end&&log2(size)===log2(previous))return;
   const audio=state.ts.streamType===0x04||state.ts.streamType===0x06&&state.ts.codec==='bin_data';
   if(audio&&firstMpegAudioFrames(state.probeData)>=7){state.ts.codec='mp3';state.ts.codecType='audio';state.requestProbe=-1;state.probeData=new Uint8Array(0);return;}
-  if(!end&&audio)return;
-  // 0x04 keeps AV_CODEC_ID_MP3 when no probe wins. Other contents (AAC, AC-3, DTS, unmapped private data)
-  // need every demuxer probe: the stream stays unanalyzed and must not be selected; its packets pass
-  // through in order, as the FIFO probe buffer keeps them.
+  // dts_probe and ac3_eac3_probe on unmapped or private payloads: Native would identify and select a DTS or AC-3/E-AC-3
+  // stream once one of them scores above AVPROBE_SCORE_STREAM_RETRY (any positive score when the probe ends). Such a
+  // stream is flagged (refused by the CLI unless -map selects other streams); the other content probes (AAC, H.264, ...)
+  // are not implemented, so any other content stays unanalyzed and unselected, as a stream Native leaves as codec 'none'.
+  const unknown=state.ts.codec==='unknown'||state.ts.codec==='bin_data';
+  const identified=unknown&&state.probeData.length?Math.max(probeDtsBuffer(state.probeData),probeAc3Buffer(state.probeData).score):0;
+  if(identified>(end?0:AVPROBE_SCORE_STREAM_RETRY))state.unprobed=true;
+  else if(!end&&(audio||unknown))return;
+  // 0x04 keeps AV_CODEC_ID_MP3 when no probe wins. Other contents stay unanalyzed and must not be selected; their packets
+  // pass through in order, as the FIFO probe buffer keeps them.
   state.requestProbe=-1;state.probeData=new Uint8Array(0);
  }
  private createParser(state:StreamState){
@@ -385,7 +400,7 @@ export class MpegTsInput {
     if(e1!==NOPTS){const e=e1+s1;if(text)endText=maxBig(endText,e);else end=maxBig(end,e);}
    }
    if(analyzed&&state.duration!==NOPTS){const d1=rq(state.duration,TB,US);if(text)durationText=maxBig(durationText,d1);else duration=maxBig(duration,d1);}
-   const base={index:state.index,pid:state.ts.pid,streamType:state.ts.streamType,codec:state.ts.codec,codecType:state.ts.codecType,language:state.ts.language,supported:analyzed,startTime:analyzed&&state.startTime!==NOPTS?state.startTime:null,duration:analyzed&&state.duration!==NOPTS?state.duration:null,timeBase:TB};
+   const base={index:state.index,pid:state.ts.pid,streamType:state.ts.streamType,codec:state.ts.codec,codecType:state.ts.codecType,language:state.ts.language,supported:analyzed,...(state.unprobed?{unprobed:true}:{}),startTime:analyzed&&state.startTime!==NOPTS?state.startTime:null,duration:analyzed&&state.duration!==NOPTS?state.duration:null,timeBase:TB};
    if(analyzed&&state.h264)streams.push({...base,video:{width:state.width,height:state.height,codedWidth:state.codedWidth,codedHeight:state.codedHeight,hasBFrames:state.hasBFrames,rFrameRate:state.rFrameRate,avgFrameRate:state.avgFrameRate,codecFrameRate:{num:BigInt(state.framerate.num),den:BigInt(state.framerate.den)},extradata:state.extradata,sps:state.sps!,fieldOrder:state.fieldOrder,profile:state.h264.profile,level:state.h264.level}});
    else if(analyzed&&state.audio)streams.push({...base,codec:state.audio.codec,audio:{sampleRate:state.audio.sampleRate,channels:state.audio.channels,bitRate:state.audio.bitRate,frameSize:state.frameSize,codec:state.audio.codec}});
    else streams.push(base);

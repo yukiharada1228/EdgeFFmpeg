@@ -29,3 +29,6 @@ LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source
 in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link
 FFmpeg at runtime; H.264 pictures are decoded by the separately provided OpenH264 module and MP3 frames by
 the existing mp3float port.
+Streams of unmapped stream types (mpegts_push_data's request_probe = 1, for example DTS in stream type 0x82)
+are content-probed by every demuxer probe in Native; that is not ported, so an automatic selection that
+would include such a stream is refused instead of being reported as an output without streams.

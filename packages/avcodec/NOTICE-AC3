@@ -24,7 +24,8 @@ src/ac3/ adapts the pinned FFmpeg 9.0.2 sources
 - tx.ts: libavutil/tx.c and tx_template.c (ff_tx_mdct_inv_float_c,
   ff_tx_mdct_gen_exp, split-radix parity permutation, cosine tables) and
   libavutil/aarch64/tx_float_neon.S (ff_tx_fft_sr_ns_float_neon for
-  lengths 64 and 128, emulated instruction by instruction).
+  lengths 64 and 128, and ff_tx_fft16_ns_float_neon for the DCA decoder's
+  32-point inverse MDCT, emulated instruction by instruction).
 
 The AC-3 decoder was developed by Kartikey Mahendra Bhatt, Bartlomiej
 Wolowiec, Justin Ruggles and other FFmpeg contributors; the aarch64

@@ -2,6 +2,7 @@ import {withFilterInputFiles} from './filter-files.js';
 import {probeImaWav,waitImaWavIo} from './ima-wav-probe.js';
 import {executeImaWavDecode} from './ima-wav-decode.js';import {executeMp3Decode,acceptMp3Input} from './mp3-decode.js';import {executeMpegAudioCopy,wantsMpegAudioCopy} from './mp3-copy.js';
 import {executeAc3,planAc3Command} from './ac3-decode.js';
+import {executeDts,planDtsCommand} from './dts-decode.js';
 import {executeWavpack,planWavpackCommand,wavpackInputDeclared} from './wavpack-decode.js';
 import {apeInputDeclared,detectApeInput,executeApeDecode,planApeCommand} from './ape-decode.js';
 import {routeCafInput} from './caf-input.js';
@@ -127,7 +128,7 @@ import {parseImaWavBlockSize} from './ima-wav-encode-options.js';
 import {IMA_WAV_BLOCK_SIZE_DEFAULT,MP2_ENCODER_SAMPLE_RATES,MP2_FRAME_SIZE} from '@edge-ffmpeg/avcodec';
 import {encodeMp2Packets,mp2EncoderArithmetic,mp2ScratchBytes,mp2StreamTotals,parseMp2BitRate,planMp2Output} from './mp2-encode-packets.js';
 import type { ReadHandle, WriteHandle, ExecutionBackend } from '@edge-ffmpeg/core';
-import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,detectRawAc3,detectWv,outputContainerFor,image2CodecForPath,image2NumberTest,image2OpenedProbeScore} from '@edge-ffmpeg/containers';
+import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,detectRawAc3,detectRawDts,detectWv,outputContainerFor,image2CodecForPath,image2NumberTest,image2OpenedProbeScore} from '@edge-ffmpeg/containers';
 import type {ContainerOption,ContainerOutputStream} from '@edge-ffmpeg/containers';
 function requirePcm(codec: string | null): PcmCodec {
   if (codec === null || !isPcm(codec)) throw new ExecutionError('unsupported-command', `Unsupported PCM codec: ${codec}`);
@@ -631,6 +632,19 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if(declared===undefined&&acceptedReader){
           const found=await detectRawAc3(acceptedReader,{maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),signal:context.signal});
           if(found)return executeAc3(command,context,acceptedReader,found.codec);
+        }
+      }
+      // Raw DTS (dtsdec.c): -f dts, or an undeclared input that dts_probe (or, for an input beginning with a core sync word
+      // once the probe buffer is exhausted, the .dts extension) claims; leading data is accepted when no other format does.
+      if(!flacInput&&command.inputs.length===1){
+        const input=command.inputs[0]!,declared=input.options.filter(option=>option.name==='-f').at(-1)?.value;
+        if(declared==='dts'){planDtsCommand(command);context.signal.throwIfAborted();return executeDts(command,context,await waitImaWavIo(context.filesystem.openRead(input.url),context.signal));}
+        if(declared===undefined&&acceptedReader){
+          const reader=acceptedReader,maxRead=Math.min(65536,context.budget.maxBufferBytes);
+          // Leading data before the first frame: formats whose Native probes score above dts_probe's 51 keep the input.
+          const otherFormat=async()=>await probeMpegTsInput(reader,context.signal,maxRead)>0||await probeMatroskaInput(reader,context.signal,maxRead)>0||await probeMp4Ftyp(reader,context.signal)
+            ||await detectAudioContainer(reader,context.budget.maxBufferBytes,context.signal).then(()=>true,()=>false);
+          if(await detectRawDts(reader,{maxReadBytes:maxRead,signal:context.signal,url:input.url,otherFormat}))return executeDts(command,context,reader);
         }
       }
       // Undeclared JPEG: av_probe_input_buffer2 chooses jpeg_pipe or the image2 file demuxer (or the raw mjpeg demuxer, refused).

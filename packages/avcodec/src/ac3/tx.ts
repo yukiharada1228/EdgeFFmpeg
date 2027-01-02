@@ -83,14 +83,14 @@ class Neon {
 }
 interface Recomb {tab:Float32Array;re:number;im:number;x21:number;x22:number}
 const V16=16,V17=17,V18=18,V19=19,V20=20,V21=21,V22=22,V23=23,V24=24,V25=25,V26=26,V27=27,V28=28,V29=29,V30=30,V31=31;
-/** ff_tx_fft_sr_ns_float_neon for lengths 64 and 128, in place on interleaved complex binary32. */
+/** ff_tx_fft_sr_ns_float_neon for lengths 64 and 128 (ff_tx_fft16_ns_float_neon for 16), in place on interleaved complex binary32. */
 export class NeonFft {
  private readonly r=new Neon();
  private readonly tabs:Record<number,Float32Array>;
  private mem:Float32Array=new Float32Array(0);
  private x1=0;private x2=0;private w20=0;
- readonly len:64|128;
- constructor(len:64|128){this.len=len;this.tabs={32:srTable(32),64:srTable(64),128:srTable(128)};}
+ readonly len:16|64|128;
+ constructor(len:16|64|128){this.len=len;this.tabs={32:srTable(32),64:srTable(64),128:srTable(128)};}
  private setup(len:32|64|128):Recomb{return {tab:this.tabs[len]!,re:0,im:(len-28)/4,x21:len>32?2*len/4:0,x22:len>32?6*len/4:0};}
  private load(a:number,b:number,c:number,d:number){const r=this.r,m=this.mem,x=this.x2;r.ld(a,m,x);r.ld(b,m,x+4);r.ld(c,m,x+8);r.ld(d,m,x+12);this.x2+=16;}
  private fft4x2(e0:number,o0:number,e1:number,o1:number,t0=V16,t1=V17,t2=V18,t3=V19,t4=V20,t5=V21){
@@ -265,6 +265,7 @@ export class NeonFft {
  /** In place: buffer holds len interleaved complex values in the preshuffled order. */
  run(buffer:Float32Array):void{
   if(buffer.length!==this.len*2)throw new RangeError('Invalid FFT buffer');
+  if(this.len===16){this.run16(buffer);return;}
   const r=this.r,w19=this.len;this.mem=buffer;this.x1=0;this.x2=0;this.w20=w19;
   this.block32();
   // label 64
@@ -312,6 +313,14 @@ export class NeonFft {
   // label 0: general deinterleave loop, one pass for 128
   this.dint2(c128,0);this.dint2(c128,4);
  }
+ /** ff_tx_fft16_ns_float_neon: LOAD_INPUT without a lookup table, FFT16 v0-v7, then the zip1/zip2 stores. */
+ private run16(buffer:Float32Array):void{
+  const r=this.r;this.mem=buffer;this.x2=0;
+  this.load(0,1,2,3);this.load(4,5,6,7);
+  this.fft16(0,1,2,3,4,5,6,7);
+  r.zip1d(V20,0,4);r.zip2d(V21,0,4);r.zip1d(V22,1,6);r.zip2d(V23,1,6);this.st1(V20,V21,V22,V23,0);
+  r.zip1d(V24,2,5);r.zip2d(V25,2,5);r.zip1d(V26,3,7);r.zip2d(V27,3,7);this.st1(V24,V25,V26,V27,16);
+ }
 }
 /** ff_tx_mdct_inv_float_c with a NEON sub-FFT: len coefficients in (with a
  * stride), len output samples (the half-length inverse Native codecs use). */
@@ -320,11 +329,11 @@ export class InverseMdct {
  private readonly map:Int32Array;
  private readonly exp:Float32Array;
  private readonly z:Float32Array;
- readonly len:128|256;
- constructor(len:128|256){
+ readonly len:32|128|256;
+ constructor(len:32|128|256){
   this.len=len;
   const len2=len>>1,len4=len>>1;
-  this.fft=new NeonFft(len2 as 64|128);
+  this.fft=new NeonFft(len2 as 16|64|128);
   const sub=neonFftMap(len2);
   // ff_tx_mdct_gen_exp(s, s->map) with scale 1.0: theta 1/8, exp[len4+i], then pre-indexed copies.
   const exp=new Float32Array(4*len4),theta=1/8;

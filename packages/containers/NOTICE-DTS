@@ -1,0 +1,17 @@
+Scoped raw DTS demuxer and muxer
+
+The probe in src/dts.ts follows libavformat/dtsdec.c (dts_probe, the dts
+demuxer) with the probe-size doubling and AVPROBE_SCORE_RETRY rule of
+libavformat/format.c and demux.c (av_probe_input_buffer2), the "dts"
+extension bonus of av_probe_input_format3 and its tie rule against the mp3
+probe; packet reading follows libavformat/rawdec.c
+(ff_raw_read_partial_packet with the 1024-byte raw_packet_size default,
+feeding the full DCA parser); the muxer follows libavformat/rawenc.c
+(ff_dts_muxer, ff_raw_write_packet).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2008 Benjamin Larsson (dtsdec.c), (c) 2001 Fabrice Bellard and (c) 2005 Alex Beregszaszi (rawenc.c) and other FFmpeg contributors.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation: only inputs that begin with a DTS core
+sync word are claimed by detection, only the mp3 probe is compared against an
+extension-only score, and there is no seeking or generic index.
