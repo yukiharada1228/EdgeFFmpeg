@@ -5,12 +5,15 @@ v210/v210x/r210/r10k routes: ffmpeg_demux.c (forced decoder via -c:v on the
 input, corrupt input packets ending the input under -xerror), ffmpeg_dec.c
 (decode error rate against -max_error_rate), libavformat/rawvideodec.c
 (v210 demuxer class without pixel_format) and the encoder pix_fmts lists of
-libavcodec/v210enc.c and r210enc.c.
+libavcodec/v210enc.c and r210enc.c. The dpx encoder of gbrp10le rawvideo
+(libavcodec/dpxenc.c, see ../avcodec/NOTICE-DPX) writes image2 files and
+sequences and image2pipe through src/image2-output.ts (see NOTICE-IMAGE2).
 Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
 LGPL-2.1-or-later. See COPYING.LGPLv2.1 and LICENSES in this package.
 The original source and full notices remain in the pinned upstream submodule.
 
-Scope: one input and one output, rawvideo or framecrc output only, frame
+Scope: one input and one output, rawvideo or framecrc output only (and image2
+or image2pipe for the dpx encoder), frame
 limits, maps, bitexact and overwrite policy. Pixel conversion is limited to
 the fourteen probed 8-bit layouts that Native converts to yuv422p for v210,
 using the existing swscale port. MOV/AVI/yuv4mpegpipe muxers, time

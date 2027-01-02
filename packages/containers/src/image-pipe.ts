@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// The sgi_pipe, sunrast_pipe and pcx_pipe demuxers adapted from FFmpeg 9.0.2 at
-// 946fcce07b6dcd0331c8cc609192aeff5e1924f8: libavformat/img2dec.c (sgi_probe, sunrast_probe, pcx_probe and the
+// The sgi_pipe, sunrast_pipe, pcx_pipe and dpx_pipe demuxers adapted from FFmpeg 9.0.2 at
+// 946fcce07b6dcd0331c8cc609192aeff5e1924f8: libavformat/img2dec.c (sgi_probe, sunrast_probe, pcx_probe, dpx_probe and the
 // IMAGEAUTO_DEMUXER pipe demuxers: the pipe branch of ff_img_read_header and ff_img_read_packet). libavcodec has no
 // parser for these codecs, so AVSTREAM_PARSE_FULL attaches none and each read takes avio_size(pb) bytes: the whole
 // input is one packet (a concatenation of files decodes as its first file), then EOF. The packet is key flagged with
@@ -10,7 +10,7 @@ import type {ReadHandle} from '@edge-ffmpeg/core';
 import type {Image2Packet} from './image2-demux.js';
 
 /** The pipe demuxers of this module, by codec. */
-export type ImagePipeCodec='sgi'|'sunrast'|'pcx';
+export type ImagePipeCodec='sgi'|'sunrast'|'pcx'|'dpx';
 export class ImagePipeError extends Error {}
 /** AVPROBE_SCORE_EXTENSION. */
 const EXTENSION=50;
@@ -35,7 +35,18 @@ export function pcxProbeScore(b:Uint8Array):number{
  for(let at=74;at<128;at++)if(b[at])return Math.floor(EXTENSION/4);
  return EXTENSION+1;
 }
-export const imagePipeProbeScore=(codec:ImagePipeCodec,head:Uint8Array)=>codec==='sgi'?sgiProbeScore(head):codec==='sunrast'?sunrastProbeScore(head):pcxProbeScore(head);
+/**
+ * dpx_probe: an "SDPX" (big-endian) or "XPDS" (little-endian) magic with a positive width and height read as signed
+ * ints at 0x304 and 0x308; the probe needs 0x304 + 8 bytes.
+ */
+export function dpxProbeScore(b:Uint8Array):number{
+ if(b.length<0x304+8)return 0;
+ const big=b[0]===0x53&&b[1]===0x44&&b[2]===0x50&&b[3]===0x58,little=b[0]===0x58&&b[1]===0x50&&b[2]===0x44&&b[3]===0x53;
+ const read=(at:number)=>big?(b[at]!<<24)|(b[at+1]!<<16)|(b[at+2]!<<8)|b[at+3]!:(b[at+3]!<<24)|(b[at+2]!<<16)|(b[at+1]!<<8)|b[at]!;
+ if(read(0x304)<=0||read(0x308)<=0)return 0;
+ return big||little?EXTENSION+1:0;
+}
+export const imagePipeProbeScore=(codec:ImagePipeCodec,head:Uint8Array)=>codec==='sgi'?sgiProbeScore(head):codec==='sunrast'?sunrastProbeScore(head):codec==='dpx'?dpxProbeScore(head):pcxProbeScore(head);
 export interface ImagePipeOptions {
  /** -framerate (default 25/1); the stream time base is its inverse. */
  readonly frameRate:Rational;
@@ -44,7 +55,7 @@ export interface ImagePipeOptions {
  readonly maxReadBytes:number;
  readonly signal:AbortSignal;
 }
-/** The packets of one sgi_pipe/sunrast_pipe/pcx_pipe input: the whole input as one packet (none for an empty input). */
+/** The packets of one sgi_pipe/sunrast_pipe/pcx_pipe/dpx_pipe input: the whole input as one packet (none for an empty input). */
 export async function* imagePipePackets(codec:ImagePipeCodec,url:string,input:ReadHandle,options:ImagePipeOptions):AsyncGenerator<Image2Packet,void,undefined>{
  const {signal}=options,size=input.size,label=`${codec}_pipe`;
  if(typeof size!=='bigint'||size<0n)throw new ImagePipeError(`Invalid ${label} input size`);

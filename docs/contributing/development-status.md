@@ -451,6 +451,14 @@ reference negotiates. Synthesized files and rawvideo encodes are byte-exact with
 Pictures whose Native output shows uninitialised or reused memory, pictures Native consumes
 without a frame, PCX odd rows of converted frames and sgi after vflip (Native crashes) are refused.
 See [Targa, SGI, Sun Raster and PCX](image-codecs.md).
+The DPX decoder and encoder port dpx.c and dpxenc.c for the formats the tree stores: 8-bit gray,
+rgb24, rgba and abgr, and 10-bit packed RGB (methods A and B, both byte orders) to and from
+gbrp10le, with the Table 3c alignment fallbacks, the aspect ratio and Native's statuses.
+dpx_pipe (the whole input as one packet), probed names and the image2 demuxer feed the decoder;
+the encoder takes declared rawvideo with the formats the reference negotiates and writes the
+creator field unless bitexact. Reference-encoded and synthesized files and rawvideo encodes are
+byte-exact with the reference. Pictures dpx.c decodes to 12/16-bit, 10-bit grey/RGBA or YUV
+formats, and encodes needing the 16/12-bit encoder formats, are refused. See [DPX](dpx.md).
 
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.

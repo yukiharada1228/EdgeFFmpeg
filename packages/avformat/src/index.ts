@@ -630,9 +630,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           const routed=await routeTiffInput(command,context,{arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment,accepted:acceptedReader});
           if(routed)return routed;
         }
-        // SGI, Sun Raster and PCX content under another name: their pipe probes (51) outrank image2's extension score.
-        if(await probeImageCodecPipe(acceptedReader,context.signal)){
-          if(image2||gif||yuv4mpeg||aviVideo)unsupported('SGI, Sun Raster and PCX input is implemented for rawvideo, framecrc, framemd5 and image2pipe (stream copy) outputs only');
+        // DPX, SGI, Sun Raster and PCX content under another name: their pipe probes (51) outrank image2's extension score.
+        if(await probeImageCodecPipe(acceptedReader,context.signal,context.budget.maxBufferBytes)){
+          if(image2||gif||yuv4mpeg||aviVideo)unsupported('DPX, SGI, Sun Raster and PCX input is implemented for rawvideo, framecrc, framemd5 and image2pipe (stream copy) outputs only');
           const routed=await routeImageCodecInput(command,context,{arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment,accepted:acceptedReader});
           if(routed)return routed;
         }

@@ -267,6 +267,11 @@ sgidec.c, sunrast.c and pcx.c with their encoders (RLE and verbatim) and img2dec
 sunrast_pipe and pcx_pipe: probed and declared pipes, `.tga` files and image2 sequences decode to
 rawvideo, framecrc and framemd5, and rawvideo encodes to image files, sequences, image2pipe and
 frame listings, byte-exact with native.
+The [DPX decoder, encoder and dpx_pipe demuxer](docs/contributing/dpx.md) port dpx.c, dpxenc.c and
+img2dec.c's dpx_pipe for gray, rgb24, rgba, abgr and 10-bit packed RGB (gbrp10le, methods A and B,
+both byte orders): probed and declared pipes and `.dpx` sequences decode to rawvideo, framecrc and
+framemd5, and rawvideo encodes to `.dpx` files, sequences, image2pipe and frame listings,
+byte-exact with native; 12/16-bit, YUV and float pictures are refused.
 
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte
