@@ -328,6 +328,15 @@ Proxy/LT/Standard/HQ and 4444/XQ tracks decode to rawvideo, framecrc and framemd
 prores_ks/prores_aw fixtures, patched headers and synthesized streams. Alpha planes,
 decoder overrides (-flags, -idct), damaged data, single-field frames, filters and clap
 cropping are refused. See [ProRes decoder](prores-decoder.md).
+The WebP decoder ports the still-image paths of webp.c: the RIFF chunk walk, VP8 lossy
+pictures through the VP8 decoder (yuv420p, or yuva420p with raw or VP8L-compressed ALPH
+data and its four filters) and VP8L lossless decoding to argb (prefix codes through the
+vlc.c tables, meta prefix codes, the colour cache, LZ77 and the predictor, colour,
+subtract-green and colour-indexing transforms). The webp_pipe demuxer (img2dec.c with
+webp_parser.c) and the image2 demuxer feed it; libwebp-encoded and synthesized fixtures
+decode byte-exact with the reference, including decode errors, -xerror and the fallback
+parameters of failed pictures. Animated WebP, EXIF, reads of uninitialised frame memory,
+format changes, filters and other outputs are refused. See [WebP decoder](webp-decoder.md).
 
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.

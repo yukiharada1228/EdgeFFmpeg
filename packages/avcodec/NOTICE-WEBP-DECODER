@@ -1,0 +1,43 @@
+The WebP decoder in src/webp/ (decoder.ts, lossless.ts) adapts the pinned
+FFmpeg 9.0.2 sources at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/webp.c, the still-image paths: webp_decode_frame (the RIFF chunk
+  walk over VP8, VP8L, VP8X, ALPH, ICCP, XMP, EXIF, ANIM/ANMF and unknown
+  chunks), update_canvas_size, vp8_lossy_decode_frame, vp8_lossy_decode_alpha,
+  alpha_inverse_prediction, vp8_lossless_decode_frame, read_huffman_code_simple,
+  read_huffman_code_normal, huff_reader_build_canonical, huff_reader_get_symbol,
+  decode_entropy_image, parse_transform_predictor/_color/_color_indexing,
+  get_huffman_group, color_cache_put, decode_entropy_coded_image, the
+  inverse_predict table, inverse_prediction, apply_predictor_transform,
+  color_transform_delta, apply_color_transform, apply_subtract_green_transform
+  and apply_color_indexing_transform, with the alphabet, code length order and
+  LZ77 distance tables. Copyright (c) 2013 Aneesh Dogra, (c) 2013 Justin
+  Ruggles, (c) 2020 Pexeso Inc.
+- libavcodec/get_bits.h (the BITSTREAM_READER_LE checked reader: 32-bit loads,
+  the index clamped at size_in_bits + 8, get_bits_left). Copyright (c) 2004
+  Michael Niedermayer.
+- libavcodec/vlc.c (ff_vlc_init_from_lengths, build_table with
+  VLC_INIT_OUTPUT_LE and get_vlc2 with two levels, as libavcodec/get_bits.h
+  GET_VLC reads them). Copyright (c) 2000, 2001 Fabrice Bellard, (c) 2002-2004
+  Michael Niedermayer, (c) 2010 Loren Merritt.
+- libavcodec/bytestream.h (the bytestream2 reads of the VP8X fields).
+  Copyright (c) 2006 Baptiste Coudurier, (c) 2012 Aneesh Dogra.
+- libavutil/imgutils.c (av_image_check_size, the limit ff_set_dimensions
+  applies). Copyright (c) the FFmpeg developers.
+- libavformat/img2dec.c (webp_probe) and libavformat/webp_anim_dec.c
+  (webp_anim_probe). Copyright (c) 2000, 2001, 2002 Fabrice Bellard, (c) 2004
+  Michael Niedermayer; (c) 2020 Pexeso Inc., (c) 2026 Ramiro Polla.
+
+The VP8 bitstream of lossy pictures is decoded by src/vp8/ (see
+NOTICE-VP8-DECODER); Vp8Decoder.decode takes the bytes that follow the VP8
+chunk in the WebP packet as its overread, as vp8.c reads them in place.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.
+
+The animated paths (webp_anim decoder, ANMF blending and disposal), EXIF export
+and frame side data are not ported. Native statuses are raised as
+WebpDecodeError (AVERROR_INVALIDDATA or AVERROR(EINVAL)); inputs whose Native
+output depends on uninitialised frame memory, on the CLI's EXIF autorotation or
+on animation raise WebpUnsupportedError, and budgets raise WebpBudgetError.

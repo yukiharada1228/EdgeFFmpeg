@@ -927,10 +927,15 @@ export class Vp8Decoder{
     }
   }
 
-  /** vp78_decode_frame for one VP8 packet. */
-  decode(packet:Uint8Array):Vp8DecodeResult{
+  /**
+   * vp78_decode_frame for one VP8 packet. `following` holds the bytes that follow the packet in memory when it is a view
+   * into a larger buffer (the WebP decoder passes the VP8 chunk of its packet, then the later chunks and the packet
+   * padding); only its first 64 bytes are used, and zeros stand in for the rest.
+   */
+  decode(packet:Uint8Array,following?:Uint8Array):Vp8DecodeResult{
     // AV_INPUT_BUFFER_PADDING_SIZE zero bytes follow the packet like avcodec's padded packets.
     const buffer=new Uint8Array(packet.length+64);buffer.set(packet);
+    if(following)buffer.set(following.subarray(0,64),packet.length);
     this.decodeFrameHeader(buffer,packet.length);
     const prevFrame=this.framep[FRAME_CURRENT]??null;
     // skip_frame and skip_loop_filter keep their AVDISCARD_DEFAULT: every frame is decoded and filtered when its level is set.

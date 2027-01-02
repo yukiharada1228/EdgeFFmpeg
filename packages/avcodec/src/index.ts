@@ -156,6 +156,10 @@ export type {Vp8DecoderOptions,Vp8DecodeResult,Vp8Frame,Vp8FrameHeaderInfo} from
 export {ProresDecoder,ProresDecodeError,PRORES_CODEC_TAGS,PRORES_PROFILE_NAMES} from './prores/decoder.js';
 export type {ProresDecoderOptions,ProresFrame,ProresPixelFormat} from './prores/decoder.js';
 export {proresIdct,proresIdctPut,PRORES_IDCT_10,PRORES_IDCT_12} from './prores/idct.js';
+export {decodeWebp,webpProbeScore,webpAnimProbeScore,alphaInversePrediction,WebpBudgetError,WebpDecodeError,WebpUnsupportedError} from './webp/decoder.js';
+export type {WebpCodecContext,WebpDecodeOptions,WebpPicture,WebpPixelFormat} from './webp/decoder.js';
+export {WebpBitReader,buildWebpVlc,readWebpVlc,decodeWebpLossless,inversePredict,imageSizeValid} from './webp/lossless.js';
+export type {WebpVlc,WebpLosslessImage,WebpLosslessOptions} from './webp/lossless.js';
 export {Mpeg12VideoDecoder,Mpeg12DecodeError,Mpeg12UnsupportedError,splitMpeg12Frames,findStartCode as findMpeg12StartCode} from './mpeg12/decoder.js';
 export type {Mpeg12DecoderOptions,Mpeg12DecodedFrame,Mpeg12StreamInfo,Mpeg12Idct,Mpeg12DecoderCodec,Mpeg12Rational} from './mpeg12/decoder.js';
 export {simpleIdctAddC,simpleIdctAddNeon} from './mjpeg-idct.js';

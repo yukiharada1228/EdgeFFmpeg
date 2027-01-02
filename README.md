@@ -227,6 +227,10 @@ The [ProRes decoder](docs/contributing/prores-decoder.md) ports proresdec.c and 
 transform (proresdsp.c, simple_idct_template.c) and decodes MOV ProRes 422 Proxy/LT/Standard/HQ
 and 4444/XQ (progressive and interlaced, no alpha) to rawvideo, framecrc and framemd5
 byte-exact with native.
+The [WebP still-image decoder and the webp_pipe demuxer](docs/contributing/webp-decoder.md) port
+webp.c (VP8 lossy through the VP8 decoder, VP8X with raw or VP8L-compressed ALPH, full VP8L
+lossless decoding), webp_parser.c and img2dec.c's webp_pipe, and decode probed `.webp` files,
+pipes and image2 sequences to rawvideo, framecrc and framemd5 byte-exact with native.
 
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte

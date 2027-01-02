@@ -1,0 +1,366 @@
+{
+ "generator": "tests/fixtures/webp/generate.mjs",
+ "encoder": "1.6.0, libsharpyuv: 0.4.2",
+ "files": {
+  "lossy.webp": {
+   "description": "simple VP8 (lossy), 64x48",
+   "bytes": 278,
+   "sha256": "41b8bcbdb412de6682dce4ce52a35d988a860401044721f8f4a2b7aad644864f"
+  },
+  "lossy-q0.webp": {
+   "description": "quality 0 (strong loop filter)",
+   "bytes": 342,
+   "sha256": "470502d9ea4a9f32477afffb784e8bd8b31dcc1da5661e0360fe5815f07371ce"
+  },
+  "lossy-q100.webp": {
+   "description": "quality 100, method 6",
+   "bytes": 11172,
+   "sha256": "07d264450e0a1f5627644b07425c846a7fad80be6e69e4a1af1f85df0296b3d8"
+  },
+  "lossy-odd.webp": {
+   "description": "97x61, method 0",
+   "bytes": 660,
+   "sha256": "e8b1d52672faec493a9bfae3f2c8bedf4596cd2fa922c3fd33a339bb1c4b4e0b"
+  },
+  "lossy-big.webp": {
+   "description": "400x300, four segments, spatial noise shaping",
+   "bytes": 31080,
+   "sha256": "be5bf2e6d8c94b63f1e6f1fc62156a67e8fa8893e3a37d71ceea683af6c92824"
+  },
+  "lossy-seg1.webp": {
+   "description": "one segment, no noise shaping",
+   "bytes": 8576,
+   "sha256": "836f68587c0a73a4bfc7678722361c9b2f9a8082e2394009c5b0b45b048081b5"
+  },
+  "lossy-nofilter.webp": {
+   "description": "loop filter off",
+   "bytes": 1986,
+   "sha256": "ca421fefe4f912e26ede51685f4ed4022eb303f710f4904af0619f32b76de131"
+  },
+  "lossy-simple.webp": {
+   "description": "simple loop filter, sharpness 7",
+   "bytes": 1286,
+   "sha256": "8f8d6e7bc75e84d5c89ca296ecafc8ebdd206a370bcbc9cddc2ca580f51b4d7d"
+  },
+  "lossy-strong.webp": {
+   "description": "strong loop filter at strength 100",
+   "bytes": 796,
+   "sha256": "13f3e37dc87137bf8d609129e4daf1355bc797c9f2565761430ad4f0c8614423"
+  },
+  "lossy-text.webp": {
+   "description": "text preset",
+   "bytes": 506,
+   "sha256": "57acce97e67e916b251fea767bbff914ddef97991b4fe31924c609508b9a8c1c"
+  },
+  "lossy-tiny.webp": {
+   "description": "1x1",
+   "bytes": 62,
+   "sha256": "e581f4d9b9e010bcaa08cea31ca64c68b0cc12fd31aeacb021874445595763a8"
+  },
+  "lossy-row.webp": {
+   "description": "300x1",
+   "bytes": 266,
+   "sha256": "587800b069daef7023e24a4e61c962a8b5c2c0abf365fc7312cdbda2cf99d1ed"
+  },
+  "lossy-column.webp": {
+   "description": "1x77",
+   "bytes": 134,
+   "sha256": "1ec3d924aa3f1abff832cb6e00cf136708bae6ffeb3f263a24ed8eed7f97007f"
+  },
+  "alpha.webp": {
+   "description": "VP8X with ALPH (VP8L-compressed alpha, default fast filter)",
+   "bytes": 432,
+   "sha256": "9089b2b6c09d1f718934789c246fab2f1c8f293cd018e755eb8e0ff296e4b1c7"
+  },
+  "alpha-photo.webp": {
+   "description": "ALPH with the best filter",
+   "bytes": 3974,
+   "sha256": "ccdf6b00c3b69c961117a562061320738183f3bb3e3f94c664db6b6de1c4443c"
+  },
+  "alpha-odd.webp": {
+   "description": "97x61 binary alpha",
+   "bytes": 640,
+   "sha256": "d934fe4a217b0c4408e430ed18b62f573ab22bd15fe14854f67ea0129a6176ea"
+  },
+  "alpha-raw.webp": {
+   "description": "raw (uncompressed) ALPH data",
+   "bytes": 21460,
+   "sha256": "34184127ffc8af58faf2db63d92f3ab3ea361fcdd694f52f0ee9593ebdbe9a03"
+  },
+  "alpha-raw-none.webp": {
+   "description": "raw ALPH data without filtering",
+   "bytes": 6490,
+   "sha256": "dbea92aca6a64a6cd5ff569f34c4fa674bd791fb4b03538230a665deeba6a35d"
+  },
+  "alpha-none.webp": {
+   "description": "compressed ALPH without filtering",
+   "bytes": 5054,
+   "sha256": "a3ff11c6938e847cb7f162da9847bb153ccc0e667f216c810d57f0dd9402a9be"
+  },
+  "alpha-q50.webp": {
+   "description": "quantized alpha levels",
+   "bytes": 3100,
+   "sha256": "f15a8fa3657343ef7bff3ebe75fe969d6f5465fe4d9d94772f6581d58f90d0d1"
+  },
+  "alpha-tiny.webp": {
+   "description": "1x1 with alpha",
+   "bytes": 90,
+   "sha256": "50abdf6ffba7390b48091d33c715b474ffb6feff60d4bbb34aef8071bfb1e5d4"
+  },
+  "alpha-pal4.webp": {
+   "description": "four alpha levels, exact",
+   "bytes": 1042,
+   "sha256": "856d11cf32e3a32af6f9b9f6853f0654f0c8683aa54c8f40b8dbf75947e4eb3a"
+  },
+  "lossless.webp": {
+   "description": "VP8L, 64x48",
+   "bytes": 812,
+   "sha256": "130ee553dc15d882c624972c2a90fc7239b963cc5b6034f519aa12779611e464"
+  },
+  "lossless-photo-z0.webp": {
+   "description": "VP8L photo, lossless preset 0",
+   "bytes": 48202,
+   "sha256": "9a4ba29c234d74c9ec17670ee1850e4e072d31455f09afd27cf785964fdf4b1d"
+  },
+  "lossless-photo-z3.webp": {
+   "description": "VP8L photo, lossless preset 3",
+   "bytes": 41136,
+   "sha256": "fe6817155692311af90e3fdbacadd1c7347f006f6bc8e16404a1e4155be4f29a"
+  },
+  "lossless-photo-z6.webp": {
+   "description": "VP8L photo, lossless preset 6",
+   "bytes": 41532,
+   "sha256": "543885d2ac529bb5c589c841e0182a3390764bd27bb561a2677e0d0552c02758"
+  },
+  "lossless-photo-z9.webp": {
+   "description": "VP8L photo, lossless preset 9",
+   "bytes": 41936,
+   "sha256": "4e72e2f3322c0ace513c285cb1a56ddebfae10dbdda9c875987f9af0185617cf"
+  },
+  "lossless-big.webp": {
+   "description": "400x300 VP8L, method 6 (entropy image, colour cache)",
+   "bytes": 265398,
+   "sha256": "fb6ddd565e167d98ddbc923478d077f4eb99917d05ee5a27ee5361c4157b7731"
+  },
+  "lossless-big-fast.webp": {
+   "description": "400x300 VP8L, method 0",
+   "bytes": 292466,
+   "sha256": "ba90e578142e31da758609552173bd6aba715084ac1012c5a440017fc0f0b5c4"
+  },
+  "lossless-odd.webp": {
+   "description": "97x61 VP8L with exact transparent pixels",
+   "bytes": 1956,
+   "sha256": "e8d2db4650a38d4bef1e9e70dad6b6520564c9e234b0246f900dc794b1e83300"
+  },
+  "lossless-near.webp": {
+   "description": "near-lossless preprocessing",
+   "bytes": 18720,
+   "sha256": "4d24b39e2e5724a6718dff367f86af31246e2f4a9fd9d353b5e578ae1fae96e9"
+  },
+  "lossless-pal2.webp": {
+   "description": "two colours (colour indexing, 8 pixels per byte)",
+   "bytes": 74,
+   "sha256": "445f6340f88f34a31a52cc1c7b19f6b8e3606ba49b7fbacae851b20b59df25dd"
+  },
+  "lossless-pal4.webp": {
+   "description": "four colours (4 pixels per byte)",
+   "bytes": 76,
+   "sha256": "c82ac19160077dd4b95829b69cbdff4a864254f3fbd5c0ffcf461dc7809f7402"
+  },
+  "lossless-pal11.webp": {
+   "description": "11 colours (2 pixels per byte)",
+   "bytes": 158,
+   "sha256": "4f177112b0ba17944e5417983939554b907f8bf3806960b9f265123ba2bb02ca"
+  },
+  "lossless-pal200.webp": {
+   "description": "200 colours (colour indexing without packing)",
+   "bytes": 614,
+   "sha256": "a3e0957256529c73f91445406d0a8c656b35b3aed3081e100172890c5a768b40"
+  },
+  "lossless-pal11-z9.webp": {
+   "description": "11 colours, lossless preset 9",
+   "bytes": 130,
+   "sha256": "e9837c77ed1b7bd8325276d8e0bdd4cf481a045dbe52f07866a6dce1f9df3f7c"
+  },
+  "lossless-graph.webp": {
+   "description": "graph hint",
+   "bytes": 614,
+   "sha256": "a3e0957256529c73f91445406d0a8c656b35b3aed3081e100172890c5a768b40"
+  },
+  "lossless-tiny.webp": {
+   "description": "1x1 VP8L",
+   "bytes": 38,
+   "sha256": "40be6082d9d39e653e7a35d2e7d9f97398616f1ab3e130da7b2a56b6d87d5e79"
+  },
+  "lossless-row.webp": {
+   "description": "300x1 VP8L",
+   "bytes": 52,
+   "sha256": "f1a76a534e71217ad214a1d67c1f89c1258eb4156becb1af909d56ea6c1fefb9"
+  },
+  "lossless-column.webp": {
+   "description": "1x77 VP8L",
+   "bytes": 56,
+   "sha256": "b6a4a79a5fbd490e3c573afc236fea5ce03d004fddc686d773baef5d5f8d5739"
+  },
+  "lossless-gray.webp": {
+   "description": "grey (subtract green)",
+   "bytes": 248,
+   "sha256": "21099d8e1ba7c3c05a07d4f5c547821dcd1a5c860fc8697f5f913539b44905bd"
+  },
+  "synth-alpha-raw-none.webp": {
+   "description": "raw ALPH data with the none filter",
+   "bytes": 6604,
+   "sha256": "8c07f235b31a3d80874d15a4f19e182af9372358de78a05d27033d38a39c3a86"
+  },
+  "synth-alpha-vp8l-none.webp": {
+   "description": "VP8L-compressed ALPH data with the none filter",
+   "bytes": 918,
+   "sha256": "ad70f542fdd0637dc195ef42950240fc1491c3efebab2b35d6747b5ae89788ca"
+  },
+  "synth-alpha-raw-horizontal.webp": {
+   "description": "raw ALPH data with the horizontal filter",
+   "bytes": 6604,
+   "sha256": "fb0c3e02a2416227c98a81ddd53f955fc9f3670988484f1e8a6fe4c90761ce42"
+  },
+  "synth-alpha-vp8l-horizontal.webp": {
+   "description": "VP8L-compressed ALPH data with the horizontal filter",
+   "bytes": 848,
+   "sha256": "68d936b7921aa0658a32c3545b4e0d633159f07d2c40779b063446d5a09cf077"
+  },
+  "synth-alpha-raw-vertical.webp": {
+   "description": "raw ALPH data with the vertical filter",
+   "bytes": 6604,
+   "sha256": "09b84548045ad9bdac154cc43c6dd136d0e6b3e0287ceb4d217935ead7743dba"
+  },
+  "synth-alpha-vp8l-vertical.webp": {
+   "description": "VP8L-compressed ALPH data with the vertical filter",
+   "bytes": 936,
+   "sha256": "0e9dcd92d73b908a9526c9dfd4ff782f91df1f2e379f2a237877a72b1d4c9a06"
+  },
+  "synth-alpha-raw-gradient.webp": {
+   "description": "raw ALPH data with the gradient filter",
+   "bytes": 6604,
+   "sha256": "58b335437ddfe72164be58e483014cc42b01337034dd98cbc09778835f887c30"
+  },
+  "synth-alpha-vp8l-gradient.webp": {
+   "description": "VP8L-compressed ALPH data with the gradient filter",
+   "bytes": 942,
+   "sha256": "5bc33332cb27a528ae55a4533b7586634fbbc3f9cd39bba1f47f828f0bc4506b"
+  },
+  "synth-alpha-reserved.webp": {
+   "description": "ALPH header with the pre-processing and reserved bits set",
+   "bytes": 6604,
+   "sha256": "c5b88e295b890968c52638b610dd39147b8325ee1ff5e1f00ea523127f79c2b5"
+  },
+  "synth-alpha-skipped.webp": {
+   "description": "ALPH with compression method 2 (skipped: yuv420p)",
+   "bytes": 6604,
+   "sha256": "792ee718b6e3ae738a99ce729249a7425e8bcd7a2b65d27bdb16bd26426ec44a"
+  },
+  "synth-alpha-noflag.webp": {
+   "description": "ALPH without the VP8X alpha flag",
+   "bytes": 6604,
+   "sha256": "1755181f2958b8f68664c88667870b245935afbc12bd5539e936721a9f048ac4"
+  },
+  "synth-alpha-long.webp": {
+   "description": "raw ALPH data longer than the picture",
+   "bytes": 6616,
+   "sha256": "21d695c6c5a8c1e39c8dee5ee1e3eb46434c93b7e4950a35fb3b5a8eafc72c04"
+  },
+  "synth-alpha-after.webp": {
+   "description": "ALPH after the VP8 chunk (ignored)",
+   "bytes": 6604,
+   "sha256": "ea27ff28b741f0605e8310d3c9e918af982814f8fa283870d3b357a682290044"
+  },
+  "synth-canvas-mismatch.webp": {
+   "description": "VP8X canvas larger than the VP8 picture",
+   "bytes": 678,
+   "sha256": "7e0a95bd9cacf7571a64decec411891fb2f915c3129bdc433a91a48ea0f29b79"
+  },
+  "synth-iccp-xmp.webp": {
+   "description": "ICCP (odd size, padded) and XMP chunks",
+   "bytes": 864,
+   "sha256": "a08f7ff556932a4cb6f232e3861925be536b1d321ccc7b4e16b29cba669e1309"
+  },
+  "synth-unknown-chunks.webp": {
+   "description": "unknown chunk before the image and a second image chunk after it (ignored)",
+   "bytes": 698,
+   "sha256": "161a64d858395b8d3675f6daf86d7d2a49a9d072b0f70b912baf309f17bdbcd2"
+  },
+  "synth-lossless-vp8x.webp": {
+   "description": "VP8L in VP8X with ICCP",
+   "bytes": 970,
+   "sha256": "e3e818666b33c225ab14cc392b9a57fe36707bc3d4f6f030a8445775ad158aae"
+  },
+  "synth-trailing-junk.webp": {
+   "description": "bytes after the RIFF chunk",
+   "bytes": 1975,
+   "sha256": "76d3d2edf0c7c7c56fbddda959ff666942351f07d877f45b03cbb88045f70dfc"
+  },
+  "synth-exif.webp": {
+   "description": "EXIF chunk (refused: its orientation would be autorotated)",
+   "bytes": 696,
+   "sha256": "1b6aac661e9b0b86e89c7daf6da50b74f869dd5e6ff348b3203f89efcf676d2c"
+  },
+  "synth-truncated.webp": {
+   "description": "a VP8L file cut in half (RIFF size larger than the data)",
+   "bytes": 20568,
+   "sha256": "2d8861543ba5c412e751b9222d02c5a6f2b3648bfa6a425a57d5bddcab77a115"
+  },
+  "synth-truncated-chunk.webp": {
+   "description": "a VP8L chunk cut in half with consistent RIFF and chunk sizes (bitstream overread)",
+   "bytes": 20568,
+   "sha256": "3b8d262189e66f722cbdd9a773083aac6ece6c263a0a7201d5c00287efcbd610"
+  },
+  "synth-no-image.webp": {
+   "description": "no image chunk",
+   "bytes": 40,
+   "sha256": "cc40e7ab0c4102c65815a8a9c74c1e93ba97f5c68e2b2e3bc37b9cac990348b0"
+  },
+  "synth-bad-signature.webp": {
+   "description": "VP8L with a wrong signature byte",
+   "bytes": 812,
+   "sha256": "dd78f5e9f5f40d25e437b24085d0b81008bc02e378b6a23f455b8dfc6fe73d59"
+  },
+  "pipe-lossless.webp": {
+   "description": "four VP8L pictures of one size in a pipe",
+   "bytes": 172806,
+   "sha256": "58721581fee54e3f99b743babf5aedf1ff899eff329a2311b6d65239169e109b"
+  },
+  "pipe-lossy.webp": {
+   "description": "three VP8 pictures of one size in a pipe",
+   "bytes": 3614,
+   "sha256": "bff69909beed7cf091f0bd9a8354a7f825e8243ca096ca59b5cb276e19c608e7"
+  },
+  "pipe-junk.webp": {
+   "description": "two VP8 pictures with junk after each (decoding errors for the junk-only packets)",
+   "bytes": 11558,
+   "sha256": "9e11d5ebce5faad36ba2a17737e58c2fbe9c81f44cce21eab02a9b4e7599d48a"
+  },
+  "pipe-mixed.webp": {
+   "description": "a VP8 and a VP8L picture (the pixel format changes)",
+   "bytes": 1090,
+   "sha256": "2a24de485f5993859487d1d78ec57c1fd82f82c590d9e828db483176dd6d2102"
+  },
+  "seq001.webp": {
+   "description": "image2 sequence picture (yuva420p 160x120)",
+   "bytes": 3974,
+   "sha256": "ccdf6b00c3b69c961117a562061320738183f3bb3e3f94c664db6b6de1c4443c"
+  },
+  "seq002.webp": {
+   "description": "image2 sequence picture (yuva420p 160x120)",
+   "bytes": 21460,
+   "sha256": "34184127ffc8af58faf2db63d92f3ab3ea361fcdd694f52f0ee9593ebdbe9a03"
+  },
+  "seq003.webp": {
+   "description": "image2 sequence picture (yuva420p 160x120)",
+   "bytes": 5054,
+   "sha256": "a3ff11c6938e847cb7f162da9847bb153ccc0e667f216c810d57f0dd9402a9be"
+  },
+  "animated.webp": {
+   "description": "animated WebP (ANIM/ANMF, refused)",
+   "bytes": 1304,
+   "sha256": "1ef2451432c2fe89bff8f961b60d09a2cc024c2cfc7ce4b071745f8d271885e9"
+  }
+ }
+}

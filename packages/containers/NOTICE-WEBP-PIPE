@@ -1,0 +1,19 @@
+src/webp-pipe.ts adapts, from the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavformat/img2dec.c: the pipe branch of ff_img_read_header (is_pipe,
+  AVSTREAM_PARSE_FULL, the 1/framerate time base) and ff_img_read_packet (the
+  4096-byte reads when a parser is attached). Copyright (c) 2000, 2001, 2002
+  Fabrice Bellard, (c) 2004 Michael Niedermayer.
+- libavcodec/webp_parser.c (webp_parse: the RIFF/WEBP header search, the
+  remaining-size skip and the frame_start_found bookkeeping). Part of FFmpeg.
+- libavcodec/parser.c (ff_combine_frame with its overread handling and the
+  av_parser_parse2 return value). Copyright (c) 2003 Fabrice Bellard, (c) 2003
+  Michael Niedermayer.
+- libavformat/demux.c (the parse_packet loop and its EOF flush,
+  compute_pkt_fields' timestamps for the parsed packets). Copyright (c) 2000,
+  2001, 2002 Fabrice Bellard.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

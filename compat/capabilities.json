@@ -9006,9 +9006,12 @@
       "id": "codec.webp",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/webp-decoder.test.ts",
+        "tests/unit/webp-decoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -9016,7 +9019,8 @@
       "reference": {
         "name": "webp",
         "flags": "D.VILS"
-      }
+      },
+      "notes": "webp: decoding see decoder.webp (still VP8, VP8X+ALPH and VP8L pictures from webp_pipe, probed .webp files and the image2 demuxer to yuv420p/yuva420p/argb rawvideo, framecrc and framemd5, byte-exact against the pinned Native ffmpeg; animated WebP and EXIF refused); stream copy of webp_pipe/image2 packets to framecrc/framemd5/rawvideo/image2pipe. No encoder (the pinned reference build has none). See docs/contributing/webp-decoder.md."
     },
     {
       "id": "codec.webp_anim",
@@ -11305,7 +11309,8 @@
         "tests/differential/packed-rgb.test.ts",
         "tests/workers/packed-rgb-output.test.ts",
         "tests/integration/packed-rgb.test.ts",
-        "tests/unit/packed-rgb.test.ts"
+        "tests/unit/packed-rgb.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -12528,7 +12533,8 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/gif-decode.test.ts",
-        "tests/differential/gif-decode.test.ts"
+        "tests/differential/gif-decode.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -14284,7 +14290,8 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/netpbm.test.ts",
-        "tests/differential/netpbm.test.ts"
+        "tests/differential/netpbm.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -14365,7 +14372,8 @@
         "tests/differential/pbm-copy-time-sparse.test.ts",
         "tests/workers/pbm-copy-time.test.ts",
         "tests/differential/pbm-copy-rate.test.ts",
-        "tests/workers/pbm-copy-rate.test.ts"
+        "tests/workers/pbm-copy-rate.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -15181,7 +15189,8 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/netpbm.test.ts",
-        "tests/differential/netpbm.test.ts"
+        "tests/differential/netpbm.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -15201,7 +15210,8 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/netpbm.test.ts",
-        "tests/differential/netpbm.test.ts"
+        "tests/differential/netpbm.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -15333,7 +15343,8 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/netpbm.test.ts",
-        "tests/differential/netpbm.test.ts"
+        "tests/differential/netpbm.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -17330,9 +17341,12 @@
       "id": "decoder.webp",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/webp-decoder.test.ts",
+        "tests/unit/webp-decoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -17340,7 +17354,8 @@
       "reference": {
         "name": "webp",
         "flags": "VF...D"
-      }
+      },
+      "notes": "Port of the still-image path of libavcodec/webp.c (packages/avcodec/src/webp/, NOTICE-WEBP-DECODER): webp_decode_frame's RIFF chunk walk (VP8, VP8L, VP8X with the canvas size check, ALPH, ICCP and XMP kept as data, unknown chunks skipped, trailing junk ending the walk, the first image chunk winning); VP8 lossy pictures through the VP8 decoder (decoder.vp8, key frames only, the chunk's following packet bytes passed as the decoder's overread) to yuv420p, or yuva420p with an ALPH chunk stored raw or as a headerless VP8L stream and the none/horizontal/vertical/gradient inverse filters; VP8L lossless pictures to argb: the checked little-endian bit reader, simple and normal prefix codes through ff_vlc_init_from_lengths/get_vlc2 tables (8-bit root, incomplete codes read as -1, over-subscribed codes rejected), meta prefix codes (entropy image), the colour cache, LZ77 with the 120 short distances, and the predictor (14 modes, with webp.c's top-right rule), colour, subtract-green and colour-indexing (1/2/4/8 pixels per byte) transforms. Statuses follow Native: AVERROR_INVALIDDATA (183) for broken chunks and bitstreams, AVERROR(EINVAL) (234) for sizes ff_set_dimensions/av_image_check_size reject, and the codec context keeps the size and pixel format of a failed picture (find_stream_info's fallback: a framemd5 header and the error-rate status 69). Byte-exact against the pinned Native ffmpeg (tests/differential/webp-decoder.test.ts: 59 still pictures encoded by libwebp 1.6.0 cwebp over lossy qualities, methods, segments, simple/strong filters, odd, 1x1, 300x1 and 1x77 sizes, raw/compressed/quantized alpha with each filter method, lossless presets 0-9, near-lossless, 2/4/11/200-colour palettes, grey, 400x300 with entropy images and colour caches, synthesized chunk variants; predictor transforms over colour-index-packed pixels written by tests/helpers/webp-synth.ts; pipes, image2 sequences, truncated and invalid files with -xerror and -max_error_rate, stream copy, the Node CLI launcher). Refused before any output: animated WebP (VP8X animation flag, ANIM/ANMF chunks; decoder.webp_anim stays unimplemented), EXIF chunks (Native attaches the EXIF metadata, whose orientation the CLI autorotates), raw alpha shorter than the picture and predictor transforms that read the unwritten pixel past a colour-index-packed row (uninitialised frame memory in Native), VP8 data that ends mid-frame, key frames with segmentation but no map update, the clamping_type bit, pixel format or size changes inside a pipe or sequence, and every output but rawvideo/framecrc/framemd5 (image2pipe for stream copy). See docs/contributing/webp-decoder.md."
     },
     {
       "id": "decoder.webp_anim",
@@ -20442,7 +20457,8 @@
       "testCases": [
         "tests/differential/image2-demuxer.test.ts",
         "tests/integration/image2-demuxer-cli.test.ts",
-        "tests/unit/image2-demuxer.test.ts"
+        "tests/unit/image2-demuxer.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -20453,7 +20469,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "image2 demuxer: scoped img2dec.c port (packages/containers/src/image2-demux.ts, packages/avformat/src/image2-input.ts, packages/avformat/src/ffprobe/image2.ts; NOTICE-IMAGE2-DEMUX), byte-exact with the pinned darwin-arm64 reference (ffmpeg and ffprobe). Selected by -f image2 or, without -f, by img_read_probe before any file is opened (numbered pattern 100, glob characters 52, with an IMG_TAGS extension); a declared single JPEG without sequence options stays on the JPEG route. find_image_range (start_number / start_number_range scan, doubling last-index search that can jump gaps, the 1<<30 guard), PT_DEFAULT -> PT_SEQUENCE, the PT_NONE fallback for an existing literal URL, the ENOENT 'Could find no file or sequence' failure (254), time base 1/framerate, start_time 0, duration in images, ff_guess_image2_codec with LJPEG -> MJPEG. Options: -framerate (video rate, default 25), -loop (set_string_bool), -start_number (INT_MIN..INT_MAX expression, ERANGE 222), -start_number_range (1..INT_MAX), -pattern_type none/sequence/default (unit constants or expressions; unknown values EINVAL 234 after all options) and glob only for magic-free names (glob(GLOB_NOCHECK|GLOB_NOMAGIC) returns the name). Packets are whole files read one at a time through the VFS (no sequence buffering), key flagged, pts 0,1,2.. duration 1; the loop wrap keeps counting pts; an empty file ends the input (AVERROR_EOF); an unopenable image ends demuxing (status 0, or its errno 254/243/236 under -xerror); no first packet: 'Output file does not contain any stream' (234). Decoders: bmp, ppm/pnm, pgm, pgmyuv, pbm, pam, mjpeg (jpg/jpeg/jps/mpo/ljpg), qoi, and gif through -c:v gif (gif is not an IMG_TAG; Native fails without it). Stream parameters come from the first image that decodes; decode errors follow ffmpeg_dec.c (-xerror statuses, float32 -max_error_rate, 69). Outputs: rawvideo (VSCFR, gaps duplicated), framecrc/framemd5 (VFR) of the decoded pictures; stream copy to framecrc/framemd5/rawvideo/image2pipe with the decoded parameters in the hash headers. ffprobe -show_streams/-show_format (default and json writers, -select_streams): codec names, MJPEG Baseline/Sequential profiles, pgmyuv tv range, JPEG pc/bt470bg/center, QOI linear transfer, bits_per_raw_sample, rates, time base, duration_ts, format duration, probe_score 100/25, the ENOENT failure. Refused before any output: png (no decoder in the reference build) and the other IMG_TAGS codecs without an EdgeFFmpeg decoder (tiff, webp, targa, ...), unknown extensions without -c:v (per-packet format probing), -ts_from_file, -frame_size, -export_path_metadata, -pixel_format/-video_size, glob magic, -loop 1 without -frames:v, filters, -pix_fmt, -s, -r, -ss/-t, other maps, encoders and muxers, image2pipe copy of GIF (img2enc re-muxes through the gif muxer), decoded pictures changing size/format/aspect mid-sequence (decode paths only), copy whose first image does not decode, truncated QOI rasters (Native leaves pooled buffer contents), JPEG EXIF orientation without -noautorotate, several inputs; ffprobe -show_packets, forced decoders (GIF) and invalid option values. Evidence: tests/differential/image2-demuxer.test.ts (19 Native-encoded sequences: 228 decode + 94 copy + 33 option/pattern + 22 demux/decode-error commands, 16 refusals, 151 ffprobe commands), tests/integration/image2-demuxer-cli.test.ts (real Node ffmpeg/ffprobe launchers), tests/unit/image2-demuxer.test.ts (find_image_range against an independent restatement over 3000 generated sequences, probe scores, option statuses, pre-output refusals). Workers/workerd and Linux references not run. See docs/contributing/image2-demuxer.md."
+      "notes": "image2 demuxer: scoped img2dec.c port (packages/containers/src/image2-demux.ts, packages/avformat/src/image2-input.ts, packages/avformat/src/ffprobe/image2.ts; NOTICE-IMAGE2-DEMUX), byte-exact with the pinned darwin-arm64 reference (ffmpeg and ffprobe). Selected by -f image2 or, without -f, by img_read_probe before any file is opened (numbered pattern 100, glob characters 52, with an IMG_TAGS extension); a declared single JPEG without sequence options stays on the JPEG route. find_image_range (start_number / start_number_range scan, doubling last-index search that can jump gaps, the 1<<30 guard), PT_DEFAULT -> PT_SEQUENCE, the PT_NONE fallback for an existing literal URL, the ENOENT 'Could find no file or sequence' failure (254), time base 1/framerate, start_time 0, duration in images, ff_guess_image2_codec with LJPEG -> MJPEG. Options: -framerate (video rate, default 25), -loop (set_string_bool), -start_number (INT_MIN..INT_MAX expression, ERANGE 222), -start_number_range (1..INT_MAX), -pattern_type none/sequence/default (unit constants or expressions; unknown values EINVAL 234 after all options) and glob only for magic-free names (glob(GLOB_NOCHECK|GLOB_NOMAGIC) returns the name). Packets are whole files read one at a time through the VFS (no sequence buffering), key flagged, pts 0,1,2.. duration 1; the loop wrap keeps counting pts; an empty file ends the input (AVERROR_EOF); an unopenable image ends demuxing (status 0, or its errno 254/243/236 under -xerror); no first packet: 'Output file does not contain any stream' (234). Decoders: bmp, ppm/pnm, pgm, pgmyuv, pbm, pam, mjpeg (jpg/jpeg/jps/mpo/ljpg), qoi, and gif through -c:v gif (gif is not an IMG_TAG; Native fails without it). Stream parameters come from the first image that decodes; decode errors follow ffmpeg_dec.c (-xerror statuses, float32 -max_error_rate, 69). Outputs: rawvideo (VSCFR, gaps duplicated), framecrc/framemd5 (VFR) of the decoded pictures; stream copy to framecrc/framemd5/rawvideo/image2pipe with the decoded parameters in the hash headers. ffprobe -show_streams/-show_format (default and json writers, -select_streams): codec names, MJPEG Baseline/Sequential profiles, pgmyuv tv range, JPEG pc/bt470bg/center, QOI linear transfer, bits_per_raw_sample, rates, time base, duration_ts, format duration, probe_score 100/25, the ENOENT failure. Refused before any output: png (no decoder in the reference build) and the other IMG_TAGS codecs without an EdgeFFmpeg decoder (tiff, webp, targa, ...), unknown extensions without -c:v (per-packet format probing), -ts_from_file, -frame_size, -export_path_metadata, -pixel_format/-video_size, glob magic, -loop 1 without -frames:v, filters, -pix_fmt, -s, -r, -ss/-t, other maps, encoders and muxers, image2pipe copy of GIF (img2enc re-muxes through the gif muxer), decoded pictures changing size/format/aspect mid-sequence (decode paths only), copy whose first image does not decode, truncated QOI rasters (Native leaves pooled buffer contents), JPEG EXIF orientation without -noautorotate, several inputs; ffprobe -show_packets, forced decoders (GIF) and invalid option values. Evidence: tests/differential/image2-demuxer.test.ts (19 Native-encoded sequences: 228 decode + 94 copy + 33 option/pattern + 22 demux/decode-error commands, 16 refusals, 151 ffprobe commands), tests/integration/image2-demuxer-cli.test.ts (real Node ffmpeg/ffprobe launchers), tests/unit/image2-demuxer.test.ts (find_image_range against an independent restatement over 3000 generated sequences, probe scores, option statuses, pre-output refusals). When no picture decodes, the output Native opened is left empty, or gets its framecrc/framemd5 header from the parameters the first failed packets left in the codec context (avformat_find_stream_info stops at the first packet that completes them) for the PNM, BMP, GIF and WebP decoders; tests/differential/image2-failed-decode.test.ts covers PNM/BMP/GIF/QOI rejections (single files, sequences, -xerror, -max_error_rate, rawvideo). Workers/workerd and Linux references not run. See docs/contributing/image2-demuxer.md."
     },
     {
       "id": "demuxer.image2pipe",
@@ -24503,9 +24519,12 @@
       "id": "demuxer.webp_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/webp-decoder.test.ts",
+        "tests/unit/webp-decoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -24514,7 +24533,8 @@
         "name": "webp_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Port of the webp_pipe demuxer of libavformat/img2dec.c (packages/containers/src/webp-pipe.ts, packages/avformat/src/webp-input.ts, NOTICE-WEBP-PIPE): webp_probe (RIFF then WEBP: AVPROBE_SCORE_MAX - 1, losing to webp_anim's 100 for animated files, which are refused), the pipe branch of ff_img_read_header/ff_img_read_packet (4096-byte reads, AVSTREAM_PARSE_FULL), libavcodec/webp_parser.c over ff_combine_frame (frames split at each RIFF/WEBP header, junk kept with the preceding picture or as a packet of its own, headers straddling reads, the EOF flush) and compute_pkt_fields' timestamps (0, 1, 2... in 1/framerate, duration 1). Declared with -f webp_pipe (options -framerate, -c:v webp, -autorotate) or probed for undeclared inputs; .webp files in the image2 demuxer (single files and numbered sequences) decode through the same decoder. Decoded pictures go through the image2 input pipeline: decode errors, -xerror, -max_error_rate, the empty or header-only output when no picture decodes, rawvideo (cfr) and framecrc/framemd5 (vfr), -frames:v, -map 0:v, -bitexact, stream copy. Byte-exact against the pinned Native ffmpeg (tests/differential/webp-decoder.test.ts). Refused: -frame_size, -loop, -pixel_format, -video_size, pictures whose size or pixel format changes, filters and other outputs. See docs/contributing/webp-decoder.md."
     },
     {
       "id": "demuxer.webvtt",

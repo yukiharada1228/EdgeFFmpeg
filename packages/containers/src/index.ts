@@ -119,6 +119,8 @@ export {image2CodecTags,image2MuxerExtensions,image2ShadowedExtensions,image2Fra
 export type {Image2NamingOptions,Image2FileName} from './image2.js';
 export {findImage2Range,readImage2Header,image2Packets,image2DemuxerCodec,image2UnopenedProbeScore,image2OpenedProbeScore,Image2DemuxError,Image2OpenError,Image2ResourceError} from './image2-demux.js';
 export type {Image2DemuxSource,Image2PatternType,Image2DemuxOptions,Image2DemuxHeader,Image2Packet} from './image2-demux.js';
+export {WebpParser,WebpPipeError,webpPipePackets} from './webp-pipe.js';
+export type {WebpPipeOptions} from './webp-pipe.js';
 export {openAviPcm,muxAviAudio,aviAudioStream,aviFramingGroups,supportsAviAudioCodec,validateAviAudioOutput} from './avi.js';
 export type {AviAudioCodec,AviPcmInfo} from './avi.js';
 export {GifMuxer,GifMuxError,gifMuxerTimeBase,gifDelayOffset} from './gif.js';
