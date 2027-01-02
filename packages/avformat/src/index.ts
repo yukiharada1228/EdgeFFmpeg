@@ -64,6 +64,8 @@ import {executeConcatDemuxer,wantsConcatDemuxer} from './concat-demuxer.js';
 import {executeFfmetadataOutput,ffmetadataOutputRequested,routeFfmetadataInput} from './ffmetadata-output.js';
 import {executeComplexChannelSplit,wantsComplexChannelSplit} from './complex-channelsplit.js';
 import {executeAacEncode,wantsAacEncode} from './aac-encode.js';
+import {executeAsfCopy,wantsAsfInput} from './asf/copy.js';
+import {probeAsf} from '@edge-ffmpeg/containers';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {rejectNativeNumericOptions} from './native-numeric.js';
@@ -505,6 +507,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='png_pipe'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='qoi_pipe'))return createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='pbm_pipe'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
+      if(wantsAsfInput(command))return executeAsfCopy(command,context,undefined,numericProfile==='darwin-arm64');
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='bmp_pipe'))return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>declaredPnmCodec(file.options)!==null))return createPnmBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='image2pipe')){
@@ -611,6 +614,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         // its codec from the first 2048 bytes (bmp_probe is the first image pipe probe).
         if(image2OpenedProbeScore(input.url)>await bmpProbeScore(acceptedReader,context.signal))return createImage2InputBackend({arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment}).execute({...command,inputs:[{...input,options:[{name:'-f',value:'image2'},{name:'-pattern_type',value:'none'},...(input.options.some(option=>/^-((c|codec)(:v(:0)?|:0)?|vcodec)$/.test(option.name))?[]:[{name:'-c:v',value:'bmp'}]),...input.options]}]},context);
         return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeAsf(acceptedReader,Math.max(1,Math.min(16,context.budget.maxBufferBytes)),context.signal))return executeAsfCopy(command,context,acceptedReader,numericProfile==='darwin-arm64');
       // Raw WavPack (wvdec.c): -f wv, or an undeclared input wv_probe claims (score 100 on the first block header).
       if(!flacInput&&command.inputs.length===1){
         const input=command.inputs[0]!;
@@ -1248,3 +1252,8 @@ export {FFprobe,FFprobeError} from './ffprobe/ffprobe.js';
 export type {FFprobeOptions,FFprobeResult} from './ffprobe/ffprobe.js';
 
 export {executeProresOutput,wantsProresOutput,parseProresProfileOption,parseProresCodecFlags,proresReferenceCodecIdent} from './prores-output.js';
+
+export {probeAsfInput,asfProbeDecoderFields} from './asf/probe.js';
+export type {AsfProbeResult,AsfProbeValue} from './asf/probe.js';
+export {openAsfDemux} from './asf/demux.js';
+export type {AsfDemux,AsfDemuxStream,AsfDemuxPacket,AsfDemuxOptions,AsfFraction} from './asf/demux.js';

@@ -201,3 +201,5 @@ export {muxEncodedVideo,EncodedVideoMuxError} from './encoded-video.js';
 export type {EncodedVideoStream,EncodedVideoMuxOptions} from './encoded-video.js';
 export {openFixedPacketVideo,muxPackedVideo,v210DemuxPacketBytes,PackedVideoStreamError} from './v210-stream.js';
 export type {FixedPacketVideoOptions,FixedPacketVideoInfo,FixedPacketVideoInput,PackedVideoMuxOptions} from './v210-stream.js';
+export {openAsf,probeAsf,AsfError,AsfPacketReader,asfCodecLongNames,asfAudioFrameDuration,asfBitsPerSample} from './asf/index.js';
+export type {AsfInput,AsfOpenOptions,AsfHeader,AsfStreamHeader,AsfRational,AsfRawPacket,AsfCodec,AsfAudioCodec,AsfVideoCodec,AsfErrorCode} from './asf/index.js';

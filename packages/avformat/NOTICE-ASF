@@ -1,0 +1,19 @@
+Scoped libavformat and fftools layer over the ASF demuxer
+
+src/asf/demux.ts follows libavformat/demux.c (update_wrap_reference, wrap_timestamp, compute_frame_duration,
+compute_pkt_fields, update_initial_timestamps, avformat_find_stream_info, ff_rfps_add_frame, ff_rfps_calculate,
+get_std_framerate, tb_unreliable, estimate_timings, update_stream_timings, fill_all_stream_timings,
+estimate_timings_from_bit_rate) for parser-less streams without decode delay, including the FMA contractions of
+the darwin-arm64 reference object code in ff_rfps_add_frame and ff_rfps_calculate.
+src/asf/copy.ts follows fftools/ffmpeg_demux.c (ts_fixup, ts_discontinuity_detect, ist_dts_update,
+guess_input_channel_layout), fftools/ffmpeg_opt.c (correct_input_start_times), fftools/ffmpeg_mux_init.c
+(map_auto_video, map_auto_audio, streamcopy_init), fftools/ffmpeg_mux.c (of_streamcopy, mux_fixup_ts),
+libavformat/mux.c (guess_pkt_duration, compute_muxer_pkt_fields, interleave_compare_dts,
+ff_interleave_packet_per_dts), libavformat/framecrcenc.c and libavformat/framehash.c.
+src/asf/probe.ts follows the show_stream/show_format fields of fftools/ffprobe.c and libavutil/utils.c
+(av_fourcc_make_string).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and LICENSES in this package.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation: see docs/contributing/asf-support.md.

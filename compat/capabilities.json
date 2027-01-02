@@ -18764,9 +18764,12 @@
       "id": "demuxer.asf",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/asf.test.ts",
+        "tests/differential/asf.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -18775,7 +18778,8 @@
         "name": "asf",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Default asf demuxer (libavformat/asfdec_f.c; not asf_o), as a dedicated backend: ASF header GUID probe or -f asf, then ffmpeg -c copy -f framecrc and probeAsfInput (ffprobe -show_format -show_streams container fields). Scope, refusals and evidence in docs/contributing/asf-support.md. Scoped streams: wmv1, wmv2, msmpeg4v2, msmpeg4v3 video (exact-case BMP tags) and pcm_u8/s16le/s24le/s32le/s64le/f32le/f64le, pcm_alaw, pcm_mulaw, adpcm_ms, wmav1, wmav2 audio (WAVEFORMAT/EX/EXTENSIBLE); any other stream refuses the input. Ported: header objects (file, stream, extended stream, header extension, content and extended content description, metadata and metadata library with get_tag rules, ff_metadata_conv and av_dict_set order, language list through ff_convert_lang_to with darwin bsearch, aspect ratios, stream bit rates), data packets (std/no ECC, all length-type widths, multiple payloads, fragments, replicated data with payload extension data, compressed payloads, explicit and implicit padding, lost/restarted fragments), 32-bit wrap, compute_pkt_fields, the avformat_find_stream_info buffer and termination, ff_rfps_add_frame/ff_rfps_calculate with the darwin-arm64 FMA contractions, estimate_timings, map_auto_video/audio, -map/-vn/-an, of_streamcopy, mux_fixup_ts, guess_pkt_duration and DTS interleaving. Explicitly refused (native accepts): DRM/extended DRM (native warning text), broadcast or sub-100-byte data objects, truncated header/data objects, codecs outside the scope, JFIF, command streams, DVR-MS audio, palette video, ds_span descrambling, streams without codec parameters for native probing (no dimensions or channels, WMA/ADPCM MS the native decoder will not open), payload extension systems 0x2A and 0x54, WM/Picture and ID3 byte arrays, input -ss (known difference: native seeks via the simple index/asf_read_pts), outputs other than framecrc and options outside the listed set. Native open failures mirrored with native exit status (183, 255). Evidence on the pinned darwin-arm64 reference (ffmpeg 1b86106f..., ffprobe 9cb672fd...): tests/differential/asf.test.ts runs 233 byte-exact framecrc and 145 ffprobe field comparisons on reference-written WMV/WMA/ASF files and 54 synthetic layouts, plus 29 refusal checks; tests/unit/asf.test.ts has 11 tests with an independent reassembly restatement. No workerd, Linux x86_64 oracle or production Cloudflare evidence."
     },
     {
       "id": "demuxer.asf_o",
