@@ -67,6 +67,9 @@ Legacy inputs for `tests/differential/subtitles-legacy-text.test.ts` and `tests/
 | `legacy.aqt` | AQTitle markers, multi-line events, an empty event, an out-of-order marker, CRLF |
 | `legacy-invalid.sub`, `legacy-twowindows.rt`, `legacy-huge.smi`, `legacy-mpsub-overflow.sub`, `legacy-longheader.jss` | read_header failures (AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVERROR(ENOMEM)) |
 | `legacy-nbsp.smi`, `legacy-nbsp-few.smi` | `&nbsp;` decode errors above and below `-max_error_rate` |
+| `legacy-tty-jacosub.txt`, `legacy-tty-subviewer1.txt`, `legacy-short-jacosub.txt` | plain ASCII `.txt` files over 400 bytes that Native's tty_probe (99) claims over jacosub/subviewer1 (refused unless declared), and a short JACOsub `.txt` that stays JACOsub |
+| `legacy-overflow-strip.smi`, `legacy-overflow-words.smi`, `legacy-overflow-edge.smi` | SAMI ASS conversions reaching the 2048-byte buffer (AVERROR(ENOMEM) decode errors), including one that fits only after the trailing `\N` strip, and the 2047/2048-byte bound |
+| `legacy-relative.pjs`, `legacy-relative-mpsub.sub`, `legacy-relative.aqt` | timestamps in libavformat's relative range, moved down by RELATIVE_TS_BASE |
 | `legacy-date.jss`, `legacy-random.smi` | refused: the JACOsub date code (it also probes as VPlayer) and a random SAMI colour |
 
 `legacy-format-vectors.json` holds darwin-arm64 libc `sscanf` results for the legacy formats and libavutil `av_sscanf`

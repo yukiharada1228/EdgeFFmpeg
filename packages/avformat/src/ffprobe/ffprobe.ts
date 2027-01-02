@@ -45,9 +45,10 @@ const TEXT_SUBTITLE_FORMATS: readonly string[] = ['srt', 'ass', 'webvtt', 'micro
  * The text subtitle probes of the first 2048 bytes (av_probe_input_format3 over them: the unique best score), when it
  * beats AVPROBE_SCORE_RETRY.
  */
-function textSubtitleProbe(head: Uint8Array): {readonly format: ProbedSubtitleFormat; readonly score: number} | null {
-  const probed = probeTextSubtitleWindow(head);
-  return probed && probed.format !== null && probed.score > 25 ? {format: probed.format, score: probed.score} : null;
+function textSubtitleProbe(head: Uint8Array, url: string): {readonly format: ProbedSubtitleFormat; readonly score: number} | null {
+  const probed = probeTextSubtitleWindow(head, url);
+  if (probed?.format === 'tty' && probed.score > 25) throw new FFprobeRefusal(`'${url}' is plain ASCII text over 400 bytes with a tty extension, which Native reads with the tty (ANSI art) demuxer; that demuxer is not implemented (declare the subtitle format with -f)`);
+  return probed && probed.format !== null && probed.format !== 'tty' && probed.score > 25 ? {format: probed.format, score: probed.score} : null;
 }
 
 export interface FFprobeOptions {
@@ -226,7 +227,7 @@ export class FFprobe {
     const forced = command.inputFormat;
     if (command.showPackets && !TEXT_SUBTITLE_FORMATS.includes(forced ?? '') && forced !== 'ogg' && forced !== 'h264' && forced !== 'hevc') {
       const head = forced === null ? await reader.read(0n, 2048) : new Uint8Array();
-      if (textSubtitleProbe(head) === null && oggProbeScore(head) !== 100 && (forced !== null || !await this.#h264Score(reader, signal) && !await this.#hevcScore(reader, signal))) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
+      if (textSubtitleProbe(head, url) === null && oggProbeScore(head) !== 100 && (forced !== null || !await this.#h264Score(reader, signal) && !await this.#hevcScore(reader, signal))) throw new FFprobeRefusal(SHOW_PACKETS_SCOPE);
     }
     return this.#probeFormat(command, reader, handle, forced, url, signal);
   }
@@ -271,7 +272,7 @@ export class FFprobe {
     // The srt, ass, webvtt, microdvd, mpl2, sami, vplayer, stl and pjs probes return AVPROBE_SCORE_MAX on their text
     // signatures, which no other reproduced probe reaches; lrc_probe's 50/40, jacosub's 51 and the 50/33/16 of subviewer,
     // subviewer1, realtext, mpsub and aqtitle need plain text lines that none of the binary container probes matches.
-    const text = textSubtitleProbe(head);
+    const text = textSubtitleProbe(head, url);
     if (text) return probeSubtitles(reader, text.format, text.score, command.showPackets);
     // ogg_probe: AVPROBE_SCORE_MAX for "OggS" and a version byte up to 7; no other reproduced probe matches that head.
     if (oggProbeScore(head) === 100) return probeOgg(reader, 100);

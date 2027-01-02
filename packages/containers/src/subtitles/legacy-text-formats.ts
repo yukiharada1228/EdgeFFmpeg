@@ -186,13 +186,35 @@ const TEXT_SUBTITLE_PROBES: readonly (readonly [SubtitleFormat, (head: Uint8Arra
   ['srt', srtProbeScore], ['stl', stlProbeScore], ['subviewer1', subviewer1ProbeScore], ['subviewer', subviewerProbeScore], ['vplayer', vplayerProbeScore],
   ['webvtt', webvttProbeScore],
 ];
+/** av_match_ext: the extension after the last '.' of `filename` is one of the comma-separated `extensions` (any case). */
+function matchExtension(filename: string, extensions: string): boolean {
+  const dot = filename.lastIndexOf('.');
+  if (dot < 0) return false;
+  const ext = filename.slice(dot + 1).toLowerCase();
+  return extensions.split(',').includes(ext);
+}
 /**
- * av_probe_input_format3 over the text subtitle probes for one probe window: the best score and its demuxer, where a
- * tie at the best score leaves no demuxer (format is null); null when every probe returns 0.
+ * libavformat/tty.c read_probe (the ANSI art demuxer): the first 8 bytes and over 400 of the window printable ASCII, ESC,
+ * LF or CR, scoring their share of 99, with a tty extension (tty_extensions, which include "txt").
  */
-export function probeTextSubtitleWindow(head: Uint8Array): {readonly format: SubtitleFormat | null; readonly score: number} | null {
-  let best: SubtitleFormat | null = null, bestScore = 0;
-  for (const [format, probe] of TEXT_SUBTITLE_PROBES) {
+export function ttyProbeScore(head: Uint8Array, filename: string): number {
+  if (!head.length) return 0;
+  const ansi = (x: number): boolean => x === 0x1b || x === 0x0a || x === 0x0d || (x >= 0x20 && x < 0x7f);
+  let cnt = 0;
+  for (let i = 0; i < 8 && i < head.length; i++) if (ansi(head[i]!)) cnt++;
+  if (cnt !== 8) return 0;
+  for (let i = 8; i < head.length; i++) if (ansi(head[i]!)) cnt++;
+  return cnt > 400 && matchExtension(filename, 'ans,art,asc,diz,ice,nfo,txt,vt') ? Math.floor((cnt * 99) / head.length) : 0;
+}
+/**
+ * av_probe_input_format3 over the text subtitle probes and tty_probe (the one other Native demuxer that claims plain
+ * text, by the file name) for one probe window: the best score and its demuxer, where a tie at the best score leaves no
+ * demuxer (format is null); null when every probe returns 0. 'tty' is not ported: callers refuse it.
+ */
+export function probeTextSubtitleWindow(head: Uint8Array, filename = ''): {readonly format: SubtitleFormat | 'tty' | null; readonly score: number} | null {
+  let best: SubtitleFormat | 'tty' | null = null, bestScore = 0;
+  const probes: readonly (readonly [SubtitleFormat | 'tty', (head: Uint8Array) => number])[] = [...TEXT_SUBTITLE_PROBES, ['tty', window => ttyProbeScore(window, filename)]];
+  for (const [format, probe] of probes) {
     const score = probe(head);
     if (score > bestScore) { bestScore = score; best = format; }
     else if (score && score === bestScore) best = null;

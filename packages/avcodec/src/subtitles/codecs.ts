@@ -13,7 +13,7 @@ import {htmlMarkupToAss} from './html.js';
 export const SUBTITLE_OUT_MAX_SIZE = 1024 * 1024;
 
 export class SubtitleCodecError extends Error {
-  constructor(readonly code: 'invalid-data' | 'buffer-too-small' | 'invalid-argument' | 'not-permitted', message: string) { super(message); }
+  constructor(readonly code: 'invalid-data' | 'buffer-too-small' | 'invalid-argument' | 'not-permitted' | 'out-of-memory', message: string) { super(message); }
 }
 
 /** decode.c utf8_check over a C string (GET_UTF8 with its overlong, range, BOM and surrogate checks). */

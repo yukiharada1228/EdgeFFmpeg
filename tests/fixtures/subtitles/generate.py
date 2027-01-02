@@ -465,6 +465,21 @@ files['legacy-nbsp-few.smi'] = '<SAMI><BODY>\n<SYNC Start=1000><P>one\n<SYNC Sta
 # Refused: the JACOsub date code and a SAMI random colour (no deterministic Native result).
 files['legacy-date.jss'] = '0:00:01.00 0:00:02.00 today is \\D\n'
 files['legacy-random.smi'] = '<SAMI><BODY>\n<SYNC Start=1000><P><font color="random">x</font>\n</BODY>\n'
+# Plain ASCII .txt files over 400 bytes: tty_probe (the ANSI art demuxer, gated on the extension) scores 99 and beats
+# jacosub's 51 and subviewer1's 50, so Native reads them as tty video (refused here); the short one stays JACOsub.
+files['legacy-tty-jacosub.txt'] = ''.join(f'@{i * 10} @{i * 10 + 5} line number {i} here\n' for i in range(30))
+files['legacy-tty-subviewer1.txt'] = 'Title\n******** START SCRIPT ********\n' + ''.join(f'[00:00:{i:02d}]\nline {i} of the script\n' for i in range(1, 40, 2))
+files['legacy-short-jacosub.txt'] = ''.join(f'@{i * 10} @{i * 10 + 5} short line {i}\n' for i in range(5))
+# SAMI texts whose ASS conversion reaches the 2048-byte AVBPrint before ff_htmlmarkup_to_ass's trailing \N strip: the
+# first falls below it after the strip, the second does not; Native fails both packets with AVERROR(ENOMEM).
+files['legacy-overflow-strip.smi'] = '<SAMI><BODY><SYNC Start=1000><P>' + 'a' * 1400 + '<i>x</i>' * 40 + '<br>' * 140 + '<SYNC Start=3000><P>next</BODY></SAMI>'
+files['legacy-overflow-words.smi'] = '<SAMI><BODY>\n<SYNC Start=1000><P>' + '<i>word</i> ' * 300 + '\n<SYNC Start=3000><P>next\n<SYNC Start=5000><P>last\n</BODY></SAMI>\n'
+# The bound itself: 2047 converted bytes (decoded) and 2048 (AVERROR(ENOMEM)).
+files['legacy-overflow-edge.smi'] = '<SAMI><BODY>\n<SYNC Start=1000><P>' + 'a' * 2036 + '<i>x</i>\n<SYNC Start=3000><P>' + 'b' * 2037 + '<i>x</i>\n<SYNC Start=5000><P>end\n</BODY></SAMI>\n'
+# Timestamps in libavformat's relative range (above INT64_MAX - 2^49), moved down by RELATIVE_TS_BASE on read.
+files['legacy-relative.pjs'] = '1000,2000,"first"\n9223372036854775807,9223372036854775807,"max"\n'
+files['legacy-relative-mpsub.sub'] = 'FORMAT=TIME\n\n1 1\nfirst\n\n922337203680 1.0000001\nmax\n\n'
+files['legacy-relative.aqt'] = '-->> 9223372036854775000\nbig\n-->> 9223372036854775807\n'
 for name, content in files.items():
     data = content if isinstance(content, bytes) else content.encode('utf-8')
     with open(os.path.join(HERE, name), 'wb') as f:

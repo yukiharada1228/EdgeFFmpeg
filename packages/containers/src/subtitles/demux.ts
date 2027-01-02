@@ -114,6 +114,8 @@ export interface SubtitlePacket {
   readonly identifier?: string | null;
   /** AV_PKT_DATA_WEBVTT_SETTINGS (webvtt only; absent or null when the cue has no settings). */
   readonly settings?: string | null;
+  /** True when the demuxer's pts was in libavformat's relative range: pts has been moved down by RELATIVE_TS_BASE. */
+  readonly relative?: boolean;
 }
 export interface QueueEntry { data: string; pts: bigint; duration: bigint; pos: bigint; position: SubtitlePosition | null; identifier?: string | null; settings?: string | null }
 /** The C string view of a payload (strcmp stops at the first NUL). */
@@ -324,10 +326,15 @@ function openQueue(format: 'srt' | 'ass' | 'webvtt', queue: SubtitleQueue, extra
   const timeBase = format === 'ass' ? {num: 1n, den: 100n} : {num: 1n, den: 1000n};
   return openSubtitleQueue(format, format === 'srt' ? 'subrip' : format, timeBase, queue, extradata, warnings, []);
 }
+/** libavformat/avformat_internal.h RELATIVE_TS_BASE. */
+export const RELATIVE_TS_BASE = (1n << 63n) - 1n - (1n << 48n);
 /** The opened input over a finalized queue, with avformat_seek_file for its single stream in `timeBase`. */
 export function openSubtitleQueue(format: SubtitleFormat, codec: SubtitleCodec, timeBase: {readonly num: bigint; readonly den: bigint}, queue: SubtitleQueue,
   extradata: string | null, warnings: string[], metadata: readonly (readonly [string, string])[]): SubtitleInput {
-  const freeze = (entry: QueueEntry): SubtitlePacket => Object.freeze({...entry});
+  // read_frame_internal's return_packet: a pts (and the dts ff_subtitles_queue_read_packet copies from it) in
+  // libavformat's relative range (is_relative) is moved down by RELATIVE_TS_BASE. compute_pkt_fields leaves a known pts
+  // of a subtitle stream unchanged (pts_wrap_bits 64, no delay) and the queue (seeking) keeps the raw values.
+  const freeze = (entry: QueueEntry): SubtitlePacket => Object.freeze(entry.pts > RELATIVE_TS_BASE - (1n << 48n) ? {...entry, pts: entry.pts - RELATIVE_TS_BASE, relative: true} : {...entry});
   const all = Object.freeze(queue.subs.map(freeze));
   return Object.freeze({
     format, codec, timeBase: Object.freeze({...timeBase}), extradata, warnings: Object.freeze(warnings), all,

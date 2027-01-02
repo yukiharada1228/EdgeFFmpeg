@@ -361,17 +361,19 @@ async function readWhole(context: BackendContext, handle: ReadHandle): Promise<U
  * whole probe budget with a misdetection warning, and other demuxers may claim such files) or a tie: not attributed
  * here. 'lrc-low' is the lrc case of it.
  */
-function probeSubtitle(data: Uint8Array): Demuxer | 'low' | 'lrc-low' | null {
+function probeSubtitle(data: Uint8Array, url: string): Demuxer | 'tty' | 'low' | 'lrc-low' | null {
   let low: 'low' | 'lrc-low' | null = null;
   for (let size = 2048; ; size *= 2) {
     const window = data.subarray(0, Math.min(size, data.length));
-    const probed = probeTextSubtitleWindow(window);
-    if (probed && probed.format !== null && probed.score > 25) return probed.format as Demuxer;
+    const probed = probeTextSubtitleWindow(window, url);
+    if (probed && probed.format !== null && probed.score > 25) return probed.format as Demuxer | 'tty';
     if (probed) low = probed.format === 'lrc' ? 'lrc-low' : 'low';
     if (size >= data.length || size >= 1 << 20) return low;
   }
 }
-const probedSubtitle = (data: Uint8Array): Demuxer | null => { const format = probeSubtitle(data); return format === 'low' || format === 'lrc-low' ? null : format; };
+const probedSubtitle = (data: Uint8Array, url: string): Demuxer | 'tty' | null => { const format = probeSubtitle(data, url); return format === 'low' || format === 'lrc-low' ? null : format; };
+/** The refusal of an input Native reads with the tty (ANSI art) demuxer. */
+const refuseTty = (url: string): never => unsupported(`'${url}' is plain ASCII text over 400 bytes with a tty extension, which Native reads with the tty (ANSI art) demuxer (tty_probe outscores the text subtitle probes); that demuxer is not implemented (declare the subtitle format with -f to read it as subtitles)`);
 
 /** The output stream selection: null when no stream is created. */
 type StreamType = 'video' | 'audio' | 'subtitle';
@@ -540,14 +542,17 @@ export async function executeSubtitle(command: ParsedCommand, context: BackendCo
   if (loneInput && formatOf(loneInput) === null && !subtitleOutput && loneInput.url.startsWith('/') && command.outputs.length === 1) {
     let head: Uint8Array;
     try { head = await readHead(context, await openInput(context, loneInput.url)); } catch (error) { if (error instanceof InputNotFoundError) throw error; return null; }
-    const probed = probeSubtitle(head);
+    const probed = probeSubtitle(head, loneInput.url);
+    // No other route reads Native's tty (ANSI art) demuxer either.
+    if (probed === 'tty') refuseTty(loneInput.url);
     if ((probed === null || probed === 'low' || probed === 'lrc-low') && !(mp4SubtitleMapped(command) && await probeMp4Ftyp(await openInput(context, loneInput.url), context.signal))) return null;
   }
   const plan = preflight(command, report);
   const handle = await openInput(context, plan.input.url);
-  let detected: Demuxer | 'mp4' | 'low' | 'lrc-low' | null = plan.declared;
+  let detected: Demuxer | 'mp4' | 'tty' | 'low' | 'lrc-low' | null = plan.declared;
   if (detected === null) {
-    detected = probeSubtitle(await readHead(context, handle));
+    detected = probeSubtitle(await readHead(context, handle), plan.input.url);
+    if (detected === 'tty') refuseTty(plan.input.url);
     if (detected === 'lrc-low') unsupported(`'${plan.input.url}' only starts with a bracket (lrc_probe score 5, which Native accepts with a misdetection warning when no other demuxer claims the file); declare -f lrc to read it as LRC`);
     if (detected === 'low') unsupported(`'${plan.input.url}' is matched by the text subtitle probes only with a score of at most AVPROBE_SCORE_RETRY or a tie (Native then depends on demuxers that are not ported, or fails); declare the input format with -f`);
     if (detected === null && await probeMp4Ftyp(handle, context.signal)) detected = 'mp4';
@@ -737,7 +742,8 @@ export async function executeSubtitle(command: ParsedCommand, context: BackendCo
     }
     catch (error) {
       if (error instanceof SubtitleConversionRefusal) unsupported(error.message);
-      // A failing avcodec_decode_subtitle2 (mov_text: a short or malformed sample; sami: an "&nbsp;" paragraph) is logged,
+      // A failing avcodec_decode_subtitle2 (mov_text: a short or malformed sample; sami: an "&nbsp;" paragraph or an ASS
+      // conversion reaching its 2048-byte buffer) is logged,
       // counted as a decode error and the packet dropped.
       if (error instanceof SubtitleCodecError && (decoder instanceof MovTextDecoder || decoder instanceof SamiDecoder)) {
         if (decoder instanceof MovTextDecoder) for (const message of decoder.errors.splice(0)) report(message);
@@ -905,7 +911,8 @@ export async function encodeMovTextInput(file: ParsedCommand['inputs'][number], 
   }
   if (!file.url.startsWith('/') || file.url === '/') unsupported('Text subtitle processing requires absolute virtual paths (pipes are not virtual files)');
   const handle = await openInput(context, file.url);
-  const format = declared ?? probedSubtitle(await readHead(context, handle));
+  const format = declared ?? probedSubtitle(await readHead(context, handle), file.url);
+  if (format === 'tty') refuseTty(file.url);
   if (format !== null && !MOV_TEXT_SOURCE_DEMUXERS.includes(format)) unsupported(`${format} inputs for the mov_text stream of a MOV-family copy are not implemented (srt, ass and webvtt are)`);
   if (format === null) unsupported(`Cannot attribute '${file.url}' to the srt, ass or webvtt demuxer`);
   const data = await readWhole(context, handle);

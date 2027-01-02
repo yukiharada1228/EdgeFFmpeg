@@ -9,7 +9,7 @@
 import {toInt32} from '@edge-ffmpeg/avutil';
 import {assDialog, assSubtitleHeaderDefault} from './ass.js';
 import {SubtitleCodecError} from './codecs.js';
-import {SubtitleConversionRefusal, htmlMarkupToAss} from './html.js';
+import {SubtitleConversionRefusal, htmlMarkupToAssBounded} from './html.js';
 import {TextSubtitleDecoder} from './microdvd-mpl2-text.js';
 
 /** The C string view of a packet (decoders stop at the first NUL). */
@@ -39,7 +39,8 @@ const nextReadorder = (value: number): number => toInt32(BigInt(value) + 1n);
 /**
  * The sami decoder: each packet's <P> paragraphs (the "Source" paragraph, kept across packets, as an italic speaker line)
  * through ff_htmlmarkup_to_ass, one dialogue per packet. A paragraph starting with "&nbsp;" fails the packet with
- * AVERROR(EPERM) ("Operation not permitted"). Its AVBPrint buffers hold 2047 bytes.
+ * AVERROR(EPERM) ("Operation not permitted"), an ASS conversion reaching its buffer with AVERROR(ENOMEM) ("Cannot
+ * allocate memory"). Its AVBPrint buffers hold 2047 bytes.
  */
 export class SamiDecoder {
   #readorder = 0;
@@ -54,7 +55,7 @@ export class SamiDecoder {
     this.#readorder = nextReadorder(this.#readorder);
     return dialog;
   }
-  /** sami_paragraph_to_ass: the full text, or a SubtitleCodecError for AVERROR(EPERM). */
+  /** sami_paragraph_to_ass: the full text, or a SubtitleCodecError for AVERROR(EPERM) or AVERROR(ENOMEM). */
   #paragraphToAss(src: string): string {
     const SIZE = 2048;
     let content = '', p = 0;
@@ -97,9 +98,10 @@ export class SamiDecoder {
       if (dst === 'source') this.#source = out; else content = out;
     }
     const html = (text: string): string => {
-      const encoded = htmlMarkupToAss(text, '', this.warnings);
-      // An encoded text beyond its 2048-byte AVBPrint reads past the buffer in ff_htmlmarkup_to_ass's trailing \N strip.
-      if (encoded.length >= SIZE) throw new SubtitleConversionRefusal('SAMI paragraphs whose ASS conversion exceeds the decoder\'s 2048-byte buffer are not implemented');
+      // ff_htmlmarkup_to_ass checks av_bprint_is_complete before its trailing \N strip: an encoded text reaching the
+      // 2048-byte AVBPrint fails the packet with AVERROR(ENOMEM).
+      const encoded = htmlMarkupToAssBounded(text, SIZE, this.warnings);
+      if (encoded === null) throw new SubtitleCodecError('out-of-memory', 'Cannot allocate memory');
       return encoded;
     };
     let full = '';

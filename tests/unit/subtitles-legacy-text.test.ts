@@ -5,11 +5,11 @@ import type {VirtualFileSystem} from '@edge-ffmpeg/core';
 import {createMediaBackend, FFprobe} from '@edge-ffmpeg/avformat';
 import {cSscanf} from '../../packages/avutil/src/c-scan.js';
 import {avScanMpsubValue, jacosubShift, mpsubParseLine, openAqtitle, openJacosub, openMpsub, openPjs, openRealtext, openSami, openStl, openSubviewer, openSubviewer1, openVplayer,
-  probeTextSubtitleWindow, smilAttr, SubtitleReadHeaderError} from '../../packages/containers/src/subtitles/legacy-text-formats.js';
+  probeTextSubtitleWindow, smilAttr, SubtitleReadHeaderError, ttyProbeScore} from '../../packages/containers/src/subtitles/legacy-text-formats.js';
 import {JacosubMuxer} from '../../packages/containers/src/subtitles/mux.js';
 import {JacosubDecoder, LinebreakTextDecoder, RealtextDecoder, SamiDecoder, SubviewerDecoder, jacosubEventToAss, realtextEventToAss, subviewerEventToAss} from '../../packages/avcodec/src/subtitles/legacy-text.js';
 import {SubtitleCodecError} from '../../packages/avcodec/src/subtitles/codecs.js';
-import {SubtitleConversionRefusal} from '../../packages/avcodec/src/subtitles/html.js';
+import {SubtitleConversionRefusal, htmlMarkupToAss, htmlMarkupToAssBounded} from '../../packages/avcodec/src/subtitles/html.js';
 import {subtitleRandom} from '../helpers/subtitle-fuzz.js';
 import {LEGACY_GENERATORS} from '../helpers/legacy-subtitle-fuzz.js';
 
@@ -110,6 +110,31 @@ describe('probe scores (av_probe_input_format3 over the text subtitle probes)', 
     // A tie at the best score leaves no demuxer (subviewer1's marker and an aqtitle marker, both 50).
     expect(probe('-->> 1\n******** START SCRIPT ********\n')).toEqual({format: null, score: 50});
     expect(probe('plain text\n')).toBeNull();
+  });
+  it('scores tty_probe by the file name and lets it beat jacosub, subviewer1 and the 50-point probes', () => {
+    // Naive restatement of tty.c read_probe: the printable share of 99 when the first 8 and over 400 bytes are
+    // ESC/LF/CR/0x20-0x7e and the extension is a tty one.
+    const naive = (data: string, name: string): number => {
+      const ok = [...data].map(c => c === '\x1b' || c === '\n' || c === '\r' || (c >= ' ' && c <= '~'));
+      if (!data.length || !ok.slice(0, 8).every(Boolean) || ok.length < 8) return 0;
+      const cnt = ok.filter(Boolean).length;
+      return cnt > 400 && /\.(ans|art|asc|diz|ice|nfo|txt|vt)$/i.test(name) ? Math.floor(cnt * 99 / data.length) : 0;
+    };
+    const rand = subtitleRandom(4242);
+    for (let i = 0; i < 300; i++) {
+      const length = rand(900);
+      const data = Array.from({length}, () => (rand(40) === 0 ? String.fromCharCode(rand(256)) : String.fromCharCode(32 + rand(95)))).join('');
+      for (const name of ['a.txt', 'b.TXT', 'c.nfo', 'd.srt', 'txt', 'e.vt']) expect(ttyProbeScore(bytes(data), name), `${name} ${i}`).toBe(naive(data, name));
+    }
+    const jaco = Array.from({length: 30}, (_, i) => `@${i * 10} @${i * 10 + 5} line number ${i} here\n`).join('');
+    expect(probeTextSubtitleWindow(bytes(jaco))).toEqual({format: 'jacosub', score: 51});
+    expect(probeTextSubtitleWindow(bytes(jaco), 'jaco.jss')).toEqual({format: 'jacosub', score: 51});
+    expect(probeTextSubtitleWindow(bytes(jaco), '/dir/jaco.txt')).toEqual({format: 'tty', score: 99});
+    const sv1 = 'x\n******** START SCRIPT ********\n' + '[00:00:01]\nsome text\n'.repeat(30);
+    expect(probeTextSubtitleWindow(bytes(sv1), 'sv1.txt')).toEqual({format: 'tty', score: 99});
+    // Short files stay with the subtitle probes, and vplayer's 100 beats tty's 99.
+    expect(probeTextSubtitleWindow(bytes('@1 @2 x\n'), 'short.txt')).toEqual({format: 'jacosub', score: 51});
+    expect(probeTextSubtitleWindow(bytes('0:00:01.00:x\n'.repeat(50)), 'vp.txt')).toEqual({format: 'vplayer', score: 100});
   });
   it('generates corpora whose files the own probe attributes to their format or to nothing', () => {
     for (const {format, generate} of LEGACY_GENERATORS) {
@@ -228,6 +253,14 @@ describe('demuxer edge cases as upstream reads them', () => {
     expect(() => openAqtitle(bytes('early\n-->> -5\nx\n'))).toThrow(/before the first marker/);
     expect(openAqtitle(bytes('early\n-->> 5\nx\n')).all[0]!.pts).toBe(-(1n << 63n));
   });
+  it('moves pts in the relative range (above INT64_MAX - 2^49) down by RELATIVE_TS_BASE on read, keeping the raw queue for seeking', () => {
+    const RELATIVE_TS_BASE = (1n << 63n) - 1n - (1n << 48n), edge = RELATIVE_TS_BASE - (1n << 48n);
+    const pjs = openPjs(bytes(`1000,2000,"a"\n${edge},${edge},"edge"\n${edge + 1n},${edge + 1n},"in"\n9223372036854775807,9223372036854775807,"max"\n`));
+    expect(pjs.all.map(p => [p.pts, p.relative ?? false])).toEqual([[1000n, false], [edge, false], [edge + 1n - RELATIVE_TS_BASE, true], [1n << 48n, true]]);
+    const aqt = openAqtitle(bytes('-->> 9223372036854775000\nbig\n-->> 9223372036854775807\n'));
+    expect(aqt.all[0]!.pts).toBe(281474976709849n);
+    expect(aqt.all[0]!.duration).toBe(807n);
+  });
 });
 
 describe('decoders against naive restatements', () => {
@@ -257,7 +290,27 @@ describe('decoders against naive restatements', () => {
     expect(() => sami.decode('<SYNC><P ID="Source">&nbsp;')).toThrow(SubtitleCodecError);
     expect(sami.decode('<SYNC><P>z')).toBe('3,0,Default,,0,0,0,,z');
     expect(new SamiDecoder().decode('<SYNC Start=1>no paragraph')).toBe('0,0,Default,,0,0,0,,');
-    expect(() => new SamiDecoder().decode(`<P>${'<i>x</i>'.repeat(300)}`)).toThrow(SubtitleConversionRefusal);
+    // ff_htmlmarkup_to_ass fails with AVERROR(ENOMEM) when its 2048-byte buffer ends incomplete, checked before the
+    // trailing \N strip: also when the stripped text would fit. The packet is dropped (readorder not advanced).
+    const big = new SamiDecoder();
+    expect(() => big.decode(`<P>${'<i>x</i>'.repeat(300)}`)).toThrow(SubtitleCodecError);
+    expect(() => big.decode(`<P>${'a'.repeat(1400)}${'<i>x</i>'.repeat(40)}${'<br>'.repeat(140)}`)).toThrow(/Cannot allocate memory/);
+    expect(big.decode('<P>next')).toBe('0,0,Default,,0,0,0,,next');
+    // The bound (checked against the reference): 2047 converted bytes pass, 2048 fail.
+    expect(new SamiDecoder().decode(`<P>${'a'.repeat(2036)}<i>x</i>`)).toBe(`0,0,Default,,0,0,0,,${'a'.repeat(2036)}{\\i1}x{\\i0}`);
+    expect(() => new SamiDecoder().decode(`<P>${'a'.repeat(2037)}<i>x</i>`)).toThrow(SubtitleCodecError);
+  });
+  it('bounds ff_htmlmarkup_to_ass like an AVBPrint: incomplete before the strip, no trailing-space trim once incomplete', () => {
+    // Naive restatement: the unbounded conversion plus the stripped \N pairs and trimmed spaces tell the pre-strip length.
+    for (const [text, size] of [['ab<br><br>', 6], ['ab<br><br>', 7], ['abc  \nx', 6], ['x', 2], ['', 1]] as const) {
+      const unbounded = htmlMarkupToAss(text, '');
+      const bounded = htmlMarkupToAssBounded(text, size);
+      expect(bounded === null || bounded === unbounded, text).toBe(true);
+    }
+    expect(htmlMarkupToAssBounded('ab<br><br>', 6)).toBeNull();
+    expect(htmlMarkupToAssBounded('ab<br><br>', 7)).toBe('ab');
+    expect(htmlMarkupToAssBounded('a'.repeat(10), 10)).toBeNull();
+    expect(htmlMarkupToAssBounded('a'.repeat(9), 10)).toBe('a'.repeat(9));
   });
   it('keeps Native edge cases of the jacosub decoder: directives, continuations, skipped codes and the 511-byte buffer', () => {
     const jss = new JacosubDecoder();

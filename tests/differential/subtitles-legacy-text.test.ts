@@ -132,7 +132,37 @@ it('attributes every fixture like Native (probe scores against each other and th
   for (const [name, format] of Object.entries(FIXTURES)) expect(nativeAttribution(name), name).toBe(DECLARED.includes(name) ? null : format);
   // A JACOsub line that also reads as a VPlayer line: vplayer's 100 beats jacosub's 51.
   expect(nativeAttribution('legacy-date.jss')).toBe('vplayer');
+  // tty_probe (extension-gated, cnt * 99 / size for over 400 printable bytes) beats jacosub's 51 and subviewer1's 50.
+  expect(nativeAttribution('legacy-tty-jacosub.txt')).toBe('tty');
+  expect(nativeAttribution('legacy-tty-subviewer1.txt')).toBe('tty');
+  expect(nativeAttribution('legacy-short-jacosub.txt')).toBe('jacosub');
 });
+
+it('refuses plain ASCII .txt inputs that Native reads with the tty demuxer, and reads them when declared or short', async () => {
+  const filesystem = await createNodeFileSystem({root, maxReadBytes: 65536, maxWriteBytes: 65536});
+  for (const name of ['legacy-tty-jacosub.txt', 'legacy-tty-subviewer1.txt']) {
+    // Native opens a tty video stream: no stream for a subtitle output.
+    const reference = run(['-y', '-i', name, 'tty-n.srt']);
+    expect(reference.status, reference.stderr).toBe(234);
+    expect(reference.stderr).toContain('Output file does not contain any stream');
+    clear('tty-n.srt');
+    for (const output of ['/o.srt', '/o.ass', '/o.crc']) await refused(['-i', '/' + name, ...(output.endsWith('.crc') ? ['-map', '0', '-c', 'copy', '-f', 'framecrc'] : []), output], /tty/);
+    const probe = await new FFprobe({filesystem}).exec(['-v', 'error', '-show_format', name]);
+    expect(probe.exitCode, name).not.toBe(0);
+    expect(probe.error?.code, name).toBe('unsupported-command');
+    expect(probe.error?.message, name).toMatch(/tty/);
+    expect(Buffer.from(probe.stdout).length, name).toBe(0);
+  }
+  for (const line of ['-f jacosub -i legacy-tty-jacosub.txt o.srt', '-f jacosub -i legacy-tty-jacosub.txt -c copy o.jss', '-f subviewer1 -i legacy-tty-subviewer1.txt -bitexact o.ass',
+    '-i legacy-short-jacosub.txt o.srt', '-i legacy-short-jacosub.txt -map 0 -c copy -f framecrc o.crc']) await compare(line);
+  for (const argv of [['-v', 'error', '-f', 'jacosub', '-show_packets', '-show_format', 'legacy-tty-jacosub.txt'], ['-v', 'error', '-show_streams', '-show_format', 'legacy-short-jacosub.txt']]) {
+    const reference = spawnSync(nativeProbe, argv, {cwd: root, encoding: 'latin1'});
+    const result = await new FFprobe({filesystem}).exec(argv);
+    expect(result.exitCode, argv.join(' ')).toBe(reference.status);
+    expect(Buffer.from(result.stdout).toString('latin1'), argv.join(' ')).toBe(reference.stdout);
+    probes++;
+  }
+}, 300000);
 
 it('matches Native for the aqtitle subfps, keep_ass_markup, the jacosub muxer, encoders and the error paths of the demuxers', async () => {
   for (const line of [
@@ -147,6 +177,13 @@ it('matches Native for the aqtitle subfps, keep_ass_markup, the jacosub muxer, e
     '-f pjs -i legacy.pjs o.srt', '-f mpsub -i legacy-mpsub.sub o.srt', '-f aqtitle -i legacy.aqt o.srt', '-f vplayer -i legacy-mpsub.sub o.srt', '-f sami -i legacy.rt o.srt', '-f realtext -i legacy.smi o.srt',
     '-f subviewer -i legacy-v1.sub o.srt', '-f jacosub -i legacy.stl o.srt', '-f pjs -i legacy.jss o.srt', '-f mpsub -i legacy.aqt o.srt', '-f aqtitle -i legacy-mpsub.sub o.srt',
     '-i legacy-nbsp.smi o.srt', '-i legacy-nbsp.smi -bitexact o.ass', '-i legacy-nbsp.smi -c copy -map 0 -f framecrc o.crc', '-i legacy-nbsp-few.smi o.srt', '-i legacy-latin1.vplayer.txt o.srt',
+    // ff_htmlmarkup_to_ass's AVERROR(ENOMEM) for a conversion reaching the 2048-byte buffer before (strip) and after its \N strip.
+    '-i legacy-overflow-strip.smi o.srt', '-i legacy-overflow-strip.smi -bitexact o.ass', '-i legacy-overflow-strip.smi -map 0 -c:s ass -f framemd5 o.md5',
+    '-i legacy-overflow-edge.smi o.srt', '-i legacy-overflow-edge.smi -bitexact o.ass', '-i legacy-overflow-words.smi o.srt', '-i legacy-overflow-words.smi -c:s webvtt o.vtt', '-i legacy-overflow-words.smi -map 0 -c copy -f framecrc o.crc',
+    // Timestamps in libavformat's relative range, moved down by RELATIVE_TS_BASE.
+    '-i legacy-relative.pjs -map 0 -c copy -f framecrc o.crc', '-i legacy-relative.pjs -map 0 -c copy -f framemd5 o.md5', '-i legacy-relative.pjs -map 0 -c:s text -f framecrc o.crc',
+    '-i legacy-relative-mpsub.sub -map 0 -c copy -f framecrc o.crc', '-i legacy-relative-mpsub.sub -map 0 -c:s ass -f framemd5 o.md5',
+    '-i legacy-relative.aqt -map 0 -c copy -f framecrc o.crc', '-i legacy-relative.aqt -map 0 -c:s ass -f framecrc o.crc', '-i legacy-relative.aqt -c copy o.srt',
   ]) await compare(line);
 }, 600000);
 
@@ -234,7 +271,8 @@ const PROBE_OPTIONS = [['-show_streams'], ['-show_format'], ['-show_packets'], [
 it('matches Native ffprobe on every fixture and the generated corpus (streams, format, packets; default and json writers)', async () => {
   const filesystem = await createNodeFileSystem({root, maxReadBytes: 65536, maxWriteBytes: 65536});
   const inputs = [...Object.entries(FIXTURES).map(([name, format]) => ({name, format})), ...FUZZ.filter((_, i) => i % 3 === 0),
-    {name: 'legacy-invalid.sub', format: 'subviewer'}, {name: 'legacy-huge.smi', format: 'sami'}, {name: 'legacy-twowindows.rt', format: 'realtext'}];
+    {name: 'legacy-invalid.sub', format: 'subviewer'}, {name: 'legacy-huge.smi', format: 'sami'}, {name: 'legacy-twowindows.rt', format: 'realtext'},
+    {name: 'legacy-overflow-strip.smi', format: 'sami'}, {name: 'legacy-overflow-edge.smi', format: 'sami'}, {name: 'legacy-overflow-words.smi', format: 'sami'}, {name: 'legacy-relative.pjs', format: 'pjs'}, {name: 'legacy-relative-mpsub.sub', format: 'mpsub'}, {name: 'legacy-relative.aqt', format: 'aqtitle'}];
   for (const {name, format} of inputs) {
     const attributed = nativeAttribution(name) === format;
     for (const options of PROBE_OPTIONS) for (const declare of [false, true]) {

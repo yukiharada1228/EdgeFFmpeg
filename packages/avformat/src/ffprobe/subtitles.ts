@@ -8,7 +8,7 @@
 // libavformat/microdvddec.c, mpl2dec.c and lrcdec.c; SAMI, SubViewer 1/2, VPlayer, RealText, JACOsub, Spruce STL, PJS,
 // MPSub and AQTitle inputs their libavformat demuxers (samidec.c ... aqtitledec.c). See ../../NOTICE-SUBTITLES,
 // ../../NOTICE-WEBVTT, ../../NOTICE-MICRODVD-MPL2-LRC, ../../NOTICE-LEGACY-TEXT-SUBTITLES and NOTICE-FFPROBE.
-import {openAss, openLegacyTextSubtitle, openLrc, openMicrodvd, openMpl2, openSrt, openWebvtt, SubtitleDemuxError, SubtitleReadHeaderError} from '@edge-ffmpeg/containers';
+import {openAss, openLegacyTextSubtitle, openLrc, openMicrodvd, openMpl2, openSrt, openWebvtt, RELATIVE_TS_BASE, SubtitleDemuxError, SubtitleReadHeaderError} from '@edge-ffmpeg/containers';
 import type {SubtitlePacket} from '@edge-ffmpeg/containers';
 import {ProbeInvalidData} from './io.js';
 import type {ProbeReader} from './io.js';
@@ -61,13 +61,22 @@ export async function probeSubtitles(reader: ProbeReader, format: ProbedSubtitle
   }
   const packets: SubtitlePacket[] = readPackets ? [...input.all] : [];
   let startTime = AV_NOPTS_VALUE;
-  // update_initial_timestamps on the first packet with a pts (compute_pkt_fields skips packets without pts, dts and a
-  // positive duration, like the aqtitle text before any marker): first_dts needs dts >= INT_MIN relative to the initial
-  // cur_dts.
-  const first = readPackets ? packets.find(packet => packet.pts !== AV_NOPTS_VALUE) : undefined;
-  if (first) {
-    if (first.pts < INT32_MIN) throw new FFprobeRefusal('Subtitle packets before INT_MIN ticks are not supported with -show_packets (Native defers the stream start time)');
-    startTime = first.pts;
+  // update_initial_timestamps on the packets with a pts (compute_pkt_fields skips packets without pts, dts and a
+  // positive duration, like the aqtitle text before any marker), from the initial cur_dts RELATIVE_TS_BASE: first_dts
+  // needs dts >= INT_MIN relative to cur_dts and a dts outside the relative range; a packet failing that still advances
+  // cur_dts by its duration (av_add_stable) when the duration is not negative, and the next packet tries again.
+  if (readPackets) {
+    let curDts = RELATIVE_TS_BASE;
+    for (const packet of packets) {
+      if (packet.pts === AV_NOPTS_VALUE) continue;
+      const raw = packet.relative ? packet.pts + RELATIVE_TS_BASE : packet.pts;
+      if (curDts >= INT32_MIN + RELATIVE_TS_BASE && raw >= INT32_MIN + (curDts - RELATIVE_TS_BASE) && !packet.relative) { startTime = raw; break; }
+      if (!packet.relative && curDts === RELATIVE_TS_BASE) throw new FFprobeRefusal('Subtitle packets before INT_MIN ticks are not supported with -show_packets (Native defers the stream start time)');
+      if (packet.duration < 0n) continue;
+      // av_add_stable(time_base, pts, duration * time_base, 1): exact for an int duration that does not overflow.
+      if (packet.duration > 0x7fffffffn || raw > ((1n << 63n) - 1n) - packet.duration) throw new FFprobeRefusal('Subtitle packets in the relative timestamp range (or after one) with a duration that overflows the stream cur_dts are not supported with -show_packets');
+      curDts = raw + packet.duration;
+    }
   }
   const probePackets: ProbePacket[] = packets.map(packet => ({
     streamIndex: 0, pts: packet.pts, dts: packet.pts, duration: packet.duration, size: packet.data.length, pos: packet.pos, flags: 1,

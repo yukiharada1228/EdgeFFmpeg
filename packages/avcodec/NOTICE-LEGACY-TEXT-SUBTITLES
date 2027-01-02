@@ -12,5 +12,5 @@ libavutil/bprint.c, Copyright (c) 2012 Nicolas George. The ASS helpers they shar
 in NOTICE-SUBTITLES.
 LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
 remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at
-runtime. The JACOsub \D and \T codes (the current local date and time) and SAMI paragraphs whose ASS conversion exceeds
-the decoder's 2048-byte buffer are refused.
+runtime. The JACOsub \D and \T codes (the current local date and time) are refused. A SAMI ASS conversion that fills
+the decoder's 2048-byte buffer fails the packet with AVERROR(ENOMEM), as ff_htmlmarkup_to_ass does.
