@@ -1,0 +1,24 @@
+src/prores-mov.ts adapts, from the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavformat/isom_tags.c: the sample entry fourccs of AV_CODEC_ID_PRORES
+  (apch, apcn, apcs, apco, ap4h, ap4x). Copyright (c) 2001 Fabrice Bellard,
+  (c) 2002 Francois Revol, (c) 2006 Baptiste Coudurier.
+- libavformat/mov.c: mov_read_pasp and mov_read_trak's stream sample aspect
+  ratio (the pasp spacing, else the track header display size against the
+  sample entry size), read through the existing mov demuxer port
+  (../containers/src/mp4, see ../containers/NOTICE-MP4). Copyright (c) 2001
+  Fabrice Bellard, (c) 2009 Baptiste Coudurier.
+- libavformat/demux.c and avformat.c (through h264-framecrc.ts and
+  h264-rate-probe.ts): the r_frame_rate of avformat_find_stream_info,
+  ff_rfps_calculate and av_guess_frame_rate. Copyright (c) 2000, 2001, 2002
+  Fabrice Bellard.
+- fftools/ffmpeg_demux.c (ts_offset), fftools/ffmpeg_dec.c (sar_override and
+  the frame timestamps), fftools/ffmpeg_filter.c (video_sync_process through
+  video-output/sync.ts), fftools/ffmpeg_mux_init.c (the automatic audio
+  mapping of the framecrc/framemd5 muxers). Copyright (c) 2000-2003 Fabrice
+  Bellard and contributors.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

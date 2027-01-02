@@ -1,4 +1,4 @@
-export type VideoPixelFormat='gray16be'|'ya8'|'ya16be'|'rgb48be'|'rgba64be'|'gray'|'rgb24'|'bgr24'|'rgba'|'bgra'|'argb'|'abgr'|'yuv420p'|'yuv422p'|'yuv444p'|'yuva420p'|'nv12'|'nv21'|'gbrp'|'bgr555le'|'bgr555be'|'bgr565le'|'bgr565be'|'bgr444le'|'bgr444be'|'rgb555le'|'rgb565le'|'rgb444le'|'rgb555be'|'rgb565be'|'rgb444be'|'rgb0'|'bgr0'|'0rgb'|'0bgr'|'rgb8'|'bgr8'|'rgb4_byte'|'bgr4_byte'|'pal8'|'monob'|'monow'|'yuv420p10le'|'yuv422p10le'|'yuv444p10le'|'yuv420p16le'|'gray10le'|'gray16le'|'p010le';
+export type VideoPixelFormat='gray16be'|'ya8'|'ya16be'|'rgb48be'|'rgba64be'|'gray'|'rgb24'|'bgr24'|'rgba'|'bgra'|'argb'|'abgr'|'yuv420p'|'yuv422p'|'yuv444p'|'yuva420p'|'nv12'|'nv21'|'gbrp'|'bgr555le'|'bgr555be'|'bgr565le'|'bgr565be'|'bgr444le'|'bgr444be'|'rgb555le'|'rgb565le'|'rgb444le'|'rgb555be'|'rgb565be'|'rgb444be'|'rgb0'|'bgr0'|'0rgb'|'0bgr'|'rgb8'|'bgr8'|'rgb4_byte'|'bgr4_byte'|'pal8'|'monob'|'monow'|'yuv420p10le'|'yuv422p10le'|'yuv444p10le'|'yuv422p12le'|'yuv444p12le'|'yuv420p16le'|'gray10le'|'gray16le'|'p010le';
 export class PixelLayoutError extends Error {}
 export interface PixelPlaneLayout {readonly width:number;readonly height:number;readonly rowBytes:number;readonly offset:number;readonly bytes:number}
 export interface PixelLayout {readonly width:number;readonly height:number;readonly pixelFormat:VideoPixelFormat;readonly bytes:number;readonly planes:readonly PixelPlaneLayout[]}
@@ -10,8 +10,8 @@ export function pixelLayout(pixelFormat:string,width:number,height:number):Pixel
   switch(format){
     case 'gray16be':case 'ya8':case 'gray10le':case 'gray16le':shapes=[[width,height,2]];break;
     case 'yuv420p10le':case 'yuv420p16le':shapes=[[width,height,2],[halfWidth,halfHeight,2],[halfWidth,halfHeight,2]];break;
-    case 'yuv422p10le':shapes=[[width,height,2],[halfWidth,height,2],[halfWidth,height,2]];break;
-    case 'yuv444p10le':shapes=[[width,height,2],[width,height,2],[width,height,2]];break;
+    case 'yuv422p10le':case 'yuv422p12le':shapes=[[width,height,2],[halfWidth,height,2],[halfWidth,height,2]];break;
+    case 'yuv444p10le':case 'yuv444p12le':shapes=[[width,height,2],[width,height,2],[width,height,2]];break;
     case 'p010le':shapes=[[width,height,2],[halfWidth,halfHeight,4]];break;
     case 'ya16be':shapes=[[width,height,4]];break;
     case 'rgb48be':shapes=[[width,height,6]];break;
