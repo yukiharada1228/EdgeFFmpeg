@@ -1,6 +1,7 @@
 // Records sin() of the host libm: one big-endian binary64 hex argument per input line, one hex result per output line.
 // tests/fixtures/darwin-libm/sin.json was recorded with it on the pinned darwin-arm64 reference host, and
 // packages/swresample/src/darwin-libm.ts (darwinSin) was compared with it argument by argument.
+// tests/fixtures/darwin-libm/sin-large.json (|x| >= 2^19) was recorded with it too, for packages/avfilter/src/audio/darwin-sin-large.ts.
 // clang -O2 tools/libm-probe/darwin-sin.c -o darwin-sin && printf '3ff0000000000000\n' | ./darwin-sin
 // See docs/contributing/chorus-flanger.md and tests/fixtures/darwin-libm/README.md.
 #include <math.h>

@@ -1,0 +1,22 @@
+aexciter audio filter (src/audio/aexciter.ts)
+
+src/audio/aexciter.ts adapts FFmpeg libavfilter/af_aexciter.c: the level_in,
+level_out, amount, drive, blend, freq, ceil and listen AVOptions,
+set_params(), bprocess(), distortion_process() and filter_frame() on packed
+double samples (FILTER_SINGLE_SAMPLEFMT(AV_SAMPLE_FMT_DBL)).
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) Markus Schmidt and Christian Holschuh
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 reference object
+af_aexciter.o: set_params' 2 rdrive^2 - 1, kc denominator, sq, ap (fnmsub),
+imr and srct denominator, every bprocess update, both distortion branches
+(fmadd/fmsub and the fnmul) and the output mix are computed as the object code
+fuses them; the high-pass and low-pass coefficients use one __sincos_stret call
+each (the reference host's libsystem_m, src/audio/darwin-libm.ts).
+
+This is a scoped adaptation: timeline enable, runtime commands, generic filter
+options, quoting and escaping, automatic rate conversion and FLAC input are
+refused. The linux/x64 reference (glibc libm, no contraction) is not modelled.

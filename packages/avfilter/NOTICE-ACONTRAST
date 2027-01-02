@@ -1,0 +1,23 @@
+acontrast audio filter (src/audio/acontrast.ts)
+
+src/audio/acontrast.ts adapts FFmpeg libavfilter/af_acontrast.c: the contrast
+AVOption (AV_OPT_TYPE_FLOAT), filter_frame()'s contrast / 750 and the
+filter_flt, filter_fltp, filter_dbl and filter_dblp loops in the
+FILTER_SAMPLEFMTS order flt, fltp, dbl, dblp.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2008 Rob Sykes
+Copyright (c) 2017 Paul B Mahol
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 reference object
+af_acontrast.o: d = src * M_PI_2 (rounded to binary32 in the float loops),
+then sin(d + contrast * sin(d * 4)) with the multiply-add fused (fmadd/fmla in
+both precisions). sinf is the reference host's libsystem_m sinf
+(src/showspectrum-libm.ts), sin the host's sin() on every argument
+(src/audio/darwin-sin-large.ts), and the binary32 fmaf is xfade-libm.ts's.
+
+This is a scoped adaptation: enable (native refuses it too), generic filter
+options, quoting and escaping, automatic rate conversion and FLAC input are
+refused. The linux/x64 reference (glibc libm, no contraction) is not modelled.

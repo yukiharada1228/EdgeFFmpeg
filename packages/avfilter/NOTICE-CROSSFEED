@@ -1,0 +1,25 @@
+crossfeed audio filter (src/audio/crossfeed.ts)
+
+src/audio/crossfeed.ts adapts FFmpeg libavfilter/af_crossfeed.c: the
+strength, range, slope, level_in, level_out and block_size AVOptions,
+query_formats() (packed double, stereo only), config_input()'s shelf
+coefficients and filter_frame()'s block_size 0 loop.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+af_crossfeed.c is part of FFmpeg and carries no individual copyright line.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 reference object
+af_crossfeed.o: A = ff_exp10(strength * -30 / 40) as exp2(x * M_LOG2_10),
+sin(w0) and cos(w0) from one __sincos_stret call, the shelf terms with the
+multiply-adds the object code fuses (fmadd/fmsub), the division by a0, and the
+per-sample biquad with its three fused multiply-adds. exp2 and __sincos_stret
+are the reference host's libsystem_m functions (src/audio/darwin-libm.ts; see
+NOTICE-DARWIN-LIBM).
+
+This is a scoped adaptation: block_size above 0 (the reversed block filter
+with its one-block delay), timeline enable, runtime commands, non-stereo
+input (native remixes implicitly), generic filter options, quoting and
+escaping, automatic rate conversion and FLAC input are refused. The linux/x64
+reference (glibc libm, no contraction) is not modelled.

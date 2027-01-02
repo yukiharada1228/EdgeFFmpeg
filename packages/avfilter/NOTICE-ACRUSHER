@@ -1,0 +1,29 @@
+acrusher audio filter (src/audio/acrusher.ts)
+
+src/audio/acrusher.ts adapts FFmpeg libavfilter/af_acrusher.c: the level_in,
+level_out, bits, mix, mode (lin, log), dc, aa, samples, lfo, lforange and
+lforate AVOptions, config_input()'s derived constants (idc, coeff, sqr, aa1,
+round and the LFO range smin/sdiff), and filter_frame() with samplereduction(),
+add_dc()/remove_dc(), factor(), bitreduction(), lfo_get() and lfo_advance() on
+packed double samples (FILTER_SINGLE_SAMPLEFMT(AV_SAMPLE_FMT_DBL)).
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) Markus Schmidt and Christian Holschuh
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 reference object af_acrusher.o
+(Apple clang, -ffp-contract=on): the dry/wet mix, the log-mode y, the
+interpolations (including an fnmadd), the final mix and the LFO's samples and
+phase updates are fused multiply-adds there and are computed with one
+rounding; roundf(y) rounds the double to binary32 first (fcvt, frinta); round()
+and lround are fcvtas; fmod(x, 1) is x - trunc(x). exp2, exp, log and sin are
+the reference host's libsystem_m functions (src/audio/darwin-libm.ts and
+src/audio/darwin-sin-large.ts; see NOTICE-DARWIN-LIBM and
+NOTICE-SIMPLE-EFFECTS).
+
+This is a scoped adaptation: timeline enable, runtime commands
+(process_command), generic filter options, quoting and escaping, integer
+option expressions other than decimal literals and the unit constants,
+automatic rate conversion and FLAC input are refused. The linux/x64 reference
+(glibc libm, no contraction) is not modelled.
