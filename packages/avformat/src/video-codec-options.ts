@@ -40,7 +40,7 @@ export const parseVideoDecoderThreads=(text:string,profile:ExpressionNumericProf
  * AVOption value. Execution remains serial in this runtime. */
 export function validateVideoEncoderThreads(text:string,profile:ExpressionNumericProfile,codec:string|null,threadType=3):number{
  const count=parseVideoThreadCount(text,profile,'encoder');
- if((threadType&1)!==0&&codec!==null&&['png','qoi','rawvideo','mjpeg'].includes(codec)&&count>64)invalid('Encoder frame thread count exceeds 64');
+ if((threadType&1)!==0&&codec!==null&&['png','qoi','rawvideo','mjpeg','tiff'].includes(codec)&&count>64)invalid('Encoder frame thread count exceeds 64');
  return count;
 }
 

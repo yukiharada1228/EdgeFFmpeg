@@ -40,7 +40,8 @@ import {executeHevcRawInput,hevcRawInputDeclared,hevcRawInputNamed,probeHevcRawI
 import {routeVp8Ivf} from './vp8-ivf.js';
 import {routeProresMov} from './prores-mov.js';
 import {routeWebpInput} from './webp-input.js';
-import {webpAnimProbeScore,webpProbeScore} from '@edge-ffmpeg/avcodec';
+import {routeTiffInput} from './tiff-input.js';
+import {tiffProbeScore,webpAnimProbeScore,webpProbeScore} from '@edge-ffmpeg/avcodec';
 import {executeYuv4mpegInput,probeYuv4mpegInput,yuv4mpegInputDeclared,yuv4mpegInputNamed} from './yuv4mpeg-input.js';
 import type {H264BackendConfiguration} from './mp4-h264.js';
 import {createBmpBackend} from './bmp-stream.js';
@@ -245,6 +246,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // WebP (webp.c and img2dec.c webp_pipe): -f webp_pipe, or one undeclared input whose head webp_probe claims (RIFF/WEBP,
       // score 99), decoded to rawvideo/framecrc/framemd5 or stream-copied; animated files (webp_anim, score 100) are refused.
       {const routed=await routeWebpInput(command,context,{arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment});if(routed)return routed;}
+      // TIFF (tiff.c and img2dec.c tiff_pipe): -f tiff_pipe, or one undeclared .tif/.tiff input whose head tiff_probe
+      // claims (score 51, above image2's 50 for the extension), decoded to rawvideo/framecrc/framemd5 or stream-copied.
+      {const routed=await routeTiffInput(command,context,{arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment});if(routed)return routed;}
       // Raw H.264 (h264dec.c): -f h264, or one undeclared input named .h264/.264/.h26l/.avc that the h264 probe claims (and
       // the MP4 and MPEG-TS probes, which score higher, do not). Other undeclared names are not content-probed here.
       if(h264RawInputDeclared(command))return executeH264RawInput(command,context,{h264:options.h264,probeScore:0});
@@ -561,6 +565,12 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if(webpAnimProbeScore(head)||webpProbeScore(head)){
           if(image2||gif||yuv4mpeg||aviVideo)unsupported('WebP input is implemented for rawvideo, framecrc, framemd5 and image2pipe (stream copy) outputs only');
           const routed=await routeWebpInput(command,context,{arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment,accepted:acceptedReader});
+          if(routed)return routed;
+        }
+        // TIFF content under another name: tiff_probe (51) outranks image2's extension score and the other image probes here.
+        if(tiffProbeScore(head.subarray(0,4))){
+          if(image2||gif||yuv4mpeg||aviVideo)unsupported('TIFF input is implemented for rawvideo, framecrc, framemd5 and image2pipe (stream copy) outputs only');
+          const routed=await routeTiffInput(command,context,{arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment,accepted:acceptedReader});
           if(routed)return routed;
         }
       }
