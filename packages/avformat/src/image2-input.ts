@@ -13,9 +13,9 @@ import {parseVideoFrameRate,pixelLayout} from '@edge-ffmpeg/avutil';
 import {parseFrameLimit} from '@edge-ffmpeg/cli';
 import type {Option,ParsedCommand} from '@edge-ffmpeg/cli';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
-import type {BmpOptions,MjpegPixelFormat,PnmCodec} from '@edge-ffmpeg/avcodec';
+import type {BmpOptions,MjpegPixelFormat,PnmCodec,PnmCodecState} from '@edge-ffmpeg/avcodec';
 import type {WebpCodecContext} from '@edge-ffmpeg/avcodec';
-import {BmpError,GifDecodeError,GifResourceError,MjpegError,MjpegUnsupportedError,PnmError,PnmUnsupportedError,QoiError,WebpBudgetError,WebpDecodeError,WebpUnsupportedError,createGifDecoder,createMjpegDecoder,decodeBmp,decodePnm,decodeQoi,decodeWebp,mjpegPlaneLayout,pnmPlaneLayout} from '@edge-ffmpeg/avcodec';
+import {BmpError,GifDecodeError,GifResourceError,MjpegError,MjpegUnsupportedError,PnmError,PnmUnsupportedError,QoiError,WebpBudgetError,WebpDecodeError,WebpUnsupportedError,createGifDecoder,createMjpegDecoder,decodeBmp,decodePnm,probeBmpHeader,decodeQoi,decodeWebp,mjpegPlaneLayout,pnmPlaneLayout} from '@edge-ffmpeg/avcodec';
 import {Image2DemuxError,Image2OpenError,Image2ResourceError,WebpPipeError,ffmpegReferenceMuxerSoftware,frameCrcChecksum,frameHashListing,image2DemuxerCodec,image2NumberTest,image2Packets,image2PatternWidth,image2MaxPatternWidth,image2UnopenedProbeScore,readImage2Header,webpPipePackets} from '@edge-ffmpeg/containers';
 import type {Image2DemuxOptions,Image2DemuxSource,Image2Packet,Image2PatternType} from '@edge-ffmpeg/containers';
 import {parseNativeFloatOption} from './native-float-option.js';
@@ -67,7 +67,7 @@ export interface ImageDecoder {
   * The stream parameters the codec context holds after failed packets (what avformat_find_stream_info reports and
   * the CLI's filter graph falls back to at EOF when no picture decoded), or null when they are incomplete.
   */
- fallback?():{readonly width:number;readonly height:number;readonly pixelFormat:string}|null;
+ fallback?():{readonly width:number;readonly height:number;readonly pixelFormat:string;readonly sar?:Rational}|null;
  /** av_image_copy_to_buffer(..., align 1) rows of a decoded frame: [row bytes, rows] per plane. */
  rows(frame:VideoFrameData):readonly (readonly [number,number])[];
 }
@@ -78,14 +78,33 @@ export function createImageDecoder(codec:string,settings:DecoderSettings):ImageD
  const {signal}=settings,limits={maxFrameBytes:settings.maxFrameBytes,maxPacketBytes:settings.maxPacketBytes,signal};
  const budget=(error:unknown):never=>{throw new ExecutionError('resource-budget',error instanceof Error?error.message:String(error));};
  switch(codec){
-  case 'bmp':return {decode(packet){
+  case 'bmp':{
+   // bmp_decode_frame: ff_set_dimensions (zero on failure, leaving pix_fmt), then pix_fmt reset and assigned.
+   const codecContext:{width:number;height:number;pixelFormat:string|null}={width:0,height:0,pixelFormat:null};
+   return {decode(packet){
    try{return {frame:decodeBmp(packet,{...limits,rleLineAlignment:settings.bmpRleLineAlignment}),sar:ZERO_SAR};}
-   catch(error){if(recoverableBmpDecodeError(error))throw new RejectedPacket(bmpDecodeErrorExit(error,packet.data));if(error instanceof BmpError)budget(error);throw error;}
-  },rows:layoutRows};
-  case 'ppm':case 'pgm':case 'pgmyuv':case 'pbm':case 'pam':return {decode(packet){
-   try{return {frame:decodePnm(packet,codec as PnmCodec,limits),sar:ZERO_SAR};}
+   catch(error){
+    if(recoverableBmpDecodeError(error)){
+     const header=packet.data.length<=settings.maxPacketBytes?probeBmpHeader(packet,{maxPacketBytes:settings.maxPacketBytes,signal}):null;
+     if(header?.dimensionsUpdated){codecContext.width=header.width;codecContext.height=header.height;if(header.width>0)codecContext.pixelFormat=header.pixelFormat;}
+     throw new RejectedPacket(bmpDecodeErrorExit(error,packet.data));
+    }
+    if(error instanceof BmpError)budget(error);throw error;
+   }
+  },rows:layoutRows,fallback(){
+   const {width,height,pixelFormat}=codecContext;
+   return width>0&&height>0&&pixelFormat!==null?{width,height,pixelFormat}:null;
+  }};}
+  case 'ppm':case 'pgm':case 'pgmyuv':case 'pbm':case 'pam':{
+   // ff_pnm_decode_header writes pix_fmt and the dimensions into the codec context before a packet can fail.
+   const codecContext:PnmCodecState={pixelFormat:null,width:0,height:0};
+   return {decode(packet){
+   try{return {frame:decodePnm(packet,codec as PnmCodec,limits,codecContext),sar:ZERO_SAR};}
    catch(error){if(error instanceof PnmUnsupportedError)unsupported(error.message);if(error instanceof PnmError&&!error.message.includes('budget'))throw new RejectedPacket(183);if(error instanceof PnmError)budget(error);throw error;}
-  },rows:frame=>pnmPlaneLayout(frame.pixelFormat,frame.width,frame.height).map(plane=>[plane.rowBytes,plane.rows] as const)};
+  },rows:frame=>pnmPlaneLayout(frame.pixelFormat,frame.width,frame.height).map(plane=>[plane.rowBytes,plane.rows] as const),fallback(){
+   const {width,height,pixelFormat}=codecContext;
+   return width>0&&height>0&&pixelFormat!==null?{width,height,pixelFormat}:null;
+  }};}
   case 'qoi':return {decode(packet){
    // qoi_decode_frame's own rejections (size, color space, ff_set_dimensions, channels) are decode errors.
    const state=qoiNativeHeader(packet.data);if(!state.valid)throw new RejectedPacket(state.errorExitCode);
@@ -108,7 +127,11 @@ export function createImageDecoder(codec:string,settings:DecoderSettings):ImageD
      if(error.code==='EOF')throw new DecoderEnded();
      throw new RejectedPacket(EXIT[error.code],error.nativeMessage);
     }
-   },rows:layoutRows};
+   },rows:layoutRows,fallback(){
+    // gif_decode_init sets AV_PIX_FMT_RGB32 once; a keyframe header sets the screen size and aspect before failing.
+    const {width,height}=decoder;
+    return width>0&&height>0?{width,height,pixelFormat:'bgra',sar:decoder.sampleAspectRatio??ZERO_SAR}:null;
+   }};
   }
   case 'mjpeg':{
    const decoder=createMjpegDecoder({idct:settings.idctNeon?'neon':'c',maxFrameBytes:settings.maxFrameBytes,signal});
@@ -344,6 +367,10 @@ async function executeImage2(context:BackendContext,options:Image2ExecuteOptions
  };
  const decoded={count:0,errors:0},text=new TextEncoder(),timeBase=header.timeBase;
  let failedOnError:RejectedPacket|null=null,decoderEnded=false;
+ // avformat_find_stream_info stops decoding once the codec context holds a size and pixel format: when no picture
+ // decodes, the stream parameters are those the first failed packets left, not the last ones.
+ const probed:{parameters:ReturnType<NonNullable<ImageDecoder['fallback']>>}={parameters:null};
+ const noteFailure=()=>{probed.parameters??=options.decoder.fallback?.()??null;};
  const decodeNext=async():Promise<{packet:Image2Packet;outcome:DecodeOutcome}|null>=>{
   for(;;){
    signal.throwIfAborted();
@@ -354,7 +381,7 @@ async function executeImage2(context:BackendContext,options:Image2ExecuteOptions
     signal.throwIfAborted();
     if(error instanceof DecoderEnded){decoderEnded=true;return null;}
     if(!(error instanceof RejectedPacket))throw error;
-    decoded.errors++;context.reportDiagnostic?.({code:'decode-error',message:`Error submitting packet to decoder (${packet.filename}): ${error.nativeMessage}`});
+    decoded.errors++;noteFailure();context.reportDiagnostic?.({code:'decode-error',message:`Error submitting packet to decoder (${packet.filename}): ${error.nativeMessage}`});
     if(options.exitOnError){failedOnError=error;return null;}
    }
   }
@@ -371,7 +398,7 @@ async function executeImage2(context:BackendContext,options:Image2ExecuteOptions
    catch(error){
     signal.throwIfAborted();
     if(error instanceof DecoderEnded)decoderEnded=true;
-    else if(error instanceof RejectedPacket){decoded.errors++;context.reportDiagnostic?.({code:'decode-error',message:`Error submitting packet to decoder (${pending.filename}): ${error.nativeMessage}`});if(options.exitOnError)failedOnError=error;}
+    else if(error instanceof RejectedPacket){decoded.errors++;noteFailure();context.reportDiagnostic?.({code:'decode-error',message:`Error submitting packet to decoder (${pending.filename}): ${error.nativeMessage}`});if(options.exitOnError)failedOnError=error;}
     else throw error;
    }
    if(!first&&!options.copy)first=await decodeNext();
@@ -405,12 +432,12 @@ async function executeImage2(context:BackendContext,options:Image2ExecuteOptions
   if(!first){
    // The codec context may keep the size and pixel format of a failed picture: the filter graph is then configured from
    // these fallback parameters at EOF and the muxer writes its header (unless -xerror stopped decoding first).
-   const fallback=!failedOnError&&!options.copy?options.decoder.fallback?.()??null:null;
+   const fallback=!failedOnError&&!options.copy?probed.parameters:null;
    // Native has already opened the output; without fallback parameters it is left empty ("Nothing was written").
    await assertOutputPolicy(context,options.output,options.overwrite,options.noOverwrite);
    const empty=await openOutputGroup(context.filesystem,[options.output],options.overwrite,signal);
    try{
-    if(fallback&&(options.format==='framecrc'||options.format==='framemd5'))await empty.writers[0]!.write(hashHeader(fallback.width,fallback.height,videoSampleAspect(undefined,fallback.width,fallback.height,false,ZERO_SAR),options.format==='framemd5'?frameHashListing('md5'):null));
+    if(fallback&&(options.format==='framecrc'||options.format==='framemd5'))await empty.writers[0]!.write(hashHeader(fallback.width,fallback.height,videoSampleAspect(undefined,fallback.width,fallback.height,false,fallback.sar??ZERO_SAR),options.format==='framemd5'?frameHashListing('md5'):null));
     await empty.writers[0]!.commit();await empty.commit();
    }catch(error){if(error instanceof OutputGroupError)throw error;try{await empty.abort(error);}catch(cleanup){throw new OutputGroupError('image2 output cleanup failed',empty.effects(),error,[cleanup]);}throw error;}
    if(failedOnError)throw new Image2Failure('invalid-data','Error processing packet in decoder',failedOnError.exitCode,[options.output]);

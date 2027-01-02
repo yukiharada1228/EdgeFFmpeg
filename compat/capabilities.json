@@ -11301,7 +11301,8 @@
         "tests/differential/packed-rgb.test.ts",
         "tests/workers/packed-rgb-output.test.ts",
         "tests/integration/packed-rgb.test.ts",
-        "tests/unit/packed-rgb.test.ts"
+        "tests/unit/packed-rgb.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -12524,7 +12525,8 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/gif-decode.test.ts",
-        "tests/differential/gif-decode.test.ts"
+        "tests/differential/gif-decode.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -14280,7 +14282,8 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/netpbm.test.ts",
-        "tests/differential/netpbm.test.ts"
+        "tests/differential/netpbm.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -14361,7 +14364,8 @@
         "tests/differential/pbm-copy-time-sparse.test.ts",
         "tests/workers/pbm-copy-time.test.ts",
         "tests/differential/pbm-copy-rate.test.ts",
-        "tests/workers/pbm-copy-rate.test.ts"
+        "tests/workers/pbm-copy-rate.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -15177,7 +15181,8 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/netpbm.test.ts",
-        "tests/differential/netpbm.test.ts"
+        "tests/differential/netpbm.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -15197,7 +15202,8 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/netpbm.test.ts",
-        "tests/differential/netpbm.test.ts"
+        "tests/differential/netpbm.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -15329,7 +15335,8 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/netpbm.test.ts",
-        "tests/differential/netpbm.test.ts"
+        "tests/differential/netpbm.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -20438,7 +20445,8 @@
       "testCases": [
         "tests/differential/image2-demuxer.test.ts",
         "tests/integration/image2-demuxer-cli.test.ts",
-        "tests/unit/image2-demuxer.test.ts"
+        "tests/unit/image2-demuxer.test.ts",
+        "tests/differential/image2-failed-decode.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -20449,7 +20457,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "image2 demuxer: scoped img2dec.c port (packages/containers/src/image2-demux.ts, packages/avformat/src/image2-input.ts, packages/avformat/src/ffprobe/image2.ts; NOTICE-IMAGE2-DEMUX), byte-exact with the pinned darwin-arm64 reference (ffmpeg and ffprobe). Selected by -f image2 or, without -f, by img_read_probe before any file is opened (numbered pattern 100, glob characters 52, with an IMG_TAGS extension); a declared single JPEG without sequence options stays on the JPEG route. find_image_range (start_number / start_number_range scan, doubling last-index search that can jump gaps, the 1<<30 guard), PT_DEFAULT -> PT_SEQUENCE, the PT_NONE fallback for an existing literal URL, the ENOENT 'Could find no file or sequence' failure (254), time base 1/framerate, start_time 0, duration in images, ff_guess_image2_codec with LJPEG -> MJPEG. Options: -framerate (video rate, default 25), -loop (set_string_bool), -start_number (INT_MIN..INT_MAX expression, ERANGE 222), -start_number_range (1..INT_MAX), -pattern_type none/sequence/default (unit constants or expressions; unknown values EINVAL 234 after all options) and glob only for magic-free names (glob(GLOB_NOCHECK|GLOB_NOMAGIC) returns the name). Packets are whole files read one at a time through the VFS (no sequence buffering), key flagged, pts 0,1,2.. duration 1; the loop wrap keeps counting pts; an empty file ends the input (AVERROR_EOF); an unopenable image ends demuxing (status 0, or its errno 254/243/236 under -xerror); no first packet: 'Output file does not contain any stream' (234). Decoders: bmp, ppm/pnm, pgm, pgmyuv, pbm, pam, mjpeg (jpg/jpeg/jps/mpo/ljpg), qoi, and gif through -c:v gif (gif is not an IMG_TAG; Native fails without it). Stream parameters come from the first image that decodes; decode errors follow ffmpeg_dec.c (-xerror statuses, float32 -max_error_rate, 69). Outputs: rawvideo (VSCFR, gaps duplicated), framecrc/framemd5 (VFR) of the decoded pictures; stream copy to framecrc/framemd5/rawvideo/image2pipe with the decoded parameters in the hash headers. ffprobe -show_streams/-show_format (default and json writers, -select_streams): codec names, MJPEG Baseline/Sequential profiles, pgmyuv tv range, JPEG pc/bt470bg/center, QOI linear transfer, bits_per_raw_sample, rates, time base, duration_ts, format duration, probe_score 100/25, the ENOENT failure. Refused before any output: png (no decoder in the reference build) and the other IMG_TAGS codecs without an EdgeFFmpeg decoder (tiff, webp, targa, ...), unknown extensions without -c:v (per-packet format probing), -ts_from_file, -frame_size, -export_path_metadata, -pixel_format/-video_size, glob magic, -loop 1 without -frames:v, filters, -pix_fmt, -s, -r, -ss/-t, other maps, encoders and muxers, image2pipe copy of GIF (img2enc re-muxes through the gif muxer), decoded pictures changing size/format/aspect mid-sequence (decode paths only), copy whose first image does not decode, truncated QOI rasters (Native leaves pooled buffer contents), JPEG EXIF orientation without -noautorotate, several inputs; ffprobe -show_packets, forced decoders (GIF) and invalid option values. Evidence: tests/differential/image2-demuxer.test.ts (19 Native-encoded sequences: 228 decode + 94 copy + 33 option/pattern + 22 demux/decode-error commands, 16 refusals, 151 ffprobe commands), tests/integration/image2-demuxer-cli.test.ts (real Node ffmpeg/ffprobe launchers), tests/unit/image2-demuxer.test.ts (find_image_range against an independent restatement over 3000 generated sequences, probe scores, option statuses, pre-output refusals). Workers/workerd and Linux references not run. See docs/contributing/image2-demuxer.md."
+      "notes": "image2 demuxer: scoped img2dec.c port (packages/containers/src/image2-demux.ts, packages/avformat/src/image2-input.ts, packages/avformat/src/ffprobe/image2.ts; NOTICE-IMAGE2-DEMUX), byte-exact with the pinned darwin-arm64 reference (ffmpeg and ffprobe). Selected by -f image2 or, without -f, by img_read_probe before any file is opened (numbered pattern 100, glob characters 52, with an IMG_TAGS extension); a declared single JPEG without sequence options stays on the JPEG route. find_image_range (start_number / start_number_range scan, doubling last-index search that can jump gaps, the 1<<30 guard), PT_DEFAULT -> PT_SEQUENCE, the PT_NONE fallback for an existing literal URL, the ENOENT 'Could find no file or sequence' failure (254), time base 1/framerate, start_time 0, duration in images, ff_guess_image2_codec with LJPEG -> MJPEG. Options: -framerate (video rate, default 25), -loop (set_string_bool), -start_number (INT_MIN..INT_MAX expression, ERANGE 222), -start_number_range (1..INT_MAX), -pattern_type none/sequence/default (unit constants or expressions; unknown values EINVAL 234 after all options) and glob only for magic-free names (glob(GLOB_NOCHECK|GLOB_NOMAGIC) returns the name). Packets are whole files read one at a time through the VFS (no sequence buffering), key flagged, pts 0,1,2.. duration 1; the loop wrap keeps counting pts; an empty file ends the input (AVERROR_EOF); an unopenable image ends demuxing (status 0, or its errno 254/243/236 under -xerror); no first packet: 'Output file does not contain any stream' (234). Decoders: bmp, ppm/pnm, pgm, pgmyuv, pbm, pam, mjpeg (jpg/jpeg/jps/mpo/ljpg), qoi, and gif through -c:v gif (gif is not an IMG_TAG; Native fails without it). Stream parameters come from the first image that decodes; decode errors follow ffmpeg_dec.c (-xerror statuses, float32 -max_error_rate, 69). Outputs: rawvideo (VSCFR, gaps duplicated), framecrc/framemd5 (VFR) of the decoded pictures; stream copy to framecrc/framemd5/rawvideo/image2pipe with the decoded parameters in the hash headers. ffprobe -show_streams/-show_format (default and json writers, -select_streams): codec names, MJPEG Baseline/Sequential profiles, pgmyuv tv range, JPEG pc/bt470bg/center, QOI linear transfer, bits_per_raw_sample, rates, time base, duration_ts, format duration, probe_score 100/25, the ENOENT failure. Refused before any output: png (no decoder in the reference build) and the other IMG_TAGS codecs without an EdgeFFmpeg decoder (tiff, webp, targa, ...), unknown extensions without -c:v (per-packet format probing), -ts_from_file, -frame_size, -export_path_metadata, -pixel_format/-video_size, glob magic, -loop 1 without -frames:v, filters, -pix_fmt, -s, -r, -ss/-t, other maps, encoders and muxers, image2pipe copy of GIF (img2enc re-muxes through the gif muxer), decoded pictures changing size/format/aspect mid-sequence (decode paths only), copy whose first image does not decode, truncated QOI rasters (Native leaves pooled buffer contents), JPEG EXIF orientation without -noautorotate, several inputs; ffprobe -show_packets, forced decoders (GIF) and invalid option values. Evidence: tests/differential/image2-demuxer.test.ts (19 Native-encoded sequences: 228 decode + 94 copy + 33 option/pattern + 22 demux/decode-error commands, 16 refusals, 151 ffprobe commands), tests/integration/image2-demuxer-cli.test.ts (real Node ffmpeg/ffprobe launchers), tests/unit/image2-demuxer.test.ts (find_image_range against an independent restatement over 3000 generated sequences, probe scores, option statuses, pre-output refusals). When no picture decodes, the output Native opened is left empty, or gets its framecrc/framemd5 header from the parameters the first failed packets left in the codec context (avformat_find_stream_info stops at the first packet that completes them) for the PNM, BMP, GIF and WebP decoders; tests/differential/image2-failed-decode.test.ts covers PNM/BMP/GIF/QOI rejections (single files, sequences, -xerror, -max_error_rate, rawvideo). Workers/workerd and Linux references not run. See docs/contributing/image2-demuxer.md."
     },
     {
       "id": "demuxer.image2pipe",

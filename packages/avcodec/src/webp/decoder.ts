@@ -94,8 +94,10 @@ export function decodeWebp(packet:Uint8Array,options:WebpDecodeOptions):WebpPict
       case ALPH:{
         if(chunkSize===0)throw new WebpDecodeError('invalid ALPHA chunk size');
         const header=packet[pos]!,compression=header&3,filter=(header>>2)&3;
-        // A compression value above 1 is skipped as an unsupported ALPHA chunk.
+        // s->alpha_data and alpha_data_size follow every ALPH chunk; only has_alpha, the compression and the filter
+        // are left alone when the compression value is above 1 ("skipping unsupported ALPHA chunk").
         if(compression<=1)alpha={compression:compression as 0|1,filter,start:pos+1,size:chunkSize-1};
+        else if(alpha!==null){const kept:{compression:0|1;filter:number}=alpha;alpha={compression:kept.compression,filter:kept.filter,start:pos+1,size:chunkSize-1};}
         pos+=chunkSize;break;
       }
       case EXIF:

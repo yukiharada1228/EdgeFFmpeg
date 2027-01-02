@@ -27,7 +27,7 @@ Capabilities, all `partial`: `decoder.webp`, `codec.webp`, `demuxer.webp_pipe`. 
 
 - Chunk walk (`webp_decode_frame`): the RIFF size must fit in the packet, then chunks are read while more than 8 bytes remain; sizes are padded to even, a chunk longer than the rest ends the walk (trailing junk), and `0xffffffff` is invalid. The first `VP8 `/`VP8L` chunk decodes; later ones are skipped.
   - `VP8X`: a second one, or one after the image, is an error. Its fields are read with bytestream2 semantics and the canvas size is checked with `av_image_check_size` (EINVAL). A canvas that differs from the image only warns: the image size wins.
-  - `ALPH`: size 0 is an error; compression 0 (raw) or 1 (VP8L) with filter methods none/horizontal/vertical/gradient is kept for the next VP8 chunk, other compressions are skipped. The alpha data includes the chunk's padding byte.
+  - `ALPH`: size 0 is an error. Every ALPH chunk sets the alpha data (`s->alpha_data`, `alpha_data_size`); compression 0 (raw) or 1 (VP8L) also sets `has_alpha`, the compression and the filter method (none/horizontal/vertical/gradient), while other compressions are skipped for those three only. So an unsupported ALPH chunk after a supported one has its bytes decoded with the earlier chunk's compression and filter. The alpha data includes the chunk's padding byte.
   - `ICCP` and `XMP ` are kept as data (frame side data and metadata in Native, which rawvideo/framecrc/framemd5 do not show). Unknown chunks are skipped.
 - VP8 lossy: a fresh `Vp8Decoder` per picture (each WebP picture is a key frame and Native's frame threads each own a VP8 context); the chunk plus the following packet bytes (then zeros) are the packet and its overread. Inter frames and invisible frames are AVERROR_INVALIDDATA. The pixel format is yuv420p, or yuva420p when an ALPH chunk preceded the image.
 - Alpha: raw data copied row by row, or a headerless VP8L stream of the picture size whose green channel is the alpha plane; then the first row (horizontal), the first column (vertical) and the rest by the chosen filter, as `alpha_inverse_prediction` does (the gradient clipped).
@@ -52,6 +52,8 @@ Capabilities, all `partial`: `decoder.webp`, `codec.webp`, `demuxer.webp_pipe`. 
   - or, when the failed packets left a size and pixel format in the codec context, the filter graph is configured from those fallback parameters, so framecrc/framemd5 get their header and the status is the error-rate check (69, or 0 under `-max_error_rate 1`)
   - under `-xerror` it stays empty with status 183
   - stream copy takes its parameters from the first picture that decodes, or from those fallback parameters.
+  - `avformat_find_stream_info` stops decoding once the codec context holds a size and pixel format, so with several failed pictures the fallback parameters are those left by the first packet that completed them, not by the last one.
+  - The same fallback applies to the other image2 decoders that set the codec context before failing: PNM (`ff_pnm_decode_header` sets pix_fmt and the size, then a short raster fails), BMP (`ff_set_dimensions` then pix_fmt, then a short raster or palette fails; probed by `probeBmpHeader`) and GIF (pix_fmt set at init, the screen size and aspect ratio by a keyframe header). QOI sets pix_fmt last, so its rejections always leave the output empty.
 
 ## Refusals
 
@@ -80,7 +82,7 @@ Refused before any output, with the reason in the message:
 - `tests/unit/webp-decoder.test.ts`:
   - the VLC tables against a bit-by-bit canonical decoder, incomplete and over-subscribed codes, the reader clamp
   - the 14 predictors against the RFC 9649 formulas, the alpha filters against the specification's forward filters, written VP8L streams (packed predictors, the colour transform) against restatements
-  - the chunk walk, statuses, refusals and budgets, the fallback codec context
+  - the chunk walk, statuses, refusals and budgets, the fallback codec context, several ALPH chunks (the later data with the earlier compression and filter) against a restated horizontal filter
   - the webp parser against a naive splitter over random concatenations, leading junk, timestamps
   - CLI routing and refusals
 - `tests/differential/webp-decoder.test.ts`, byte-exact against the pinned Native ffmpeg (run with `-filter_threads 1`):
@@ -88,7 +90,9 @@ Refused before any output, with the reason in the message:
   - rawvideo, framecrc, declared `-f webp_pipe` with options, frame limits, maps
   - pipes with junk, leading junk, RIFF headers straddling the 4096-byte reads, stream copy and image2pipe copy
   - image2 single files and sequences
-  - truncated and invalid files with `-xerror` and `-max_error_rate`
+  - truncated and invalid files with `-xerror` and `-max_error_rate`; sequences of failed pictures (the first completed parameters)
+  - several ALPH chunks, supported and unsupported, in both orders
   - predictors over packed pixels that read no unwritten pixel
   - the refusals
   - the Node CLI launcher
+- `tests/differential/image2-failed-decode.test.ts`: the fallback parameters (or the empty output) of rejected PNM, BMP, GIF and QOI pictures through the image2 input pipeline

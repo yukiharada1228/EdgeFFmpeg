@@ -81,6 +81,25 @@ it('ports ff_pnm_decode_header token, maxval and AVCodecContext side effects lit
  expect(header('P7\nWIDTH 2\nHEIGHT 3\nDEPTH 5\nMAXVAL 255\nTUPLTYPE G\nENDHDR\nx','pam')).toMatchObject({ok:false,avctx:{pixelFormat:null,width:2,height:3}});
  expect(header('PF\n2 2\n-1.0\nx')).toMatchObject({ok:true,float:true,avctx:{pixelFormat:'gbrpf32le'}});expect(header('Ph\n2 2\n1\nx')).toMatchObject({ok:true,float:true,avctx:{pixelFormat:'grayf32le'}});
 });
+it('leaves the codec context fields of a rejected packet in the caller\'s state, accumulated across packets',()=>{
+ const state={pixelFormat:null as string|null,width:0,height:0};
+ // Header parsed (ff_set_dimensions, pix_fmt), raster short: AVERROR_INVALIDDATA after the fields are written.
+ expect(()=>decodePnm(packet(text('P6\n4 4\n255\nabc')),'ppm',limits,state)).toThrow(PnmError);
+ expect(state).toEqual({pixelFormat:'rgb24',width:4,height:4});
+ // A bad magic writes nothing: the earlier fields persist.
+ expect(()=>decodePnm(packet(text('P9\n4 4\n')),'ppm',limits,state)).toThrow(PnmError);
+ expect(state).toEqual({pixelFormat:'rgb24',width:4,height:4});
+ // pix_fmt is set before the size is read; a zero width then fails without touching the dimensions.
+ expect(()=>decodePnm(packet(text('P5\n0 2\n255\nab')),'pgm',limits,state)).toThrow(PnmError);
+ expect(state).toEqual({pixelFormat:'gray',width:4,height:4});
+ // 16-bit maxval upgrades the format; pgmyuv stores two thirds of the stacked height.
+ expect(()=>decodePnm(packet(text('P5\n6 6\n1000\nab')),'pgmyuv',limits,state)).toThrow(PnmError);
+ expect(state).toEqual({pixelFormat:'yuv420p10le',width:6,height:4});
+ // A decoded picture writes the same fields; no state argument keeps the call pure.
+ decodePnm(packet(text('P5\n2 1\n255\nab')),'pgm',limits,state);
+ expect(state).toEqual({pixelFormat:'gray',width:2,height:1});
+ expect(decodePnm(packet(text('P5\n2 1\n255\nab')),'pgm',limits).width).toBe(2);
+});
 it('reproduces pnmdec.c ASCII digit, overflow and truncation edges',()=>{
  const decode=(value:string|Uint8Array,codec:PnmCodec='pgm')=>decodePnm(packet(typeof value==='string'?text(value):value),codec,limits);
  // Five reads accumulate (the leading zero included); the sixth digit is consumed and dropped, the seventh starts the next sample.

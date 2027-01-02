@@ -174,6 +174,28 @@ describe('WebP container',()=>{
     const shortAlpha=new Uint8Array([...raw.subarray(0,34),11,0,0,0,0,...new Uint8Array(10),0,...raw.subarray(38+alphSize+(alphSize&1))]);new DataView(shortAlpha.buffer).setUint32(4,shortAlpha.length-8,true);
     expect(()=>decodeWebp(shortAlpha,{maxPixels:1<<20})).toThrow(/shorter than the picture/);
   });
+  it('reads the alpha bytes of a later unsupported ALPH chunk with the compression and filter of the earlier one',()=>{
+    /** The fixture with its ALPH chunk replaced by the given chunks (header byte, payload). */
+    const raw=fixture('synth-alpha-raw-none.webp'),view=new DataView(raw.buffer,raw.byteOffset),alphSize=view.getUint32(34,true),payload=raw.subarray(39,38+alphSize);
+    const rebuild=(alphas:readonly (readonly [number,Uint8Array])[])=>{
+      const parts=alphas.map(([header,data])=>{const size=data.length+1,chunk=new Uint8Array(8+size+(size&1));chunk.set([65,76,80,72],0);new DataView(chunk.buffer).setUint32(4,size,true);chunk[8]=header;chunk.set(data,9);return chunk;});
+      const out=new Uint8Array([...raw.subarray(0,30),...parts.flatMap(part=>[...part]),...raw.subarray(38+alphSize+(alphSize&1))]);new DataView(out.buffer).setUint32(4,out.length-8,true);return out;
+    };
+    const w=97,h=61,second=payload.map((value,index)=>(value*7+index)&255);
+    // Compression 0 and no filter from the first chunk: the plane is the second chunk's bytes as they are.
+    const plain=decodeWebp(rebuild([[0,payload],[0x02,second]]),{maxPixels:1<<20});
+    expect(plain.pixelFormat).toBe('yuva420p');expect(plain.info.alpha).toEqual({compression:0,filter:0});
+    expect([...plain.planes[3]!]).toEqual([...second.subarray(0,w*h)]);
+    // The horizontal filter of the first chunk, over the second chunk's bytes: first pixel kept, first column from
+    // the pixel above, every other pixel adds its left neighbour (mod 256).
+    const filtered=decodeWebp(rebuild([[1<<2,payload],[0x0f,second]]),{maxPixels:1<<20});
+    const expected=new Uint8Array(w*h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,left=x?expected[i-1]!:y?expected[i-w]!:0;expected[i]=(second[i]!+left)&255;}
+    expect(filtered.info.alpha).toEqual({compression:0,filter:1});expect([...filtered.planes[3]!]).toEqual([...expected]);
+    // A supported chunk after an unsupported one replaces everything; unsupported chunks alone leave no alpha.
+    expect([...decodeWebp(rebuild([[0x02,second],[0,payload]]),{maxPixels:1<<20}).planes[3]!]).toEqual([...payload.subarray(0,w*h)]);
+    expect(decodeWebp(rebuild([[0x02,second],[0x03,payload]]),{maxPixels:1<<20}).pixelFormat).toBe('yuv420p');
+  });
   it('keeps the codec context size and pixel format of a failed picture (the find_stream_info fallback)',()=>{
     const context:WebpCodecContext={width:0,height:0,pixelFormat:null};
     expect(()=>decodeWebp(fixture('synth-truncated-chunk.webp'),{maxPixels:1<<20,context})).toThrow(WebpDecodeError);

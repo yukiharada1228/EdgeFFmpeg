@@ -133,14 +133,15 @@ function budgets(options:PnmOptions){options.signal?.throwIfAborted();for(const 
 /**
  * One pnm_decode_frame call on a whole packet, returning owned tight planes in
  * the native decoded pixel format. Malformed input raises PnmError (native
- * AVERROR_INVALIDDATA); PFM/PHM raise PnmUnsupportedError.
+ * AVERROR_INVALIDDATA); PFM/PHM raise PnmUnsupportedError. `avctx`, when given, receives the codec context fields
+ * ff_pnm_decode_header sets (they persist even when the packet is then rejected).
  */
-export function decodePnm(packet:MediaPacket,codec:PnmCodec,options:PnmOptions):VideoFrameData{
+export function decodePnm(packet:MediaPacket,codec:PnmCodec,options:PnmOptions,avctx?:PnmCodecState):VideoFrameData{
  budgets(options);const data=packet.data;
  if(!(data instanceof Uint8Array)||data.length>options.maxPacketBytes)throw new PnmError('PNM packet exceeds budget');
  if(!pnmCodecs.includes(codec))throw new PnmError('Unknown PNM codec');
  if(packet.timeBase.num<=0n||packet.timeBase.den<=0n)throw new PnmError('Invalid PNM time base');
- const end=data.length,header=decodePnmHeader(data,0,end,codec);
+ const end=data.length,header=decodePnmHeader(data,0,end,codec,avctx);
  if(!header.ok)throw new PnmError('Invalid PNM header');
  if(header.float)throw new PnmUnsupportedError('PFM/PHM float maps are not implemented');
  const {width,height,maxval,type}=header,pixelFormat=header.pixelFormat!;let pos=header.position;

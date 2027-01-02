@@ -11,7 +11,11 @@ import {decodeBmpRle} from './bmp-rle.js';
 export class BmpError extends Error {}
 export interface BmpOptions {readonly maxFrameBytes:number;readonly maxPacketBytes:number;readonly rleLineAlignment?:8|16|32|64;readonly signal?:AbortSignal}
 export interface BmpDimensions {readonly width:number;readonly height:number}
-export interface BmpHeaderProbe extends BmpDimensions {readonly dimensionsUpdated:boolean;readonly pixelFormatKnown:boolean}
+export interface BmpHeaderProbe extends BmpDimensions {
+ readonly dimensionsUpdated:boolean;readonly pixelFormatKnown:boolean;
+ /** The avctx->pix_fmt bmp_decode_frame assigns after ff_set_dimensions succeeds (null: AV_PIX_FMT_NONE). */
+ readonly pixelFormat:string|null;
+}
 /** Dimension-only model of fresh Native BMP decoder initialization. Later pixel
  * failures must not erase dimensions already established for packet-copy metadata.
  * Validation order follows bmp.c; the allocation-free size bound follows
@@ -22,7 +26,7 @@ export function probeBmpHeader(packet:MediaPacket,options:Pick<BmpOptions,'maxPa
  if(!Number.isSafeInteger(options.maxPacketBytes)||options.maxPacketBytes<1||options.maxPacketBytes>2147483647)throw new BmpError('Invalid BMP resource budget');
  const data=packet.data;
  if(!(data instanceof Uint8Array)||data.length>options.maxPacketBytes)throw new BmpError('Invalid BMP packet size');
- const empty=(dimensionsUpdated=false)=>({width:0,height:0,dimensionsUpdated,pixelFormatKnown:false});
+ const empty=(dimensionsUpdated=false)=>({width:0,height:0,dimensionsUpdated,pixelFormatKnown:false,pixelFormat:null});
  if(data.length<14||data[0]!==0x42||data[1]!==0x4d)return empty();
  // Native AVPacket padding makes truncated header fields read as zero bytes.
  const u16=(at:number)=>(data[at]??0)+256*(data[at+1]??0),u32=(at:number)=>u16(at)+65536*u16(at+2),i32=(at:number)=>{const value=u32(at);return value>=2147483648?value-4294967296:value;};
@@ -39,7 +43,11 @@ export function probeBmpHeader(packet:MediaPacket,options:Pick<BmpOptions,'maxPa
  const pixelFormatKnown=depth===24||depth===8||((depth===1||depth===4)&&offset-header-14>0)||
   depth===32&&(compression!==3||['4278190080,16711680,65280','16711680,65280,255','65280,16711680,4278190080','255,65280,16711680'].includes(masks))||
   depth===16&&(compression===0||compression===3&&['63488,2016,31','31744,992,31','3840,240,15'].includes(masks));
- return {width,height,dimensionsUpdated:true,pixelFormatKnown};
+ const alpha=header>40?u32(66):0;
+ const pixelFormat=!pixelFormatKnown?null:depth===24?'bgr24':depth<=8?(depth===8&&offset-header-14<=0?'gray':'pal8'):
+  depth===32?(compression!==3?'bgra':({'4278190080,16711680,65280':['0bgr','abgr'],'16711680,65280,255':['bgr0','bgra'],'65280,16711680,4278190080':['0rgb','argb'],'255,65280,16711680':['rgb0','rgba']} as Record<string,[string,string]>)[masks]![alpha?1:0]):
+  compression===0?'rgb555le':({'63488,2016,31':'rgb565le','31744,992,31':'rgb555le','3840,240,15':'rgb444le'} as Record<string,string>)[masks]!;
+ return {width,height,dimensionsUpdated:true,pixelFormatKnown,pixelFormat};
 }
 /** Fresh decoder dimensions, without requiring a known pixel format. */
 export function probeBmpDimensions(packet:MediaPacket,options:Pick<BmpOptions,'maxPacketBytes'|'signal'>):BmpDimensions {

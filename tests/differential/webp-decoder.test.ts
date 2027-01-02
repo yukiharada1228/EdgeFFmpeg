@@ -9,7 +9,7 @@ import {createMediaBackend} from '@edge-ffmpeg/avformat';
 import {createNodeFileSystem} from '@edge-ffmpeg/runtime-node';
 import {pinnedReference} from '../helpers/reference-identity.js';
 import {referencePixelArithmetic} from '../helpers/reference-pixel-profile.js';
-import {packedPredictorFile} from '../helpers/webp-synth.js';
+import {Vp8lBitWriter,packedPredictorFile} from '../helpers/webp-synth.js';
 pinnedReference();
 const native=resolve('.build/reference/ffmpeg');
 const fixtures=resolve('tests/fixtures/webp');
@@ -24,7 +24,7 @@ const manifest=JSON.parse(readFileSync(join(fixtures,'manifest.json'),'utf8')) a
 const SPECIAL=new Set(['animated.webp','synth-exif.webp','synth-truncated.webp','synth-truncated-chunk.webp','synth-no-image.webp','synth-bad-signature.webp']);
 const STILL=Object.keys(manifest.files).filter(file=>!SPECIAL.has(file)&&!file.startsWith('pipe-')&&!file.startsWith('seq')).sort();
 const isInput=(arg:string)=>/\.webp$/.test(arg)&&!arg.startsWith('/')&&!arg.includes('/')&&!arg.includes('%');
-const inputArg=(arg:string,base:string)=>isInput(arg)||/^seq%03d\.webp$/.test(arg)?join(base,arg):['/picture.bin','/image'].includes(arg)?join(base,arg.slice(1)):arg;
+const inputArg=(arg:string,base:string)=>isInput(arg)||/^[a-z]+%03d\.webp$/.test(arg)?join(base,arg):['/picture.bin','/image'].includes(arg)?join(base,arg.slice(1)):arg;
 let serial=0;
 /** Runs one command through Native and the port with the same output name; status, files and bytes must match. */
 async function compare(args:readonly string[],output:string,global:readonly string[]=[]):Promise<void>{
@@ -119,6 +119,48 @@ it('decodes a predictor transform over colour-index-packed pixels when no top-ri
     writeFileSync(join(root,`packed-${mode}.webp`),packedPredictorFile(21,7,mode));
     await compare(['-i',`packed-${mode}.webp`,'-f','framemd5'],'out.md5');
   }
+},300000);
+
+/** The chunks of a fixture (type, payload). */
+const chunksOf=(name:string)=>{const data=readFileSync(join(fixtures,name)),list:{type:string;data:Buffer}[]=[];for(let at=12;at+8<=data.length;){const size=data.readUInt32LE(at+4);list.push({type:data.toString('latin1',at,at+4),data:data.subarray(at+8,at+8+size)});at+=8+size+(size&1);}return list;};
+const chunk=(type:string,data:Buffer)=>{const head=Buffer.alloc(8);head.write(type,0,'latin1');head.writeUInt32LE(data.length,4);return Buffer.concat([head,data,Buffer.alloc(data.length&1)]);};
+const riff=(parts:readonly Buffer[])=>{const body=Buffer.concat([Buffer.from('WEBP'),...parts]),head=Buffer.alloc(8);head.write('RIFF',0);head.writeUInt32LE(body.length,4);return Buffer.concat([head,body]);};
+/** A fixture's chunks with its ALPH chunk replaced by `alphas` (header byte, payload). */
+const withAlphas=(name:string,alphas:readonly (readonly [number,Buffer])[])=>riff(chunksOf(name).flatMap(entry=>entry.type==='ALPH'?alphas.map(([header,payload])=>chunk('ALPH',Buffer.concat([Buffer.from([header]),payload]))):[chunk(entry.type,entry.data)]));
+const alphaOf=(name:string)=>{const data=chunksOf(name).find(entry=>entry.type==='ALPH')!.data;return [data[0]!,data.subarray(1)] as const;};
+
+it('takes the data of every ALPH chunk but the compression and filter of the last supported one',async()=>{
+  // webp.c sets s->alpha_data/alpha_data_size from each ALPH chunk; only compression > 1 leaves has_alpha, the
+  // compression and the filter of an earlier chunk.
+  const [rawHeader,raw]=alphaOf('synth-alpha-raw-none.webp'),[horizontalHeader,horizontal]=alphaOf('synth-alpha-raw-horizontal.webp');
+  const [vp8lHeader,vp8l]=alphaOf('synth-alpha-vp8l-none.webp'),[,vp8lGradient]=alphaOf('synth-alpha-vp8l-gradient.webp');
+  const reversed=Buffer.from(raw).reverse();
+  const cases:Record<string,Buffer>={
+    'alph-raw-then-skipped.webp':withAlphas('synth-alpha-raw-none.webp',[[rawHeader,raw],[0x02,reversed]]),
+    'alph-filter-then-skipped.webp':withAlphas('synth-alpha-raw-horizontal.webp',[[horizontalHeader,horizontal],[0x0f,raw]]),
+    'alph-skipped-then-raw.webp':withAlphas('synth-alpha-raw-none.webp',[[0x02,reversed],[rawHeader,raw]]),
+    'alph-vp8l-then-skipped.webp':withAlphas('synth-alpha-vp8l-none.webp',[[vp8lHeader,vp8l],[0x03,vp8lGradient]]),
+    'alph-raw-then-two-skipped.webp':withAlphas('synth-alpha-raw-none.webp',[[rawHeader,raw],[0x02,horizontal],[0x03,reversed]]),
+  };
+  for(const [name,data] of Object.entries(cases)){
+    writeFileSync(join(root,name),data);
+    await compare(['-i',name,'-f','framemd5'],'out.md5');
+    await compare(['-f','image2','-i',name,'-f','rawvideo'],'out.raw');
+  }
+  // The skipped chunk is what a short raw plane is read from: Native then reads uninitialised frame memory.
+  writeFileSync(join(root,'alph-raw-then-short.webp'),withAlphas('synth-alpha-raw-none.webp',[[rawHeader,raw],[0x02,raw.subarray(0,100)]]));
+  await refused(['-i','alph-raw-then-short.webp','-f','framemd5'],'out.md5',/raw WebP alpha chunk shorter than the picture/);
+},300000);
+
+it('describes a sequence of failed pictures by the codec parameters of the first one',async()=>{
+  // VP8L headers with a bad version: ff_set_dimensions has run (argb) when the picture is rejected.
+  const badVersion=(width:number,height:number)=>riff([chunk('VP8L',Buffer.from(new Vp8lBitWriter().put(0x2f,8).put(width-1,14).put(height-1,14).put(0,1).put(1,3).put(0,32).bytes()))]);
+  writeFileSync(join(root,'failed001.webp'),badVersion(8,4));writeFileSync(join(root,'failed002.webp'),badVersion(5,3));
+  writeFileSync(join(root,'failed-only.webp'),badVersion(5,3));
+  await compare(['-i','failed%03d.webp','-f','framemd5'],'out.md5');
+  await compare(['-i','failed%03d.webp','-f','framecrc'],'out.crc',['-max_error_rate','1']);
+  await compare(['-f','image2','-i','failed-only.webp','-f','framemd5'],'out.md5');
+  await compare(['-i','failed-only.webp','-f','framemd5'],'out.md5');
 },300000);
 
 it('refuses animated WebP, EXIF, uninitialised reads and unported outputs before writing',async()=>{
