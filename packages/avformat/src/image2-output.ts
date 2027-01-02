@@ -16,7 +16,7 @@ const formatOf=(file:ParsedCommand['outputs'][number])=>file.options.filter(opti
 export function isImage2Output(file:ParsedCommand['outputs'][number]):boolean{const declared=formatOf(file);return declared==='image2'||declared===undefined&&image2SelectedByPath(file.url);}
 const codecName=(name:string)=>name==='-vcodec'||/^-(c|codec)(?::v(?::0)?|:0)?$/.test(name);
 /** Encoders this port writes into image2 files, all present in the pinned reference build. */
-export const image2Encoders:readonly string[]=Object.freeze(['bmp','mjpeg','pam','pbm','pgm','pgmyuv','ppm','qoi','tiff']);
+export const image2Encoders:readonly string[]=Object.freeze(['bmp','mjpeg','pam','pbm','pgm','pgmyuv','ppm','qoi','tiff','targa','sgi','sunrast','pcx']);
 /** img2enc.c muxoptions. */
 const muxerOptions=new Set(['-update','-start_number','-strftime','-frame_pts','-atomic_writing','-protocol_opts']);
 export interface Image2Request {

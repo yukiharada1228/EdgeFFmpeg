@@ -1,0 +1,19 @@
+src/sgi.ts adapts the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/sgidec.c: decode_frame (the header checks, gray/gray16be,
+  gbrp/gbrp16be and gbrap/gbrap16be with the R, G, B, A channels mapped to the
+  G, B, R, A planes), read_rle_sgi (the offset table, rows from the bottom
+  up), expand_rle_row8/expand_rle_row16 and read_uncompressed_sgi. Todd Kirby
+  <doubleshot@pacbell.net>.
+- libavcodec/sgienc.c: encode_init, encode_frame (the 512-byte header, the
+  verbatim planes and the RLE offset and length tables, big-endian 16-bit
+  samples from either byte order), sgi_rle_encode and the rle option. Todd
+  Kirby <doubleshot@pacbell.net>.
+- libavcodec/sgi.h (SGI_MAGIC, SGI_HEADER_SIZE, the channel counts).
+- libavcodec/rle.c (ff_rle_count_pixels, see NOTICE-TARGA). Copyright (c)
+  2007 Bobby Bingham.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

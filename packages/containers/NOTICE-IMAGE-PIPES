@@ -1,0 +1,17 @@
+src/image-pipe.ts adapts, from the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavformat/img2dec.c: sgi_probe, sunrast_probe and pcx_probe (their
+  AVPROBE_SCORE_EXTENSION + 1 scores and pcx_probe's AVPROBE_SCORE_EXTENSION / 4
+  for a nonzero reserved byte), the IMAGEAUTO_DEMUXER(sgi, SGI),
+  IMAGEAUTO_DEMUXER(sunrast, SUNRAST) and IMAGEAUTO_DEMUXER(pcx, PCX) pipe
+  demuxers, the pipe branch of ff_img_read_header (is_pipe,
+  AVSTREAM_PARSE_FULL without a parser, the 1/framerate time base) and
+  ff_img_read_packet (avio_size bytes per read when no parser is attached: the
+  whole input as one packet, then AVERROR_EOF; an empty input has no packet).
+  Copyright (c) 2000, 2001, 2002 Fabrice Bellard, (c) 2004 Michael
+  Niedermayer.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

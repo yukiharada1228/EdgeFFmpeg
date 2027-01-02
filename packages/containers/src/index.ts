@@ -128,6 +128,8 @@ export {WebpParser,WebpPipeError,webpPipePackets} from './webp-pipe.js';
 export type {WebpPipeOptions} from './webp-pipe.js';
 export {TiffPipeError,tiffPipePackets} from './tiff-pipe.js';
 export type {TiffPipeOptions} from './tiff-pipe.js';
+export {ImagePipeError,imagePipePackets,imagePipeProbeScore,pcxProbeScore,sgiProbeScore,sunrastProbeScore} from './image-pipe.js';
+export type {ImagePipeCodec,ImagePipeOptions} from './image-pipe.js';
 export {openAviPcm,muxAviAudio,aviAudioStream,aviFramingGroups,supportsAviAudioCodec,validateAviAudioOutput} from './avi.js';
 export type {AviAudioCodec,AviPcmInfo} from './avi.js';
 export {GifMuxer,GifMuxError,gifMuxerTimeBase,gifDelayOffset} from './gif.js';

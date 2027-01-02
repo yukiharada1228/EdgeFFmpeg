@@ -109,7 +109,7 @@ describe('image2 input command planning',()=>{
   for(const argv of [
    ['-i','/b%d.bmp','-pix_fmt','rgb24','-f','rawvideo','/out'],['-i','/b%d.bmp','-vf','null','-f','framecrc','/out'],['-loop','1','-i','/b%d.bmp','-f','framecrc','/out'],
    ['-i','/b%d.bmp','-f','matroska','/out'],['-i','/b%d.bmp','-c:v','bmp','-f','image2pipe','/out'],['-ss','1','-i','/b%d.bmp','-f','framecrc','/out'],
-   ['-f','image2','-pattern_type','glob','-i','/b?.bmp','-f','framecrc','/out'],['-pixel_format','rgb24','-i','/b%d.bmp','-f','framecrc','/out'],['-c:v','sgi','-i','/b%d.bmp','-f','framecrc','/out'],
+   ['-f','image2','-pattern_type','glob','-i','/b?.bmp','-f','framecrc','/out'],['-pixel_format','rgb24','-i','/b%d.bmp','-f','framecrc','/out'],['-c:v','xwd','-i','/b%d.bmp','-f','framecrc','/out'],
    ['-i','/b%d.bmp','-f','framecrc','/b%d.bmp'],['-i','/b%5000d.bmp','-f','framecrc','/out'],
   ]){
    const {result,writes}=await run(argv);

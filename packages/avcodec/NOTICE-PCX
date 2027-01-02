@@ -1,0 +1,25 @@
+src/pcx.ts adapts the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/pcx.c: pcx_decode_frame (the header checks, the DPI fields as the
+  sample aspect ratio, 24-bit three-plane, 8-bit with the trailing VGA
+  palette, packed 1/2/4-bit and planar 2/3/4-plane pictures, the 16-entry
+  header palette and the 1-bit black and white entries), pcx_rle_decode
+  (runs, literals, uncompressed scanlines and the reused scanline buffer) and
+  pcx_palette. Copyright (c) 2007, 2008 Ivo van Poorten.
+- libavcodec/pcxenc.c: pcx_encode_frame (the header with the 16-entry palette,
+  even line_bytes, the DPI fields from the sample aspect ratio reduced into 16
+  bits, the trailing palette) and pcx_rle_encode. Copyright (c) 2009 Daniel
+  Verkamp.
+- libavutil/imgutils.c (avpriv_set_systematic_pal2; the FFmpeg developers) and
+  libavutil/rational.c (av_reduce, through @edge-ffmpeg/avutil). Copyright (c)
+  2003 Michael Niedermayer.
+
+Not ported: a 256-colour file too short for its palette or without the palette
+marker (Native returns the packet without a frame), and scanline reads of
+bytes no row has decoded yet (uninitialised memory) raise
+ImageCodecUnsupportedError.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

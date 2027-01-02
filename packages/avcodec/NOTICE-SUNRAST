@@ -1,0 +1,23 @@
+src/sunrast.ts adapts the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/sunrast.c: sunrast_decode_frame (the type and colormap checks
+  with their AVERROR_PATCHWELCOME and AVERROR_INVALIDDATA statuses, depths 1,
+  4, 8, 24 and 32 with and without colormaps, RT_FORMAT_RGB order, the
+  16-bit scanline padding, RT_BYTE_ENCODED runs including the reads past the
+  packet into its zeroed padding, truncated data, the 1- and 4-bit colormap
+  expansion). Copyright (c) 2007, 2008 Ivo van Poorten.
+- libavcodec/sunrastenc.c: sunrast_encode_init, sunrast_encode_frame,
+  sunrast_image_write_header, sunrast_image_write_image (the colormap planes,
+  the padded scanlines, the byte-encoded runs and the updated length) and the
+  rle option. Copyright (c) 2012 Aneesh Dogra (lionaneesh)
+  <lionaneesh@gmail.com>.
+- libavcodec/sunrast.h (RAS_MAGIC, RMT_*, RT_*, RLE_TRIGGER). Copyright (c)
+  2007, 2008 Ivo van Poorten.
+
+Not ported: a truncated 1- or 4-bit colormapped bitmap (the expansion reads
+the uninitialised temporary bitmap) raises ImageCodecUnsupportedError.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.
