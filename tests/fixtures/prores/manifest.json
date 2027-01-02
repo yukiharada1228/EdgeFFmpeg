@@ -1,0 +1,146 @@
+{
+ "generator": "tests/fixtures/prores/generate.mjs",
+ "encoder": "ffmpeg version n9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+ "files": {
+  "proxy.mov": {
+   "description": "apco (Proxy) 64x48, yuv422p10le, 25 fps",
+   "bytes": 3897,
+   "sha256": "ab38e38d6711fc758b80b48c87faa33408f8df910d8842a1de203b3e6785bbf2"
+  },
+  "lt.mov": {
+   "description": "apcs (LT) 96x64 mandelbrot, 24 fps",
+   "bytes": 14895,
+   "sha256": "f32dff15ceb57aabe6d454988c7bb2b05245f54ae9e855fe1d360c2b741e4389"
+  },
+  "standard.mov": {
+   "description": "apcn (Standard) 128x72, 30000/1001 fps",
+   "bytes": 29699,
+   "sha256": "bacf06b9a0ac311ea5d339be80a65e9a780e9f3427eaee95caf28ebe7a4346b3"
+  },
+  "hq.mov": {
+   "description": "apch (HQ) 160x90 noisy content, 24 fps",
+   "bytes": 60034,
+   "sha256": "ee5091e0f189550e2303857dd4286d5ad3e6857a46730504519461d25736cbe6"
+  },
+  "4444.mov": {
+   "description": "ap4h (4444) 96x64 yuv444p10le source, decoded as yuv444p12le",
+   "bytes": 34586,
+   "sha256": "33da8cd23edd039aef50f2448b575d875f3c8a8143e7ac6d0566c18bbd2acc2b"
+  },
+  "xq.mov": {
+   "description": "ap4x (4444 XQ) 96x64 noisy yuv444p10le source, decoded as yuv444p12le",
+   "bytes": 53913,
+   "sha256": "193f99e1e0b28ecc37403117f8f883d7b049a21255b99f0cf11c8048b62c721a"
+  },
+  "odd-444.mov": {
+   "description": "ap4h 93x37 (partial macroblocks in both directions)",
+   "bytes": 24637,
+   "sha256": "7a5721c180590f831fe8ddbc0be2950f84ec25786148c70dad426469e7fd4932"
+  },
+  "odd-422.mov": {
+   "description": "apcn 33x17 (odd chroma width)",
+   "bytes": 3054,
+   "sha256": "07fcb68c34cf4c935b805459750a07bde984af38ab1dcabe383636f0acafdba5"
+  },
+  "tiny.mov": {
+   "description": "apcn 1x1",
+   "bytes": 1252,
+   "sha256": "138d27aa685a09d6c10ce983e46ab4938ef605fd4a0964992019aa9610d7dcfd"
+  },
+  "wide-slices.mov": {
+   "description": "apch 232x48: 15 macroblocks per row split into 8+4+2+1 slices",
+   "bytes": 17023,
+   "sha256": "7b8830f0e1adbc07f3b6212b9e44264a7b04404918b58ea0403e2f233dc96c8d"
+  },
+  "slice1.mov": {
+   "description": "apcs 200x120 noise with one macroblock per slice",
+   "bytes": 31634,
+   "sha256": "c1ccc30d945331b18f059b7860282e6b37845aeb2367d60ea813e1ceee44febb"
+  },
+  "slice2.mov": {
+   "description": "apcn 200x120 with two macroblocks per slice",
+   "bytes": 33052,
+   "sha256": "dd76e169151858d5ebb1e72dad45a80bb17909ef1c8272277137f3b4a309ad02"
+  },
+  "slice4-444.mov": {
+   "description": "ap4h 200x120 with four macroblocks per slice",
+   "bytes": 63948,
+   "sha256": "8c264dd5729cb1034d623e045ac2aeba734e951a08f056e2cb4c74fd25579b24"
+  },
+  "overquant.mov": {
+   "description": "apco on heavy noise at 128 bits per macroblock: slice quantisers up to 127",
+   "bytes": 3642,
+   "sha256": "df5bef1a8bc82cd1007e7d183eb236c7db1c24135070fb9221902844de2b7b13"
+  },
+  "q1.mov": {
+   "description": "apch with a forced quantiser of 1 (large coefficients)",
+   "bytes": 37589,
+   "sha256": "31c31120c8675f0fd141ecc7f76090208969631eeea15b1e588b47666942f7af"
+  },
+  "quant-default.mov": {
+   "description": "apcn with quant_mat default (flat matrices)",
+   "bytes": 9574,
+   "sha256": "2915b0d822108d2e1233ac5cbedb174218fa7b4fc7faab17b6a71b463bfc4b96"
+  },
+  "interlaced-tff.mov": {
+   "description": "apch 176x144 interlaced, top field first",
+   "bytes": 105771,
+   "sha256": "93bb2989907592204137a188b2005941482f1642a5350d317eee4885f241be47"
+  },
+  "interlaced-bff.mov": {
+   "description": "apcn 93x37 interlaced, bottom field first (odd height: 2 macroblock rows per field)",
+   "bytes": 16199,
+   "sha256": "8aec4a5dc6e22049cf0a851d3e7df3cd3183ed99d5601ec673dd5da95fb32e04"
+  },
+  "interlaced-xq.mov": {
+   "description": "ap4x 96x80 interlaced top field first, noisy",
+   "bytes": 80438,
+   "sha256": "b7e4fc97a75db55dd4316ba2153e3c06de98e3fda586381d08dfb52161be4fdb"
+  },
+  "aw-422.mov": {
+   "description": "prores_aw apch 160x96",
+   "bytes": 63763,
+   "sha256": "7581fa200cf7bebc7a87fa245d68d5e90e5d7a7cc13214994cb6a666166aca6a"
+  },
+  "aw-444.mov": {
+   "description": "prores_aw ap4h 80x48",
+   "bytes": 16003,
+   "sha256": "8e29f1de7c6a2724c4076bff290f889f60cde3159ff84a9c4710ade028c432d2"
+  },
+  "tag-apcn-444.mov": {
+   "description": "4444.mov copied with the apcn tag: 10-bit decoding of 4:4:4, yuv444p10le",
+   "bytes": 34586,
+   "sha256": "945c6a95429d1db43a9e0f75864da5a7a11a8c86923b58b6621331dbf7230e35"
+  },
+  "tag-ap4h-422.mov": {
+   "description": "standard.mov copied with the ap4h tag: 12-bit decoding of 4:2:2, yuv422p12le",
+   "bytes": 29699,
+   "sha256": "ca7645e04f8811bed1966e3cc9f6d13f655736864ed62dd99764e2120dbcd0c9"
+  },
+  "aspect.mov": {
+   "description": "apcn with a 16:9 display aspect (pasp 4:3)",
+   "bytes": 5961,
+   "sha256": "448fefb37eca29df4f1e7593daff1298820edc1cf73db6cf9e499f85b77105d4"
+  },
+  "offset.mov": {
+   "description": "apcn whose track starts at 0.5 s (an empty edit)",
+   "bytes": 9379,
+   "sha256": "e6596612a654b72f0176bc03b18224ae4a5c92986bdf52614ac264607a77928a"
+  },
+  "vfr.mov": {
+   "description": "apch with growing frame gaps in a 1/25 track time base",
+   "bytes": 15293,
+   "sha256": "2398a1b98fbd28a314b0f9c61c0faeffb50d7a40e417e6eaaee408f9712a1bd9"
+  },
+  "audio.mov": {
+   "description": "apcn with a PCM audio track",
+   "bytes": 13116,
+   "sha256": "d56614a5d30ef9a8aafa02b27df1ccfdc83a6c2130b5124d8c7385de7a96cc1f"
+  },
+  "alpha.mov": {
+   "description": "ap4h with a 16-bit alpha plane (yuva444p12le, refused)",
+   "bytes": 19877,
+   "sha256": "1001c796da48c8c648d53d6c8ee38637f4729b6b8be7a8a9a1ac32729ea52e54"
+  }
+ }
+}

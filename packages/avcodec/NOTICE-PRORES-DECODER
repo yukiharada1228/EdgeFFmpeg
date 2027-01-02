@@ -1,0 +1,32 @@
+The ProRes decoder in src/prores/ (decoder.ts, idct.ts, tables.ts) adapts the
+pinned FFmpeg 9.0.2 sources at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/proresdec.c and proresdec.h: decode_init (the bit depth from the
+  codec tag), decode_frame_header, decode_picture_header (the slice layout and
+  index), DECODE_CODEWORD, decode_dc_coeffs, decode_ac_coeffs (with its end test
+  against the shifted cache), decode_slice_luma, decode_slice_chroma,
+  decode_slice_thread, decode_picture and decode_frame (field pictures).
+  Copyright (c) 2010-2011 Maxim Poliakovski, (c) 2010-2011 Elvis Presley.
+- libavcodec/proresdsp.c: prores_idct_10, prores_idct_12, put_pixel and
+  prores_idct_put_10_c/_12_c. Copyright (c) 2010-2011 Maxim Poliakovski.
+- libavcodec/simple_idct_template.c, instantiated for IN_IDCT_DEPTH 16 with
+  BIT_DEPTH 10 and EXTRA_SHIFT and with BIT_DEPTH 12 (idctRowCondDC with the
+  HAVE_FAST_64BIT DC-only shortcut, idctSparseCol). Copyright (c) 2001 Michael
+  Niedermayer.
+- libavcodec/proresdata.c: ff_prores_progressive_scan and
+  ff_prores_interlaced_scan. Copyright (c) 2010-2011 Maxim Poliakovski.
+- libavcodec/get_bits.h: the checked big-endian reader (UPDATE_CACHE_32,
+  SKIP_BITS, LAST_SKIP_BITS, the index clamp to size_in_bits_plus8).
+  Copyright (c) 2004 Michael Niedermayer.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.
+
+Alpha planes (unpack_alpha, decode_slice_alpha and the yuva pixel formats), the
+gray flag (AV_CODEC_FLAG_GRAY), hardware acceleration and the x86 assembly
+(absent from the pinned builds) are not ported. Alpha streams raise
+ProresDecodeError kind 'unsupported'; errors where Native drops the packet raise
+kind 'packet', and damaged slices among decodable ones (Native outputs the frame
+with decode_error_flags) or interlaced frames with a single field raise kind
+'slice'.

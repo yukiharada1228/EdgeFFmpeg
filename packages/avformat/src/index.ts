@@ -38,6 +38,7 @@ import {executeMpegVideoContainer,executeMpegVideoInput,mpegVideoDecodeOutput,mp
 import {executeH264RawInput,h264RawInputDeclared,h264RawInputNamed,probeH264RawInput} from './h264-raw-input-cli.js';
 import {executeHevcRawInput,hevcRawInputDeclared,hevcRawInputNamed,probeHevcRawInput} from './hevc-raw-input-cli.js';
 import {routeVp8Ivf} from './vp8-ivf.js';
+import {routeProresMov} from './prores-mov.js';
 import {executeYuv4mpegInput,probeYuv4mpegInput,yuv4mpegInputDeclared,yuv4mpegInputNamed} from './yuv4mpeg-input.js';
 import type {H264BackendConfiguration} from './mp4-h264.js';
 import {createBmpBackend} from './bmp-stream.js';
@@ -235,6 +236,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // decoded to rawvideo/framecrc/framemd5 or stream-copied into the ivf muxer; WebM/Matroska VP8 tracks decoded to the
       // same outputs and VP8/VP9 tracks copied into -f ivf/.ivf outputs. Other commands fall through.
       {const routed=await routeVp8Ivf(command,context,{pixelArithmetic});if(routed)return routed;}
+      // ProRes (proresdec.c) in MOV/MP4: a declared mov-family input, or an undeclared input whose first box is ftyp, whose
+      // video track carries an apch/apcn/apcs/apco/ap4h/ap4x sample entry, decoded to rawvideo/framecrc/framemd5. Other
+      // files and commands fall through.
+      {const routed=await routeProresMov(command,context);if(routed)return routed;}
       // Raw H.264 (h264dec.c): -f h264, or one undeclared input named .h264/.264/.h26l/.avc that the h264 probe claims (and
       // the MP4 and MPEG-TS probes, which score higher, do not). Other undeclared names are not content-probed here.
       if(h264RawInputDeclared(command))return executeH264RawInput(command,context,{h264:options.h264,probeScore:0});

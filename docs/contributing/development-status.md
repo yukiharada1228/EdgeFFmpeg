@@ -308,6 +308,14 @@ and framemd5 byte-exact with the reference over libvpx-encoded fixtures and synt
 streams; VP8 and VP9 stream copy into the ivf muxer (ivfenc.c) matches as well. VP7,
 full-range streams, corrupt-stream recovery, size changes, filters and AV1 IVF output are
 refused. See [VP8 decoder and IVF](vp8-decoder-ivf.md).
+The ProRes decoder ports proresdec.c (the QuickTime slice layout, Rice/exp-Golomb
+coefficients over the checked bit reader, int16 scaled matrices, field pictures) and the C
+transform of proresdsp.c/simple_idct_template.c at 10 and 12 bits. MOV/MP4 ProRes 422
+Proxy/LT/Standard/HQ and 4444/XQ tracks decode to rawvideo, framecrc and framemd5
+(yuv422p10le, yuv444p10le, yuv422p12le, yuv444p12le) byte-exact with the reference over
+prores_ks/prores_aw fixtures, patched headers and synthesized streams. Alpha planes,
+decoder overrides (-flags, -idct), damaged data, single-field frames, filters and clap
+cropping are refused. See [ProRes decoder](prores-decoder.md).
 
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.

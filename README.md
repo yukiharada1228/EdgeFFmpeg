@@ -219,6 +219,10 @@ The [VP8 decoder and the IVF demuxer/muxer](docs/contributing/vp8-decoder-ivf.md
 vp8dsp.c (with the arm64 NEON IDCT lane arithmetic) and ivfdec.c/ivfenc.c, decode IVF and
 WebM/Matroska VP8 to rawvideo, framecrc and framemd5, and stream-copy VP8/VP9 into `.ivf`
 byte-exact with native.
+The [ProRes decoder](docs/contributing/prores-decoder.md) ports proresdec.c and the C ProRes
+transform (proresdsp.c, simple_idct_template.c) and decodes MOV ProRes 422 Proxy/LT/Standard/HQ
+and 4444/XQ (progressive and interlaced, no alpha) to rawvideo, framecrc and framemd5
+byte-exact with native.
 
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte
