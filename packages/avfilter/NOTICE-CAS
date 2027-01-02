@@ -1,0 +1,21 @@
+Scoped cas (contrast adaptive sharpen) video filter
+
+The option table, the eight-bit slice kernel and the pix_fmts list in
+src/video-ops/cas.ts follow libavfilter/vf_cas.c (cas_options, lerpf,
+cas_slice8, filter_frame, config_input, CASContext, pixel_fmts); the planes
+parser follows the AV_OPT_TYPE_FLAGS path of libavutil/opt.c
+(set_string_number, write_number).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_cas.c and opt.c are LGPL-2.1-or-later (vf_cas.c carries no copyright
+line of its own). See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete cas filter: only the
+eight-bit formats with frame storage here (gray, yuv420p, yuv422p, yuv444p,
+yuva420p, gbrp; yuvj420p/422p/444p through their shared storage), no
+timeline and no runtime commands. yuv410p, yuv411p, yuv440p, yuva422p,
+yuva444p, gbrap and the 9-16-bit formats are refused at plan time.
+
+Divergences from native: none on the executable formats. The reference
+build contracts lerpf and both multiply-adds of the output expression to
+fmadd and av_clipf to fmaxnm/fminnm (verified in vf_cas.o); they are
+modelled with fma32 and a NaN-to-0 clip (a flat black window gives 0/0).

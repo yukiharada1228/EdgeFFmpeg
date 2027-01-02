@@ -30933,9 +30933,13 @@
       "id": "filter.cas",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-cas.test.ts",
+        "tests/differential/video-cas.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -30943,7 +30947,8 @@
       "reference": {
         "name": "cas",
         "flags": "TS"
-      }
+      },
+      "notes": "cas: contrast adaptive sharpening from the local 3x3 window. formats() is native's pix_fmts list in declared order (57, the vf_pixelize.c list: gray, planar YUV with yuvj, GBRP, YUVA and GBRAP at 8-16 bits); frames run only in gray, yuv420p, yuv422p, yuv444p, yuva420p and gbrp (yuvj420p/422p/444p through their shared storage). strength [0,1] def 0 is AV_OPT_TYPE_FLOAT through filterFloatOption; planes is AV_OPT_TYPE_FLAGS def 7 parsed like set_string_number/write_number without a unit (+/- split terms of at most 255 chars, each an expression with default/max/min/none/all, OR / AND NOT / replace folding, refusal of NaN, values outside [-1.5,0xFFFFFFFF+0.5] and fractional values, llrint storage into int, declared [0,15] range not enforced). cas_slice8 per selected plane (unselected planes copied; alpha included when bit 3 is set) clamps the window at plane edges, computes mn/mx from the cross and ring extremes, amp=sqrtf(av_clipf(FFMIN(mn,511-mx)/(float)mx,0,1)), weight=amp/strength with strength=-lerpf(16,4.01f,s), and av_clip_uint8(fma(b+d+f+h,weight,e)/fma(weight,4,1)); lerpf and both multiply-adds are fmadd and av_clipf is fmaxnm/fminnm so 0/0 clips to 0 (verified in vf_cas.o, modelled with fma32). The kernel reads a separate input frame, so the native slice count cannot change output. Negotiation: rgb24/bgr24 -> gbrp, nv12/nv21 -> yuv420p, planar YUV/gray/gbrp/yuvj keep their format; argb/rgba/abgr/bgra (native gbrap) are refused by name before output on every path. Explicitly refused: enable= timeline and runtime commands (refusesCommands), yuv410p/yuv411p/yuv440p/yuva422p/yuva444p/gbrap and the 9-16-bit formats (cas_slice16 not ported). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.ccrepack",
@@ -31226,9 +31231,13 @@
       "id": "filter.colorcontrast",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-colorcontrast.test.ts",
+        "tests/differential/video-colorcontrast.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31236,15 +31245,20 @@
       "reference": {
         "name": "colorcontrast",
         "flags": "TS"
-      }
+      },
+      "notes": "colorcontrast: adjusts contrast between the red-cyan, green-magenta and blue-yellow opponent pairs with optional lightness preservation. formats() is native's pix_fmts list in declared order (the vf_vibrance.c list (24): packed RGB/RGBA at 8/16/64-bit, padded RGB, GBRP/GBRAP 8-16 bits; no YUV, no gray, no float); frames run only in rgb24, bgr24, rgba, bgra, argb, abgr (alpha bytes never written) and gbrp. rc/gm/by [-1,1] def 0, rcw/gmw/byw [0,1] def 0 and pl [0,1] def 0 are AV_OPT_TYPE_FLOAT through filterFloatOption. PROCESS(255.f) runs in float32 with halved contrasts, sum=gmw+byw+rcw and scale=1.f/sum; the slice loop runs only while sum > FLT_EPSILON, so the default zero weights pass frames unchanged. Every x +/- d*c term is an fmadd/fmsub site, the weighted mix is fma(x2,rcw,fma(x0,gmw,x1*byw)), lerpf is fmadd and av_clipf is fmaxnm/fminnm (verified in vf_colorcontrast.o; modelled with fma32 and a NaN-to-0 clip); lightness preservation uses (max+min)/(new max+min+FLT_EPSILON); outputs are arm64 fcvtzs + av_clip_uint8. The kernel is per pixel and in place, so the native slice count cannot change output. Negotiation matches native on every accepted source with zero refusals (same picks as vibrance). Explicitly refused: enable= timeline and runtime commands (refusesCommands), the padded-RGB, GBRAP and 9-16-bit formats (16-bit kernels not ported). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.colorcorrect",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-colorcorrect.test.ts",
+        "tests/differential/video-colorcorrect.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31252,7 +31266,8 @@
       "reference": {
         "name": "colorcorrect",
         "flags": "TS"
-      }
+      },
+      "notes": "colorcorrect: shifts the chroma planes along luma to correct shadow/highlight white balance, optionally estimating the shift per frame. formats() is native's pix_fmts list in declared order (41: planar YUV with yuvj and YUVA at 8-16 bits, in vf_colorcorrect.c order); frames run only in yuv420p, yuv422p, yuv444p, yuva420p (yuvj420p/422p/444p through their shared storage), luma and alpha unchanged. rl/bl/rh/bh [-1,1] def 0 and saturation [-3,3] def 1 are AV_OPT_TYPE_FLOAT through filterFloatOption; analyze is AV_OPT_TYPE_INT [0,3] with manual/average/minmax/median constants (filterIntegerOption expressions and rounding). Analysis (average_slice8: int sums, imax*sum/(float)(rows*width)-0.5f without contraction; minmax_slice8: imax*extreme-0.5f as fmadd; median_8: one job, first 256-bin histogram bin reaching width*height/2 by int division) is summed in float32 over the jobs, divided by the job count and negated into bl/rl/bh/rh; colorcorrect_slice8 then computes y=Y*imax, u=fma(U,imax,-0.5), nu=saturation*(fma(y,bh-bl,u)+bl) from the co-sited luma sample and stores av_clip_uint8((nu+0.5f)*255) (fmadd sites verified in vf_colorcorrect.o, modelled with fma32). Slice profile: native runs average/minmax analysis over min(chroma height, filter threads) jobs, so output depends on the thread count; the port runs the same job count from the captured filterThreads profile (default 16; -filter_threads on -vf chains, -filter_complex_threads on complex graphs; the timed backend always uses 16) and does not detect host CPUs, so only explicit native thread counts are reproduced and every differential comparison pins the count on both sides (profiles 1/2/3/16 compared, including a check that the output changes with the count like native). Negotiation: nv12/nv21 -> yuv420p, rgb24/bgr24/gbrp -> yuv444p, planar YUV and yuvj keep their format; gray (native yuvj444p) and argb/rgba/abgr/bgra (native yuva444p) are refused by name before output on every path. Explicitly refused: enable= timeline and runtime commands (refusesCommands), yuv440p/yuv411p/yuva422p/yuva444p/yuvj440p/yuvj411p and the 9-16-bit formats (16-bit kernels not ported). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.colordetect",
@@ -36779,9 +36794,13 @@
       "id": "filter.vibrance",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-vibrance.test.ts",
+        "tests/differential/video-vibrance.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -36789,7 +36808,8 @@
       "reference": {
         "name": "vibrance",
         "flags": "TS"
-      }
+      },
+      "notes": "vibrance: boosts or alters saturation weighted by each pixel's existing saturation. formats() is native's pix_fmts list in declared order (the vf_vibrance.c list (24): packed rgb24/bgr24/rgba/bgra/argb/abgr, padded 0rgb/0bgr/rgb0/bgr0, gbrp/gbrap/gbrp9le/gbrp10le/gbrp12le/gbrp14le/gbrp16le/gbrap10le/gbrap12le/gbrap16le and rgb48le/bgr48le/rgba64le/bgra64le; no YUV, no gray, no float); frames run only in the seven eight-bit layouts with frame storage here (rgb24, bgr24, rgba, bgra, argb, abgr via ff_fill_rgba_map offsets with alpha copied; gbrp as G,B,R planes). intensity [-2,2] def 0, rbal/gbal/bbal [-10,10] def 1, rlum/glum/blum [0,1] def 0.212656/0.715158/0.072186 are AV_OPT_TYPE_FLOAT through filterFloatOption (expression eval with default/min/max/none/all, range check, float32 storage); alternate is AV_OPT_TYPE_BOOL. The float32 kernel (vibrance_slice8/8p) scales by 1.f/255.f, uses saturation=max-min, luma contracted to fma(b,blum,fma(g,glum,r*rlum)), c=fma(intensity*bal,fma(-s,saturation,1),1) with s=(alternate?1:-1)*FFSIGN(intensity*bal), lerpf contracted to fma(x-luma,c,luma) (fmadd sites verified in vf_vibrance.o, modelled with fma32: binary64 evaluation plus the exact integer FMA at binary32 midpoints), then arm64 fcvtzs and av_clip_uint8. Negotiation matches native on every accepted source with zero refusals (YUV/gray/nv -> rgb24, yuva420p -> argb, packed RGB and gbrp keep their format). Known difference: with a non-writable input (after split) and more than one native slice job, native vibrance_slice8 offsets its GBRP source rows by the output linesize and reads wrong rows for later slices; this port reads the right rows (native with -filter_threads 1 / -filter_complex_threads 1 or a writable input), and the graph/stream differential cases pin one complex-graph thread. Explicitly refused: enable= timeline and runtime commands (refusesCommands; native declares TIMELINE_GENERIC and process_command), the padded-RGB, GBRAP and 9-16-bit formats (16-bit kernels not ported). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.vibrato",

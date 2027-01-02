@@ -1,0 +1,28 @@
+Scoped colorcorrect video filter
+
+The option table and analyze constants, the average/minmax/median analysis
+kernels, the spot averaging of filter_frame, the PROCESS macro, the
+eight-bit slice kernel and the pix_fmts list in src/video-ops/colorcorrect.ts
+follow libavfilter/vf_colorcorrect.c (colorcorrect_options, AnalyzeMode,
+average_slice8, minmax_slice8, median_8, PROCESS, colorcorrect_slice8,
+filter_frame, config_input, ColorCorrectContext, pixel_fmts).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_colorcorrect.c is Copyright (c) 2021 Paul B Mahol. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete colorcorrect
+filter: only the eight-bit planar formats with frame storage here (yuv420p,
+yuv422p, yuv444p, yuva420p; yuvj420p/422p/444p through their shared
+storage), no timeline and no runtime commands. yuv440p, yuv411p, yuva422p,
+yuva444p, yuvj440p, yuvj411p and the 9-16-bit formats are refused at plan
+time.
+
+Divergences from native: none on the executable formats for an explicit
+slice profile. Native averages the average/minmax analysis over
+min(chroma height, filter threads) slice jobs, so its output depends on the
+thread count; this port runs the same number of jobs from the captured
+filterThreads profile (default 16, -filter_threads / -filter_complex_threads
+on the CLI) and does not detect host CPUs, so only explicit Native thread
+counts are reproduced. The reference build contracts the u/v offsets,
+imax*extreme-0.5 and the y*bd+u terms to fmadd (verified in
+vf_colorcorrect.o); they are modelled with fma32.
