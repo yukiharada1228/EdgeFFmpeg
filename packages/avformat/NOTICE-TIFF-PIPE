@@ -1,0 +1,25 @@
+src/tiff-input.ts and the TIFF parts of src/image2-input.ts adapt, from the
+pinned FFmpeg 9.0.2 sources at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavformat/img2dec.c (the tiff_pipe demuxer: tiff_probe's
+  AVPROBE_SCORE_EXTENSION + 1 above image2's extension score, the img2pipe
+  options framerate/frame_size/pixel_format/video_size/loop, the reads through
+  ../containers/src/tiff-pipe.ts, see ../containers/NOTICE-TIFF-PIPE; the image2
+  demuxer's TIFF tags tif/tiff/dng). Copyright (c) 2000, 2001, 2002 Fabrice
+  Bellard, (c) 2004 Michael Niedermayer.
+- libavcodec/decode.c (exif_attach_ifd: the IFD0 Orientation the CLI's
+  autorotation applies) and libavcodec/get_buffer.c (zero-initialised pooled
+  frame buffers, reused for later pictures). Copyright (c) 2001 Fabrice
+  Bellard, (c) 2002-2004 Michael Niedermayer.
+- libavformat/demux.c (avformat_find_stream_info: the codec parameters a failed
+  decode leaves in the codec context) and fftools/ffmpeg_filter.c (the fallback
+  parameters at EOF, the "Invalid size 0x0" failure of a pixel format without a
+  size), fftools/ffmpeg_dec.c (decode errors, -xerror, the max_error_rate
+  check). Copyright (c) 2000, 2001, 2002 Fabrice Bellard; (c) 2000-2003 Fabrice
+  Bellard and contributors.
+
+The pictures are decoded by ../avcodec/src/tiff/ (see ../avcodec/NOTICE-TIFF).
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

@@ -1,0 +1,52 @@
+The TIFF decoder and encoder in src/tiff/ (decoder.ts, encoder.ts, lzw.ts) adapt
+the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/tiff.c: decode_frame (the IFD walk, the SubIFD retry of a
+  thumbnail IFD0, the strip setup and checks, the strip loop with its
+  decoded height, the horizontal predictor on 8-bit and 16-bit samples, the
+  WhiteIsZero inversion and the planar plane order), tiff_decode_tag (the
+  baseline, strip, tile, resolution, palette, planar, fill order, predictor,
+  subsampling, ICC length and SubIFD tags), init_image (the pixel format
+  switch, ff_set_dimensions and the generated grey palette), set_sar,
+  tiff_unpack_strip (raw, PackBits and LZW strips, fill order 2),
+  horizontal_fill, deinvert_buffer and unpack_gray. Copyright (c) 2006
+  Konstantin Shishkov.
+- libavcodec/tiff_common.c (ff_tdecode_header, ff_tread_tag, ff_tget,
+  ff_tget_short, ff_tget_long, ff_tis_ifd) and libavcodec/tiff_common.h
+  (type_sizes, ifd_tags). Copyright (c) 2013 Thilo Borgmann.
+- libavcodec/tiff.h (tag, compression and photometric values). Copyright (c)
+  2006 Konstantin Shishkov.
+- libavcodec/tiffenc.c (encode_frame, add_entry, add_entry1, tnput,
+  encode_strip, pack_yuv, the dpi and compression_algo options and
+  CODEC_PIXFMTS). Copyright (c) 2007 Bartlomiej Wolowiec.
+- libavcodec/rle.c (ff_rle_encode, ff_rle_count_pixels: the PackBits call).
+  Copyright (c) 2007 Bobby Bingham.
+- libavcodec/lzw.c in FF_LZW_TIFF mode (ff_lzw_decode_init, lzw_get_code,
+  ff_lzw_decode with extra_slot). Copyright (c) 2003 Fabrice Bellard, (c)
+  2006 Konstantin Shishkov.
+- libavcodec/lzwenc.c in FF_LZW_TIFF mode with big-endian put_bits
+  (ff_lzw_encode_init, ff_lzw_encode, ff_lzw_encode_flush, the hash table).
+  Copyright (c) 2007 Bartlomiej Wolowiec.
+- libavcodec/bytestream.h (the bytestream2 reader semantics). Copyright (c)
+  2006 Baptiste Coudurier, (c) 2012 Aneesh Dogra.
+- libavutil/imgutils.c (av_image_check_size2, the limit ff_set_dimensions
+  applies) and libavutil/rational.c (av_reduce through
+  @edge-ffmpeg/avutil reduceBoundedRational). Copyright (c) the FFmpeg
+  developers; (c) 2003 Michael Niedermayer.
+- libavformat/img2dec.c (tiff_probe). Copyright (c) 2000, 2001, 2002 Fabrice
+  Bellard, (c) 2004 Michael Niedermayer.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.
+
+Not ported: JPEG (old and new style) and CCITT RLE/G3/G4 strips, DNG and
+CinemaDNG (Bayer patterns, colour processing, tiled JPEG), CMYK
+(PhotometricInterpretation separated), YCbCr, floating point samples and the
+floating point predictor's float formats, GeoTIFF keys and frame metadata, EXIF
+export, the page/subimage/thumbnail decoder options and the deflate/LZMA paths
+(the reference build has neither zlib nor liblzma: the decoder reports ENOSYS as
+Native does, the encoder's deflate is refused). Native statuses are raised as
+TiffDecodeError; inputs whose Native output is not reproduced raise
+TiffUnsupportedError and budgets raise TiffBudgetError.

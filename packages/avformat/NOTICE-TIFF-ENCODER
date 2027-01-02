@@ -1,0 +1,21 @@
+src/tiff-output.ts and the TIFF parts of src/raw-video.ts adapt, from the pinned
+FFmpeg 9.0.2 sources at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/tiffenc.c (the dpi and compression_algo AVOptions with the
+  packbits/raw/lzw/deflate constants, encode_init's deflate failure without
+  zlib, the packet size encode_frame allocates). Copyright (c) 2007 Bartlomiej
+  Wolowiec.
+- libavutil/opt.c (set_string_number: unit constants by name, expressions over
+  the constants and default/max/min/none/all, the range check). Copyright (c)
+  2005 Michael Niedermayer.
+- fftools/ffmpeg_filter.c and libavfilter/formats.c (the encoder format the
+  filter graph negotiates for CODEC_PIXFMTS, probed on the pinned binary for
+  every rawvideo layout the port decodes). Copyright (c) the FFmpeg
+  developers.
+
+The pictures are encoded by ../avcodec/src/tiff/encoder.ts (see
+../avcodec/NOTICE-TIFF).
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

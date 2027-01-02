@@ -137,7 +137,6 @@ describe('image2 demuxer against the pinned Native ffmpeg',()=>{
   const cases:readonly [readonly string[],RegExp][]=[
    [['-i','/r/x%d.png','-f','framecrc','OUT'],/png decoder/],
    [['-i','/r/q%d.qoi','-f','framecrc','OUT'],/truncated QOI/],
-   [['-i','/r/t%d.tif','-f','framecrc','OUT'],/tiff/],
    [['-f','image2','-i','/r/d%d.dat','-f','framecrc','OUT'],/per-packet format probing/],
    [['-ts_from_file','1','-i','/b%d.bmp','-f','framecrc','OUT'],/ts_from_file/],
    [['-frame_size','100','-i','/b%d.bmp','-f','framecrc','OUT'],/frame_size/],
@@ -153,6 +152,8 @@ describe('image2 demuxer against the pinned Native ffmpeg',()=>{
   ];
   // The webp decoder is ported (tests/differential/webp-decoder.test.ts): a broken picture follows Native's statuses.
   await compare(['-i','r/w%d.webp','-f','framecrc','OUT']);
+  // So is the tiff decoder (tests/differential/tiff-decoder.test.ts): a 4-byte header is a decoding error.
+  await compare(['-i','r/t%d.tif','-f','framecrc','OUT']);
   for(const [argv,message] of cases){
    const actual=await edge(argv);
    expect(actual.exitCode,argv.join(' ')).toBe(1);expect(actual.committed).toBe(false);expect(JSON.stringify(actual.diagnostics),argv.join(' ')).toMatch(message);

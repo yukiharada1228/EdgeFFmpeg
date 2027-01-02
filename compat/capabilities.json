@@ -8178,9 +8178,13 @@
       "id": "codec.tiff",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/tiff-decoder.test.ts",
+        "tests/differential/tiff-encoder.test.ts",
+        "tests/unit/tiff.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8188,7 +8192,8 @@
       "reference": {
         "name": "tiff",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "tiff: decoding see decoder.tiff (baseline raw/PackBits/LZW strips, palettes, grey, RGB, alpha, 16-bit and planar layouts from tiff_pipe, probed .tif files and the image2 demuxer to rawvideo, framecrc and framemd5, byte-exact against the pinned Native ffmpeg; JPEG, fax, CMYK, YCbCr, DNG, GeoTIFF and floats refused); encoding see encoder.tiff (packbits/raw/lzw from declared rawvideo to image2 files and sequences, image2pipe and frame listings, byte-exact); stream copy of tiff_pipe/image2 packets to framecrc/framemd5/rawvideo/image2pipe. See docs/contributing/tiff.md."
     },
     {
       "id": "codec.timed_id3",
@@ -16609,9 +16614,12 @@
       "id": "decoder.tiff",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/tiff-decoder.test.ts",
+        "tests/unit/tiff.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16619,7 +16627,8 @@
       "reference": {
         "name": "tiff",
         "flags": "VF...D"
-      }
+      },
+      "notes": "Port of the baseline paths of libavcodec/tiff.c (packages/avcodec/src/tiff/decoder.ts and lzw.ts, NOTICE-TIFF): ff_tdecode_header/ff_tread_tag with the bytestream2 reader (increasing tags, invalid types skipped, out-of-line values at clamped offsets), tiff_decode_tag for the baseline, strip, tile, resolution, palette (BYTE/SHORT/LONG), planar, fill order, predictor, YCbCr subsampling check, ICC length and SubIFD tags, the SubIFD of a thumbnail IFD0, init_image's pixel formats (monob, pal8 from 1/2/4/8-bit indices with the file palette or the generated grey one, gray, gray12le, gray16le/be, ya8, ya16le/be, rgb24, rgba, rgb48le/be, rgba64le/be, gbrp, gbrap, gbrp16le/be, gbrap16le/be), ff_set_dimensions and set_sar (av_reduce), tiff_unpack_strip for raw, PackBits and TIFF-mode LZW strips with fill order 2, horizontal_fill, unpack_gray, predictor 2 on 8- and 16-bit samples, WhiteIsZero and the planar plane order. Statuses follow Native: AVERROR_INVALIDDATA (183), AVERROR(EINVAL) (234) for invalid sizes, AVERROR(ENOSYS) (178 darwin, 218 Linux) for deflate/LZMA because the reference build has neither zlib nor liblzma, AVERROR_PATCHWELCOME (176) for transparency-mask/Lab/LogL/LogLuv photometrics; a strip that fails ends the plane without an error, and non-DNG tiled files never reach a tile decoder, so their first picture is the zeroed frame buffer; the codec context keeps the pixel format (and size) of a packet that failed after init_image for the CLI's fallback, including the Invalid size 0x0 failure. Refused before any output: JPEG and CCITT compression, CMYK, YCbCr, CFA/LinearRaw, DNG/CinemaDNG tags, GeoTIFF directories, floating point samples, an IFD0 Orientation under autorotation, later pictures whose outcome depends on TiffContext state kept from earlier pictures (Native frame threads each keep their own) or on reused pooled buffers (unwritten rows, generated grey palettes after larger palettes), and the page/subimage/thumbnail options. Byte-exact against the pinned Native ffmpeg for 118 libtiff-written and reference-written fixtures and synthesized layouts to rawvideo, framecrc and framemd5 (tests/differential/tiff-decoder.test.ts). See docs/contributing/tiff.md."
     },
     {
       "id": "decoder.tmv",
@@ -23775,9 +23784,12 @@
       "id": "demuxer.tiff_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/tiff-decoder.test.ts",
+        "tests/unit/tiff.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -23786,7 +23798,8 @@
         "name": "tiff_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Port of the tiff_pipe demuxer of libavformat/img2dec.c (packages/containers/src/tiff-pipe.ts, packages/avformat/src/tiff-input.ts, NOTICE-TIFF-PIPE): tiff_probe (II*\\0 or MM\\0*: AVPROBE_SCORE_EXTENSION + 1, above image2's extension score for .tif names), the pipe branch of ff_img_read_header/ff_img_read_packet without a parser (libavcodec has no TIFF parser, so the whole input is one packet read with avio_size, pts 0 and duration 1 in 1/framerate, and a concatenation decodes as its first file; none for an empty input). Declared with -f tiff_pipe (options -framerate, -c:v tiff, -autorotate/-noautorotate; -frame_size, -loop, -pixel_format, -video_size refused) or probed for undeclared inputs (.tif/.tiff names early, other names from the dispatcher's magic probe); a .tif/.tiff name whose content tiff_probe does not claim is refused. .tif/.tiff/.dng files in the image2 demuxer (single files and numbered sequences) decode through the same decoder. Decoded pictures go through the image2 input pipeline: decode errors, -xerror, -max_error_rate, the empty or header-only output when no picture decodes, rawvideo (cfr) and framecrc/framemd5 (vfr), -frames:v, -map 0:v, -bitexact, stream copy. Byte-exact against the pinned Native ffmpeg (tests/differential/tiff-decoder.test.ts). See docs/contributing/tiff.md."
     },
     {
       "id": "demuxer.tmv",
@@ -27838,9 +27851,12 @@
       "id": "encoder.tiff",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/tiff-encoder.test.ts",
+        "tests/unit/tiff.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -27848,7 +27864,8 @@
       "reference": {
         "name": "tiff",
         "flags": "VF...D"
-      }
+      },
+      "notes": "Port of libavcodec/tiffenc.c (packages/avcodec/src/tiff/encoder.ts and lzw.ts, NOTICE-TIFF; packages/avformat/src/tiff-output.ts, NOTICE-TIFF-ENCODER): encode_frame with add_entry/tnput (inline and out-of-line values in tiffenc.c order, the Software entry unless -bitexact), strips of about 8 KiB or one LZW strip, PackBits through rle.c ff_rle_encode, TIFF-mode lzwenc.c, pack_yuv for yuv420p/yuv422p/yuv444p with YCbCrSubSampling and ReferenceBlackWhite, the pal8 colour map, ExtraSamples for alpha, the dpi option and YResolution scaled by the sample aspect ratio (-aspect). Options -compression_algo packbits (default)/raw/lzw by name, number or expression and -dpi, with Native's ERANGE (222) for out-of-range values; deflate (the reference build has no zlib: ENOSYS) and other compression values are refused; -threads above 64 with frame threading fails with 234. Formats: rgb24, rgba, gray, ya8, gray16le, monob, monow, pal8, yuv420p/422p/444p directly, rgb48le/rgba64le/ya16le/gray16le from their big-endian rawvideo twins (byte-swapped as the unscaled bswap conversion does), and the picks the pinned binary negotiates through the scaler for the other rawvideo layouts (bgr24, 32-bit orders, rgb0 variants, packed 8/16-bit RGB, yuva420p, nv12/nv21, gbrp, gray10le); picks needing unported conversions (10-16-bit YUV to rgb48le) are refused. Reached from declared rawvideo input: image2 .tif/.tiff files and numbered sequences, image2pipe and framecrc/framemd5, byte-exact against the pinned Native ffmpeg (tests/differential/tiff-encoder.test.ts). Decoded image input re-encoded to TIFF is not connected. See docs/contributing/tiff.md."
     },
     {
       "id": "encoder.truehd",

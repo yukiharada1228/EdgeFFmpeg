@@ -337,6 +337,17 @@ webp_parser.c) and the image2 demuxer feed it; libwebp-encoded and synthesized f
 decode byte-exact with the reference, including decode errors, -xerror and the fallback
 parameters of failed pictures. Animated WebP, EXIF, reads of uninitialised frame memory,
 format changes, filters and other outputs are refused. See [WebP decoder](webp-decoder.md).
+The TIFF decoder ports tiff.c's baseline paths: little- and big-endian IFDs, raw, PackBits
+and LZW strips (fill order 2 included), predictor 2, palettes with 1/2/4/8-bit indices and the
+generated grey palette, WhiteIsZero, grey 8/12/16-bit, grey with alpha, RGB/RGBA 8/16-bit and
+planar layouts, resolutions as the sample aspect ratio, SubIFD thumbnails and Native's statuses
+(deflate and LZMA report ENOSYS as in the zlib-less reference); tiled files decode to the untouched
+first frame buffer as in Native. tiff_pipe (the whole input as one packet) and the image2 demuxer
+feed it. The TIFF encoder ports tiffenc.c with packbits, raw and lzw, dpi and aspect, for the
+encoder formats and the layouts the reference negotiates. libtiff-written and synthesized fixtures
+and rawvideo encodes are byte-exact with the reference. JPEG, fax, CMYK, YCbCr, DNG, GeoTIFF,
+floats, the Orientation under autorotation, later pictures that depend on decoder state or
+reused buffers, and deflate encoding are refused. See [TIFF](tiff.md).
 
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.

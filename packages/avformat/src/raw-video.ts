@@ -45,7 +45,8 @@ import type {WriteHandle} from '@edge-ffmpeg/core';
 import type {AviVideoDescription} from './avi-output.js';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile,MediaPacket,Rational} from '@edge-ffmpeg/avutil';
-import {decodeRawVideo,encodeRawVideo,encodePbm,encodeBmp,encodePnm,encodeMjpeg,PnmEncoderInputError,pnmEncoderPixelFormats} from '@edge-ffmpeg/avcodec';
+import {decodeRawVideo,encodeRawVideo,encodePbm,encodeBmp,encodePnm,encodeMjpeg,encodeTiff,PnmEncoderInputError,pnmEncoderPixelFormats} from '@edge-ffmpeg/avcodec';
+import {isTiffEncoderOption,parseTiffEncoderOptions,tiffEncoderTarget,tiffPacketBytes} from './tiff-output.js';
 import {convertYuvRangeToJpeg} from '@edge-ffmpeg/swscale';
 import {isMjpegEncoderOption,negotiateMjpegPixelFormat,parseMjpegEncoderOptions} from './mjpeg-output.js';
 import type {MjpegOutputSettings} from './mjpeg-output.js';
@@ -98,9 +99,10 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   let encoderThreadType=3,encoderThreads:string|undefined;
   let displayAspect:Rational|undefined;
   let codec='rawvideo',format:string|null=null,maxFrames:bigint|null=null,outputPixel:string|null=null,outputSize:string|null=null,copyOutputRate:Rational|undefined,copyMaxRate:Rational|undefined,bitexact=false,maps=0,filterSpec:string|null=null,explicitCodec=false,encoderBitexact=false;
-  const mjpegOptions:typeof output.options=[];
+  const mjpegOptions:typeof output.options=[],tiffOptions:typeof output.options=[];
   for(const option of output.options){
     if(isMjpegEncoderOption(option.name)){mjpegOptions.push(option);continue;}
+    if(isTiffEncoderOption(option.name)){tiffOptions.push(option);continue;}
     if(option.name==='-thread_type'){encoderThreadType=parseVideoThreadType(option.value??'',numericProfile);continue;}if(option.name==='-threads'){parseVideoThreadCount(option.value??'',numericProfile,'encoder');encoderThreads=option.value??'';continue;}
     if(option.name==='-aspect'){displayAspect=parseVideoDisplayAspect(option.value??'',numericProfile);continue;}
     if(setTimeOption(outputTime,option.name,option.value))continue;
@@ -125,7 +127,11 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   // image2pipe and the raw mjpeg muxer default to the mjpeg encoder (their video_codec).
   if(!explicitCodec&&(format==='image2pipe'||format==='mjpeg'))codec='mjpeg';
   const pnmEncoder=['pgm','ppm','pgmyuv','pam'].includes(codec)?codec as 'pgm'|'ppm'|'pgmyuv'|'pam':null;
-  if(!['rawvideo','copy','pbm','bmp','mjpeg'].includes(codec)&&!pnmEncoder)unsupported(`Unsupported raw video codec: ${codec}`);
+  if(!['rawvideo','copy','pbm','bmp','mjpeg','tiff'].includes(codec)&&!pnmEncoder)unsupported(`Unsupported raw video codec: ${codec}`);
+  if(codec!=='tiff'&&tiffOptions.length)unsupported(`Unsupported raw video output option: ${tiffOptions[0]!.name}`);
+  // tiffenc.c AVOptions, applied when the encoder context is configured (before the output is opened).
+  const tiff=codec==='tiff'?parseTiffEncoderOptions(tiffOptions,numericProfile):null;
+  if(tiff&&(avi||gif||mpeg||matroskaOutputFormat(format,output.url)))unsupported('The tiff encoder is implemented for image2 (.tif/.tiff), image2pipe and framecrc/framemd5 outputs only');
   if(format==='mjpeg'&&codec!=='mjpeg')unsupported('The mjpeg muxer takes only the mjpeg encoder');
   let mjpeg:MjpegOutputSettings|null=null;
   if(codec==='mjpeg'){
@@ -166,7 +172,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     // yuvj* rawvideo is demuxed and decoded as its storage format; the encoder takes the negotiated name.
     pixelFormat=pixelFormat.replace(/^yuvj/,'yuv');
   }
-  let synchronize=gif!==null||mpeg!==null||codec==='pbm'||codec==='bmp'||codec==='mjpeg'||pnmEncoder!==null||codec!=='copy'&&output.options.some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name));
+  let synchronize=gif!==null||mpeg!==null||codec==='pbm'||codec==='bmp'||codec==='mjpeg'||codec==='tiff'||pnmEncoder!==null||codec!=='copy'&&output.options.some(option=>['-r','-fpsmax','-fps_mode','-enc_time_base'].includes(option.name));
   let timing=synchronize?parseVideoOutputOptions(output.options,format==='framecrc'||avi||gif||mpegVfr?'framecrc':'rawvideo',{copyTs,directVideoSource:inputTime.seek===0n,numericProfile}):null;
   // Pixel format, fps_mode and enc_time_base belong to encoding, not streamcopy.
   if(codec==='copy')outputPixel=null;
@@ -183,6 +189,20 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     // The BMP encoder takes only these (bmpenc.c CODEC_PIXFMTS); any other pick would fail in the encoder after the output opened.
     if(!bmpEncoderFormats.includes(target))unsupported(`The BMP encoder with ${selected} input is not implemented`);
     outputPixel=target;
+  }
+  // tiff: pick_format over tiffenc.c's list (probed on the pinned binary); the 16-bit little-endian picks of big-endian
+  // input are byte-swapped by the encoder itself (the unscaled bswap conversion), other picks use the scaler.
+  let tiffSwap16=false;
+  if(tiff){
+    let selected=outputPixel??pixelFormat;
+    if(outputPixel===null&&filterSpec!==null){const natural=compileVideoFilterChain(filterSpec).plan(pixelFormat,width,height,{disableAutoConvert,filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:pixelArithmetic});try{selected=natural.pixelFormat;}finally{natural.dispose();}}
+    const target=tiffEncoderTarget(selected);
+    if(target===null)unsupported(`The tiff encoder with ${selected} input is not implemented`);
+    if(disableAutoConvert&&target!.pixelFormat!==selected)throw new ExecutionError('invalid-arguments','TIFF encoder does not support the preserved pixel format',{exitCode:234});
+    if(target!.swap16){
+      if(filterSpec!==null||outputSize!==null||outputPixel!==null&&outputPixel!==selected)unsupported(`The tiff encoder's ${target!.pixelFormat} pick of ${selected} input after filters, resizing or an explicit -pix_fmt is not implemented`);
+      tiffSwap16=true;outputPixel=selected===pixelFormat?null:selected;
+    }else outputPixel=target!.pixelFormat;
   }
   let filterPlan:VideoFilterPlan|null=null;
   try{filterPlan=filterSpec===null&&!disableAutoConvert?null:compileVideoFilterChain(filterSpec??'null').plan(pixelFormat,width,height,{disableAutoConvert,filterThreads,inputTrim:input.options.some(option=>['-ss','-t','-to'].includes(option.name)),...(outputPixel!==null?{outputPixelFormat:outputPixel}:{}),...(requestedSize?{outputSize:requestedSize}:{}),arithmetic:pixelArithmetic});}catch(error){if(disableAutoConvert&&error instanceof VideoFilterError)throw new ExecutionError('invalid-arguments',error.message,{exitCode:error.exitCode});{const failure=videoFilterInitFailure(error);if(failure)throw new ExecutionError('invalid-arguments',failure.message,{exitCode:failure.exitCode});}unsupported(error instanceof Error?error.message:String(error));}
@@ -203,7 +223,9 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   const bmpDepth=outputLayout.pixelFormat==='monob'?1:['rgb555le','rgb565le','rgb444le'].includes(outputLayout.pixelFormat)?16:outputLayout.pixelFormat==='bgra'?32:outputLayout.pixelFormat==='bgr24'?24:8;
   const bmpHeader=outputLayout.pixelFormat==='rgb565le'||outputLayout.pixelFormat==='rgb444le'?66:bmpDepth===1?62:bmpDepth===8?1078:54,bmpPacketBytes=bmpHeader+Math.ceil(Math.ceil(outputWidth*bmpDepth/8)/4)*4*outputHeight;
   if(codec==='bmp'&&(!Number.isSafeInteger(bmpPacketBytes)||bmpPacketBytes>context.budget.maxBufferBytes))throw new ExecutionError('resource-budget','BMP encoded packet exceeds buffer budget');
-  const slots=codec==='copy'?3n:8n,required=BigInt(stateBytes)+2n*BigInt(filterPlan?.intermediateBytes??0)+(conversion||resizing||filterPlan?4n*BigInt(layout.bytes)+6n*BigInt(outputLayout.bytes):slots*BigInt(layout.bytes))+(format==='framecrc'?512n:0n)+(codec==='pbm'||pnmEncoder?256n+(pnmEncoder?2n*BigInt(outputLayout.bytes):0n):codec==='bmp'?2n*BigInt(bmpPacketBytes)+65536n:codec==='mjpeg'?mjpegWorkBytes(outputWidth,outputHeight,outputLayout.bytes,context.budget.maxBufferBytes):0n);
+  const tiffBytes=tiff?tiffPacketBytes(tiffSwap16?{rgb48be:'rgb48le',rgba64be:'rgba64le',ya16be:'ya16le',gray16be:'gray16le'}[outputLayout.pixelFormat as 'rgb48be']!:outputLayout.pixelFormat,outputWidth,outputHeight):0;
+  if(tiff&&(!Number.isSafeInteger(tiffBytes)||tiffBytes>context.budget.maxBufferBytes))throw new ExecutionError('resource-budget','TIFF encoded packet exceeds buffer budget');
+  const slots=codec==='copy'?3n:8n,required=BigInt(stateBytes)+2n*BigInt(filterPlan?.intermediateBytes??0)+(conversion||resizing||filterPlan?4n*BigInt(layout.bytes)+6n*BigInt(outputLayout.bytes):slots*BigInt(layout.bytes))+(format==='framecrc'?512n:0n)+(codec==='pbm'||pnmEncoder?256n+(pnmEncoder?2n*BigInt(outputLayout.bytes):0n):codec==='bmp'?2n*BigInt(bmpPacketBytes)+65536n:tiff?2n*BigInt(tiffBytes)+262144n:codec==='mjpeg'?mjpegWorkBytes(outputWidth,outputHeight,outputLayout.bytes,context.budget.maxBufferBytes):0n);
   const gifWriter=gif?new GifOutputWriter(gif,{width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,sampleAspectRatio}):null;
   gifWriter?.assertBudget(context.budget,Number(required));
   const probeStateBytes=codec!=='copy'&&!inputRates.forced&&needsRawVideoRateProbe(frameRate)?rawVideoRateProbeBytes:0;
@@ -229,7 +251,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     for await(const source of video.packets(range.start-preroll,selectedFrames+preroll)){
       const hidden=processed<preroll,pts=hidden?range.ptsForFrame(0n)+processed-preroll:range.ptsForFrame(emitted),duration=hidden?1n:range.durationForFrame(emitted++);processed++;const packet={...source,pts,dts:pts,duration,timeBase:codec==='copy'?source.timeBase:{num:frameRate.den,den:frameRate.num}};
       if(codec==='copy'){if(rescaleCopy){const timeBase=copyTimeBase,converted=rescale(pts,source.timeBase,timeBase);yield {...packet,pts:converted,dts:converted,duration:videoPacketDuration(rescale(duration,source.timeBase,timeBase),copyFrameRate,timeBase),timeBase};}else yield packet;}
-      else{if(!filterPlan&&(conversion||resizing)&&['pal8','rgb4_byte','bgr4_byte','rgb8','bgr8'].includes(outputLayout.pixelFormat))ditherState??=createPixelDitherState(outputWidth,{maxStateBytes:stateBytes});const options={...(ditherState?{ditherState}:{}),maxFrameBytes:context.budget.maxBufferBytes,maxStateBytes:stateBytes,outputPixelFormat:outputLayout.pixelFormat,filterThreads,arithmetic:pixelArithmetic,signal:context.signal},decoded=decodeRawVideo(packet,parameters,options),frame=filterPlan?filterPlan.apply(decoded,options):decoded;const converted=resizing?resizeVideoFrame(frame,outputWidth,outputHeight,options):conversion?convertVideoFrame(frame,outputLayout.pixelFormat,options):frame,encoded=mjpeg&&mjpegPixel?encodeMjpeg(mjpegPixel.rangeConvert?convertYuvRangeToJpeg(converted,mjpegPixel.pixelFormat,options):{...converted,pixelFormat:mjpegPixel.pixelFormat},{...mjpeg,bitexact:encoderBitexact,sampleAspectRatio,maxFrameBytes:context.budget.maxBufferBytes,maxPacketBytes:mjpegPacketBound(outputWidth,outputHeight,context.budget.maxBufferBytes),signal:context.signal}):codec==='bmp'?encodeBmp(converted,{...options,maxPacketBytes:context.budget.maxBufferBytes}):codec==='pbm'?encodePbm(converted,{...options,maxPacketBytes:context.budget.maxBufferBytes}):pnmEncoder?encodeRawPnm(converted,pnmEncoder,{...options,maxPacketBytes:context.budget.maxBufferBytes}):encodeRawVideo(converted,synchronize?frameRate:encoderRate,options);if(!hidden)yield encoded;}
+      else{if(!filterPlan&&(conversion||resizing)&&['pal8','rgb4_byte','bgr4_byte','rgb8','bgr8'].includes(outputLayout.pixelFormat))ditherState??=createPixelDitherState(outputWidth,{maxStateBytes:stateBytes});const options={...(ditherState?{ditherState}:{}),maxFrameBytes:context.budget.maxBufferBytes,maxStateBytes:stateBytes,outputPixelFormat:outputLayout.pixelFormat,filterThreads,arithmetic:pixelArithmetic,signal:context.signal},decoded=decodeRawVideo(packet,parameters,options),frame=filterPlan?filterPlan.apply(decoded,options):decoded;const converted=resizing?resizeVideoFrame(frame,outputWidth,outputHeight,options):conversion?convertVideoFrame(frame,outputLayout.pixelFormat,options):frame,encoded=mjpeg&&mjpegPixel?encodeMjpeg(mjpegPixel.rangeConvert?convertYuvRangeToJpeg(converted,mjpegPixel.pixelFormat,options):{...converted,pixelFormat:mjpegPixel.pixelFormat},{...mjpeg,bitexact:encoderBitexact,sampleAspectRatio,maxFrameBytes:context.budget.maxBufferBytes,maxPacketBytes:mjpegPacketBound(outputWidth,outputHeight,context.budget.maxBufferBytes),signal:context.signal}):codec==='bmp'?encodeBmp(converted,{...options,maxPacketBytes:context.budget.maxBufferBytes}):tiff?encodeTiffPacket(converted,tiff,{bitexact:encoderBitexact,sampleAspectRatio,swap16:tiffSwap16,maxPacketBytes:context.budget.maxBufferBytes,signal:context.signal}):codec==='pbm'?encodePbm(converted,{...options,maxPacketBytes:context.budget.maxBufferBytes}):pnmEncoder?encodeRawPnm(converted,pnmEncoder,{...options,maxPacketBytes:context.budget.maxBufferBytes}):encodeRawVideo(converted,synchronize?frameRate:encoderRate,options);if(!hidden)yield encoded;}
     }
   }
   const syncTimeBase=clock&&(inputOnlyRange.frames===0n&&inputOnlyRange.initializationStart===undefined)?sourceBase:clock?.timeBase;
@@ -274,7 +296,7 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
     else if(encoderClockChanged)unsupported('AVI output with a changed encoder clock is not implemented');
     else await muxAviVideoTimed(destination,description,{count:frameCount,timestamp:range.ptsForFrame,duration:range.durationForFrame,timeBase:codec==='copy'?demuxBase:sourceBase},packets(),context);
   }
-  else if(clock&&syncTimeBase)await muxTimedRawVideo(destination,synchronizedPackets(),{sampleAspectRatio,codecId:codec==='bmp'?'bmp':codec==='pbm'?'pbm':codec==='mjpeg'?'mjpeg':pnmEncoder??'rawvideo',maxPacketBytes:codec==='pbm'||codec==='bmp'||codec==='mjpeg'||pnmEncoder?context.budget.maxBufferBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:syncTimeBase,framecrc:format==='framecrc',...(listing?{listing}:{}),bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
+  else if(clock&&syncTimeBase)await muxTimedRawVideo(destination,synchronizedPackets(),{sampleAspectRatio,codecId:codec==='bmp'?'bmp':codec==='pbm'?'pbm':codec==='mjpeg'?'mjpeg':codec==='tiff'?'tiff':pnmEncoder??'rawvideo',maxPacketBytes:codec==='pbm'||codec==='bmp'||codec==='mjpeg'||codec==='tiff'||pnmEncoder?context.budget.maxBufferBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:syncTimeBase,framecrc:format==='framecrc',...(listing?{listing}:{}),bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
   else if(encoderClockChanged)await muxTimedRawVideo(destination,packets(),{allowPartialPackets:copyTail,sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:{num:encoderRate.den,den:encoderRate.num},framecrc:format==='framecrc',...(listing?{listing}:{}),bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
   else if(rescaleCopy)await muxTimedRawVideo(destination,packets(),{allowPartialPackets:copyTail,sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:copyTimeBase,framecrc:format==='framecrc',...(listing?{listing}:{}),bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
   else if(displayAspect||inputAspect)await muxTimedRawVideo(destination,packets(),{allowPartialPackets:copyTail,sampleAspectRatio,maxPacketBytes:outputLayout.bytes,width:outputWidth,height:outputHeight,pixelFormat:outputLayout.pixelFormat,timeBase:{num:outputParameters.frameRate.den,den:outputParameters.frameRate.num},framecrc:format==='framecrc',...(listing?{listing}:{}),bitexact,maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal});
@@ -282,6 +304,12 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   finishRawVideoEof(context,{size:source.size,frameBytes:layout.bytes,output:output.url,copy:codec==='copy',exitOnError,maxErrorRate});
   return [output.url];
   }finally{filterPlan?.dispose();}
+}
+/** One tiffenc.c packet for the synchronized pipeline (flags and clock of the rawvideo packet it replaces). */
+function encodeTiffPacket(picture:Parameters<typeof encodeTiff>[0],settings:NonNullable<ReturnType<typeof parseTiffEncoderOptions>>,options:{readonly bitexact:boolean;readonly sampleAspectRatio:Rational;readonly swap16:boolean;readonly maxPacketBytes:number;readonly signal:AbortSignal}):MediaPacket{
+  const data=encodeTiff(picture,{compression:settings.compression,dpi:settings.dpi,sampleAspectRatio:options.sampleAspectRatio,bitexact:options.bitexact,swap16:options.swap16,maxPacketBytes:options.maxPacketBytes,signal:options.signal});
+  const pts=picture.pts;
+  return {streamIndex:0,data,pts:pts?pts.value:null,dts:pts?pts.value:null,duration:1n,timeBase:pts?{...pts.timeBase}:{num:1n,den:25n},flags:1};
 }
 /** The gif encoder and muxer over synchronized rawvideo packets (tight frames, encoder time base). */
 async function muxGifVideo(output:WriteHandle,writer:GifOutputWriter,packets:AsyncIterable<MediaPacket>,frameRate:Rational,context:BackendContext):Promise<void>{

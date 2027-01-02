@@ -120,7 +120,7 @@ describe('image2 command preparation',()=>{
       const request=prepareImage2Output(parse(`-f rawvideo -s 2x2 -i /in ${option} /f%d.bmp`),'darwin-arm64')!.request;
       expect(request.failure,option).toBeInstanceOf(ExecutionError);expect(request.failure!.exitCode,option).toBe(status);
     }
-    expect([...image2Encoders]).toEqual(['bmp','mjpeg','pam','pbm','pgm','pgmyuv','ppm','qoi']);
+    expect([...image2Encoders]).toEqual(['bmp','mjpeg','pam','pbm','pgm','pgmyuv','ppm','qoi','tiff']);
     // av_guess_codec's image2 default and the .jpg/.jpeg tag select the mjpeg encoder.
     for(const text of ['-f rawvideo -s 2x2 -i /in /x%d.jpg','-f rawvideo -s 2x2 -i /in -f image2 /x','-f rawvideo -s 2x2 -i /in /x.JPEG'])expect(prepareImage2Output(parse(text),'darwin-arm64')!.request.codec,text).toBe('mjpeg');
   });

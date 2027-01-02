@@ -255,3 +255,8 @@ export type {HevcNal,HevcParsedPicture,HevcPictType} from './hevc/parser.js';
 /** The hevc_mp4toannexb bitstream filter and the raw hevc muxer's check_bitstream decision. */
 export {HevcMp4ToAnnexB,HevcBitstreamFilterError,hevcNeedsMp4ToAnnexB} from './bsf/hevc-mp4toannexb.js';
 export type {HevcMp4ToAnnexBOptions} from './bsf/hevc-mp4toannexb.js';
+export {createTiffDecoder,tiffPlaneRows,tiffProbeScore,TiffBudgetError,TiffDecodeError,TiffUnsupportedError} from './tiff/decoder.js';
+export type {TiffCodecContext,TiffDecodeOptions,TiffDecoder,TiffPicture,TiffPixelFormat} from './tiff/decoder.js';
+export {encodeTiff,packBitsEncode,tiffEncoderPixelFormats,tiffEncoderSoftware,TiffEncodeError} from './tiff/encoder.js';
+export type {TiffCompression,TiffEncodeOptions} from './tiff/encoder.js';
+export {TiffLzwDecoder,TiffLzwEncoder,TiffLzwEncodeError} from './tiff/lzw.js';

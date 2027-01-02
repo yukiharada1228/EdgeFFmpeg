@@ -1,0 +1,596 @@
+{
+ "generator": "tests/fixtures/tiff/generate.mjs",
+ "encoder": "LIBTIFF, Version 4.7.2",
+ "files": {
+  "gray-be-lzw2.tif": {
+   "description": "gray source: big-endian, LZW with predictor 2",
+   "size": 782,
+   "sha256": "995774492415ed8faa36c22cf2ccb47291e8ee59106ddfc801f22386e7777423"
+  },
+  "gray-be.tif": {
+   "description": "gray source: big-endian, uncompressed",
+   "size": 800,
+   "sha256": "abf5e81d47012ac999eb387402404ba014816ac9890ae2e01de68ed96720d75c"
+  },
+  "gray-fo2-lzw.tif": {
+   "description": "gray source: FillOrder 2, LZW",
+   "size": 902,
+   "sha256": "affed054a3337810c958406d0a7fcf5d0a451a2c9d461c5a76cf7196a3aa90e2"
+  },
+  "gray-fo2-pb.tif": {
+   "description": "gray source: FillOrder 2, PackBits",
+   "size": 832,
+   "sha256": "cf8d700b5364a351d39b79e1261e61c7d3364c8adfb17f2eae72d3e31cd87e7f"
+  },
+  "gray-fo2-raw.tif": {
+   "description": "gray source: FillOrder 2, uncompressed",
+   "size": 812,
+   "sha256": "4eba3d6a43c9a3f0d8633d96eb8b76a29a751a641d8b1a22fd4cdc7bc85f7fdf"
+  },
+  "gray-lzw.tif": {
+   "description": "gray source: LZW, one strip per 8 KiB",
+   "size": 890,
+   "sha256": "d90cb0be07e7644f8f28e9c7cfa53656662aa70139dda939301675137fc49d5f"
+  },
+  "gray-lzw2.tif": {
+   "description": "gray source: LZW with horizontal predictor 2",
+   "size": 782,
+   "sha256": "68de6f0ae145345c67484070c983c4273e29ea71df4bac0d143ee72444eddf5c"
+  },
+  "gray-native.tif": {
+   "description": "gray written by the pinned reference encoder (raw, -bitexact)",
+   "size": 775,
+   "sha256": "fc67822bf9e4a3b6fabb50205bccf5c20d9eccd4092ff8a08ebd6c639220b1d8"
+  },
+  "gray-pb.tif": {
+   "description": "gray source: PackBits",
+   "size": 820,
+   "sha256": "5ab17d35fef34ff579f8bb891deabe28bf03f23cb2ed81da6e97d8cbebd191b6"
+  },
+  "gray-r3.tif": {
+   "description": "gray source: uncompressed, 3 rows per strip",
+   "size": 842,
+   "sha256": "5f69f2068da386aeefc15c89eaaa3332d11e1a1371ef3b9fe9153f597f320b2f"
+  },
+  "gray-sep-lzw2.tif": {
+   "description": "gray source: planar, LZW with predictor 2, 5 rows per strip",
+   "size": 870,
+   "sha256": "e9785bf240fae0e49c67b1c8d42d08ffcc8521a8e547e7ba6901a95f94785ec6"
+  },
+  "gray-sep.tif": {
+   "description": "gray source: planar (separate) configuration",
+   "size": 800,
+   "sha256": "f86e89c6dcd38178ca3b89ad3cc5f61408b8cd0e2eb71d662e05a4b542df4555"
+  },
+  "gray-tile.tif": {
+   "description": "gray source: 16x16 tiles (Native decodes no tile data)",
+   "size": 1270,
+   "sha256": "94cd8b467c4e537f59cf0bf89fb1b4a3fea238e328d5a86b87b0f7cfc5a40d9e"
+  },
+  "gray16le-be-lzw2.tif": {
+   "description": "gray16le source: big-endian, LZW with predictor 2",
+   "size": 1638,
+   "sha256": "6a2329cc3a8616e7fde1810e60171e254bfe3a576d4069be3487188c8975d576"
+  },
+  "gray16le-be.tif": {
+   "description": "gray16le source: big-endian, uncompressed",
+   "size": 1388,
+   "sha256": "1a8957b44fe39c95906fe72ce69dab17a9ecf89693948baf29d53018239905a8"
+  },
+  "gray16le-fo2-lzw.tif": {
+   "description": "gray16le source: FillOrder 2, LZW",
+   "size": 1710,
+   "sha256": "4877b68c3b2c69b0a2e54b46a70a61f011ed8815ecec69d9b03b0bc07969612d"
+  },
+  "gray16le-fo2-pb.tif": {
+   "description": "gray16le source: FillOrder 2, PackBits",
+   "size": 1420,
+   "sha256": "0bc92f505f6713117f5d066da5451ab20b61d3eb359526d37437d7abe4b4b3cb"
+  },
+  "gray16le-fo2-raw.tif": {
+   "description": "gray16le source: FillOrder 2, uncompressed",
+   "size": 1400,
+   "sha256": "2fba06fe17a385a83401ce9a174eafda15c58aaed0d8a7613b0358fb2beff024"
+  },
+  "gray16le-lzw.tif": {
+   "description": "gray16le source: LZW, one strip per 8 KiB",
+   "size": 1698,
+   "sha256": "9595a7acb94b191ba632abe88183c0dc245af0b9ff7f4adefd3bebe363395f1f"
+  },
+  "gray16le-lzw2.tif": {
+   "description": "gray16le source: LZW with horizontal predictor 2",
+   "size": 1658,
+   "sha256": "cc3b5ff9c3bce872a02418746bbf4ede51fce1ad7cc761cb7aec9eb50698ed99"
+  },
+  "gray16le-native.tif": {
+   "description": "gray16le written by the pinned reference encoder (raw, -bitexact)",
+   "size": 1364,
+   "sha256": "786608c5f6af9993860bb4bc42204b8e30b3dec46d8d048ae819c885ba8ece3b"
+  },
+  "gray16le-pb.tif": {
+   "description": "gray16le source: PackBits",
+   "size": 1408,
+   "sha256": "1b3e8d5df38be68fa511a7c822677b0a90ae4eb7462f5bc541be10b7cb559423"
+  },
+  "gray16le-r3.tif": {
+   "description": "gray16le source: uncompressed, 3 rows per strip",
+   "size": 1430,
+   "sha256": "8fe5d4ab36299634443b03b277fbd271cea8abbe8a3be3c2a59858b699f5ce0d"
+  },
+  "gray16le-tile.tif": {
+   "description": "gray16le source: 16x16 tiles (Native decodes no tile data)",
+   "size": 2294,
+   "sha256": "8f5ed62357889460f9311a376ba8f456099af29f27093b6607d707f116610f8d"
+  },
+  "monob-be.tif": {
+   "description": "monob source: big-endian, uncompressed",
+   "size": 286,
+   "sha256": "adaf1ecb8a98407f1766391100d2663d6341ec7825431825d5ec19800817075c"
+  },
+  "monob-fo2-lzw.tif": {
+   "description": "monob source: FillOrder 2, LZW",
+   "size": 262,
+   "sha256": "35cb84a4c75be4a7e67919a3c18f1837ed3837438b3d30a667d2bcae386e7615"
+  },
+  "monob-fo2-pb.tif": {
+   "description": "monob source: FillOrder 2, PackBits",
+   "size": 318,
+   "sha256": "e37a7375fa4e8806c641a1ad1105b23337c3c994a41ca906190a6e8f3a383ddc"
+  },
+  "monob-fo2-raw.tif": {
+   "description": "monob source: FillOrder 2, uncompressed",
+   "size": 298,
+   "sha256": "ef261638d347ca754001de00fa5a3656c6820cff9af72978282ee001d1c08204"
+  },
+  "monob-lzw.tif": {
+   "description": "monob source: LZW, one strip per 8 KiB",
+   "size": 250,
+   "sha256": "02f41aa083e1428ea5c8b2e1282ae626a19cc9e73a46af2d6931d1631818cd9b"
+  },
+  "monob-native.tif": {
+   "description": "monob written by the pinned reference encoder (raw, -bitexact)",
+   "size": 262,
+   "sha256": "706aa3bc02e072ecd50d3ba3c02dbca255913f5d072b6d8da310e167e653e8b6"
+  },
+  "monob-pb.tif": {
+   "description": "monob source: PackBits",
+   "size": 306,
+   "sha256": "0ef035d01469b81f2cd82cafd6f7770c688deb9099bb7d0bb13873b8665816c6"
+  },
+  "monob-r3.tif": {
+   "description": "monob source: uncompressed, 3 rows per strip",
+   "size": 328,
+   "sha256": "5a11bb56a7151c2b71089ff6f81d6d2d1c39c841df6b912a6aafb38dc7593bb4"
+  },
+  "monob-tile.tif": {
+   "description": "monob source: 16x16 tiles (Native decodes no tile data)",
+   "size": 374,
+   "sha256": "7deb94972b343d803dca377fe6d355d7e6c35d7cc1be262593791201c48e94e1"
+  },
+  "pal8-be-lzw2.tif": {
+   "description": "pal8 source: big-endian, LZW with predictor 2",
+   "size": 2044,
+   "sha256": "361682e393a2c1046fe3d45469e4eb70f5a01666e9c43e66544a451e916dadfe"
+  },
+  "pal8-be.tif": {
+   "description": "pal8 source: big-endian, uncompressed",
+   "size": 2348,
+   "sha256": "1ce3430aa633ff833528d24f81c3e5841c65b014bd3af39ca14f4c48c26309e3"
+  },
+  "pal8-fo2-lzw.tif": {
+   "description": "pal8 source: FillOrder 2, LZW",
+   "size": 2232,
+   "sha256": "f0c3c8e306d505eedd8163b631f716703ddb8a125fc1cfeb7c3b98dae40044db"
+  },
+  "pal8-fo2-pb.tif": {
+   "description": "pal8 source: FillOrder 2, PackBits",
+   "size": 2246,
+   "sha256": "dde6cc894561a051663df841a29c4e0594fc516715fd038634c0fbcdbbd57973"
+  },
+  "pal8-fo2-raw.tif": {
+   "description": "pal8 source: FillOrder 2, uncompressed",
+   "size": 2360,
+   "sha256": "5b79e73707545b9fd86dc368ca0d4f9ef118457bb0fc7d7219e535811b234e45"
+  },
+  "pal8-lzw.tif": {
+   "description": "pal8 source: LZW, one strip per 8 KiB",
+   "size": 2220,
+   "sha256": "756bc7b75d1f633b5e34791774345999acb898ca351317c003dd4c9f547e9d85"
+  },
+  "pal8-lzw2.tif": {
+   "description": "pal8 source: LZW with horizontal predictor 2",
+   "size": 2044,
+   "sha256": "3edd3fa64d57703840f56ea41f691fca7606c1c5ee6ad889555279320c712409"
+  },
+  "pal8-native.tif": {
+   "description": "pal8 written by the pinned reference encoder (raw, -bitexact)",
+   "size": 2323,
+   "sha256": "19fff7792bf3f3a69da8436a3957dda1cf0e4a0db8e0d9fcd443c791e8dd7ac8"
+  },
+  "pal8-pb.tif": {
+   "description": "pal8 source: PackBits",
+   "size": 2234,
+   "sha256": "70f31e1be434689ce3810b0c714947596e28043e2381e47413ac82025c07e1fd"
+  },
+  "pal8-r3.tif": {
+   "description": "pal8 source: uncompressed, 3 rows per strip",
+   "size": 2390,
+   "sha256": "2e195090b4af37d8235bc68b87ef84326b27bca04823bad6959206de2d5d359a"
+  },
+  "pal8-sep-lzw2.tif": {
+   "description": "pal8 source: planar, LZW with predictor 2, 5 rows per strip",
+   "size": 2144,
+   "sha256": "82f046b899c0dcfd3faf169d9e5c28066c5e8f418a0f61192a76432e198ed7c1"
+  },
+  "pal8-sep.tif": {
+   "description": "pal8 source: planar (separate) configuration",
+   "size": 2348,
+   "sha256": "77060a721ba467aa49d4662c0161477893f5a6581f2b414aa00dc993053c6f62"
+  },
+  "pal8-tile.tif": {
+   "description": "pal8 source: 16x16 tiles (Native decodes no tile data)",
+   "size": 2818,
+   "sha256": "73db87a7c63ccae7597918dfbebdc881a9c2027ffa871d3fbc4fd2d6ab8d3450"
+  },
+  "rgb24-be-lzw2.tif": {
+   "description": "rgb24 source: big-endian, LZW with predictor 2",
+   "size": 1884,
+   "sha256": "5c459667397fde9ba04f58e0c688e23586a4634a8a16e01932ba39b6fbd1e169"
+  },
+  "rgb24-be.tif": {
+   "description": "rgb24 source: big-endian, uncompressed",
+   "size": 1984,
+   "sha256": "c1630748a9f80bf9f7b70c7d3ef2400d96fdeca2ebdf06b570ee7d955d78cd1f"
+  },
+  "rgb24-fo2-lzw.tif": {
+   "description": "rgb24 source: FillOrder 2, LZW",
+   "size": 2496,
+   "sha256": "8a2e4806fe1800c30fcdf4350fbd822acdf35e3bc18c15f40840fb9880859f42"
+  },
+  "rgb24-fo2-pb.tif": {
+   "description": "rgb24 source: FillOrder 2, PackBits",
+   "size": 2014,
+   "sha256": "8ace09863c21cf6dfc95a069ea1cd373ab3c433186eaf668115217152d3cbe57"
+  },
+  "rgb24-fo2-raw.tif": {
+   "description": "rgb24 source: FillOrder 2, uncompressed",
+   "size": 1996,
+   "sha256": "57e5662d1c6ab7e1cce7582a22152b1921b96ef363421f172c913744e8857f6b"
+  },
+  "rgb24-lzw.tif": {
+   "description": "rgb24 source: LZW, one strip per 8 KiB",
+   "size": 2484,
+   "sha256": "6e1cb61062c49953faa804b50f843f62bc10c04f8ef2b4a7c173cdfbe427aab9"
+  },
+  "rgb24-lzw2.tif": {
+   "description": "rgb24 source: LZW with horizontal predictor 2",
+   "size": 1884,
+   "sha256": "8ebd53e01c22a4ab5be548b9c32638e5623c23f7b1bf4c1e3299a5a94eca8565"
+  },
+  "rgb24-native.tif": {
+   "description": "rgb24 written by the pinned reference encoder (raw, -bitexact)",
+   "size": 1959,
+   "sha256": "71b99902568b7811270b9495ab72694ba4064549c8c70c0849a53a594602276c"
+  },
+  "rgb24-pb.tif": {
+   "description": "rgb24 source: PackBits",
+   "size": 2002,
+   "sha256": "d0c3c8d2cf9d4c189540a1398152cabed1a277374077f7ee36431605b3a4f070"
+  },
+  "rgb24-r3.tif": {
+   "description": "rgb24 source: uncompressed, 3 rows per strip",
+   "size": 2026,
+   "sha256": "516026d17c0338c573ea3ca0d600b310149f102ed32939749777919fc62eb4c8"
+  },
+  "rgb24-sep-lzw2.tif": {
+   "description": "rgb24 source: planar, LZW with predictor 2, 5 rows per strip",
+   "size": 2186,
+   "sha256": "3b2620e4258f4879cf7420959c84033df713866a17ad40815d2d9321a3354fb4"
+  },
+  "rgb24-sep.tif": {
+   "description": "rgb24 source: planar (separate) configuration",
+   "size": 2002,
+   "sha256": "bef18e004b8496d2925a1f8e46d754e16306d834a0cb08a90fdcaba9fa2efb66"
+  },
+  "rgb24-tile.tif": {
+   "description": "rgb24 source: 16x16 tiles (Native decodes no tile data)",
+   "size": 3324,
+   "sha256": "f36c5a087416af1e421c426a9655303909755e108743d1c1d5af42c49ff64faf"
+  },
+  "rgb48le-be-lzw2.tif": {
+   "description": "rgb48le source: big-endian, LZW with predictor 2",
+   "size": 4714,
+   "sha256": "571f3ba78d063af232feb64ccafcff099fd726634e512a9c4297d74a4f38feb6"
+  },
+  "rgb48le-be.tif": {
+   "description": "rgb48le source: big-endian, uncompressed",
+   "size": 3750,
+   "sha256": "e8a709afaca49802fc0a53e39b8cf72dd92b06b6c1470464a68f43853e9bdde3"
+  },
+  "rgb48le-fo2-lzw.tif": {
+   "description": "rgb48le source: FillOrder 2, LZW",
+   "size": 5032,
+   "sha256": "1abec3467506f0402ad343c1d0168645167043a8bc83b2487760a990e8501680"
+  },
+  "rgb48le-fo2-pb.tif": {
+   "description": "rgb48le source: FillOrder 2, PackBits",
+   "size": 3800,
+   "sha256": "2ddd708ff26eb2dbf167d4afb83204c4d69481cc6abc8be2b925729e538ae4de"
+  },
+  "rgb48le-fo2-raw.tif": {
+   "description": "rgb48le source: FillOrder 2, uncompressed",
+   "size": 3762,
+   "sha256": "ef6268f97b5143fb193ff30c39a708d06a325ba809994a1ed06f9bbf169f3086"
+  },
+  "rgb48le-lzw.tif": {
+   "description": "rgb48le source: LZW, one strip per 8 KiB",
+   "size": 5020,
+   "sha256": "a5310b944799bea063e0418103998d7a0d30244bdfd237988a0f32a4f3266357"
+  },
+  "rgb48le-lzw2.tif": {
+   "description": "rgb48le source: LZW with horizontal predictor 2",
+   "size": 4702,
+   "sha256": "0870e7537857a54f63fa0c7484359aecc91a471e3ad5f1b459d8e061b4762842"
+  },
+  "rgb48le-native.tif": {
+   "description": "rgb48le written by the pinned reference encoder (raw, -bitexact)",
+   "size": 3726,
+   "sha256": "f8dbbd7c337a4866c10457d9d91c4d204631438c334095c674fd9708275d3f8f"
+  },
+  "rgb48le-pb.tif": {
+   "description": "rgb48le source: PackBits",
+   "size": 3788,
+   "sha256": "be4aef5bd71f170bcf99f9acfc4d450a0f7ef2ae7fa1dd149eb823e0063957c8"
+  },
+  "rgb48le-r3.tif": {
+   "description": "rgb48le source: uncompressed, 3 rows per strip",
+   "size": 3792,
+   "sha256": "509a9bb3799229fad88c2a9d1b0b8ed79d931e65797c6cfc97913508f943a594"
+  },
+  "rgb48le-tile.tif": {
+   "description": "rgb48le source: 16x16 tiles (Native decodes no tile data)",
+   "size": 6396,
+   "sha256": "08b79c73ed2dea5f6b6b0cdfbc0af163a71b4b423c89cd246d256b3a91fa9df0"
+  },
+  "rgba-be-lzw2.tif": {
+   "description": "rgba source: big-endian, LZW with predictor 2",
+   "size": 2392,
+   "sha256": "6bc9db71b2de169f11cb3a26c7c5756137ba7dcfd1fce6c984f92bee764a94fc"
+  },
+  "rgba-be.tif": {
+   "description": "rgba source: big-endian, uncompressed",
+   "size": 2586,
+   "sha256": "5c9d36fe0c0dc7952db68c280d2714c76e368509824d92a851fa81e988a2094c"
+  },
+  "rgba-fo2-lzw.tif": {
+   "description": "rgba source: FillOrder 2, LZW",
+   "size": 3340,
+   "sha256": "59ed1513befbcffc8319c3404b77276914a084bc256a23113500df5ca11e8162"
+  },
+  "rgba-fo2-pb.tif": {
+   "description": "rgba source: FillOrder 2, PackBits",
+   "size": 2618,
+   "sha256": "1f384abf79888d5016b894d69b9e055ce2814e0b01f566347f9cd64f2e67a336"
+  },
+  "rgba-fo2-raw.tif": {
+   "description": "rgba source: FillOrder 2, uncompressed",
+   "size": 2598,
+   "sha256": "a64479665818f00cf89ad4aa15dc3e5b8b5ef50e96b88d460442cd5195bbda6b"
+  },
+  "rgba-lzw.tif": {
+   "description": "rgba source: LZW, one strip per 8 KiB",
+   "size": 3328,
+   "sha256": "5c7939b723e8d5e3dcd28a1ac3c6c3f23de948358dd64e1ebf55104bd38f6fd4"
+  },
+  "rgba-lzw2.tif": {
+   "description": "rgba source: LZW with horizontal predictor 2",
+   "size": 2392,
+   "sha256": "b760a54c2b0a82d50183220c36b16c9826417afb0e4829c499d3c5fea2ca0e89"
+  },
+  "rgba-native.tif": {
+   "description": "rgba written by the pinned reference encoder (raw, -bitexact)",
+   "size": 2562,
+   "sha256": "5a8a3764ef9bd0d5d1a34357b31186fdc9e97b88f6a4e0100e3cc39bd0328587"
+  },
+  "rgba-pb.tif": {
+   "description": "rgba source: PackBits",
+   "size": 2606,
+   "sha256": "e5f415b65a6d503d77c513c2d3f693da2a2e6b94994f639c84a14f3d48a87558"
+  },
+  "rgba-r3.tif": {
+   "description": "rgba source: uncompressed, 3 rows per strip",
+   "size": 2628,
+   "sha256": "8805a04a4354278735f7ed86060a291ac0278e9a8e38567ca342d9175496c303"
+  },
+  "rgba-sep-lzw2.tif": {
+   "description": "rgba source: planar, LZW with predictor 2, 5 rows per strip",
+   "size": 2860,
+   "sha256": "352029103b5920fbfb68f582150fecff01ff5ebd4cc9d299047fce159aadb860"
+  },
+  "rgba-sep.tif": {
+   "description": "rgba source: planar (separate) configuration",
+   "size": 2610,
+   "sha256": "aeba702f47a8db1a7fe697b4c6641ffa95fdfe7bf8fb0c8fa6b840d4489a5cfb"
+  },
+  "rgba-tile.tif": {
+   "description": "rgba source: 16x16 tiles (Native decodes no tile data)",
+   "size": 4362,
+   "sha256": "3d92ea12b691be914323d6196296e2a0d67873c479dbe0ed428d431ea9860f3d"
+  },
+  "rgba64le-be-lzw2.tif": {
+   "description": "rgba64le source: big-endian, LZW with predictor 2",
+   "size": 6170,
+   "sha256": "58a1ff8df2c62ef1247dd1804fccfac7f0b280a328d09d0b96a9aec994f33ab7"
+  },
+  "rgba64le-be.tif": {
+   "description": "rgba64le source: big-endian, uncompressed",
+   "size": 4942,
+   "sha256": "5d32e2985b09470507b64df1135a2a1cf6203aa82b11835b39264e60aebea930"
+  },
+  "rgba64le-fo2-lzw.tif": {
+   "description": "rgba64le source: FillOrder 2, LZW",
+   "size": 6566,
+   "sha256": "723b6ffe190a75a84dd54fa0a833e1fbae44aa073e0b121704ae76705dafb522"
+  },
+  "rgba64le-fo2-pb.tif": {
+   "description": "rgba64le source: FillOrder 2, PackBits",
+   "size": 4994,
+   "sha256": "75c34ec1ed91e051f9abf46278bd6405e1ee7b4ee524212cf6d3d5d8a92ca6b7"
+  },
+  "rgba64le-fo2-raw.tif": {
+   "description": "rgba64le source: FillOrder 2, uncompressed",
+   "size": 4954,
+   "sha256": "60188f76edde447650e42339bf0ac64605d3e81c22ace325f8f0cb548b19dae7"
+  },
+  "rgba64le-lzw.tif": {
+   "description": "rgba64le source: LZW, one strip per 8 KiB",
+   "size": 6554,
+   "sha256": "23e3bccbfe06f97ec2b4bfe8a1316c187c09f05e3a2491e9237b7012658bf614"
+  },
+  "rgba64le-lzw2.tif": {
+   "description": "rgba64le source: LZW with horizontal predictor 2",
+   "size": 6182,
+   "sha256": "c65ee5ecec3eeaf1875a249960bca406447183aa7f3f14fa663ee027444fda48"
+  },
+  "rgba64le-native.tif": {
+   "description": "rgba64le written by the pinned reference encoder (raw, -bitexact)",
+   "size": 4918,
+   "sha256": "e6b8a49489e9b44cf519decee8de4ca126c9bfd4a77659a3d0d7a0338543cfc7"
+  },
+  "rgba64le-pb.tif": {
+   "description": "rgba64le source: PackBits",
+   "size": 4982,
+   "sha256": "0bf7a02f72b5f7b4863811527e38e0e606db04b1530ce46bb0a3f0f9d31eb09f"
+  },
+  "rgba64le-r3.tif": {
+   "description": "rgba64le source: uncompressed, 3 rows per strip",
+   "size": 4984,
+   "sha256": "c4f2e9f11cccee848c573f0dacd9cdc8d359cabf4e9c37926aa23ca6370e0a4f"
+  },
+  "rgba64le-tile.tif": {
+   "description": "rgba64le source: 16x16 tiles (Native decodes no tile data)",
+   "size": 8458,
+   "sha256": "ead4aec8189b92fa9ddacf2864db7cd2e1381214935b7807195036591969b0b1"
+  },
+  "ya16le-be-lzw2.tif": {
+   "description": "ya16le source: big-endian, LZW with predictor 2",
+   "size": 3208,
+   "sha256": "9523fbab117515d94a204aa05e9499977a2320c76eb8af2addfe87277e576ebb"
+  },
+  "ya16le-be.tif": {
+   "description": "ya16le source: big-endian, uncompressed",
+   "size": 2578,
+   "sha256": "ed052ede50499d3090449c12a03f3c13db17a6b5191d52af56139f45f8b029b2"
+  },
+  "ya16le-fo2-lzw.tif": {
+   "description": "ya16le source: FillOrder 2, LZW",
+   "size": 3348,
+   "sha256": "b1507903afdfa1843f0f15c77eba5c4685ee9914fe680bbf3d85212d32c5d664"
+  },
+  "ya16le-fo2-pb.tif": {
+   "description": "ya16le source: FillOrder 2, PackBits",
+   "size": 2610,
+   "sha256": "ccfed8e197d55a23bf1f9eb032f09bfd2a72834395dbc17e2de8753b4a72cd87"
+  },
+  "ya16le-fo2-raw.tif": {
+   "description": "ya16le source: FillOrder 2, uncompressed",
+   "size": 2590,
+   "sha256": "57a1542889bbd02c8e69c2d0631b6f991ec99e32ce5133123b411eacdd193952"
+  },
+  "ya16le-lzw.tif": {
+   "description": "ya16le source: LZW, one strip per 8 KiB",
+   "size": 3336,
+   "sha256": "f612e81991c8aebd8452cba029cc9c3c99d951d8e6da1075dc3a2c72d4eff7b5"
+  },
+  "ya16le-lzw2.tif": {
+   "description": "ya16le source: LZW with horizontal predictor 2",
+   "size": 3192,
+   "sha256": "2098f6c6a21d91940d3a9274a3cd117f36e17a5e2dec58be38978c22b53f0de5"
+  },
+  "ya16le-native.tif": {
+   "description": "ya16le written by the pinned reference encoder (raw, -bitexact)",
+   "size": 2554,
+   "sha256": "6fa2c37984a2a1e1eea53fca74f73f8d2eeaf8f59b631fe62f772159bb75d935"
+  },
+  "ya16le-pb.tif": {
+   "description": "ya16le source: PackBits",
+   "size": 2598,
+   "sha256": "fa90cee29ef07a105d9d15d2e2bd368d08beee4baab7b4acfc561e8cb715416b"
+  },
+  "ya16le-r3.tif": {
+   "description": "ya16le source: uncompressed, 3 rows per strip",
+   "size": 2620,
+   "sha256": "d5625aa3deebb6751b70fb4109b9ea9a1292ad11f94631896d5fb7787e10fc2c"
+  },
+  "ya16le-tile.tif": {
+   "description": "ya16le source: 16x16 tiles (Native decodes no tile data)",
+   "size": 4354,
+   "sha256": "225a731e37713e736afbce205751bfdccebaa8cdb442891f07ca2773874180fb"
+  },
+  "ya8-be-lzw2.tif": {
+   "description": "ya8 source: big-endian, LZW with predictor 2",
+   "size": 1370,
+   "sha256": "fa7d353097d5bfaeb0b380b6b82303abe9eeed844c310ca4791ca28511b7d081"
+  },
+  "ya8-be.tif": {
+   "description": "ya8 source: big-endian, uncompressed",
+   "size": 1400,
+   "sha256": "11cb6d90000a5beb75ff5bebe94609b05fd464c2476d329878d550179e99e05d"
+  },
+  "ya8-fo2-lzw.tif": {
+   "description": "ya8 source: FillOrder 2, LZW",
+   "size": 1698,
+   "sha256": "79d963841527d274126502457a296136b6ffcbaef8f72abcb7bc1bf2d8b38c70"
+  },
+  "ya8-fo2-pb.tif": {
+   "description": "ya8 source: FillOrder 2, PackBits",
+   "size": 1432,
+   "sha256": "ea91d32cca9b7a6e9ab02a67b4af7faaa6e997d5cae96232b5a54543638b169b"
+  },
+  "ya8-fo2-raw.tif": {
+   "description": "ya8 source: FillOrder 2, uncompressed",
+   "size": 1412,
+   "sha256": "15d22d25afcd49b8c6aa0ac3ecc37cc719adb31951e6c1500d51414b8fbbb03a"
+  },
+  "ya8-lzw.tif": {
+   "description": "ya8 source: LZW, one strip per 8 KiB",
+   "size": 1686,
+   "sha256": "95faa59045ec2a8a90a0a7048211540a6c892cead5fd5c5b3893f4a8839edb62"
+  },
+  "ya8-lzw2.tif": {
+   "description": "ya8 source: LZW with horizontal predictor 2",
+   "size": 1370,
+   "sha256": "807917dd2a5754dd65a1415e8a2038b1dedd4e1dd70e16adb396d00c364d0034"
+  },
+  "ya8-native.tif": {
+   "description": "ya8 written by the pinned reference encoder (raw, -bitexact)",
+   "size": 1376,
+   "sha256": "183dd4d5583056b0e0f6fc695094d7dd68b73c01f4cf0970e15303569ec309e6"
+  },
+  "ya8-pb.tif": {
+   "description": "ya8 source: PackBits",
+   "size": 1420,
+   "sha256": "0f120351b140781765f10da992e09794c6d210a53d08ecc1bf490edc56d7e51d"
+  },
+  "ya8-r3.tif": {
+   "description": "ya8 source: uncompressed, 3 rows per strip",
+   "size": 1442,
+   "sha256": "64d8d45dcd13b5caecf938a3510196396548c805fd8941c5ad4d2a93c9ed7498"
+  },
+  "ya8-sep-lzw2.tif": {
+   "description": "ya8 source: planar, LZW with predictor 2, 5 rows per strip",
+   "size": 1542,
+   "sha256": "1dd6183c239883c62659aea7c730a6f3b209c9c71f20bff31d6e86167b5c90ef"
+  },
+  "ya8-sep.tif": {
+   "description": "ya8 source: planar (separate) configuration",
+   "size": 1408,
+   "sha256": "c3b13e399ebf69ce965b03404b478eb81c1bc125320fd890cea39a1b3d951b39"
+  },
+  "ya8-tile.tif": {
+   "description": "ya8 source: 16x16 tiles (Native decodes no tile data)",
+   "size": 2306,
+   "sha256": "e3ebb93106c3a99f27b9649174931fd7e345e18f634f536e0b489383a63a9f38"
+  }
+ }
+}
