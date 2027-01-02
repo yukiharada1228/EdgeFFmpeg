@@ -22,7 +22,7 @@ function matrix(component:number,y:number,u:number,v:number,c:InverseCoefficient
  return clip((sum|0)>>22);
 }
 /** Shared filtered output rows, explicit scalar/MMXEXT stages and final-row C fallback. */
-export function renderInverseResize(frame:VideoFrameData,input:PixelLayout,output:PixelLayout,plan:InverseResizePlan,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,arithmetic:PixelArithmetic,signal?:AbortSignal):Uint8Array{
+export function renderInverseResize(frame:VideoFrameData,input:PixelLayout,output:PixelLayout,plan:InverseResizePlan,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,arithmetic:PixelArithmetic,signal?:AbortSignal,fastBilinear=false):Uint8Array{
  const cpuFormat=({bgr0:'bgra',rgb0:'rgba','0rgb':'argb','0bgr':'abgr'} as Record<string,string>)[output.pixelFormat]??output.pixelFormat;
  const c=frameInverseCoefficients(frame.metadata);
  const {width,height}=output,order=orders[output.pixelFormat]!,{full,chromaWidth,alpha}=plan,hy=axis(16384,input.width,width),hc=axis(16384,input.planes[1]!.width,chromaWidth),vy=axis(4096,input.height,height),vc=axis(4096,input.planes[1]!.height,height),data=new Uint8Array(output.bytes),rows=[new Int32Array(width),new Int32Array(chromaWidth),new Int32Array(chromaWidth),...(alpha?[new Int32Array(width)]:[])];
@@ -30,6 +30,12 @@ export function renderInverseResize(frame:VideoFrameData,input:PixelLayout,outpu
  const read=(name:Name,y:number,x:number)=>{const semi=(name==='U'||name==='V')&&(input.pixelFormat==='nv12'||input.pixelFormat==='nv21'),plane=name==='Y'?0:name==='A'?3:semi?1:name==='U'?1:2,offset=semi?(input.pixelFormat==='nv12'?name==='U'?0:1:name==='U'?1:0):0;return frame.planes[plane]![y*frame.linesizes[plane]!+x*(semi?2:1)+offset]!;};
  const horizontal=(name:Name,y:number,x:number)=>{
   const h=name==='U'||name==='V'?hc:hy;let sum=0;
+  // SWS_FAST_BILINEAR: ff_hyscale_fast_c/ff_hcscale_fast_c replace hScale for these eight-bit sources, unscaled axes included.
+  if(fastBilinear){
+   const chroma=name==='U'||name==='V',srcW=chroma?input.planes[1]!.width:input.width,dstW=chroma?chromaWidth:width,xInc=Math.floor((srcW*65536+(dstW>>1))/dstW),xpos=x*xInc,xx=Math.floor(xpos/65536),alpha=(xpos%65536)>>9;
+   if(xx>=srcW-1)return read(name,y,srcW-1)*128;
+   const left=read(name,y,xx),right=read(name,y,xx+1);return chroma?left*(alpha^127)+right*alpha:(left<<7)+(right-left)*alpha;
+  }
   if(h)for(let k=0;k<h.taps;k++){if((k&4095)===0)signal?.throwIfAborted();const coefficient=h.coefficients[x*h.taps+k]!;if(coefficient!==0)sum+=read(name,y,h.positions[x]!+k)*coefficient;}else sum=read(name,y,x)*16384;
   return Math.min(32767,Math.floor(sum/128));
  };

@@ -1,0 +1,43 @@
+Scoped packed 8-bit 4:2:2 (yuyv422, uyvy422, yvyu422) conversion
+
+src/packed-yuv422.ts adapts from libswscale/input.c the packed readers
+yuy2ToY_c, yuy2ToUV_c, uyvyToY_c, uyvyToUV_c and yvy2ToUV_c; from
+libswscale/output.c yuv2422_X_c_template, yuv2422_2_c_template,
+yuv2422_1_c_template and the yuv2yuyv422/yuv2uyvy422/yuv2yvyu422 wrappers;
+from libswscale/vscale.c packed_vscale (the yuv2packed1/2/X selection); from
+libswscale/hscale_fast_bilinear.c ff_hyscale_fast_c and ff_hcscale_fast_c;
+from libswscale/utils.c the sws_init_context scaler resolution (fast bilinear
+falls back to bilinear below 8/9 columns, the chrSrcHSubSample rule for RGB
+sources) and initFilter (the SWS_FAST_BILINEAR two-tap branch, reduction,
+alignment, border folding and normalization); from libswscale/swscale.c
+sws_init_swscale (which sources use the fast horizontal scaler); from
+libswscale/swscale_unscaled.c packedCopyWrapper, yuyvToYuv420Wrapper,
+yuyvToYuv422Wrapper, uyvyToYuv420Wrapper, uyvyToYuv422Wrapper,
+yuv422pToYuy2Wrapper, yuv422pToUyvyWrapper, planarToYuy2Wrapper,
+planarToUyvyWrapper and their ff_get_unscaled_swscale selection; from
+libswscale/rgb2rgb_template.c yuvPlanartoyuy2_c, yuvPlanartouyvy_c,
+yuyvtoyuv420_c, yuyvtoyuv422_c, uyvytoyuv420_c and uyvytoyuv422_c (checked
+against libswscale/aarch64/rgb2rgb_neon.S interleaved_yuv_to_planar, whose
+uhadd matches the C truncating average); from libswscale/slice.c fill_ones
+(gray sources); and from libswscale/graph.c the slice split and frame_shift.
+src/component-resize.ts and src/inverse-resize.ts gained the fast bilinear
+horizontal stage from the same files.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+
+Copyright (C) 2001-2012 Michael Niedermayer <michaelni@gmx.at>
+Copyright (C) 2015 Pedro Arthur <bygrandao@gmail.com>
+Copyright (C) 2024 Niklas Haas
+
+This component is licensed under GNU LGPL version 2.1 or, at your option, any
+later version. The complete license is in LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not libswscale: only the packed
+layouts with yuv420p, yuv422p, yuv444p, gray, rgb24, rgba and each other, the
+bicubic, bilinear, fast_bilinear and neighbor scalers on the aarch64 profile
+(bicubic also on the scalar profile), limited-range YUV sources, even output
+widths into packed layouts and even heights through yuyvtoyuv420. Other
+formats, scalers, flags, the x86 writers, odd packed output widths (Native
+reads intermediate memory past the width) and odd heights through
+yuyvtoyuv420 (Native leaves a chroma row unwritten, or crashes in the NEON
+kernel on one-row slices) are refused.

@@ -88,7 +88,13 @@ export const highDepthFormats:readonly string[]=Object.freeze(['yuv420p10le','yu
 export const highDepthFormat=(format:string)=>highDepthFormats.includes(format);
 /** Operators whose frames are sample-size agnostic (identity, reflection, crop) plus the unscaled converter of scale. */
 export const highDepthOperators:ReadonlySet<string>=new Set(['null','copy','format','hflip','vflip','crop','scale']);
-export const frameStorageFormat=(format:string)=>executable.has(format)||highDepthFormat(format)||['bgr555le','bgr555be','bgr565le','bgr565be','bgr444le','bgr444be','rgb555le','rgb565le','rgb444le','rgb555be','rgb565be','rgb444be','gray16be','rgb48be','rgba64be','ya8','ya16be','pal8','rgb0','bgr0','0rgb','0bgr'].includes(format);
+/** The packed 8-bit 4:2:2 layouts with frame storage and swscale conversion here. Like the high bit depth layouts they are
+ * executable only between the operators of packedYuv422Operators; every other consumer refuses them at plan time. */
+export const packedYuv422Formats:readonly string[]=Object.freeze(['yuyv422','uyvy422','yvyu422']);
+export const packedYuv422Format=(format:string)=>packedYuv422Formats.includes(format);
+/** Operators that move packed 4:2:2 frames unchanged (null, copy, format), flip whole rows (vflip) or convert them (scale). */
+export const packedYuv422Operators:ReadonlySet<string>=new Set(['null','copy','format','vflip','scale']);
+export const frameStorageFormat=(format:string)=>executable.has(format)||highDepthFormat(format)||packedYuv422Format(format)||['bgr555le','bgr555be','bgr565le','bgr565be','bgr444le','bgr444be','rgb555le','rgb565le','rgb444le','rgb555be','rgb565be','rgb444be','gray16be','rgb48be','rgba64be','ya8','ya16be','pal8','rgb0','bgr0','0rgb','0bgr'].includes(format);
 const descriptor=(format:string)=>{const value=table.get(format);if(!value)throw new Error('Unsupported video negotiation format');return value;};
 /** get_pix_fmt_score; alpha is pick_format's has_alpha, which masks FF_LOSS_ALPHA. */
 function score(a:Descriptor,b:Descriptor,alpha:boolean):number {

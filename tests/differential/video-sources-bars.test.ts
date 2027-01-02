@@ -58,8 +58,10 @@ it('converts the lavfi device format (yuv420p, BT.470BG MPEG range) to -pix_fmt 
  const ffmpeg=await frontend(),failures:string[]=[];let runs=0;
  const targets=['rgb24','bgr24','rgba','bgra','gray','yuv444p','yuv422p','nv12','yuv420p','+yuv420p'];
  for(const name of names)for(const size of ['64x48','33x17'])for(const format of targets){await compare(ffmpeg,['-f','lavfi','-i',`${name}=s=${size}:d=0.04`,'-pix_fmt',format,'-f','framemd5'],'md5',failures);runs++;}
+ // The packed 4:2:2 layouts (odd output widths are refused: Native fills their last column from scaler memory past the width).
+ for(const name of names)for(const size of ['64x48','34x17'])for(const format of ['yuyv422','uyvy422','yvyu422']){await compare(ffmpeg,['-f','lavfi','-i',`${name}=s=${size}:d=0.04`,'-pix_fmt',format,'-f','framemd5'],'md5',failures);runs++;}
  expect(failures.slice(0,6).join('\n'),String(failures.length)).toBe('');
- expect(runs).toBe(names.length*2*targets.length);
+ expect(runs).toBe(names.length*2*(targets.length+3));
 },900000);
 it('matches native output -t, -to, -frames, md5, framehash, bitexact listings, labels and maps on bar sources',async()=>{
  const ffmpeg=await frontend(),failures:string[]=[];let runs=0;
@@ -85,7 +87,7 @@ it('reports native statuses before any output for invalid bar descriptions, and 
  ];
  const unported:readonly (readonly string[])[]=[
   ['-filter_complex','smptebars=d=0.04','-pix_fmt','rgb24'],['-filter_complex','pal75bars=d=0.04','-pix_fmt','gray'],['-f','lavfi','-i','smptebars=d=0.04:threads=2'],['-f','lavfi','-i','smptehdbars=d=0.04,format=rgb24'],
-  ['-f','lavfi','-i','sendcmd=c=0 smptebars s 8x8,smptebars=d=0.04'],['-filter_complex','pal100bars=d=0.04;pal75bars=d=0.04'],['-f','lavfi','-i','smptebars'],['-filter_complex','pal75bars'],['-f','lavfi','-i','smptebars=d=0.04','-pix_fmt','yuyv422'],
+  ['-f','lavfi','-i','sendcmd=c=0 smptebars s 8x8,smptebars=d=0.04'],['-filter_complex','pal100bars=d=0.04;pal75bars=d=0.04'],['-f','lavfi','-i','smptebars'],['-filter_complex','pal75bars'],
   ['-filter_complex','smptehdbars@bars=d=0.04'],['-f','lavfi','-i','smptebars=d=0.04','-pix_fmt','yuv440p'],['-f','lavfi','-i','smptebars=d=0.04','-vf','negate']
  ];
  for(const [args,status]of invalid){
@@ -103,7 +105,7 @@ it('reports native statuses before any output for invalid bar descriptions, and 
   expect(actual.exists,args.join(' ')).toBe(false);
  }
  // The Native-valid refused forms run natively (bounded so that Native ends).
- for(const args of unported.filter(args=>!args.some(arg=>/threads|sendcmd|yuyv422/.test(arg))))
+ for(const args of unported.filter(args=>!args.some(arg=>/threads|sendcmd/.test(arg))))
   expect(spawnSync(native,['-hide_banner','-nostdin','-v','error',...args,'-frames:v','1','-f','null','-'],{encoding:'utf8'}).status,args.join(' ')).toBe(0);
  const message=await candidate(ffmpeg,['-f','lavfi','-i','smptebars=c=red','-f','framecrc'],'crc');
  expect(message.result.diagnostics.at(-1)?.message).toBe("Error applying option 'c' to filter 'smptebars': Option not found");
