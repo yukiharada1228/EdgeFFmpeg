@@ -14,7 +14,10 @@ compressed decoding/encoding and MP4 semantics remain unfinished. A scoped
 [HLS muxer](docs/contributing/hls-muxer.md) stream-copies MP4 H.264/AAC into a
 playlist and MPEG-TS segments, byte-exact with the Native reference. The scoped
 [segment muxers](docs/contributing/segment-muxer.md) split MP4, MPEG-TS and MP3
-stream copies into MPEG-TS segments with flat/CSV/m3u8/ffconcat lists.
+stream copies into MPEG-TS segments with flat/CSV/m3u8/ffconcat lists. [Fragmented MP4/MOV
+output](docs/contributing/mp4-fragmented.md) (`-movflags frag_keyframe`, `empty_moov`,
+`default_base_moof`, `-frag_duration`, ...) and the `ismv` muxer stream-copy
+H.264/MPEG-4/AAC byte-exact with the Native reference.
 
 An explicit [timed video backend](docs/contributing/timed-video-backend.md) adds
 bounded actor execution, crop/aspect handling, frame scale expressions and
