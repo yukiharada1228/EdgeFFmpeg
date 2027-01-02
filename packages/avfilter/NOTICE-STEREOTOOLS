@@ -1,0 +1,18 @@
+Stereo tools audio filter (src/audio/stereotools.ts)
+
+src/audio/stereotools.ts adapts FFmpeg libavfilter/af_stereotools.c: the
+AVOption table (names, defaults, ranges and the mode/bmode constants),
+query_formats (packed dbl, stereo layout), config_input (delay line length
+and phase coefficients) and the per-sample loop of filter_frame.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (C) 2001-2010 Krzysztof Foltman, Markus Schmidt, Thor Harald Johansen
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation. It reproduces the multiply-adds the
+pinned macOS arm64 reference object fuses (af_stereotools.o fmadd sites) and
+takes the phase rotation's __sincos_stret results from a table recorded from
+the reference platform's libm (src/audio/reference-libm-table.ts, whole
+degrees only). softclip (per-sample libm atan), fractional phase values,
+timeline (enable) and runtime commands are refused, as are inputs native
+would remix to stereo implicitly.

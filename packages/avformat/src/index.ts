@@ -71,6 +71,7 @@ import {probeAsf} from '@edge-ffmpeg/containers';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {rejectNativeNumericOptions} from './native-numeric.js';
+import {lavfiNoiseSource} from './lavfi-noise-source.js';
 import {executeRawVideo} from './raw-video.js';
 import {attachAviVideoOutput,prepareAviVideoOutput} from './avi-output.js';
 import {attachImage2Output,prepareImage2Output} from './image2-output.js';
@@ -184,6 +185,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
     async execute(command, context) {
       // Provider callbacks must not change the request or VFS capabilities after probing.
       command={global:command.global.map(option=>({...option})),inputs:command.inputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))})),outputs:command.outputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))}))};
+      // `-f lavfi -i anoisesrc=...` becomes a virtual raw f64le mono input read in the source's frames.
+      const noise=lavfiNoiseSource(command);let noiseSpan:bigint|null=null;
+      if(noise){command=noise.command;noiseSpan=noise.packetSpan;const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===noise.url?Promise.resolve(noise.handle):fs.openRead(url)}};}
       rejectNativeNumericOptions(command,numericProfile);
       refuseMediaFrameSelection(command);
       refuseColorPropertyOutputs(command);
@@ -1065,7 +1069,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const scalarRequired = resampling || (remixing&&mixInternal!=='s16') || (filters ? filters.requiresScalarRounding(getPcmFormat(pcmCodec).sampleFormat) : !isIntegerPcm(pcmCodec) && isIntegerPcm(outputCodec));
       if (codec !== 'copy' && scalarRequired && !scalarConversion) unsupported('This conversion currently requires -cpuflags 0 to pin scalar rounding/rematrix arithmetic');
       const sampleBytes = Math.max(resampling?resampleWidth:0,getPcmFormat(pcmCodec).frameBytesPerSample, getPcmFormat(outputCodec).frameBytesPerSample, filters?.maxBytesPerSample ?? 0,remixing?(mixInternal==='dbl'?8:mixInternal==='flt'?4:2):0);
-      const inputSpan=demuxer.packetSpan?.(audio.info)??pcmPacketSpan(audio.info.sampleRate);
+      const inputSpan=noiseSpan??demuxer.packetSpan?.(audio.info)??pcmPacketSpan(audio.info.sampleRate);
       const inputRange = pcmTimeRange(audio.info.durationSamples,audio.info.sampleRate,inputTime,timeOptions(),false,null,audio.info.sampleRate,inputSpan);
       // Decoded PCM timestamps start at zero after input selection (no -copyts on this path).
       const clocked=filters?.clocked??false;
@@ -1195,7 +1199,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if(retimed){
           let samples=0n,frames=0n;
           filtered=true;
-          for await(const frame of retimedFrames(decoded(),filters!.logging?(instance,message)=>context.reportDiagnostic?.({code:'filter-log',message:`[${instance}] ${message}`}):undefined)){const output=remixing?remixAudioFrame(frame,channels as 1|2,targetSampleFormat,{...options,arithmetic:remixArithmetic}):frame;samples+=BigInt(frame.samples);frames++;yield encodePcm(output,outputCodec,options);}
+          for await(const frame of retimedFrames(decoded(),(instance,message)=>context.reportDiagnostic?.({code:'filter-log',message:`[${instance}] ${message}`}))){const output=remixing?remixAudioFrame(frame,channels as 1|2,targetSampleFormat,{...options,arithmetic:remixArithmetic}):frame;samples+=BigInt(frame.samples);frames++;yield encodePcm(output,outputCodec,options);}
           if(samples!==retimedPlan!.samples||frames!==retimedPlan!.frames)throw new ExecutionError('execution-failed','Retimed audio output differs from its planning pass');
           return;
         }
@@ -1207,7 +1211,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         };
         const log=(instance:string,message:string)=>context.reportDiagnostic?.({code:'filter-log',message:`[${instance}] ${message}`});
         async function* started(chain:AsyncIterable<AudioFrameData>){filtered=true;yield* chain;}
-        const frames=filters?(filters.logging?started:(chain:AsyncIterable<AudioFrameData>)=>chain)(filters.process(decoded(),{...options,inputFormat:filterInputFormat,...(filters.logging?{log}:{})},...(resampling?[{beforeStep:rateBoundary!.beforeStep,transform,outputFormat:{...filterInputFormat,sampleRate:resultRate,sampleFormat:rateBoundary!.outputFormat,pts:{value:0n,timeBase:{num:1n,den:BigInt(resultRate)}}}}]:[]))):resampling?transform(decoded()):decoded();
+        const frames=filters?(filters.logging||filters.endReport?started:(chain:AsyncIterable<AudioFrameData>)=>chain)(filters.process(decoded(),{...options,inputFormat:filterInputFormat,log},...(resampling?[{beforeStep:rateBoundary!.beforeStep,transform,outputFormat:{...filterInputFormat,sampleRate:resultRate,sampleFormat:rateBoundary!.outputFormat,pts:{value:0n,timeBase:{num:1n,den:BigInt(resultRate)}}}}]:[]))):resampling?transform(decoded()):decoded();
         for await(const frame of resampling||filters?.reframes?selectedFrames(frames):frames){const output=remixing?remixAudioFrame(frame,channels as 1|2,targetSampleFormat,{...options,arithmetic:remixArithmetic}):frame;yield encodePcm(output,outputCodec,options);}
       }
       const layouts: Record<number,string> = {4:'mono',3:'stereo',11:'2.1',7:'3.0',263:'4.0',51:'quad',55:'5.0',63:'5.1',1543:'5.0(side)',1551:'5.1(side)',1807:'6.1',1599:'7.1'};
@@ -1227,7 +1231,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       await muxer.write(destination,stream,packets,{maxWriteBytes:context.budget.maxBufferBytes,signal:context.signal,maxResidentBytes:context.budget.maxResidentBytes,...(encoding?{encoding}:{}),...(framing?{framing}:{})});
       // Native sends every decoded input frame through the chain before the output trim (an output -ss at or past the end selects
       // nothing), and configures the real graph at EOF even without samples: a logging chain the muxer never pulled drains the input.
-      if(filters?.logging&&!filtered)for await(const frame of filters.process(decoded(),{maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal,arithmetic:remixArithmetic,inputFormat:filterInputFormat,log:(instance,message)=>context.reportDiagnostic?.({code:'filter-log',message:`[${instance}] ${message}`})}))void frame;
+      // A chain that reports at its end (replaygain) drains the same way when nothing unbounded could keep it running.
+      if((filters?.logging||filters?.endReport&&!filters.unbounded)&&!filtered)for await(const frame of filters.process(decoded(),{maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal,arithmetic:remixArithmetic,inputFormat:filterInputFormat,log:(instance,message)=>context.reportDiagnostic?.({code:'filter-log',message:`[${instance}] ${message}`})}))void frame;
       return muxer.noFile ? [] : [output.url];
     }
   };

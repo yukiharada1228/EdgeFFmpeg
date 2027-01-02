@@ -15,7 +15,7 @@ export interface AudioFilterProcessOptions extends AudioFilterApplyOptions {read
    * name (Parsed_<name>_<index>): frame lines as they are printed, then every uninit line once the chain's output ends, in the order
    * avfilter_graph_free frees the instances (AudioFilterChain.logging). */
   readonly log?:AudioFilterLog;
-  /** Set by the chain for each stream step that logs: 'frame' lines pass to `log` at once, 'uninit' lines wait for the end of the chain. */
+  /** Set by the chain for each stream step when `log` is given: 'frame' lines pass to `log` at once; 'uninit' lines of a `logs` step wait for the end of the chain. */
   readonly stepLog?:AudioFilterStepLog}
 export type AudioFilterLog=(instance:string,message:string)=>void;
 export type AudioFilterStepLog=(message:string,phase:'frame'|'uninit')=>void;
@@ -122,7 +122,7 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
    * Required for a step that declares generatesOutput: the generated packets are its count change.
    */
   count?(step:S,samples:bigint,rate:number|undefined,context:AudioCountContext):AudioCountChange;
-  /** Fixed output packet span at the step input rate (undefined when the caller does not know it). */
+  /** Fixed output packet span at the step input rate (undefined when the caller does not know it; replaygain's span is rate / 20). */
   packetSpan?(step:S,rate:number|undefined):bigint;
   /** Largest sample buffer held between input frames (AudioFilterChain.maxBufferedSamples). */
   bufferedSamples?(step:S):number;
@@ -157,6 +157,9 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
    * while frames pass (silencedetect). Callers run it exactly once over the real input and forward `log`; a planning pass would print twice
    * (AudioFilterChain.logging). The chain refuses two 'frame' steps: how their lines interleave follows Native's filter scheduling. */
   readonly logs?:'frame'|'uninit';
+  /** stream() prints lines through stepLog when its input ends, even for a configured input without frames (replaygain's request_frame runs
+   * calc_replaygain at EOF). Without `logs` it keeps every output bound; callers that never pulled the chain drain it once (AudioFilterChain.endReport). */
+  readonly reportsAtEnd?:true;
   /** Lines uninit prints for an instance that was created but never configured: ffmpeg's fg_create parses a simple graph once to find its
    * pads and frees it before the real graph exists (volumedetect: 'n_samples: 0'). Requires logs. */
   parsedUninit?(step:S):readonly string[];

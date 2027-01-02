@@ -57,3 +57,7 @@ export {acontrast} from './acontrast.js';
 export {crossfeed} from './crossfeed.js';
 export {asubboost} from './asubboost.js';
 export {aexciter} from './aexciter.js';
+export {stereotools} from './stereotools.js';
+export {deesser} from './deesser.js';
+export {aemphasis} from './aemphasis.js';
+export {replaygain} from './replaygain.js';

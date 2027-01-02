@@ -1,0 +1,19 @@
+Audio emphasis filter (src/audio/aemphasis.ts)
+
+src/audio/aemphasis.ts adapts FFmpeg libavfilter/af_aemphasis.c: the
+AVOption table (level_in, level_out, the mode and type constants),
+config_input (the RIAA-style curves normalized at 1 kHz, the FM-KF high shelf
+through set_highshelf_rbj, the brickwall low-pass through set_lp_rbj and
+freq_gain) and biquad_process/filter_channels.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2001-2010 Krzysztof Foltman, Markus Schmidt, Thor Harald Johansen, Damien Zammit and others
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation. The corner frequencies clang folds
+into constant tables and every fmadd/fmsub of the pinned macOS arm64
+reference object (af_aemphasis.o) are reproduced; __sincos_stret, pow and
+hypot come from a table recorded from the reference platform's libm
+(src/audio/reference-libm-table.ts) for 14 common sample rates, and any other
+rate is refused before output. Timeline (enable), slice threading options
+and runtime commands are refused.

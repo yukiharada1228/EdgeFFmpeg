@@ -1,0 +1,20 @@
+Noise source (src/audio/anoisesrc.ts)
+
+src/audio/anoisesrc.ts adapts FFmpeg libavfilter/asrc_anoisesrc.c (the
+AVOption table, config_props and activate, and the white, pink, brown, blue,
+violet and velvet filters), libavutil/lfg.c (av_lfg_init, av_lfg_get) and the
+MD5 block function of libavutil/md5.c that av_lfg_init uses.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+asrc_anoisesrc.c: Copyright (c) 2015 Kyle Swanson
+lfg.c: Copyright (c) 2008 Michael Niedermayer
+md5.c: Copyright (C) 2006 Michael Niedermayer, Copyright (C) 2003-2005 by Christopher R. Hertel
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation. The multiply-adds of the pinned
+macOS arm64 reference object (asrc_anoisesrc.o) are reproduced, including
+the negated violet quotient clang emits under -fno-signed-zeros. The
+`-f lavfi -i anoisesrc=...` input (packages/avformat/src/lavfi-noise-source.ts)
+serves the source as a raw f64le mono stream read in
+nb_samples packets; an infinite source needs an input -t, and input -ss/-to
+are refused. seed=-1 draws a random 32-bit seed as av_get_random_seed does.

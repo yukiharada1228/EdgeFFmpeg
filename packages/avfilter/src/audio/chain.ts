@@ -68,6 +68,9 @@ export interface AudioFilterChain {
    * pass before its output pass; only the output pass forwards `log`, which is verified for loggers that retime (ebur128, loudnorm), so
    * callers refuse a retiming chain with any other logger. */
   readonly untimedLogging: string|null;
+  /** The first step that prints lines when its input ends even without frames (replaygain), or null: a caller whose output never pulled the chain
+   * (an empty output) drains it once over the configured input, as Native configures the graph and reaches EOF. */
+  readonly endReport: string|null;
   /** The first step's required input rate when it converts its own input to it (loudnorm's 192 kHz), or null. Native puts that automatic
    * aresample right after the source, ahead of an input -ss/-t/-to trim, so callers refuse input time selection when the rates differ. */
   readonly automaticInputRate: {readonly step:string;readonly rate:number}|null;
@@ -396,6 +399,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
     validateInputFormat:validateConstraints,clocked,retimes:nodes.some(node=>node.retime===true),nativeFrames:nodes.some(node=>node.nativeFrames===true),
     retimingStep:steps.filter((_,index)=>nodes[index]!.retime===true).at(-1)?.name??null,contentTiming:nodes.some(node=>node.contentTiming===true),unbounded:endless>=0?steps[endless]!.name:null,converter:steps.filter((_,index)=>converters[index]).at(-1)?.name??null,logging:loggingIndex<0?null:steps[loggingIndex]!.name,
     untimedLogging:steps.find((_,index)=>nodes[index]!.logs!==undefined&&nodes[index]!.retime!==true)?.name??null,
+    endReport:steps.find((_,index)=>nodes[index]!.reportsAtEnd===true)?.name??null,
     automaticInputRate:(()=>{const rate=steps.length?nodes[0]!.automaticInputRate?.(steps[0]!):undefined;return rate===undefined?null:Object.freeze({step:steps[0]!.name,rate});})(),
     reframes:capabilities.some(capability=>capability.reframes),
     maxBufferedSamples:Math.max(0,...steps.map((step,index)=>nodes[index]!.bufferedSamples?.(step)??0)),
@@ -482,7 +486,8 @@ export function compileAudioFilterChain(description: string, negotiation: { read
       for(const [index,step]of steps.entries()){
         if(boundary?.beforeStep===index){stream=boundary.transform(stream);configured=snapshot(boundary.outputFormat);}
         const node=nodes[index]!,instance=`Parsed_${step.name}_${index}`;
-        const stepOptions:AudioFilterProcessOptions=node.logs?{...options,stepLog:(message,phase)=>{if(phase==='uninit')uninit[index]!.push(message);else options.log?.(instance,message);}}:options;
+        // A step without `logs` may still print lines as frames pass (replaygain's EOF summary in request_frame): they reach `log` at once.
+        const stepOptions:AudioFilterProcessOptions=node.logs?{...options,stepLog:(message,phase)=>{if(phase==='uninit')uninit[index]!.push(message);else options.log?.(instance,message);}}:options.log?{...options,stepLog:message=>options.log!(instance,message)}:options;
         if(node.stream)stream=node.stream(step,stream,stepOptions,configured,format=>targets(format,index)[0]!,format=>boundary&&boundary.beforeStep>index?null:valuePath(index,format));
         else{
           const upstream=stream;

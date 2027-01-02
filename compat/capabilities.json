@@ -29222,9 +29222,13 @@
       "id": "filter.aemphasis",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/aemphasis.test.ts",
+        "tests/unit/audio-native-arithmetic.test.ts",
+        "tests/differential/aemphasis.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29232,7 +29236,8 @@
       "reference": {
         "name": "aemphasis",
         "flags": "TS"
-      }
+      },
+      "notes": "aemphasis: audio emphasis (af_aemphasis.c) as a stream step of the linear audio chain on the PCM CLI paths; scope, refusals and evidence in docs/contributing/aemphasis.md. Options level_in/level_out/mode/type with native defaults/ranges, constants and syntax; formats() is native's ['dblp']; any channel count; every type (col, emi, bsi, riaa, cd, 50fm, 75fm, 50kf, 75kf) in reproduction and production mode, with the brickwall low-pass for types 0-6 and the FM-KF high shelf for 7-8. The corner frequencies clang folds into per-type constant tables are read from the object. Arithmetic: every multiply-add the pinned arm64 object contracts into fmadd/fmsub (read from the disassembly) is computed with one rounding (native-arithmetic.ts fma: Boldo-Melquiond emulation, BigInt fallback). config_input's __sincos_stret, hypot and pow results come from a table recorded from the reference platform libm for 8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000, 64000, 88200, 96000, 176400 and 192000 Hz; any other rate is refused by the format constraint before output. Explicitly refused or not compared: other sample rates; enable/timeline (native TIMELINE_GENERIC) and thread options; runtime commands (native process_command); automatic sample-rate conversion; FLAC input (refused before decoding); other platforms than the macOS arm64 reference. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.aeval",
@@ -29908,9 +29913,13 @@
       "id": "filter.anoisesrc",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/anoisesrc.test.ts",
+        "tests/unit/audio-native-arithmetic.test.ts",
+        "tests/differential/anoisesrc.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29918,7 +29927,8 @@
       "reference": {
         "name": "anoisesrc",
         "flags": ".."
-      }
+      },
+      "notes": "anoisesrc: noise source (asrc_anoisesrc.c with av_lfg_init/av_lfg_get and the MD5 seed expansion) as `-f lavfi -i anoisesrc=...` on the PCM CLI path and anoisesrcFrames() in @edge-ffmpeg/avfilter; scope, refusals and evidence in docs/contributing/anoisesrc.md. All options and aliases (sample_rate/r, amplitude/a, duration/d via av_parse_time, color/colour/c with names, seed/s, nb_samples/n, density) with native defaults/ranges and syntax; white, pink, brown, blue, violet and velvet colours; frames of nb_samples mono dbl with pts in samples and the duration rounded by av_rescale. Arithmetic: every multiply-add the pinned arm64 object contracts into fmadd/fmsub (read from the disassembly) is computed with one rounding (native-arithmetic.ts fma: Boldo-Melquiond emulation, BigInt fallback). The CLI serves the source as a virtual raw f64le mono input (the lavfi device's pcm_f64le stream) read in nb_samples packets, so framing, filters (-af), output time selection, encoders and containers behave as for raw PCM. seed=-1 draws a random 32-bit seed (not reproducible, as natively). Explicitly refused or not compared: any other lavfi graph or a second input; an infinite source without input -t; input -ss/-to (native trims decoded frames of the unseekable device); -filter_complex sources; enable and generic options; other platforms than the macOS arm64 reference. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.anull",
@@ -32003,9 +32013,13 @@
       "id": "filter.deesser",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/deesser.test.ts",
+        "tests/unit/audio-native-arithmetic.test.ts",
+        "tests/differential/deesser.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32013,7 +32027,8 @@
       "reference": {
         "name": "deesser",
         "flags": "T."
-      }
+      },
+      "notes": "deesser: de-esser (af_deesser.c, MIT) as a stream step of the linear audio chain on the PCM CLI paths; scope, refusals and evidence in docs/contributing/deesser.md. Options i/m/f/s with native defaults/ranges and libavfilter syntax; formats() is native's ['dblp']; any channel count with per-channel state; all three output modes (i/o/e). Arithmetic: every multiply-add the pinned arm64 object contracts into fmadd/fmsub (read from the disassembly) is computed with one rounding (native-arithmetic.ts fma: Boldo-Melquiond emulation, BigInt fallback). pow(i,5) and pow(10,x) (__exp10) come from a table recorded from the reference platform libm covering i and m on the 0.01 grid; f needs no libm (pow(f,2) compiles to f*f). Explicitly refused or not compared: i/m values off the grid; enable/timeline and generic thread options; runtime commands; automatic sample-rate conversion; FLAC input (refused before decoding); other platforms than the macOS arm64 reference. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.deflate",
@@ -35036,9 +35051,13 @@
       "id": "filter.replaygain",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/replaygain.test.ts",
+        "tests/unit/audio-native-arithmetic.test.ts",
+        "tests/differential/replaygain.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35046,7 +35065,8 @@
       "reference": {
         "name": "replaygain",
         "flags": ".."
-      }
+      },
+      "notes": "replaygain: ReplayGain scanner (af_replaygain.c) as a stream step of the linear audio chain on the PCM CLI paths; scope, refusals and evidence in docs/contributing/replaygain.md. formats() is native's ['flt'] with a stereo constraint and the 20 freqinfos rates; the stream is regrouped into sample_rate/20 windows (min_samples = max_samples) and passed through unchanged, with the window declared as the step's packet span (outputPacketSamples takes the input rate). Yule and Butterworth filters with float histories, denormal resets and wraparound, calc_stereo_peak, calc_stereo_rms (float32 fmaf pairs), the histogram slot and calc_replaygain follow the reference object. Arithmetic: every multiply-add the pinned arm64 object contracts into fmadd/fmsub (read from the disassembly) is computed with one rounding (native-arithmetic.ts fma: Boldo-Melquiond emulation, BigInt fallback). The track_gain (%+.2f dB) and track_peak (%.6f) info lines are reported as filter-log diagnostics with the instance prefix [Parsed_replaygain_N] when the scanner consumes its whole input (C printf rounding), matching native's request_frame EOF log, including the -24.00 dB / 0.000000 summary of a configured empty input; the pinned source sets no frame metadata or side data. log10 is JavaScript's, accepted only when every result within four ulps gives the same histogram slot; a window on a rounding boundary fails the stream. Explicitly refused or not compared: rates outside freqinfos and non-stereo layouts (native converts implicitly); setting the read-only track_gain/track_peak options (native EINVAL); a summary when an output limit ends close to the input's end (native's threaded graph may already have drained); FLAC input (refused before decoding); other platforms than the macOS arm64 reference. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.reverse",
@@ -36268,9 +36288,13 @@
       "id": "filter.stereotools",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/stereotools.test.ts",
+        "tests/unit/audio-native-arithmetic.test.ts",
+        "tests/differential/stereotools.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -36278,7 +36302,8 @@
       "reference": {
         "name": "stereotools",
         "flags": "T."
-      }
+      },
+      "notes": "stereotools: stereo field tools (af_stereotools.c) as a stream step of the linear audio chain on the PCM CLI paths; scope, refusals and evidence in docs/contributing/stereotools.md. All 20 options with native defaults/ranges and libavfilter option syntax (shorthand, expressions, mode/bmode constants, llrint for INT, bool names); formats() is native's ['dbl'] with a stereo-layout constraint; every mode 0-10, balance modes balance/amplitude/power in and out, mute, phase inversion, side/middle level/balance/pan, stereo base, delay with native's FFALIGN((rate+9)/10,2) line and even nbuf, phase rotation, levels. Arithmetic: every multiply-add the pinned arm64 object contracts into fmadd/fmsub (read from the disassembly) is computed with one rounding (native-arithmetic.ts fma: Boldo-Melquiond emulation, BigInt fallback). The phase coefficients are __sincos_stret results tabulated from the reference platform libm for every whole degree (reference-libm-table.ts). Explicitly refused or not compared: softclip (per-sample libm atan); fractional phase values; enable/timeline and the generic thread options; runtime commands (native process_command); mono, 3+ channel and non-default-mask stereo input (native remixes implicitly); automatic sample-rate conversion; FLAC input (refused before decoding); other platforms than the macOS arm64 reference. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.stereowiden",
