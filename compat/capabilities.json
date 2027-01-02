@@ -28431,9 +28431,13 @@
       "id": "filter.adeclick",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/adeclick.test.ts",
+        "tests/differential/adeclick.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28441,15 +28445,20 @@
       "reference": {
         "name": "adeclick",
         "flags": "TS"
-      }
+      },
+      "notes": "adeclick: impulsive-noise removal (af_adeclick.c adeclick) in pinned dblp; scope, arithmetic and evidence in docs/contributing/adeclick.md. Every AVOption with upstream defaults, ranges and short aliases (window/w, overlap/o, arorder/a, threshold/t, burst/b, method/m with add/a/save/s) in named, positional and av_expr form; config_input geometry (window floor 100, ar_order >= 1, hop and overlap_skip), window_func_lut through the AV_TX_DOUBLE_RDFT C codelets (split-radix tables and twiddles from libsystem_m cos), window_size consumption into the FIFO with the overlap-save leading zeros, one hop_size frame per full window, the EOF frames of min(hop, samples_left) that peek a short FIFO over the previous window, the enabled flags past a short input, Levinson-Durbin AR estimation, AR-residual click detection with burst fusion, LDL^T interpolation (banded evaluation equal bit for bit to the dense loop, dense fallback on non-finite values), the silent-channel hop after a zero pivot, and overlap-add/overlap-save output with first-input timestamps in hop steps. Arithmetic follows the pinned darwin-arm64 af_adeclick.o/tx_double.o: vectorised reductions keep count&~7 products unfused and fuse the remainder, the Levinson/factorization/substitution/overlap-add fmadd and fmsub sites, CMUL contraction. Explicitly refused: timeline enable, AVFilterContext options (threads), quoted/escaped values, non-finite input samples, FLAC input, automatic sample-rate conversion after the filter; runtime commands have no interface (the filter has none natively). The uninit 'Detected clicks' INFO line is not printed. Native evidence: tests/differential/adeclick.test.ts compares 202 adeclick/adeclip outputs byte for byte with the pinned reference at test time (81 framecrc/framemd5 adeclick grid cases over s16/f32/f64 raw input in mono and stereo into s16/f32/f64; 26 adeclip cases; 75 WAV-input, chain, time-selection, short/window-sized/empty cases; 20 WAV/AIFF/raw files) plus 14 refusals with native status; tests/differential/audio-format-negotiation.test.ts covers the dblp list; byte tests are gated to darwin-arm64 and skipped elsewhere. No linux/x64, workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.adeclip",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/adeclick.test.ts",
+        "tests/differential/adeclick.test.ts",
+        "tests/differential/audio-format-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28457,7 +28466,8 @@
       "reference": {
         "name": "adeclip",
         "flags": "TS"
-      }
+      },
+      "notes": "adeclip: clipping removal (af_adeclick.c adeclip) in pinned dblp, sharing adeclick's descriptor code; scope, arithmetic and evidence in docs/contributing/adeclick.md. Every AVOption with upstream defaults, ranges and short aliases (window/w, overlap/o, arorder/a default 8, threshold/t default 10, hsize/n, method/m with add/a/save/s) in named, positional and av_expr form; detect_clips' magnitude histogram (fcvtzu bin index, top occupied bin above 1 compared with its neighbour), the same AR estimation, banded LDL^T interpolation, FIFO/EOF scheduling and overlap-add/overlap-save output as adeclick. Arithmetic follows the pinned darwin-arm64 af_adeclick.o and tx_double.o. Explicitly refused: timeline enable, AVFilterContext options (threads), quoted/escaped values, non-finite input samples, FLAC input, automatic sample-rate conversion after the filter; runtime commands have no interface (none natively); interpolation matrices beyond the state/frame allocation limit fail explicitly. The uninit 'Detected clips' INFO line is not printed. Native evidence: tests/differential/adeclick.test.ts (26 adeclip grid cases on clipped s16 stereo and f32 mono input plus adeclip on impulsive noise, and adeclip in the WAV/chain/short/file cases of the 202 byte comparisons) and tests/differential/audio-format-negotiation.test.ts; byte tests are gated to darwin-arm64. No linux/x64, workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.adecorrelate",
@@ -29250,9 +29260,12 @@
       "id": "filter.anlmdn",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/anlmdn.test.ts",
+        "tests/differential/anlmdn.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29260,7 +29273,8 @@
       "reference": {
         "name": "anlmdn",
         "flags": "TS"
-      }
+      },
+      "notes": "anlmdn: Non-Local Means denoiser (af_anlmdn.c) in pinned fltp with the C DSP functions (compute_distance_ssd_c, compute_cache_c; the x86 assembly is never selected on the reference); scope, arithmetic and evidence in docs/contributing/anlmdn.md. Every AVOption with upstream defaults, ranges and short aliases (strength/s and smooth/m stored as binary32, patch/p and research/r as AV_OPT_TYPE_DURATION, output/o with i/o/n) in named, positional and av_expr form; config_filter geometry (K and S by av_rescale to nearest, H = 2K+1, N-sample window), the 2^20-entry weight table from libsystem_m expf (darwinExpf), H-sample frames via consume_samples semantics with the unflushed K+S lag, the per-frame distance cache with its negative clamp, and the input/output/noise modes. Arithmetic follows the pinned darwin-arm64 af_anlmdn.o: binary32 sqrdiff products and in-order sums, one fused multiply-add for P. Native's last partial frame writes H samples into a shorter buffer: with out == in, channel 0's overrun clobbers channel 1's input plane before it is read, so on multichannel input the last frame certainly differs from the port, and past the allocation the overrun is heap-layout dependent; the port emits the defined values and byte comparisons use whole multiples of H. Explicitly refused: timeline enable, AVFilterContext options (threads), quoted/escaped values, FLAC input, automatic sample-rate conversion after the filter; runtime commands (process_command/sendcmd) have no interface, so the options stay constant. Native evidence: tests/differential/anlmdn.test.ts compares 83 outputs byte for byte with the pinned reference at test time (60 framecrc/framemd5 grid cases over s16/f32/f64 raw input in mono and stereo; 23 WAV-input, chain, one-frame/empty and WAV/AIFF/raw file cases) plus 11 refusals with native status; byte tests are gated to darwin-arm64 and skipped elsewhere. No linux/x64, workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.anlmf",

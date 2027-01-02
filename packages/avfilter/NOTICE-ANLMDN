@@ -1,0 +1,24 @@
+Non-Local Means audio denoiser (src/audio/anlmdn.ts)
+
+src/audio/anlmdn.ts adapts FFmpeg libavfilter/af_anlmdn.c: the
+anlmdn_options table, its aliases and output-mode constants, sqrdiff,
+compute_distance_ssd_c, compute_cache_c, config_filter (geometry and the
+weight lookup table), filter_channel, filter_frame and activate, with the
+pinned fltp format of FILTER_SINGLE_SAMPLEFMT(AV_SAMPLE_FMT_FLTP). The C DSP
+functions are the ones ff_anlmdn_init selects outside x86.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Upstream file:libavfilter/af_anlmdn.c
+Copyright (c) 2019 Paul B Mahol. Some rights reserved.
+LGPL-2.1-or-later. See LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The single fused multiply-add (P += w * f) follows the object code of the
+pinned reference build (darwin-arm64, Apple clang -O3, af_anlmdn.o); the
+weight table uses the reference platform's libsystem_m expf as reproduced in
+src/showspectrum-libm.ts.
+
+This is a scoped TypeScript adaptation: timeline enable, runtime commands
+(process_command, sendcmd), AVFilterContext options, quoted option values and
+FLAC input are refused; the last partial frame yields the defined values
+where the upstream code writes past that frame's buffer.

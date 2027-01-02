@@ -1,0 +1,37 @@
+Audio declick and declip filters (src/audio/adeclick.ts, src/audio/declick-window.ts)
+
+src/audio/adeclick.ts adapts FFmpeg libavfilter/af_adeclick.c: the
+adeclick_options and adeclip_options tables and their aliases and method
+constants, init() (detector selection), config_input() (window, AR order,
+burst, hop and overlap_skip geometry, FIFO priming), autocorrelation,
+autoregression (Levinson-Durbin), isfinite_array, find_index,
+factorization, do_interpolation, interpolation, detect_clips,
+detect_clicks, filter_channel, filter_frame and activate, with the pinned
+dblp format of FILTER_SINGLE_SAMPLEFMT(AV_SAMPLE_FMT_DBLP).
+src/audio/declick-window.ts adapts the window_func_lut block of
+config_input() and the double-precision transforms it calls from
+libavutil/tx.c (split_radix_permutation, ff_tx_gen_ptwo_revtab) and
+libavutil/tx_template.c (the ff_tx_tab_<len> split-radix tables, ff_tx_fft,
+the fft2/4/8/16 and split-radix fft<n>_ns codelets, ff_tx_fft_sr_combine,
+ff_tx_rdft_init and the DECL_RDFT r2c/c2r bodies) as built for
+TX_DOUBLE.
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Upstream file:libavfilter/af_adeclick.c
+Copyright (c) 2018 Paul B Mahol. Some rights reserved.
+Upstream files:libavutil/tx.c, libavutil/tx_template.c
+Copyright (c) Lynne. Some rights reserved.
+LGPL-2.1-or-later. See LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The fused multiply-add sites and the unfused vectorised reduction prefixes
+follow the object code of the pinned reference build (darwin-arm64, Apple
+clang -O3, af_adeclick.o and tx_double.o); cos() comes from the reference
+platform's libsystem_m through @edge-ffmpeg/swresample darwinCos. The banded
+evaluation of factorization() is an exact rearrangement of the upstream
+loop, with the upstream loop as the fallback.
+
+This is a scoped TypeScript adaptation: timeline enable, AVFilterContext
+options, quoted option values, non-finite input samples and FLAC input are
+refused; the uninit statistics line is not printed; output frames are new
+allocations.

@@ -50,3 +50,5 @@ export {compand} from './compand.js';
 export {dynaudnorm} from './dynaudnorm.js';
 export {speechnorm} from './speechnorm.js';
 export {aeval} from './aeval.js';
+export {adeclick,adeclip} from './adeclick.js';
+export {anlmdn} from './anlmdn.js';
