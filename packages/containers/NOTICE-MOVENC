@@ -18,7 +18,10 @@ v1 with 'wave' in MOV, bits_per_raw_sample and mov_write_extradata_tag elsewhere
 The encoded AC-3 path uses the AC-3 branches of mov_write_ftyp_tag (the dby1 brand
 of has_dolby in MODE_MP4), mov_write_audio_tag (SoundDescription v1 with 'wave' in
 MOV, v0 elsewhere), mov_write_wave_tag and mov_write_ac3_tag (the dac3 box that
-handle_eac3 fills from the first packet's AC-3 header).
+handle_eac3 fills from the first packet's AC-3 header). The encoded E-AC-3 path
+uses the same branches for the 'ec-3' entry with mov_write_eac3_tag's dec3 box;
+the data rate and the six-block sample grouping of handle_eac3 are computed by
+../avformat/src/ac3-encode.ts (see ../avcodec/NOTICE-EAC3-ENCODER).
 The encoded H.263 path uses mov_write_video_tag's 'h263' (MOV) and 's263' (3GP,
 3G2) sample entries with mov_write_d263_tag and mov_write_fiel_tag.
 mov_text (3GPP timed text) tracks follow mov_write_subtitle_tag (the tx3g/text entry

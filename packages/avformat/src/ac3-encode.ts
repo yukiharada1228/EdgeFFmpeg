@@ -9,7 +9,10 @@
 // cpl_start_band options. Outputs: the raw ac3 muxer (ff_raw_write_packet), Matroska (A_AC3 with the encoder's
 // initial_padding as CodecDelay and the last packet's DiscardPadding), the MOV family (movenc.c 'ac-3' with the dac3 box
 // of mov_write_ac3_tag from the first packet and the priming edit) and MPEG-TS (stream type 0x81, the AC-3 registration
-// descriptor, private_stream_1 PES). See ../../avcodec/NOTICE-AC3-ENCODER.
+// descriptor, private_stream_1 PES). The eac3 encoder (-c:a eac3, or the default codec of the eac3 muxer) shares the pipeline
+// with 256 * num_blocks sample frames: the raw eac3 muxer, Matroska (A_EAC3) and MP4 ('ec-3' with the dec3 box
+// mov_write_eac3_tag builds from handle_eac3's packet headers, frames of fewer than six blocks concatenated into six-block
+// samples). See ../../avcodec/NOTICE-AC3-ENCODER and ../../avcodec/NOTICE-EAC3-ENCODER.
 import {ExecutionError} from '@edge-ffmpeg/core';
 import type {BackendContext,ReadHandle} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
@@ -33,10 +36,11 @@ const unsupported=(message:string):never=>{throw new ExecutionError('unsupported
 const codecOption=(name:string)=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(name)||name==='-acodec';
 const audioCodecSpec=(name:string)=>/^-(c|codec)(?::.*)?$/.test(name)||name==='-acodec';
 const streamOption=(base:string)=>new RegExp(`^-${base}(?::(?:a(?::0)?|0))?$`);
-const ARITHMETIC:Readonly<Record<string,Ac3EncoderArithmetic>>={ac3:'float',ac3_fixed:'fixed'};
+const ARITHMETIC:Readonly<Record<string,Ac3EncoderArithmetic>>={ac3:'float',ac3_fixed:'fixed',eac3:'float'};
+export type Ac3EncoderName='ac3'|'ac3_fixed'|'eac3';
 /** AC-3 encoder private options that change the bitstream syntax (xbsi, audio production info) or metadata: not ported. */
 const REFUSED_OPTIONS=['mixing_level','room_type','per_frame_metadata','copyright','original','dmix_mode','ltrt_cmixlev','ltrt_surmixlev','loro_cmixlev','loro_surmixlev','dsurex_mode','dheadphone_mode','ad_conv_type','cutoff','audio_service_type'];
-export type Ac3OutputFormat='ac3'|'matroska'|'mp4'|'mov'|'ipod'|'mpegts'|MpegPsFormat;
+export type Ac3OutputFormat='ac3'|'eac3'|'matroska'|'mp4'|'mov'|'ipod'|'mpegts'|MpegPsFormat;
 const formatOf=(file:{readonly options:readonly {readonly name:string;readonly value:string|null}[]})=>file.options.filter(option=>option.name==='-f').at(-1)?.value??null;
 /** The muxer av_guess_format picks for an -f name or the output file extension (null for another muxer). */
 function resolveFormat(format:string|null,path:string):Ac3OutputFormat|string|null{
@@ -45,6 +49,7 @@ function resolveFormat(format:string|null,path:string):Ac3OutputFormat|string|nu
  if(format!==null)return format;
  const extension=/\.([^./]+)$/.exec(path)?.[1]?.toLowerCase()??'';
  if(extension==='ac3')return 'ac3';
+ if(extension==='eac3'||extension==='ec3')return 'eac3';
  if(extension==='mka'||extension==='mkv')return 'matroska';
  if(extension==='mp4')return 'mp4';
  if(extension==='mov')return 'mov';
@@ -55,8 +60,8 @@ function resolveFormat(format:string|null,path:string):Ac3OutputFormat|string|nu
 }
 const wavInput=(file:ParsedCommand['inputs'][number])=>formatOf(file)==='wav'||formatOf(file)===null&&/\.wav$/i.test(file.url);
 /**
- * The single output encodes AC-3: its last audio codec option names ac3, ac3_fixed or eac3 (refused), or it has none and
- * the muxer's default audio codec is ac3 (the ac3 and matroska muxers) for a WAV input.
+ * The single output encodes AC-3: its last audio codec option names ac3, ac3_fixed or (for a WAV input) eac3, or it has
+ * none and the muxer's default audio codec is ac3 (the ac3 and matroska muxers) or eac3 (the eac3 muxer) for a WAV input.
  */
 export function ac3EncodeRequested(command:ParsedCommand):boolean{
  if(command.outputs.length!==1||command.inputs.length!==1)return false;
@@ -66,7 +71,7 @@ export function ac3EncodeRequested(command:ParsedCommand):boolean{
  if(codec==='eac3')return true;
  if(output.options.some(option=>audioCodecSpec(option.name)))return false;
  const format=resolveFormat(formatOf(output),output.url);
- return format==='ac3'||format==='matroska';
+ return format==='ac3'||format==='eac3'||format==='matroska';
 }
 
 /** %g of the option bounds in av_opt_set's range message. */
@@ -104,7 +109,7 @@ const OPTIONS={
 
 export interface Ac3EncodeRequest {
  readonly inputPath:string;readonly outputPath:string;readonly overwrite:boolean;readonly noOverwrite:boolean;readonly bitexact:boolean;
- readonly codec:'ac3'|'ac3_fixed';readonly format:Ac3OutputFormat;readonly stripMetadata:boolean;
+ readonly codec:Ac3EncoderName;readonly format:Ac3OutputFormat;readonly stripMetadata:boolean;
  readonly encoder:Omit<Ac3EncoderOptions,'channelMask'|'sampleRate'>;
 }
 /** Option validation; every refusal and option error happens before the input or any output is opened. */
@@ -128,11 +133,15 @@ export function compileAc3Request(command:ParsedCommand,numericProfile:Expressio
  }
  let codec:string|null=null,bitRate:string|null=null;
  const values:Partial<Record<keyof typeof OPTIONS|'stereo_rematrixing',string>>={};
- const named=Object.fromEntries([...Object.keys(OPTIONS),'stereo_rematrixing'].map(name=>[name,streamOption(name)])) as Record<keyof typeof OPTIONS|'stereo_rematrixing',RegExp>;
+ const named=Object.fromEntries([...Object.keys(OPTIONS).filter(name=>name!=='center_mixlev'&&name!=='surround_mixlev'),'stereo_rematrixing'].map(name=>[name,streamOption(name)])) as Record<keyof typeof OPTIONS|'stereo_rematrixing',RegExp>;
+ const mixLevels:{readonly name:string;readonly value:string|null}[]=[];
  outer:for(const option of output.options){
   if(codecOption(option.name)){codec=option.value;continue;}
   if(audioCodecSpec(option.name))unsupported(`Unsupported codec option for AC-3 encoding: ${option.name}`);
   for(const [name,pattern] of Object.entries(named))if(pattern.test(option.name)){values[name as keyof typeof values]=option.value!;continue outer;}
+  // center_mixlev and surround_mixlev are AC-3-only private options: with the eac3 encoder Native leaves them unused
+  // (not even parsed); they are checked below once the codec is known.
+  if(/^-(center_mixlev|surround_mixlev)(?::(?:a(?::0)?|0))?$/.test(option.name)){mixLevels.push(option);continue;}
   const base=option.name.slice(1).split(':')[0]!;
   if(option.name==='-f')continue;
   if(/^-(?:b:(?:a(?::0)?|0)|ab)$/.test(option.name))bitRate=option.value;
@@ -149,28 +158,36 @@ export function compileAc3Request(command:ParsedCommand,numericProfile:Expressio
  }
  if(codec===null){
   const format=resolveFormat(formatOf(output),outputPath);
-  if(format!=='ac3'&&format!=='matroska')unsupported('AC-3 encoding requires -c:a ac3 or ac3_fixed for this output');
-  codec='ac3';
+  if(format!=='ac3'&&format!=='eac3'&&format!=='matroska')unsupported('AC-3 encoding requires -c:a ac3, ac3_fixed or eac3 for this output');
+  codec=format==='eac3'?'eac3':'ac3';
  }
- if(codec==='eac3')unsupported('E-AC-3 encoding (-c:a eac3) is not implemented; only the ac3 and ac3_fixed encoders are');
- if(codec!=='ac3'&&codec!=='ac3_fixed')unsupported(`AC-3 encoding requires every audio codec option to name ac3 or ac3_fixed, not ${JSON.stringify(codec)}`);
+ if(codec!=='ac3'&&codec!=='ac3_fixed'&&codec!=='eac3')unsupported(`AC-3 encoding requires every audio codec option to name ac3, ac3_fixed or eac3, not ${JSON.stringify(codec)}`);
+ const eac3=codec==='eac3';
+ for(const option of mixLevels)values[option.name.slice(1).split(':')[0] as 'center_mixlev'|'surround_mixlev']=option.value!;
+ if(eac3){delete values.center_mixlev;delete values.surround_mixlev;}
  const resolved=resolveFormat(formatOf(output),outputPath);
  // Encoder options apply when the encoder opens (EINVAL/ERANGE), before any muxer checks: they are refused first.
  const b=bitRate===null?0n:parseMp2BitRate(bitRate,numericProfile);
  const int=(key:keyof typeof OPTIONS)=>values[key]===undefined?undefined:parseNumberOption(values[key]!,OPTIONS[key],'int',numericProfile);
  const float=(key:'center_mixlev'|'surround_mixlev')=>values[key]===undefined?undefined:parseNumberOption(values[key]!,OPTIONS[key],'float',numericProfile);
  const encoder:Ac3EncodeRequest['encoder']={
-  arithmetic:ARITHMETIC[codec]!,bitRate:b,
+  arithmetic:ARITHMETIC[codec]!,...(eac3?{eac3:true}:{}),bitRate:b,
   dialogueLevel:int('dialnorm')??-31,dolbySurroundMode:int('dsur_mode')??-1,
   centerMixLevel:float('center_mixlev')??AC3_DEFAULT_CENTER_MIXLEV,surroundMixLevel:float('surround_mixlev')??AC3_DEFAULT_SURROUND_MIXLEV,
   stereoRematrixing:values.stereo_rematrixing===undefined?true:parseAdtsBoolean('stereo_rematrixing',values.stereo_rematrixing),
   channelCoupling:int('channel_coupling')??-1,cplStartBand:int('cpl_start_band')??-1,
  };
- if(resolved==='m2ts')unsupported('M2TS output (m2ts_mode, selected by the .m2ts extension) is not implemented; use a .ts name');
- if(resolved===null||!['ac3','matroska','mp4','mov','ipod','mpegts',...MPEG_PS_FORMATS].includes(resolved))unsupported(`AC-3 output to ${resolved===null?'this output':JSON.stringify(resolved)} is not implemented (raw .ac3, .mka/.mkv, .mp4, .mov, .m4a, .ts and the MPEG program streams .mpg/.vob/.dvd are)`);
+ // The ac3 muxer with eac3 packets and the eac3 muxer with ac3 packets fail when the header is written (after the encoder
+ // opened): executeAc3Encode refuses them once the encoder plan exists.
+ if(eac3){
+  if(resolved===null||!['ac3','eac3','matroska','mp4'].includes(resolved))unsupported(`E-AC-3 output to ${resolved===null?'this output':JSON.stringify(resolved)} is not implemented (raw .eac3/.ec3, .mka/.mkv and .mp4 are)`);
+ }else{
+  if(resolved==='m2ts')unsupported('M2TS output (m2ts_mode, selected by the .m2ts extension) is not implemented; use a .ts name');
+  if(resolved===null||!['ac3','eac3','matroska','mp4','mov','ipod','mpegts',...MPEG_PS_FORMATS].includes(resolved))unsupported(`AC-3 output to ${resolved===null?'this output':JSON.stringify(resolved)} is not implemented (raw .ac3, .mka/.mkv, .mp4, .mov, .m4a, .ts and the MPEG program streams .mpg/.vob/.dvd are)`);
+ }
  const format=resolved as Ac3OutputFormat;
  if(format==='matroska'&&!bitexact)unsupported('Matroska output requires -bitexact or -fflags +bitexact: native SegmentUID and TrackUID values are random otherwise');
- return {inputPath,outputPath,overwrite,noOverwrite,bitexact,codec:codec as 'ac3'|'ac3_fixed',format,stripMetadata,encoder};
+ return {inputPath,outputPath,overwrite,noOverwrite,bitexact,codec:codec as Ac3EncoderName,format,stripMetadata,encoder};
 }
 function waitIo<T>(pending:PromiseLike<T>,signal:AbortSignal):Promise<T>{return new Promise((resolve,reject)=>{const abort=()=>reject(signal.reason);signal.addEventListener('abort',abort,{once:true});void Promise.resolve(pending).then(value=>{signal.removeEventListener('abort',abort);if(signal.aborted)reject(signal.reason);else resolve(value);},error=>{signal.removeEventListener('abort',abort);reject(signal.aborted?signal.reason:error);});if(signal.aborted){signal.removeEventListener('abort',abort);abort();}});}
 
@@ -194,7 +211,7 @@ export function ac3InputSample(data:DataView,at:number,codec:PcmCodec,arithmetic
   case 'pcm_f64le':{const v=data.getFloat64(at,true);return float?Math.fround(v):clipInt32(v*2147483648);}
  }
 }
-interface WavSource {readonly codec:PcmCodec;readonly channels:number;readonly channelMask:number;readonly sampleRate:number;readonly samples:bigint;frames(arithmetic:Ac3EncoderArithmetic,signal:AbortSignal):AsyncGenerator<{planes:(Float32Array|Int32Array)[];samples:number}>}
+interface WavSource {readonly codec:PcmCodec;readonly channels:number;readonly channelMask:number;readonly sampleRate:number;readonly samples:bigint;frames(arithmetic:Ac3EncoderArithmetic,frameSamples:number,signal:AbortSignal):AsyncGenerator<{planes:(Float32Array|Int32Array)[];samples:number}>}
 /** The accepted WAV input: a PCM codec in one of the encoders' channel layouts and sample rates. */
 async function openWavSource(reader:ReadHandle,request:Ac3EncodeRequest,context:BackendContext):Promise<WavSource>{
  const maxReadBytes=Math.min(65536,context.budget.maxBufferBytes);
@@ -213,8 +230,8 @@ async function openWavSource(reader:ReadHandle,request:Ac3EncodeRequest,context:
  if(info.tags&&!request.stripMetadata&&request.format!=='ac3'&&!(MPEG_PS_FORMATS as readonly string[]).includes(request.format))unsupported('WAV input metadata (LIST/INFO tags) cannot yet be written with AC-3 output; use -map_metadata -1');
  const samples=info.durationSamples,chunk=Math.max(block,Math.floor(maxReadBytes/block)*block);
  return {codec,channels,channelMask:mask!,sampleRate:info.sampleRate,samples,
-  async *frames(arithmetic,signal){
-   const make=()=>Array.from({length:channels},()=>arithmetic==='float'?new Float32Array(AC3_ENCODER_FRAME_SIZE):new Int32Array(AC3_ENCODER_FRAME_SIZE));
+  async *frames(arithmetic,frameSamples,signal){
+   const make=()=>Array.from({length:channels},()=>arithmetic==='float'?new Float32Array(frameSamples):new Int32Array(frameSamples));
    let planes=make(),fill=0,pending=new Uint8Array(0),total=0n;
    for await(const packet of wav.packets(0n,chunk)){
     signal.throwIfAborted();
@@ -223,7 +240,7 @@ async function openWavSource(reader:ReadHandle,request:Ac3EncodeRequest,context:
     const view=new DataView(data.buffer,data.byteOffset,data.byteLength),whole=Math.floor(data.length/block);
     for(let s=0;s<whole;s++){
      for(let ch=0;ch<channels;ch++)planes[ch]![fill]=ac3InputSample(view,s*block+ch*bytes,codec,arithmetic);
-     if(++fill===AC3_ENCODER_FRAME_SIZE){yield {planes,samples:fill};planes=make();fill=0;}
+     if(++fill===frameSamples){yield {planes,samples:fill};planes=make();fill=0;}
     }
     total+=BigInt(whole);
     if(whole*block<data.length)pending=data.slice(whole*block);
@@ -234,16 +251,21 @@ async function openWavSource(reader:ReadHandle,request:Ac3EncodeRequest,context:
 }
 const popcount=(v:number)=>{let n=0;for(;v;v&=v-1)n++;return n;};
 /** encode_set_packet_props for the padded last frame: duration += initial_padding, capped at frame_size. */
-export const ac3LastDuration=(samples:number)=>Math.min(samples+AC3_ENCODER_INITIAL_PADDING,AC3_ENCODER_FRAME_SIZE);
+export const ac3LastDuration=(samples:number)=>lastFrameDuration(samples,AC3_ENCODER_FRAME_SIZE);
+/** The same for any frame_size (256 * num_blocks for E-AC-3). */
+export const lastFrameDuration=(samples:number,frameSamples:number)=>Math.min(samples+AC3_ENCODER_INITIAL_PADDING,frameSamples);
 interface EncodedPacket {readonly data:Uint8Array;readonly pts:bigint;readonly duration:number;readonly discardPadding:number}
 function createEncoder(source:Pick<WavSource,'channelMask'|'sampleRate'>,request:Ac3EncodeRequest):Ac3Encoder{
  try{return new Ac3Encoder({...request.encoder,channelMask:source.channelMask,sampleRate:source.sampleRate});}
  catch(error){throw new ExecutionError('unsupported-command',error instanceof Error?error.message:String(error));}
 }
-/** Encoded packets: pts = frame pts - 256, duration 1536 (the padded last frame: min(n + 256, 1536) and its discard). */
+/**
+ * Encoded packets: pts = frame pts - 256, duration frame_size (1536, or 256 * num_blocks for E-AC-3; the padded last frame:
+ * min(n + 256, frame_size) and its discard).
+ */
 async function* encodePackets(source:WavSource,request:Ac3EncodeRequest,signal:AbortSignal):AsyncGenerator<EncodedPacket>{
- const encoder=createEncoder(source,request);let pts=0n;
- for await(const frame of source.frames(request.encoder.arithmetic,signal)){
+ const encoder=createEncoder(source,request),frameSamples=encoder.plan.frameSamples;let pts=0n;
+ for await(const frame of source.frames(request.encoder.arithmetic,frameSamples,signal)){
   signal.throwIfAborted();
   let data:Uint8Array;
   try{data=encoder.encodeFrame(frame.planes).slice();}
@@ -252,16 +274,16 @@ async function* encodePackets(source:WavSource,request:Ac3EncodeRequest,signal:A
    if(error instanceof Ac3EncodeError&&error.code==='bit-allocation')throw new ExecutionError('invalid-arguments',error.message,{exitCode:234});
    throw error;
   }
-  const duration=frame.samples===AC3_ENCODER_FRAME_SIZE?AC3_ENCODER_FRAME_SIZE:ac3LastDuration(frame.samples);
-  yield {data,pts:pts-BigInt(AC3_ENCODER_INITIAL_PADDING),duration,discardPadding:AC3_ENCODER_FRAME_SIZE-duration};
+  const duration=frame.samples===frameSamples?frameSamples:lastFrameDuration(frame.samples,frameSamples);
+  yield {data,pts:pts-BigInt(AC3_ENCODER_INITIAL_PADDING),duration,discardPadding:frameSamples-duration};
   pts+=BigInt(frame.samples);
  }
 }
 /** Packet sizes and durations of the whole stream, known before encoding (CBR; 44.1 kHz alternates two sizes). */
 function streamLayout(plan:Ac3EncoderPlan,samples:bigint):{sizes:number[];durations:number[]}{
- const frames=Number((samples+BigInt(AC3_ENCODER_FRAME_SIZE)-1n)/BigInt(AC3_ENCODER_FRAME_SIZE)),next=ac3FrameSizer(plan),sizes:number[]=[],durations:number[]=[];
- const tail=Number(samples-BigInt(Math.max(0,frames-1))*BigInt(AC3_ENCODER_FRAME_SIZE));
- for(let i=0;i<frames;i++){sizes.push(next());durations.push(i<frames-1||tail===AC3_ENCODER_FRAME_SIZE?AC3_ENCODER_FRAME_SIZE:ac3LastDuration(tail));}
+ const unit=BigInt(plan.frameSamples),frames=Number((samples+unit-1n)/unit),next=ac3FrameSizer(plan),sizes:number[]=[],durations:number[]=[];
+ const tail=Number(samples-BigInt(Math.max(0,frames-1))*unit);
+ for(let i=0;i<frames;i++){sizes.push(next());durations.push(i<frames-1||tail===plan.frameSamples?plan.frameSamples:lastFrameDuration(tail,plan.frameSamples));}
  return {sizes,durations};
 }
 /** mov_write_ac3_tag's dac3 payload from the first frame: fscod, bsid, bsmod, acmod, lfeon, bit_rate_code, 5 reserved bits. */
@@ -269,12 +291,30 @@ function dac3(plan:Ac3EncoderPlan):Uint8Array{
  const bits=(plan.srCode<<22)|(8<<17)|(0<<14)|(plan.channelMode<<11)|((plan.lfeOn?1:0)<<10)|((plan.frameSizeCode>>1)<<5);
  return Uint8Array.of(0,0,0,11,0x64,0x61,0x63,0x33,(bits>>16)&0xff,(bits>>8)&0xff,bits&0xff);
 }
+/**
+ * mov_write_eac3_tag's dec3 box for the encoder's independent substream 0: data_rate is the largest bit_rate / 1000 the
+ * AC-3 parser derives from any packet (8 * frame_size * sample_rate / (num_blocks * 256)); bsmod 0, no dependent
+ * substreams and no complexity index.
+ */
+export function eac3Dec3(plan:Ac3EncoderPlan,frameSizes:readonly number[]):Uint8Array{
+ let dataRate=0;
+ for(const size of frameSizes)dataRate=Math.max(dataRate,Math.floor(Math.floor(8*size*plan.sampleRate/plan.frameSamples)/1000));
+ const bits=[[13,dataRate&0xffff],[3,0],[2,plan.srCode],[5,plan.bitstreamId],[1,0],[1,0],[3,0],[3,plan.channelMode],[1,plan.lfeOn?1:0],[3,0],[4,0],[1,0]] as const;
+ const payload=new Uint8Array(5);let at=0;
+ for(const [n,value] of bits)for(let i=n-1;i>=0;i--){if((value>>i)&1)payload[at>>3]=payload[at>>3]!|(0x80>>(at&7));at++;}
+ return Uint8Array.of(0,0,0,13,0x64,0x65,0x63,0x33,...payload);
+}
+/**
+ * handle_eac3's concatenation: E-AC-3 frames of fewer than six blocks are joined into six-block samples (pts of the first,
+ * the summed duration); a trailing incomplete sample is never written.
+ */
+function movSampleGroups(plan:Ac3EncoderPlan):number{return plan.eac3&&plan.numBlocks!==6?6/plan.numBlocks:1;}
 
-/** -c:a ac3 / ac3_fixed (or the default ac3 codec) from a WAV input. */
+/** -c:a ac3 / ac3_fixed / eac3 (or the default ac3 or eac3 codec) from a WAV input. */
 export async function executeAc3Encode(command:ParsedCommand,context:BackendContext,numericProfile:ExpressionNumericProfile):Promise<readonly string[]>{
  const request=compileAc3Request(command,numericProfile);
  const {bitexact}=request,signal=context.signal,budget=context.budget;
- if(numericProfile!=='darwin-arm64'&&request.encoder.arithmetic==='float')unsupported('The ac3 (float) encoder models the darwin-arm64 reference floating point (NEON FFT and fused multiply-adds) only; use ac3_fixed');
+ if(numericProfile!=='darwin-arm64'&&request.encoder.arithmetic==='float')unsupported(request.codec==='eac3'?'The eac3 encoder (float only) models the darwin-arm64 reference floating point (NEON FFT and fused multiply-adds) only':'The ac3 (float) encoder models the darwin-arm64 reference floating point (NEON FFT and fused multiply-adds) only; use ac3_fixed');
  signal.throwIfAborted();
  const handle=await waitIo(context.filesystem.openRead(request.inputPath),signal);
  const reader:ReadHandle=Object.freeze({size:handle.size,readAt:handle.readAt.bind(handle)});
@@ -284,9 +324,16 @@ export async function executeAc3Encode(command:ParsedCommand,context:BackendCont
  if(source.samples===0n)unsupported('AC-3 encoding of an empty WAV input is not implemented');
  let plan:Ac3EncoderPlan;
  try{plan=planAc3Encoder({...request.encoder,channelMask:source.channelMask,sampleRate:source.sampleRate});}
- catch(error){throw new ExecutionError('unsupported-command',error instanceof Error?error.message:String(error));}
+ catch(error){
+  // validate_options' "invalid bit rate" (E-AC-3): avcodec_open2 fails with EINVAL, exit 234.
+  if(error instanceof Ac3EncodeError&&error.message.startsWith('invalid bit rate'))throw new ExecutionError('invalid-arguments',error.message,{exitCode:234});
+  throw new ExecutionError('unsupported-command',error instanceof Error?error.message:String(error));
+ }
  for(const warning of plan.warnings)context.reportDiagnostic?.({code:'encoder-warning',message:warning});
  const format=request.format;
+ // FF_OFMT_FLAG_ONLY_DEFAULT_CODECS: init_muxer fails with EINVAL (exit 234) after the encoder opened; Native leaves an
+ // empty file, the port writes nothing.
+ if(format==='ac3'&&plan.eac3||format==='eac3'&&!plan.eac3)throw new ExecutionError('invalid-arguments',`${format} muxer supports only codec ${format} for type audio`,{exitCode:234});
  if(format==='mov'&&source.channels>2)unsupported('MOV output of AC-3 with more than two channels (SoundDescription version 2) is not implemented; use .mp4');
  // A bit rate too low for the channel layout can make ff_ac3_encode_frame fail; a first pass finds such a frame before
  // any output exists (Native fails mid-stream, exit 234).
@@ -318,25 +365,45 @@ export async function executeAc3Encode(command:ParsedCommand,context:BackendCont
  let movPlan:Mp4MuxTrack[]|null=null;
  if(format==='mp4'||format==='mov'||format==='ipod'){
   let position=44n,pts=-BigInt(AC3_ENCODER_INITIAL_PADDING);
-  const maxSamples=Math.max(1,Math.floor(budget.maxResidentBytes/64));
+  const maxSamples=Math.max(1,Math.floor(budget.maxResidentBytes/64)),group=movSampleGroups(plan);
   if(layout.sizes.length>maxSamples)throw new ExecutionError('resource-budget','AC-3 sample table exceeds the resident budget');
-  const samples=layout.sizes.map((size,i)=>{const duration=layout.durations[i]!,sample={size,position,pts,dts:pts,duration,flags:1,sourceSkipSamples:null};position+=BigInt(size);pts+=BigInt(duration);return sample;});
-  movPlan=[{info:{index:0,id:1,type:'audio',codecTag:'ac-3',width:0,height:0,timeBase,duration:pts,sampleCount:BigInt(samples.length),sampleEntry:new Uint8Array([0,0,0,8,0x61,0x63,0x2d,0x33])},samples}];
+  const samples=[];let presentationEnd=0n;
+  for(let i=0;i+group<=layout.sizes.length;i+=group){
+   let size=0,duration=0;for(let j=i;j<i+group;j++){size+=layout.sizes[j]!;duration+=layout.durations[j]!;}
+   // ff_mov_write_packet takes end_pts from the duration of the packet that completed the sample (the last frame joined),
+   // and stts from the summed duration of the joined packet.
+   presentationEnd=pts+BigInt(layout.durations[i+group-1]!);
+   samples.push({size,position,pts,dts:pts,duration,flags:1,sourceSkipSamples:null});position+=BigInt(size);pts+=BigInt(duration);
+  }
+  if(!samples.length)unsupported('MP4 output of an E-AC-3 stream shorter than one six-block sample is not implemented (Native writes no sample)');
+  movPlan=[{info:{index:0,id:1,type:'audio',codecTag:plan.eac3?'ec-3':'ac-3',width:0,height:0,timeBase,duration:pts,sampleCount:BigInt(samples.length),sampleEntry:plan.eac3?new Uint8Array([0,0,0,8,0x65,0x63,0x2d,0x33]):new Uint8Array([0,0,0,8,0x61,0x63,0x2d,0x33])},samples,...(group>1?{presentationEnd,editEnd:presentationEnd}:{})}];
  }
  await assertOutputPolicy(context,request.outputPath,request.overwrite,request.noOverwrite);
  const group=await openOutputGroup(context.filesystem,[request.outputPath],request.overwrite,signal);
  try{
   const writer=group.writers[0]!,packets=encodePackets(source,request,signal);
-  if(format==='ac3'){
+  if(format==='ac3'||format==='eac3'){
    await muxRawAc3(writer,(async function*(){for await(const packet of packets)yield packet.data;})(),{maxWriteBytes,signal});
   }else if(movPlan){
-   const stream:MovVariantStream={codec:'ac3',tag:'ac-3',extradata:dac3(plan),bitRate:BigInt(plan.bitRate),width:0,height:0,compressorName:new Uint8Array(0),channels:source.channels,sampleRate,frameSize:AC3_ENCODER_FRAME_SIZE};
-   const media=(async function*():AsyncGenerator<MediaPacket>{for await(const packet of packets)yield {streamIndex:0,data:packet.data,pts:packet.pts,dts:packet.pts,duration:BigInt(packet.duration),timeBase,flags:1};})();
-   await muxMovVariant(writer,movPlan,[stream],media,{mode:format as MovWriterMode,bitexact,maxMetadataBytes:Math.max(65536,Math.min(0x7fffffff,Math.floor(budget.maxResidentBytes/4))),maxPacketBytes:3840,maxWriteBytes,signal});
+   const stream:MovVariantStream=plan.eac3
+    ?{codec:'eac3',tag:'ec-3',extradata:eac3Dec3(plan,layout.sizes),bitRate:BigInt(plan.bitRate),width:0,height:0,compressorName:new Uint8Array(0),channels:source.channels,sampleRate,frameSize:plan.frameSamples}
+    :{codec:'ac3',tag:'ac-3',extradata:dac3(plan),bitRate:BigInt(plan.bitRate),width:0,height:0,compressorName:new Uint8Array(0),channels:source.channels,sampleRate,frameSize:AC3_ENCODER_FRAME_SIZE};
+   const group=movSampleGroups(plan),planned=movPlan[0]!.samples.length;
+   const media=(async function*():AsyncGenerator<MediaPacket>{
+    let pending:EncodedPacket[]=[],written=0;
+    for await(const packet of packets){
+     pending.push(packet);if(pending.length<group)continue;
+     const data=new Uint8Array(pending.reduce((sum,p)=>sum+p.data.length,0));let at=0;for(const p of pending){data.set(p.data,at);at+=p.data.length;}
+     const duration=pending.reduce((sum,p)=>sum+p.duration,0),first=pending[0]!;pending=[];
+     if(++written>planned)throw new Error('E-AC-3 MP4 samples differ from the planned layout');
+     yield {streamIndex:0,data,pts:first.pts,dts:first.pts,duration:BigInt(duration),timeBase,flags:1};
+    }
+   })();
+   await muxMovVariant(writer,movPlan,[stream],media,{mode:format as MovWriterMode,bitexact,maxMetadataBytes:Math.max(65536,Math.min(0x7fffffff,Math.floor(budget.maxResidentBytes/4))),maxPacketBytes:movPlan[0]!.samples.reduce((max,sample)=>Math.max(max,sample.size),3840),maxWriteBytes,signal});
   }else{
    const clock=createMatroskaClock(1);
    const timed=async function*(){for await(const packet of packets){const muxed=clock.packet(0,{pts:packet.pts,dts:packet.pts,duration:BigInt(packet.duration),timeBase,keyframe:true,data:packet.data},'audio',false);yield packet.discardPadding?{...muxed,discardPadding:packet.discardPadding}:muxed;}};
-   await muxMatroska(writer,[{type:'audio',codecId:'A_AC3',codecPrivate:new Uint8Array(0),language:'und',isDefault:false,defaultDuration:{num:BigInt(AC3_ENCODER_FRAME_SIZE),den:BigInt(sampleRate)},audio:{channels:source.channels,sampleRate,bitDepth:32},initialPadding:AC3_ENCODER_INITIAL_PADDING,tags:[['encoder',`Lavc ${request.codec}`]]}],timed(),{globalTags:[],maxOutputBytes:Math.max(1024,Math.floor(budget.maxResidentBytes/4)),maxWriteBytes,signal});
+   await muxMatroska(writer,[{type:'audio',codecId:plan.eac3?'A_EAC3':'A_AC3',codecPrivate:new Uint8Array(0),language:'und',isDefault:false,defaultDuration:{num:BigInt(plan.frameSamples),den:BigInt(sampleRate)},audio:{channels:source.channels,sampleRate,bitDepth:32},initialPadding:AC3_ENCODER_INITIAL_PADDING,tags:[['encoder',`Lavc ${request.codec}`]]}],timed(),{globalTags:[],maxOutputBytes:Math.max(1024,Math.floor(budget.maxResidentBytes/4)),maxWriteBytes,signal});
   }
   await group.commit();return [request.outputPath];
  }catch(error){

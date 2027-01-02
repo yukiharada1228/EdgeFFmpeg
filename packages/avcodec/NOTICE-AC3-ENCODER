@@ -66,8 +66,9 @@ the transforms by Lynne. LGPL-2.1-or-later; see COPYING.LGPLv2.1 and
 remain in the pinned upstream submodule. FFmpeg is only a development
 reference and is not executed or linked into this code.
 
-Scope and divergences: the default arm64 (NEON) arithmetic profile. E-AC-3
-encoding (eac3enc.c), the alternate bitstream syntax (extended bitstream
-information 1 and 2, bsid 6), audio production information, the per-frame
-metadata option, copyright/original overrides, the cutoff option and
-audio_service_type are not adapted and are refused by the encoding route.
+Scope and divergences: the default arm64 (NEON) arithmetic profile. The
+alternate bitstream syntax (extended bitstream information 1 and 2, bsid 6),
+audio production information, the per-frame metadata option,
+copyright/original overrides, the cutoff option and audio_service_type are not
+adapted and are refused by the encoding route. E-AC-3 encoding (eac3enc.c and
+the s->eac3 branches) shares src/ac3/encoder.ts; see NOTICE-EAC3-ENCODER.

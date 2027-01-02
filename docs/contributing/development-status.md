@@ -297,9 +297,15 @@ bit allocation search, quantization and the CRCs, with the NEON ac3dsp, FFT and
 fused-multiply-add arithmetic of the arm64 reference for the float encoder. WAV
 input (u8/s16/s24/s32/f32/f64) encodes to raw ac3, Matroska, MP4/MOV/M4A and
 MPEG-TS byte-exact with the reference, including the 256-sample initial padding,
-the padded last frame and the encoder options. E-AC-3 encoding, the alternate
-bitstream syntax, remixing, resampling and other inputs are refused. See
-[AC-3 encoders](ac3-encoder.md).
+the padded last frame and the encoder options. The alternate bitstream syntax,
+remixing, resampling and other inputs are refused. See [AC-3 encoders](ac3-encoder.md).
+The eac3 encoder ports eac3enc.c and the E-AC-3 branches of ac3enc.c on the same
+class: the 1/2/3/6-block rate plan with Native's invalid bit rate errors, the
+frame exponent strategy, the implied coupling states, the E-AC-3 header, blocks and
+CRC. WAV input encodes to raw eac3, Matroska and MP4 (ec-3 with dec3, frames of
+fewer than six blocks joined into six-block samples) byte-exact with the reference;
+the metadata options, other containers and the fixed arithmetic are refused. See
+[E-AC-3 encoder](eac3-encoder.md).
 The mpeg1video and mpeg2video encoders port mpeg12enc.c, the mpegvideo_enc.c picture
 queues and macroblock coding, EPZS motion estimation with half-pel refinement and
 B-frames, the one-pass rate control of ratecontrol.c and the slice-context split, with the

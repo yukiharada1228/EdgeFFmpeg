@@ -5,14 +5,18 @@
  * ac3enc_float.c / ac3enc_fixed.c (the two arithmetic profiles), ac3dsp.c + aarch64/ac3dsp_neon.S (the NEON exponent,
  * float_to_fixed24 and sum_square_butterfly routines Native arm64 selects by default), ac3.c (bit allocation, shared
  * with the decoder port), ac3tab.c, kbdwin.c, mathops.h (ff_sqrt, FASTDIV) and me_cmp.c (the 16x16 SAD).
- * Only the AC-3 (bsid 8) syntax is produced: the E-AC-3 paths and the alternate bitstream syntax (bsid 6) are not ported.
- * See ../../NOTICE-AC3-ENCODER and ../../COPYING.LGPLv2.1.
+ * The E-AC-3 encoder (eac3enc.c plus the s->eac3 branches of ac3enc.c, ac3enc_template.c and ac3enc_float.c) shares this
+ * class: independent substream 0, the float profile, 1/2/3/6 blocks per frame, the frame exponent strategy and no AHT,
+ * spectral extension, enhanced coupling or mixing metadata; the info metadata is written for dsur_mode on stereo like
+ * upstream. The alternate AC-3 bitstream syntax (bsid 6) is not ported.
+ * See ../../NOTICE-AC3-ENCODER, ../../NOTICE-EAC3-ENCODER and ../../COPYING.LGPLv2.1.
  */
 import {calcBap,calcMask,calcPsd} from './bitalloc.js';
 import type {BitAllocParams} from './bitalloc.js';
 import {kbdWindow} from './decoder.js';
 import {crc16Ansi} from './header.js';
 import {ForwardMdctFloat,ForwardMdctInt32,mulAdd31} from './mdct-forward.js';
+import {frmExpstr} from './eac3-tables.js';
 import {bapTab,bitrateTab,dbPerBitTab,defaultCplBandStruct,fastDecayTab,fastGainTab,floorTab,frameSizeTab,rematrixBandTab,sampleRateTab,slowDecayTab,slowGainTab} from './tables.js';
 import {fmaf} from './tx.js';
 const F=Math.fround;
@@ -51,7 +55,13 @@ const COUPLING_START_TAB:readonly (readonly (readonly number[])[])[]=[
  [[0,0,0,0,0,0,0,1,1,7,8,11,12,-1,-1,-1,-1,-1,-1],[0,0,0,0,0,0,1,3,5,7,10,12,13,-1,-1,-1,-1,-1,-1],[0,0,0,0,1,2,2,9,13,15,-1,-1,-1,-1,-1,-1,-1,-1,-1]],
  [CPL_3F,CPL_3F,NO_CPL],[CPL_3F,CPL_3F,NO_CPL],[CPL_3F1R,CPL_3F1R,NO_CPL],[CPL_3F1R,CPL_3F1R,NO_CPL],
  [[0,0,0,0,0,0,0,0,0,0,0,1,6,8,11,12,12,-1,-1],[0,0,0,0,0,0,0,0,0,0,0,1,6,8,11,12,12,-1,-1],NO_CPL]];
-const EXP_STRATEGY_REUSE_TAB=[EXP_D45,EXP_D25,EXP_D25,EXP_D15,EXP_D15,EXP_D15];
+/** exp_strategy_reuse_tab[num_blks_code]: the strategy of a run of L blocks is [L-1]. */
+const EXP_STRATEGY_REUSE_TABS:readonly (readonly number[])[]=[[EXP_D15,EXP_D15,EXP_D15,EXP_D15,EXP_D15,EXP_D15],[EXP_D15,EXP_D15,EXP_D15,EXP_D15,EXP_D15,EXP_D15],[EXP_D25,EXP_D25,EXP_D15,EXP_D15,EXP_D15,EXP_D15],[EXP_D45,EXP_D25,EXP_D25,EXP_D15,EXP_D15,EXP_D15]];
+const EXP_STRATEGY_REUSE_TAB=EXP_STRATEGY_REUSE_TABS[3]!;
+/** eac3_frame_expstr_index_tab: the ff_eac3_frm_expstr index of six per-block strategies (-1 when none matches). */
+const EAC3_FRAME_EXPSTR_INDEX=(()=>{const map=new Map<string,number>();frmExpstr.forEach((row,i)=>map.set(row.join(','),i));return map;})();
+/** E-AC-3 blocks per frame by numblkscod. */
+const EAC3_BLOCKS=[1,2,3,6] as const;
 /** exponent_group_tab[cpl][expstr][nb_coefs] (exponent_init). */
 const EXPONENT_GROUP_TAB=(()=>{
  const tab=[0,1].map(()=>[0,1,2].map(()=>new Uint8Array(256)));
@@ -66,6 +76,8 @@ export class Ac3EncodeError extends Error {
 }
 export interface Ac3EncoderOptions {
  readonly arithmetic:Ac3EncoderArithmetic;
+ /** The eac3 encoder (eac3enc.c: s->eac3 = 1, float arithmetic only). */
+ readonly eac3?:boolean;
  /** AVChannelLayout mask (one of AC3_ENCODER_CHANNEL_LAYOUTS). */
  readonly channelMask:number;
  readonly sampleRate:number;
@@ -85,6 +97,10 @@ export interface Ac3EncoderOptions {
 }
 /** The stream parameters validate_options, set_bandwidth and ff_ac3_encode_init derive. */
 export interface Ac3EncoderPlan {
+ /** s->eac3, the bitstream id (8 or 16), numblkscod and the blocks (and 256-sample units) per frame. */
+ readonly eac3:boolean;readonly bitstreamId:number;readonly numBlksCode:number;readonly numBlocks:number;readonly frameSamples:number;
+ /** opt->eac3_info_metadata (E-AC-3 stereo with dsur_mode set). */
+ readonly eac3InfoMetadata:boolean;
  readonly channels:number;readonly fbwChannels:number;readonly lfeOn:boolean;readonly channelMode:number;
  readonly srCode:number;readonly sampleRate:number;
  /** The table bit rate the encoder settles on (avctx->bit_rate after validate_options). */
@@ -122,21 +138,46 @@ export function planAc3Encoder(options:Ac3EncoderOptions):Ac3EncoderPlan{
  const srCode=sampleRateTab.indexOf(options.sampleRate as 48000);
  if(srCode<0||srCode>2)throw new Ac3EncodeError('invalid-argument',`Unsupported AC-3 sample rate ${options.sampleRate}`);
  const lfeOn=(mask&0x8)!==0,channels=popcount(mask),fbwChannels=channels-(lfeOn?1:0),mode=channelMode(mask);
+ const eac3=options.eac3===true;
+ if(eac3&&options.arithmetic!=='float')throw new Ac3EncodeError('invalid-argument','The eac3 encoder uses the float arithmetic only');
  let bitRate=options.bitRate;
  if(bitRate===0n)bitRate=BigInt([0,96000,192000,320000,384000,448000][fbwChannels]!);
- let bestBr=0,bestCode=0,bestDiff:bigint|null=null;
- for(let i=0;i<19;i++){
-  const br=bitrateTab[i]!*1000,diff=BigInt(br)>bitRate?BigInt(br)-bitRate:bitRate-BigInt(br);
-  if(bestDiff===null||diff<bestDiff){bestBr=br;bestCode=i;bestDiff=diff;}
-  if(bestDiff===0n)break;
+ let bestBr=0,bestCode=0,bestDiff:bigint|null=null,frameSizeMin:number,numBlksCode=3,numBlocks=6;
+ if(eac3){
+  // validate_options, s->eac3: the most blocks per frame whose maximum rate admits the bit rate, words per frame and the
+  // closest AC-3 rate code (for the bandwidth and coupling tables).
+  let maxBr=0,minBr=0,frameSamples=0;
+  for(numBlksCode=3;numBlksCode>=0;numBlksCode--){
+   numBlocks=EAC3_BLOCKS[numBlksCode]!;frameSamples=AC3_BLOCK_SIZE*numBlocks;
+   maxBr=Math.trunc(2048*options.sampleRate/frameSamples)*16;minBr=Math.trunc((options.sampleRate+frameSamples-1)/frameSamples)*16;
+   if(bitRate<=BigInt(maxBr))break;
+  }
+  if(bitRate<BigInt(minBr)||bitRate>BigInt(maxBr))throw new Ac3EncodeError('invalid-argument',`invalid bit rate. must be ${minBr} to ${maxBr} for this sample rate`);
+  let wpf=Number(bitRate/16n*BigInt(frameSamples)/BigInt(options.sampleRate));
+  for(let i=0;i<19;i++){
+   const br=BigInt(bitrateTab[i]!*1000),diff=br>bitRate?br-bitRate:bitRate-br;
+   if(bestDiff===null||diff<bestDiff){bestDiff=diff;bestCode=i;}
+  }
+  while(wpf>1&&BigInt(Math.trunc(wpf*options.sampleRate/AC3_ENCODER_FRAME_SIZE)*16)>bitRate)wpf--;
+  frameSizeMin=2*wpf;bestBr=Number(bitRate);
+ }else{
+  for(let i=0;i<19;i++){
+   const br=bitrateTab[i]!*1000,diff=BigInt(br)>bitRate?BigInt(br)-bitRate:bitRate-BigInt(br);
+   if(bestDiff===null||diff<bestDiff){bestBr=br;bestCode=i;bestDiff=diff;}
+   if(bestDiff===0n)break;
+  }
+  frameSizeMin=2*frameSizeTab[bestCode<<1]![srCode]!;
  }
- const frameSizeCode=bestCode<<1,frameSizeMin=2*frameSizeTab[frameSizeCode]![srCode]!;
+ const frameSizeCode=bestCode<<1;
  const warnings:string[]=[];
  const hasCenter=(mode&1)!==0&&mode!==AC3_CHMODE_MONO,hasSurround=(mode&4)!==0;
- const centerMixLevel=hasCenter?validateMixLevel('center_mix_level',F(options.centerMixLevel??AC3_DEFAULT_CENTER_MIXLEV),CMIXLEV_OPTIONS,1,warnings):0;
- const surroundMixLevel=hasSurround?validateMixLevel('surround_mix_level',F(options.surroundMixLevel??AC3_DEFAULT_SURROUND_MIXLEV),SURMIXLEV_OPTIONS,1,warnings):0;
- // AC-3: copyright off, original on and the dsur_mode default are fixed; dsur_mode NONE becomes NOT_INDICATED.
+ // ac3_validate_metadata: the AC-3 mix levels are not validated (nor written) for E-AC-3.
+ const centerMixLevel=hasCenter&&!eac3?validateMixLevel('center_mix_level',F(options.centerMixLevel??AC3_DEFAULT_CENTER_MIXLEV),CMIXLEV_OPTIONS,1,warnings):0;
+ const surroundMixLevel=hasSurround&&!eac3?validateMixLevel('surround_mix_level',F(options.surroundMixLevel??AC3_DEFAULT_SURROUND_MIXLEV),SURMIXLEV_OPTIONS,1,warnings):0;
+ // AC-3: copyright off, original on and the dsur_mode default are fixed; dsur_mode NONE becomes NOT_INDICATED. E-AC-3 writes
+ // the info metadata (with those defaults) only when dsur_mode is set on a stereo stream.
  const dsur=options.dolbySurroundMode??AC3ENC_OPT_NONE,dolbySurroundMode=dsur===AC3ENC_OPT_NONE?AC3ENC_OPT_NOT_INDICATED:dsur;
+ const eac3InfoMetadata=eac3&&mode===AC3_CHMODE_STEREO&&dsur!==AC3ENC_OPT_NONE;
  const dialogueLevel=options.dialogueLevel??-31;
  const rematrixingEnabled=(options.stereoRematrixing??true)&&mode===AC3_CHMODE_STEREO;
  const channelCoupling=options.channelCoupling??AC3ENC_OPT_AUTO;
@@ -153,18 +194,18 @@ export function planAc3Encoder(options:Ac3EncoderOptions):Ac3EncoderPlan{
   }
  }
  if(cplEnabled){cplEndBand=Math.trunc(bandwidthCode/4)+3;cplStartBand=Math.max(0,Math.min(cplStart,Math.min(cplEndBand-1,15)));}
- return Object.freeze({channels,fbwChannels,lfeOn,channelMode:mode,srCode,sampleRate:options.sampleRate,bitRate:bestBr,frameSizeCode,frameSizeMin,bandwidthCode,cplEnabled,cplStartBand,cplEndBand,centerMixLevel,surroundMixLevel,dolbySurroundMode,dialogueLevel,rematrixingEnabled,warnings:Object.freeze(warnings)});
+ return Object.freeze({eac3,bitstreamId:eac3?16:8,numBlksCode,numBlocks,frameSamples:AC3_BLOCK_SIZE*numBlocks,eac3InfoMetadata,channels,fbwChannels,lfeOn,channelMode:mode,srCode,sampleRate:options.sampleRate,bitRate:bestBr,frameSizeCode,frameSizeMin,bandwidthCode,cplEnabled,cplStartBand,cplEndBand,centerMixLevel,surroundMixLevel,dolbySurroundMode,dialogueLevel,rematrixingEnabled,warnings:Object.freeze(warnings)});
 }
 /**
  * The largest count_exponent_bits contribution of one channel over a frame: compute_exp_strategy splits the six blocks
  * into runs (a new exponent set followed by reuses) and gives a run of length L the strategy exp_strategy_reuse_tab[L-1];
  * every split of the six blocks is tried.
  */
-function worstExponentBits(nbCoefs:number,cpl:number):number{
- const cost=(length:number)=>4+EXPONENT_GROUP_TAB[cpl]![EXP_STRATEGY_REUSE_TAB[length-1]!-1]![nbCoefs]!*7;
- const best=new Array<number>(AC3_MAX_BLOCKS+1).fill(0);
- for(let n=1;n<=AC3_MAX_BLOCKS;n++)for(let length=1;length<=n;length++)best[n]=Math.max(best[n]!,best[n-length]!+cost(length));
- return best[AC3_MAX_BLOCKS]!;
+function worstExponentBits(nbCoefs:number,cpl:number,blocks=AC3_MAX_BLOCKS,reuseTab=EXP_STRATEGY_REUSE_TAB):number{
+ const cost=(length:number)=>4+EXPONENT_GROUP_TAB[cpl]![reuseTab[length-1]!-1]![nbCoefs]!*7;
+ const best=new Array<number>(blocks+1).fill(0);
+ for(let n=1;n<=blocks;n++)for(let length=1;length<=n;length++)best[n]=Math.max(best[n]!,best[n-length]!+cost(length));
+ return best[blocks]!;
 }
 /**
  * Whether cbr_bit_allocation can fail for this plan. It fails only when the frame's header, side information and
@@ -174,6 +215,7 @@ function worstExponentBits(nbCoefs:number,cpl:number):number{
  * run split of each channel's exponents, against the smallest frame. false means no input can make the encoder fail.
  */
 export function ac3BitAllocationMayFail(plan:Ac3EncoderPlan):boolean{
+ if(plan.eac3)return eac3WorstFrameBits(plan)>8*plan.frameSizeMin;
  const fbw=plan.fbwChannels,stereo=plan.channelMode===AC3_CHMODE_STEREO,frameBitsInc=[0,0,2,2,2,4,2,4];
  // count_frame_bits_fixed
  let fixed=16+49+frameBitsInc[plan.channelMode]!+1+17;
@@ -190,14 +232,51 @@ export function ac3BitAllocationMayFail(plan:Ac3EncoderPlan):boolean{
  }
  return worst>8*plan.frameSizeMin;
 }
+/**
+ * An upper bound of count_frame_bits + count_exponent_bits for an E-AC-3 frame: every flag of count_frame_bits set (new
+ * coupling strategies, coordinates and leak in every block, the info metadata, per-block exponent strategies), the
+ * worst exponent run split of each channel, with and without coupling.
+ */
+function eac3WorstFrameBits(plan:Ac3EncoderPlan):number{
+ const nb=plan.numBlocks,fbw=plan.fbwChannels,mode=plan.channelMode,stereo=mode===AC3_CHMODE_STEREO;
+ const reuseTab=EXP_STRATEGY_REUSE_TABS[plan.numBlksCode]!;
+ let header=eac3FrameBitsFixed(plan,false)+3+1+1+4+2+1+1;
+ if(mode>AC3_CHMODE_MONO)header+=1+2*(nb-1);
+ const lfe=plan.lfeOn?4+2*7:0,full=plan.bandwidthCode*3+73;
+ let worst=header+nb*(1+5+fbw*8)+fbw*worstExponentBits(full,0,nb,reuseTab)+lfe;
+ if(plan.cplEnabled){
+  const nsub=plan.cplEndBand-plan.cplStartBand,cplStart=plan.cplStartBand*12+37;
+  let nbands=1;for(let i=plan.cplStartBand+1;i<plan.cplEndBand;i++)if(!defaultCplBandStruct[i])nbands++;
+  const perBlock=(1+(stereo?1:fbw)+8+1)+fbw*(3+8*nbands)+(stereo?5:0)+fbw*8+7;
+  worst=Math.max(worst,header+Math.max(5,2*nb)+nb*perBlock+fbw*worstExponentBits(cplStart,0,nb,reuseTab)+worstExponentBits(nsub*12,1,nb,reuseTab)+lfe);
+ }
+ return worst;
+}
+/** count_frame_bits_fixed, s->eac3 (useFrameExpStrategy is false at init, when upstream counts it). */
+function eac3FrameBitsFixed(plan:Ac3EncoderPlan,useFrameExpStrategy:boolean):number{
+ const nb=plan.numBlocks,fbw=plan.fbwChannels;
+ let bits=16;
+ bits+=35;bits+=1+1;if(nb!==6)bits++;bits++;
+ if(nb===6)bits+=2;
+ bits+=10;
+ bits+=useFrameExpStrategy?5*fbw:nb*2*fbw;
+ if(plan.lfeOn)bits+=nb;
+ bits+=plan.numBlksCode!==3?1:fbw*5;
+ bits+=10;
+ if(nb!==1)bits++;
+ bits+=nb*(1+1+1);
+ bits++;bits+=1+16;
+ return bits;
+}
 /** The packet sizes ac3_adjust_frame_size produces (44.1 kHz alternates frame_size_min and frame_size_min + 2). */
-export function ac3FrameSizer(plan:Pick<Ac3EncoderPlan,'srCode'|'frameSizeMin'|'bitRate'|'sampleRate'>):()=>number{
+export function ac3FrameSizer(plan:Pick<Ac3EncoderPlan,'srCode'|'frameSizeMin'|'bitRate'|'sampleRate'>&Partial<Pick<Ac3EncoderPlan,'eac3'|'frameSamples'>>):()=>number{
  let bitsWritten=0,samplesWritten=0;
+ const frameSamples=plan.frameSamples??AC3_ENCODER_FRAME_SIZE;
  return ()=>{
-  if(plan.srCode!==1)return plan.frameSizeMin;
+  if(plan.srCode!==1&&!plan.eac3)return plan.frameSizeMin;
   while(bitsWritten>=plan.bitRate&&samplesWritten>=plan.sampleRate){bitsWritten-=plan.bitRate;samplesWritten-=plan.sampleRate;}
   const size=plan.frameSizeMin+2*(bitsWritten*plan.sampleRate<samplesWritten*plan.bitRate?1:0);
-  bitsWritten+=size*8;samplesWritten+=AC3_ENCODER_FRAME_SIZE;
+  bitsWritten+=size*8;samplesWritten+=frameSamples;
   return size;
  };
 }
@@ -258,7 +337,9 @@ class Acc64 {
  value():bigint{return (BigInt(this.hi)<<32n)+(BigInt(this.mid)<<16n)+BigInt(this.lo);}
 }
 interface Block {
- cplInUse:boolean;numCplChannels:number;newCplStrategy:boolean;newCplLeak:boolean;newSnrOffsets:boolean;
+ cplInUse:boolean;numCplChannels:number;newCplStrategy:boolean;
+ /** 1 when new leak values are sent; E-AC-3 marks the first coupled block's implied values with 2. */
+ newCplLeak:number;newSnrOffsets:boolean;
  newRematrixingStrategy:boolean;numRematrixingBands:number;rematrixingFlags:Uint8Array;
  channelInCpl:Uint8Array;newCplCoords:Uint8Array;cplMasterExp:Uint8Array;endFreq:Int32Array;
 }
@@ -283,6 +364,10 @@ export class Ac3Encoder {
  readonly plan:Ac3EncoderPlan;
  readonly arithmetic:Ac3EncoderArithmetic;
  private readonly channels:number;private readonly fbw:number;private readonly lfeChannel:number;
+ /** s->num_blocks, s->eac3 and avctx->frame_num (the E-AC-3 converter sync flag of frames with fewer than six blocks). */
+ private readonly nb:number;private readonly eac3:boolean;private frameNum=0;
+ /** s->use_frame_exp_strategy and s->frame_exp_strategy (E-AC-3). */
+ private useFrameExpStrategy=false;private readonly frameExpStrategy=new Uint8Array(7);
  private readonly channelMap:readonly number[];
  private readonly startFreq=new Int32Array(7);private cplEndFreq=0;
  private numCplSubbands=0;private numCplBands=0;private readonly cplBandSizes=new Uint8Array(18);
@@ -292,7 +377,7 @@ export class Ac3Encoder {
  private readonly bitAlloc:BitAllocParams;
  private frameBitsFixed=0;private frameBits=0;private exponentBits=0;
  private cplOn=false;
- private frameSize:number;private readonly nextFrameSize:()=>number;
+ private frameSize:number;private readonly nextFrameSize:()=>number;private readonly expStrategyReuseTab:readonly number[];
  private readonly crcInv:[number,number];
  // Buffers: arrangement [ch][blk][coef] for exp/mdct/fixed/bap, [blk][ch][...] for the rest (allocate_buffers).
  private readonly nch:number;
@@ -310,16 +395,18 @@ export class Ac3Encoder {
  constructor(options:Ac3EncoderOptions){
   const plan=this.plan=planAc3Encoder(options);
   this.arithmetic=options.arithmetic;
+  this.nb=plan.numBlocks;this.eac3=plan.eac3;
   this.channels=plan.channels;this.fbw=plan.fbwChannels;this.lfeChannel=plan.lfeOn?plan.fbwChannels+1:-1;
   this.channelMap=CHANNEL_MAP[plan.channelMode]![plan.lfeOn?1:0]!;
   this.frameSize=plan.frameSizeMin;this.nextFrameSize=ac3FrameSizer(plan);
+  this.expStrategyReuseTab=EXP_STRATEGY_REUSE_TABS[plan.numBlksCode]!;
   // crc_inv for both possible frame sizes.
   let fs58=((plan.frameSizeMin>>2)+(plan.frameSizeMin>>4))<<1;
   const inv0=powPoly(CRC16_POLY>>1,8*fs58-16,CRC16_POLY)&0xffff;let inv1=0;
   if(plan.srCode===1){fs58=(((plan.frameSizeMin+2)>>2)+((plan.frameSizeMin+2)>>4))<<1;inv1=powPoly(CRC16_POLY>>1,8*fs58-16,CRC16_POLY)&0xffff;}
   this.crcInv=[inv0,inv1];
   const nch=this.nch=this.channels+1;
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++)this.blocks.push({cplInUse:false,numCplChannels:0,newCplStrategy:false,newCplLeak:false,newSnrOffsets:false,newRematrixingStrategy:false,numRematrixingBands:0,rematrixingFlags:new Uint8Array(4),channelInCpl:new Uint8Array(7),newCplCoords:new Uint8Array(7),cplMasterExp:new Uint8Array(7),endFreq:new Int32Array(7)});
+  for(let blk=0;blk<plan.numBlocks;blk++)this.blocks.push({cplInUse:false,numCplChannels:0,newCplStrategy:false,newCplLeak:0,newSnrOffsets:false,newRematrixingStrategy:false,numRematrixingBands:0,rematrixingFlags:new Uint8Array(4),channelInCpl:new Uint8Array(7),newCplCoords:new Uint8Array(7),cplMasterExp:new Uint8Array(7),endFreq:new Int32Array(7)});
   for(let ch=0;ch<nch;ch++){this.expStrategy.push(new Uint8Array(AC3_MAX_BLOCKS));this.expRefBlock.push(new Uint8Array(AC3_MAX_BLOCKS));}
   this.fastGainCode=new Uint8Array(nch).fill(4);
   // set_bandwidth
@@ -336,7 +423,7 @@ export class Ac3Encoder {
    for(const block of this.blocks)block.endFreq[CPL_CH]=this.cplEndFreq;
   }
   // bit_alloc_init
-  this.bitAlloc={srCode:plan.srCode,srShift:0,slowDecay:slowDecayTab[2],fastDecay:fastDecayTab[1],slowGain:slowGainTab[1],dbPerBit:dbPerBitTab[3],floor:floorTab[7],cplFastLeak:0,cplSlowLeak:0};
+  this.bitAlloc={srCode:plan.srCode,srShift:0,slowDecay:slowDecayTab[2],fastDecay:fastDecayTab[1],slowGain:slowGainTab[1],dbPerBit:dbPerBitTab[plan.eac3?2:3],floor:floorTab[7],cplFastLeak:0,cplSlowLeak:0};
   this.countFrameBitsFixed();
   // allocate_buffers
   const total=AC3_MAX_COEFS*AC3_MAX_BLOCKS*nch;
@@ -361,13 +448,15 @@ export class Ac3Encoder {
   }
  }
  /** Offset of block blk, channel ch in the [ch][blk][coef] arrays. */
- private cb(ch:number,blk:number){return AC3_MAX_COEFS*(AC3_MAX_BLOCKS*ch+blk);}
+ private cb(ch:number,blk:number){return AC3_MAX_COEFS*(this.nb*ch+blk);}
  /** Offset of block blk, channel ch in the [blk][ch][n] arrays. */
  private bc(blk:number,ch:number,n:number){return n*(blk*this.nch+ch);}
+ /** count_frame_bits_fixed (run at init, so the E-AC-3 exponent strategy count assumes no frame exponent strategy). */
  private countFrameBitsFixed(){
+  if(this.eac3){this.frameBitsFixed=eac3FrameBitsFixed(this.plan,this.useFrameExpStrategy);return;}
   const frameBitsInc=[0,0,2,2,2,4,2,4];
   let bits=16+49+frameBitsInc[this.plan.channelMode]!;
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    bits+=this.fbw;bits+=this.fbw;bits++;bits++;
    bits+=2*this.fbw;if(this.plan.lfeOn)bits++;
    bits++;if(!blk)bits+=2+2+2+2+3;
@@ -378,15 +467,16 @@ export class Ac3Encoder {
  }
  /** Encodes one 1536-sample frame. Throws Ac3EncodeError('bit-allocation') as ac3_compute_bit_allocation fails. */
  encodeFrame(planes:readonly (Float32Array|Int32Array)[]):Uint8Array{
-  if(planes.length!==this.channels||planes.some(plane=>plane.length<AC3_ENCODER_FRAME_SIZE))throw new RangeError('AC-3 frames need 1536 samples per channel');
-  if(this.plan.srCode===1)this.frameSize=this.nextFrameSize();
+  const frameSamples=this.plan.frameSamples;
+  if(planes.length!==this.channels||planes.some(plane=>plane.length<frameSamples))throw new RangeError(`AC-3 frames need ${frameSamples} samples per channel`);
+  if(this.plan.srCode===1||this.eac3)this.frameSize=this.nextFrameSize();
   if(this.arithmetic==='float')this.applyMdctFloat(planes as readonly Float32Array[]);else this.applyMdctFixed(planes as readonly Int32Array[]);
   this.cplOn=this.plan.cplEnabled;
   this.computeCouplingStrategy();
   if(this.cplOn)this.applyChannelCoupling();
   this.computeRematrixingStrategy();
   if(this.arithmetic==='float'){
-   const chanSize=AC3_MAX_COEFS*AC3_MAX_BLOCKS,cpl=this.cplOn?1:0,start=chanSize*(cpl?0:1);
+   const chanSize=AC3_MAX_COEFS*this.nb,cpl=this.cplOn?1:0,start=chanSize*(cpl?0:1);
    floatToFixed24(this.fixedCoef,start,this.mdctFloat!,start,chanSize*(this.channels+cpl));
   }
   this.applyRematrixing();
@@ -397,31 +487,33 @@ export class Ac3Encoder {
   if(this.cbrBitAllocation()<0)throw new Ac3EncodeError('bit-allocation','Bit allocation failed. Try increasing the bitrate.');
   this.groupExponents();
   this.quantizeMantissas();
-  return this.outputFrame();
+  const frame=this.outputFrame();
+  this.frameNum++;
+  return frame;
  }
  private applyMdctFloat(samples:readonly Float32Array[]){
   const win=this.windowFloat,w=this.windowedFloat,coef=this.mdctFloat!,mdct=this.mdctF!;
   for(let ch=0;ch<this.channels;ch++){
    const prev=this.planarFloat[ch]!,input=samples[this.channelMap[ch]!]!;
-   for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+   for(let blk=0;blk<this.nb;blk++){
     const in0=blk===0?prev:input,off0=blk===0?0:(blk-1)*AC3_BLOCK_SIZE,off1=blk*AC3_BLOCK_SIZE;
     for(let i=0;i<AC3_BLOCK_SIZE;i++){w[i]=F(in0[off0+i]!*win[i]!);w[AC3_BLOCK_SIZE+i]=F(input[off1+i]!*win[AC3_BLOCK_SIZE-1-i]!);}
     mdct.forward(coef,this.cb(ch+1,blk),w);
    }
-   prev.set(input.subarray(5*AC3_BLOCK_SIZE,6*AC3_BLOCK_SIZE));
+   prev.set(input.subarray((this.nb-1)*AC3_BLOCK_SIZE,this.nb*AC3_BLOCK_SIZE));
   }
  }
  private applyMdctFixed(samples:readonly Int32Array[]){
   const win=this.windowFixed,w=this.windowedFixed,coef=this.fixedCoef,mdct=this.mdctI!;
   for(let ch=0;ch<this.channels;ch++){
    const prev=this.planarFixed[ch]!,input=samples[this.channelMap[ch]!]!;
-   for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+   for(let blk=0;blk<this.nb;blk++){
     const in0=blk===0?prev:input,off0=blk===0?0:(blk-1)*AC3_BLOCK_SIZE,off1=blk*AC3_BLOCK_SIZE;
     // fixed_dsp vector_fmul / vector_fmul_reverse: (int)(((int64_t)a * b + 0x40000000) >> 31)
     for(let i=0;i<AC3_BLOCK_SIZE;i++){w[i]=mulAdd31(in0[off0+i]!,win[i]!,0,0);w[AC3_BLOCK_SIZE+i]=mulAdd31(input[off1+i]!,win[AC3_BLOCK_SIZE-1-i]!,0,0);}
     mdct.forward(coef,this.cb(ch+1,blk),w);
    }
-   prev.set(input.subarray(5*AC3_BLOCK_SIZE,6*AC3_BLOCK_SIZE));
+   prev.set(input.subarray((this.nb-1)*AC3_BLOCK_SIZE,this.nb*AC3_BLOCK_SIZE));
   }
  }
  /** ff_ac3_compute_coupling_strategy */
@@ -429,14 +521,14 @@ export class Ac3Encoder {
   const fbw=this.fbw;
   for(const block of this.blocks)for(let ch=1;ch<=fbw;ch++)block.channelInCpl[ch]=this.cplOn?1:0;
   let gotCplSnr=false,numCplBlocks=0;
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const block=this.blocks[blk]!;
    block.numCplChannels=0;for(let ch=1;ch<=fbw;ch++)block.numCplChannels+=block.channelInCpl[ch]!;
    block.cplInUse=block.numCplChannels>1;numCplBlocks+=block.cplInUse?1:0;
    if(!block.cplInUse){block.numCplChannels=0;for(let ch=1;ch<=fbw;ch++)block.channelInCpl[ch]=0;}
    block.newCplStrategy=!blk;
    if(blk)for(let ch=1;ch<=fbw;ch++)if(block.channelInCpl[ch]!==this.blocks[blk-1]!.channelInCpl[ch]){block.newCplStrategy=true;break;}
-   block.newCplLeak=block.newCplStrategy;
+   block.newCplLeak=block.newCplStrategy?1:0;
    if(!blk||(block.cplInUse&&!gotCplSnr)){block.newSnrOffsets=true;if(block.cplInUse)gotCplSnr=true;}
    else block.newSnrOffsets=false;
   }
@@ -452,7 +544,7 @@ export class Ac3Encoder {
   const numCplCoefs=((this.numCplSubbands*12+1)+31)&~31;
   cplStart=Math.min(256,cplStart+numCplCoefs)-numCplCoefs;
   // calculate coupling channel from fbw channels
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const block=blocks[blk]!;if(!block.cplInUse)continue;
    const base=this.cb(CPL_CH,blk)+cplStart;
    if(isFloat){
@@ -472,7 +564,7 @@ export class Ac3Encoder {
   let bnd=0,i=this.startFreq[CPL_CH]!;
   while(i<this.cplEndFreq){
    const bandSize=this.cplBandSizes[bnd]!;
-   for(let ch=CPL_CH;ch<=fbw;ch++)for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+   for(let ch=CPL_CH;ch<=fbw;ch++)for(let blk=0;blk<this.nb;blk++){
     const block=blocks[blk]!;
     if(!block.cplInUse||(ch>CPL_CH&&!block.channelInCpl[ch]))continue;
     const base=this.cb(ch,blk)+i,e=cidx(blk,ch,bnd);
@@ -492,12 +584,12 @@ export class Ac3Encoder {
    else coordsI[cidx(blk,ch,bnd)]=calcCplCoordFixed(eCh as bigint,eCpl as bigint);
   };
   const energy=(blk:number,ch:number,bnd:number):number|bigint=>isFloat?energyF![cidx(blk,ch,bnd)]!:energyI[cidx(blk,ch,bnd)]!;
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const block=blocks[blk]!;if(!block.cplInUse)continue;
    for(let ch=1;ch<=fbw;ch++){if(!block.channelInCpl[ch])continue;for(let b=0;b<nb;b++)coord(blk,ch,b,energy(blk,ch,b),energy(blk,CPL_CH,b));}
   }
   // determine which blocks to send new coupling coordinates for
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const block=blocks[blk]!,block0=blk?blocks[blk-1]!:null;
    block.newCplCoords.fill(0);
    if(!block.cplInUse)continue;
@@ -519,7 +611,7 @@ export class Ac3Encoder {
   // final coupling coordinates, reusing coordinates in successive blocks
   for(let b=0;b<nb;b++){
    let blk=0;
-   while(blk<AC3_MAX_BLOCKS){
+   while(blk<this.nb){
     let blk1=blk+1;
     const block=blocks[blk]!;
     if(!block.cplInUse){blk++;continue;}
@@ -527,7 +619,7 @@ export class Ac3Encoder {
      if(!block.channelInCpl[ch])continue;
      let eCpl=energy(blk,CPL_CH,b),eCh=energy(blk,ch,b);
      blk1=blk+1;
-     while(blk1<AC3_MAX_BLOCKS&&!blocks[blk1]!.newCplCoords[ch]){
+     while(blk1<this.nb&&!blocks[blk1]!.newCplCoords[ch]){
       if(blocks[blk1]!.cplInUse){
        if(isFloat){eCpl=F((eCpl as number)+(energy(blk1,CPL_CH,b) as number));eCh=F((eCh as number)+(energy(blk1,ch,b) as number));}
        else{eCpl=(eCpl as bigint)+(energy(blk1,CPL_CH,b) as bigint);eCh=(eCh as bigint)+(energy(blk1,ch,b) as bigint);}
@@ -540,7 +632,7 @@ export class Ac3Encoder {
    }
   }
   // exponents and mantissas of the coupling coordinates
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const block=blocks[blk]!;if(!block.cplInUse)continue;
    if(isFloat)floatToFixed24(coordsI,cidx(blk,1,0),coordsF!,cidx(blk,1,0),fbw*16);
    const expBase=this.bc(blk,0,16);
@@ -562,12 +654,22 @@ export class Ac3Encoder {
     }
    }
   }
+  if(this.eac3)this.setEac3CplStates();
+ }
+ /** ff_eac3_set_cpl_states: the first coordinates of each coupled run and the first coupling leak are implied (2). */
+ private setEac3CplStates(){
+  const first=new Uint8Array(7).fill(1);
+  for(const block of this.blocks)for(let ch=1;ch<=this.fbw;ch++){
+   if(block.channelInCpl[ch]){if(first[ch]){block.newCplCoords[ch]=2;first[ch]=0;}}
+   else first[ch]=1;
+  }
+  for(const block of this.blocks)if(block.cplInUse){block.newCplLeak=2;break;}
  }
  /** compute_rematrixing_strategy with the NEON sum_square_butterfly (4- or 2-lane over-reads for uneven bands). */
  private computeRematrixingStrategy(){
   if(this.plan.channelMode!==AC3_CHMODE_STEREO)return;
   let block0:Block|null=null;
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const block=this.blocks[blk]!;
    block.newRematrixingStrategy=!blk;
    block.numRematrixingBands=4;
@@ -612,7 +714,7 @@ export class Ac3Encoder {
  private applyRematrixing(){
   if(!this.plan.rematrixingEnabled)return;
   let flags:Uint8Array|null=null;const c=this.fixedCoef;
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const block=this.blocks[blk]!;
    if(block.newRematrixingStrategy)flags=block.rematrixingFlags;
    const nbCoefs=Math.min(block.endFreq[1]!,block.endFreq[2]!);
@@ -625,7 +727,7 @@ export class Ac3Encoder {
  }
  private processExponents(){
   // extract_exponents
-  const ch0=this.cplOn?0:1,chanSize=AC3_MAX_COEFS*AC3_MAX_BLOCKS*(this.channels-ch0+1);
+  const ch0=this.cplOn?0:1,chanSize=AC3_MAX_COEFS*this.nb*(this.channels-ch0+1);
   extractExponents(this.exp,this.cb(ch0,0),this.fixedCoef,this.cb(ch0,0),chanSize);
   this.computeExpStrategy();
   this.encodeExponents();
@@ -636,7 +738,7 @@ export class Ac3Encoder {
   for(let ch=this.cplOn?0:1;ch<=this.fbw;ch++){
    const strategy=this.expStrategy[ch]!;
    strategy[0]=EXP_NEW;
-   for(let blk=1;blk<AC3_MAX_BLOCKS;blk++){
+   for(let blk=1;blk<this.nb;blk++){
     if(ch===CPL_CH){
      if(!this.blocks[blk-1]!.cplInUse){strategy[blk]=EXP_NEW;continue;}
      else if(!this.blocks[blk]!.cplInUse){strategy[blk]=EXP_REUSE;continue;}
@@ -647,14 +749,25 @@ export class Ac3Encoder {
     else if(ch>CPL_CH&&diff>EXP_DIFF_THRESHOLD)strategy[blk]=EXP_NEW;
    }
    let blk=0;
-   while(blk<AC3_MAX_BLOCKS){
+   while(blk<this.nb){
     let blk1=blk+1;
-    while(blk1<AC3_MAX_BLOCKS&&strategy[blk1]===EXP_REUSE)blk1++;
-    strategy[blk]=EXP_STRATEGY_REUSE_TAB[blk1-blk-1]!;
+    while(blk1<this.nb&&strategy[blk1]===EXP_REUSE)blk1++;
+    strategy[blk]=this.expStrategyReuseTab[blk1-blk-1]!;
     blk=blk1;
    }
   }
-  if(this.plan.lfeOn){const strategy=this.expStrategy[this.lfeChannel]!;strategy[0]=EXP_D15;for(let blk=1;blk<AC3_MAX_BLOCKS;blk++)strategy[blk]=EXP_REUSE;}
+  if(this.plan.lfeOn){const strategy=this.expStrategy[this.lfeChannel]!;strategy[0]=EXP_D15;for(let blk=1;blk<this.nb;blk++)strategy[blk]=EXP_REUSE;}
+  if(this.eac3)this.getEac3FrameExpStrategy();
+ }
+ /** ff_eac3_get_frame_exp_strategy */
+ private getEac3FrameExpStrategy(){
+  if(this.nb<6){this.useFrameExpStrategy=false;return;}
+  this.useFrameExpStrategy=true;
+  for(let ch=this.cplOn?0:1;ch<=this.fbw;ch++){
+   const index=EAC3_FRAME_EXPSTR_INDEX.get(Array.from(this.expStrategy[ch]!).join(','));
+   if(index===undefined){this.useFrameExpStrategy=false;break;}
+   this.frameExpStrategy[ch]=index;
+  }
  }
  /** encode_exponents_blk_ch on exp[at...] (at may be preceded by the coupling channel's exp[-1]). */
  private encodeExponentsBlkCh(at:number,nbExps:number,strategy:number,cpl:number){
@@ -681,13 +794,13 @@ export class Ac3Encoder {
    let at=this.cb(ch,0)+this.startFreq[ch]!;
    const strategy=this.expStrategy[ch]!,cpl=ch===CPL_CH?1:0;
    let blk=0;
-   while(blk<AC3_MAX_BLOCKS){
+   while(blk<this.nb){
     const block=this.blocks[blk]!;
     if(cpl&&!block.cplInUse){at+=AC3_MAX_COEFS;blk++;continue;}
     const nbCoefs=block.endFreq[ch]!-this.startFreq[ch]!;
     let blk1=blk+1;
     this.expRefBlock[ch]![blk]=blk;
-    while(blk1<AC3_MAX_BLOCKS&&strategy[blk1]===EXP_REUSE){this.expRefBlock[ch]![blk1]=blk;blk1++;}
+    while(blk1<this.nb&&strategy[blk1]===EXP_REUSE){this.expRefBlock[ch]![blk1]=blk;blk1++;}
     const numReuse=blk1-blk-1;
     // ac3_exponent_min over the whole 256-coefficient block
     if(numReuse){
@@ -703,7 +816,7 @@ export class Ac3Encoder {
  }
  private countExponentBits():number{
   let bits=0;
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const block=this.blocks[blk]!;
    for(let ch=block.cplInUse?0:1;ch<=this.channels;ch++){
     const strategy=this.expStrategy[ch]![blk]!,cpl=ch===CPL_CH?1:0,nbCoefs=block.endFreq[ch]!-this.startFreq[ch]!;
@@ -714,7 +827,7 @@ export class Ac3Encoder {
   return bits;
  }
  private groupExponents(){
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const block=this.blocks[blk]!;
    for(let ch=block.cplInUse?0:1;ch<=this.channels;ch++){
     const strategy=this.expStrategy[ch]![blk]!;if(strategy===EXP_REUSE)continue;
@@ -732,8 +845,9 @@ export class Ac3Encoder {
   }
  }
  private countFrameBits(){
+  if(this.eac3){this.countEac3FrameBits();return;}
   let bits=0;const mode=this.plan.channelMode;
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const block=this.blocks[blk]!;
    if(block.newCplStrategy){
     bits++;
@@ -748,8 +862,28 @@ export class Ac3Encoder {
   }
   this.frameBits=this.frameBitsFixed+bits;
  }
+ /** count_frame_bits, s->eac3 (no mixing metadata). */
+ private countEac3FrameBits(){
+  const plan=this.plan,mode=plan.channelMode,stereo=mode===AC3_CHMODE_STEREO;
+  let bits=0;
+  if(plan.eac3InfoMetadata){bits+=3+1+1;if(stereo)bits+=2+2;if(mode>=AC3_CHMODE_2F2R)bits+=2;bits++;bits++;}
+  if(mode>AC3_CHMODE_MONO){bits++;for(let blk=1;blk<this.nb;blk++){bits++;if(this.blocks[blk]!.newCplStrategy)bits++;}}
+  if(this.cplOn){
+   if(this.useFrameExpStrategy)bits+=5;
+   else for(const block of this.blocks)bits+=2*(block.cplInUse?1:0);
+  }
+  for(const block of this.blocks){
+   if(block.newCplStrategy&&block.cplInUse){bits++;if(!stereo)bits+=this.fbw;if(stereo)bits++;bits+=4+4;bits++;}
+   if(block.cplInUse)for(let ch=1;ch<=this.fbw;ch++)if(block.channelInCpl[ch]){if(block.newCplCoords[ch]!==2)bits++;if(block.newCplCoords[ch]){bits+=2;bits+=(4+4)*this.numCplBands;}}
+   const blk=this.blocks.indexOf(block);
+   if(stereo){if(blk>0)bits++;if(block.newRematrixingStrategy)bits+=block.numRematrixingBands;}
+   for(let ch=1;ch<=this.fbw;ch++)if(this.expStrategy[ch]![blk]!==EXP_REUSE){if(!block.channelInCpl[ch])bits+=6;bits+=2;}
+   if(block.cplInUse){if(block.newCplLeak!==2)bits++;if(block.newCplLeak)bits+=3+3;}
+  }
+  this.frameBits=this.frameBitsFixed+bits;
+ }
  private bitAllocMasking(){
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const block=this.blocks[blk]!;
    for(let ch=block.cplInUse?0:1;ch<=this.channels;ch++){
     if(this.expStrategy[ch]![blk]===EXP_REUSE)continue;
@@ -762,7 +896,7 @@ export class Ac3Encoder {
  }
  private resetBlockBap(){
   if(this.refBapBuffer===this.bapBuffer&&this.refBapSet)return;
-  for(let ch=0;ch<=this.channels;ch++)for(let blk=0;blk<AC3_MAX_BLOCKS;blk++)this.refBap[ch]![blk]=this.cb(ch,this.expRefBlock[ch]![blk]!);
+  for(let ch=0;ch<=this.channels;ch++)for(let blk=0;blk<this.nb;blk++)this.refBap[ch]![blk]=this.cb(ch,this.expRefBlock[ch]![blk]!);
   this.refBapBuffer=this.bapBuffer;this.refBapSet=true;
  }
  private refBapView(ch:number,blk:number){const at=this.refBap[ch]![blk]!;return this.refBapBuffer!.subarray(at,at+AC3_MAX_COEFS);}
@@ -771,7 +905,7 @@ export class Ac3Encoder {
   const maxEnd=this.plan.bandwidthCode*3+73,buffer=this.refBapBuffer!;
   for(let ch=this.plan.cplEnabled?0:1;ch<=this.channels;ch++){
    const start=this.startFreq[ch]!;
-   for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+   for(let blk=0;blk<this.nb;blk++){
     const block=this.blocks[blk]!;
     if(ch===CPL_CH&&!block.cplInUse)continue;
     const at=this.refBap[ch]![blk]!,c=cnt[blk]!;
@@ -780,7 +914,7 @@ export class Ac3Encoder {
    }
   }
   let bits=0;
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const c=cnt[blk]!;
    bits+=Math.trunc(c[1]!/3)*5;
    bits+=(Math.trunc(c[2]!/3)+(c[4]!>>1))*7;
@@ -792,7 +926,7 @@ export class Ac3Encoder {
  private bitAllocation(snrOffset:number):number{
   const offset=(snrOffset-240)*4;
   this.resetBlockBap();
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const block=this.blocks[blk]!;
    for(let ch=block.cplInUse?0:1;ch<=this.channels;ch++){
     if(this.expStrategy[ch]![blk]===EXP_REUSE)continue;
@@ -821,7 +955,7 @@ export class Ac3Encoder {
   return 0;
  }
  private quantizeMantissas(){
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++){
+  for(let blk=0;blk<this.nb;blk++){
    const block=this.blocks[blk]!,m={p1:0,p2:0,p4:0,c1:0,c2:0,c4:0};
    let gotCpl=!block.cplInUse,ch0=0;
    for(let ch=1;ch<=this.channels;ch++){
@@ -862,6 +996,11 @@ export class Ac3Encoder {
  }
  private outputFrame():Uint8Array{
   const pb=new BitWriter(this.frameSize),plan=this.plan;
+  if(this.eac3){
+   this.outputEac3FrameHeader(pb);
+   for(let blk=0;blk<this.nb;blk++)this.outputAudioBlock(pb,blk);
+   return this.outputFrameEnd(pb);
+  }
   // ac3_output_frame_header
   pb.put(16,0x0b77);pb.put(16,0);
   pb.put(2,plan.srCode);pb.put(6,plan.frameSizeCode+(this.frameSize-plan.frameSizeMin)/2);
@@ -875,29 +1014,64 @@ export class Ac3Encoder {
   pb.put(1,AC3ENC_OPT_OFF);pb.put(1,AC3ENC_OPT_ON);
   pb.put(1,0);pb.put(1,0);
   pb.put(1,0);
-  for(let blk=0;blk<AC3_MAX_BLOCKS;blk++)this.outputAudioBlock(pb,blk);
+  for(let blk=0;blk<this.nb;blk++)this.outputAudioBlock(pb,blk);
   return this.outputFrameEnd(pb);
  }
- private outputAudioBlock(pb:BitWriter,blk:number){
-  const block=this.blocks[blk]!,plan=this.plan,fbw=this.fbw;
-  for(let ch=0;ch<fbw;ch++)pb.put(1,0);
-  for(let ch=0;ch<fbw;ch++)pb.put(1,1);
+ /** eac3_output_frame_header (no mixing metadata; the info metadata of dsur_mode on stereo). */
+ private outputEac3FrameHeader(pb:BitWriter){
+  const plan=this.plan,nb=this.nb,mode=plan.channelMode;
+  pb.put(16,0x0b77);
+  pb.put(2,0);pb.put(3,0);pb.put(11,this.frameSize/2-1);
+  pb.put(2,plan.srCode);pb.put(2,plan.numBlksCode);pb.put(3,mode);pb.put(1,plan.lfeOn?1:0);
+  pb.put(5,plan.bitstreamId);pb.put(5,-plan.dialogueLevel);pb.put(1,0);
   pb.put(1,0);
-  pb.put(1,block.newCplStrategy?1:0);
+  pb.put(1,plan.eac3InfoMetadata?1:0);
+  if(plan.eac3InfoMetadata){
+   // bitstream_mode 0 (main), copyright off, original on; dheadphone and dsurex not indicated; no production info.
+   pb.put(3,0);pb.put(1,AC3ENC_OPT_OFF);pb.put(1,AC3ENC_OPT_ON);
+   if(mode===AC3_CHMODE_STEREO){pb.put(2,plan.dolbySurroundMode);pb.put(2,AC3ENC_OPT_NOT_INDICATED);}
+   if(mode>=AC3_CHMODE_2F2R)pb.put(2,AC3ENC_OPT_NOT_INDICATED);
+   pb.put(1,0);
+   pb.put(1,0);
+  }
+  if(nb!==6)pb.put(1,this.frameNum%6===0?1:0);
+  pb.put(1,0);
+  if(nb===6){pb.put(1,this.useFrameExpStrategy?0:1);pb.put(1,0);}
+  pb.put(2,0);pb.put(1,0);pb.put(1,0);pb.put(1,0);pb.put(1,0);pb.put(1,0);pb.put(1,0);pb.put(1,0);pb.put(1,0);
+  if(mode>AC3_CHMODE_MONO){
+   pb.put(1,this.blocks[0]!.cplInUse?1:0);
+   for(let blk=1;blk<nb;blk++){const block=this.blocks[blk]!;pb.put(1,block.newCplStrategy?1:0);if(block.newCplStrategy)pb.put(1,block.cplInUse?1:0);}
+  }
+  if(this.useFrameExpStrategy){for(let ch=this.cplOn?0:1;ch<=this.fbw;ch++)pb.put(5,this.frameExpStrategy[ch]!);}
+  else for(let blk=0;blk<nb;blk++)for(let ch=this.blocks[blk]!.cplInUse?0:1;ch<=this.fbw;ch++)pb.put(2,this.expStrategy[ch]![blk]!);
+  if(plan.lfeOn)for(let blk=0;blk<nb;blk++)pb.put(1,this.expStrategy[this.lfeChannel]![blk]!);
+  if(nb!==6)pb.put(1,0);
+  else for(let ch=1;ch<=this.fbw;ch++)pb.put(5,this.useFrameExpStrategy?this.frameExpStrategy[ch]!:0);
+  pb.put(6,this.coarseSnrOffset);pb.put(4,this.fineSnrOffset[1]!);
+  if(nb>1)pb.put(1,0);
+ }
+ private outputAudioBlock(pb:BitWriter,blk:number){
+  const block=this.blocks[blk]!,plan=this.plan,fbw=this.fbw,eac3=this.eac3;
+  if(!eac3){for(let ch=0;ch<fbw;ch++)pb.put(1,0);for(let ch=0;ch<fbw;ch++)pb.put(1,1);}
+  pb.put(1,0);
+  if(eac3)pb.put(1,0);
+  if(!eac3)pb.put(1,block.newCplStrategy?1:0);
   if(block.newCplStrategy){
-   pb.put(1,block.cplInUse?1:0);
+   if(!eac3)pb.put(1,block.cplInUse?1:0);
    if(block.cplInUse){
-    for(let ch=1;ch<=fbw;ch++)pb.put(1,block.channelInCpl[ch]!);
+    if(eac3)pb.put(1,0);
+    if(!eac3||plan.channelMode!==AC3_CHMODE_STEREO)for(let ch=1;ch<=fbw;ch++)pb.put(1,block.channelInCpl[ch]!);
     if(plan.channelMode===AC3_CHMODE_STEREO)pb.put(1,0);
     const startSub=Math.trunc((this.startFreq[CPL_CH]!-37)/12),endSub=Math.trunc((this.cplEndFreq-37)/12);
     pb.put(4,startSub);pb.put(4,endSub-3);
-    for(let bnd=startSub+1;bnd<endSub;bnd++)pb.put(1,defaultCplBandStruct[bnd]!);
+    if(eac3)pb.put(1,0);
+    else for(let bnd=startSub+1;bnd<endSub;bnd++)pb.put(1,defaultCplBandStruct[bnd]!);
    }
   }
   if(block.cplInUse){
    for(let ch=1;ch<=fbw;ch++){
     if(!block.channelInCpl[ch])continue;
-    pb.put(1,block.newCplCoords[ch]!);
+    if(!eac3||block.newCplCoords[ch]!==2)pb.put(1,block.newCplCoords[ch]!);
     if(block.newCplCoords[ch]){
      pb.put(2,block.cplMasterExp[ch]!);
      const e=this.bc(blk,ch,16);
@@ -906,11 +1080,13 @@ export class Ac3Encoder {
    }
   }
   if(plan.channelMode===AC3_CHMODE_STEREO){
-   pb.put(1,block.newRematrixingStrategy?1:0);
+   if(!eac3||blk>0)pb.put(1,block.newRematrixingStrategy?1:0);
    if(block.newRematrixingStrategy)for(let bnd=0;bnd<block.numRematrixingBands;bnd++)pb.put(1,block.rematrixingFlags[bnd]!);
   }
-  for(let ch=block.cplInUse?0:1;ch<=fbw;ch++)pb.put(2,this.expStrategy[ch]![blk]!);
-  if(plan.lfeOn)pb.put(1,this.expStrategy[this.lfeChannel]![blk]!);
+  if(!eac3){
+   for(let ch=block.cplInUse?0:1;ch<=fbw;ch++)pb.put(2,this.expStrategy[ch]![blk]!);
+   if(plan.lfeOn)pb.put(1,this.expStrategy[this.lfeChannel]![blk]!);
+  }
   for(let ch=1;ch<=fbw;ch++)if(this.expStrategy[ch]![blk]!==EXP_REUSE&&!block.channelInCpl[ch])pb.put(6,plan.bandwidthCode);
   for(let ch=block.cplInUse?0:1;ch<=this.channels;ch++){
    const cpl=ch===CPL_CH?1:0,strategy=this.expStrategy[ch]![blk]!;
@@ -921,16 +1097,21 @@ export class Ac3Encoder {
    for(let i=1;i<=nbGroups;i++)pb.put(7,this.groupedExp[g+i]!);
    if(ch!==this.lfeChannel&&!cpl)pb.put(2,0);
   }
-  const baie=blk===0;
-  pb.put(1,baie?1:0);
-  if(baie){pb.put(2,2);pb.put(2,1);pb.put(2,1);pb.put(2,3);pb.put(3,7);}
-  pb.put(1,block.newSnrOffsets?1:0);
-  if(block.newSnrOffsets){
-   pb.put(6,this.coarseSnrOffset);
-   for(let ch=block.cplInUse?0:1;ch<=this.channels;ch++){pb.put(4,this.fineSnrOffset[ch]!);pb.put(3,this.fastGainCode[ch]!);}
+  if(!eac3){
+   const baie=blk===0;
+   pb.put(1,baie?1:0);
+   if(baie){pb.put(2,2);pb.put(2,1);pb.put(2,1);pb.put(2,3);pb.put(3,7);}
+   pb.put(1,block.newSnrOffsets?1:0);
+   if(block.newSnrOffsets){
+    pb.put(6,this.coarseSnrOffset);
+    for(let ch=block.cplInUse?0:1;ch<=this.channels;ch++){pb.put(4,this.fineSnrOffset[ch]!);pb.put(3,this.fastGainCode[ch]!);}
+   }
+  }else pb.put(1,0);
+  if(block.cplInUse){
+   if(!eac3||block.newCplLeak!==2)pb.put(1,block.newCplLeak?1:0);
+   if(block.newCplLeak){pb.put(3,this.bitAlloc.cplFastLeak);pb.put(3,this.bitAlloc.cplSlowLeak);}
   }
-  if(block.cplInUse){pb.put(1,block.newCplLeak?1:0);if(block.newCplLeak){pb.put(3,this.bitAlloc.cplFastLeak);pb.put(3,this.bitAlloc.cplSlowLeak);}}
-  pb.put(1,0);pb.put(1,0);
+  if(!eac3){pb.put(1,0);pb.put(1,0);}
   let gotCpl=!block.cplInUse,ch0=0;
   const bap=this.refBapBuffer!,q=this.qmant;
   for(let ch=1;ch<=this.channels;ch++){
@@ -956,6 +1137,12 @@ export class Ac3Encoder {
   const frameSize=this.frameSize,fs58=((frameSize>>2)+(frameSize>>4))<<1;
   pb.flush();
   const frame=pb.buf;
+  if(this.eac3){
+   let crc2=crc16Ansi(frame,2,frameSize-2);
+   if(crc2===0x0b77){frame[frameSize-3]=frame[frameSize-3]!^1;crc2^=0x8005;}
+   frame[frameSize-2]=crc2>>8;frame[frameSize-1]=crc2&0xff;
+   return frame;
+  }
   let crc1=crc16Ansi(frame,4,fs58);
   crc1=mulPoly(this.crcInv[frameSize>this.plan.frameSizeMin?1:0],crc1,CRC16_POLY);
   frame[2]=(crc1>>8)&0xff;frame[3]=crc1&0xff;
