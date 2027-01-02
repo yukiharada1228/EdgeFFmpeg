@@ -126,24 +126,23 @@ describe('dvvideo encoder',()=>{
    expect([...packet.subarray(base+3*80+3,base+3*80+13)]).toEqual([0x60,0xff,0xff,0xe0,0xff,0x61,0x3f,0xc8,0xfc,0xff]);
   }
  });
- it('round-trips through the dvvideo decoder close to the source, with DC-only frames exact',()=>{
-  for(const [profile,format] of [[PAL420,'yuv420p'],[NTSC422,'yuv422p'],[PAL422,'yuv422p']] as const){
-   const timeBase={num:profile.timeBase.num,den:profile.timeBase.den};
-   for(const fdct of ['neon','islow'] as const)for(const interlacedDct of [false,true]){
-    const encoder=new DvVideoEncoder({width:720,height:profile.height,pixelFormat:format,timeBase,fdct,interlacedDct});
-    const source=picture(720,profile.height,format,interlacedDct?30:2,fdct==='neon'?0:11);
-    const decoded=new DvVideoDecoder({idct:'c'}).decode(encoder.encode(source));
-    expect(decoded.profile).toBe(profile);
-    expect(psnr(source.planes[0],decoded.planes[0]),`${format} ${fdct} ${interlacedDct}`).toBeGreaterThan(interlacedDct?22:34);
-    expect(psnr(source.planes[1],decoded.planes[1])).toBeGreaterThan(34);
-    // A flat frame: DC only, every sample exact.
-    const flat=picture(720,profile.height,format);for(const plane of flat.planes)plane.fill(plane===flat.planes[0]?100:140);
-    const back=new DvVideoDecoder({idct:'c'}).decode(encoder.encode(flat));
-    expect(back.planes[0].every(value=>value===100)).toBe(true);
-    expect(back.planes[2].every(value=>value===140)).toBe(true);
-   }
+ // Four full-frame encodes and eight decodes per profile: split per profile with a timeout that holds under load.
+ for(const [name,profile,format] of [['PAL 4:2:0',PAL420,'yuv420p'],['NTSC 4:2:2',NTSC422,'yuv422p'],['PAL 4:2:2',PAL422,'yuv422p']] as const)it(`round-trips ${name} through the dvvideo decoder close to the source, with DC-only frames exact`,()=>{
+  const timeBase={num:profile.timeBase.num,den:profile.timeBase.den};
+  for(const fdct of ['neon','islow'] as const)for(const interlacedDct of [false,true]){
+   const encoder=new DvVideoEncoder({width:720,height:profile.height,pixelFormat:format,timeBase,fdct,interlacedDct});
+   const source=picture(720,profile.height,format,interlacedDct?30:2,fdct==='neon'?0:11);
+   const decoded=new DvVideoDecoder({idct:'c'}).decode(encoder.encode(source));
+   expect(decoded.profile).toBe(profile);
+   expect(psnr(source.planes[0],decoded.planes[0]),`${format} ${fdct} ${interlacedDct}`).toBeGreaterThan(interlacedDct?22:34);
+   expect(psnr(source.planes[1],decoded.planes[1])).toBeGreaterThan(34);
+   // A flat frame: DC only, every sample exact.
+   const flat=picture(720,profile.height,format);for(const plane of flat.planes)plane.fill(plane===flat.planes[0]?100:140);
+   const back=new DvVideoDecoder({idct:'c'}).decode(encoder.encode(flat));
+   expect(back.planes[0].every(value=>value===100)).toBe(true);
+   expect(back.planes[2].every(value=>value===140)).toBe(true);
   }
- });
+ },60000);
  it('fits pure noise into the video segments through the quantiser search and coefficient pruning',()=>{
   const encoder=new DvVideoEncoder({width:720,height:576,pixelFormat:'yuv420p',timeBase:{num:1,den:25},fdct:'neon'});
   const noise=picture(720,576,'yuv420p');for(const plane of noise.planes)for(let i=0;i<plane.length;i++)plane[i]=random()%256;
@@ -249,7 +248,7 @@ describe('DV encoding route',()=>{
  const frame=(format:'yuv420p'|'yuv422p',height:number)=>{const p=picture(720,height,format);return Buffer.concat(p.planes);};
  const pal=Buffer.concat([frame('yuv420p',576),frame('yuv420p',576)]),ntsc=frame('yuv422p',480);
  const audio=new Uint8Array(4*1920*2);
- const run=async(args:string[],files:Record<string,Uint8Array>={'/pal.yuv':pal,'/ntsc.yuv':ntsc,'/a.pcm':audio},pixelArithmetic:'aarch64'|'x86_64'='aarch64')=>{
+ const run=async(args:string[],files:Record<string,Uint8Array>={'/pal.yuv':pal,'/ntsc.yuv':ntsc,'/a.pcm':audio,'/a3.pcm':new Uint8Array(6*1920)},pixelArithmetic:'aarch64'|'x86_64'='aarch64')=>{
   const fs=memory(files),result=await new FFmpeg({backend:createMediaBackend({pixelArithmetic}),budget,filesystem:fs.filesystem}).exec(args);
   return {result,fs};
  };
@@ -280,6 +279,11 @@ describe('DV encoding route',()=>{
    [[...palIn,'-c:v','dvvideo','-flags','+ildct','-ildctcmp','sse','-f','framemd5','/o.md5'],/-ildctcmp sse/,1],
    [[...palIn,'-c:v','dvvideo','-flags','+gray','-f','framemd5','/o.md5'],/-flags other than/,1],
    [[...palIn,'-c:v','dvvideo','-pix_fmt','yuv422p','-f','framemd5','/o.md5'],/Pixel format conversion/,1],
+   // Native converts these to yuv420p/yuv422p before choosing the profile.
+   [['-f','rawvideo','-pixel_format','yuv444p','-video_size','720x288','-framerate','25','-i','/pal.yuv','-f','dv','/o.dv'],/Pixel format conversion of yuv444p/,1],
+   [['-f','rawvideo','-pixel_format','rgb24','-video_size','720x288','-framerate','25','-i','/pal.yuv','-c:v','dvvideo','-f','framemd5','/o.md5'],/Pixel format conversion of rgb24/,1],
+   [[...palIn,'-c:v','dvvideo','-ildctcmp','bogus','-f','framemd5','/o.md5'],/ildctcmp/,234],
+   [[...palIn,'-f','s16le','-ar','48000','-ac','3','-i','/a3.pcm','-c:v','dvvideo','-f','framemd5','/o.md5'],/more than two channels/,1],
    [[...palIn,'-c:v','dvvideo','-strict','1','-f','dv','/o.dv'],/-strict is not implemented/,1],
    [[...palIn,'-c:v','dvvideo','-metadata','creation_time=2020-01-01','-f','dv','/o.dv'],/-metadata is not implemented/,1],
    [[...palIn,'-f','s16le','-ar','48000','-ac','2','-i','/a.pcm','-c:v','dvvideo','-f','rawvideo','/o.raw'],/rawvideo muxer/,1],

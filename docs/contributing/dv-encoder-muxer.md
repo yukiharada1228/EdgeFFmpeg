@@ -41,8 +41,8 @@ Capabilities, both `partial`: `encoder.dvvideo` and `muxer.dv`. The notes of `co
 
 ## Encoder
 
-- Profile choice: `av_dv_codec_profile2(width, height, pix_fmt, time_base)` returns the first profile of the size and format whose time base divided by the encoder's is a unit fraction. Otherwise it returns the first profile of that size and format. If nothing matches, the encoder fails with "Found no DV profile for WxH fmt video", and Native exits 234 before writing anything. The port exits 234 with the same message and opens no output. When only the fallback matches (for example 720x576 yuv420p at 30 fps), Native encodes the PAL profile at the wrong rate. The port refuses that.
-- DCT mode: without `-flags +ildct`, every block uses the 8x8 DCT. With `+ildct`, `dv_guess_dct_mode` compares `vsad_intra8` over the 8 rows (minus 400) with the sum of the two fields' 4-row `vsad_intra8`, and uses the 2-4-8 DCT (`ff_fdct248_islow_8`) when the frame difference is larger. The mode is guessed for every block that holds pixels, chroma included. ildct_cmp is read only under `+ildct`, and only its default (`vsad`, `FF_CMP_VSAD`) is implemented.
+- Profile choice: `av_dv_codec_profile2(width, height, pix_fmt, time_base)` returns the first profile of the size and format whose time base divided by the encoder's is a unit fraction. Otherwise it returns the first profile of that size and format. If nothing matches, the encoder fails with "Found no DV profile for WxH fmt video", and Native exits 234 before writing anything. For yuv420p and yuv422p input the port exits 234 with the same message and opens no output. Input in any other pixel format (yuv444p, rgb24, ...) first passes through the scale filter ffmpeg inserts to the encoder's best format, so Native picks the profile for the converted frames (720x576 yuv444p encodes as yuv420p PAL). That conversion is not ported, so the port refuses such input before opening anything, whether Native then succeeds or fails. When only the fallback matches (for example 720x576 yuv420p at 30 fps), Native encodes the PAL profile at the wrong rate. The port refuses that.
+- DCT mode: without `-flags +ildct`, every block uses the 8x8 DCT. With `+ildct`, `dv_guess_dct_mode` compares `vsad_intra8` over the 8 rows (minus 400) with the sum of the two fields' 4-row `vsad_intra8`, and uses the 2-4-8 DCT (`ff_fdct248_islow_8`) when the frame difference is larger. The mode is guessed for every block that holds pixels, chroma included. ildct_cmp is read only under `+ildct`, and only its default (`vsad`, `FF_CMP_VSAD`) is implemented. `-ildctcmp` is still parsed (the cmp_func unit) when it is set without `+ildct`, because Native applies it with the encoder options: an unparsable value exits 234 either way.
 - Forward DCT: `fdct[0]` is `ff_fdct_neon` for `-dct auto`/`neon` on darwin-arm64. It is `ff_jpeg_fdct_islow_8` for `-dct int`/`mmx`/`altivec` and for `-cpuflags 0`. Both are shared with the MJPEG encoder. `fdct[1]` is always `ff_fdct248_islow_8`, because no arch init overrides it.
 - `dv_set_class_number_sd`:
   - A coefficient counts when `level + quant_deadzone > 2 * quant_deadzone` in unsigned arithmetic, which means |level| > quant_deadzone.
@@ -108,17 +108,20 @@ Refused before any output:
   - rawvideo frame rates that Native's stream probing retimes
   - more than one audio input
 - options:
-  - pixel format conversion, filters, `-aspect`, `-r`, `-s`, `-t`, `-ss`, `-map`, `-strict`
+  - pixel format conversion, including input in a format other than yuv420p/yuv422p (which Native converts to the encoder's best format before choosing the profile), filters, `-aspect`, `-r`, `-s`, `-t`, `-ss`, `-map`, `-strict`
   - `-metadata` (creation_time) and `-timecode`
   - `-flags` other than `ildct`/`bitexact`, `-ildctcmp` other than vsad under `+ildct`
   - `-dct fastint`/`faan`
 - outputs and pipelines:
+  - framemd5/framecrc with more than two s16le channels
   - frame limits together with audio, because the sync queue cuts the audio at whole packets and leaves frames without audio, which makes Native fail mid-file
   - audio into the rawvideo muxer
   - other muxers
   - stream copy
   - the linux-x64 profile without `-cpuflags 0` or `-dct int`, because its SSE2 forward DCT is not ported
 - the mid-file muxer failures described above
+
+The differential refusal and failure cases also check that the port leaves no file, temporary files included, in its output directory.
 
 ## Tests
 
@@ -144,7 +147,7 @@ Refused before any output:
   - DVCPRO50 NTSC and PAL, with noise and line sources
   - `-flags +ildct` (field-detail sources in both formats, `-dct int`), quant_deadzone 0/1/20/1024/default/max, every `-dct` spelling, `-cpuflags 0`, threads, `-ildctcmp`
   - audio at 48/44.1/32 kHz in PAL, 48 kHz NTSC (the 1600/1602 pattern), DVCPRO50 PAL, longer audio than video (frames dropped at the end), slightly shorter audio, noise audio, framemd5/framecrc with audio (stereo and mono), `-an`
-  - Native's failures with their statuses: no profile (234), mono/default s16le, 44.1 kHz NTSC, 22.05 kHz (183)
-  - refusals: 4:1:1, DVCPRO HD, a fallback rate, `-dct faan`/`fastint`, `-ildctcmp vsse`, pixel format conversion, `-aspect`, `-vf`, avi, pcm_s24le, lavfi input, linux-x64. Also the two mid-file muxer failures (short audio, `-frames:v` with audio), where Native exits 234 after writing part of the file.
+  - Native's failures with their statuses: no profile for yuv420p/yuv422p input (234), an unparsable `-ildctcmp` without `+ildct` (234), mono/default s16le, 44.1 kHz NTSC, 22.05 kHz (183)
+  - refusals: 4:1:1, DVCPRO HD, a fallback rate, `-dct faan`/`fastint`, `-ildctcmp vsse`, pixel format conversion (`-pix_fmt`, and yuv444p/rgb24/gray input, including yuv444p at a size Native then fails on), framemd5 with three s16le channels, `-aspect`, `-vf`, avi, pcm_s24le, lavfi input, linux-x64. Also the two mid-file muxer failures (short audio, `-frames:v` with audio), where Native exits 234 after writing part of the file.
   - Edge-encoded DV identical to Native's and decoded identically
   - the Node CLI launcher

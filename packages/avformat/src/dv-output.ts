@@ -30,6 +30,8 @@ const audioCodecOption=(name:string)=>name==='-acodec'||/^-(c|codec):a(?::0)?$/.
 const bitexactOption=(option:Option)=>option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'');
 const videoSpecifier=(name:string,base:string)=>['',':v',':v:0',':0'].includes(name.slice(base.length));
 type OutputFormat='dv'|'framemd5'|'framecrc'|'rawvideo';
+/** The cmp_func unit of libavcodec/options_table.h (w53/w97 are compiled in with the snow encoder). */
+const CMP_FUNC={sad:0,sse:1,satd:2,dct:3,psnr:4,bit:5,rd:6,zero:7,vsad:8,vsse:9,nsse:10,w53:11,w97:12,dctmax:13,chroma:256,msad:15,default:8,max:2147483647,min:-2147483648,none:0,all:-1};
 /** The AVCodecContext flags unit of libavcodec/options_table.h. */
 const CODEC_FLAGS={unaligned:1,mv4:4,qpel:16,loop:2048,qscale:2,recon_frame:64,copy_opaque:128,frame_duration:256,pass1:512,pass2:1024,gray:8192,psnr:32768,ildct:262144,low_delay:524288,global_header:4194304,bitexact:8388608,aic:16777216,ilme:536870912,cgop:2147483648,output_corrupt:8,default:0,max:4294967295,min:0,none:0,all:-1};
 
@@ -124,7 +126,7 @@ function plan(command:ParsedCommand,arithmetic:PixelArithmetic,profile:Expressio
  for(const file of command.inputs)if(file.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('Input and output paths must differ');
  const format=outputFormat(output);
  if(format!=='dv'&&format!=='framemd5'&&format!=='framecrc'&&format!=='rawvideo')unsupported(`DV video encoding is implemented for the dv, framemd5, framecrc and rawvideo muxers only${format?` (not ${format})`:''}`);
- let ildctCmp='vsad',bitexact=false,dct=0,flags=0,quantDeadzone=7,maxFrames:bigint|null=null,outputPixel:string|null=null,audioDisabled=false;
+ let ildctCmp=8,ildctCmpText='vsad',bitexact=false,dct=0,flags=0,quantDeadzone=7,maxFrames:bigint|null=null,outputPixel:string|null=null,audioDisabled=false;
  for(const option of output.options){
   const base=option.name.split(':')[0]!;
   if(option.name==='-f')continue;
@@ -149,14 +151,16 @@ function plan(command:ParsedCommand,arithmetic:PixelArithmetic,profile:Expressio
    if(limit===null||limit<1n)unsupported('DV encoding with a frame limit below 1 is not implemented');
    maxFrames=limit;continue;
   }
-  if(base==='-ildctcmp'&&videoSpecifier(option.name,base)){ildctCmp=option.value??'';continue;}
+  // Applied with the encoder options whether or not +ildct is set, so an unparsable value fails (exit 234) either way.
+  if(base==='-ildctcmp'&&videoSpecifier(option.name,base)){ildctCmpText=option.value??'';ildctCmp=parseAvOptionInt(option.value??'',CMP_FUNC,-2147483648,2147483647,profile,'ildctcmp');continue;}
   if(base==='-strict'||base==='-aspect'||base==='-r'||base==='-s'||base==='-vf'||base==='-filter'||base==='-af'||base==='-ar'||base==='-ac'||base==='-t'||base==='-to'||base==='-ss'||base==='-map'||base==='-metadata'||base==='-timecode'||base==='-shortest')unsupported(`${option.name} is not implemented for DV encoding`);
   unsupported(`Unsupported output option for DV encoding: ${option.name}`);
  }
  // ildct_cmp is read only under AV_CODEC_FLAG_INTERLACED_DCT; its default FF_CMP_VSAD installs vsad_intra8.
- if((flags&0x40000)!==0&&ildctCmp!=='vsad'&&ildctCmp!=='8')unsupported(`-ildctcmp ${ildctCmp} is not implemented for DV encoding (the default vsad compare is)`);
+ if((flags&0x40000)!==0&&ildctCmp!==8)unsupported(`-ildctcmp ${ildctCmpText} is not implemented for DV encoding (the default vsad compare is)`);
  if(audioDisabled)audio=null;
  if(audio&&maxFrames!==null)unsupported('DV encoding with audio and a frame limit is not implemented (the sync queue cut of the audio is not ported)');
+ if(audio&&audio.channels>2&&(format==='framemd5'||format==='framecrc'))unsupported('framemd5/framecrc listings of s16le input with more than two channels are not implemented for DV encoding');
  if(audio&&format==='rawvideo')unsupported('DV encoding with audio into the rawvideo muxer is not implemented (use -an)');
  if(outputPixel!==null&&outputPixel!==video.pixelFormat)unsupported('Pixel format conversion in front of the dvvideo encoder is not implemented (declare the input in the DV profile format)');
  return {overwrite,noOverwrite,format:format as OutputFormat,bitexact,video,audio,fdct:chooseFdct(dct,arithmetic,cpuflagsOff),interlacedDct:(flags&0x40000)!==0,quantDeadzone,maxFrames};
@@ -164,6 +168,9 @@ function plan(command:ParsedCommand,arithmetic:PixelArithmetic,profile:Expressio
 
 /** The profile the encoder opens with, or Native's failures and this port's refusals. */
 function openProfile(video:RawVideoInput):DvProfile{
+ // Any other input format gets a scale filter to the encoder's best pix_fmt in Native, and the profile is chosen for the
+ // converted frames; that conversion is not ported.
+ if(!['yuv420p','yuv422p','yuv411p'].includes(video.pixelFormat))unsupported(`Pixel format conversion of ${video.pixelFormat} input in front of the dvvideo encoder is not implemented (declare yuv420p or yuv422p input)`);
  if(video.pixelFormat==='yuv411p')unsupported('DV encoding of the 4:1:1 profiles (yuv411p: NTSC DV25 and DVCPRO25 PAL) is not implemented');
  const timeBase={num:Number(video.frameRate.den),den:Number(video.frameRate.num)};
  const profile=dvCodecProfile(video.width,video.height,video.pixelFormat,timeBase);
@@ -289,7 +296,6 @@ async function encode(command:ParsedCommand,context:BackendContext,numericProfil
     else{const packet=plan2.audioPackets[event.index]!;yield {streamIndex:1,data:await readAudio(event.index),pts:BigInt(packet.offset),dts:BigInt(packet.offset),duration:BigInt(packet.samples),timeBase:{num:1n,den:BigInt(audioInfo!.sampleRate)},flags:1};}
    }
   }
-  if(audioInfo&&audioInfo.channels>2)unsupported('framemd5/framecrc listings of s16le input with more than two channels are not implemented for DV encoding');
   await muxFrameHashStreams(opened,settings.format,streams,packets(),{maxWriteBytes:budget.maxBufferBytes,bitexact:settings.bitexact,metadataProfile:'ffmpeg-9.0.2',signal:context.signal});
   return [output.url];
  }

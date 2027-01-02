@@ -55,17 +55,17 @@ async function fails(args:readonly string[],output:string,status:number,message:
  const result=await api.exec(['-y',...portArgs(args),`/port/${id}/${output}`]);
  expect(result.exitCode,`${args.join(' ')} ${JSON.stringify(result.diagnostics.at(-1))}`).toBe(status);
  expect(String((result.diagnostics.at(-1) as {message?:string}|undefined)?.message),args.join(' ')).toMatch(message);
- expect(existsSync(join(root,'port',String(id),output))).toBe(false);
+ expect(readdirSync(join(root,'port',String(id))),args.join(' ')).toEqual([]);
 }
-/** Native succeeds; the port refuses before writing anything, with an explicit message. */
-async function refused(args:readonly string[],output:string,message:RegExp,backend:FFmpeg=api,pre:readonly string[]=[]):Promise<void>{
+/** Native succeeds (or fails with nativeStatus); the port refuses before writing anything, temporary files included, with an explicit message. */
+async function refused(args:readonly string[],output:string,message:RegExp,backend:FFmpeg=api,pre:readonly string[]=[],nativeStatus=0):Promise<void>{
  const id=serial++,nativeDirectory=join(root,'native',String(id));mkdirSync(nativeDirectory,{recursive:true});mkdirSync(join(root,'port',String(id)),{recursive:true});
  const run=spawnSync(native,['-v','quiet','-nostdin','-y',...pre,...nativeArgs(args),join(nativeDirectory,output)],{encoding:'utf8',timeout:60000,cwd:root});
- expect(run.status,`${args.join(' ')} native ${run.stderr}`).toBe(0);
+ expect(run.status,`${args.join(' ')} native ${run.stderr}`).toBe(nativeStatus);
  const result=await backend.exec(['-y',...pre,...portArgs(args),`/port/${id}/${output}`]);
  expect(result.exitCode,args.join(' ')).toBe(1);expect(result.outputs).toEqual([]);
  expect(String((result.diagnostics.at(-1) as {message?:string}|undefined)?.message),args.join(' ')).toMatch(message);
- expect(existsSync(join(root,'port',String(id),output))).toBe(false);
+ expect(readdirSync(join(root,'port',String(id))),args.join(' ')).toEqual([]);
 }
 const PAL='testsrc2=size=720x576:rate=25',NTSC='testsrc2=size=720x480:rate=30000/1001';
 const raw=(name:string,pixelFormat:string,size:string,rate:string)=>['-f','rawvideo','-pixel_format',pixelFormat,'-video_size',size,'-framerate',rate,'-i',name];
@@ -117,6 +117,7 @@ it('matches the 2-4-8 DCT choice of -flags +ildct, quant_deadzone and the forwar
  await compare([...palRaw(pal),'-c:v','dvvideo','-threads','1','-f','framemd5'],'out.md5');
  await compare([...palRaw(pal),'-c:v','dvvideo','-flags','+ildct','-ildctcmp','vsad','-f','framemd5'],'out.md5');
  await compare([...palRaw(pal),'-c:v','dvvideo','-ildctcmp','vsse','-f','framemd5'],'out.md5');
+ for(const value of ['w53','vsad+chroma','max','-5'])await compare([...palRaw(pal),'-c:v','dvvideo','-ildctcmp',value,'-f','framemd5'],'out.md5');
  await compare([...palRaw(pal),'-c:v','dvvideo','-threads','4','-thread_type','slice','-f','framemd5'],'out.md5');
 },900000);
 it('muxes pcm_s16le audio into the dv muxer at 48, 44.1 and 32 kHz, including the NTSC sample pattern',async()=>{
@@ -141,7 +142,11 @@ it('muxes pcm_s16le audio into the dv muxer at 48, 44.1 and 32 kHz, including th
 it('reproduces Native encoder-open and dv muxer header failures with their statuses',async()=>{
  const pal=picture(PAL,'yuv420p',2),sine48=pcm('sine=f=440:r=48000','0.2'),ntsc=picture(NTSC,'yuv422p',2);
  await fails([...raw(pal,'yuv420p','720x570','25'),'-c:v','dvvideo','-f','framemd5'],'out.md5',234,/Found no DV profile for 720x570 yuv420p/);
- await fails([...raw(pal,'yuv444p','720x288','25'),'-f','dv'],'out.dv',234,/Found no DV profile/);
+ await fails([...raw(pal,'yuv422p','720x288','25'),'-f','dv'],'out.dv',234,/Found no DV profile for 720x288 yuv422p/);
+ // ildctcmp is applied with the encoder options even without +ildct.
+ await fails([...palRaw(pal),'-c:v','dvvideo','-ildctcmp','bogus','-f','framemd5'],'out.md5',234,/ildctcmp/);
+ await fails([...palRaw(pal),'-c:v','dvvideo','-ildctcmp','bogus','-flags','+ildct','-f','framemd5'],'out.md5',234,/ildctcmp/);
+ await fails([...palRaw(pal),'-c:v','dvvideo','-ildctcmp','2147483648','-f','framemd5'],'out.md5',222,/ildctcmp out of range/);
  await fails([...palRaw(pal),...s16(pcm('sine=f=440:r=48000','0.2',1),48000,1)],'out.dv',183,/only 2 channels are supported/);
  await fails([...palRaw(pal),'-f','s16le','-i',sine48],'out.dv',183,/only 2 channels are supported/);
  await fails([...ntscRaw(ntsc),...s16(pcm('sine=f=440:r=44100','0.2'),44100)],'out.dv',183,/must be 48000/);
@@ -158,6 +163,14 @@ it('refuses inputs and options outside the ported subset, before any output',asy
  await refused([...palRaw(pal),'-c:v','dvvideo','-dct','fastint','-f','framemd5'],'out.md5',/-dct fastint/);
  await refused([...palRaw(pal),'-c:v','dvvideo','-ildctcmp','vsse','-flags','+ildct','-f','framemd5'],'out.md5',/-ildctcmp/);
  await refused([...palRaw(pal),'-c:v','dvvideo','-pix_fmt','yuv422p','-f','framemd5'],'out.md5',/Pixel format conversion/);
+ // Native converts other input formats to the encoder's best format (yuv420p here) and then picks the profile.
+ await refused([...raw(picture(PAL,'yuv444p',2),'yuv444p','720x576','25'),'-f','dv'],'out.dv',/Pixel format conversion of yuv444p/);
+ await refused([...raw(picture(PAL,'rgb24',2),'rgb24','720x576','25'),'-f','dv'],'out.dv',/Pixel format conversion of rgb24/);
+ await refused([...raw(picture(PAL,'gray',2),'gray','720x576','25'),'-c:v','dvvideo','-f','framemd5'],'out.md5',/Pixel format conversion of gray/);
+ // Native fails on the converted 720x288 yuv420p frames; the port refuses the conversion the same way.
+ await refused([...raw(picture('testsrc2=size=720x288:rate=25','yuv444p',2),'yuv444p','720x288','25'),'-f','dv'],'out.dv',/Pixel format conversion of yuv444p/,api,[],234);
+ await refused([...palRaw(pal),...s16(pcm('sine=f=440:r=48000','0.2',3),48000,3),'-c:v','dvvideo','-f','framemd5'],'out.md5',/more than two channels/);
+ await refused([...palRaw(pal),...s16(pcm('sine=f=440:r=48000','0.2',3),48000,3),'-c:v','dvvideo','-f','framecrc'],'out.crc',/more than two channels/);
  await refused([...palRaw(pal),'-c:v','dvvideo','-aspect','16:9','-f','dv'],'out.dv',/-aspect is not implemented/);
  await refused([...palRaw(pal),'-c:v','dvvideo','-vf','hflip','-f','dv'],'out.dv',/-vf is not implemented/);
  await refused([...palRaw(pal),'-c:v','dvvideo','-f','avi'],'out.avi',/dv, framemd5, framecrc and rawvideo muxers only/);
@@ -172,7 +185,7 @@ it('refuses inputs and options outside the ported subset, before any output',asy
   expect(run.status,args.join(' ')).toBe(234);expect(run.stderr).toMatch(/Insufficient audio data/);
   const result=await api.exec(['-y',...portArgs(args),`/port/${id}/out.dv`]);
   expect(result.exitCode).toBe(1);expect(String((result.diagnostics.at(-1) as {message?:string}).message)).toMatch(message);
-  expect(existsSync(join(root,'port',String(id),'out.dv'))).toBe(false);
+  expect(readdirSync(join(root,'port',String(id)))).toEqual([]);
  };
  // Audio ending well before the video: Native's dv muxer fails mid-file ("Insufficient audio data").
  await portRefuses([...palRaw(picture(PAL,'yuv420p',10)),...s16(sine48)],/Insufficient audio data/);
