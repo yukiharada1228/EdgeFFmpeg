@@ -101,8 +101,12 @@ AIFF, AU, framecrc or framemd5:
 - Each packet is decoded into one frame (with the leftover bytes of the previous one). For framecrc and framemd5 the
   frame timestamps go through `audio_ts_process` (`AudioFrameClock`): the PES PTS marks the first encoder packet that
   starts in it, so the listing shows Native's gaps. Other outputs take the samples in order.
+- WAV codecs other than `WAVE_FORMAT_PCM` (`pcm_f32le`, `pcm_f64le`, `pcm_alaw`, `pcm_mulaw`) write a fact chunk, and
+  `wavenc.c` takes its count from the packet timestamps: `maxpts - minpts + last_duration`, with `maxpts` starting at 0.
+  The first pass runs the same `audio_ts_process` clock over the PES timestamps and hands that count to the WAV muxer,
+  so the PTS gaps show there too (48420 for one second of 48 kHz stereo s16, not 48000). The data chunk is unchanged.
 
-A first pass finds the refusals and the largest frame before any output. Refused: other elementary streams (video,
+A first pass finds the refusals, the largest frame and the fact count before any output. Refused: other elementary streams (video,
 MPEG audio, AC-3, DTS, MLP, subtitles), several pcm_dvd substreams, a header change or decoder warning, `-af`, `-ar`,
 `-ac`, time selection and stream copy.
 
@@ -132,7 +136,11 @@ that rematrix, so it is refused. Other layouts, other rates and unlaid channels 
 ### Transport stream muxing
 
 `pcm-bluray-encode.ts` routes WAV input with `-c:a pcm_bluray` into the mpegts muxer. `m2ts_mode` follows `mpegts_init`:
-on for a `.m2ts` name, or `-mpegts_m2ts_mode 1`/`0`. In `mpegts-mux.ts`, M2TS mode adds:
+on for a `.m2ts` name, or `-mpegts_m2ts_mode 1`/`0`. The option value goes through `set_string_bool`: `auto` is matched
+case-sensitively (`AUTO` fails), the `true,y,yes,enable,enabled,on` and `false,n,no,disable,disabled,off` lists
+case-insensitively, anything else must be a complete base-10 `strtol` (leading blanks and a sign allowed, an empty value
+is 0) whose `long` result is stored in an `int`. A value outside -1..1 fails with Native's `Unable to parse
+"mpegts_m2ts_mode" option value "..." as boolean` and exit 234, before any output. In `mpegts-mux.ts`, M2TS mode adds:
 
 - 192-byte packets. Each packet is preceded by `get_pcr() % 0x3fffffff` as a big-endian word; with the VBR mux rate of 1,
   `get_pcr` is `(total_size + 11) * 8 * 27 MHz + first_pcr`.
@@ -153,6 +161,11 @@ analysed by the ported `find_stream_info`. `mpegts-input-cli.ts` decodes it pack
 frame, and the frames follow each other from sample 0, as the MP3 route's frames do. The output is raw PCM, WAV, AIFF,
 AU, framecrc or framemd5, with conversions to the other PCM codecs. Header changes, trailing partial sample frames,
 `-af`, `-ar`, `-ac`, time selection and stream copy are refused.
+
+AIFF output of more than two channels (from either decoder, or from WAV) writes a CHAN chunk. The shared AIFF writer
+follows `ff_mov_write_chan`: the isom.c `mov_channel_layout` tag when the mask is listed (5.1 and 5.1(side) give
+`kCAFChannelLayoutTag_MPEG_5_1_A`, 0x00790006; 7.1 gives 0x00800008), otherwise `kCAFChannelLayoutTag_UseChannelBitmap`
+with the mask. Before this fix it always wrote the bitmap form, so multichannel AIFF differed from Native.
 
 ## Planar PCM
 
@@ -188,6 +201,11 @@ decoder.
   pcm_dvd. Also the bit-rate ceiling (exit 234) and 4 refusals.
 - 76 decodes of Native-muxed vob/dvd/mpeg/svcd/vcd files (seven layout, depth, rate and length cases, 8 KiB packets)
   to framemd5, framecrc, WAV, AIFF, raw and converted PCM, and 3 refusals.
+- 17 WAV fact-chunk decodes of Native-muxed vob/dvd/mpeg files (stereo and 5.1, 16/24-bit, 48/96 kHz, 8 KiB packets) to
+  `pcm_f32le`, `pcm_f64le`, `pcm_alaw` and `pcm_mulaw`.
+- 11 multichannel AIFF outputs (3.0 to 7.1 from WAV, 5.1 from a vob, 5.1/5.1(side)/7.1 from M2TS).
+- 11 `-mpegts_m2ts_mode` spellings Native accepts and 9 it fails with exit 234, and 3 refusals naming the pcm_dvd or MP2
+  program stream route.
 - 65 transport-stream cases:
   - 27 transport streams (TS and M2TS over 11 layout, depth and rate cases, and `-mpegts_m2ts_mode`).
   - 38 decodes of Native-muxed M2TS files to framecrc, framemd5, WAV, AIFF and raw PCM, with conversions.

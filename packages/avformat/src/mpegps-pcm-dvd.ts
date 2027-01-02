@@ -4,7 +4,7 @@
 // mpegps_probe through av_probe_input_buffer's growing window, avformat_find_stream_info's start_time (the stream's first
 // pts), fftools/ffmpeg_demux.c's ts_offset (-start_time through AV_TIME_BASE), the pcm_dvd decoder
 // (../../avcodec/src/pcm-dvd.ts) with decode.c's frame timestamps, and ffmpeg_dec.c audio_ts_process
-// (./vorbis-frames.ts AudioFrameClock) for the framecrc/framemd5 timestamps. Programs with other elementary streams,
+// (./vorbis-frames.ts AudioFrameClock) for the framecrc/framemd5 timestamps and the WAV fact count. Programs with other elementary streams,
 // packets without a PTS and the time selection, filters and conversions this route has no Native evidence for are
 // refused before any output. See ../NOTICE-MPEGPS and ../../avcodec/NOTICE-PCM-DVD-BLURAY.
 import {ExecutionError,ResourceContext} from '@edge-ffmpeg/core';
@@ -170,14 +170,23 @@ export async function executeMpegPsPcmDvd(command:ParsedCommand,context:BackendC
  const transform=compileFlacTransform(filtered,outputConfiguration,true,label)!;
  const decoderTimestamps=outputConfiguration.format==='framecrc'||outputConfiguration.format==='framemd5';
  const resources=new ResourceContext(Object.freeze({...context.budget}),context.signal);
- // A first pass finds every refusal and the largest decoded frame (the frame boundary budget) before any output.
- let maxBlockSamples=0;
+ // A first pass finds every refusal and the largest decoded frame (the frame boundary budget) before any output. It also
+ // runs audio_ts_process over the packet timestamps for wavenc.c's fact chunk: every WAV codec tag but WAVE_FORMAT_PCM
+ // (pcm_f32le, pcm_f64le, pcm_alaw, pcm_mulaw) writes maxpts - minpts + last_duration of the encoded packets, whose pts
+ // are these frame timestamps in 1/sample_rate (maxpts starts at 0, minpts at INT64_MAX).
+ let maxBlockSamples=0,minPts:bigint|null=null,maxPts=0n,lastDuration=0n;
  try{
-  const decoder=new PcmDvdDecoder();
+  const decoder=new PcmDvdDecoder();let clock:AudioFrameClock|undefined,offset=0n;
   for await(const packet of pcmDvdPackets(await MpegPsInput.open(reader,{maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),maxPacketBytes:65536,signal:context.signal}),context.signal)){
    const {frame}=decoder.decode(packet.data.slice());if(frame.nbSamples>maxBlockSamples)maxBlockSamples=frame.nbSamples;
+   if(!clock){clock=new AudioFrameClock(frame.parameters.sampleRate);offset=rescaleQRounding(rescaleQRounding(packet.pts,TB,US,AV_ROUND_NEAR_INF),US,TB,AV_ROUND_NEAR_INF);}
+   const pts=clock.process(packet.pts-offset,TB,frame.nbSamples);
+   if(minPts===null||pts<minPts)minPts=pts;if(pts>maxPts)maxPts=pts;lastDuration=BigInt(frame.nbSamples);
   }
  }catch(error){throw translate(error);}
  if(!maxBlockSamples)unsupported('MPEG program stream input without pcm_dvd packets is not implemented');
- return executeDecodedAudioTransform(reader,context,resources,{label,maxReadBytes:65536,maxFrameBytes:4194304,...(decoderTimestamps?{preserveTimestamps:true}:{}),createSource:limits=>decodePsPcmDvdFrames(reader,{decoderTimestamps,maxBlockSamples},limits)},transform,outputConfiguration,{input:input.url,output:output.url},{frameLimit:null,overwrite,noOverwrite,bitexact});
+ const factSamples=maxPts-minPts!+lastDuration;
+ if(outputConfiguration.format==='wav'&&(factSamples<0n||factSamples>0xffffffffn))unsupported('A WAV fact sample count outside 32 bits from the pcm_dvd packet timestamps is not implemented');
+ const fact=outputConfiguration.format==='wav'?{factSamples}:{};
+ return executeDecodedAudioTransform(reader,context,resources,{label,maxReadBytes:65536,maxFrameBytes:4194304,...(decoderTimestamps?{preserveTimestamps:true}:{}),...fact,createSource:limits=>decodePsPcmDvdFrames(reader,{decoderTimestamps,maxBlockSamples},limits)},transform,outputConfiguration,{input:input.url,output:output.url},{frameLimit:null,overwrite,noOverwrite,bitexact});
 }

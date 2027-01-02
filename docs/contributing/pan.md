@@ -92,7 +92,7 @@ Data-dependent refusals (raised while processing, after output may have been ope
 
 Not reproduced: the `Degenerate coefficients while renormalizing` warning (the output is unchanged; the gains stay as given), and the verbose and info summaries (`o0 = …`, `Pure channel mapping detected`).
 
-AIFF output with more than two channels writes a channel bitmap, while native writes a named `CHAN` tag for known layouts. This is the existing muxer limitation in [AIFF support](aiff-support.md), and the AIFF comparisons stop at two channels. As part of this work, the AIFF writer now omits `CHAN` for one- and two-channel output, as `aiffenc.c` does; before, it wrote a bitmap for a non-default two-channel mask.
+AIFF output with more than two channels used to write a channel bitmap where native writes a named `CHAN` tag for known layouts; the shared writer now writes the `ff_mov_write_chan` tag (see [AIFF support](aiff-support.md)), but the AIFF comparisons here still stop at two channels. As part of this work, the AIFF writer now omits `CHAN` for one- and two-channel output, as `aiffenc.c` does; before, it wrote a bitmap for a non-default two-channel mask.
 
 ## Evidence
 

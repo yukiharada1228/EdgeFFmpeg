@@ -2,6 +2,7 @@ import type {ReadHandle,WriteHandle} from '@edge-ffmpeg/core';
 import type {MediaPacket,PcmCodec} from '@edge-ffmpeg/avutil';
 import {openRawPcm,muxRawPcm} from './raw-pcm.js';
 import type {RawPcmInfo} from './raw-pcm.js';
+import {cafChanPayload} from './caf.js';
 export type AiffCodec=Extract<PcmCodec,'pcm_s8'|'pcm_s16be'|'pcm_s24be'|'pcm_s32be'|'pcm_s16le'|'pcm_f32be'|'pcm_f64be'|'pcm_alaw'|'pcm_mulaw'>;
 export class AiffError extends Error {constructor(readonly code:'invalid-data'|'unsupported'|'resource-limit',message:string){super(message);}}
 export interface AiffOptions {readonly maxReadBytes:number;readonly maxChunks?:number;readonly signal?:AbortSignal}
@@ -102,7 +103,8 @@ function outputHeader(format:AiffOutputFormat,samples:bigint){
   text('COMM',offset);view.setUint32(offset+4,fmtSize,false);view.setUint16(offset+8,channels,false);view.setUint32(offset+10,Number(samples),false);view.setUint16(offset+14,spec.bits,false);
   const exponent=BigInt(sampleRate).toString(2).length-1;view.setUint16(offset+16,16383+exponent,false);view.setBigUint64(offset+18,BigInt(sampleRate)<<BigInt(63-exponent),false);
   if(compressed)text(spec.tag,offset+26);offset+=8+fmtSize;
-  if(layout){text('CHAN',offset);view.setUint32(offset+4,12,false);view.setUint32(offset+8,0x10000,false);view.setUint32(offset+12,mask,false);offset+=20;}
+  // ff_mov_write_chan: the isom.c mov_channel_layout tag of the mask (5.1 is kCAFChannelLayoutTag_MPEG_5_1_A), else the bitmap form.
+  if(layout){text('CHAN',offset);view.setUint32(offset+4,12,false);bytes.set(cafChanPayload(BigInt(mask)),offset+8);offset+=20;}
   text('SSND',offset);view.setUint32(offset+4,Number(dataBytes+8n),false);
   return {bytes,dataBytes};
 }

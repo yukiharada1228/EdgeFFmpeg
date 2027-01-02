@@ -8,6 +8,7 @@ import {MpegTsMuxer} from '../../packages/avformat/src/mpegts-mux.js';
 import {muxFrameCrc} from '@edge-ffmpeg/containers';
 import {MpegPsInput,mpegPsProbe} from '../../packages/avformat/src/mpegps-input.js';
 import {mpegPsPcmDvdCandidate} from '../../packages/avformat/src/mpegps-pcm-dvd.js';
+import {parseM2tsMode} from '../../packages/avformat/src/pcm-bluray-encode.js';
 import {parseArgv} from '@edge-ffmpeg/cli';
 import type {WriteHandle} from '@edge-ffmpeg/core';
 
@@ -276,5 +277,17 @@ describe('MPEG program stream demuxing of pcm_dvd',()=>{
   expect(mpegPsPcmDvdCandidate(parseArgv(['-i','/a.vob','/o.wav']))).toBe('named');
   expect(mpegPsPcmDvdCandidate(parseArgv(['-i','/a.vob','-c','copy','/o.ts']))).toBeNull();
   expect(mpegPsPcmDvdCandidate(parseArgv(['-i','/a.wav','/o.wav']))).toBeNull();
+ });
+});
+describe('mpegts_m2ts_mode (set_string_bool)',()=>{
+ it('matches "auto" case-sensitively, the name lists case-insensitively and a whole base-10 strtol stored in an int',()=>{
+  const accepted:readonly (readonly [string,-1|0|1])[]=[['auto',-1],['true',1],['TRUE',1],['y',1],['Yes',1],['enable',1],['enabled',1],['ON',1],['false',0],['N',0],['no',0],['disable',0],['Disabled',0],['off',0],['',0],['0',0],['1',1],['-1',-1],['+1',1],['-0',0],[' \t1',1],['001',1],['4294967297',1],['4294967295',-1],['99999999999999999999',-1],['-99999999999999999999',0]];
+  for(const [value,expected] of accepted)expect(parseM2tsMode(value),JSON.stringify(value)).toBe(expected);
+  for(const value of ['AUTO','Auto','2','-2','1x','1 ',' ','+','-','0x1','En','truee','4294967298']){
+   let error:unknown;try{parseM2tsMode(value);}catch(caught){error=caught;}
+   expect(error,JSON.stringify(value)).toBeInstanceOf(ExecutionError);
+   expect((error as ExecutionError).message).toBe(`Unable to parse "mpegts_m2ts_mode" option value "${value}" as boolean`);
+   expect((error as ExecutionError).exitCode).toBe(234);
+  }
  });
 });

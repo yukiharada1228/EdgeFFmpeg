@@ -27,14 +27,31 @@ export function pcmBlurayEncodeRequested(command:ParsedCommand):boolean{
  const wav=formatOf(input)==='wav'||formatOf(input)===null&&/\.wav$/i.test(input.url);
  return wav&&mpegTsOutputFormat(output)!==null&&output.options.filter(option=>audioCodecOption(option.name)).at(-1)?.value==='pcm_bluray';
 }
-/** The mpegts_m2ts_mode AVOption (AV_OPT_TYPE_BOOL, default -1 auto): 0/1, true/false, or auto. */
-function parseM2tsMode(value:string|null):-1|0|1{
- const text=(value??'').toLowerCase();
- if(text==='auto')return -1;
- if(text==='1'||text==='true'||text==='y'||text==='yes'||text==='enable'||text==='on')return 1;
- if(text==='0'||text==='false'||text==='n'||text==='no'||text==='disable'||text==='off')return 0;
- if(text==='-1')return -1;
- return unsupported(`-mpegts_m2ts_mode ${JSON.stringify(value)} is not implemented: only 0, 1, -1, auto and the boolean names are`);
+/**
+ * The mpegts_m2ts_mode AVOption (AV_OPT_TYPE_BOOL, range -1..1) through libavutil/opt.c set_string_bool: "auto" matched
+ * case-sensitively (strcmp), av_match_name's case-insensitive true,y,yes,enable,enabled,on / false,n,no,disable,disabled,off
+ * lists, else a complete base-10 strtol (leading whitespace and a sign, "" converts to 0) whose long result is stored in an
+ * int, then the range check. A failure is mpegts_init's EINVAL: "Could not write header", exit 234.
+ */
+export function parseM2tsMode(value:string|null):-1|0|1{
+ const text=value??'';
+ const fail=():never=>{throw new ExecutionError('invalid-arguments',`Unable to parse "mpegts_m2ts_mode" option value "${text}" as boolean`,{exitCode:234});};
+ const match=(names:string)=>names.split(',').some(name=>name.toLowerCase()===text.toLowerCase());
+ let n:bigint;
+ if(text==='auto')n=-1n;
+ else if(match('true,y,yes,enable,enabled,on'))n=1n;
+ else if(match('false,n,no,disable,disabled,off'))n=0n;
+ else if(text==='')n=0n;
+ else{
+  const scanned=/^[ \t\n\v\f\r]*([+-]?)(\d+)$/.exec(text);
+  if(!scanned)return fail();
+  let long=BigInt(scanned[2]!);if(scanned[1]==='-')long=-long;
+  // strtol saturates at LONG_MIN / LONG_MAX (64-bit), then the int conversion keeps the low 32 bits.
+  const max=(1n<<63n)-1n;long=long>max?max:long<-max-1n?-max-1n:long;
+  n=BigInt.asIntN(32,long);
+ }
+ if(n<-1n||n>1n)return fail();
+ return Number(n) as -1|0|1;
 }
 /** WAV -> pcm_bluray -> mpegts/m2ts. Every option is validated before the input is opened. */
 export async function executePcmBlurayEncode(command:ParsedCommand,context:BackendContext):Promise<readonly string[]>{

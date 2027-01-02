@@ -197,6 +197,44 @@ it('muxes pcm_bluray into MPEG-TS and M2TS like Native and decodes it back',asyn
  await refused(wide,['-i',s16,'-c:a','pcm_bluray','-muxrate','10000000'],'muxrate.m2ts',/Unsupported output option for pcm_bluray MPEG-TS encoding: -muxrate/);
  await refused(wide,['-i',m2ts,'-c:a','copy','-f','framecrc'],'copy.crc',/not supported for decoding or stream copy/);
 },900000);
+it('writes the WAV fact chunk of decoded pcm_dvd program streams from the packet timestamps like Native',async()=>{
+ // wavenc.c writes maxpts - minpts + last_duration for every tag but WAVE_FORMAT_PCM; the PS PTS leave gaps, so the count
+ // differs from the sample count (48420 against 48000 for one second of stereo s16).
+ let compared=0;
+ for(const [layout,source,rate,samples,format] of [['stereo','pcm_s16le',48000,48000,'vob'],['5.1','pcm_s24le',48000,62400,'vob'],['mono','pcm_s16le',96000,30001,'dvd'],['stereo','pcm_s24le',48000,9001,'mpeg']] as const){
+  const name=made(`fact-${format}-${layout}-${source}-${rate}-${samples}.${format==='mpeg'?'mpg':format}`,['-i',join(root,wav(layout,source,rate,samples)),'-c:a','pcm_dvd','-f',format]);
+  for(const codec of ['pcm_f32le','pcm_f64le','pcm_alaw','pcm_mulaw']){await compare(wide,['-cpuflags','0','-i',name,'-c:a',codec],`fact-${name}-${codec}.wav`);compared++;}
+ }
+ const big=made('fact-big.vob',['-i',join(root,wav('stereo','pcm_s24le',48000,48000)),'-c:a','pcm_dvd','-packetsize','8192','-f','vob']);
+ await compare(wide,['-cpuflags','0','-i',big,'-c:a','pcm_f32le','-f','wav'],'fact-big.wav');compared++;
+ expect(compared).toBe(17);
+},900000);
+it('writes multichannel AIFF CHAN chunks with the mov layout tag like Native',async()=>{
+ // ff_mov_write_chan: a layout listed in isom.c mov_channel_layout (5.1, 5.1(side), 7.1, 4.0, ...) is written as its tag.
+ let compared=0;
+ for(const layout of ['3.0','4.0','quad','5.0','5.1','5.1(side)','7.1']){await compare(small,['-i',wav(layout,'pcm_s16le',48000,4000)],`chan-${layout.replace(/[()]/g,'_')}.aiff`);compared++;}
+ const vob=made('chan-51.vob',['-i',join(root,wav('5.1','pcm_s24le',48000,20000)),'-c:a','pcm_dvd','-f','vob']);
+ await compare(wide,['-i',vob],'chan-vob.aiff');compared++;
+ for(const layout of ['5.1','7.1','5.1(side)']){
+  const m2ts=made(`chan-${layout.replace(/[()]/g,'_')}.m2ts`,['-i',join(root,wav(layout,'pcm_s16le',48000,20000)),'-c:a','pcm_bluray']);
+  await compare(wide,['-i',m2ts],`chan-m2ts-${layout.replace(/[()]/g,'_')}.aiff`);compared++;
+ }
+ expect(compared).toBe(11);
+},900000);
+it('parses -mpegts_m2ts_mode as set_string_bool does',async()=>{
+ const s16=wav('stereo','pcm_s16le',48000,4800);let compared=0;
+ for(const [value,name] of [['enabled','enabled.ts'],['disabled','disabled.m2ts'],['TRUE','upper.ts'],['Off','off.m2ts'],['','empty.m2ts'],[' 1','space.ts'],['+1','plus.ts'],['-1','minus.m2ts'],['-0','zero.m2ts'],['4294967297','wrap.ts'],['99999999999999999999','saturate.m2ts']] as const){
+  await compare(wide,['-i',s16,'-c:a','pcm_bluray','-mpegts_m2ts_mode',value],name);compared++;
+ }
+ expect(compared).toBe(11);
+ for(const value of ['AUTO','Auto','2','1x',' ','1 ','+','0x1','En'])await fails(wide,['-i',s16,'-c:a','pcm_bluray','-mpegts_m2ts_mode',value],'bad.m2ts',new RegExp(`Unable to parse "mpegts_m2ts_mode" option value "${value.replace(/[+]/g,'\\+')}" as boolean`),234);
+},300000);
+it('names the pcm_dvd program stream route in its refusals',async()=>{
+ const s16=wav('stereo','pcm_s16le',48000,24000);
+ await refused(wide,['-i',s16,'-t','0.3','-c:a','pcm_dvd'],'trim.vob',/^Unsupported output option for pcm_dvd program stream encoding: -t$/);
+ await refused(wide,['-i',s16,'-c:a','pcm_dvd','-ss','0.1','-f','dvd'],'seek.dvd',/^Unsupported output option for pcm_dvd program stream encoding: -ss$/);
+ await refused(wide,['-i',s16,'-c:a','mp2','-t','0.3','-f','vob'],'trim-mp2.vob',/^Unsupported output option for MP2 program stream encoding: -t$/);
+},300000);
 it('refuses planar and LPCM codecs where this port or Native does, before any output',async()=>{
  const stereo=wav('stereo','pcm_s16le',48000,4000);
  for(const [codec,output,status] of [['pcm_s16le_planar','planar.wav',178],['pcm_s16le_planar','planar.au',234],['pcm_s24le_planar','planar.flv',178],['pcm_dvd','dvd.wav',178],['pcm_bluray','bluray.aiff',234]] as const){

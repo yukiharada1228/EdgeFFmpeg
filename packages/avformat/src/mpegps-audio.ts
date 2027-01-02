@@ -96,14 +96,16 @@ export function mpegPsAudioEncodeRequested(command:ParsedCommand):boolean{
 /** WAV -> mp2 -> mpeg/vcd/vob/svcd/dvd. Every option is validated before the input is opened. */
 export async function executeMpegPsAudioEncode(command:ParsedCommand,context:BackendContext,numericProfile:ExpressionNumericProfile):Promise<readonly string[]>{
  const input=command.inputs[0]!,output=command.outputs[0]!,format=mpegPsOutputFormat(output)!;
- for(const file of [input,output])if(!file.url.startsWith('/')||file.url==='/'||file.url.split('/').includes('..'))unsupported('MP2 encoding into an MPEG program stream requires absolute normalized virtual paths');
+ // The route serves the mp2 encoders and pcm_dvd; refusals name the encoder actually requested.
+ const route=mpegPsAudioCodec(output)==='pcm_dvd'?'pcm_dvd':'MP2';
+ for(const file of [input,output])if(!file.url.startsWith('/')||file.url==='/'||file.url.split('/').includes('..'))unsupported(`${route} encoding into an MPEG program stream requires absolute normalized virtual paths`);
  if(input.url.replace(/\/{2,}/g,'/')===output.url.replace(/\/{2,}/g,'/'))unsupported('Input and output paths must differ');
  let overwrite=false,noOverwrite=false;
  for(const option of command.global){
   if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;
-  else if(option.name!=='-hide_banner')unsupported('Unsupported global option for MP2 program stream encoding: '+option.name);
+  else if(option.name!=='-hide_banner')unsupported(`Unsupported global option for ${route} program stream encoding: `+option.name);
  }
- for(const option of input.options)if(option.name!=='-f')unsupported('Unsupported input option for MP2 program stream encoding: '+option.name);
+ for(const option of input.options)if(option.name!=='-f')unsupported(`Unsupported input option for ${route} program stream encoding: `+option.name);
  const settings=defaultMpegPsMuxerSettings();
  for(const option of output.options){
   if(audioCodecOption(option.name)||bitRateOption(option.name)||option.name==='-f'||['-vn','-sn','-dn','-bitexact'].includes(option.name))continue;
@@ -111,7 +113,7 @@ export async function executeMpegPsAudioEncode(command:ParsedCommand,context:Bac
   if(option.name==='-map'&&['0','0:0','0:a','0:a:0','0:a?','0:a:0?'].includes(option.value??''))continue;
   if(MPEG_PS_MUXER_OPTIONS.test(option.name)){applyMpegPsMuxerOption(settings,option.name,option.value);continue;}
   if(option.name==='-an')unsupported('-an leaves the program stream output without a stream');
-  unsupported('Unsupported output option for MP2 program stream encoding: '+option.name);
+  unsupported(`Unsupported output option for ${route} program stream encoding: `+option.name);
  }
  const request=mpegPsAudioRequest(input.url,output,numericProfile);
  const audio=await openMpegPsAudio(context,request);

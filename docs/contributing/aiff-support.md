@@ -21,10 +21,13 @@ sample reads. AIFC requires the supported FVER value in this profile.
 
 Recognized CHAN named layouts cover the tested native three/four/five/six-channel
 cases. Channel bitmaps with matching channel counts are supported; arbitrary
-channel descriptions and custom orderings are rejected. The writer emits
-canonical bitmaps when an explicit mask is supplied for more than two channels
-(aiffenc.c writes no CHAN for one or two channels, whatever the mask). Named-tag
-versus bitmap header identity is not promised for multichannel files.
+channel descriptions and custom orderings are rejected. When an explicit mask is
+supplied for more than two channels the writer emits CHAN as `ff_mov_write_chan`
+does: the isom.c `mov_channel_layout` tag of the mask (5.1 is
+`kCAFChannelLayoutTag_MPEG_5_1_A`, 0x00790006), or the channel bitmap for a mask
+the table does not list (aiffenc.c writes no CHAN for one or two channels,
+whatever the mask). Layouts a demuxer only guesses reach the writer without a
+mask and still get no CHAN chunk.
 
 Output uses a known sample count and sequential staged writes. Header sizes,
 80-bit rates, COMM/FVER, SSND length and odd-byte padding are calculated before

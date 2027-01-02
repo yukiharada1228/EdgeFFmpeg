@@ -96,6 +96,11 @@ export interface DecodedAudioTransformConfiguration {
   * selection, filters or conversion: the seek/trim stages below restamp frames as one gapless sample run.
   */
  readonly preserveTimestamps?:boolean;
+ /**
+  * The WAV fact count (wavenc.c: maxpts - minpts + last_duration of the muxed packets) when the source frame timestamps do
+  * not follow the sample count. Only for plans without time selection, filters or conversion, like preserveTimestamps.
+  */
+ readonly factSamples?:bigint;
 }
 export async function executeDecodedAudioTransform(reader:ReadHandle,context:BackendContext,resources:ResourceContext,configuration:DecodedAudioTransformConfiguration,plan:FlacTransformPlan,output:FlacOutputConfiguration,paths:{input:string;output:string},options:{frameLimit:bigint|null;overwrite:boolean;noOverwrite:boolean;bitexact:boolean}):Promise<readonly string[]>{
  const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message.replaceAll('FLAC',configuration.label));};
@@ -105,7 +110,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
  const outputWidth=Math.max(getPcmFormat(output.codec).frameBytesPerSample,getPcmFormat(output.codec).bytesPerSample,plan.filters?.maxBytesPerSample??1);
  const open=()=>configuration.createSource({resources,signal,maxFrameBytes,maxReadBytes,maxBytesPerSample:options.frameLimit===0n?1:outputWidth,...(plan.inputSeek===null?{}:{inputSeekUs:plan.inputSeek})});
  const preparedTime:FlacTimePolicy={input:{...plan.time.input,seek:0n},output:plan.time.output};
- if(configuration.preserveTimestamps){
+ if(configuration.preserveTimestamps||configuration.factSamples!==undefined){
   const bounded=(scope:FlacTransformPlan['time']['input'])=>scope.seek!==0n||scope.seekSpecified||scope.duration!==null||scope.stop!==null;
   if(plan.inputSeek!==null||plan.filters||plan.channels!==null||plan.rate!==null||plan.time.copyTimestamps||plan.time.startAtZero||bounded(plan.time.input)||bounded(plan.time.output))unsupported('FLAC decoding with preserved decoder timestamps does not combine with time selection, filters or conversion');
  }
@@ -251,7 +256,7 @@ export async function executeDecodedAudioTransform(reader:ReadHandle,context:Bac
   }
   const destination=group.writers[0]!;
   const writer={async write(bytes:Uint8Array){const release=resources.reserveExternalMemory(bytes.length);let pending:Promise<void>;try{pending=Promise.resolve(destination.write(bytes));}catch(error){release();throw error;}void pending.then(release,release);await wait(pending,signal);},commit:()=>wait(destination.commit(),signal),abort:(reason?:unknown)=>wait(destination.abort(reason),signal)};
-  await muxFlacOutput(writer,output,audio,packets(),{sampleCount:counted.samples,maxWriteBytes:budget.maxBufferBytes,signal,metadataProfile:'ffmpeg-9.0.2',bitexact:options.bitexact});
+  await muxFlacOutput(writer,output,audio,packets(),{sampleCount:counted.samples,maxWriteBytes:budget.maxBufferBytes,signal,metadataProfile:'ffmpeg-9.0.2',bitexact:options.bitexact,...(configuration.factSamples===undefined?{}:{factSamples:configuration.factSamples})});
   await wait(fenceFlacSource(reader,signal),signal);
   await wait(group.commit(),signal);return [paths.output];
  }catch(error){
