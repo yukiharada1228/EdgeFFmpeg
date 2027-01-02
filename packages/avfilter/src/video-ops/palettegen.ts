@@ -38,7 +38,7 @@ export function createPalettegenConverter<F>(settings:PalettegenSettings,clock:V
   dispose(){disposed=true;}};
 }
 /** Actor and timed paths of single-input chains: the input negotiates bgra (AV_PIX_FMT_RGB32), the output is a 16x16 bgra palette. */
-export const palettegenOperator=defineVideoOperator<never,PalettegenStep>({name:'palettegen',role:'rate',paths:['actor','timed'],chainOnly:true,refusesCommands:true,
+export const palettegenOperator=defineVideoOperator<never,PalettegenStep>({name:'palettegen',role:'rate',paths:['actor','timed'],readsColorProperties:['colorTrc'],chainOnly:true,refusesCommands:true,
  examples:['palettegen','palettegen=max_colors=16:stats_mode=single','format=bgra,palettegen=reserve_transparent=0:stats_mode=diff'],
  parseTimed:token=>({inputs:1,outputs:1,configuration:Object.freeze({name:'palettegen' as const,settings:parsePalettegenOptions(token.options)})}),
  formats:()=>['bgra'],

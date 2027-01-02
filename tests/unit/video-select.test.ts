@@ -121,7 +121,10 @@ describe('select frame selection',()=>{
   expect(decide('eq(pict_type,I)*key*eq(pict_type,PICT_TYPE_I)',q(1n,25n),[0n]).decisions).toEqual(['keep']);
   expect(decide('eq(interlace_type,BOTTOMFIRST)',q(1n,25n),[0n],{key:false,pictType:2,interlaced:true,topFieldFirst:false,width:2,height:2}).decisions).toEqual(['keep']);
   expect(decide('key+eq(pict_type,P)',q(1n,25n),[0n],{key:false,pictType:3,interlaced:false,topFieldFirst:false,width:2,height:2}).decisions).toEqual(['drop']);
-  expect(()=>intraFrameInfo({width:2,height:2},true)).toThrow('select of interlaced frames is not implemented');
+  // Field filters set AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST; the event flags reach select_frame.
+  expect(intraFrameInfo({width:2,height:2},true,true)).toEqual({key:true,pictType:1,interlaced:true,topFieldFirst:true,width:2,height:2});
+  expect(intraFrameInfo({width:2,height:2},true)).toMatchObject({interlaced:true,topFieldFirst:false});
+  expect(decide('eq(interlace_type,TOPFIRST)',q(1n,25n),[0n],intraFrameInfo({width:2,height:2},true,true)).decisions).toEqual(['keep']);
  });
  it('keeps the st/ld slots and the random generator across frames',()=>{
   expect(decide('st(0,ld(0)+1);lt(ld(0),3)',q(1n,25n),[0n,1n,2n,3n]).decisions).toEqual(['keep','keep','drop','drop']);

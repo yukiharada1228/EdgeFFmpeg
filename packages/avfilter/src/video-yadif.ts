@@ -111,8 +111,8 @@ export function yadifGeometry(width:number,height:number):{readonly width:number
 }
 /** Scalar YADIFContext state: mode, parity, deint, frame_pending, eof, pts_multiplier, the status and current pts. */
 export const yadifScalarBytes=48;
-/** The converter reads video (pixel data), duration and interlaced (AV_FRAME_FLAG_INTERLACED; frames flagged interlaced are
- * refused where Native reads the flag, since their field order is not carried) and needs maxFrameBytes. */
+/** The converter reads video (pixel data), duration, interlaced and topFieldFirst (AV_FRAME_FLAG_INTERLACED and
+ * AV_FRAME_FLAG_TOP_FIELD_FIRST, both unset when absent) and needs maxFrameBytes. */
 export type YadifConverterOptions<F>=VideoRateConverterOptions<F>;
 /**
  * YADIFContext.current_field (enum YADIFCurrentField): 'end' (YADIF_FIELD_END, also the zeroed initial value) marks the first
@@ -150,15 +150,16 @@ export function createYadifCommonConverter<F>(filter:string,settings:{readonly m
  if(!options.video)throw new Error(`${filter} converter needs the pixel data of pushed frames`);
  const video=options.video,maxFrameBytes=options.maxFrameBytes;
  if(maxFrameBytes===undefined)throw new Error(`${filter} converter needs a frame allocation bound`);
- const interlaced=(ref:Ref<F>)=>{if(options.interlaced?.(ref.slot.frame)===true)throw new VideoFilterParseError(`${filter} of frames flagged interlaced is not implemented (their field order is not carried)`,1,'unsupported-filter');return false;};
+ const interlaced=(ref:Ref<F>)=>options.interlaced?.(ref.slot.frame)===true,topFieldFirst=(ref:Ref<F>)=>options.topFieldFirst?.(ref.slot.frame)===true;
  return createBufferedRateConverter<F>(filter,options,yadifScalarBytes,release=>{
   let prev:Ref<F>|null=null,cur:Ref<F>|null=null,next:Ref<F>|null=null,framePending=false,eof=false,status:number|null=null,current:bigint|null=null,ended=false,field:YadifField='end';
   const queue:VideoRateOutput<F>[]=[];
   const drop=(ref:Ref<F>|null)=>{if(ref&&ref.slot!==prev?.slot&&ref.slot!==cur?.slot&&ref.slot!==next?.slot)release(ref.slot);};
   const statusPts=()=>current===null?null:rescaleQRounding(current,input.timeBase,clock.timeBase,AV_ROUND_NEAR_INF);
-  /** return_frame: tff from parity (auto reads cur's flags: progressive frames are tff), filter with parity tff ^ !is_second. */
+  /** return_frame: tff from parity (auto reads cur's flags: progressive frames are tff), filter with parity tff ^ !is_second.
+   * Both fields copy cur's properties with AV_FRAME_FLAG_INTERLACED cleared (AV_FRAME_FLAG_TOP_FIELD_FIRST stays cur's). */
   const returnFrame=(isSecond:boolean,first?:{pts:bigint;duration:bigint})=>{
-   const tff=parity===-1?(interlaced(cur!),1):parity^1;
+   const tff=parity===-1?(interlaced(cur!)?(topFieldFirst(cur!)?1:0):1):parity^1;
    if(isSecond&&field==='back-end')field='end';
    const out=deinterlace(video(prev!.slot.frame),video(cur!.slot.frame),video(next!.slot.frame),tff^(isSecond?0:1),tff,field);
    if(field==='end')field='normal';
@@ -169,7 +170,7 @@ export function createYadifCommonConverter<F>(filter:string,settings:{readonly m
     if(next!.pts!==NOPTS&&cur!.pts!==NOPTS){pts=int64(cur!.pts+next!.pts);if(multiplier===1n){pts>>=1n;duration>>=1n;}}
     else pts=NOPTS;
    }else ({pts,duration}=first!);
-   queue.push({generated:out,pts,duration});
+   queue.push({generated:out,pts,duration,interlaced:false,topFieldFirst:topFieldFirst(cur!)});
    framePending=(mode&1)!==0&&!isSecond;
   };
   const filterFrame=(frame:Ref<F>)=>{
@@ -180,7 +181,8 @@ export function createYadifCommonConverter<F>(filter:string,settings:{readonly m
    // repeat_pict is 0 on every frame here; the disabled timeline (enable=) is refused at parse time.
    if(deint&&!interlaced(cur)){
     const held=prev;prev=null;drop(held);
-    queue.push({generated:video(cur.slot.frame),pts:cur.pts!==NOPTS?int64(cur.pts*multiplier):cur.pts,duration:int64(cur.slot.duration*multiplier)});
+    // av_frame_clone(cur): cur's flags (progressive here, since deint=interlaced met an unflagged cur).
+    queue.push({generated:video(cur.slot.frame),pts:cur.pts!==NOPTS?int64(cur.pts*multiplier):cur.pts,duration:int64(cur.slot.duration*multiplier),interlaced:false,topFieldFirst:topFieldFirst(cur)});
     return;
    }
    const pts=cur.pts!==NOPTS?int64(cur.pts*multiplier):cur.pts;

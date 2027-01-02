@@ -8,7 +8,7 @@ export function validateTimedEvent(value:unknown):asserts value is TimedVideoOut
  const stamp=(v:unknown)=>v===null||i64(v);
  if(!object(value))throw new Error('Invalid event envelope');
  if(value.kind==='frame'){
-  fields(value,['kind','frame','duration'],['interlaced']);if(!i64(value.duration)||Object.hasOwn(value,'interlaced')&&typeof value.interlaced!=='boolean')throw new Error('Invalid event frame flags');
+  fields(value,['kind','frame','duration'],['interlaced','topFieldFirst']);if(!i64(value.duration)||Object.hasOwn(value,'interlaced')&&typeof value.interlaced!=='boolean'||Object.hasOwn(value,'topFieldFirst')&&typeof value.topFieldFirst!=='boolean')throw new Error('Invalid event frame flags');
   const f=fields(value.frame,['width','height','pixelFormat','planes','linesizes','pts','metadata']);
   if(!integer(f.width)||f.width<1||f.width>2147483647||!integer(f.height)||f.height<1||f.height>2147483647||typeof f.pixelFormat!=='string'||!f.pixelFormat.length||f.pixelFormat.length>128||!object(f.metadata))throw new Error('Invalid event frame description');
   if(!Array.isArray(f.planes)||f.planes.length<1||f.planes.length>8||f.planes.some((p:unknown)=>!(p instanceof Uint8Array))||!Array.isArray(f.linesizes)||f.linesizes.length!==f.planes.length||f.linesizes.some((n:unknown)=>!integer(n)||n< -2147483648||n>2147483647))throw new Error('Invalid event planes');

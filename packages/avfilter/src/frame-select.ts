@@ -25,11 +25,12 @@ export const AV_PICTURE_TYPE_I=1;
 /**
  * Frames of the timed backend come from declared rawvideo, an AV_CODEC_PROP_INTRA_ONLY decoder: decode.c gives every frame
  * AV_FRAME_FLAG_KEY and AV_PICTURE_TYPE_I, and rawdec leaves it progressive unless -top or a container field order is set
- * (neither is accepted there). Filters copy these properties (av_frame_copy_props), so they reach select unchanged.
+ * (neither is accepted there). Filters copy these properties (av_frame_copy_props), so they reach select unchanged; the field
+ * filters (weave, doubleweave, telecine, setfield, setparams, fieldorder) set AV_FRAME_FLAG_INTERLACED and
+ * AV_FRAME_FLAG_TOP_FIELD_FIRST, which the frame events carry (interlaced and topFieldFirst).
  */
-export function intraFrameInfo(frame:{readonly width:number;readonly height:number},interlaced=false):VideoFrameInfo {
- if(interlaced)throw new VideoSelectError('select of interlaced frames is not implemented');
- return {key:true,pictType:AV_PICTURE_TYPE_I,interlaced:false,topFieldFirst:false,width:frame.width,height:frame.height};
+export function intraFrameInfo(frame:{readonly width:number;readonly height:number},interlaced=false,topFieldFirst=false):VideoFrameInfo {
+ return {key:true,pictType:AV_PICTURE_TYPE_I,interlaced,topFieldFirst,width:frame.width,height:frame.height};
 }
 const MIN=-(1n<<63n),MAX=(1n<<63n)-1n;
 /** TS2D: AV_NOPTS_VALUE (INT64_MIN) is NaN, every other int64 its nearest double. */

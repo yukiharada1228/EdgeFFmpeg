@@ -1,0 +1,29 @@
+separatefields, weave, doubleweave, telecine, fieldorder, setfield and setparams
+video filter descriptors (src/video-ops/separatefields.ts, weave.ts,
+telecine.ts, fieldorder.ts, setparams.ts), the frame flag provenance checks
+(src/video-ops/field-flags.ts) and the field kernels and converters
+(src/video-interlace.ts)
+
+Adapts FFmpeg libavfilter/vf_separatefields.c (config_props_output,
+extract_field, filter_frame, flush_frame, activate), libavfilter/vf_weave.c
+(weave_options, query_formats, config_props_output, weave_slice, filter_frame,
+init of doubleweave), libavfilter/vf_telecine.c (telecine_options, init,
+query_formats, config_input, config_output, filter_frame),
+libavfilter/vf_fieldorder.c (fieldorder_options, query_formats, filter_frame)
+and libavfilter/vf_setparams.c (setparams_options, setfield_options,
+init_setfield, filter_frame), the default activate, guess_status_pts and
+frame_count bookkeeping of libavfilter/avfilter.c, the interl=0 flag handling
+of scale_frame in libavfilter/vf_scale.c, av_frame_copy_props of
+libavutil/frame.c, the colour enums of libavutil/pixfmt.h, the stream time base
+reduction of avpriv_set_pts_info in libavformat/avformat.c and the
+AV_OPT_TYPE_INT rules of libavutil/opt.c (set_string_number, write_number) at
+pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream files
+carry the LGPL-2.1-or-later header.
+
+  Copyright (c) 2011 Mark Himsley
+  Copyright (c) 2012 Rudolf Polzer
+  Copyright (c) 2012 Stefano Sabatini
+  Copyright (c) 2013 Paul B Mahol
+  and the FFmpeg developers.
+
+See LICENSES/LGPL-2.1-or-later.txt.

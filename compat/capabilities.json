@@ -30338,7 +30338,8 @@
       "testCases": [
         "tests/unit/video-detect.test.ts",
         "tests/differential/video-detect.test.ts",
-        "tests/unit/video-operator-registry.test.ts"
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/video-field-filters.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -30348,7 +30349,7 @@
         "name": "blackdetect",
         "flags": ".S"
       },
-      "notes": "blackdetect: detects (almost) black intervals (vf_blackdetect.c, count_pixels8_c). Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands, reportsFrames), reached on the CLI through createTimedVideoBackend with declared rawvideo input (-vf and single-chain -filter_complex, named instances included); frames pass unchanged. Log lines reach the executors' VideoFilterReport and become CLI filter-log diagnostics '[<instance>] <text>' (Native's context without the address); frame metadata is set on the output frames in av_dict_set order (observable on the library paths, compared with Native metadata=print). Options follow ff_filter_opt_parse (positional order without aliases sharing an offset, values applied in order so the first failing one wins, syntax errors first) with av_expr doubles, set_string_bool and av_parse_time durations; Native statuses 234, 222, 8 and 176 for enable= (no timeline support). d/black_min_duration is truncated to int64 time base units (saturating); pixel_black_th_i is pix_th*255 for full-range frames (yuvj, alpha=1, gray whose links the graph makes AVCOL_RANGE_JPEG, frames marked JPEG) else 16+pix_th*219, truncated; the black ratio of luma (alpha with alpha=1) samples at or below it over w*h is compared with >=. lavfi.black_start/lavfi.black_end on the interval edges, 'black_start:.. black_end:.. black_duration:..' at INFO for intervals of at least d, and uninit's line for an interval still open (ending at the last frame's pts). Slice threading only sums counters (Native compared at 1 and 5 threads). INFO lines only (the VERBOSE configuration and DEBUG frame lines are not emitted). Runs on gray, yuv420p, yuv422p, yuv444p, nv12, nv21 and yuva420p (alpha=1: yuva420p); RGB sources negotiate yuv444p, RGBA sources and gray/RGB with alpha=1 negotiate yuva444p, refused by name. Also refused: two blackdetect instances in one graph (uninitLog: avfilter_graph_free's uninit order, instance 0 then the highest index down, is not reproduced). Explicitly refused before output: output -frames:v/-t/-to bounds (Native's filter still receives frames past the bound, depending on scheduling), the media backend, the linear, graph and stream paths, timed graphs with several inputs/outputs/split/join, generic thread options, quoting, runtime commands, and 9-16 bit sources (no storage). Byte-exact against the pinned reference (-filter_threads 1): logs and metadata=print text on the actor and timed paths for 21 chains over 9 clips, CLI framecrc/rawvideo bytes and filter-log diagnostics on the producer and pull schedulers for 11 chains over 10 inputs (testsrc with fade and frozen tail, gray, nv21, bgr24, rgba, gbrp, yuva420p, argb, empty) plus named -filter_complex instances, negotiation from 18 sources and option/format/path refusals; unit tests restate the formulas and state machines independently. Native evidence: the tests compare with the reference binary at test time on macOS arm64 against the pinned reference. No workerd, production Cloudflare or compatibility certification evidence."
+      "notes": "blackdetect: refused at plan time downstream of setparams range (frames here do not carry color_range, which vf_blackdetect.c reads for full-range thresholds). Detects (almost) black intervals (vf_blackdetect.c, count_pixels8_c). Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands, reportsFrames), reached on the CLI through createTimedVideoBackend with declared rawvideo input (-vf and single-chain -filter_complex, named instances included); frames pass unchanged. Log lines reach the executors' VideoFilterReport and become CLI filter-log diagnostics '[<instance>] <text>' (Native's context without the address); frame metadata is set on the output frames in av_dict_set order (observable on the library paths, compared with Native metadata=print). Options follow ff_filter_opt_parse (positional order without aliases sharing an offset, values applied in order so the first failing one wins, syntax errors first) with av_expr doubles, set_string_bool and av_parse_time durations; Native statuses 234, 222, 8 and 176 for enable= (no timeline support). d/black_min_duration is truncated to int64 time base units (saturating); pixel_black_th_i is pix_th*255 for full-range frames (yuvj, alpha=1, gray whose links the graph makes AVCOL_RANGE_JPEG, frames marked JPEG) else 16+pix_th*219, truncated; the black ratio of luma (alpha with alpha=1) samples at or below it over w*h is compared with >=. lavfi.black_start/lavfi.black_end on the interval edges, 'black_start:.. black_end:.. black_duration:..' at INFO for intervals of at least d, and uninit's line for an interval still open (ending at the last frame's pts). Slice threading only sums counters (Native compared at 1 and 5 threads). INFO lines only (the VERBOSE configuration and DEBUG frame lines are not emitted). Runs on gray, yuv420p, yuv422p, yuv444p, nv12, nv21 and yuva420p (alpha=1: yuva420p); RGB sources negotiate yuv444p, RGBA sources and gray/RGB with alpha=1 negotiate yuva444p, refused by name. Also refused: two blackdetect instances in one graph (uninitLog: avfilter_graph_free's uninit order, instance 0 then the highest index down, is not reproduced). Explicitly refused before output: output -frames:v/-t/-to bounds (Native's filter still receives frames past the bound, depending on scheduling), the media backend, the linear, graph and stream paths, timed graphs with several inputs/outputs/split/join, generic thread options, quoting, runtime commands, and 9-16 bit sources (no storage). Byte-exact against the pinned reference (-filter_threads 1): logs and metadata=print text on the actor and timed paths for 21 chains over 9 clips, CLI framecrc/rawvideo bytes and filter-log diagnostics on the producer and pull schedulers for 11 chains over 10 inputs (testsrc with fade and frozen tail, gray, nv21, bgr24, rgba, gbrp, yuva420p, argb, empty) plus named -filter_complex instances, negotiation from 18 sources and option/format/path refusals; unit tests restate the formulas and state machines independently. Native evidence: the tests compare with the reference binary at test time on macOS arm64 against the pinned reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.blend",
@@ -30460,7 +30461,8 @@
       "testCases": [
         "tests/unit/video-bwdif.test.ts",
         "tests/unit/video-operator-registry.test.ts",
-        "tests/differential/video-bwdif.test.ts"
+        "tests/differential/video-bwdif.test.ts",
+        "tests/differential/video-field-filters.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -30470,7 +30472,7 @@
         "name": "bwdif",
         "flags": "TS"
       },
-      "notes": "bwdif: registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input, on the shared yadif_common.c converter (createYadifCommonConverter). C reference paths of bwdifdsp.c (FILTER_INTRA, FILTER1/SPAT_CHECK/FILTER_LINE/FILTER_EDGE/FILTER2 with the coef_lf/coef_hf/coef_sp tables, !diff shortcut, d+-diff and clip_max clamps) and vf_bwdif.c filter_slice/filter: filter_intra while current_field is YADIF_FIELD_END, filter_edge on y<4 and y+5>h with mirrored prefs/mrefs and spat off on y<2 and y+3>h, filter_line elsewhere, copied rows; output independent of job_start slices, -filter_threads and the aarch64 NEON filter_line3 (verified). current_field tracked as yadif_common.c sets it (zeroed END, END on the first clone, BACK_END before the EOF clone, END on its second field, NORMAL after filter()): intra first field of the first frame (normal when the input has a single frame) and intra second field of the last frame in send_field. Clock, pts doubling in send_field (second field cur+next), pts_multiplier 1 fallback, deint=interlaced clones, EOF duplication and guess_status_pts as yadif. Options mode (send_frame/send_field, default send_field, max 1)/parity/deint positional or named with the AV_OPT_TYPE_INT llrint rules; Native statuses 234/8/222 and config_props' 234 for fewer than 3 columns or lines and for planes of fewer than 3 columns or 4 lines (AV_CEIL_RSHIFT chroma). Formats: the 48 vf_bwdif.c pix_fmts declared in order; runs on gray, yuv420p, yuv422p, yuv444p, yuva420p, gbrp and yuvj links; other negotiated formats (gbrap from argb/rgba/abgr/bgra, yuv410p/411p/440p, yuva422p/444p, 9-16 bit) refused by name before output; the 16-bit kernels are unit-tested only. Frames flagged interlaced are refused where Native reads the flag (parity=auto, deint=interlaced). Explicitly refused: the media backend (linear/graph/stream paths and every decoded input, including H.264 and MJPEG), bwdif_cuda/bwdif_vulkan (absent from the pinned build; 'Unsupported video filter' before output), graphs with several inputs/outputs/split/join, enable= timeline, runtime commands, the generic threads/thread_type/extra_hw_frames options, general expressions, quoting and '/option' file values. Not covered: decoded inputs end to end (Native-decoded H.264 and MJPEG pictures are compared through declared rawvideo instead), framemd5 (the timed muxer writes framecrc and rawvideo), interlaced-flagged sources, closed captions. Byte-exact framecrc and rawvideo against pinned Native (-cpuflags 0 -filter_threads 1 unless noted): 704 CLI rows on the activation and pull schedulers and 176 on each of producer, read-frames, queued and scheduled (testsrc, smptebars and woven interlaced testsrc2 rawvideo in yuv420p/gray/yuv422p/yuv444p/yuva420p/gbrp/rgb24 at 16x12, 32x24, 13x9, 7x7 and 5x8, 10, 30000/1001 and 7/3 fps, 0/1/2/5 frames, 32 chains with yadif, fps, setpts, trim, format, scale, reverse, tpad, select and flips, 11 time profiles, -vf and -filter_complex), 1680 scoped-spelling runs, 40 runs against Native's default NEON path and 4 filter threads, 60 runs on Native-decoded H.264 (poc-0, poc-cycle-1, poc-mmco-0) and MJPEG (yuvj420p/yuvj422p/yuvj444p) pictures with and without -cpuflags 0, 12 syntax spellings, 16 option errors, 12 size cases, 14-format negotiation with 4 gbrap refusals, and media/H.264/MJPEG/-top/hardware refusals. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence. See docs/contributing/bwdif.md."
+      "notes": "bwdif: registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input, on the shared yadif_common.c converter (createYadifCommonConverter). C reference paths of bwdifdsp.c (FILTER_INTRA, FILTER1/SPAT_CHECK/FILTER_LINE/FILTER_EDGE/FILTER2 with the coef_lf/coef_hf/coef_sp tables, !diff shortcut, d+-diff and clip_max clamps) and vf_bwdif.c filter_slice/filter: filter_intra while current_field is YADIF_FIELD_END, filter_edge on y<4 and y+5>h with mirrored prefs/mrefs and spat off on y<2 and y+3>h, filter_line elsewhere, copied rows; output independent of job_start slices, -filter_threads and the aarch64 NEON filter_line3 (verified). current_field tracked as yadif_common.c sets it (zeroed END, END on the first clone, BACK_END before the EOF clone, END on its second field, NORMAL after filter()): intra first field of the first frame (normal when the input has a single frame) and intra second field of the last frame in send_field. Clock, pts doubling in send_field (second field cur+next), pts_multiplier 1 fallback, deint=interlaced clones, EOF duplication and guess_status_pts as yadif. Options mode (send_frame/send_field, default send_field, max 1)/parity/deint positional or named with the AV_OPT_TYPE_INT llrint rules; Native statuses 234/8/222 and config_props' 234 for fewer than 3 columns or lines and for planes of fewer than 3 columns or 4 lines (AV_CEIL_RSHIFT chroma). Formats: the 48 vf_bwdif.c pix_fmts declared in order; runs on gray, yuv420p, yuv422p, yuv444p, yuva420p, gbrp and yuvj links; other negotiated formats (gbrap from argb/rgba/abgr/bgra, yuv410p/411p/440p, yuva422p/444p, 9-16 bit) refused by name before output; the 16-bit kernels are unit-tested only. Frames flagged interlaced (by weave, doubleweave, telecine, setfield or setparams upstream) are read where Native reads the flags: parity=auto takes AV_FRAME_FLAG_TOP_FIELD_FIRST of an interlaced cur (tff otherwise) and deint=interlaced deinterlaces flagged frames; outputs clear the interlaced flag and keep cur's top-field flag; a rate operator outside the field family between a flag setter and bwdif is refused at plan time (requireFieldFlags). Explicitly refused: the media backend (linear/graph/stream paths and every decoded input, including H.264 and MJPEG), bwdif_cuda/bwdif_vulkan (absent from the pinned build; 'Unsupported video filter' before output), graphs with several inputs/outputs/split/join, enable= timeline, runtime commands, the generic threads/thread_type/extra_hw_frames options, general expressions, quoting and '/option' file values. Not covered: decoded inputs end to end (Native-decoded H.264 and MJPEG pictures are compared through declared rawvideo instead), framemd5 (the timed muxer writes framecrc and rawvideo), interlaced-flagged sources, closed captions. Byte-exact framecrc and rawvideo against pinned Native (-cpuflags 0 -filter_threads 1 unless noted): 704 CLI rows on the activation and pull schedulers and 176 on each of producer, read-frames, queued and scheduled (testsrc, smptebars and woven interlaced testsrc2 rawvideo in yuv420p/gray/yuv422p/yuv444p/yuva420p/gbrp/rgb24 at 16x12, 32x24, 13x9, 7x7 and 5x8, 10, 30000/1001 and 7/3 fps, 0/1/2/5 frames, 32 chains with yadif, fps, setpts, trim, format, scale, reverse, tpad, select and flips, 11 time profiles, -vf and -filter_complex), 1680 scoped-spelling runs, 40 runs against Native's default NEON path and 4 filter threads, 60 runs on Native-decoded H.264 (poc-0, poc-cycle-1, poc-mmco-0) and MJPEG (yuvj420p/yuvj422p/yuvj444p) pictures with and without -cpuflags 0, 12 syntax spellings, 16 option errors, 12 size cases, 14-format negotiation with 4 gbrap refusals, and media/H.264/MJPEG/-top/hardware refusals. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence. See docs/contributing/bwdif.md."
     },
     {
       "id": "filter.cas",
@@ -31547,9 +31549,13 @@
       "id": "filter.doubleweave",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31557,7 +31563,8 @@
       "reference": {
         "name": "doubleweave",
         "flags": ".S"
-      }
+      },
+      "notes": "doubleweave: vf_weave.c with double_weave: the input clock is kept, each frame after the first weaves with the previous one (prev's pts, cur's duration and properties), the field order swapping with the input frame_count_out parity; interlaced set, top-field flag from first_field. query_formats rejects paletted formats. Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED, select interlace_type, yadif and bwdif parity=auto and deint=interlaced, and the field filters that read them; trim and select pass them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.drawbox",
@@ -32001,9 +32008,13 @@
       "id": "filter.fieldorder",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32011,7 +32022,8 @@
       "reference": {
         "name": "fieldorder",
         "flags": "T."
-      }
+      },
+      "notes": "fieldorder: vf_fieldorder.c: order tff/bff (default tff); interlaced frames of the other order move one line up or down (h<=2: zero line step), in place when the frame is writable there (weave, doubleweave and converting scale outputs) or into a fresh frame otherwise (telecine keeps references to its outputs), which changes the replacement line; progressive and same-order frames pass unchanged; the top-field flag is set or cleared. The timed planner derives writability from the upstream chain: interlaced frames straight from the decoder (Native's writability there depends on thread timing; 2-3 differing runs in 100-150 were measured), any other unknown producer, fieldorder after fieldorder and fresh frames of at most two lines (uninitialised in Native) are refused. query_formats excludes vertically subsampled, bitstream and paletted formats (yuv420p/nv12 inputs negotiate yuyv422, which has no storage here and is refused by name). enable= (timeline generic) is refused. Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED, select interlace_type, yadif and bwdif parity=auto and deint=interlaced, and the field filters that read them; trim and select pass them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.fillborders",
@@ -34001,7 +34013,8 @@
       "testCases": [
         "tests/unit/video-palette.test.ts",
         "tests/differential/palette.test.ts",
-        "tests/unit/video-operator-registry.test.ts"
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/video-field-filters.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -34011,7 +34024,7 @@
         "name": "palettegen",
         "flags": ".."
       },
-      "notes": "palettegen: one palette per stream from a 2^15-bucket lowbias32 colour hash over the 32-bit RGB32 pixels (alpha included in the key), the Heckbert median cut in integer OkLab (ff_srgb_u8_to_oklab_int / ff_oklab_int_to_srgb_u8 with cbrt01_int Halley iterations; int64 statistics kept exact, BigInt where they could leave 2^53), box sorting with the reference host's qsort(3) (the Apple Libc FreeBSD introsort with its n<=7 and no-swap bounded insertion sorts and heapsort fallback, restated and checked against the host's qsort/heapsort permutations), and the 16x16 bgra palette (boxes sorted by colour, padded with the last colour, the reserved transparency entry 0x00RRGGBB at index 255, 1:1 SAR, lavfi.color_quant_ratio metadata). Options: max_colors [2,256] def 256, reserve_transparent def 1, transparency_color def lime (av_parse_color name table, #/0x hex, @alpha), stats_mode full/diff/single; positional order is the AVOption order; Native statuses 222/234/8, init's max_colors=2 check (234) and the timeline refusal (176). stats_mode=diff counts the previous frame's pixels where frames differ (the C passes f1=prev); single gives one palette per frame with that frame's pts; full/diff give one palette with pts 0 at EOF (duration 0, input EOF status kept). Execution: role rate (chain-only) on the actor and timed paths, i.e. createTimedVideoBackend with declared rawvideo input and -vf or simple -filter_complex chains, rawvideo/framecrc outputs; the registry gained geometry/timedGeometry for rate operators and a video() accessor for converters that read pushed pixels. Refused before output: palettegen on createMediaBackend (chain-only operators run only on the timed backend, so the Node CLI launcher, PNG output and the one-pass split/palettegen/paletteuse graph are not available), random colours, option expressions beyond literals and constants, quoting, option files and generic thread options. Known limitation: the darwin-arm64 qsort is modelled; a Linux glibc reference orders comparator ties (colours that differ only in alpha) by its own qsort, which is not modelled. Native evidence: tests compare with the pinned reference at test time on macOS arm64 (a kernel matrix with noise, gradients, few-colour and alpha-varying inputs; the timed backend producer/pull schedulers in rawvideo and framecrc with default and passthrough timing). No workerd, production Cloudflare or compatibility certification evidence."
+      "notes": "palettegen: one palette per stream from a 2^15-bucket lowbias32 colour hash over the 32-bit RGB32 pixels (alpha included in the key), the Heckbert median cut in integer OkLab (ff_srgb_u8_to_oklab_int / ff_oklab_int_to_srgb_u8 with cbrt01_int Halley iterations; int64 statistics kept exact, BigInt where they could leave 2^53), box sorting with the reference host's qsort(3) (the Apple Libc FreeBSD introsort with its n<=7 and no-swap bounded insertion sorts and heapsort fallback, restated and checked against the host's qsort/heapsort permutations), and the 16x16 bgra palette (boxes sorted by colour, padded with the last colour, the reserved transparency entry 0x00RRGGBB at index 255, 1:1 SAR, lavfi.color_quant_ratio metadata). Options: max_colors [2,256] def 256, reserve_transparent def 1, transparency_color def lime (av_parse_color name table, #/0x hex, @alpha), stats_mode full/diff/single; positional order is the AVOption order; Native statuses 222/234/8, init's max_colors=2 check (234) and the timeline refusal (176). stats_mode=diff counts the previous frame's pixels where frames differ (the C passes f1=prev); single gives one palette per frame with that frame's pts; full/diff give one palette with pts 0 at EOF (duration 0, input EOF status kept). Refused at plan time downstream of setparams color_trc (frames here do not carry it; Native warns for non-sRGB transfer). Execution: role rate (chain-only) on the actor and timed paths, i.e. createTimedVideoBackend with declared rawvideo input and -vf or simple -filter_complex chains, rawvideo/framecrc outputs; the registry gained geometry/timedGeometry for rate operators and a video() accessor for converters that read pushed pixels. Refused before output: palettegen on createMediaBackend (chain-only operators run only on the timed backend, so the Node CLI launcher, PNG output and the one-pass split/palettegen/paletteuse graph are not available), random colours, option expressions beyond literals and constants, quoting, option files and generic thread options. Known limitation: the darwin-arm64 qsort is modelled; a Linux glibc reference orders comparator ties (colours that differ only in alpha) by its own qsort, which is not modelled. Native evidence: tests compare with the pinned reference at test time on macOS arm64 (a kernel matrix with noise, gradients, few-colour and alpha-varying inputs; the timed backend producer/pull schedulers in rawvideo and framecrc with default and passthrough timing). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.paletteuse",
@@ -34777,7 +34790,8 @@
         "tests/unit/video-select.test.ts",
         "tests/unit/video-operator-registry.test.ts",
         "tests/differential/select.test.ts",
-        "tests/integration/select-r2.test.ts"
+        "tests/integration/select-r2.test.ts",
+        "tests/differential/video-field-filters.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -34787,7 +34801,7 @@
         "name": "select",
         "flags": ".."
       },
-      "notes": "Registered video operator with the select role on the activation actors and the timed executor: Native select_options (expr/e default 1, outputs/n default 1) with shorthand order expr, outputs, aliases, last-wins overrides, av_opt_get_key_value whitespace, trailing separators and the second av_get_token unquoting (escaped commas reach the expression); Native statuses and messages for unknown options (8), outputs out of [1, INT_MAX] (222), unparsable outputs values, missing option names and av_expr_parse failures (234). frame-select.ts ports config_input and select_frame with f_select.c var_names order in a Float64Array: TS2D (AV_NOPTS as NaN), T as the double product of TS2D(pts) and av_q2d(tb), start_pts/start_t set while NaN, n from consumed frames, selected_n and prev_selected_* updated when the result is nonzero, prev_pts/prev_t always; S and PICT_TYPE_S stay 0 as in Native; key, pict_type I and progressive interlace_type from the intra-only rawvideo decoder; scene, view, concatdec_select and audio variables NaN. A zero result drops the frame; NaN, negative and positive results keep it. The expression runs on the repository AVExpr engine with the darwin-arm64 or linux-x64 numeric profile; state is constant (var_values, ten st/ld slots and ten generator states). createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains, setpts on either side, trim on either side, chained selects and frame/identity/resize neighbours, with -ss/-t/-frames:v and -fps_mode auto/cfr/vfr/passthrough/-r from the existing video-sync pipeline: 2,592 expression and 2,160 combination Node CLI comparisons across six schedulers, 78 syntax comparisons on three schedulers (Node) and 60 workerd/R2 runs match pinned Native. Refused before any output opens (unsupported-filter, exit 1): expressions containing scene, concatdec_select, outputs other than 1, generic enable/threads/thread_type/extra_hw_frames options, runtime commands on the actor command API, graphs with several inputs, outputs, split or join filters, and every select on createMediaBackend (linear, frame-graph and replay paths, PNG/BMP/PBM/QOI image pipes and the MP4/H.264 path, whose pict_type and key flags are not certified). See docs/contributing/select.md."
+      "notes": "Registered video operator with the select role on the activation actors and the timed executor: Native select_options (expr/e default 1, outputs/n default 1) with shorthand order expr, outputs, aliases, last-wins overrides, av_opt_get_key_value whitespace, trailing separators and the second av_get_token unquoting (escaped commas reach the expression); Native statuses and messages for unknown options (8), outputs out of [1, INT_MAX] (222), unparsable outputs values, missing option names and av_expr_parse failures (234). frame-select.ts ports config_input and select_frame with f_select.c var_names order in a Float64Array: TS2D (AV_NOPTS as NaN), T as the double product of TS2D(pts) and av_q2d(tb), start_pts/start_t set while NaN, n from consumed frames, selected_n and prev_selected_* updated when the result is nonzero, prev_pts/prev_t always; S and PICT_TYPE_S stay 0 as in Native; key and pict_type I from the intra-only rawvideo decoder; interlace_type from the AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST the field filters (weave, doubleweave, telecine, setfield, setparams, fieldorder) set (progressive otherwise), with a rate operator outside the field family between a flag setter and select refused at plan time; scene, view, concatdec_select and audio variables NaN. A zero result drops the frame; NaN, negative and positive results keep it. The expression runs on the repository AVExpr engine with the darwin-arm64 or linux-x64 numeric profile; state is constant (var_values, ten st/ld slots and ten generator states). createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains, setpts on either side, trim on either side, chained selects and frame/identity/resize neighbours, with -ss/-t/-frames:v and -fps_mode auto/cfr/vfr/passthrough/-r from the existing video-sync pipeline: 2,592 expression and 2,160 combination Node CLI comparisons across six schedulers, 78 syntax comparisons on three schedulers (Node) and 60 workerd/R2 runs match pinned Native. Refused before any output opens (unsupported-filter, exit 1): expressions containing scene, concatdec_select, outputs other than 1, generic enable/threads/thread_type/extra_hw_frames options, runtime commands on the actor command API, graphs with several inputs, outputs, split or join filters, and every select on createMediaBackend (linear, frame-graph and replay paths, PNG/BMP/PBM/QOI image pipes and the MP4/H.264 path, whose pict_type and key flags are not certified). See docs/contributing/select.md."
     },
     {
       "id": "filter.selectivecolor",
@@ -34830,9 +34844,13 @@
       "id": "filter.separatefields",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34840,7 +34858,8 @@
       "reference": {
         "name": "separatefields",
         "flags": ".."
-      }
+      },
+      "notes": "separatefields: vf_separatefields.c activate: each frame yields the pending second field of the previous frame (pts prev+cur, its duration) then its own first field (pts*2; the bottom field unless the frame is top field first), both with the interlaced flag cleared; EOF flushes the pending field with pts prev+EOF pts, which is the output EOF pts; any other acknowledged input status sets no output status (FF_FILTER_FORWARD_WANTED/FFERROR_NOT_READY, as activate does). config_props_output: time base den*2, frame rate num*2 (not reduced), 'height must be even' (AVERROR_INVALIDDATA, 183); 4:2:0 heights 4n+2 (Native reads past the chroma plane) are refused. No options ('No option name near', 234; enable= 176). Every format with frame storage runs (fields copied line by line). Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED, select interlace_type, yadif and bwdif parity=auto and deint=interlaced, and the field filters that read them; trim and select pass them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.setdar",
@@ -34866,9 +34885,13 @@
       "id": "filter.setfield",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34876,15 +34899,20 @@
       "reference": {
         "name": "setfield",
         "flags": ".."
-      }
+      },
+      "notes": "setfield: vf_setparams.c with init_setfield: mode auto/bff/tff/prog (-1..2) sets or clears the interlaced and top-field flags of each frame, which passes unchanged in its clock; enable= is AVERROR_PATCHWELCOME (176); colour options are 'Option not found' (8). Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED, select interlace_type, yadif and bwdif parity=auto and deint=interlaced, and the field filters that read them; trim and select pass them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.setparams",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34892,7 +34920,8 @@
       "reference": {
         "name": "setparams",
         "flags": ".."
-      }
+      },
+      "notes": "setparams: vf_setparams.c: field_mode as setfield; range, color_primaries, color_trc (to 256), colorspace (to 17), chroma_location and alpha_mode are parsed with Native's unit constants, bounds and statuses. Frames here carry no colour properties and no implemented output records them, so they are accepted only where they change no output byte: any pixel format or size conversion (scale, including converters the planner inserts and -pix_fmt) downstream of a non-auto colour property, where Native's converter reads them, is refused at plan time, and so is any downstream filter that reads a property set here (blackdetect range: vf_blackdetect.c full-range thresholds; palettegen color_trc: its sRGB warning; psnr, ssim and alphamerge range warnings; overlay alpha_mode). Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED, select interlace_type, yadif and bwdif parity=auto and deint=interlaced, and the field filters that read them; trim and select pass them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.setpts",
@@ -35727,9 +35756,13 @@
       "id": "filter.telecine",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35737,7 +35770,8 @@
       "reference": {
         "name": "telecine",
         "flags": ".."
-      }
+      },
+      "notes": "telecine: vf_telecine.c: pattern digits (default 23; 'No pattern provided.' and 'Provided pattern includes non-numeric characters.' with AVERROR_INVALIDDATA 183; a pattern of zeros only, which makes Native's encoder fail, is refused), first_field; config_output time base * 2n/sum, frame rate * sum/2n (av_mul_q), ts_unit, and EINVAL 'The input needs a constant frame rate; current rate of n/d is invalid'. filter_frame: start_time latch, merged frames from the buffered picture (first_field lines) and the new one, whole copies per two fields, odd remainders buffered; outputs take the input's properties and duration with the accumulated flags of their s->frame slot (interlaced never cleared), pts start_time + av_rescale(frames sent, ts_unit); guess_status_pts at EOF. query_formats rejects bitstream and paletted formats. Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED, select interlace_type, yadif and bwdif parity=auto and deint=interlaced, and the field filters that read them; trim and select pass them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.testsrc",
@@ -36079,7 +36113,8 @@
         "tests/unit/video-trim.test.ts",
         "tests/unit/video-operator-registry.test.ts",
         "tests/differential/trim.test.ts",
-        "tests/integration/trim-r2.test.ts"
+        "tests/integration/trim-r2.test.ts",
+        "tests/differential/video-field-filters.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -36089,7 +36124,7 @@
         "name": "trim",
         "flags": ".."
       },
-      "notes": "Registered video operator with the select role on the activation actors and the timed executor: Native trim_options with shorthand order (start, end, start_pts, end_pts, duration, start_frame, end_frame), aliases, last-wins overrides, av_opt_get_key_value whitespace and trailing separators, literal durations and integers within 2^53; Native statuses for unknown options (8), out-of-range values and durations overflowing int64 microseconds (222, av_parse_time ERANGE) and unparsable durations or positional values (234). config_input rescales time options into the input link time base with av_rescale_q (INT64_MIN overflow leaves the window unset); trim_filter_frame counts dropped frames, sets first_pts from the first kept timestamp, passes AV_NOPTS frames through pts checks, and on the end decision closes the input and ends the output with that frame's timestamp as EOF status. createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains, setpts on either side, chained trims and stateless frame/identity/resize neighbours: 5,280 Node CLI comparisons (two sources at 1/25 and 1/7, twenty chains, eleven time profiles including -ss/-t/-to/-frames:v/-r, framecrc and rawvideo, six schedulers) and 160 workerd/R2 runs match pinned Native. Non-literal integers, beyond-2^53 values, a second quoting level and generic options are refused; graphs with several inputs, outputs, split or join filters are refused on the timed backend; every trim on createMediaBackend (linear, frame-graph and replay paths, rawvideo and PNG/BMP/PBM/QOI image pipes) is an unsupported-filter refusal before any input opens. See docs/contributing/trim.md."
+      "notes": "Registered video operator with the select role on the activation actors and the timed executor: Native trim_options with shorthand order (start, end, start_pts, end_pts, duration, start_frame, end_frame), aliases, last-wins overrides, av_opt_get_key_value whitespace and trailing separators, literal durations and integers within 2^53; Native statuses for unknown options (8), out-of-range values and durations overflowing int64 microseconds (222, av_parse_time ERANGE) and unparsable durations or positional values (234). config_input rescales time options into the input link time base with av_rescale_q (INT64_MIN overflow leaves the window unset); trim_filter_frame counts dropped frames, sets first_pts from the first kept timestamp, passes AV_NOPTS frames through pts checks, and on the end decision closes the input and ends the output with that frame's timestamp as EOF status. createTimedVideoBackend runs it on declared rawvideo with -vf and simple -filter_complex chains, setpts on either side, chained trims and stateless frame/identity/resize neighbours: 5,280 Node CLI comparisons (two sources at 1/25 and 1/7, twenty chains, eleven time profiles including -ss/-t/-to/-frames:v/-r, framecrc and rawvideo, six schedulers) and 160 workerd/R2 runs match pinned Native. Non-literal integers, beyond-2^53 values, a second quoting level and generic options are refused; graphs with several inputs, outputs, split or join filters are refused on the timed backend; every trim on createMediaBackend (linear, frame-graph and replay paths, rawvideo and PNG/BMP/PBM/QOI image pipes) is an unsupported-filter refusal before any input opens. See docs/contributing/trim.md. Frames flagged interlaced by the field filters pass trim unchanged with their flags (tests/differential/video-field-filters.test.ts)."
     },
     {
       "id": "filter.unpremultiply",
@@ -36507,9 +36542,13 @@
       "id": "filter.weave",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -36517,7 +36556,8 @@
       "reference": {
         "name": "weave",
         "flags": ".S"
-      }
+      },
+      "notes": "weave: vf_weave.c under the default activate: frames paired, a fresh frame twice the height (weave_slice with the last-slice compensation for odd subsampled chroma heights, thread-count independent), cur's properties, interlaced set and the top-field flag from first_field (top/t/bottom/b), pts cur/2 truncated in the time base num*2 (frame rate den*2, not reduced); the input status with guess_status_pts (rescaled current pts); a held odd frame is dropped. query_formats rejects paletted formats. The framecrc stream time base is reduced as avpriv_set_pts_info does. Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED, select interlace_type, yadif and bwdif parity=auto and deint=interlaced, and the field filters that read them; trim and select pass them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.xbr",
@@ -36635,7 +36675,8 @@
       "testCases": [
         "tests/unit/video-yadif.test.ts",
         "tests/unit/video-operator-registry.test.ts",
-        "tests/differential/video-yadif.test.ts"
+        "tests/differential/video-yadif.test.ts",
+        "tests/differential/video-field-filters.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -36645,7 +36686,7 @@
         "name": "yadif",
         "flags": "TS"
       },
-      "notes": "yadif: registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input. C reference paths of vf_yadif.c (FILTER/CHECK macros of filter_line_c and filter_edges, spatial check exactly for 3 <= x < w-3, mode 2 on rows 1 and h-2, mirrored prefs/mrefs, copied rows) and yadif_common.c under the default activate: prev/cur/next buffering with the first frame cloned as cur, the pending send_field second field first on the next frame or output request, deint=interlaced clones of progressive frames, EOF duplication of next with pts next*2-cur through forward_status_change, output EOF at guess_status_pts rescaled to the output time base, non-EOF statuses forwarded without flushing. config_output: time base tb/2 via av_reduce with pts_multiplier 2 (tb and multiplier 1 when inexact), frame rate doubled in send_field modes, output pts/durations as Native (second field pts cur+next); interlaced flag clear on output. Options mode/parity/deint positional or named with unit constants, default/max/min/none/all, llrint after the double range check; Native statuses 234/8/222 and config_output's 234 for fewer than 3 columns or lines. Formats: vf_yadif.c pix_fmts declared in order; runs on gray, yuv420p, yuv422p, yuv444p, yuva420p, gbrp and yuvj links; other negotiated formats (gbrap from argb/rgba/abgr/bgra, 9-16 bit) refused by name before output; the 16-bit kernel is unit-tested only. Frames flagged interlaced are refused where Native reads the flag (parity=auto, deint=interlaced); timed sources are progressive rawvideo (-top is refused as an unsupported option). Explicitly refused: the media backend (linear/graph/stream paths and every decoded input, including H.264), graphs with several inputs/outputs/split/join, enable= timeline, runtime commands, the generic threads/thread_type/extra_hw_frames options, general expressions (mode=send_field+1), quoting and '/option' file values. Not covered: framemd5 (the timed muxer writes framecrc and rawvideo), y4m input (no demuxer), yuvj rawvideo input, interlaced sources, closed captions. Byte-exact framecrc and rawvideo against pinned Native (-filter_threads 1): 1452 CLI rows on the activation and pull schedulers and 363 on each of producer, read-frames, queued and scheduled (testsrc rawvideo yuv420p/gray/yuv422p/yuv444p/yuva420p/gbrp/rgb24 at 16x12, 7x5, 13x9 and 3x3, 10, 30000/1001 and 7/3 fps, 0/1/2/5 frames, 33 chains with fps, setpts, trim, format, scale, reverse, tpad, select and flips, 11 time profiles, -vf and -filter_complex), 896 scoped-spelling runs, 12 syntax spellings, 16 option errors, 3 small-size failures, 14-format negotiation with 4 gbrap refusals, and media/H.264 refusals. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
+      "notes": "yadif: registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input. C reference paths of vf_yadif.c (FILTER/CHECK macros of filter_line_c and filter_edges, spatial check exactly for 3 <= x < w-3, mode 2 on rows 1 and h-2, mirrored prefs/mrefs, copied rows) and yadif_common.c under the default activate: prev/cur/next buffering with the first frame cloned as cur, the pending send_field second field first on the next frame or output request, deint=interlaced clones of progressive frames, EOF duplication of next with pts next*2-cur through forward_status_change, output EOF at guess_status_pts rescaled to the output time base, non-EOF statuses forwarded without flushing. config_output: time base tb/2 via av_reduce with pts_multiplier 2 (tb and multiplier 1 when inexact), frame rate doubled in send_field modes, output pts/durations as Native (second field pts cur+next); interlaced flag clear on output. Options mode/parity/deint positional or named with unit constants, default/max/min/none/all, llrint after the double range check; Native statuses 234/8/222 and config_output's 234 for fewer than 3 columns or lines. Formats: vf_yadif.c pix_fmts declared in order; runs on gray, yuv420p, yuv422p, yuv444p, yuva420p, gbrp and yuvj links; other negotiated formats (gbrap from argb/rgba/abgr/bgra, 9-16 bit) refused by name before output; the 16-bit kernel is unit-tested only. Frames flagged interlaced (by weave, doubleweave, telecine, setfield or setparams upstream) are read where Native reads the flags: parity=auto takes AV_FRAME_FLAG_TOP_FIELD_FIRST of an interlaced cur (tff otherwise) and deint=interlaced deinterlaces flagged frames; outputs clear the interlaced flag and keep cur's top-field flag; a rate operator outside the field family between a flag setter and yadif is refused at plan time (requireFieldFlags); timed sources are progressive rawvideo (-top is refused as an unsupported option). Explicitly refused: the media backend (linear/graph/stream paths and every decoded input, including H.264), graphs with several inputs/outputs/split/join, enable= timeline, runtime commands, the generic threads/thread_type/extra_hw_frames options, general expressions (mode=send_field+1), quoting and '/option' file values. Not covered: framemd5 (the timed muxer writes framecrc and rawvideo), y4m input (no demuxer), yuvj rawvideo input, interlaced sources, closed captions. Byte-exact framecrc and rawvideo against pinned Native (-filter_threads 1): 1452 CLI rows on the activation and pull schedulers and 363 on each of producer, read-frames, queued and scheduled (testsrc rawvideo yuv420p/gray/yuv422p/yuv444p/yuva420p/gbrp/rgb24 at 16x12, 7x5, 13x9 and 3x3, 10, 30000/1001 and 7/3 fps, 0/1/2/5 frames, 33 chains with fps, setpts, trim, format, scale, reverse, tpad, select and flips, 11 time profiles, -vf and -filter_complex), 896 scoped-spelling runs, 12 syntax spellings, 16 option errors, 3 small-size failures, 14-format negotiation with 4 gbrap refusals, and media/H.264 refusals. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.yaepblur",

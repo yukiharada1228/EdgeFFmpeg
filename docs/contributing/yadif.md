@@ -135,11 +135,19 @@ restatement.
 Native reads `AV_FRAME_FLAG_INTERLACED` and `AV_FRAME_FLAG_TOP_FIELD_FIRST`
 only for `parity=auto` and `deint=interlaced`. The timed backend's sources are
 declared rawvideo, which is always progressive here: `-top` and container field
-orders are not accepted. Both executors now pass an `interlaced` accessor (a
-new optional member of `VideoRateConverterOptions`). A frame flagged
-interlaced is refused in exactly those two cases, with
-`yadif of frames flagged interlaced is not implemented (their field order is not carried)`.
-`FrameEvent` carries no top-field-first flag.
+orders are not accepted. The field filters (weave, doubleweave, telecine,
+setfield, setparams) set both flags on the timed frame events, and both
+executors pass the `interlaced` and `topFieldFirst` accessors of
+`VideoRateConverterOptions`. `parity=auto` takes the top-field flag of an
+interlaced `cur` (tff for progressive frames) and `deint=interlaced`
+deinterlaces flagged frames, as `yadif_common.c` does. Every output clears the
+interlaced flag and keeps `cur`'s top-field flag. The flags are exact only when
+they travel as Native sets them: with `parity=auto` or `deint=interlaced`, the
+plan-time `upstreamStep` refuses a rate operator outside the field family
+between a flag setter and yadif (`requireFieldFlags`, for example
+`yadif after tmix on frames with field flags set upstream is not implemented`).
+`tests/differential/video-field-filters.test.ts` compares these chains with
+Native on every scheduler.
 
 ### Memory
 

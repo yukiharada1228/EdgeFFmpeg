@@ -145,8 +145,8 @@ describe('bwdif options and configuration',()=>{
   for(const name of ['bwdif_cuda','bwdif_vulkan'])expect(videoOperator(name)).toBeUndefined();
  });
 });
-type Frame={readonly id:number;readonly video:VideoFrameData;readonly duration:bigint;readonly interlaced?:boolean};
-const converterOptions=(released:number[]=[])=>({video:(f:Frame)=>f.video,duration:(f:Frame)=>f.duration,bytes:(f:Frame)=>f.video.planes[0]!.length,release:(f:Frame)=>{released.push(f.id);},interlaced:(f:Frame)=>f.interlaced===true,maxFrameBytes:1<<20});
+type Frame={readonly id:number;readonly video:VideoFrameData;readonly duration:bigint;readonly interlaced?:boolean;readonly tff?:boolean};
+const converterOptions=(released:number[]=[])=>({video:(f:Frame)=>f.video,duration:(f:Frame)=>f.duration,bytes:(f:Frame)=>f.video.planes[0]!.length,release:(f:Frame)=>{released.push(f.id);},interlaced:(f:Frame)=>f.interlaced===true,topFieldFirst:(f:Frame)=>f.tff===true,maxFrameBytes:1<<20});
 /**
  * Independent restatement of bwdif over yadif_common.c for a finite progressive input: frame i is deinterlaced with prev =
  * frame i-1 (frame 0 for the first) and next = frame i+1 (the last frame again at EOF, stamped 2*p[n-1] - p[n-2], or p[0]
@@ -209,8 +209,11 @@ describe('bwdif converter',()=>{
   status={status:EOF,pts:2n};
   const outputs:bigint[]=[];for(;;){const next=converter.activate(port,true);if(next.kind==='frame'){outputs.push(next.output.pts);continue;}expect(next).toEqual({kind:'status',status:EOF,pts:4n});break;}
   expect(outputs).toEqual([2n,3n]);converter.dispose();
-  const flagged=[0,1].map(k=>({id:k,video:gray(5,5,k),duration:1n,interlaced:true}));
-  expect(failure(()=>drive(createBwdifConverter<Frame>({mode:1,parity:-1,deint:0},input,converterOptions()),flagged,[0n,1n],2n))).toEqual({message:'bwdif of frames flagged interlaced is not implemented (their field order is not carried)',exitCode:1,diagnostic:'unsupported-filter'});
+  // parity=auto reads an interlaced frame's top-field flag; deint=interlaced deinterlaces flagged frames as deint=all does.
+  for(const tff of [true,false]){
+   const flagged=[0,1,2].map(k=>({id:k,video:gray(5,6,k),duration:1n,interlaced:true,tff})),naive=naiveBwdif({mode:1,parity:tff?0:1,deint:0},flagged,[0n,1n,2n],3n);
+   for(const settings of [{mode:1,parity:-1,deint:0},{mode:1,parity:-1,deint:1},{mode:1,parity:tff?0:1,deint:1}] as BwdifSettings[])expect(drive(createBwdifConverter<Frame>(settings,input,converterOptions()),flagged,[0n,1n,2n],3n),`${tff} ${JSON.stringify(settings)}`).toEqual(naive);
+  }
   expect(()=>createBwdifConverter<Frame>({mode:0,parity:-1,deint:0},input,{duration:(f:Frame)=>f.duration,maxFrameBytes:1})).toThrow('bwdif converter needs the pixel data of pushed frames');
   const tight=createBwdifConverter<Frame>({mode:0,parity:-1,deint:0},input,{...converterOptions(),maxStateBytes:100});
   expect(failure(()=>drive(tight,[0,1,2].map(k=>({id:k,video:gray(5,5,k),duration:1n})),[0n,1n,2n],3n)).diagnostic).toBe('resource-budget');

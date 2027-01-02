@@ -1,6 +1,7 @@
 import {ffmpegReferenceMuxerSoftware} from '@edge-ffmpeg/containers';
-// Experimental bounded variable-size rawvideo mux; fixed header geometry.
-import {pixelLayout} from '@edge-ffmpeg/avutil';
+// Experimental bounded variable-size rawvideo mux; fixed header geometry. The framecrc stream time base is
+// avpriv_set_pts_info's av_reduce of the encoder time base (the packet timestamps keep their values).
+import {pixelLayout,reduceBoundedRational} from '@edge-ffmpeg/avutil';
 import type {MediaPacket,Rational} from '@edge-ffmpeg/avutil';
 import type {WriteHandle} from '@edge-ffmpeg/core';
 import {frameCrcChecksum} from '@edge-ffmpeg/containers';
@@ -14,7 +15,7 @@ export async function muxTimedRawVideo(output:WriteHandle,packets:AsyncIterable<
   const write=async(data:Uint8Array)=>{for(let offset=0;offset<data.length;offset+=options.maxWriteBytes){signal.throwIfAborted();await output.write(data.subarray(offset,offset+options.maxWriteBytes));signal.throwIfAborted();}},text=new TextEncoder();
   // framemd5/framehash (hashenc.c) add their preamble and column lines around the framehash header and hash each row.
   const listing=options.listing;
-  if(options.framecrc){if(listing)await write(text.encode(listing.preamble));if(!options.bitexact)await write(text.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));await write(text.encode(`#tb 0: ${timeBase.num}/${timeBase.den}\n#media_type 0: video\n#codec_id 0: ${options.codecId??'rawvideo'}\n#dimensions 0: ${layout.width}x${layout.height}\n#sar 0: ${sar.num}/${sar.den}\n`));if(listing)await write(text.encode(listing.columns));}
+  if(options.framecrc){if(listing)await write(text.encode(listing.preamble));if(!options.bitexact)await write(text.encode('#software: '+ffmpegReferenceMuxerSoftware+'\n'));const stream=reduceBoundedRational(timeBase.num,timeBase.den);await write(text.encode(`#tb 0: ${stream.num}/${stream.den}\n#media_type 0: video\n#codec_id 0: ${options.codecId??'rawvideo'}\n#dimensions 0: ${layout.width}x${layout.height}\n#sar 0: ${sar.num}/${sar.den}\n`));if(listing)await write(text.encode(listing.columns));}
   for await(const packet of packets){signal.throwIfAborted();if(corruptSeen||packet.streamIndex!==0||!(packet.flags===1||options.allowPartialPackets&&(options.codecId===undefined||options.codecId==='rawvideo')&&packet.flags===3&&packet.data.length>0&&packet.data.length<layout.bytes)||packet.data.length>options.maxPacketBytes||packet.timeBase.num!==timeBase.num||packet.timeBase.den!==timeBase.den||packet.pts===null||packet.dts!==packet.pts||packet.duration===null||packet.duration<0n)throw new Error('Invalid timed rawvideo output packet');
    // ffmpeg_mux.c mux_fixup_ts: framecrc (AVFMT_TS_NONSTRICT) raises a DTS below the previous one to it, PTS too (PTS equals
    // DTS here); rawvideo (AVFMT_NOTIMESTAMPS) ignores timestamps. Non-monotonic pts reach the muxer with -fps_mode passthrough.

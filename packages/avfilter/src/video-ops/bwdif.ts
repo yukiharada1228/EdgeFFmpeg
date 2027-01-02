@@ -8,6 +8,7 @@ import {yadifClock} from '../video-yadif.js';
 import type {YadifConverterOptions,YadifDeint,YadifParity} from '../video-yadif.js';
 import {VideoFilterParseError,defineVideoOperator} from './descriptor.js';
 import type {VideoRateClock,VideoRateConverter} from './descriptor.js';
+import {requireFieldFlags} from './field-flags.js';
 import {parseYadifCommonOptions} from './yadif.js';
 import type {YadifOptionTable} from './yadif.js';
 export type BwdifStep={readonly name:'bwdif';readonly settings:BwdifSettings};
@@ -46,4 +47,6 @@ export const bwdifOperator=defineVideoOperator<never,BwdifStep>({name:'bwdif',ro
   const {timeBase,frameRate}=yadifClock(step.settings,input,'bwdif');
   return Object.assign(createBwdifConverter<F>(step.settings,input,options),{outputClock:Object.freeze({timeBase,frameRate})});
  },
+ // parity=auto and deint=interlaced read AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST of the frames.
+ upstreamStep:(step,upstream)=>{if(step.settings.parity===-1||step.settings.deint===1)requireFieldFlags('bwdif',upstream);return step;},
  stateful:()=>true});

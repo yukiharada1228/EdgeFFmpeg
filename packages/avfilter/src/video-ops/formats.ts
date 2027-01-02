@@ -76,6 +76,8 @@ export const transposeFormats:readonly string[]=Object.freeze([...table.values()
 export const scaleInputFormats:readonly string[]=Object.freeze(negotiableFormats.filter(format=>table.get(format)!.scale&1));
 export const scaleOutputFormats:readonly string[]=Object.freeze(negotiableFormats.filter(format=>table.get(format)!.scale&2));
 const executable:ReadonlySet<string>=new Set([...negotiationOrder,'monow','monob','rgb4_byte','bgr4_byte','rgb8','bgr8']);
+/** vf_fieldorder.c query_formats: no PAL or BITSTREAM flag, at least one component and no vertical chroma subsampling. */
+export const fieldOrderFormats:readonly string[]=Object.freeze([...table.values()].filter(d=>!(d.flags&6)&&d.components>0&&d.h===0).map(d=>d.name));
 export const negotiableFormat=(format:string)=>table.has(format);
 export const executableFormat=(format:string)=>executable.has(format);
 /** Owned PNG layouts permit linear links; each conversion stage validates its own support. */

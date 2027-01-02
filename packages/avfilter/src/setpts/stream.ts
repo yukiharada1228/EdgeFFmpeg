@@ -1,6 +1,7 @@
 import type {VideoFrameData} from '@edge-ffmpeg/avutil';
 import {createVideoPtsTransform} from './state.js';
-export type FrameEvent={readonly kind:'frame';readonly frame:VideoFrameData;readonly duration:bigint;readonly interlaced?:boolean};
+/** interlaced and topFieldFirst are AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST; absent is unset. */
+export type FrameEvent={readonly kind:'frame';readonly frame:VideoFrameData;readonly duration:bigint;readonly interlaced?:boolean;readonly topFieldFirst?:boolean};
 export type SourceEnd={readonly kind:'end';readonly pts:bigint|null}&({readonly status:'eof'}|{readonly status:'error';readonly error:unknown});
 export type SourceEvent=FrameEvent|SourceEnd;
 export interface Completion {readonly status:'eof'|'error'|'cancelled'|'closed';readonly pts:bigint|null;readonly rawPts:bigint|null;readonly inputPts:bigint|null;readonly error?:unknown;readonly secondaryErrors:readonly unknown[]}
