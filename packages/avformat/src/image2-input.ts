@@ -14,8 +14,11 @@ import {parseFrameLimit} from '@edge-ffmpeg/cli';
 import type {Option,ParsedCommand} from '@edge-ffmpeg/cli';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {BmpOptions,MjpegPixelFormat,PnmCodec,PnmCodecState} from '@edge-ffmpeg/avcodec';
-import type {TiffPicture,WebpCodecContext} from '@edge-ffmpeg/avcodec';
+import type {ImageCodecDecoder,ImageCodecPicture,TiffPicture,WebpCodecContext} from '@edge-ffmpeg/avcodec';
+import {ImageCodecBudgetError,ImageCodecDecodeError,ImageCodecUnsupportedError,createPcxDecoder,createSgiDecoder,createSunrastDecoder,createTargaDecoder,imageCodecPlaneRows} from '@edge-ffmpeg/avcodec';
 import {TiffBudgetError,TiffDecodeError,TiffUnsupportedError,createTiffDecoder,inspectMjpegExif,tiffPlaneRows,BmpError,GifDecodeError,GifResourceError,MjpegError,MjpegUnsupportedError,PnmError,PnmUnsupportedError,QoiError,WebpBudgetError,WebpDecodeError,WebpUnsupportedError,createGifDecoder,createMjpegDecoder,decodeBmp,decodePnm,probeBmpHeader,decodeQoi,decodeWebp,mjpegPlaneLayout,pnmPlaneLayout} from '@edge-ffmpeg/avcodec';
+import {ImagePipeError,imagePipePackets} from '@edge-ffmpeg/containers';
+import type {ImagePipeCodec} from '@edge-ffmpeg/containers';
 import {Image2DemuxError,Image2OpenError,Image2ResourceError,TiffPipeError,tiffPipePackets,WebpPipeError,ffmpegReferenceMuxerSoftware,frameCrcChecksum,frameHashListing,image2DemuxerCodec,image2NumberTest,image2Packets,image2PatternWidth,image2MaxPatternWidth,image2UnopenedProbeScore,readImage2Header,webpPipePackets} from '@edge-ffmpeg/containers';
 import type {Image2DemuxOptions,Image2DemuxSource,Image2Packet,Image2PatternType} from '@edge-ffmpeg/containers';
 import {parseNativeFloatOption} from './native-float-option.js';
@@ -35,7 +38,7 @@ const INT_MAX=2147483647,INT_MIN=-2147483648;
 const codecOption=(name:string)=>/^-((c|codec)(:v(:0)?|:0)?|vcodec)$/.test(name);
 const lastFormat=(options:readonly Option[])=>options.filter(option=>option.name==='-f').at(-1)?.value??null;
 /** Decoders of the pinned reference build this route drives (img2.c tags, LJPEG folded into MJPEG; gif only by -c:v). */
-export const image2InputCodecs:readonly string[]=Object.freeze(['bmp','mjpeg','ppm','pgm','pgmyuv','pbm','pam','qoi','gif','webp','tiff']);
+export const image2InputCodecs:readonly string[]=Object.freeze(['bmp','mjpeg','ppm','pgm','pgmyuv','pbm','pam','qoi','gif','webp','tiff','targa','sgi','sunrast','pcx']);
 /** Codecs whose image2 tags name a decoder the pinned reference build lacks. */
 const absentDecoders:readonly string[]=Object.freeze(['png','jpegxl','jpeg2000','ljpeg','mpeg1video','mpeg2video','mpeg4','svg','radiance_hdr','vbn','jpegxs']);
 /**
@@ -175,6 +178,7 @@ export function createImageDecoder(codec:string,settings:DecoderSettings):ImageD
    return width>0&&height>0&&pixelFormat!==null?{width,height,pixelFormat}:null;
   }};}
   case 'tiff':return createTiffImageDecoder(settings,limits.maxFrameBytes,budget);
+  case 'targa':case 'sgi':case 'sunrast':case 'pcx':return createStillImageDecoder(codec,settings,budget);
   default:return unsupported(`image2 input with the ${codec} decoder is not implemented`);
  }
 }
@@ -233,6 +237,46 @@ function createTiffImageDecoder(settings:DecoderSettings,maxFrameBytes:number,bu
   const frame:VideoFrameData={width:picture.width,height:picture.height,pixelFormat:picture.pixelFormat,planes:[...picture.planes],linesizes:[...picture.linesizes],pts:packet.pts===null?null:{value:packet.pts,timeBase:packet.timeBase},metadata:{}};
   return {frame,sar:picture.sampleAspectRatio};
  },rows:frame=>tiffPlaneRows(frame.pixelFormat as TiffPicture['pixelFormat'],frame.width,frame.height),fallback(){
+  const {width,height,pixelFormat,sampleAspectRatio}=decoder.context;
+  return width>0&&height>0&&pixelFormat!==null?{width,height,pixelFormat,sar:sampleAspectRatio}:null;
+ },formatOnly(){
+  const {width,height,pixelFormat}=decoder.context;
+  return pixelFormat!==null&&(width<=0||height<=0);
+ }};
+}
+const STILL_IMAGE_DECODERS:Readonly<Record<'targa'|'sgi'|'sunrast'|'pcx',(options:{readonly maxFrameBytes:number;readonly signal?:AbortSignal})=>ImageCodecDecoder>>={targa:createTargaDecoder,sgi:createSgiDecoder,sunrast:createSunrastDecoder,pcx:createPcxDecoder};
+const STILL_IMAGE_NAMES:Readonly<Record<'targa'|'sgi'|'sunrast'|'pcx',string>>={targa:'Targa',sgi:'SGI',sunrast:'Sun Raster',pcx:'PCX'};
+/**
+ * targa.c, sgidec.c, sunrast.c and pcx.c through the image2 pipeline. These decoders keep no state between packets
+ * besides the codec context (size, pixel format, sample aspect ratio), but pixels and palette entries a picture does
+ * not write show the pooled frame buffer: zero for the first allocation, whatever an earlier packet left afterwards.
+ * Such later pictures are refused.
+ */
+function createStillImageDecoder(codec:'targa'|'sgi'|'sunrast'|'pcx',settings:DecoderSettings,budget:(error:unknown)=>never):ImageDecoder{
+ const decoder=STILL_IMAGE_DECODERS[codec]({maxFrameBytes:settings.maxFrameBytes,signal:settings.signal}),name=STILL_IMAGE_NAMES[codec];
+ let index=0;
+ return {decode(packet){
+  settings.signal.throwIfAborted();
+  index++;
+  const earlierPalette=decoder.paletteWritten.slice(),earlierBuffers=decoder.buffersAllocated,label=(packet as Partial<Image2Packet>).filename??`packet ${index}`;
+  let picture:ImageCodecPicture;
+  try{picture=decoder.decode(packet.data);}
+  catch(error){
+   if(error instanceof ImageCodecUnsupportedError)unsupported(error.message);
+   if(error instanceof ImageCodecBudgetError)budget(error);
+   if(error instanceof ImageCodecDecodeError){
+    const [status,message]=error.status==='EINVAL'?[234,'Invalid argument'] as const:error.status==='PATCHWELCOME'?[176,'Not yet implemented in FFmpeg, patches welcome'] as const:[183,'Invalid data found when processing input'] as const;
+    throw new RejectedPacket(status,message);
+   }
+   throw error;
+  }
+  if(!settings.streamCopy){
+   if(!picture.complete&&earlierBuffers>0)unsupported(`A ${name} picture after the first with pixels it does not write (${label}: truncated image data) is not implemented: they show Native's reused frame buffer`);
+   if(picture.pixelFormat==='pal8')for(let i=0;i<256;i++)if(earlierPalette[i]&&!decoder.lastPaletteWritten[i])unsupported(`A ${name} picture that leaves palette entries of earlier packets unwritten (${label}) is not implemented: they show Native's reused palette buffer`);
+  }
+  const frame:VideoFrameData={width:picture.width,height:picture.height,pixelFormat:picture.pixelFormat,planes:[...picture.planes],linesizes:[...picture.linesizes],pts:packet.pts===null?null:{value:packet.pts,timeBase:packet.timeBase},metadata:{}};
+  return {frame,sar:picture.sampleAspectRatio};
+ },rows:frame=>imageCodecPlaneRows(frame.pixelFormat,frame.width,frame.height),fallback(){
   const {width,height,pixelFormat,sampleAspectRatio}=decoder.context;
   return width>0&&height>0&&pixelFormat!==null?{width,height,pixelFormat,sar:sampleAspectRatio}:null;
  },formatOnly(){
@@ -303,6 +347,8 @@ export interface Image2InputBackendOptions {
  readonly webpPipe?:{readonly accepted?:ReadHandle};
  /** The tiff_pipe demuxer instead of image2 (img2dec.c's pipe branch without a parser: the whole input is one packet). */
  readonly tiffPipe?:{readonly accepted?:ReadHandle};
+ /** The sgi_pipe, sunrast_pipe or pcx_pipe demuxer instead of image2 (no parser either: the whole input is one packet). */
+ readonly imagePipe?:{readonly codec:ImagePipeCodec;readonly accepted?:ReadHandle};
 }
 export function createImage2InputBackend(options:Image2InputBackendOptions):ExecutionBackend{return {async execute(command,context){
  const {numericProfile}=options;
@@ -320,7 +366,7 @@ export function createImage2InputBackend(options:Image2InputBackendOptions):Exec
  }
  // Demuxer AVOptions, applied by avformat_open_input in command-line order (the last value wins, each must parse).
  const settings=image2DemuxerSettings();let decoderName:string|null=null,autorotate=true;
- const pipe=options.webpPipe??options.tiffPipe,pipeCodec=options.tiffPipe?'tiff':'webp';
+ const pipe=options.webpPipe??options.tiffPipe??options.imagePipe,pipeCodec=options.imagePipe?options.imagePipe.codec:options.tiffPipe?'tiff':'webp';
  if(pipe)for(const option of input.options){
   // img2pipe_options: frame_size and COMMON_OPTIONS (framerate, pixel_format, video_size, loop).
   const text=option.value??'';
@@ -389,10 +435,12 @@ export function createImage2InputBackend(options:Image2InputBackendOptions):Exec
   const handle=pipe.accepted??await context.filesystem.openRead(input.url);
   await handle.probeRead?.(context.signal);
   const pipeOptions={frameRate,maxPacketBytes,maxReadBytes:context.budget.maxBufferBytes,signal:context.signal};
-  return pipeCodec==='tiff'?tiffPipePackets(input.url,handle,pipeOptions):webpPipePackets(input.url,handle,pipeOptions);
+  return options.imagePipe?imagePipePackets(options.imagePipe.codec,input.url,handle,pipeOptions):pipeCodec==='tiff'?tiffPipePackets(input.url,handle,pipeOptions):webpPipePackets(input.url,handle,pipeOptions);
  }:undefined;
- return executeImage2(context,{url:input.url,output:output.url,codec:codec!,copy,format:format! as OutputFormat,maxFrames,bitexact,overwrite,noOverwrite,exitOnError,maxErrorRate,demux,decoder,...(openPipe?{openPipe}:{}),...((codec==='webp'||codec==='tiff')&&!copy?{prescan:createImageDecoder(codec,decoderSettings)}:{})});
+ return executeImage2(context,{url:input.url,output:output.url,codec:codec!,copy,format:format! as OutputFormat,maxFrames,bitexact,overwrite,noOverwrite,exitOnError,maxErrorRate,demux,decoder,...(openPipe?{openPipe}:{}),...(PRESCANNED.includes(codec!)&&!copy?{prescan:createImageDecoder(codec!,decoderSettings)}:{})});
 }};}
+/** Decoders whose pictures are all decoded once before the output opens, so their refusals come first. */
+const PRESCANNED:readonly string[]=['webp','tiff','targa','sgi','sunrast','pcx'];
 interface Image2ExecuteOptions {
  readonly url:string;readonly output:string;readonly codec:string;readonly copy:boolean;readonly format:OutputFormat;readonly maxFrames:bigint|null;
  readonly bitexact:boolean;readonly overwrite:boolean;readonly noOverwrite:boolean;readonly exitOnError:boolean;readonly maxErrorRate:number;
@@ -422,7 +470,7 @@ async function executeImage2(context:BackendContext,options:Image2ExecuteOptions
   try{
    for(;;){
     let next;
-    try{next=await scan.next();}catch(error){if(error instanceof Image2OpenError)break;if(error instanceof Image2ResourceError||error instanceof WebpPipeError||error instanceof TiffPipeError)throw new ExecutionError('resource-budget',error.message);throw error;}
+    try{next=await scan.next();}catch(error){if(error instanceof Image2OpenError)break;if(error instanceof Image2ResourceError||error instanceof WebpPipeError||error instanceof TiffPipeError||error instanceof ImagePipeError)throw new ExecutionError('resource-budget',error.message);throw error;}
     if(next.done)break;
     try{options.prescan.decode(next.value);}catch(error){if(!(error instanceof RejectedPacket||error instanceof DecoderEnded))throw error;}
    }
@@ -435,7 +483,7 @@ async function executeImage2(context:BackendContext,options:Image2ExecuteOptions
   if(demuxStatus!==null)return null;
   try{const next=await packets.next();return next.done?null:next.value;}
   catch(error){
-   if(error instanceof Image2ResourceError||error instanceof WebpPipeError||error instanceof TiffPipeError)throw new ExecutionError('resource-budget',error.message);
+   if(error instanceof Image2ResourceError||error instanceof WebpPipeError||error instanceof TiffPipeError||error instanceof ImagePipeError)throw new ExecutionError('resource-budget',error.message);
    if(!(error instanceof Image2OpenError))throw error;
    const status=openFailureStatus(error.cause);
    if(status===null)throw error.cause instanceof Error?error.cause:error;
@@ -481,7 +529,7 @@ async function executeImage2(context:BackendContext,options:Image2ExecuteOptions
    }
    if(!first&&!options.copy)first=await decodeNext();
   }
-  if(options.copy&&!first&&(options.codec==='webp'||options.codec==='tiff')){
+  if(options.copy&&!first&&PRESCANNED.includes(options.codec)){
    // avformat_find_stream_info keeps reading (and decoding internally) until a picture gives the stream parameters;
    // stream copy itself decodes nothing, so the failed probe decodes count for neither -xerror nor the error rate.
    failedOnError=null;decoded.errors=0;decoderEnded=false;

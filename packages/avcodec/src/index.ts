@@ -296,3 +296,15 @@ export {decodeV210x,v210xDecoderInitError} from './v210x.js';
 export type {V210xDecodeOptions} from './v210x.js';
 export {decodeR210,encodeR210,r210AlignedWidth,r210PacketBytes} from './r210.js';
 export type {R210Codec,R210DecodeOptions} from './r210.js';
+/** The still-image codecs targa.c/targaenc.c, sgidec.c/sgienc.c, sunrast.c/sunrastenc.c and pcx.c/pcxenc.c. */
+export {ByteReader,ImageCodecBudgetError,ImageCodecDecodeError,ImageCodecUnsupportedError,imageCodecPlaneRows} from './image-codec.js';
+export type {ImageCodecContext,ImageCodecDecodeOptions,ImageCodecDecoder,ImageCodecPicture} from './image-codec.js';
+export {rleCountPixels,rleEncode} from './image-rle.js';
+export {createTargaDecoder,encodeTarga,checkTargaEncoderSize,targaEncoderPixelFormats,targaPacketBytes,TargaEncodeError} from './targa.js';
+export type {TargaEncodeOptions} from './targa.js';
+export {createSgiDecoder,encodeSgi,checkSgiEncoderSize,sgiEncoderPixelFormats,sgiPacketBytes,SgiEncodeError} from './sgi.js';
+export type {SgiEncodeOptions} from './sgi.js';
+export {createSunrastDecoder,encodeSunrast,sunrastEncoderPixelFormats,sunrastPacketBytes,SunrastEncodeError} from './sunrast.js';
+export type {SunrastEncodeOptions} from './sunrast.js';
+export {createPcxDecoder,encodePcx,pcxEncoderPixelFormats,pcxLineBytes,pcxPacketBytes,systematicPaletteEntry,PcxEncodeError} from './pcx.js';
+export type {PcxEncodeOptions} from './pcx.js';

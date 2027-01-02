@@ -1,0 +1,30 @@
+src/targa.ts, src/image-codec.ts and src/image-rle.ts adapt the pinned FFmpeg
+9.0.2 sources at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/targa.c: decode_frame (the header fields, the colormap with 32,
+  24 and 15/16-bit entries and left bit replication, the pixel formats pal8,
+  gray, rgb555le, bgr24 and bgra, ff_set_dimensions, TGA_NODATA), advance_line
+  (bottom-up and top-down rows, 2- and 4-way interleave), targa_decode_rle and
+  the right-to-left flip. Copyright (c) 2006 Konstantin Shishkov.
+- libavcodec/targaenc.c: targa_encode_init, targa_encode_frame (the header,
+  the 24- or 32-bit palette, the TRUEVISION-XFILE footer), targa_encode_rle,
+  targa_encode_normal and the rle option. Copyright (c) 2007 Bobby Bingham.
+- libavcodec/targa.h (TargaCompr, TargaFlags). Copyright (c) 2006 Konstantin
+  Shishkov.
+- libavcodec/rle.c: ff_rle_count_pixels and ff_rle_encode for any pixel size.
+  Copyright (c) 2007 Bobby Bingham.
+- libavcodec/bytestream.h (the GetByteContext reads that return 0 past the end
+  and clamp; Copyright (c) 2006 Baptiste Coudurier, (c) 2012 Aneesh Dogra),
+  libavcodec/utils.c (ff_set_dimensions; Copyright (c) 2001 Fabrice Bellard,
+  (c) 2002-2004 Michael Niedermayer), libavutil/imgutils.c
+  (av_image_check_size2) and libavcodec/get_buffer.c (zero-initialised pooled
+  frame buffers reused for later pictures), the FFmpeg developers.
+
+Not ported: a picture without image data (TGA_NODATA returns the packet without
+a frame) and a truncated RLE repeat that completes the picture (it repeats
+uninitialised stack bytes) raise ImageCodecUnsupportedError; Native statuses
+raise ImageCodecDecodeError and budgets ImageCodecBudgetError.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

@@ -6329,9 +6329,13 @@
       "id": "codec.pcx",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-decoder.test.ts",
+        "tests/differential/image-codecs-encoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -6339,7 +6343,8 @@
       "reference": {
         "name": "pcx",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "pcx: decoding see decoder.pcx (24-bit, 8-bit with the VGA palette, packed 1/2/4-bit and planar 2/3/4-plane pictures, compressed or not, from pcx_pipe, probed inputs and image2 to rawvideo, framecrc and framemd5, byte-exact against the pinned Native ffmpeg); encoding see encoder.pcx (byte-exact); stream copy. See docs/contributing/image-codecs.md."
     },
     {
       "id": "codec.pdv",
@@ -7560,9 +7565,13 @@
       "id": "codec.sgi",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-decoder.test.ts",
+        "tests/differential/image-codecs-encoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -7570,7 +7579,8 @@
       "reference": {
         "name": "sgi",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "sgi: decoding see decoder.sgi (grey, RGB and RGBA at 8 and 16 bits, verbatim and RLE, from sgi_pipe, probed inputs and image2 to rawvideo, framecrc and framemd5, byte-exact against the pinned Native ffmpeg); encoding see encoder.sgi (verbatim and RLE, byte-exact); stream copy of sgi_pipe/image2 packets. The image2 tag is .sgi only (img2.c has no .rgb/.bw tags). See docs/contributing/image-codecs.md."
     },
     {
       "id": "codec.sgirle",
@@ -8027,9 +8037,13 @@
       "id": "codec.sunrast",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-decoder.test.ts",
+        "tests/differential/image-codecs-encoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8037,7 +8051,8 @@
       "reference": {
         "name": "sunrast",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "sunrast: decoding see decoder.sunrast (depths 1/4/8/24/32 with and without colormaps, RGB order, standard and byte-encoded, from sunrast_pipe, probed inputs and image2 to rawvideo, framecrc and framemd5, byte-exact against the pinned Native ffmpeg); encoding see encoder.sunrast (standard and byte-encoded, byte-exact); stream copy. See docs/contributing/image-codecs.md."
     },
     {
       "id": "codec.svg",
@@ -8107,9 +8122,13 @@
       "id": "codec.targa",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-decoder.test.ts",
+        "tests/differential/image-codecs-encoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8117,7 +8136,8 @@
       "reference": {
         "name": "targa",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "targa: decoding see decoder.targa (raw and RLE, bottom-up/top-down, right-to-left, interleaved, 8-bit grey and colormapped with 15/16/24/32-bit colormaps, rgb555le, bgr24, bgra, from image2 files, sequences and undeclared .tga names to rawvideo, framecrc and framemd5, byte-exact against the pinned Native ffmpeg); encoding see encoder.targa (verbatim and RLE from declared rawvideo to image2 files and sequences, image2pipe and frame listings, byte-exact); stream copy of image2 packets to framecrc/framemd5/rawvideo/image2pipe. targa has no pipe demuxer (img2dec.c has no targa probe). See docs/contributing/image-codecs.md."
     },
     {
       "id": "codec.targa_y216",
@@ -15307,9 +15327,12 @@
       "id": "decoder.pcx",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-decoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -15317,7 +15340,8 @@
       "reference": {
         "name": "pcx",
         "flags": "V....D"
-      }
+      },
+      "notes": "Port of libavcodec/pcx.c (packages/avcodec/src/pcx.ts, NOTICE-PCX): pcx_decode_frame (the header checks with unsigned arithmetic, the DPI fields assigned as the sample aspect ratio before any check, rgb24 and pal8), pcx_rle_decode (runs, literals, uncompressed scanlines, the scanline buffer reused across rows so a short row keeps earlier bytes), the 8-bit picture's palette found from the packet end, the 16-entry header palette and the 1-bit black and white entries, Native's statuses and the codec context of failed packets. Refused: a 256-colour file too short for its palette or without the palette marker (no frame), reads of scanline bytes no row decoded (uninitialised memory), a 1-bit palette after a larger one in a sequence (reused palette buffer). See docs/contributing/image-codecs.md."
     },
     {
       "id": "decoder.pfm",
@@ -16266,9 +16290,12 @@
       "id": "decoder.sgi",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-decoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16276,7 +16303,8 @@
       "reference": {
         "name": "sgi",
         "flags": "V....D"
-      }
+      },
+      "notes": "Port of libavcodec/sgidec.c (packages/avcodec/src/sgi.ts, NOTICE-SGI): decode_frame (512-byte header, magic, bytes per channel 1/2, dimension 2/3, channels 1/3/4 to gray/gray16be, gbrp/gbrp16be and gbrap/gbrap16be with R, G, B, A mapped to the G, B, R, A planes), read_rle_sgi (the offset table from the header end, bytestream2_seek with an int offset, rows from the bottom up, each row exactly the width), expand_rle_row8/16 (16-bit samples copied as stored, zero past the end) and read_uncompressed_sgi, Native's statuses and the codec context of failed packets. See docs/contributing/image-codecs.md."
     },
     {
       "id": "decoder.sgirle",
@@ -16641,9 +16669,12 @@
       "id": "decoder.sunrast",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-decoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16651,7 +16682,8 @@
       "reference": {
         "name": "sunrast",
         "flags": "V....D"
-      }
+      },
+      "notes": "Port of libavcodec/sunrast.c (packages/avcodec/src/sunrast.ts, NOTICE-SUNRAST): sunrast_decode_frame with the type and colormap checks (AVERROR_PATCHWELCOME 176 for experimental, TIFF/IFF types and raw colormaps, AVERROR_INVALIDDATA 183 otherwise), depths 1 (monow or pal8), 4 (pal8; without a colormap ff_get_buffer fails with EINVAL), 8 (gray or pal8), 24 (bgr24, rgb24 for RT_FORMAT_RGB) and 32 (0bgr/0rgb), colormaps of up to 256 entries (useless colormaps on true-colour pictures skipped), 16-bit scanline padding, RT_BYTE_ENCODED runs (reads past the packet see its zeroed padding) and truncated data (the first buffer keeps zeros), the 1/4-bit colormap expansion. Refused: a truncated 1/4-bit colormapped bitmap (uninitialised temporary memory), later pictures with unwritten pixels or palette entries. See docs/contributing/image-codecs.md."
     },
     {
       "id": "decoder.svq1",
@@ -16705,9 +16737,12 @@
       "id": "decoder.targa",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-decoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16715,7 +16750,8 @@
       "reference": {
         "name": "targa",
         "flags": "V....D"
-      }
+      },
+      "notes": "Port of libavcodec/targa.c (packages/avcodec/src/targa.ts, NOTICE-TARGA): decode_frame with the bytestream2 reader (reads past the end return 0), the header checks (identifier and colormap length, bit depth, palette range, ff_set_dimensions), colormaps of 32, 24 and 15/16 bits (left bit replication, first colour offsets, skipped on non-palette pictures, ignored without a colormap type), pixel formats pal8, gray (image type 3), rgb555le (15 and 16 bits), bgr24 and bgra, raw rows and targa_decode_rle with advance_line (bottom-up and top-down, 2- and 4-way interleave), the right-to-left flip for 8/16/24/32 bits, Native's statuses (AVERROR_INVALIDDATA 183, EINVAL 234 for ff_set_dimensions) and the codec context a failed packet leaves (pix_fmt before the size) for the fallback parameters. Through the image2 input pipeline (-f image2, numbered sequences, undeclared .tga names with a plausible header); a last raw packet cut short shows the zeroed first buffer. Refused: TGA_NODATA (no frame), a truncated RLE repeat that completes the picture (stack bytes), later pictures with unwritten pixels or palette entries (reused pooled buffers), undeclared .tga names whose header targa.c would not decode or gem_probe claims. See docs/contributing/image-codecs.md."
     },
     {
       "id": "decoder.targa_y216",
@@ -20695,7 +20731,8 @@
         "tests/differential/image2-demuxer.test.ts",
         "tests/integration/image2-demuxer-cli.test.ts",
         "tests/unit/image2-demuxer.test.ts",
-        "tests/differential/image2-failed-decode.test.ts"
+        "tests/differential/image2-failed-decode.test.ts",
+        "tests/differential/image-codecs-decoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -20706,7 +20743,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "image2 demuxer: scoped img2dec.c port (packages/containers/src/image2-demux.ts, packages/avformat/src/image2-input.ts, packages/avformat/src/ffprobe/image2.ts; NOTICE-IMAGE2-DEMUX), byte-exact with the pinned darwin-arm64 reference (ffmpeg and ffprobe). Selected by -f image2 or, without -f, by img_read_probe before any file is opened (numbered pattern 100, glob characters 52, with an IMG_TAGS extension); a declared single JPEG without sequence options stays on the JPEG route. find_image_range (start_number / start_number_range scan, doubling last-index search that can jump gaps, the 1<<30 guard), PT_DEFAULT -> PT_SEQUENCE, the PT_NONE fallback for an existing literal URL, the ENOENT 'Could find no file or sequence' failure (254), time base 1/framerate, start_time 0, duration in images, ff_guess_image2_codec with LJPEG -> MJPEG. Options: -framerate (video rate, default 25), -loop (set_string_bool), -start_number (INT_MIN..INT_MAX expression, ERANGE 222), -start_number_range (1..INT_MAX), -pattern_type none/sequence/default (unit constants or expressions; unknown values EINVAL 234 after all options) and glob only for magic-free names (glob(GLOB_NOCHECK|GLOB_NOMAGIC) returns the name). Packets are whole files read one at a time through the VFS (no sequence buffering), key flagged, pts 0,1,2.. duration 1; the loop wrap keeps counting pts; an empty file ends the input (AVERROR_EOF); an unopenable image ends demuxing (status 0, or its errno 254/243/236 under -xerror); no first packet: 'Output file does not contain any stream' (234). Decoders: bmp, ppm/pnm, pgm, pgmyuv, pbm, pam, mjpeg (jpg/jpeg/jps/mpo/ljpg), qoi, and gif through -c:v gif (gif is not an IMG_TAG; Native fails without it). Stream parameters come from the first image that decodes; decode errors follow ffmpeg_dec.c (-xerror statuses, float32 -max_error_rate, 69). Outputs: rawvideo (VSCFR, gaps duplicated), framecrc/framemd5 (VFR) of the decoded pictures; stream copy to framecrc/framemd5/rawvideo/image2pipe with the decoded parameters in the hash headers. ffprobe -show_streams/-show_format (default and json writers, -select_streams): codec names, MJPEG Baseline/Sequential profiles, pgmyuv tv range, JPEG pc/bt470bg/center, QOI linear transfer, bits_per_raw_sample, rates, time base, duration_ts, format duration, probe_score 100/25, the ENOENT failure. Refused before any output: png (no decoder in the reference build) and the other IMG_TAGS codecs without an EdgeFFmpeg decoder (tiff, webp, targa, ...), unknown extensions without -c:v (per-packet format probing), -ts_from_file, -frame_size, -export_path_metadata, -pixel_format/-video_size, glob magic, -loop 1 without -frames:v, filters, -pix_fmt, -s, -r, -ss/-t, other maps, encoders and muxers, image2pipe copy of GIF (img2enc re-muxes through the gif muxer), decoded pictures changing size/format/aspect mid-sequence (decode paths only), copy whose first image does not decode, truncated QOI rasters (Native leaves pooled buffer contents), JPEG EXIF orientation without -noautorotate, several inputs; ffprobe -show_packets, forced decoders (GIF) and invalid option values. Evidence: tests/differential/image2-demuxer.test.ts (19 Native-encoded sequences: 228 decode + 94 copy + 33 option/pattern + 22 demux/decode-error commands, 16 refusals, 151 ffprobe commands), tests/integration/image2-demuxer-cli.test.ts (real Node ffmpeg/ffprobe launchers), tests/unit/image2-demuxer.test.ts (find_image_range against an independent restatement over 3000 generated sequences, probe scores, option statuses, pre-output refusals). When no picture decodes, the output Native opened is left empty, or gets its framecrc/framemd5 header from the parameters the first failed packets left in the codec context (avformat_find_stream_info stops at the first packet that completes them) for the PNM, BMP, GIF and WebP decoders; tests/differential/image2-failed-decode.test.ts covers PNM/BMP/GIF/QOI rejections (single files, sequences, -xerror, -max_error_rate, rawvideo). Workers/workerd and Linux references not run. See docs/contributing/image2-demuxer.md."
+      "notes": "image2 demuxer: scoped img2dec.c port (packages/containers/src/image2-demux.ts, packages/avformat/src/image2-input.ts, packages/avformat/src/ffprobe/image2.ts; NOTICE-IMAGE2-DEMUX), byte-exact with the pinned darwin-arm64 reference (ffmpeg and ffprobe). Selected by -f image2 or, without -f, by img_read_probe before any file is opened (numbered pattern 100, glob characters 52, with an IMG_TAGS extension); a declared single JPEG without sequence options stays on the JPEG route. find_image_range (start_number / start_number_range scan, doubling last-index search that can jump gaps, the 1<<30 guard), PT_DEFAULT -> PT_SEQUENCE, the PT_NONE fallback for an existing literal URL, the ENOENT 'Could find no file or sequence' failure (254), time base 1/framerate, start_time 0, duration in images, ff_guess_image2_codec with LJPEG -> MJPEG. Options: -framerate (video rate, default 25), -loop (set_string_bool), -start_number (INT_MIN..INT_MAX expression, ERANGE 222), -start_number_range (1..INT_MAX), -pattern_type none/sequence/default (unit constants or expressions; unknown values EINVAL 234 after all options) and glob only for magic-free names (glob(GLOB_NOCHECK|GLOB_NOMAGIC) returns the name). Packets are whole files read one at a time through the VFS (no sequence buffering), key flagged, pts 0,1,2.. duration 1; the loop wrap keeps counting pts; an empty file ends the input (AVERROR_EOF); an unopenable image ends demuxing (status 0, or its errno 254/243/236 under -xerror); no first packet: 'Output file does not contain any stream' (234). Decoders: bmp, ppm/pnm, pgm, pgmyuv, pbm, pam, mjpeg (jpg/jpeg/jps/mpo/ljpg), qoi, and gif through -c:v gif (gif is not an IMG_TAG; Native fails without it). Stream parameters come from the first image that decodes; decode errors follow ffmpeg_dec.c (-xerror statuses, float32 -max_error_rate, 69). Outputs: rawvideo (VSCFR, gaps duplicated), framecrc/framemd5 (VFR) of the decoded pictures; stream copy to framecrc/framemd5/rawvideo/image2pipe with the decoded parameters in the hash headers. ffprobe -show_streams/-show_format (default and json writers, -select_streams): codec names, MJPEG Baseline/Sequential profiles, pgmyuv tv range, JPEG pc/bt470bg/center, QOI linear transfer, bits_per_raw_sample, rates, time base, duration_ts, format duration, probe_score 100/25, the ENOENT failure. Refused before any output: png (no decoder in the reference build) and the other IMG_TAGS codecs without an EdgeFFmpeg decoder (tiff, webp, targa, ...), unknown extensions without -c:v (per-packet format probing), -ts_from_file, -frame_size, -export_path_metadata, -pixel_format/-video_size, glob magic, -loop 1 without -frames:v, filters, -pix_fmt, -s, -r, -ss/-t, other maps, encoders and muxers, image2pipe copy of GIF (img2enc re-muxes through the gif muxer), decoded pictures changing size/format/aspect mid-sequence (decode paths only), copy whose first image does not decode, truncated QOI rasters (Native leaves pooled buffer contents), JPEG EXIF orientation without -noautorotate, several inputs; ffprobe -show_packets, forced decoders (GIF) and invalid option values. Evidence: tests/differential/image2-demuxer.test.ts (19 Native-encoded sequences: 228 decode + 94 copy + 33 option/pattern + 22 demux/decode-error commands, 16 refusals, 151 ffprobe commands), tests/integration/image2-demuxer-cli.test.ts (real Node ffmpeg/ffprobe launchers), tests/unit/image2-demuxer.test.ts (find_image_range against an independent restatement over 3000 generated sequences, probe scores, option statuses, pre-output refusals). When no picture decodes, the output Native opened is left empty, or gets its framecrc/framemd5 header from the parameters the first failed packets left in the codec context (avformat_find_stream_info stops at the first packet that completes them) for the PNM, BMP, GIF and WebP decoders; tests/differential/image2-failed-decode.test.ts covers PNM/BMP/GIF/QOI rejections (single files, sequences, -xerror, -max_error_rate, rawvideo). Workers/workerd and Linux references not run. See docs/contributing/image2-demuxer.md. The targa, sgi, sunrast and pcx decoders are also ported on this pipeline (decoder.targa, decoder.sgi, decoder.sunrast, decoder.pcx; tests/differential/image-codecs-decoder.test.ts), including undeclared .tga files (no targa probe: image2 with the opened file) and .pcx files whose pcx_probe score drops to 12."
     },
     {
       "id": "demuxer.image2pipe",
@@ -22476,9 +22513,12 @@
       "id": "demuxer.pcx_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-decoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -22487,7 +22527,8 @@
         "name": "pcx_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Port of the pcx_pipe demuxer of libavformat/img2dec.c (packages/containers/src/image-pipe.ts, packages/avformat/src/image-codec-input.ts, NOTICE-IMAGE-PIPES): pcx_probe (the 128-byte header checks: AVPROBE_SCORE_EXTENSION + 1, or AVPROBE_SCORE_EXTENSION / 4 when a reserved byte is set, in which case a .pcx name is read by image2, whose head probe picks pcx), the pipe branch without a parser (the whole input is one packet). Declared with -f pcx_pipe or probed for undeclared inputs; other options as sgi_pipe. See docs/contributing/image-codecs.md."
     },
     {
       "id": "demuxer.pdv",
@@ -23612,9 +23653,12 @@
       "id": "demuxer.sgi_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-decoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -23623,7 +23667,8 @@
         "name": "sgi_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Port of the sgi_pipe demuxer of libavformat/img2dec.c (packages/containers/src/image-pipe.ts, packages/avformat/src/image-codec-input.ts, NOTICE-IMAGE-PIPES): sgi_probe (magic 474, storage 0/1, 1..3 bytes per channel, dimension 1..7: AVPROBE_SCORE_EXTENSION + 1, above image2's extension score), the pipe branch of ff_img_read_header/ff_img_read_packet without a parser (the whole input is one packet, pts 0, duration 1 in 1/framerate; a concatenation decodes as its first file; none for an empty input). Declared with -f sgi_pipe (-framerate, -c:v sgi; -frame_size, -loop, -pixel_format, -video_size refused) or probed for undeclared inputs (.sgi names early, other names from the dispatcher's magic probe); a .sgi name whose content sgi_probe does not claim is refused. See docs/contributing/image-codecs.md."
     },
     {
       "id": "demuxer.shn",
@@ -23892,9 +23937,12 @@
       "id": "demuxer.sunrast_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-decoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -23903,7 +23951,8 @@
         "name": "sunrast_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Port of the sunrast_pipe demuxer of libavformat/img2dec.c (packages/containers/src/image-pipe.ts, packages/avformat/src/image-codec-input.ts, NOTICE-IMAGE-PIPES): sunrast_probe (RAS_MAGIC: AVPROBE_SCORE_EXTENSION + 1), the pipe branch of ff_img_read_header/ff_img_read_packet without a parser (the whole input is one packet, pts 0, duration 1 in 1/framerate). Declared with -f sunrast_pipe or probed for undeclared inputs (.ras/.sun/.rs/.im1/.im8/.im24/.im32/.sunras names early, other names from the dispatcher's magic probe); other options as sgi_pipe. See docs/contributing/image-codecs.md."
     },
     {
       "id": "demuxer.sup",
@@ -27424,9 +27473,12 @@
       "id": "encoder.pcx",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-encoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -27434,7 +27486,8 @@
       "reference": {
         "name": "pcx",
         "flags": "V....D"
-      }
+      },
+      "notes": "Port of libavcodec/pcxenc.c (packages/avcodec/src/pcx.ts, NOTICE-PCX; packages/avformat/src/image-codec-output.ts): pcx_encode_frame (the header with the 16-entry palette, even line_bytes, the DPI fields from the sample aspect ratio reduced into 16 bits, pcx_rle_encode per plane, the 256-entry palette of pal8 or avpriv_set_systematic_pal2 for gray/rgb8/bgr8/rgb4_byte/bgr4_byte). Formats rgb24, rgb8, bgr8, rgb4_byte, bgr4_byte, gray, pal8, monob and the picks the pinned binary negotiates through the scaler; -rle is left unused as in Native. An odd visible row makes pcxenc.c read one byte per plane past it: reproduced for unconverted rawvideo frames (the next row of the packet, zero padding after the last); refused for pal8, monob and converted or filtered frames (frame buffer padding). Outputs: image2 .pcx files and sequences, image2pipe, framecrc/framemd5. See docs/contributing/image-codecs.md."
     },
     {
       "id": "encoder.pfm",
@@ -28027,9 +28080,12 @@
       "id": "encoder.sgi",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-encoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28037,7 +28093,8 @@
       "reference": {
         "name": "sgi",
         "flags": "V....D"
-      }
+      },
+      "notes": "Port of libavcodec/sgienc.c (packages/avcodec/src/sgi.ts, NOTICE-SGI; packages/avformat/src/image-codec-output.ts, NOTICE-IMAGE-CODEC-ENCODERS): encode_frame (the 512-byte header with pixmax, planes bottom row first, big-endian 16-bit samples from either byte order, the RLE offset and length tables with sgi_rle_encode through ff_rle_count_pixels) and the rle option (0..1, default 1, ERANGE 222). Formats rgb24, rgba, rgb48be, rgba64be, gray16le, gray16be, gray and the picks the pinned binary negotiates through the scaler (bgr24 and the 32-bit orders, pal8, packed RGB, YUV, gbrp, mono to gray...). Outputs: image2 .sgi files and sequences, image2pipe, framecrc/framemd5. Refused: other muxers, inputs without a verified pick (gray10le: no gray16be conversion here), the encoder after a vflip filter (the pinned binary dies with SIGBUS), pictures above 65535. rgb48le/rgba64le inputs have no rawvideo storage here. See docs/contributing/image-codecs.md."
     },
     {
       "id": "encoder.smc",
@@ -28147,9 +28204,12 @@
       "id": "encoder.sunrast",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-encoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28157,7 +28217,8 @@
       "reference": {
         "name": "sunrast",
         "flags": "V....D"
-      }
+      },
+      "notes": "Port of libavcodec/sunrastenc.c (packages/avcodec/src/sunrast.ts, NOTICE-SUNRAST; packages/avformat/src/image-codec-output.ts): sunrast_encode_init and sunrast_encode_frame (the header, the 768-byte colormap planes for pal8, padded scanlines, byte-encoded runs with the repeated last byte over the padding and the updated length) and the rle option (0..1, default 1, ERANGE 222). Formats bgr24, pal8, gray, monow and the picks the pinned binary negotiates through the scaler. Outputs: image2 .ras/.sun/... files and sequences, image2pipe, framecrc/framemd5. Refused: other muxers, inputs without a verified pick. See docs/contributing/image-codecs.md."
     },
     {
       "id": "encoder.svq1",
@@ -28179,9 +28240,12 @@
       "id": "encoder.targa",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/image-codecs-encoder.test.ts",
+        "tests/unit/image-codecs.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28189,7 +28253,8 @@
       "reference": {
         "name": "targa",
         "flags": "V....D"
-      }
+      },
+      "notes": "Port of libavcodec/targaenc.c (packages/avcodec/src/targa.ts with rle.c in image-rle.ts, NOTICE-TARGA; packages/avformat/src/image-codec-output.ts, NOTICE-IMAGE-CODEC-ENCODERS): targa_encode_frame (the header with origin top-left and the alpha bits, the pal8 palette of 24 bits or 32 bits when an entry is not opaque, targa_encode_rle through ff_rle_encode within the raw picture size or targa_encode_normal, the TRUEVISION-XFILE footer) and the rle option (0..1, default 1, numbers and expressions over default/max/min/none, ERANGE 222 before any output). Formats bgr24, bgra, rgb555le, gray, pal8 and the picks the pinned binary negotiates through the scaler (rgb24, rgba and the 32-bit orders, rgb0 variants, 16-bit packed RGB, 8-bit packed palettes and mono to rgb555le, YUV to bgr24/bgra, gray16/gray10 to gray, rgb48be/rgba64be, ya8). Outputs: image2 .tga files and sequences, image2pipe, framecrc/framemd5. Refused: other muxers, inputs without a verified pick, pictures above 65535 (Native fails when it opens the encoder). See docs/contributing/image-codecs.md."
     },
     {
       "id": "encoder.text",
@@ -38907,7 +38972,8 @@
         "tests/differential/image2-muxer.test.ts",
         "tests/integration/image2-cli.test.ts",
         "tests/workers/image2.test.ts",
-        "tests/differential/mjpeg-encoder.test.ts"
+        "tests/differential/mjpeg-encoder.test.ts",
+        "tests/differential/image-codecs-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -38918,7 +38984,7 @@
         "kind": "muxer",
         "flags": "DE"
       },
-      "notes": "image2 muxer: scoped img2enc.c port (with ff_bprint_get_frame_filename/av_filename_number_test from utils.c, IMG_TAGS/ff_guess_image2_codec from img2.c and av_guess_format from format.c), byte-exact file names and contents with the pinned darwin-arm64 reference (1b86106f). Selected by -f image2 or by the output name (a numbered pattern with an IMG_TAGS extension such as x%d.pnm, or an image2 muxer extension such as one.bmp, except .avif, which av_guess_format gives to the earlier avif muxer of movenc.c: refused before any output as the unimplemented avif muxer, native exits 234/8; -f image2 with a .avif name is image2); the encoder is -c:v, else the name's image tag. Encoders: bmp, pbm, pgm, ppm, pgmyuv and pam on the rawvideo path and qoi on the QOI path, for declared rawvideo input (-f rawvideo) only, with the image2pipe CFR timing (-r, -fpsmax, -fps_mode, -frames:v, -t, -ss, -vf, -pix_fmt, -s). Names: %d/%Nd/%0Nd (zero padded, sign column for negatives), %%, several %d, -start_number (AVOption expression, half-even, [0, INT_MAX], int counter wrapping past INT_MAX), -frame_pts (packet pts in the encoder time base), -update (every image to the URL), and the no-pattern fallback (first image under the URL with native's warnings, second image fails with exit 234 leaving the first published). Overwrite rules of of_open: numbered patterns are never checked (overwritten even with -n), a name without a pattern is checked once by assert_file_overwrite; invalid muxer option values fail after that check and before any file (bools follow set_string_bool with av_match_name literally, so comma-spanning values such as y,yes match; bool exit 234, start_number range exit 222). Each image is opened, written in maxBufferBytes chunks and committed before the next (no sequence buffering); ExecResult.outputs lists each published name once, and failures after publication report the written images. Refused before any output: other inputs (lavfi sources, y4m, image pipes), -filter_complex, several inputs/outputs, png (absent from the pinned reference build: native exit 8), mjpeg (the default for unknown extensions and .jpg), rawvideo (including split_planes for .y), stream copy and other encoders, -strftime 1, -atomic_writing 1, -protocol_opts, %Nd widths above 4096. Evidence: tests/differential/image2-muxer.test.ts (6 sources x 48 commands: 816 files, 231 ok + 51 native failures; 144 files with the default pixel arithmetic; scoped refusals; .avif muxer selection (5 native failures, 2 -f image2 byte matches); 32 comma-spanning boolean values (16 ok, 16 exit 234); overwrite rules), tests/integration/image2-cli.test.ts (Node launcher), tests/workers/image2.test.ts (Miniflare R2, 39 objects, no staging residue), tests/unit/image2.test.ts (naive ff_bprint_get_frame_filename restatement over 20000 generated patterns, tag/extension tables parsed from the pinned sources). No Linux oracle or production certification evidence. The mjpeg encoder (encoder.mjpeg, a fixed -q:v) writes into it for declared rawvideo yuv420p/422p/444p/yuvj* input and for decoded JPEG input; .jpg/.jpeg names and the image2 default codec select it (tests/differential/mjpeg-encoder.test.ts)."
+      "notes": "image2 muxer: scoped img2enc.c port (with ff_bprint_get_frame_filename/av_filename_number_test from utils.c, IMG_TAGS/ff_guess_image2_codec from img2.c and av_guess_format from format.c), byte-exact file names and contents with the pinned darwin-arm64 reference (1b86106f). Selected by -f image2 or by the output name (a numbered pattern with an IMG_TAGS extension such as x%d.pnm, or an image2 muxer extension such as one.bmp, except .avif, which av_guess_format gives to the earlier avif muxer of movenc.c: refused before any output as the unimplemented avif muxer, native exits 234/8; -f image2 with a .avif name is image2); the encoder is -c:v, else the name's image tag. Encoders: bmp, pbm, pgm, ppm, pgmyuv and pam on the rawvideo path and qoi on the QOI path, for declared rawvideo input (-f rawvideo) only, with the image2pipe CFR timing (-r, -fpsmax, -fps_mode, -frames:v, -t, -ss, -vf, -pix_fmt, -s). Names: %d/%Nd/%0Nd (zero padded, sign column for negatives), %%, several %d, -start_number (AVOption expression, half-even, [0, INT_MAX], int counter wrapping past INT_MAX), -frame_pts (packet pts in the encoder time base), -update (every image to the URL), and the no-pattern fallback (first image under the URL with native's warnings, second image fails with exit 234 leaving the first published). Overwrite rules of of_open: numbered patterns are never checked (overwritten even with -n), a name without a pattern is checked once by assert_file_overwrite; invalid muxer option values fail after that check and before any file (bools follow set_string_bool with av_match_name literally, so comma-spanning values such as y,yes match; bool exit 234, start_number range exit 222). Each image is opened, written in maxBufferBytes chunks and committed before the next (no sequence buffering); ExecResult.outputs lists each published name once, and failures after publication report the written images. Refused before any output: other inputs (lavfi sources, y4m, image pipes), -filter_complex, several inputs/outputs, png (absent from the pinned reference build: native exit 8), mjpeg (the default for unknown extensions and .jpg), rawvideo (including split_planes for .y), stream copy and other encoders, -strftime 1, -atomic_writing 1, -protocol_opts, %Nd widths above 4096. Evidence: tests/differential/image2-muxer.test.ts (6 sources x 48 commands: 816 files, 231 ok + 51 native failures; 144 files with the default pixel arithmetic; scoped refusals; .avif muxer selection (5 native failures, 2 -f image2 byte matches); 32 comma-spanning boolean values (16 ok, 16 exit 234); overwrite rules), tests/integration/image2-cli.test.ts (Node launcher), tests/workers/image2.test.ts (Miniflare R2, 39 objects, no staging residue), tests/unit/image2.test.ts (naive ff_bprint_get_frame_filename restatement over 20000 generated patterns, tag/extension tables parsed from the pinned sources). No Linux oracle or production certification evidence. The mjpeg encoder (encoder.mjpeg, a fixed -q:v) writes into it for declared rawvideo yuv420p/422p/444p/yuvj* input and for decoded JPEG input; .jpg/.jpeg names and the image2 default codec select it (tests/differential/mjpeg-encoder.test.ts). The targa, sgi, sunrast and pcx encoders also write image2 files and sequences on the rawvideo path (.tga, .sgi, .ras/.sun/.rs/.im1/.im8/.im24/.sunras, .pcx; encoder.targa, encoder.sgi, encoder.sunrast, encoder.pcx; tests/differential/image-codecs-encoder.test.ts)."
     },
     {
       "id": "muxer.image2pipe",

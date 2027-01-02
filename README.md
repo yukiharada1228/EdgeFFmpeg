@@ -251,6 +251,11 @@ The [TIFF decoder, encoder and tiff_pipe demuxer](docs/contributing/tiff.md) por
 16-bit and planar layouts), tiffenc.c (packbits/raw/lzw) and img2dec.c's tiff_pipe: probed `.tif`
 files, pipes and image2 sequences decode to rawvideo, framecrc and framemd5, and rawvideo encodes to
 `.tif` files, sequences, image2pipe and frame listings, byte-exact with native.
+The [Targa, SGI, Sun Raster and PCX codecs](docs/contributing/image-codecs.md) port targa.c,
+sgidec.c, sunrast.c and pcx.c with their encoders (RLE and verbatim) and img2dec.c's sgi_pipe,
+sunrast_pipe and pcx_pipe: probed and declared pipes, `.tga` files and image2 sequences decode to
+rawvideo, framecrc and framemd5, and rawvideo encodes to image files, sequences, image2pipe and
+frame listings, byte-exact with native.
 
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte

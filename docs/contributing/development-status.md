@@ -407,6 +407,16 @@ encoder formats and the layouts the reference negotiates. libtiff-written and sy
 and rawvideo encodes are byte-exact with the reference. JPEG, fax, CMYK, YCbCr, DNG, GeoTIFF,
 floats, the Orientation under autorotation, later pictures that depend on decoder state or
 reused buffers, and deflate encoding are refused. See [TIFF](tiff.md).
+The Targa, SGI, Sun Raster and PCX decoders and encoders port targa.c/targaenc.c,
+sgidec.c/sgienc.c, sunrast.c/sunrastenc.c and pcx.c/pcxenc.c (RLE and verbatim, every pixel
+format of each codec, Targa orientations, interleave and colormaps, SGI 16-bit planes, Sun Raster
+colormaps and byte encoding, PCX planar and packed pictures with their DPI as the aspect ratio).
+sgi_pipe, sunrast_pipe and pcx_pipe (the whole input as one packet), undeclared `.tga` files and
+the image2 demuxer feed the decoders; the encoders take declared rawvideo with the formats the
+reference negotiates. Synthesized files and rawvideo encodes are byte-exact with the reference.
+Pictures whose Native output shows uninitialised or reused memory, pictures Native consumes
+without a frame, PCX odd rows of converted frames and sgi after vflip (Native crashes) are refused.
+See [Targa, SGI, Sun Raster and PCX](image-codecs.md).
 
 An IMA WAV ADPCM decoder API now handles mono/stereo 2–5-bit blocks with bounded
 owned planar PCM, predictor/index clipping and Native byte-consumption rules.

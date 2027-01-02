@@ -89,7 +89,7 @@ it('refuses scoped-out image2 requests before writing any file',async()=>{
     const cases:readonly (readonly [readonly string[],string,RegExp])[]=[
       [[],'x%d.jpg',/mjpeg/],[['-f','image2','-frames:v','1'],'noext',/mjpeg/],[[],'x%d.raw',/rawvideo/],[[],'x%d.y',/split_planes/],[['-c:v','rawvideo'],'x%d.bmp',/rawvideo/],[['-c:v','copy'],'x%d.bmp',/stream copy/],
       [['-strftime','1'],'x%Y.bmp',/strftime/],[['-atomic_writing','1'],'x%d.bmp',/atomic_writing/],[['-protocol_opts','truncate=1'],'x%d.bmp',/protocol_opts/],
-      [[],'x%d.tga',/targa encoder is not implemented/],[['-c:v','sgi'],'x%d.bmp',/sgi encoder is not implemented/],
+      [[],'x%d.xwd',/xwd encoder is not implemented/],[['-c:v','xbm'],'x%d.bmp',/xbm encoder is not implemented/],
     ];
     let scoped=0;
     for(const [after,name,message] of cases){const outcome=await compare(root,ffmpeg,raw,input,after,name,`${after.join(' ')} ${name}`,{scoped:message});expect(outcome.scoped,`${after.join(' ')} ${name}`).toBe(true);scoped++;}

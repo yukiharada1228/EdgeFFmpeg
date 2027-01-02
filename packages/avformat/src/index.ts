@@ -46,6 +46,7 @@ import {routeProresMov} from './prores-mov.js';
 import {routeMpeg4Video} from './mpeg4-video-input.js';
 import {routeWebpInput} from './webp-input.js';
 import {routeTiffInput} from './tiff-input.js';
+import {probeImageCodecPipe,routeImageCodecInput} from './image-codec-input.js';
 import {tiffProbeScore,webpAnimProbeScore,webpProbeScore} from '@edge-ffmpeg/avcodec';
 import {executeYuv4mpegInput,probeYuv4mpegInput,yuv4mpegInputDeclared,yuv4mpegInputNamed} from './yuv4mpeg-input.js';
 import type {H264BackendConfiguration} from './mp4-h264.js';
@@ -272,6 +273,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // TIFF (tiff.c and img2dec.c tiff_pipe): -f tiff_pipe, or one undeclared .tif/.tiff input whose head tiff_probe
       // claims (score 51, above image2's 50 for the extension), decoded to rawvideo/framecrc/framemd5 or stream-copied.
       {const routed=await routeTiffInput(command,context,{arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment});if(routed)return routed;}
+      // Targa, SGI, Sun Raster and PCX (targa.c, sgidec.c, sunrast.c, pcx.c and img2dec.c's sgi_pipe, sunrast_pipe and
+      // pcx_pipe): a declared pipe, or one undeclared image-named input (.tga, .sgi, .ras/.sun/..., .pcx) whose head a pipe
+      // probe claims (score 51) or which the image2 demuxer reads, decoded to rawvideo/framecrc/framemd5 or stream-copied.
+      {const routed=await routeImageCodecInput(command,context,{arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment});if(routed)return routed;}
       // Raw H.264 (h264dec.c): -f h264, or one undeclared input named .h264/.264/.h26l/.avc that the h264 probe claims (and
       // the MP4 and MPEG-TS probes, which score higher, do not). Other undeclared names are not content-probed here.
       if(h264RawInputDeclared(command))return executeH264RawInput(command,context,{h264:options.h264,probeScore:0});
@@ -597,6 +602,12 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if(tiffProbeScore(head.subarray(0,4))){
           if(image2||gif||yuv4mpeg||aviVideo)unsupported('TIFF input is implemented for rawvideo, framecrc, framemd5 and image2pipe (stream copy) outputs only');
           const routed=await routeTiffInput(command,context,{arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment,accepted:acceptedReader});
+          if(routed)return routed;
+        }
+        // SGI, Sun Raster and PCX content under another name: their pipe probes (51) outrank image2's extension score.
+        if(await probeImageCodecPipe(acceptedReader,context.signal)){
+          if(image2||gif||yuv4mpeg||aviVideo)unsupported('SGI, Sun Raster and PCX input is implemented for rawvideo, framecrc, framemd5 and image2pipe (stream copy) outputs only');
+          const routed=await routeImageCodecInput(command,context,{arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment,accepted:acceptedReader});
           if(routed)return routed;
         }
       }
