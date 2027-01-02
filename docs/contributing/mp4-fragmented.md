@@ -96,7 +96,8 @@ Refused as not implemented (exit 1), before the output opens:
 
 - `dash`, `cmaf`, `global_sidx` (no `sidx`), `frag_custom`, `frag_discont`, `delay_moov`, `hybrid_fragmented`, `isml`
   (the live manifest), `rtphint`, `write_colr`, `write_gama`, `use_metadata_tags`, `prefer_icc`, `skip_sidx`,
-  `disable_chpl`, and `negative_cts_offsets` outside ismv. The `dash` muxer itself is a separate capability.
+  `disable_chpl`, and `negative_cts_offsets` outside ismv. The `dash` muxer drives its own single-track movenc.c
+  configuration with these flags; see [DASH muxer](dash-muxer.md).
 - `-movflags` that do not fragment (`faststart` alone, ...), `-movflags` and the fragmentation options for ipod/3gp/3g2/psp,
   `-ism_lookahead` (`tfrf`, which seeks back into written fragments), `-frag_interleave`, `-use_editlist` and the other
   movenc.c options (refused as unsupported options).

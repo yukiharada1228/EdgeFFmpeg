@@ -252,6 +252,7 @@ These requests are dispatched before the PCM path and own their whole pipeline, 
 
 - FLAC (`flac-copy.ts` `probeFlacInput`, `flac-wave-remux.ts`, `flac-decode.ts`);
 - MP4 copy and H264 decode (`mp4-copy.ts`, `mp4-h264.ts`);
+- DASH output with fragmented MP4 segments (`dash-copy.ts`, `dash-mux.ts`, `containers/src/mp4/dash-fragment.ts`; see [DASH muxer](dash-muxer.md)), routed before HLS whenever the output is dash or any dash-only muxer option appears;
 - HLS output with MPEG-TS segments (`hls-copy.ts`, `hls-mux.ts`, `hls-mpegts-mux.ts`; see [HLS muxer](hls-muxer.md)), routed first whenever the output is HLS or any HLS muxer option other than `-start_number` appears;
 - Segment output with MPEG-TS segments (`segment-output.ts`, `segment-mux.ts` around `mpegts-mux.ts` and the stream-copy plans of `mpegts-output.ts`; see [segment muxer](segment-muxer.md)), routed before the other output routes whenever the output is `-f segment`/`stream_segment`/`ssegment` or any segment muxer option other than `-strftime` appears;
 - ASF/WMV stream copy to framecrc (`asf/copy.ts`, routed by `-f asf` or the ASF header GUID; see [ASF support](asf-support.md));
