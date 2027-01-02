@@ -5,6 +5,7 @@
 // (av_dict_set replacement order) the CAF demuxer and muxer call, at FFmpeg 9.0.2. See NOTICE-CAF and
 // docs/contributing/caf.md.
 import type {ReadHandle,WriteHandle} from '@edge-ffmpeg/core';
+import {mpeg4audioGetConfig,Mpeg4AudioConfigError} from '@edge-ffmpeg/avcodec';
 import type {MediaPacket,PcmCodec} from '@edge-ffmpeg/avutil';
 import {openRawPcm,muxRawPcm} from './raw-pcm.js';
 import type {RawPcmInfo} from './raw-pcm.js';
@@ -23,6 +24,11 @@ export const CAF_CODEC_TAGS:readonly (readonly [string,string])[]=Object.freeze(
   ['opus','opus'],['pcm_alaw','alaw'],['pcm_mulaw','ulaw'],['qcelp','Qclp'],['qdm2','QDM2'],['qdmc','QDMC'],
   ...['pcm_s8','pcm_s16le','pcm_s16be','pcm_s24le','pcm_s24be','pcm_s32le','pcm_s32be','pcm_f32le','pcm_f32be','pcm_f64le','pcm_f64be'].map(codec=>[codec,'lpcm'])
 ] as [string,string][]).map(entry=>Object.freeze([entry[0],entry[1]] as const)));
+/** ff_codec_get_id(ff_codec_caf_tags, tag): an exact match first, then the first ff_toupper4 (av_toupper, ASCII a-z only) match. */
+export function cafCodecForTag(tag:string):string|null{
+  const upper=(text:string)=>text.replace(/[a-z]/g,c=>c.toUpperCase());
+  return CAF_CODEC_TAGS.find(([,known])=>known===tag)?.[0]??CAF_CODEC_TAGS.find(([,known])=>upper(known)===upper(tag))?.[0]??null;
+}
 /** ff_codec_get_tag(ff_codec_caf_tags, id); undefined when the muxer has no tag ("unsupported codec"). */
 export function cafCodecTag(codec:string):string|undefined{return CAF_CODEC_TAGS.find(([name])=>name===codec)?.[1];}
 const fourcc=(bytes:Uint8Array,at:number)=>String.fromCharCode(bytes[at]!,bytes[at+1]!,bytes[at+2]!,bytes[at+3]!);
@@ -128,8 +134,12 @@ export interface CafStreamInfo {
   /** mFormatID file bytes. */
   readonly codecTag:string;
   readonly formatFlags:number;
-  /** codecpar->sample_rate: av_clipd(mSampleRate, 0, INT_MAX) converted to int. */
+  /** codecpar->sample_rate after read_header (the stream time base 1/sampleRate): av_clipd(mSampleRate, 0, INT_MAX) converted
+   * to int, or the AAC cookie's rate (its SBR extension rate when the AudioSpecificConfig signals one). */
   readonly sampleRate:number;
+  /** codecpar->sample_rate after avformat_find_stream_info: the AAC decoder's rate for an SBR cookie (the core rate, doubled
+   * when the extension rate is above it), else sampleRate. */
+  readonly decodedSampleRate:number;
   readonly bytesPerPacket:number;
   readonly framesPerPacket:number;
   readonly channels:number;
@@ -231,18 +241,24 @@ function readAacCookie(body:Uint8Array):{readonly extradata:Uint8Array|null;read
   if(known&&!aac)return {extradata:null,consumed:at};
   return {extradata,consumed:at};
 }
-/** avpriv_mpeg4audio_get_config2 fields the esds read stores in codecpar: channels and the (extension) sample rate. */
-function aacCookieParameters(extradata:Uint8Array):{readonly channels:number;readonly sampleRate:number}{
-  let bit=0;
-  const read=(count:number)=>{let value=0;for(let i=0;i<count;i++,bit++)value=value*2+(bit<extradata.length*8?(extradata[bit>>3]!>>(7-(bit&7)))&1:0);return value;};
-  const objectType=()=>{const type=read(5);return type===31?32+read(6):type;};
-  const rates=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350];
-  const rate=()=>{const index=read(4);return index===15?read(24):rates[index]??0;};
-  const type=objectType(),sampleRate=rate(),config=read(4);
-  if(type===5||type===29)unsupported('HE-AAC (explicit SBR/PS signalling) in CAF is not implemented');
-  if(config<1||config>2)unsupported(`AAC channel configuration ${config} in CAF is not implemented`);
-  if(!sampleRate)unsupported('AAC in CAF with an invalid sampling frequency index is not implemented');
-  return {channels:config,sampleRate};
+/** avpriv_mpeg4audio_get_config2(..., sync_extension=1) fields ff_mp4_read_dec_config_descr stores in codecpar: channels and
+ * the sample rate (cfg.ext_sample_rate when set, else cfg.sample_rate); with the rate the AAC decoder later reports. */
+export function aacCookieParameters(extradata:Uint8Array):{readonly channels:number;readonly sampleRate:number;readonly decodedSampleRate:number;readonly sbr:boolean}{
+  const first=extradata[0]??0,explicit=first>>3;
+  if(explicit===5||explicit===29)unsupported('HE-AAC (explicit SBR/PS signalling) in CAF is not implemented');
+  let config;
+  try{config=mpeg4audioGetConfig(extradata,true).config;}
+  catch(error){if(error instanceof Mpeg4AudioConfigError)return unsupported('AAC in CAF with an AudioSpecificConfig the decoder rejects is not implemented');throw error;}
+  if(config.objectType===36)unsupported('MPEG-4 ALS in CAF is not implemented');
+  if(config.chanConfig<1||config.chanConfig>2)unsupported(`AAC channel configuration ${config.chanConfig} in CAF is not implemented`);
+  if(!config.sampleRate)unsupported('AAC in CAF with an invalid sampling frequency index is not implemented');
+  const sbr=config.sbr===1;
+  // aacdec.c output_configure: a mono SBR configuration turns on parametric stereo (the decoder reports two channels).
+  if(sbr&&config.chanConfig===1)unsupported('Mono HE-AAC (SBR with implicit parametric stereo) in CAF is not implemented');
+  // aac_decode_frame_int, reached by avformat_find_stream_info: sample_rate = m4ac.sample_rate << (sbr == 1 && ext > core).
+  const decodedSampleRate=sbr&&config.extSampleRate>config.sampleRate?config.sampleRate*2:config.sampleRate;
+  // sbr is cfg.sbr == 1: the sync extension's SBR flag with an extension rate other than the core rate (equal rates leave -1).
+  return {channels:config.chanConfig,sampleRate:config.extSampleRate||config.sampleRate,decodedSampleRate:sbr?decodedSampleRate:config.extSampleRate||config.sampleRate,sbr};
 }
 
 /**
@@ -268,9 +284,9 @@ export async function openCafDemux(input:ReadHandle,options:CafDemuxOptions):Pro
   if(bytesPerPacket<0||framesPerPacket<0||channels<0)invalid();
   let bitRate=framesPerPacket>0&&bytesPerPacket>0?BigInt.asUintN(64,BigInt(sampleRate)*BigInt(bytesPerPacket)*8n)/BigInt(framesPerPacket):0n;
   bitRate=BigInt.asIntN(64,bitRate);
-  const codec=codecTag==='lpcm'?cafLpcmCodec(bitsPerCodedSample,formatFlags):CAF_CODEC_TAGS.find(([,tag])=>tag===codecTag)?.[0]??null;
+  const codec=codecTag==='lpcm'?cafLpcmCodec(bitsPerCodedSample,formatFlags):cafCodecForTag(codecTag);
   let extradata:Uint8Array|null=null,layout:CafLayout={kind:'unspec'},initialPadding=0,remainder=0,nbFrames=0n,duration:bigint|null=null,numPackets=0n,numBytes=0n;
-  let dataStart=0n,dataSize=0n,foundData=false,codecRate=sampleRate;
+  let dataStart=0n,dataSize=0n,foundData=false,codecRate=sampleRate,decodedRate:number|null=null;
   const index:{pos:bigint;timestamp:bigint}[]=[],metadata:(readonly [string,string])[]=[];
   const body=async(pos:bigint,chunkSize:bigint,label:string)=>{
     const available=size-pos,length=chunkSize<available?chunkSize:available;
@@ -332,7 +348,7 @@ export async function openCafDemux(input:ReadHandle,options:CafDemuxOptions):Pro
           const parameters=aacCookieParameters(extradata!);
           // ff_mp4_read_dec_config_descr: a different channel count resets the layout to unspecified.
           if(parameters.channels!==channelsNow){layout={kind:'unspec'};channelsNow=parameters.channels;}
-          codecRate=parameters.sampleRate;
+          codecRate=parameters.sampleRate;decodedRate=parameters.decodedSampleRate;
         }else if(codec==='alac'){
           if(data.length<24)invalid('invalid ALAC magic cookie');
           if(fourcc(data,4)==='frma'&&fourcc(data,8)==='alac'){
@@ -417,7 +433,7 @@ export async function openCafDemux(input:ReadHandle,options:CafDemuxOptions):Pro
   if(!codecRate)unsupported('CAF input without a positive sample rate is not supported');
   if(!codecChannels)unsupported('CAF input without channels is not supported');
   if(layout.kind==='native'&&popcount(Number(layout.mask&0xffffffffn))+popcount(Number(layout.mask>>32n))!==codecChannels)layout={kind:'unspec'};
-  const stream:CafStreamInfo=Object.freeze({codec,codecTag,formatFlags,sampleRate:codecRate,bytesPerPacket,framesPerPacket,channels:codecChannels,bitsPerCodedSample,frameSize:framesPerPacket!==1?framesPerPacket:0,bitRate,extradata,layout,initialPadding,remainder,nbFrames,duration,numPackets,numBytes,dataStart,dataSize,indexEntries:index.length});
+  const stream:CafStreamInfo=Object.freeze({codec,codecTag,formatFlags,sampleRate:codecRate,decodedSampleRate:decodedRate??codecRate,bytesPerPacket,framesPerPacket,channels:codecChannels,bitsPerCodedSample,frameSize:framesPerPacket!==1?framesPerPacket:0,bitRate,extradata,layout,initialPadding,remainder,nbFrames,duration,numPackets,numBytes,dataStart,dataSize,indexEntries:index.length});
   const frozenIndex=Object.freeze(index.map(entry=>Object.freeze({...entry})));
   const frozenMetadata=Object.freeze(metadata.map(entry=>Object.freeze([entry[0],entry[1]] as const)));
   return Object.freeze({stream,metadata:frozenMetadata,dataOffset:dataStart,
@@ -465,6 +481,16 @@ export async function openCafDemux(input:ReadHandle,options:CafDemuxOptions):Pro
 export async function* cafPacketsOrThrow(demux:CafDemux,seekTimestamp?:bigint):AsyncGenerator<CafPacket>{
   const iterator=demux.packets(seekTimestamp);
   for(;;){const step=await iterator.next();if(step.done){if(step.value.kind==='error')throw new CafError('invalid-data',step.value.message);return;}yield step.value;}
+}
+
+/**
+ * The packets of a whole demux as ffmpeg's demuxer thread consumes them: a read_packet error ends the stream (fftools logs
+ * "Error during demuxing" and the packets before it are still muxed or decoded; ffmpeg exits 0 without -xerror). The
+ * error message is passed to `onError` once the last good packet has been consumed.
+ */
+export async function* cafPacketsUntilError(demux:CafDemux,onError:(message:string)=>void):AsyncGenerator<CafPacket>{
+  const iterator=demux.packets();
+  for(;;){const step=await iterator.next();if(step.done){if(step.value.kind==='error')onError(step.value.message);return;}yield step.value;}
 }
 
 /** The stream the muxer writes (codecpar and the muxer context): layoutMask null for a layout that is not AV_CHANNEL_ORDER_NATIVE. */

@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {ReadHandle,WriteHandle} from '@edge-ffmpeg/core';
-import {CafError,cafChanPayload,cafCodecFlags,cafCodecTag,cafHeader,cafLpcmCodec,cafPacketTable,cafPacketsOrThrow,cafProbeScore,cafSamplesPerPacket,containerFormat,detectAudioContainer,muxCaf,openCafDemux,outputContainerFor} from '@edge-ffmpeg/containers';
+import {CafError,aacCookieParameters,cafCodecForTag,cafPacketsUntilError,cafChanPayload,cafCodecFlags,cafCodecTag,cafHeader,cafLpcmCodec,cafPacketTable,cafPacketsOrThrow,cafProbeScore,cafSamplesPerPacket,containerFormat,detectAudioContainer,muxCaf,openCafDemux,outputContainerFor} from '@edge-ffmpeg/containers';
 import type {CafMuxStream} from '@edge-ffmpeg/containers';
 import {cafOutputMetadata} from '../../packages/avformat/src/caf-input.js';
 import {ascii,caf,chan,chunk,concat,data,desc,info,noise,pakt,u32,varlen} from '../helpers/caf-synth.js';
@@ -180,5 +180,35 @@ describe('CAF in the container registry',()=>{
     expect((format.mux!.refuse!('pcm_u8') as unknown as {exitCode:number}).exitCode).toBe(183);
     expect((format.mux!.refuse!('adpcm_ms') as unknown as {exitCode:number}).exitCode).toBe(1);
     expect(format.mux!.defaultCodec).toBe('pcm_s16be');
+  });
+});
+
+describe('CAF review regressions restated from utils.c, mpeg4audio.c and fftools',()=>{
+  it('maps format IDs like ff_codec_get_id: exact first, then the first ASCII-uppercased match',()=>{
+    // Written out by hand from ff_codec_caf_tags: exact tags, tags differing only in ASCII case, and no match.
+    const expected:Record<string,string|null>={'ulaw':'pcm_mulaw','ULAW':'pcm_mulaw','uLaW':'pcm_mulaw','ALAC':'alac','AAC ':'aac','AACL':'aac','aacL':'aac','IMA4':'adpcm_ima_qt','MAC3':'mace3','mac3':'mace3',
+      'qclp':'qcelp','QCLP':'qcelp','qdm2':'qdm2','LPCM':'pcm_s8','MS\x00\x02':'adpcm_ms','xxxx':null,'ulaq':null,'\xe1lac':null};
+    for(const [tag,codec] of Object.entries(expected))expect(cafCodecForTag(tag),JSON.stringify(tag)).toBe(codec);
+  });
+  it('reads the 0x2b7 sync extension bit by bit like ff_mpeg4audio_get_config_gb and reports the decoder rate',()=>{
+    // [AudioSpecificConfig, time-base rate, decoder sample_rate, cfg.sbr == 1]; bits decoded by hand (LC 44100 stereo = 12 10).
+    const cases:[string,number,number,boolean][]=[['1210',44100,44100,false],['121056e588',88200,88200,true],['121056e598',48000,88200,true],['121056e5b8',22050,44100,true],
+      ['121056e5a0',44100,44100,false],['121056e500',44100,44100,false],['12102b72c400',88200,88200,true],['1190',48000,48000,false],['119056e5a0',44100,48000,true],['1210000056e588',88200,88200,true],['1210000000',44100,44100,false]];
+    for(const [asc,rate,decoded,sbr] of cases){
+      const bytes=Uint8Array.from(asc.match(/../g)!.map(byte=>parseInt(byte,16)));
+      expect(aacCookieParameters(bytes),asc).toEqual({channels:2,sampleRate:rate,decodedSampleRate:decoded,sbr});
+    }
+    expect(()=>aacCookieParameters(Uint8Array.of(0x12,0x08,0x56,0xe5,0x88))).toThrow(/Mono HE-AAC/);
+    expect(()=>aacCookieParameters(Uint8Array.of(0x2a,0x10))).toThrow(/explicit SBR/);
+  });
+  it('ends the packets at a read_packet error and reports it once after the last good packet',async()=>{
+    const alac=desc({tag:'alac',bytesPerPacket:0,framesPerPacket:4096,channels:2,bits:0}),cookie=chunk('kuki',new Uint8Array(24));
+    const demux=await open(caf(alac,cookie,pakt(2,8192,0,0,[30,40]),data(noise(170,4))));
+    const seen:string[]=[];
+    for await(const packet of cafPacketsUntilError(demux,message=>seen.push(`error ${message}`)))seen.push(`packet ${packet.data.length}`);
+    expect(seen).toEqual(['packet 30','packet 40','error Invalid data found when processing input']);
+    const clean:string[]=[];
+    for await(const packet of cafPacketsUntilError(await open(caf(alac,cookie,pakt(2,8192,0,0,[30,40]),data(noise(70,4)))),message=>clean.push(message)))clean.push(String(packet.data.length));
+    expect(clean).toEqual(['30','40']);
   });
 });

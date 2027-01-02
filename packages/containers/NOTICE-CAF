@@ -9,9 +9,12 @@ put_variable_length_num, caf_write_packet, caf_write_trailer for a seekable
 output), libavformat/caf.c (ff_codec_caf_tags), libavformat/mov_chan.c
 (ff_mov_read_chan and the mov_ch_layout_map channel lists),
 libavformat/isom.c (ff_mov_write_chan and mov_channel_layout,
-ff_mp4_read_dec_config_descr), libavformat/isom.h
+ff_mp4_read_dec_config_descr, whose avpriv_mpeg4audio_get_config2 call
+uses the @edge-ffmpeg/avcodec port of libavcodec/mpeg4audio.c, and the
+aac_decode_frame_int sample rate of libavcodec/aac/aacdec.c), libavformat/isom.h
 (ff_mov_get_lpcm_codec_id), libavformat/mov_esds.c (ff_mov_read_esds),
-libavformat/utils.c (ff_get_pcm_codec_id), libavformat/mov.c
+libavformat/utils.c (ff_get_pcm_codec_id, ff_codec_get_id with the
+ff_toupper4 pass of libavcodec/to_upper4.h), libavformat/mov.c
 (ff_mp4_read_descr_len) and libavutil/dict.c (av_dict_set replacement order).
 Copyright (c) 2007 Justin Ruggles (cafdec.c), (c) 2011 Carl Eugen Hoyos
 (cafenc.c), (c) 2007 Justin Ruggles (caf.c), (c) 2011 Justin Ruggles
@@ -19,8 +22,8 @@ Copyright (c) 2007 Justin Ruggles (cafdec.c), (c) 2011 Carl Eugen Hoyos
 LGPL-2.1-or-later. See COPYING.LGPLv2.1 and
 ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
 remain in the pinned upstream submodule.
-This is a scoped TypeScript adaptation: FLAC and Opus cookies, HE-AAC
-cookies, custom (non-native) channel orders for PCM, short final packets,
+This is a scoped TypeScript adaptation: FLAC and Opus cookies, explicit
+and mono HE-AAC cookies, custom (non-native) channel orders for PCM, short final packets,
 truncated chunks and chunk sequences Native reads past their bounds are
 refused; the input is always seekable and the output is written with its
 sizes known in advance (the seekable trailer's data size and pakt chunk).

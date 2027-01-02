@@ -10,7 +10,7 @@ import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {parseFrameLimit} from '@edge-ffmpeg/cli';
 import {AlacDecoder,AlacError,ALAC_EXTRADATA_SIZE} from '@edge-ffmpeg/avcodec';
 import type {AlacDecodedFrame} from '@edge-ffmpeg/avcodec';
-import {cafPacketsOrThrow,CafError,MatroskaDemuxError,openMatroskaFile} from '@edge-ffmpeg/containers';
+import {cafPacketsUntilError,CafError,MatroskaDemuxError,openMatroskaFile} from '@edge-ffmpeg/containers';
 import type {CafDemux,MatroskaFile,Mp4Input,Mp4TrackInfo} from '@edge-ffmpeg/containers';
 import type {AudioFrameData} from '@edge-ffmpeg/avutil';
 import {resolveFlacOutput} from './flac-output.js';
@@ -300,11 +300,13 @@ export async function executeAlacCafDecode(command:ParsedCommand,context:Backend
  if(request.maps.length>1||request.maps.some(map=>!/^0(?::(?:0|a(?::0)?))?\??$/.test(map)))unsupported('ALAC decoding requires exactly one selected audio stream');
  const tags=demux.metadata.some(([key])=>key.toLowerCase()!=='encoder');
  if(tags&&!request.stripMetadata&&['wav','aiff','au'].includes(request.outputConfiguration.format))unsupported('CAF metadata cannot yet be written to '+request.outputConfiguration.format+'; use -map_metadata -1');
+ // A read_packet error ends the packets ("Error during demuxing", exit 0), as caf-input.ts cafDemuxErrorReporter.
+ let demuxReported=false;const demuxError=(message:string)=>{if(demuxReported)return;demuxReported=true;context.reportDiagnostic?.({code:'caf-demux-error',message:'Error during demuxing: '+message});};
  const source:AlacPacketSource={label:'CAF',extradata,channels:extradata[21]||stream.channels,signature:[stream.numPackets,stream.numBytes].join('/'),
   packets(signal){
    return (async function*():AsyncGenerator<AlacSourcePacket>{
     try{
-     for await(const packet of cafPacketsOrThrow(demux)){signal.throwIfAborted();yield packet.skipSamples?.end?{data:packet.data,discardPadding:packet.skipSamples.end}:{data:packet.data};}
+     for await(const packet of cafPacketsUntilError(demux,demuxError)){signal.throwIfAborted();yield packet.skipSamples?.end?{data:packet.data,discardPadding:packet.skipSamples.end}:{data:packet.data};}
     }catch(error){if(error instanceof CafError)throw new ExecutionError(error.code==='invalid-data'?'invalid-data':error.code==='resource-limit'?'resource-budget':'unsupported-command',error.message);throw error;}
    })();
   }};

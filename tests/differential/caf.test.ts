@@ -283,3 +283,105 @@ describe('CAF in ffprobe and through the CLI launchers',()=>{
     }finally{rmSync(root,{recursive:true,force:true});}
   },300000);
 });
+
+/** The chunks of a CAF file (after the 8-byte file header) as [tag, payload]; `rebuild` writes them back with their sizes. */
+function chunksOf(bytes:Uint8Array):[string,Uint8Array][]{
+  const out:[string,Uint8Array][]=[],view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  for(let at=8;at<bytes.length;){const size=Number(view.getBigInt64(at+4));out.push([String.fromCharCode(...bytes.subarray(at,at+4)),bytes.slice(at+12,at+12+size)]);at+=12+size;}
+  return out;
+}
+const rebuild=(original:Uint8Array,chunks:readonly (readonly [string,Uint8Array])[])=>concat(original.subarray(0,8),...chunks.map(([tag,payload])=>chunk(tag,payload)));
+const fixture=(name:string)=>new Uint8Array(readFileSync(join(fixtures,name)));
+/** The desc chunk's format ID replaced (file offset 28). */
+function retag(name:string,tag:string):Uint8Array{const bytes=fixture(name);bytes.set(ascii(tag),28);return bytes;}
+/** An esds magic cookie (version/flags, ES_Descriptor, DecoderConfigDescriptor of object type 0x40) carrying `asc`. */
+const esdsCookie=(asc:Uint8Array)=>concat(Uint8Array.of(0x03,0x80,0x80,0x80),Uint8Array.of(0x03,0x80,0x80,0x80,20+asc.length,0,0,0x04),Uint8Array.of(0x04,0x80,0x80,0x80,17+asc.length,0x40,0x14,0,0x18,0,0,0,0,0,0,1,0xf4,0),Uint8Array.of(0x05,0x80,0x80,0x80,asc.length),asc,Uint8Array.of(0x06,0x80,0x80,0x80,1,2));
+const hex=(text:string)=>Uint8Array.from(text.match(/../g)!.map(byte=>parseInt(byte,16)));
+
+describe('CAF review regressions against Native',()=>{
+  it('reads the AudioSpecificConfig sync extension like avpriv_mpeg4audio_get_config2 (SBR rates in copy listings and ffprobe)',async()=>{
+    const {root,filesystem,ffmpeg}=await setup('edge-caf-sbr-');
+    try{
+      const node=new FFprobe({filesystem,maxReadBytes:65536}),mismatches:string[]=[];let probed=0,refusedProbes=0;
+      // AAC-LC 44100 stereo, then 0x2b7 + AOT 5 + sbr flag + extension index. cfg.sbr == 1 (the extension rate as the time base,
+      // the decoder's core rate doubled when the extension rate is above it as sample_rate): 88200, 48000, 22050, and the
+      // extension one bit off the byte boundary (the bit-by-bit search), and 44100 below a 48000 core. cfg.sbr -1 or 0 (the core rate): the base rate as
+      // extension rate, the sbr flag 0, no extension.
+      const variants:Record<string,[string,boolean]>={sbr88200:['121056e588',true],sbr48000:['121056e598',true],sbr22050:['121056e5b8',true],sbrShifted:['12102b72c400',true],sbrBelow:['119056e5a0',true],sbrSame:['121056e5a0',false],sbrOff:['121056e500',false],none:['1210',false]};
+      for(const [name,[asc,sbr]] of Object.entries(variants)){
+        const bytes=fixture('apple-aac-stereo.caf');
+        writeFileSync(join(root,`${name}.caf`),rebuild(bytes,chunksOf(bytes).map(([tag,payload])=>[tag,tag==='kuki'?esdsCookie(hex(asc)):payload])));
+        await same(root,ffmpeg,['-i',`/${name}.caf`,'-c','copy','-f','framecrc'],`/${name}.crc`);
+        await same(root,ffmpeg,['-i',`/${name}.caf`,'-c','copy','-bitexact','-f','framemd5'],`/${name}.md5`);
+        const args=['-v','error','-show_format','-show_streams',`${name}.caf`],expected=nativeProbe(root,args),ours=await node.exec(args);
+        expect(expected.status,name).toBe(0);
+        if(sbr){
+          // The profile Native reports depends on SBR data in the first frames (the SBR decoder is not ported): refused.
+          expect(ours.exitCode,name).not.toBe(0);expect(ours.stderr,name).toMatch(/sync extension/);refusedProbes++;
+          await refused(root,ffmpeg,['-i',`/${name}.caf`,'-f','f32le'],`/${name}.f32`,0,1,/sync extension/);
+        }else{
+          if(ours.exitCode!==0||!Buffer.from(ours.stdout).equals(expected.stdout))mismatches.push(`${name}\n--native--\n${expected.stdout.toString('latin1')}\n--ours--\n${Buffer.from(ours.stdout).toString('latin1')}${ours.stderr}`);
+          probed++;
+          await same(root,ffmpeg,['-i',`/${name}.caf`,'-f','f32le'],`/${name}.f32`);
+        }
+      }
+      expect(mismatches.slice(0,2).join('\n\n'),`${mismatches.length} mismatches`).toBe('');
+      expect([probed,refusedProbes]).toEqual([3,5]);
+      // Mono with SBR: the decoder turns on parametric stereo and reports two channels; refused before any output.
+      const mono=fixture('apple-aac-mono.caf');
+      writeFileSync(join(root,'mono-sbr.caf'),rebuild(mono,chunksOf(mono).map(([tag,payload])=>[tag,tag==='kuki'?esdsCookie(hex('120856e588')):payload])));
+      await refused(root,ffmpeg,['-i','/mono-sbr.caf','-c','copy','-f','framecrc'],'/mono-sbr.crc',0,1,/Mono HE-AAC/);
+    }finally{rmSync(root,{recursive:true,force:true});}
+  },300000);
+  it('maps format IDs through ff_codec_get_id\'s case-insensitive ff_toupper4 pass',async()=>{
+    const {root,filesystem,ffmpeg}=await setup('edge-caf-toupper-');
+    try{
+      const node=new FFprobe({filesystem,maxReadBytes:65536}),mismatches:string[]=[];
+      const files:Record<string,Uint8Array>={ULAW:retag('apple-ulaw-mono.caf','ULAW'),Alaw:retag('apple-alaw-stereo.caf','Alaw'),ALAC:retag('apple-alac-s16-stereo.caf','ALAC'),AAC:retag('apple-aac-stereo.caf','AAC '),AACL:retag('apple-aac-stereo.caf','AACL'),LPCM:retag('apple-lei16-stereo.caf','LPCM')};
+      for(const [name,bytes] of Object.entries(files)){
+        writeFileSync(join(root,`${name}.caf`),bytes);
+        const args=['-v','error','-show_format','-show_streams',`${name}.caf`],expected=nativeProbe(root,args),ours=await node.exec(args);
+        if(expected.status!==ours.exitCode||!Buffer.from(ours.stdout).equals(expected.stdout))mismatches.push(`${name}\n--native--\n${expected.stdout.toString('latin1')}\n--ours--\n${Buffer.from(ours.stdout).toString('latin1')}${ours.stderr}`);
+      }
+      expect(mismatches.slice(0,2).join('\n\n'),`${mismatches.length} mismatches`).toBe('');
+      for(const name of ['ULAW','Alaw']){await same(root,ffmpeg,['-i',`/${name}.caf`,'-f','s16le'],`/${name}.raw`);await same(root,ffmpeg,['-i',`/${name}.caf`,'-c','copy','-f','framecrc'],`/${name}.crc`);}
+      await same(root,ffmpeg,['-i','/ALAC.caf','-map_metadata','-1','-bitexact'],'/ALAC.wav');await same(root,ffmpeg,['-i','/ALAC.caf','-c','copy'],'/ALAC-copy.caf');await same(root,ffmpeg,['-i','/ALAC.caf','-c','copy','-f','framemd5'],'/ALAC.md5');
+      for(const name of ['AAC','AACL']){await same(root,ffmpeg,['-i',`/${name}.caf`,'-f','f32le'],`/${name}.f32`);await same(root,ffmpeg,['-i',`/${name}.caf`,'-c','copy','-f','framecrc'],`/${name}.crc`);}
+      // 'LPCM' is pcm_s8 by the case-insensitive pass (not ff_mov_get_lpcm_codec_id): 4-byte packets of pcm_s8 are refused.
+      await refused(root,ffmpeg,['-i','/LPCM.caf','-f','s16le'],'/LPCM.raw',0,1,/packets other than one whole sample frame/);
+    }finally{rmSync(root,{recursive:true,force:true});}
+  },300000);
+  it('ends the packets at a read_packet error after the header like fftools ("Error during demuxing", exit 0)',async()=>{
+    const {root,ffmpeg}=await setup('edge-caf-demux-error-');
+    try{
+      // Data running past the packet table's byte total: the packet after the last index entry is AVERROR_INVALIDDATA.
+      for(const source of ['apple-alac-s16-stereo.caf','apple-aac-stereo.caf']){
+        const bytes=fixture(source),name=`extra-${source}`;
+        writeFileSync(join(root,name),rebuild(bytes,chunksOf(bytes).map(([tag,payload])=>[tag,tag==='data'?concat(payload,new Uint8Array(100)):payload])));
+        const outputs:[string[],string][]=[[['-c','copy','-f','framecrc'],'crc'],[['-c','copy','-bitexact','-f','framemd5'],'md5'],[['-f','framemd5'],'dec.md5'],[['-map_metadata','-1','-bitexact'],'wav']];
+        if(source.includes('alac'))outputs.push([['-c','copy'],'caf'],[['-c','copy','-bitexact'],'bitexact.caf']);
+        for(const [args,ext] of outputs){
+          const expected=runNative(root,['-v','error','-i',`/${name}`,...args,`/native.${name}.${ext}`]);
+          expect(expected.stderr).toMatch(/Error during demuxing: Invalid data found when processing input/);
+          await same(root,ffmpeg,['-i',`/${name}`,...args],`/${name}.${ext}`);
+          const result=await ffmpeg.exec(['-y','-i',`/${name}`,...args,`/again.${ext}`]);
+          expect(result.diagnostics.map(diagnostic=>diagnostic.message)).toEqual(['Error during demuxing: Invalid data found when processing input']);
+        }
+        // -xerror turns the demuxing error into Native's exit 183; the route refuses the option before any output.
+        await refused(root,ffmpeg,['-xerror','-i',`/${name}`,'-c','copy','-f','framecrc'],`/${name}-xerror.crc`,183,1);
+      }
+    }finally{rmSync(root,{recursive:true,force:true});}
+  },300000);
+  it('refuses reading back its own 7.1 and 7.1(wide-side) CAF files (chan tags 128 and 126, non-native orders) that Native reads',async()=>{
+    const {root,ffmpeg}=await setup('edge-caf-roundtrip-');
+    try{
+      writeFileSync(join(root,'in.raw'),s16(400,8,5));
+      for(const layout of ['7.1','7.1(wide-side)']){
+        const name=`l-${layout.replace(/[()]/g,'')}.caf`,wav=`w-${layout.replace(/[()]/g,'')}.wav`;
+        expect(runNative(root,['-f','s16le','-ch_layout',layout,'-i','/in.raw','-bitexact',`/${wav}`]).status).toBe(0);
+        await same(root,ffmpeg,['-i',`/${wav}`,'-bitexact'],`/${name}`);
+        await refused(root,ffmpeg,['-i',`/${name}`,'-bitexact'],`/${name}.wav`,0,1,/non-native channel order/);
+      }
+    }finally{rmSync(root,{recursive:true,force:true});}
+  },300000);
+});

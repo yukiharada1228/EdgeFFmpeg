@@ -7,7 +7,7 @@ import type {BackendContext,ReadHandle} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {parseFrameLimit} from '@edge-ffmpeg/cli';
 import {getPcmFormat} from '@edge-ffmpeg/avcodec';
-import {cafPacketsOrThrow,CafError,MatroskaDemuxError,openMatroskaFile,rawPcmCodec} from '@edge-ffmpeg/containers';
+import {aacCookieParameters,cafPacketsUntilError,CafError,MatroskaDemuxError,openMatroskaFile,rawPcmCodec} from '@edge-ffmpeg/containers';
 import type {CafDemux,MatroskaFile,Mp4Input,Mp4TrackInfo} from '@edge-ffmpeg/containers';
 import {resolveFlacOutput} from './flac-output.js';
 import {compileFlacTransform,executeDecodedAudioTransform} from './flac-transform.js';
@@ -323,11 +323,15 @@ export async function executeAacCafDecode(command:ParsedCommand,context:BackendC
  if(request.maps.length>1||request.maps.some(map=>!/^0(?::(?:0|a(?::0)?))?\??$/.test(map)))unsupported('AAC decoding requires exactly one selected audio stream');
  const label=METADATA_LABEL[request.outputConfiguration.format];
  if(label&&!request.stripMetadata&&demux.metadata.some(([key])=>key.toLowerCase()!=='encoder'))unsupported(`Input metadata for the ${label} muxer is not implemented; use -map_metadata -1`);
+ // The backward-compatible SBR sync extension sets the stream rate to the SBR rate; the SBR decoder is not ported.
+ if(stream.extradata&&aacCookieParameters(stream.extradata).sbr)unsupported('HE-AAC (SBR signalled by the AudioSpecificConfig sync extension) in CAF is not implemented');
+ // A read_packet error ends the packets ("Error during demuxing", exit 0), as caf-input.ts cafDemuxErrorReporter.
+ let demuxReported=false;const demuxError=(message:string)=>{if(demuxReported)return;demuxReported=true;context.reportDiagnostic?.({code:'caf-demux-error',message:'Error during demuxing: '+message});};
  const extradata=stream.extradata?stream.extradata.slice():null;
  const source:AacPacketSource={label:'CAF',extradata,sampleRate:stream.sampleRate,channels:stream.channels,signature:[stream.numPackets,stream.numBytes,stream.sampleRate,stream.channels].join('/'),
   packets(signal){return (async function*():AsyncGenerator<AacSourcePacket>{
    try{
-    for await(const packet of cafPacketsOrThrow(demux)){
+    for await(const packet of cafPacketsUntilError(demux,demuxError)){
      signal.throwIfAborted();
      const side=packet.skipSamples;
      yield side?{data:packet.data,...(side.start?{skipSamples:side.start}:{}),...(side.end?{discardPadding:side.end}:{})}:{data:packet.data};

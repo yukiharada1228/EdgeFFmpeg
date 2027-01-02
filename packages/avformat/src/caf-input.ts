@@ -9,7 +9,7 @@ import type {BackendContext,ReadHandle,WriteHandle} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {channelLayoutName,defaultChannelLayout} from '@edge-ffmpeg/avutil';
 import {ALAC_CHANNEL_LAYOUTS} from '@edge-ffmpeg/avcodec';
-import {CafError,cafMuxRefusal,rawPcmCodec,cafPacketsOrThrow,detectCaf,frameCrcListing,frameHashListing,muxCaf,openCafDemux,supportsCafPcmCodec} from '@edge-ffmpeg/containers';
+import {CafError,cafMuxRefusal,rawPcmCodec,cafPacketsUntilError,detectCaf,frameCrcListing,frameHashListing,muxCaf,openCafDemux,supportsCafPcmCodec} from '@edge-ffmpeg/containers';
 import type {CafDemux,CafMuxStream} from '@edge-ffmpeg/containers';
 import {assertOutputPolicy} from './output-policy.js';
 import {openOutputGroup,OutputGroupError} from './output-group.js';
@@ -30,6 +30,14 @@ const DECODED_CODECS=['alac','aac'];
 export function cafExecutionError(error:unknown):unknown{
   if(error instanceof CafError)return error.code==='invalid-data'?new ExecutionError('invalid-data',error.message,{exitCode:183}):new ExecutionError(error.code==='resource-limit'?'resource-budget':'unsupported-command',error.message);
   return error;
+}
+/**
+ * A read_packet error after read_header: fftools logs "[in#0/caf] Error during demuxing: <error>" once, muxes or decodes
+ * the packets read before it and exits 0 (the route refuses -xerror). Passes over the packets report it only once.
+ */
+export function cafDemuxErrorReporter(context:BackendContext):(message:string)=>void{
+  let reported=false;
+  return message=>{if(reported)return;reported=true;context.reportDiagnostic?.({code:'caf-demux-error',message:'Error during demuxing: '+message});};
 }
 function waitIo<T>(pending:PromiseLike<T>,signal:AbortSignal):Promise<T>{return new Promise((resolve,reject)=>{const abort=()=>reject(signal.reason);signal.addEventListener('abort',abort,{once:true});void Promise.resolve(pending).then(value=>{signal.removeEventListener('abort',abort);if(signal.aborted)reject(signal.reason);else resolve(value);},error=>{signal.removeEventListener('abort',abort);reject(signal.aborted?signal.reason:error);});if(signal.aborted){signal.removeEventListener('abort',abort);abort();}});}
 export function openCafInput(reader:ReadHandle,context:BackendContext):Promise<CafDemux>{
@@ -140,7 +148,7 @@ function streamLayout(demux:CafDemux):{readonly mask:bigint;readonly name:string
 const te=new TextEncoder();
 /** -c copy of a non-PCM CAF stream into caf, framecrc or framemd5. */
 async function executeCafCopy(command:ParsedCommand,context:BackendContext,reader:ReadHandle,demux:CafDemux):Promise<readonly string[]>{
-  const request=compileCopy(command),stream=demux.stream,signal=context.signal,budget=context.budget;
+  const request=compileCopy(command),stream=demux.stream,signal=context.signal,budget=context.budget,demuxError=cafDemuxErrorReporter(context);
   const codec=stream.codec;
   if(codec===null)return unsupported(`CAF stream copy of an unknown codec tag '${stream.codecTag}' is not implemented`);
   if(request.format==='caf'){
@@ -150,10 +158,10 @@ async function executeCafCopy(command:ParsedCommand,context:BackendContext,reade
     if(!CAF_COPY_CODECS.includes(codec))unsupported(`CAF stream copy of ${codec} into caf is not implemented (${CAF_COPY_CODECS.join(' and ')} are)`);
   }
   const layout=streamLayout(demux);
-  // First pass: read_packet errors surface here, before any output exists; it also sizes the data chunk.
+  // First pass: sizes the data chunk; a read_packet error ends the packets (every pass stops at the same packet).
   let dataBytes=0n,count=0;
-  const maxTable=Math.max(1,Math.floor(budget.maxResidentBytes/32));
-  try{for await(const packet of cafPacketsOrThrow(demux)){signal.throwIfAborted();dataBytes+=BigInt(packet.data.length);if(++count>maxTable)throw new ExecutionError('resource-budget','CAF packet table exceeds the resident budget');}}
+  const maxTable=Math.max(1,Math.floor(budget.maxResidentBytes/32)),ignore=()=>{};
+  try{for await(const packet of cafPacketsUntilError(demux,ignore)){signal.throwIfAborted();dataBytes+=BigInt(packet.data.length);if(++count>maxTable)throw new ExecutionError('resource-budget','CAF packet table exceeds the resident budget');}}
   catch(error){throw cafExecutionError(error);}
   if(!count)unsupported('CAF stream copy of an input without packets is not implemented');
   await assertOutputPolicy(context,request.outputPath,request.overwrite,request.noOverwrite);
@@ -162,9 +170,9 @@ async function executeCafCopy(command:ParsedCommand,context:BackendContext,reade
     const writer=group.writers[0]!,maxWriteBytes=budget.maxBufferBytes;
     if(request.format==='caf'){
       const muxStream:CafMuxStream={codec,channels:stream.channels,sampleRate:stream.sampleRate,blockAlign:stream.bytesPerPacket,frameSize:stream.frameSize,layoutMask:layout.mask,extradata:stream.extradata,initialPadding:stream.initialPadding,metadata:cafOutputMetadata(demux.metadata,request.stripMetadata,request.bitexact)};
-      const packets=async function*(){try{for await(const packet of cafPacketsOrThrow(demux))yield {data:packet.data,duration:packet.duration};}catch(error){throw cafExecutionError(error);}};
+      const packets=async function*(){try{for await(const packet of cafPacketsUntilError(demux,demuxError))yield {data:packet.data,duration:packet.duration};}catch(error){throw cafExecutionError(error);}};
       await muxCaf(writer,muxStream,packets(),{dataBytes,maxWriteBytes,maxTableEntries:maxTable,signal});
-    }else await writeCopyListing(writer,request,demux,layout.name,maxWriteBytes,signal);
+    }else await writeCopyListing(writer,request,demux,layout.name,maxWriteBytes,signal,demuxError);
     await group.commit();return [request.outputPath];
   }catch(error){
     if(error instanceof OutputGroupError)throw error;
@@ -173,12 +181,12 @@ async function executeCafCopy(command:ParsedCommand,context:BackendContext,reade
   }
 }
 /** framecrc/framemd5 of the copied stream: the extradata line, ff_framehash_write_header and one row per packet with its skip samples side data. */
-async function writeCopyListing(output:WriteHandle,request:CopyRequest,demux:CafDemux,layout:string,maxWriteBytes:number,signal:AbortSignal):Promise<void>{
+async function writeCopyListing(output:WriteHandle,request:CopyRequest,demux:CafDemux,layout:string,maxWriteBytes:number,signal:AbortSignal,demuxError:(message:string)=>void):Promise<void>{
   const stream=demux.stream,listing=request.format==='framemd5'?frameHashListing('md5'):frameCrcListing;
   try{
     const write=async(text:string)=>{const bytes=te.encode(text);for(let at=0;at<bytes.length;at+=maxWriteBytes){signal.throwIfAborted();await output.write(bytes.subarray(at,at+maxWriteBytes));}};
-    await write(listing.preamble+(stream.extradata?.length?listing.extradata(stream.extradata):'')+(request.bitexact?'':'#software: Lavf63.1.102\n')+`#tb 0: 1/${stream.sampleRate}\n#media_type 0: audio\n#codec_id 0: ${stream.codec}\n#sample_rate 0: ${stream.sampleRate}\n#channel_layout_name 0: ${layout}\n`+listing.columns);
-    for await(const packet of cafPacketsOrThrow(demux)){
+    await write(listing.preamble+(stream.extradata?.length?listing.extradata(stream.extradata):'')+(request.bitexact?'':'#software: Lavf63.1.102\n')+`#tb 0: 1/${stream.sampleRate}\n#media_type 0: audio\n#codec_id 0: ${stream.codec}\n#sample_rate 0: ${stream.decodedSampleRate}\n#channel_layout_name 0: ${layout}\n`+listing.columns);
+    for await(const packet of cafPacketsUntilError(demux,demuxError)){
       const row=listing.row();row.update(packet.data,signal);
       const side=packet.skipSamples?[{type:'skip_samples' as const,data:skipSamplesData(packet.skipSamples.start,packet.skipSamples.end)}]:undefined;
       await write(`0, ${String(packet.pts).padStart(10)}, ${String(packet.pts).padStart(10)}, ${String(packet.duration).padStart(8)}, ${String(packet.data.length).padStart(8)}, ${row.finish(1,side)}\n`);

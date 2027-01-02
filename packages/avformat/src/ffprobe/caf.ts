@@ -6,7 +6,7 @@
 import type { ReadHandle } from '@edge-ffmpeg/core';
 import { channelLayoutName } from '@edge-ffmpeg/avutil';
 import { ALAC_CHANNEL_LAYOUTS } from '@edge-ffmpeg/avcodec';
-import { CafError, openCafDemux } from '@edge-ffmpeg/containers';
+import { CafError, aacCookieParameters, openCafDemux } from '@edge-ffmpeg/containers';
 import type { CafDemux } from '@edge-ffmpeg/containers';
 import { audioCodecs } from './codecs.js';
 import { Dict } from './dict.js';
@@ -51,6 +51,9 @@ export async function probeCaf(reader: ProbeReader, probeScore: number): Promise
   } else if (codec === 'aac') {
     const extradata = stream.extradata!;
     if ((extradata[0]! >> 3) !== 2) throw new FFprobeRefusal('AAC in CAF other than AAC-LC is not supported by the ffprobe port');
+    // cfg.sbr == 1 from the sync extension: the profile avformat_find_stream_info takes from the decoder is HE-AAC when the
+    // first frames carry SBR data (aacdec.c decode_extension_payload), which needs the SBR decoder this port does not have.
+    if (aacCookieParameters(extradata).sbr) throw new FFprobeRefusal('AAC in CAF with SBR signalled by the AudioSpecificConfig sync extension is not supported by the ffprobe port');
     codecName = 'aac'; codecLongName = 'AAC (Advanced Audio Coding)'; sampleFormat = 'fltp'; profile = 'LC'; mimeCodecString = 'mp4a.40.2';
     layoutMask = stream.channels === 1 ? 0x4n : 0x3n;
   } else if (codec === 'adpcm_ima_qt') {
@@ -64,7 +67,7 @@ export async function probeCaf(reader: ProbeReader, probeScore: number): Promise
   return {
     streams: [{
       index: 0, codecName, codecLongName, profile, codecType: 'audio', codecTag: tagValue(stream.codecTag), mimeCodecString,
-      audio: { sampleFormat, sampleRate: stream.sampleRate, channels: stream.channels, channelLayout: layoutMask === null ? null : channelLayoutName(layoutMask), bitsPerSample, initialPadding: stream.initialPadding },
+      audio: { sampleFormat, sampleRate: stream.decodedSampleRate, channels: stream.channels, channelLayout: layoutMask === null ? null : channelLayoutName(layoutMask), bitsPerSample, initialPadding: stream.initialPadding },
       rFrameRate: { num: 0, den: 0 }, avgFrameRate: { num: 0, den: 0 }, timeBase: timing.timeBase, startTime: timing.startTime, duration: timing.duration,
       bitRate: stream.bitRate, bitsPerRawSample, nbFrames: stream.nbFrames, extradataSize: stream.extradata?.length ?? 0, disposition: 0, tags: null,
     }],
