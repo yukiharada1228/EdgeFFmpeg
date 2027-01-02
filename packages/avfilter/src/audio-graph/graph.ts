@@ -12,6 +12,8 @@ import {AcrossfadeFilter,acrossfadeFormats,acrossfadeSamples} from './acrossfade
 import {AmixFilter} from './amix.js';
 import {AmergeFilter,amergeLayout} from './amerge.js';
 import {AsplitFilter} from './asplit.js';
+import {AsendcmdFilter} from './asendcmd.js';
+import {ENOSYS,SidechainFilter} from './sidechain.js';
 import {FormatConvertFilter} from './convert.js';
 import {AudioFilterGraph,BufferSink,BufferSource,EAGAIN,EOF,PassThrough} from './engine.js';
 import type {GraphFilter,GraphLink} from './engine.js';
@@ -56,7 +58,7 @@ export interface AudioFilterComplex {
   plan(inputs:readonly AudioGraphInput[],outputs:readonly AudioGraphOutput[]):AudioGraphPlan;
 }
 export const isAudioGraphFilter=(name:string):name is AudioGraphFilterName=>(audioGraphFilterNames as readonly string[]).includes(name);
-/** Parses a -filter_complex description built only from amix, amerge, join, asplit and acrossfade. */
+/** Parses a -filter_complex description built only from amix, amerge, join, asplit, acrossfade, sidechaincompress, sidechaingate and asendcmd. */
 export function compileAudioFilterComplex(description:string):AudioFilterComplex{
   let topology:FilterTopology<AudioGraphConfiguration>;
   try{
@@ -64,7 +66,7 @@ export function compileAudioFilterComplex(description:string):AudioFilterComplex
       if(!isAudioGraphFilter(token.name))throw new AudioGraphError(`Unsupported filter in audio filter graph: ${token.name}`);
       const configuration=parseAudioGraphFilter(token.name,token.options);
       if(configuration.filter==='join')parseJoinMaps(configuration.map,configuration.layout,configuration.inputs);
-      const inputs=configuration.filter==='asplit'?1:configuration.inputs,outputs=configuration.filter==='asplit'?configuration.outputs:1;
+      const inputs=configuration.filter==='asplit'||configuration.filter==='asendcmd'?1:configuration.filter==='sidechaincompress'||configuration.filter==='sidechaingate'?2:configuration.inputs,outputs=configuration.filter==='asplit'?configuration.outputs:1;
       if(inputs>32||outputs>32)throw new AudioGraphError('Audio filter graphs support at most 32 pads per filter');
       return {inputs,outputs,inputTypes:Array(inputs).fill('audio'),outputTypes:Array(outputs).fill('audio'),configuration};
     });
@@ -120,10 +122,15 @@ function planGraph(topology:FilterTopology<AudioGraphConfiguration>,inputs:reado
       case 'join':set=lists.create(planarSampleFormats);break;
       case 'asplit':set=lists.create(allSampleFormats);break;
       case 'acrossfade':set=lists.create(acrossfadeFormats);break;
+      // ff_set_sample_formats_from_list2 with AV_SAMPLE_FMT_DBL only, shared by every pad.
+      case 'sidechaincompress':case 'sidechaingate':set=lists.create(['dbl']);break;
+      case 'asendcmd':set=lists.create(allSampleFormats);break;
     }
     // amix, asplit and acrossfade share ff_all_channel_counts() across pads; join takes any input layout and outputs its option; amerge queries later.
     const shared=layouts.create(null);
-    const inputLayouts=configuration.filter==='join'?Array.from({length:node.inputs},()=>layouts.create(null)):Array<number>(node.inputs).fill(shared);
+    // The sidechain filters give their second input its own ff_all_channel_counts(); the generic code links the main input and the output.
+    const inputLayouts=configuration.filter==='join'?Array.from({length:node.inputs},()=>layouts.create(null))
+      :configuration.filter==='sidechaincompress'||configuration.filter==='sidechaingate'?[shared,layouts.create(null)]:Array<number>(node.inputs).fill(shared);
     const outputLayouts=configuration.filter==='join'?[layouts.create(configuration.layout)]:Array<number>(node.outputs).fill(shared);
     nodes.push({name:`Parsed_${node.name}_${index}`,kind:'user',node:index,inputSets:Array(node.inputs).fill(set),outputSets:Array(node.outputs).fill(set),inputLayouts,outputLayouts,declared:false,inputs:Array(node.inputs).fill(null),outputs:Array(node.outputs).fill(null)});
   }
@@ -239,6 +246,8 @@ function propagateStreams(topology:FilterTopology<AudioGraphConfiguration>,nodes
           layout=ins[0]!.layout;break;
         case 'amerge':layout=amergeLayout(ins.map(link=>link.layout)).layout;break;
         case 'join':joinRouting(configuration.layout,parseJoinMaps(configuration.map,configuration.layout,configuration.inputs),ins.map(link=>link.layout));layout=configuration.layout;break;
+        // The output takes the main input's layout; the sidechain keeps its own channel count.
+        case 'sidechaincompress':case 'sidechaingate':case 'asendcmd':layout=ins[0]!.layout;break;
       }
       if(configuration.filter==='acrossfade')acrossfadeSamples(configuration,rate);
       for(const link of node.outputs){link!.rate=rate;link!.layout=layout;}
@@ -270,19 +279,44 @@ async function runGraph(topology:FilterTopology<AudioGraphConfiguration>,nodes:r
           case 'join':filter=new JoinFilter(node.name,joinRouting(configuration.layout,parseJoinMaps(configuration.map,configuration.layout,configuration.inputs),ins.map(link=>link.layout)),configuration.inputs,formatOf(out));break;
           case 'asplit':filter=new AsplitFilter(node.name);break;
           case 'acrossfade':filter=new AcrossfadeFilter(node.name,configuration,formatOf(out));break;
+          case 'sidechaincompress':case 'sidechaingate':filter=new SidechainFilter(node.name,configuration,formatOf(out),ins[1]!.layout.channels);break;
+          case 'asendcmd':filter=new AsendcmdFilter(node.name,configuration.intervals,(target,command,arg)=>sendCommand(target,command,arg));break;
         }
         break;
       }
     }
     built.set(node,graph.add(filter));
   }
+  /** avfilter_graph_send_command with AVFILTER_CMD_FLAG_ONE: the first filter in graph order whose instance name or filter name matches
+   * (or every filter for "all") and does not answer ENOSYS takes the command. Only the parsed filters can answer; buffer sources, sinks,
+   * format filters and converters have no process_command, and "enable" on them fails with AVERROR_PATCHWELCOME after the parsed ones. */
+  const sendCommand=(target:string,command:string,arg:string):number=>{
+    for(const node of nodes){
+      if(node.kind!=='user')continue;
+      const definition=topology.nodes[node.node!]!,configuration=definition.configuration;
+      const instance=definition.instanceName===null?node.name:`${definition.name}@${definition.instanceName}`;
+      if(target!=='all'&&target!==instance&&target!==definition.name)continue;
+      // avfilter_process_command: ping answers from any filter.
+      if(command==='ping')return 0;
+      if(command==='enable'){
+        if(configuration.filter==='sidechaingate')throw new AudioGraphError('sidechaingate timeline enable commands are not implemented');
+        // set_enable_expr without timeline support.
+        return -1163346256;
+      }
+      const filter=built.get(node)!;
+      if(filter instanceof SidechainFilter){const ret=filter.command(command,arg);if(ret!==ENOSYS)return ret;continue;}
+      // amix process_command accepts its runtime options weights and normalize; every other option is ENOSYS.
+      if(configuration.filter==='amix'&&(command==='weights'||command==='normalize'))throw new AudioGraphError('amix runtime commands are not implemented');
+    }
+    return ENOSYS;
+  };
   for(const node of nodes)for(const link of node.outputs)if(link)graph.link(built.get(link.src)!,link.srcPad,built.get(link.dst)!,link.dstPad,{format:link.format!,channels:link.layout.channels,sampleRate:link.rate});
   graph.configurePointers();
   const allLinks=():GraphLink[]=>graph.filters.flatMap(filter=>filter.outputs);
   const checkResident=()=>{
     let bytes=0;
     for(const link of allLinks())for(const frame of link.fifo)bytes+=frame.planes.reduce((sum,plane)=>sum+plane.byteLength,0);
-    for(const filter of graph.filters)if(filter instanceof AmixFilter)bytes+=filter.heldBytes();
+    for(const filter of graph.filters)if(filter instanceof AmixFilter||filter instanceof SidechainFilter)bytes+=filter.heldBytes();
     if(bytes>limits.maxResidentBytes)throw new AudioGraphError('Audio graph resident frames exceed maxResidentBytes');
   };
   // filter_thread.

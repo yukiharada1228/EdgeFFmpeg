@@ -29725,9 +29725,12 @@
       "id": "filter.asendcmd",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/sidechain-dynamics.test.ts",
+        "tests/differential/sidechain-dynamics.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -29735,7 +29738,8 @@
       "reference": {
         "name": "asendcmd",
         "flags": ".."
-      }
+      },
+      "notes": "asendcmd: audio graph filter on the -filter_complex CLI path and the programmatic graph API, delivering runtime commands to sidechaincompress and sidechaingate. f_sendcmd.c (9.0.2) ported: commands/c (positional) parsed like parse_intervals (START[-END] with av_parse_time, [enter]/[leave] flags prefix-matched and +/| separated, av_get_token quoting, # comments, ; and , separators, the native error texts), intervals sorted by start time then index, and filter_frame (timestamps rescaled to microseconds, enter/leave detection, commands sent with avfilter_graph_send_command AVFILTER_CMD_FLAG_ONE: first parsed filter by instance name, filter name or all that does not answer ENOSYS; ping answers, enable fails with AVERROR_PATCHWELCOME on non-timeline filters; results only logged). Any sample format, pass-through. Explicitly refused: filename/f command files, [expr] commands, enable commands reaching sidechaingate, commands reaching amix runtime options, commands to other filters are only modelled as ENOSYS. Evidence: the 30 command rows, 11 asendcmd refusal rows and unit parsing/timing tests listed under filter.sidechaincompress (tests/differential/sidechain-dynamics.test.ts, tests/unit/sidechain-dynamics.test.ts), byte-exact against the pinned reference at test time on macOS arm64. No workerd, production Cloudflare, linux-x64 or compatibility certification evidence."
     },
     {
       "id": "filter.asetnsamples",
@@ -35304,9 +35308,12 @@
       "id": "filter.sidechaincompress",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/sidechain-dynamics.test.ts",
+        "tests/differential/sidechain-dynamics.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35314,15 +35321,19 @@
       "reference": {
         "name": "sidechaincompress",
         "flags": ".."
-      }
+      },
+      "notes": "sidechaincompress: audio graph filter on the -filter_complex CLI path (WAV, FLAC and raw PCM inputs; PCM, framecrc and framemd5 outputs) and the programmatic graph API. af_sidechaincompress.c (9.0.2) ported: the 12 options of the acompressor/sidechaincompress class (level_in, mode, threshold, ratio, attack, release, makeup, knee, link, detection, level_sc, mix) with native bounds and unit constants; query_formats (dbl shared by every pad, the sidechain pad with its own ff_all_channel_counts, output layout of the main input); activate (FF_FILTER_FORWARD_STATUS_BACK_ALL, ff_inlink_consume_frame on both pads into AVAudioFifos, runs of min(fifo sizes) samples with pts from 0, FF_FILTER_FORWARD_STATUS for main then sidechain, requests for empty FIFOs); compressor() with the detector on the sidechain (level_sc, its own channel count) and output_gain, reusing the acompressor kernels of src/audio/dynamics.ts (fmadd sites of af_sidechaincompress.o, reference-host log/exp) without changing acompressor; process_command through asendcmd (ff_filter_process_command then compressor_config_output on success; ENOSYS/ERANGE/EINVAL change nothing). Explicitly refused before output: option and command expressions, SI/dB suffixes and constants, quoting inside the option string, timeline enable, inputs with different sample rates (Native inserts aresample), non-finite samples or gains, the linear -af chain (Native also refuses). Evidence: tests/differential/sidechain-dynamics.test.ts, byte-exact against the pinned reference at test time on macOS arm64: 68 option rows over both filters (voice ducked by a kick from one voice+kick file, f64 framemd5 and scalar s16 WAV), 86 layout/format/EOF rows (mono/stereo/3.0/4.0 sidechains against mono/stereo mains, asplit-, amix-, amerge- and join-fed sidechains, acrossfade-lengthened pads so either pad reaches EOF first, s16/f32/f64 WAV, FLAC and raw inputs through auto-inserted format conversion, 44.1 kHz f64 stereo, f64le/f32/s32/framecrc outputs, a chained compressor-gate pair), 30 asendcmd command rows, one graph-API framemd5 run, separate-file runs checked as prefixes of Edge output over six Native runs each, and 28 refusals with Native status where Native also fails. tests/unit/sidechain-dynamics.test.ts checks an independent restatement (exact BigInt multiply-add) over 192 graph runs plus command timing. Native output from two separate input files varies in length between runs (thread arrival order; compat/known-differences/sidechain-arrival-order.json): Edge always outputs min(main, sidechain) samples, the longest Native outcome. No workerd, production Cloudflare, linux-x64 or compatibility certification evidence."
     },
     {
       "id": "filter.sidechaingate",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/sidechain-dynamics.test.ts",
+        "tests/differential/sidechain-dynamics.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35330,7 +35341,8 @@
       "reference": {
         "name": "sidechaingate",
         "flags": "T."
-      }
+      },
+      "notes": "sidechaingate: audio graph filter on the -filter_complex CLI path (WAV, FLAC and raw PCM inputs; PCM, framecrc and framemd5 outputs) and the programmatic graph API. af_agate.c (9.0.2) ported: the 12 options of the agate/sidechaingate class (level_in, mode, range, threshold, ratio, attack, release, makeup, knee, detection, link, level_sc) with native bounds and unit constants; scquery_formats (dbl shared by every pad, independent sidechain channel count, output layout of the main input); the sidechaingate activate (both pads consumed frame by frame into AVAudioFifos, runs of min(fifo sizes) samples, EOF on either pad ends the output); scconfig_output (agate_config_input on the main input) and gate() with the detector on the sidechain, reusing the agate kernels of src/audio/dynamics.ts (fmadd sites of af_agate.o, reference-host log/exp) without changing agate; process_command through asendcmd as plain ff_filter_process_command (options change, agate_config_input does not rerun, so threshold/attack/release commands keep the configured derived values). Explicitly refused before output: timeline enable (TIMELINE_INTERNAL, as an option or command), option and command expressions, suffixes and constants, quoting inside the option string, upward mode with a threshold reaching log(0), inputs with different sample rates, non-finite samples or gains (including a gain made non-finite by a runtime command), the linear -af chain (Native also refuses). Evidence: tests/differential/sidechain-dynamics.test.ts, byte-exact against the pinned reference at test time on macOS arm64: 68 option rows over both filters (voice ducked by a kick from one voice+kick file, f64 framemd5 and scalar s16 WAV), 86 layout/format/EOF rows (mono/stereo/3.0/4.0 sidechains against mono/stereo mains, asplit-, amix-, amerge- and join-fed sidechains, acrossfade-lengthened pads so either pad reaches EOF first, s16/f32/f64 WAV, FLAC and raw inputs through auto-inserted format conversion, 44.1 kHz f64 stereo, f64le/f32/s32/framecrc outputs, a chained compressor-gate pair), 30 asendcmd command rows, one graph-API framemd5 run, separate-file runs checked as prefixes of Edge output over six Native runs each, and 28 refusals with Native status where Native also fails. tests/unit/sidechain-dynamics.test.ts checks an independent restatement (exact BigInt multiply-add) over 192 graph runs plus command timing. Native output from two separate input files varies in length between runs (thread arrival order; compat/known-differences/sidechain-arrival-order.json): Edge always outputs min(main, sidechain) samples, the longest Native outcome. No workerd, production Cloudflare, linux-x64 or compatibility certification evidence."
     },
     {
       "id": "filter.sidedata",

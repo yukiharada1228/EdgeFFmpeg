@@ -157,7 +157,7 @@ it('refuses unsupported forms before creating any output',async()=>{
     await refuse('weights SI postfix',['m1.wav','m2.wav'],'amix=weights=1k 2',[],/postfix/,0);
     await refuse('option expression',['m1.wav','m2.wav'],'amix=inputs=1+1',[],/integer constants/,0);
     await refuse('foreign filter',['m1.wav','m2.wav'],'amix,volume=0.5',[],/Unsupported filter in audio filter graph: volume/,0);
-    await refuse('command filter',['m1.wav','m2.wav'],'[0]asendcmd=c=0 amix weights 1[x];[x][1]amix',[],/Unsupported filter in audio filter graph: asendcmd/,null);
+    await refuse('command filter',['m1.wav','m2.wav'],'[0]asendcmd=c=0 amix weights 1[x];[x][1]amix',[],/amix runtime commands are not implemented/,null);
     await refuse('input seek',['m1.wav','m2.wav'],'amix',[],/Unsupported input option/,null,['-cpuflags','0','-ss','0.1']);
     await refuse('output time',['m1.wav','m2.wav'],'amix',['-t','0.2'],/Unsupported output option/,0);
     await refuse('stream copy',['m1.wav','m2.wav'],'amix',['-c:a','copy'],/stream copy/,234);

@@ -27,7 +27,7 @@ All 12 options of the shared `agate/sidechaingate` class in declaration order. I
 Value syntax, range checks and `level_sc` (unused: `filter_frame` passes `level_in`) follow [acompressor](acompressor.md#options). The refusals are the same, with `agate` messages, plus:
 
 - `enable`: native agate declares `AVFILTER_FLAG_SUPPORT_TIMELINE_GENERIC` and accepts `enable=`. The audio chain has no timeline, so `enable` is refused (`agate timeline enable is not implemented`), and `ctx->is_disabled` never holds.
-- `sidechaingate` needs two inputs: `Unsupported audio filter: sidechaingate`.
+- `sidechaingate` needs two inputs: `Unsupported audio filter: sidechaingate (...use -filter_complex)` in the linear chain; it runs in `-filter_complex` graphs ([sidechaingate](sidechaingate.md)).
 - `mode=upward` with `threshold=0`: `log(0)` makes `thres` `-inf`, and every detected sample computes `(slope - thres) * ratio + thres = NaN`. Native accepts it and writes NaN. Ours refuses it before output: `agate upward mode with threshold 0 produces NaN gain; not implemented`. With `detection=rms` (the default) `lin_threshold` is the squared threshold, so any upward threshold below about 1.5e-162 underflows to the same `lin_threshold` 0 and the same NaN (probed: Native writes NaN for `agate=mode=upward:threshold=1e-170`). Ours refuses it before output too: `agate upward mode with an rms threshold that squares to 0 produces NaN gain; not implemented`. Downward `threshold=0` never detects (`lin_slope < 0` cannot hold) and is accepted.
 - Runtime commands: native uses `ff_filter_process_command`. The chain has no command source.
 

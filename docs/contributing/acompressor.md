@@ -30,9 +30,9 @@ Double values are plain decimals with optional sign and exponent (`0.5`, `.5`, `
 
 Refused before any output is opened (`unsupported-filter`), each with an `acompressor` message:
 
-- Native refuses these too: out-of-range values (`Value <v> for acompressor option <name> out of range [<min> - <max>]`, native exit 222), unknown options (exit 8), a 13th positional value or a positional value after a named one (`No acompressor option name near '<rest>'`, exit 234), empty values and unknown constant names (exit 234), `enable` (native: `Timeline ('enable' option) not supported`), and `sidechaincompress`, which needs two inputs (`Unsupported audio filter: sidechaincompress`).
+- Native refuses these too: out-of-range values (`Value <v> for acompressor option <name> out of range [<min> - <max>]`, native exit 222), unknown options (exit 8), a 13th positional value or a positional value after a named one (`No acompressor option name near '<rest>'`, exit 234), empty values and unknown constant names (exit 234), `enable` (native: `Timeline ('enable' option) not supported`), and `sidechaincompress` in the linear chain, which needs two inputs (`Unsupported audio filter: sidechaincompress (...use -filter_complex)`); it runs in `-filter_complex` graphs ([sidechaincompress](sidechaincompress.md)).
 - Native accepts these, but they are not implemented: `av_expr` expressions, SI and `dB` suffixes, and the `default`/`min`/`max` constants (`-20dB`, `0.1+0.1`, `1k`, `default`). Their results go through libm and expression code whose darwin results are not verified here, and they feed the double arithmetic directly. Also refused: fractional values for integer options (native rounds `0.4` to 0), the generic `threads`/`thread_type`/`extra_hw_frames` options, and quoting or escaping.
-- Runtime commands. Native has `process_command` for every option. The audio chain has no command source, and `asendcmd` is refused as an unsupported filter.
+- Runtime commands. Native has `process_command` for every option. The linear audio chain has no command source, and `asendcmd` is refused there as an unsupported filter (it delivers commands to [sidechaincompress](sidechaincompress.md#runtime-commands) in `-filter_complex` graphs).
 - Automatic sample-rate conversion around the step: `acompressor with sample rate conversion is not implemented`.
 
 ## Execution
