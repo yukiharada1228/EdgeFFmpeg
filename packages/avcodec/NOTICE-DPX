@@ -1,0 +1,21 @@
+src/dpx.ts adapts the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/dpx.c: decode_frame (the SDPX/XPDS byte order, the header
+  minimum, the data offset, ff_set_dimensions, the descriptor, bit depth,
+  packing and encoding fields, the aspect ratio with av_reduce and ff_set_sar,
+  the Table 3c scan-line alignment with its unaligned fallback and the
+  unpadded 10-bit writers, the pixel format switch and its errors), read16,
+  read32, read10in32 and unpack_frame for 8-bit rows and 10-bit packed RGB.
+  Copyright (c) 2009 Jimmy Christensen.
+- libavcodec/dpxenc.c: encode_init and encode_frame (the 1664-byte header, the
+  LIBAVCODEC_IDENT creator field unless AV_CODEC_FLAG_BITEXACT, the transfer
+  and colorimetric codes, the aspect ratio, 8-bit rows padded to 32 bits) and
+  encode_gbrp10. Copyright (c) 2011 Peter Ross <pross@xvid.org>.
+- libavcodec/dpx.h: the DPX_TRC and DPX_COL_SPEC codes.
+- libavutil/imgutils.c: av_image_check_sar (for ff_set_sar). Copyright (c)
+  the FFmpeg developers.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

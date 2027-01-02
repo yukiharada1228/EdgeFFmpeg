@@ -4,14 +4,16 @@
 // decoder (ffmpeg_demux.c choose_decoder), encoder pixel-format selection
 // (v210enc.c/r210enc.c pix_fmts), decode error rate and corrupt-packet exits
 // (ffmpeg_dec.c, ffmpeg_demux.c) at pinned commit
-// 946fcce07b6dcd0331c8cc609192aeff5e1924f8. See NOTICE-V210.
+// 946fcce07b6dcd0331c8cc609192aeff5e1924f8, and the dpx encoder of gbrp10le
+// rawvideo into image2 files, image2pipe, rawvideo or framecrc. See NOTICE-V210
+// and NOTICE-DPX.
 import {ExecutionError} from '@edge-ffmpeg/core';
 import type {BackendContext} from '@edge-ffmpeg/core';
 import type {Option,ParsedCommand} from '@edge-ffmpeg/cli';
 import {parseFrameLimit} from '@edge-ffmpeg/cli';
 import {highDepthPixelLayout,isHighDepthPixelFormat,parseVideoFrameRate,parseVideoSize,pixelLayout,resolveVideoPixelFormatName} from '@edge-ffmpeg/avutil';
 import type {ExpressionNumericProfile,MediaPacket,Rational,VideoFrameData} from '@edge-ffmpeg/avutil';
-import {V210Error,createV210Decoder,decodeR210,decodeRawVideo,decodeV210x,encodeR210,encodeRawVideo,encodeV210,r210PacketBytes,resolveV210Stride,v210EncoderInitError,v210PacketBytes,v210xDecoderInitError} from '@edge-ffmpeg/avcodec';
+import {V210Error,createV210Decoder,decodeR210,decodeRawVideo,decodeV210x,dpxPacketBytes,encodeDpx,encodeR210,encodeRawVideo,encodeV210,r210PacketBytes,resolveV210Stride,v210EncoderInitError,v210PacketBytes,v210xDecoderInitError} from '@edge-ffmpeg/avcodec';
 import {muxPackedVideo,openFixedPacketVideo,v210DemuxPacketBytes} from '@edge-ffmpeg/containers';
 import {canConvertPixelFormat,convertVideoFrame,pixelConversionStateBytes,UnstablePixelReferenceError} from '@edge-ffmpeg/swscale';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
@@ -22,8 +24,10 @@ import {RawVideoPublishedFailure} from './raw-video-eof.js';
 import {parseNativeFloatOption} from './native-float-option.js';
 import {videoFilterThreads} from './video-filter-thread-options.js';
 import {needsRawVideoRateProbe} from './raw-video-rate.js';
+import {claimImage2Output,openImage2Sequence} from './image2-output.js';
+import {parseImageCodecEncoderOptions} from './image-codec-output.js';
 type Decoder='rawvideo'|'v210'|'v210x'|'r210'|'r10k';
-type Encoder='rawvideo'|'copy'|'v210'|'r210'|'r10k';
+type Encoder='rawvideo'|'copy'|'v210'|'r210'|'r10k'|'dpx';
 const packedDecoders:readonly string[]=['v210','v210x','r210','r10k'],packedEncoders:readonly string[]=['v210','r210','r10k'];
 /** Recognized but deliberately unported relatives; requests for them get an explicit refusal here. */
 const refusedCodecs:readonly string[]=['avrp','avui','012v'];
@@ -89,25 +93,32 @@ export async function executePackedTenBitVideo(command:ParsedCommand,context:Bac
  if(format==='rawvideo'?!['rawvideo',...packedDecoders].includes(decoder):decoder!==format)unsupported(`Decoder ${decoder} is not supported for -f ${format} input`);
  if(customStrideText!==null&&decoder!=='v210')unsupported('custom_stride is a v210 decoder option');
  if(needsRawVideoRateProbe(frameRate))unsupported('Packed 10-bit video supports frame rates from 5 up to 101 fps (no stream-info rate probe)');
- // Output.
+ // Output: an image2 output was rewritten to image2pipe with its encoder (prepareImage2Output); one file per packet.
+ const image2=claimImage2Output(context,output.url);
+ const codecFlagOptions:Option[]=[];let encoderBitexact=false;
  let encoderName:string|null=null,outputFormat:string|null=null,outputPixel:string|null=null,maxFrames:bigint|null=null,bitexact=false,maps=0;
  for(const option of output.options){
   if(codecNames.includes(option.name))encoderName=option.value;
   else if(option.name==='-f')outputFormat=option.value;
   else if(option.name==='-pix_fmt')outputPixel=option.value;
   else if(['-frames','-frames:v','-frames:v:0','-frames:0','-vframes'].includes(option.name)){try{maxFrames=parseFrameLimit(option.value??'');}catch(error){invalid(error instanceof Error?error.message:String(error),234);}}
-  else if(option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??''))bitexact=true;
+  else if(option.name==='-bitexact'||option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')){bitexact=true;if(option.name==='-bitexact')encoderBitexact=true;}
   else if(option.name==='-map'){if(++maps>1||!['0','0:0','0:v','0:v:0'].includes(option.value??''))unsupported('Only one packed video stream mapping is supported');}
+  else if(option.name==='-flags')codecFlagOptions.push(option);
   else if(!['-an','-sn','-dn'].includes(option.name))unsupported(`Unsupported packed 10-bit output option: ${option.name}`);
  }
  const encoder=(encoderName??'rawvideo') as Encoder;
  if(refusedCodecs.includes(encoder))unsupported(`The ${encoder} encoder is not implemented; only v210, r210 and r10k are scoped`);
- if(!['rawvideo','copy',...packedEncoders].includes(encoder))unsupported(`Unsupported packed 10-bit output codec: ${encoder}`);
+ if(!['rawvideo','copy','dpx',...packedEncoders].includes(encoder))unsupported(`Unsupported packed 10-bit output codec: ${encoder}`);
+ if(codecFlagOptions.length&&encoder!=='dpx')unsupported('Unsupported packed 10-bit output option: -flags');
+ // dpxenc.c reads AV_CODEC_FLAG_BITEXACT (the creator field).
+ const dpxBitexact=encoder==='dpx'&&(parseImageCodecEncoderOptions('dpx',codecFlagOptions,numericProfile).bitexact||encoderBitexact);
  // Native only applies custom_stride when it opens the v210 decoder; stream copy logs the range error and continues.
  const customStride=customStrideText===null?null:parseCustomStride(customStrideText,unsupported,encoder==='copy'?(message:string)=>unsupported(`Stream copy ignores an invalid custom_stride (${message})`):invalid);
+ if(image2&&encoder!=='dpx')unsupported(`image2 output with the ${encoder} encoder is not implemented for packed 10-bit video`);
  if(outputFormat===null)unsupported('Packed 10-bit video output requires explicit -f rawvideo or -f framecrc');
  if(['mov','mp4','avi','yuv4mpegpipe','matroska','nut'].includes(outputFormat!))unsupported(`The ${outputFormat} muxer is not implemented for packed 10-bit video; use -f rawvideo or -f framecrc`);
- if(outputFormat!=='rawvideo'&&outputFormat!=='framecrc')unsupported(`Unsupported packed 10-bit output format: ${outputFormat}`);
+ if(outputFormat!=='rawvideo'&&outputFormat!=='framecrc'&&!(encoder==='dpx'&&outputFormat==='image2pipe'))unsupported(`Unsupported packed 10-bit output format: ${outputFormat}`);
  const filterThreads=videoFilterThreads(command.global,numericProfile,encoder==='copy');
  // Demuxed packet size and decoded frame layout.
  let packetBytes:number;
@@ -132,12 +143,16 @@ export async function executePackedTenBitVideo(command:ParsedCommand,context:Bac
  }else if(encoder==='r210'||encoder==='r10k'){
   if(decodedFormat!=='gbrp10le')unsupported(`${encoder} encoding from ${decodedFormat} needs a conversion to gbrp10le that is not implemented`);
   if(outputPixel!==null&&resolveVideoPixelFormatName(outputPixel)!=='gbrp10le')unsupported(`${encoder} output pixel format ${outputPixel} is not implemented`);
+ }else if(encoder==='dpx'){
+  // pick_format over dpxenc.c CODEC_PIXFMTS (probed): gbrp10le stays, yuv422p10le gives gbrp10be and yuv422p16le rgb48be.
+  if(decodedFormat!=='gbrp10le')unsupported(`dpx encoding from ${decodedFormat} needs a conversion to ${decodedFormat==='yuv422p10le'?'gbrp10be':'rgb48be'} that is not implemented`);
+  if(outputPixel!==null&&resolveVideoPixelFormatName(outputPixel)!=='gbrp10le')unsupported(`dpx output pixel format ${outputPixel} from gbrp10le is not implemented`);
  }else if(encoder==='rawvideo'){
   if(outputPixel!==null&&resolveVideoPixelFormatName(outputPixel)!==decodedFormat)unsupported(`Conversion from ${decodedFormat} to ${outputPixel} is not implemented for packed 10-bit video`);
   if(!isHighDepthPixelFormat(decodedFormat))unsupported('8-bit rawvideo re-encoding belongs to the rawvideo path');
  }else if(outputPixel!==null)unsupported('Stream copy cannot change the pixel format');
  const conversion=encoderFormat!==decodedFormat;
- const encodedBytes=encoder==='copy'?packetBytes!:encoder==='v210'?v210PacketBytes(width,height):encoder==='rawvideo'?frameLayout(decodedFormat,width,height).bytes:r210PacketBytes(encoder,width,height);
+ const encodedBytes=encoder==='copy'?packetBytes!:encoder==='v210'?v210PacketBytes(width,height):encoder==='rawvideo'?frameLayout(decodedFormat,width,height).bytes:encoder==='dpx'?dpxPacketBytes(encoderFormat,width,height):r210PacketBytes(encoder,width,height);
  let stateBytes=0;
  if(conversion){
   if(!canConvertPixelFormat(decodedFormat,encoderFormat))unsupported(`Pixel conversion ${decodedFormat} to ${encoderFormat} is not implemented`);
@@ -161,7 +176,8 @@ export async function executePackedTenBitVideo(command:ParsedCommand,context:Bac
  const tailErrorRate=tailError!==null&&includeTail?1/(Number(video.info.fullPackets)+1):0;
  const tailDecidesExit=corruptTail&&(exitOnError||encoder!=='copy'&&tailErrorRate>maxErrorRate);
  if(tailDecidesExit&&maxFrames!==null&&maxFrames<video.info.fullPackets)unsupported('A -frames limit before the last full packet makes Native\'s handling of the incomplete final packet (-xerror, -max_error_rate) depend on read-ahead timing; refused before output');
- await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
+ const sequence=image2?await openImage2Sequence(context,image2,{overwrite,noOverwrite}):null;
+ if(!sequence)await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
  if(rawProbe.failure){if(exitOnError)throw rawProbe.failure;context.reportDiagnostic?.({code:rawProbe.failure.code,message:rawProbe.failure.message});}
  const timeBase={num:frameRate.den,den:frameRate.num};
  const codecOptions={maxFrameBytes:maxBuffer,signal:context.signal},v210Decoder=decoder==='v210'&&encoder!=='copy'?createV210Decoder({width,height,customStride:customStride??0,...codecOptions,onWarning:message=>context.reportDiagnostic?.({code:'v210-padding',message})}):null;
@@ -177,6 +193,7 @@ export async function executePackedTenBitVideo(command:ParsedCommand,context:Bac
   const converted=conversion?convertVideoFrame(frame,encoderFormat,options):frame;
   if(encoder==='v210')return encodeV210(converted,frameRate,codecOptions);
   if(encoder==='r210'||encoder==='r10k')return encodeR210(converted,encoder,frameRate,codecOptions);
+  if(encoder==='dpx'){if(converted.pts===null)throw new Error('Missing decoded frame timestamp');return {streamIndex:0,data:encodeDpx(converted,{bitexact:dpxBitexact,sampleAspectRatio:{num:0n,den:1n},signal:context.signal}),pts:converted.pts.value,dts:converted.pts.value,duration:1n,timeBase:{...timeBase},flags:1};}
   return isHighDepthPixelFormat(converted.pixelFormat)?tightPacket(converted,timeBase):encodeRawVideo(converted,frameRate,codecOptions);
  };
  async function* packets():AsyncIterable<MediaPacket>{
@@ -191,6 +208,13 @@ export async function executePackedTenBitVideo(command:ParsedCommand,context:Bac
    if(maxFrames!==null&&++emitted>=maxFrames)return;
   }
   await fencePbmSource(source,context.signal);
+ }
+ if(sequence){
+  try{for await(const packet of packets())await sequence.write(packet.data,packet.pts!);}catch(error){sequence.published(error);}
+  const published=[...sequence.outputs];
+  if(corruptTail){context.reportDiagnostic?.({code:'corrupt-input-packet',message:'Incomplete packed video packet at end of input'});if(exitOnError)throw new RawVideoPublishedFailure('corrupt-input-packet','Corrupt packed video input packet',183,published);}
+  if(tailErrorRate>maxErrorRate)throw new RawVideoPublishedFailure('decode-error-rate','Packed video decode error rate exceeds maximum',69,published);
+  return published;
  }
  context.signal.throwIfAborted();
  const opened=await context.filesystem.openWrite(output.url,{overwrite}),destination={write:opened.write.bind(opened),abort:opened.abort.bind(opened),commit:opened.commit.bind(opened)};

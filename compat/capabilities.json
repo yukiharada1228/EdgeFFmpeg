@@ -2702,9 +2702,13 @@
       "id": "codec.dpx",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/dpx-decoder.test.ts",
+        "tests/differential/dpx-encoder.test.ts",
+        "tests/unit/dpx.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -2712,7 +2716,8 @@
       "reference": {
         "name": "dpx",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "dpx: decoding see decoder.dpx (8-bit gray/rgb24/rgba/abgr and 10-bit packed RGB to gbrp10le, big- and little-endian files, from dpx_pipe, probed inputs and image2 to rawvideo, framecrc and framemd5, byte-exact against the pinned Native ffmpeg); encoding see encoder.dpx (gray, rgb24, rgba, abgr and gbrp10le, byte-exact including the creator field and -bitexact / -flags +bitexact); stream copy of dpx_pipe/image2 packets. The image2 tag is .dpx. 12/16-bit, 10-bit grey/RGBA, YUV and float pictures are refused before output. See docs/contributing/dpx.md."
     },
     {
       "id": "codec.dsd_lsbf",
@@ -11975,9 +11980,12 @@
       "id": "decoder.dpx",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/dpx-decoder.test.ts",
+        "tests/unit/dpx.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -11985,7 +11993,8 @@
       "reference": {
         "name": "dpx",
         "flags": "VF...D"
-      }
+      },
+      "notes": "Port of libavcodec/dpx.c (packages/avcodec/src/dpx.ts, NOTICE-DPX): decode_frame (the SDPX/XPDS byte order, the 1634-byte minimum, the data offset, ff_set_dimensions, descriptor, bit depth, packing and encoding fields, the aspect ratio reduced with av_reduce to 16 bits and checked by ff_set_sar, the Table 3c scan-line alignment with the unaligned fallback and the Scanity/Lasergraphics unpadded 10-bit variant) and unpack_frame for 8-bit rows (descriptors 1/2/3/4/6 to gray, 50 to rgb24, 51 to rgba, 52 to abgr) and read10in32 for 10-bit packed RGB (packing 1 = method A, other nonzero values = method B, padding bits rotated exactly as Native) to gbrp10le, in both byte orders. Native's statuses: INVALIDDATA (short packet, marker, offset, depth above 31 including every 32-bit float picture, overread), EINVAL (size), PATCHWELCOME (encoding/RLE, descriptor, depth 1/64, unknown format), -1 (10-bit without packing, exit 255 with -xerror), and the codec context of failed packets. Frame rates, time code, colour range and transfer/primaries codes only annotate the frame and do not change raw outputs (checked). Refused before output: pictures dpx.c decodes to gray10/12, gbrap10/12, gbrp12, gray16, rgb48, rgba64, uyvy422, yuv444p or yuva444p. See docs/contributing/dpx.md."
     },
     {
       "id": "decoder.dsd_lsbf",
@@ -19686,9 +19695,12 @@
       "id": "demuxer.dpx_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/dpx-decoder.test.ts",
+        "tests/unit/dpx.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -19697,7 +19709,8 @@
         "name": "dpx_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Port of the dpx_pipe demuxer of libavformat/img2dec.c (packages/containers/src/image-pipe.ts, packages/avformat/src/image-codec-input.ts, NOTICE-IMAGE-PIPES): dpx_probe (SDPX/XPDS magic with a positive signed width and height at 0x304/0x308, at least 0x30C probe bytes: AVPROBE_SCORE_EXTENSION + 1, above image2's extension score; the image probes now read the 2048-byte PROBE_BUF_MIN head in budget-sized chunks), the pipe branch of ff_img_read_header/ff_img_read_packet without a parser (the whole input is one packet, pts 0, duration 1 in 1/framerate; a concatenation decodes as its first file). Declared with -f dpx_pipe (-framerate, -c:v dpx; -frame_size, -loop, -pixel_format, -video_size refused) or probed for undeclared inputs (.dpx names early, other names from the dispatcher's magic probe); .dpx image2 files and sequences decode through the image2 demuxer; a .dpx name whose content dpx_probe does not claim is refused. See docs/contributing/dpx.md."
     },
     {
       "id": "demuxer.dsf",
@@ -26032,9 +26045,12 @@
       "id": "encoder.dpx",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/dpx-encoder.test.ts",
+        "tests/unit/dpx.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26042,7 +26058,8 @@
       "reference": {
         "name": "dpx",
         "flags": "V....D"
-      }
+      },
+      "notes": "Port of libavcodec/dpxenc.c (packages/avcodec/src/dpx.ts, NOTICE-DPX; packages/avformat/src/image-codec-output.ts and packed-ten-bit-video.ts): encode_init/encode_frame for gray (descriptor 6), rgb24 (50), rgba (51), abgr (52) and gbrp10le (50, 10-bit method A words G << 12 | B << 2 | R << 22 including the overlap of out-of-range samples): the 1664-byte little-endian header (no time fields; the LIBAVCODEC_IDENT creator unless AV_CODEC_FLAG_BITEXACT from -bitexact or -flags +bitexact), the transfer/colorimetric codes (unspecified for rawvideo input), the -aspect sample aspect ratio, 8-bit rows padded to 32 bits. 8-bit formats and the picks the pinned binary negotiates through the scaler (bgr24 and the 32-bit orders, pal8, packed RGB, YUV, gbrp, ya8, mono to gray) write image2 .dpx files and sequences, image2pipe and framecrc/framemd5; gbrp10le rawvideo writes image2 files and sequences, image2pipe, rawvideo and framecrc. Refused before output: the 16-bit and 12-bit encoder formats (gray16, rgb48, rgba64 and their picks, gbrp10be from gray10le/yuv422p10le, rgb48be from yuv422p16le), codec flags other than bitexact, other muxers. See docs/contributing/dpx.md."
     },
     {
       "id": "encoder.dvbsub",

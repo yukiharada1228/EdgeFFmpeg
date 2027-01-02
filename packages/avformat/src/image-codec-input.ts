@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// Targa, SGI, Sun Raster and PCX input routing, adapted from FFmpeg 9.0.2 at 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
-// the sgi_pipe, sunrast_pipe and pcx_pipe demuxers of libavformat/img2dec.c, declared with -f or chosen by
-// av_probe_input_format for an undeclared input whose head sgi_probe, sunrast_probe or pcx_probe claims
-// (AVPROBE_SCORE_EXTENSION + 1, above image2's AVPROBE_SCORE_EXTENSION for an opened file with an image extension),
-// and the image2 demuxer for an opened .tga file (targa has no probe) or a .pcx file whose pcx_probe score drops to
-// AVPROBE_SCORE_EXTENSION / 4 (img_read_header then takes the codec from the first image pipe probe that claims the
-// head). The pictures decode through targa.c, sgidec.c, sunrast.c and pcx.c on the image2 input pipeline.
-// See ../NOTICE-IMAGE-PIPES.
+// Targa, SGI, Sun Raster, PCX and DPX input routing, adapted from FFmpeg 9.0.2 at
+// 946fcce07b6dcd0331c8cc609192aeff5e1924f8: the sgi_pipe, sunrast_pipe, pcx_pipe and dpx_pipe demuxers of
+// libavformat/img2dec.c, declared with -f or chosen by av_probe_input_format for an undeclared input whose head
+// sgi_probe, sunrast_probe, pcx_probe or dpx_probe claims in the first PROBE_BUF_MIN bytes (AVPROBE_SCORE_EXTENSION + 1,
+// above image2's AVPROBE_SCORE_EXTENSION for an opened file with an image extension), and the image2 demuxer for an
+// opened .tga file (targa has no probe) or a .pcx file whose pcx_probe score drops to AVPROBE_SCORE_EXTENSION / 4
+// (img_read_header then takes the codec from the first image pipe probe that claims the head). The pictures decode
+// through targa.c, sgidec.c, sunrast.c, pcx.c and dpx.c on the image2 input pipeline. See ../NOTICE-IMAGE-PIPES.
 import type {BackendContext,ReadHandle} from '@edge-ffmpeg/core';
 import {ExecutionError} from '@edge-ffmpeg/core';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
@@ -19,7 +19,10 @@ import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import {createImage2InputBackend} from './image2-input.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
-const PIPES:readonly ImagePipeCodec[]=['pcx','sgi','sunrast'];
+// demuxer_list order (dpx_pipe first); their magics never overlap.
+const PIPES:readonly ImagePipeCodec[]=['dpx','pcx','sgi','sunrast'];
+/** PROBE_BUF_MIN: the first probe reads 2048 bytes (dpx_probe needs 0x304 + 8 of them; the others at most 128). */
+const PROBE_BYTES=2048n;
 /** Leading bytes of the formats whose own routes probe them (PNG, RIFF, GIF, BMP, QOI, JPEG, netpbm, FLAC, ID3, Ogg, EBML, IVF, YUV4MPEG2, TIFF). */
 const OTHER_SIGNATURES:readonly (readonly number[])[]=[[0x89,0x50,0x4e,0x47],[0x52,0x49,0x46,0x46],[0x47,0x49,0x46,0x38],[0x42,0x4d],[0x71,0x6f,0x69,0x66],[0xff,0xd8],...[1,2,3,4,5,6,7].map(n=>[0x50,0x30+n]),[0x66,0x4c,0x61,0x43],[0x49,0x44,0x33],[0x4f,0x67,0x67,0x53],[0x1a,0x45,0xdf,0xa3],[0x44,0x4b,0x49,0x46],[0x59,0x55,0x56,0x34],[0x49,0x49,0x2a,0x00],[0x4d,0x4d,0x00,0x2a]];
 const rb16=(b:Uint8Array,at:number)=>((b[at]??0)<<8)|(b[at+1]??0);
@@ -36,10 +39,10 @@ export interface ImageCodecInputOptions {
  /** An input the dispatcher already opened (the generic magic probe); otherwise only image names are opened and probed. */
  readonly accepted?:ReadHandle;
 }
-const NAMED:readonly string[]=['targa','sgi','sunrast','pcx'];
+const NAMED:readonly string[]=['targa','sgi','sunrast','pcx','dpx'];
 
 /**
- * One Targa/SGI/Sun Raster/PCX input: -f sgi_pipe/sunrast_pipe/pcx_pipe, or an undeclared input whose head one of the
+ * One Targa/SGI/Sun Raster/PCX/DPX input: -f sgi_pipe/sunrast_pipe/pcx_pipe/dpx_pipe, or an undeclared input whose head one of the
  * pipe probes claims, or an undeclared .tga (or low-scoring .pcx) file read by the image2 demuxer. Returns null otherwise.
  */
 export async function routeImageCodecInput(command:ParsedCommand,context:BackendContext,options:ImageCodecInputOptions):Promise<readonly string[]|null>{
@@ -59,8 +62,8 @@ export async function routeImageCodecInput(command:ParsedCommand,context:Backend
   try{opened=await context.filesystem.openRead(input.url);}catch{return null;}
   const probeRead=opened.probeRead?.bind(opened);source=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened),...(probeRead?{probeRead}:{})});
  }
- // The probes read at most the first 128 bytes of the probe buffer (pcx_probe; zero padded past the input's end).
- const length=Number(source.size<128n?source.size:128n),head=length>0?await source.readAt(0n,length,context.signal):new Uint8Array(0);
+ // The first probe buffer: 2048 bytes, or the whole input when it is shorter.
+ const head=await probeHead(source,context.budget.maxBufferBytes,context.signal);
  for(const codec of PIPES)if(imagePipeProbeScore(codec,head)>50)return runPipe(command,context,options,codec,source);
  if(options.accepted)return null;
  if(OTHER_SIGNATURES.some(signature=>signature.every((byte,index)=>head[index]===byte))||tiffProbeScore(head.subarray(0,4)))return null;
@@ -88,8 +91,19 @@ async function runPipe(command:ParsedCommand,context:BackendContext,options:Imag
  const {arithmetic,numericProfile,bmpRleLineAlignment}=options;
  return createImage2InputBackend({arithmetic,numericProfile,bmpRleLineAlignment,imagePipe:accepted?{codec,accepted}:{codec}}).execute(command,context);
 }
-/** The pipe demuxer (sgi_pipe, sunrast_pipe, pcx_pipe) whose probe claims an opened input above image2's score, or null. */
-export async function probeImageCodecPipe(source:ReadHandle,signal:AbortSignal):Promise<ImagePipeCodec|null>{
- const length=Number(source.size<128n?source.size:128n),head=length>0?await source.readAt(0n,length,signal):new Uint8Array(0);
+/** The pipe demuxer (dpx_pipe, sgi_pipe, sunrast_pipe, pcx_pipe) whose probe claims an opened input above image2's score, or null. */
+export async function probeImageCodecPipe(source:ReadHandle,signal:AbortSignal,maxReadBytes=Number(PROBE_BYTES)):Promise<ImagePipeCodec|null>{
+ const head=await probeHead(source,maxReadBytes,signal);
  return PIPES.find(codec=>imagePipeProbeScore(codec,head)>50)??null;
+}
+/** The first PROBE_BUF_MIN bytes (or the whole shorter input), read in chunks of at most maxReadBytes. */
+async function probeHead(source:ReadHandle,maxReadBytes:number,signal:AbortSignal):Promise<Uint8Array>{
+ const length=Number(source.size<PROBE_BYTES?source.size:PROBE_BYTES),head=new Uint8Array(Math.max(length,0));
+ for(let filled=0;filled<length;){
+  signal.throwIfAborted();
+  const part=await source.readAt(BigInt(filled),Math.min(Math.max(1,maxReadBytes),length-filled),signal);
+  if(!(part instanceof Uint8Array)||!part.length||part.length>length-filled)throw new ExecutionError('invalid-data','Invalid image probe read');
+  head.set(part,filled);filled+=part.length;
+ }
+ return head;
 }

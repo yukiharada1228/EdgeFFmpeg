@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// Shared shapes of the ported still-image codecs (targa, sgi, sunrast, pcx): the libavcodec/bytestream.h reader
+// Shared shapes of the ported still-image codecs (targa, sgi, sunrast, pcx, dpx): the libavcodec/bytestream.h reader
 // semantics (reads past the end return 0 and clamp, get_buffer copies what is left), ff_set_dimensions with
 // av_image_check_size2 (libavcodec/utils.c, libavutil/imgutils.c) and the decoded picture with the facts the image2
 // pipeline needs about Native's pooled frame buffers (libavcodec/get_buffer.c: zero-initialised on first allocation,
 // reused afterwards). Adapted from FFmpeg 9.0.2 at 946fcce07b6dcd0331c8cc609192aeff5e1924f8. See ../NOTICE-TARGA.
 import type {Rational} from '@edge-ffmpeg/avutil';
 
-/** A Native decode error: the status the CLI reports for the packet (AVERROR_INVALIDDATA, EINVAL, PATCHWELCOME). */
-export class ImageCodecDecodeError extends Error {constructor(readonly status:'INVALIDDATA'|'EINVAL'|'PATCHWELCOME',message:string){super(message);}}
+/** A Native decode error: the status the CLI reports for the packet (AVERROR_INVALIDDATA, EINVAL, PATCHWELCOME, EPERM for a bare -1). */
+export class ImageCodecDecodeError extends Error {constructor(readonly status:'INVALIDDATA'|'EINVAL'|'PATCHWELCOME'|'EPERM',message:string){super(message);}}
 /** A picture whose Native output this port does not reproduce (uninitialised memory, no-frame successes...). */
 export class ImageCodecUnsupportedError extends Error {}
 export class ImageCodecBudgetError extends Error {}
@@ -81,12 +81,12 @@ export function imageCodecPlaneRows(pixelFormat:string,width:number,height:numbe
   case 'gray':case 'rgb8':case 'bgr8':case 'rgb4_byte':case 'bgr4_byte':return [[width,height]];
   case 'gray16be':case 'gray16le':case 'rgb555le':return [[2*width,height]];
   case 'rgb24':case 'bgr24':return [[3*width,height]];
-  case 'bgra':case 'rgba':case '0rgb':case '0bgr':return [[4*width,height]];
+  case 'bgra':case 'rgba':case 'abgr':case '0rgb':case '0bgr':return [[4*width,height]];
   case 'rgb48be':return [[6*width,height]];
   case 'rgba64be':return [[8*width,height]];
   case 'gbrp':return [[width,height],[width,height],[width,height]];
   case 'gbrap':return [[width,height],[width,height],[width,height],[width,height]];
-  case 'gbrp16be':return [[2*width,height],[2*width,height],[2*width,height]];
+  case 'gbrp10le':case 'gbrp16be':return [[2*width,height],[2*width,height],[2*width,height]];
   case 'gbrap16be':return [[2*width,height],[2*width,height],[2*width,height],[2*width,height]];
   default:throw new RangeError(`No plane layout for ${pixelFormat}`);
  }

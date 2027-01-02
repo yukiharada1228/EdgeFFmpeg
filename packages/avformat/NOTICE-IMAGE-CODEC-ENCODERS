@@ -1,12 +1,16 @@
-src/image-codec-output.ts and the targa, sgi, sunrast and pcx parts of
+src/image-codec-output.ts and the targa, sgi, sunrast, pcx and dpx parts of
 src/raw-video.ts adapt, from the pinned FFmpeg 9.0.2 sources at commit
 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
 
 - libavcodec/targaenc.c, sgienc.c and sunrastenc.c (the rle AVOption, the
   encoder init size checks, the packet each encode_frame allocates) and
   libavcodec/pcxenc.c (the 16-bit size check, line_bytes and the rows it reads
-  past odd visible rows). Copyright (c) 2007 Bobby Bingham; Todd Kirby; (c)
-  2012 Aneesh Dogra; (c) 2009 Daniel Verkamp.
+  past odd visible rows) and libavcodec/dpxenc.c (the packet it allocates and
+  the AV_CODEC_FLAG_BITEXACT creator field). Copyright (c) 2007 Bobby
+  Bingham; Todd Kirby; (c) 2012 Aneesh Dogra; (c) 2009 Daniel Verkamp; (c)
+  2011 Peter Ross.
+- libavcodec/options_table.h (the flags constants of -flags). Copyright (c)
+  2001 Fabrice Bellard.
 - libavutil/opt.c (set_string_number: expressions over default/max/min/none/all
   and the range check). Copyright (c) 2005 Michael Niedermayer.
 - fftools/ffmpeg_filter.c and libavfilter/formats.c (the encoder format the
@@ -16,8 +20,8 @@ src/raw-video.ts adapt, from the pinned FFmpeg 9.0.2 sources at commit
   the last row). Copyright (c) the FFmpeg developers; (c) 2001 Fabrice
   Bellard.
 
-The pictures are encoded by ../avcodec/src/targa.ts, sgi.ts, sunrast.ts and
-pcx.ts.
+The pictures are encoded by ../avcodec/src/targa.ts, sgi.ts, sunrast.ts,
+pcx.ts and dpx.ts.
 
 All of these sources are licensed under GNU Lesser General Public License version
 2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in

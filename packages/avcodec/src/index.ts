@@ -313,6 +313,9 @@ export {createSunrastDecoder,encodeSunrast,sunrastEncoderPixelFormats,sunrastPac
 export type {SunrastEncodeOptions} from './sunrast.js';
 export {createPcxDecoder,encodePcx,pcxEncoderPixelFormats,pcxLineBytes,pcxPacketBytes,systematicPaletteEntry,PcxEncodeError} from './pcx.js';
 export type {PcxEncodeOptions} from './pcx.js';
+/** The DPX image codec (dpx.c, dpxenc.c). */
+export {createDpxDecoder,encodeDpx,dpxPacketBytes,dpxDecoderPixelFormats,dpxEncoderPixelFormats,dpxEncoderStoredPixelFormats,dpxEncoderIdent,DPX_HEADER_SIZE,DpxEncodeError} from './dpx.js';
+export type {DpxEncodeOptions} from './dpx.js';
 export {WmaDecoder,WmaDecodeError,wmaFrameLenBits,wmaTotalGainToBits,wmaSineWindow} from './wma/decoder.js';
 export {WmaEncoder,WmaEncodeError} from './wma/encoder.js';
 export type {WmaEncoderConfig} from './wma/encoder.js';

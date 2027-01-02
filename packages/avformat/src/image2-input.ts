@@ -15,7 +15,7 @@ import type {Option,ParsedCommand} from '@edge-ffmpeg/cli';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {BmpOptions,MjpegPixelFormat,PnmCodec,PnmCodecState} from '@edge-ffmpeg/avcodec';
 import type {ImageCodecDecoder,ImageCodecPicture,TiffPicture,WebpCodecContext} from '@edge-ffmpeg/avcodec';
-import {ImageCodecBudgetError,ImageCodecDecodeError,ImageCodecUnsupportedError,createPcxDecoder,createSgiDecoder,createSunrastDecoder,createTargaDecoder,imageCodecPlaneRows} from '@edge-ffmpeg/avcodec';
+import {ImageCodecBudgetError,ImageCodecDecodeError,ImageCodecUnsupportedError,createDpxDecoder,createPcxDecoder,createSgiDecoder,createSunrastDecoder,createTargaDecoder,imageCodecPlaneRows} from '@edge-ffmpeg/avcodec';
 import {TiffBudgetError,TiffDecodeError,TiffUnsupportedError,createTiffDecoder,inspectMjpegExif,tiffPlaneRows,BmpError,GifDecodeError,GifResourceError,MjpegError,MjpegUnsupportedError,PnmError,PnmUnsupportedError,QoiError,WebpBudgetError,WebpDecodeError,WebpUnsupportedError,createGifDecoder,createMjpegDecoder,decodeBmp,decodePnm,probeBmpHeader,decodeQoi,decodeWebp,mjpegPlaneLayout,pnmPlaneLayout} from '@edge-ffmpeg/avcodec';
 import {ImagePipeError,imagePipePackets} from '@edge-ffmpeg/containers';
 import type {ImagePipeCodec} from '@edge-ffmpeg/containers';
@@ -38,7 +38,7 @@ const INT_MAX=2147483647,INT_MIN=-2147483648;
 const codecOption=(name:string)=>/^-((c|codec)(:v(:0)?|:0)?|vcodec)$/.test(name);
 const lastFormat=(options:readonly Option[])=>options.filter(option=>option.name==='-f').at(-1)?.value??null;
 /** Decoders of the pinned reference build this route drives (img2.c tags, LJPEG folded into MJPEG; gif only by -c:v). */
-export const image2InputCodecs:readonly string[]=Object.freeze(['bmp','mjpeg','ppm','pgm','pgmyuv','pbm','pam','qoi','gif','webp','tiff','targa','sgi','sunrast','pcx']);
+export const image2InputCodecs:readonly string[]=Object.freeze(['bmp','mjpeg','ppm','pgm','pgmyuv','pbm','pam','qoi','gif','webp','tiff','targa','sgi','sunrast','pcx','dpx']);
 /** Codecs whose image2 tags name a decoder the pinned reference build lacks. */
 const absentDecoders:readonly string[]=Object.freeze(['png','jpegxl','jpeg2000','ljpeg','mpeg1video','mpeg2video','mpeg4','svg','radiance_hdr','vbn','jpegxs']);
 /**
@@ -178,7 +178,7 @@ export function createImageDecoder(codec:string,settings:DecoderSettings):ImageD
    return width>0&&height>0&&pixelFormat!==null?{width,height,pixelFormat}:null;
   }};}
   case 'tiff':return createTiffImageDecoder(settings,limits.maxFrameBytes,budget);
-  case 'targa':case 'sgi':case 'sunrast':case 'pcx':return createStillImageDecoder(codec,settings,budget);
+  case 'targa':case 'sgi':case 'sunrast':case 'pcx':case 'dpx':return createStillImageDecoder(codec,settings,budget);
   default:return unsupported(`image2 input with the ${codec} decoder is not implemented`);
  }
 }
@@ -244,15 +244,16 @@ function createTiffImageDecoder(settings:DecoderSettings,maxFrameBytes:number,bu
   return pixelFormat!==null&&(width<=0||height<=0);
  }};
 }
-const STILL_IMAGE_DECODERS:Readonly<Record<'targa'|'sgi'|'sunrast'|'pcx',(options:{readonly maxFrameBytes:number;readonly signal?:AbortSignal})=>ImageCodecDecoder>>={targa:createTargaDecoder,sgi:createSgiDecoder,sunrast:createSunrastDecoder,pcx:createPcxDecoder};
-const STILL_IMAGE_NAMES:Readonly<Record<'targa'|'sgi'|'sunrast'|'pcx',string>>={targa:'Targa',sgi:'SGI',sunrast:'Sun Raster',pcx:'PCX'};
+type StillImageCodec='targa'|'sgi'|'sunrast'|'pcx'|'dpx';
+const STILL_IMAGE_DECODERS:Readonly<Record<StillImageCodec,(options:{readonly maxFrameBytes:number;readonly signal?:AbortSignal})=>ImageCodecDecoder>>={targa:createTargaDecoder,sgi:createSgiDecoder,sunrast:createSunrastDecoder,pcx:createPcxDecoder,dpx:createDpxDecoder};
+const STILL_IMAGE_NAMES:Readonly<Record<StillImageCodec,string>>={targa:'Targa',sgi:'SGI',sunrast:'Sun Raster',pcx:'PCX',dpx:'DPX'};
 /**
- * targa.c, sgidec.c, sunrast.c and pcx.c through the image2 pipeline. These decoders keep no state between packets
+ * targa.c, sgidec.c, sunrast.c, pcx.c and dpx.c through the image2 pipeline. These decoders keep no state between packets
  * besides the codec context (size, pixel format, sample aspect ratio), but pixels and palette entries a picture does
  * not write show the pooled frame buffer: zero for the first allocation, whatever an earlier packet left afterwards.
  * Such later pictures are refused.
  */
-function createStillImageDecoder(codec:'targa'|'sgi'|'sunrast'|'pcx',settings:DecoderSettings,budget:(error:unknown)=>never):ImageDecoder{
+function createStillImageDecoder(codec:StillImageCodec,settings:DecoderSettings,budget:(error:unknown)=>never):ImageDecoder{
  const decoder=STILL_IMAGE_DECODERS[codec]({maxFrameBytes:settings.maxFrameBytes,signal:settings.signal}),name=STILL_IMAGE_NAMES[codec];
  let index=0;
  return {decode(packet){
@@ -265,7 +266,7 @@ function createStillImageDecoder(codec:'targa'|'sgi'|'sunrast'|'pcx',settings:De
    if(error instanceof ImageCodecUnsupportedError)unsupported(error.message);
    if(error instanceof ImageCodecBudgetError)budget(error);
    if(error instanceof ImageCodecDecodeError){
-    const [status,message]=error.status==='EINVAL'?[234,'Invalid argument'] as const:error.status==='PATCHWELCOME'?[176,'Not yet implemented in FFmpeg, patches welcome'] as const:[183,'Invalid data found when processing input'] as const;
+    const [status,message]=error.status==='EINVAL'?[234,'Invalid argument'] as const:error.status==='PATCHWELCOME'?[176,'Not yet implemented in FFmpeg, patches welcome'] as const:error.status==='EPERM'?[255,'Operation not permitted'] as const:[183,'Invalid data found when processing input'] as const;
     throw new RejectedPacket(status,message);
    }
    throw error;
@@ -347,7 +348,7 @@ export interface Image2InputBackendOptions {
  readonly webpPipe?:{readonly accepted?:ReadHandle};
  /** The tiff_pipe demuxer instead of image2 (img2dec.c's pipe branch without a parser: the whole input is one packet). */
  readonly tiffPipe?:{readonly accepted?:ReadHandle};
- /** The sgi_pipe, sunrast_pipe or pcx_pipe demuxer instead of image2 (no parser either: the whole input is one packet). */
+ /** The sgi_pipe, sunrast_pipe, pcx_pipe or dpx_pipe demuxer instead of image2 (no parser either: the whole input is one packet). */
  readonly imagePipe?:{readonly codec:ImagePipeCodec;readonly accepted?:ReadHandle};
 }
 export function createImage2InputBackend(options:Image2InputBackendOptions):ExecutionBackend{return {async execute(command,context){
@@ -440,7 +441,7 @@ export function createImage2InputBackend(options:Image2InputBackendOptions):Exec
  return executeImage2(context,{url:input.url,output:output.url,codec:codec!,copy,format:format! as OutputFormat,maxFrames,bitexact,overwrite,noOverwrite,exitOnError,maxErrorRate,demux,decoder,...(openPipe?{openPipe}:{}),...(PRESCANNED.includes(codec!)&&!copy?{prescan:createImageDecoder(codec!,decoderSettings)}:{})});
 }};}
 /** Decoders whose pictures are all decoded once before the output opens, so their refusals come first. */
-const PRESCANNED:readonly string[]=['webp','tiff','targa','sgi','sunrast','pcx'];
+const PRESCANNED:readonly string[]=['webp','tiff','targa','sgi','sunrast','pcx','dpx'];
 interface Image2ExecuteOptions {
  readonly url:string;readonly output:string;readonly codec:string;readonly copy:boolean;readonly format:OutputFormat;readonly maxFrames:bigint|null;
  readonly bitexact:boolean;readonly overwrite:boolean;readonly noOverwrite:boolean;readonly exitOnError:boolean;readonly maxErrorRate:number;

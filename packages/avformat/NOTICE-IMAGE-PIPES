@@ -1,14 +1,15 @@
-src/image-codec-input.ts and the targa, sgi, sunrast and pcx parts of
+src/image-codec-input.ts and the targa, sgi, sunrast, pcx and dpx parts of
 src/image2-input.ts adapt, from the pinned FFmpeg 9.0.2 sources at commit
 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
 
-- libavformat/img2dec.c (the sgi_pipe, sunrast_pipe and pcx_pipe demuxers and
+- libavformat/img2dec.c (the sgi_pipe, sunrast_pipe, pcx_pipe and dpx_pipe demuxers and
   their img2pipe options framerate/frame_size/pixel_format/video_size/loop,
   the reads through ../containers/src/image-pipe.ts, see
   ../containers/NOTICE-IMAGE-PIPES; img_read_probe's AVPROBE_SCORE_EXTENSION
   for an opened file with an image extension, the image2 demuxer's codec from
   the first image pipe probe claiming the head of an opened file, gem_probe,
-  and the tga, sgi, sun/ras/rs/im1/im8/im24/im32/sunras and pcx tags of
+  the PROBE_BUF_MIN first probe buffer, and the tga, sgi,
+  sun/ras/rs/im1/im8/im24/im32/sunras, pcx and dpx tags of
   libavformat/img2.c). Copyright (c) 2000, 2001, 2002 Fabrice Bellard, (c)
   2004 Michael Niedermayer.
 - libavformat/format.c (av_probe_input_format3: the highest score wins) and
@@ -20,8 +21,9 @@ src/image2-input.ts adapt, from the pinned FFmpeg 9.0.2 sources at commit
   (zero-initialised pooled frame and palette buffers, reused for later
   pictures), the FFmpeg developers.
 
-The pictures are decoded by ../avcodec/src/targa.ts, sgi.ts, sunrast.ts and
-pcx.ts (see ../avcodec/NOTICE-TARGA, NOTICE-SGI, NOTICE-SUNRAST, NOTICE-PCX).
+The pictures are decoded by ../avcodec/src/targa.ts, sgi.ts, sunrast.ts,
+pcx.ts and dpx.ts (see ../avcodec/NOTICE-TARGA, NOTICE-SGI, NOTICE-SUNRAST,
+NOTICE-PCX, NOTICE-DPX).
 
 All of these sources are licensed under GNU Lesser General Public License version
 2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
