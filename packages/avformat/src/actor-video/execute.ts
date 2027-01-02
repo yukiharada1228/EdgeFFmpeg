@@ -60,7 +60,7 @@ export async function createTimedGraphExecution(plan:Plan,sources:readonly Facto
    // output with next_pts as status timestamp. vf_tpad.c ignores a non-EOF input status, so its error end passes through
    // without stop padding.
    if(op.role==='rate'){const input=plan.nodes[index]!.inputs[0]!,timeBase=plan.nodes[index]!.outputs[0]!.timeBase,instance=node.instanceName===null?`Parsed_${node.name}_${index}`:`${node.name}@${node.instanceName}`;output=signal=>({async *[Symbol.asyncIterator](){
-    const converter=op.rateConverter!<TimedVideoFrameEvent>(step,{timeBase:input.timeBase,frameRate:input.frameRate},{instance,signal,maxStateBytes:options.maxStateBytes,bytes:event=>event.frame.planes.reduce((sum,plane)=>sum+plane.byteLength,0),geometry:plan.nodes[index]!.outputs[0]!,maxFrameBytes:options.maxFrameBytes});
+    const converter=op.rateConverter!<TimedVideoFrameEvent>(step,{timeBase:input.timeBase,frameRate:input.frameRate},{instance,signal,maxStateBytes:options.maxStateBytes,bytes:event=>event.frame.planes.reduce((sum,plane)=>sum+plane.byteLength,0),geometry:plan.nodes[index]!.outputs[0]!,maxFrameBytes:options.maxFrameBytes,frameData:event=>event.frame,arithmetic:options.arithmetic,numericProfile:options.numericProfile});
     const restamp=(out:VideoRateOutput<TimedVideoFrameEvent>):TimedVideoOutputEvent=>rateOutputEvent(out,timeBase,event=>event);
     const iterator=prepared(signal)[Symbol.asyncIterator]();let done=false,last:bigint|null=null;
     try{for(;;){const next=await iterator.next();if(next.done){done=true;return;}signal.throwIfAborted();const event=next.value;

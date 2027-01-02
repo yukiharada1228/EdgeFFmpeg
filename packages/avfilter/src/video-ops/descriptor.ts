@@ -45,6 +45,10 @@ export interface VideoRateConverterOptions<F> {
  readonly instance?:string;
  /** The negotiated output link shape and the frame allocation bound; converters that generate frames require them. */
  readonly geometry?:VideoShape;readonly maxFrameBytes?:number;
+ /** The pixels of a pushed frame, for converters that generate frames from their input (zoompan). */
+ frameData?(frame:F):VideoFrameData;
+ /** Pixel arithmetic profile and expression numeric profile of the execution, for converters that scale or evaluate. */
+ readonly arithmetic?:PixelArithmetic;readonly numericProfile?:ExpressionNumericProfile;
 }
 /** Per-instance converter of a rate operator. push takes a frame with its input-clock pts (null is AV_NOPTS_VALUE) and
  * yields the outputs lazily, pts in outputClock; end takes the input status timestamp, yields the remaining outputs and then

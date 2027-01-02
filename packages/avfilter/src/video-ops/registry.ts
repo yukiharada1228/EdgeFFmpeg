@@ -48,6 +48,7 @@ import {fadeOperator} from './fade.js';
 import {fpsOperator} from './fps.js';
 import {tpadOperator} from './tpad.js';
 import {unsharpOperator} from './unsharp.js';
+import {zoompanOperator} from './zoompan.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -97,6 +98,7 @@ export const videoOperators=Object.freeze([
  fpsOperator,
  tpadOperator,
  unsharpOperator,
+ zoompanOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;
@@ -127,7 +129,8 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
   if(path==='stream'&&!op.paths.includes('graph'))invalid('stream requires graph');
  }
  // Members outside their role would run on some paths and not others.
- if((op.geometry||op.timedGeometry)&&!sized.includes(op.role))invalid(`role ${op.role} keeps its input geometry`);
+ // Rate operators may set their output size (zoompan's s); their generated frames take the negotiated output shape.
+ if((op.geometry||op.timedGeometry)&&!sized.includes(op.role)&&!(op.role==='rate'&&op.geometry&&!op.timedGeometry))invalid(`role ${op.role} keeps its input geometry`);
  for(const member of frameMembers)if(op[member]&&op.role!=='frame')invalid(`${member} needs role frame`);
  // Rate operators may refuse a negotiated format they cannot generate frames in (tpad add mode).
  if(op.validate&&op.role!=='frame'&&op.role!=='rate')invalid('validate needs role frame or rate');

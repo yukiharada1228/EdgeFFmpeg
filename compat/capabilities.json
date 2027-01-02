@@ -35531,9 +35531,14 @@
       "id": "filter.zoompan",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-zoompan.test.ts",
+        "tests/unit/video-operator-registry.test.ts",
+        "tests/differential/video-zoompan.test.ts",
+        "tests/differential/video-negotiation.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35541,7 +35546,8 @@
       "reference": {
         "name": "zoompan",
         "flags": ".."
-      }
+      },
+      "notes": "Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands, with its own output geometry): Native zoompan_options with the shorthand order zoom, x, y, d, s, fps (z is an alias of zoom; confirmed with the pinned binary), last-wins overrides, av_get_token values; s through av_parse_video_size (none stores 0x0 and leaves the link at the input size while out_w/out_h stay 0), fps through av_parse_video_rate; output time base av_inv_q(fps). All 29 var_names are reproduced (in_w/iw, in_h/ih, out_w/ow, out_h/oh, in, on, duration, pduration, in_time/it, out_time/time/ot, frame, zoom, pzoom, x/px, y/py, a, sar, dar, hsub, vsub) with the per-input reset (zoom 1, x/y 0) and carried values, on the shared eval.c port; d is av_expr_parse_and_eval'd per input frame (fresh state; NaN or a parse error fails the frame with EINVAL, exit 234, no commit) and truncated to int with fcvtzs saturation on darwin-arm64 (INT_MIN on linux-x64); at least one output per input. output_single_frame: zoom clipped to [1,10] and x/y clipped with av_clipd's FFMIN(FFMAX()) (NaN becomes the minimum), w=(int)(iw*(1.0/zoom)), x/y truncated and aligned to the chroma step, source planes offset by py[k]*linesize[k]+px[k] with AV_CEIL_RSHIFT chroma offsets, scaled with the shared SWS_BICUBIC scaler (scalar filters under -cpuflags 0, NEON-padded filters otherwise) to the s size; outputs stamped frame_count in 1/fps with duration 0 and only the link's SAR, colorspace and range; the EOF status pts passes unrescaled as Native does. The actors run Native activate (held frames only while the output wants one). formats() is the pix_fmts list (yuv444p yuv422p yuv420p yuv411p yuv410p yuv440p yuva444p yuva422p yuva420p yuvj444p yuvj440p yuvj422p yuvj420p yuvj411p gbrp gbrap gray); frames run in yuv420p, yuv422p, yuv444p, yuva420p, gbrp and gray (rgb24/bgr24 negotiate gbrp, nv12/nv21 yuv420p, as Native). Native errors with status and message: Option not found (8), bad s/fps (234), No option name near (234), enable= (176), zoom/x/y undefined names and unknown functions (eval.c message, 234, before output). Refused before output: gbrap (packed RGBA sources) and other non-executable formats, other expression parse failures whose Native message is not reproduced, evaluator limits, threads/thread_type/extra_hw_frames, /option file values, runtime commands, the media backend's linear/graph/replay paths and timed graphs with several inputs, outputs, split or join filters; a source region below one pixel fails the frame. Byte-exact against the pinned reference (macOS arm64) through the CLI on all six schedulers: 24 chains x 8 time profiles x 4 rotating sources (yuv420p, rgb24, gray, yuv444p, yuv422p, yuva420p, nv12, bgr24 at 16x12 and 15x9, 25 and 30000/1001 fps, 0/1/3 frames), -vf and -filter_complex, framecrc and rawvideo, with and without -cpuflags 0, plus the default hd720 still-image recipes, a 125-frame clip, saturated d, 21 error cases, inputs without frames and negotiation from 14 rawvideo sources. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "muxer.3g2",
