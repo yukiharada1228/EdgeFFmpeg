@@ -68,7 +68,16 @@ async function readFully(input:ReadHandle,offset:bigint,length:number,maxReadByt
   return out;
 }
 export interface DtsDetectOptions {readonly maxReadBytes:number;readonly signal?:AbortSignal;
+  /** For an input that does not begin with a core sync word: true when a format Native ranks above dts_probe claims it. */
+  readonly otherFormat?:()=>Promise<boolean>;
   /** The input URL: av_match_ext(filename, "dts") raises a zero dts_probe score to 1 (no ID3 tag). */readonly url:string}
+function hasCoreSync(buf:Uint8Array):boolean{
+  for(let pos=0;pos+6<=buf.length;pos++){
+    const state=((buf[pos]!<<24)|(buf[pos+1]!<<16)|(buf[pos+2]!<<8)|buf[pos+3]!)>>>0,next=(buf[pos+4]!<<8)|buf[pos+5]!;
+    if(state===SYNC_CORE_BE&&(next&0xfc00)===0xfc00||state===SYNC_CORE_LE&&(next&0x00fc)===0x00fc||state===SYNC_CORE_14B_BE&&(next&0xfff0)===0x07f0||state===SYNC_CORE_14B_LE&&(next&0xf0ff)===0xf007)return true;
+  }
+  return false;
+}
 /** The first four bytes are a DTS core sync word in any representation. */
 export function startsWithDtsSync(head:Uint8Array):boolean{
   if(head.length<4)return false;
@@ -77,13 +86,22 @@ export function startsWithDtsSync(head:Uint8Array):boolean{
 }
 /** av_probe_input_buffer2 for an undeclared input, restricted to the raw DTS probe against the mp3 probe: probe sizes
  * double from 2048 while the score stays at or below AVPROBE_SCORE_RETRY, and the input is accepted with any positive
- * score once it is exhausted (EOF) or the 1 MiB maximum is reached, unless the mp3 score ties or wins. Only inputs
- * that begin with a core sync word are claimed; false leaves detection to other formats. */
+ * score once it is exhausted (EOF) or the 1 MiB maximum is reached, unless the mp3 score ties or wins. dts_probe scans
+ * from offset 4096, so leading data before the first frame is accepted too; an input that does not begin with a core
+ * sync word is claimed only on dts_probe's own score (AVPROBE_SCORE_EXTENSION + 1, never the extension bonus) and only
+ * when `otherFormat` (the caller's probes for formats whose Native probes outscore it: MPEG-TS, Matroska, MP4, the
+ * registered audio containers, ...) does not claim the input. false leaves detection to other formats. */
 export async function detectRawDts(input:ReadHandle,options:DtsDetectOptions):Promise<boolean>{
   const {maxReadBytes,signal}=options;
   if(input.size<4n)return false;
-  if(!startsWithDtsSync(await readFully(input,0n,4,maxReadBytes,signal)))return false;
-  const extension=/\.dts$/i.test(options.url.split(/[/\\]/).pop()??'')?1:0;
+  const head=await readFully(input,0n,4,maxReadBytes,signal),synced=startsWithDtsSync(head);
+  // Without a leading sync word the score below must come from dts_probe itself; MPEG-PS pack headers and ID3v2 tags
+  // (av_probe_input_buffer2 skips the tag before probing) are left to other formats.
+  if(!synced&&(!options.otherFormat||head[0]===0&&head[1]===0&&head[2]===1||head[0]===0x49&&head[1]===0x44&&head[2]===0x33))return false;
+  // Bounded pre-scan so that unrelated inputs do not pay for the probe-size loop: without a core sync word (with the
+  // next-word check dts_probe applies) in the first 64 KiB the input is left to other formats.
+  if(!synced&&!hasCoreSync(await readFully(input,0n,Number(input.size<65536n?input.size:65536n),maxReadBytes,signal)))return false;
+  const extension=synced&&/\.dts$/i.test(options.url.split(/[/\\]/).pop()??'')?1:0;
   let previous=-1;
   for(let size=PROBE_BUF_MIN;size<=PROBE_BUF_MAX;size=Math.min(size*2,Math.max(PROBE_BUF_MAX,size+1))){
     // A request past the end reads nothing new: avio_read's AVERROR_EOF lowers the threshold to 0.
@@ -93,7 +111,7 @@ export async function detectRawDts(input:ReadHandle,options:DtsDetectOptions):Pr
     // av_probe_input_format3 keeps the highest score and no format on a tie: an extension-only dts score of 1 loses
     // to (or ties with) the mp3 probe's weak score on MPEG-audio-like data. Other probes are not compared here.
     const mp3=mp3ProbeBufferScore(buf,options.url);
-    if(Math.max(score,mp3)>threshold)return score>mp3;
+    if(Math.max(score,mp3)>threshold)return score>mp3&&(synced||!await options.otherFormat!());
     if(eof||size>=PROBE_BUF_MAX)return false;
     previous=length;
   }

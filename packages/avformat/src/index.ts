@@ -621,12 +621,18 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           if(found)return executeAc3(command,context,acceptedReader,found.codec);
         }
       }
-      // Raw DTS (dtsdec.c): -f dts, or an undeclared input that begins with a core sync word and that dts_probe (or, once
-      // the probe buffer is exhausted, the .dts extension) claims.
+      // Raw DTS (dtsdec.c): -f dts, or an undeclared input that dts_probe (or, for an input beginning with a core sync word
+      // once the probe buffer is exhausted, the .dts extension) claims; leading data is accepted when no other format does.
       if(!flacInput&&command.inputs.length===1){
         const input=command.inputs[0]!,declared=input.options.filter(option=>option.name==='-f').at(-1)?.value;
         if(declared==='dts'){planDtsCommand(command);context.signal.throwIfAborted();return executeDts(command,context,await waitImaWavIo(context.filesystem.openRead(input.url),context.signal));}
-        if(declared===undefined&&acceptedReader&&await detectRawDts(acceptedReader,{maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),signal:context.signal,url:input.url}))return executeDts(command,context,acceptedReader);
+        if(declared===undefined&&acceptedReader){
+          const reader=acceptedReader,maxRead=Math.min(65536,context.budget.maxBufferBytes);
+          // Leading data before the first frame: formats whose Native probes score above dts_probe's 51 keep the input.
+          const otherFormat=async()=>await probeMpegTsInput(reader,context.signal,maxRead)>0||await probeMatroskaInput(reader,context.signal,maxRead)>0||await probeMp4Ftyp(reader,context.signal)
+            ||await detectAudioContainer(reader,context.budget.maxBufferBytes,context.signal).then(()=>true,()=>false);
+          if(await detectRawDts(reader,{maxReadBytes:maxRead,signal:context.signal,url:input.url,otherFormat}))return executeDts(command,context,reader);
+        }
       }
       // Undeclared JPEG: av_probe_input_buffer2 chooses jpeg_pipe or the image2 file demuxer (or the raw mjpeg demuxer, refused).
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')){

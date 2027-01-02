@@ -11,6 +11,9 @@
 import type {ReadHandle} from '@edge-ffmpeg/core';
 import {rescaleQRounding,rescaleRounding,AV_ROUND_DOWN,AV_ROUND_NEAR_INF,AV_ROUND_PASS_MINMAX} from '@edge-ffmpeg/avutil';
 import type {Rational} from '@edge-ffmpeg/avutil';
+import {probeAc3Buffer,probeDtsBuffer} from '@edge-ffmpeg/containers';
+/** AVPROBE_SCORE_STREAM_RETRY (AVPROBE_SCORE_MAX / 4 - 1). */
+const AVPROBE_SCORE_STREAM_RETRY=24;
 import {MpegTsDemuxer,MpegTsError,NOPTS_VALUE} from './mpegts-input-ts.js';
 import type {TsRawPacket,TsStream} from './mpegts-input-ts.js';
 import {H264Parser,MpegAudioParser,ParserState,decodeMpaHeader,extractH264Extradata,reduce} from './mpegts-input-parse.js';
@@ -30,13 +33,13 @@ interface StreamState {
  codecInfoFrames:number;decoderOpened:boolean;decoded:boolean;extradata:Uint8Array|null;framerate:{num:number;den:number};
  rFrameRate:Rational;avgFrameRate:Rational;info:FindInfo|null;requestProbe:number;probeData:Uint8Array;probePackets:number;
  sps:H264Sps|null;fieldOrder:number;width:number;height:number;codedWidth:number;codedHeight:number;frameSize:number;
- /** The content probe ended without a decision for an unmapped or private stream type (Native runs every demuxer probe). */unprobed:boolean
+ /** The content probe ended without a decision for an unmapped or private stream type whose payload dts_probe or ac3_eac3_probe claims. */unprobed:boolean
 }
 export interface TsStreamInfo {
  readonly index:number;readonly pid:number;readonly streamType:number;readonly codec:TsStream['codec'];readonly codecType:TsStream['codecType'];readonly language:string|null;
  /** null for streams outside the decoded/parsed scope (recorded but not analyzed). */
  readonly supported:boolean;
- /** Native would identify this stream by running every demuxer probe on its payload (DTS, AC-3, AAC, ...): not implemented. */
+ /** Native would identify this stream as DTS or AC-3/E-AC-3 by its demuxer content probes (dts_probe/ac3_eac3_probe claim the payload): not implemented. */
  readonly unprobed?:boolean;
  readonly startTime:bigint|null;readonly duration:bigint|null;readonly timeBase:Rational;
  readonly video?:{readonly width:number;readonly height:number;readonly codedWidth:number;readonly codedHeight:number;readonly hasBFrames:number;readonly rFrameRate:Rational;readonly avgFrameRate:Rational;readonly codecFrameRate:Rational;readonly extradata:Uint8Array|null;readonly sps:H264Sps;readonly fieldOrder:number;readonly profile:number;readonly level:number};
@@ -106,6 +109,7 @@ export class MpegTsInput {
  /**
   * probe_codec for a stream type 0x04/0x0f/0x06 request: MPEG audio is accepted once
   * mp3_read_probe would find seven consecutive frames (AVPROBE_SCORE_EXTENSION + 2);
+  * unmapped/private payloads are probed with dts_probe and ac3_eac3_probe until the probe ends;
   * other contents would need the full set of demuxer probes and stay unanalyzed.
   */
  private probe(state:StreamState,packet:TsRawPacket|null){
@@ -117,11 +121,16 @@ export class MpegTsInput {
   if(!end&&log2(size)===log2(previous))return;
   const audio=state.ts.streamType===0x04||state.ts.streamType===0x06&&state.ts.codec==='bin_data';
   if(audio&&firstMpegAudioFrames(state.probeData)>=7){state.ts.codec='mp3';state.ts.codecType='audio';state.requestProbe=-1;state.probeData=new Uint8Array(0);return;}
-  if(!end&&audio)return;
-  // 0x04 keeps AV_CODEC_ID_MP3 when no probe wins. Other contents (AAC, AC-3, DTS, unmapped private data)
-  // need every demuxer probe: the stream stays unanalyzed and must not be selected; its packets pass
-  // through in order, as the FIFO probe buffer keeps them.
-  if(state.probeData.length&&(state.ts.codec==='unknown'||state.ts.codec==='bin_data'))state.unprobed=true;
+  // dts_probe and ac3_eac3_probe on unmapped or private payloads: Native would identify and select a DTS or AC-3/E-AC-3
+  // stream once one of them scores above AVPROBE_SCORE_STREAM_RETRY (any positive score when the probe ends). Such a
+  // stream is flagged (refused by the CLI unless -map selects other streams); the other content probes (AAC, H.264, ...)
+  // are not implemented, so any other content stays unanalyzed and unselected, as a stream Native leaves as codec 'none'.
+  const unknown=state.ts.codec==='unknown'||state.ts.codec==='bin_data';
+  const identified=unknown&&state.probeData.length?Math.max(probeDtsBuffer(state.probeData),probeAc3Buffer(state.probeData).score):0;
+  if(identified>(end?0:AVPROBE_SCORE_STREAM_RETRY))state.unprobed=true;
+  else if(!end&&(audio||unknown))return;
+  // 0x04 keeps AV_CODEC_ID_MP3 when no probe wins. Other contents stay unanalyzed and must not be selected; their packets
+  // pass through in order, as the FIFO probe buffer keeps them.
   state.requestProbe=-1;state.probeData=new Uint8Array(0);
  }
  private createParser(state:StreamState){

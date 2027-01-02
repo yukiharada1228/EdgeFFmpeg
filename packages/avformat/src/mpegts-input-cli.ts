@@ -114,9 +114,10 @@ async function execute(command:ParsedCommand,context:BackendContext,options:Mpeg
  const opened=options.accepted??await context.filesystem.openRead(input.url),reader:ReadHandle=Object.freeze({size:opened.size,readAt:opened.readAt.bind(opened)});
  const probeScore=options.probeScore||await probeMpegTsInput(reader,context.signal,Math.min(65536,context.budget.maxBufferBytes));
  const ts=await openInput(reader,context,probeScore),info=ts.info;
- // A stream Native identifies by content probing (for example DTS in stream type 0x82) would be selected by Native.
+ // A stream Native identifies by content probing as DTS or AC-3 (for example DTS in stream type 0x82) would be selected by Native.
+ // Other unidentified private streams stay codec 'none' (data) and are not auto-selected, as in Native.
  const unprobed=info.streams.find(stream=>stream.unprobed);
- if(unprobed&&!maps.length)unsupported(`MPEG-TS stream #0:${unprobed.index} (stream type 0x${unprobed.streamType.toString(16)}) is identified by Native's demuxer content probes (DTS, AC-3, AAC and others), which are not implemented; use -map to select other streams`);
+ if(unprobed&&!maps.length)unsupported(`MPEG-TS stream #0:${unprobed.index} (stream type 0x${unprobed.streamType.toString(16)}) carries a payload Native's demuxer content probes identify (dts_probe or ac3_eac3_probe claim it), which is not implemented; use -map to select other streams`);
  const selected=selectStreams(info.streams,maps,flags,codecs);
  if(!selected.length)throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
  for(const {stream} of selected)if(!stream.supported)unsupported(`MPEG-TS stream #0:${stream.index} (${stream.codec}, stream type 0x${stream.streamType.toString(16)}) is not supported for decoding or stream copy`);

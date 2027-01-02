@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {DcaBits,DcaDecoder,DcaParser,DcaUnsupportedError,InverseMdct,dcaAdpcmPredict,dcaChannelRemap,dcaConvertBitstream,dcaPacketParams,dcaVlcCodes,dcaVlcs,dcaWavMask,parseDcaCoreHeader} from '@edge-ffmpeg/avcodec';
-import {probeDtsBuffer,startsWithDtsSync} from '@edge-ffmpeg/containers';
+import {detectRawDts,probeDtsBuffer,startsWithDtsSync} from '@edge-ffmpeg/containers';
 import {parseArgv} from '@edge-ffmpeg/cli';
 import {planDtsCommand,rescaleDeltaPts} from '../../packages/avformat/src/dts-decode.js';
 import * as tables from '../../packages/avcodec/src/dca/tables.js';
@@ -103,6 +103,24 @@ describe('DCA parser and probe',()=>{
     expect(probeDtsBuffer(be.subarray(0,4096))).toBe(0);
     expect(probeDtsBuffer(new Uint8Array(65536))).toBe(0);
     expect(startsWithDtsSync(be)).toBe(true);expect(startsWithDtsSync(dtsToLe(be))).toBe(true);expect(startsWithDtsSync(Uint8Array.of(0,0,0,0))).toBe(false);
+  });
+  it('detects undeclared raw DTS with leading data only on dts_probe\'s own score and when no higher-ranked format claims it',async()=>{
+    const be=synthesizeDts({seed:6,frames:40,amode:2,lfe:0,srCode:13,huffman:0.5,maxAbits:12,quiet:4});
+    const handle=(data:Uint8Array)=>({size:BigInt(data.length),async readAt(offset:bigint,length:number){return data.slice(Number(offset),Number(offset)+length);}});
+    const lead=(n:number,first=0x55)=>{const out=new Uint8Array(n+be.length);out.fill(first,0,n);out.set(be,n);return out;};
+    const detect=(data:Uint8Array,url:string,otherFormat?:()=>Promise<boolean>)=>detectRawDts(handle(data),{maxReadBytes:65536,url,...(otherFormat?{otherFormat}:{})});
+    const none=async()=>false,claimed=async()=>true;
+    expect(await detect(lead(300),'/a.bin',none)).toBe(true);
+    expect(await detect(lead(300),'/a.bin',claimed)).toBe(false);
+    expect(await detect(lead(300),'/a.bin')).toBe(false);
+    // MPEG-PS/ES start codes and ID3v2 tags are left to other formats.
+    expect(await detect(Uint8Array.from([0,0,1,0xba,...lead(296)]),'/a.bin',none)).toBe(false);
+    expect(await detect(Uint8Array.from([0x49,0x44,0x33,4,...lead(296)]),'/a.bin',none)).toBe(false);
+    // No core sync word in the first 64 KiB: not probed further; the .dts extension bonus needs a leading sync word.
+    expect(await detect(lead(70000),'/a.bin',none)).toBe(false);
+    expect(await detect(new Uint8Array(8192).fill(0x55),'/a.dts',none)).toBe(false);
+    // A leading sync word needs no callback.
+    expect(await detect(be,'/a.bin')).toBe(true);
   });
 });
 describe('DCA decoding',()=>{

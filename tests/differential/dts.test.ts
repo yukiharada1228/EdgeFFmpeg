@@ -246,3 +246,77 @@ it('refuses extensions without -core_only, the dca encoder, unsupported options 
     }
   }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
+/** CRC-32/MPEG-2 over a PSI section. */
+function crc32Mpeg(bytes:Uint8Array):number{
+  let crc=0xffffffff;
+  for(const byte of bytes){crc^=byte<<24;for(let bit=0;bit<8;bit++)crc=crc&0x80000000?((crc<<1)^0x04c11db7):crc<<1;}
+  return crc>>>0;
+}
+/** Rewrites the PMT stream_type of one elementary PID (CRC recomputed) and, with `zero`, clears that PID's PES payload
+ * bytes after each PES header. Single-packet PAT/PMT sections, as Native's mpegts muxer writes them. */
+function patchTsStream(input:Uint8Array,elementary:number,streamType:number,zero:boolean):Uint8Array{
+  const out=Uint8Array.from(input);let pmtPid=-1;
+  for(let at=0;at+188<=out.length;at+=188){
+    const pid=((out[at+1]!&0x1f)<<8)|out[at+2]!,start=(out[at+1]!&0x40)!==0,afc=(out[at+3]!>>4)&3;
+    let payload=at+4;if(afc&2)payload+=1+out[at+4]!;if(!(afc&1))continue;
+    if(pid===0&&start){const s=payload+1+out[payload]!;pmtPid=((out[s+10]!&0x1f)<<8)|out[s+11]!;continue;}
+    if(pid===pmtPid&&start){
+      const s=payload+1+out[payload]!,length=((out[s+1]!&0x0f)<<8)|out[s+2]!,end=s+3+length-4;
+      for(let e=s+12+(((out[s+10]!&0x0f)<<8)|out[s+11]!);e<end;e+=5+(((out[e+3]!&0x0f)<<8)|out[e+4]!))
+        if((((out[e+1]!&0x1f)<<8)|out[e+2]!)===elementary)out[e]=streamType;
+      const crc=crc32Mpeg(out.subarray(s,end));out[end]=crc>>>24;out[end+1]=(crc>>>16)&255;out[end+2]=(crc>>>8)&255;out[end+3]=crc&255;
+      continue;
+    }
+    if(pid===elementary&&zero){const from=start?payload+9+out[payload+8]!:payload;out.fill(0,from,at+188);}
+  }
+  return out;
+}
+it('matches Native on MPEG-TS private streams: an unidentified private PES stream is left unselected, DTS in stream type 0x82 is refused',async()=>{
+  const {root,ffmpeg}=await setup('edgeffmpeg-dts-ts-');
+  try{
+    // Two MPEG audio streams; the second becomes stream type 0x99 with zeroed payloads: every content probe fails, Native
+    // keeps it as codec 'none' data and processes the first stream only.
+    const two=run(['-f','lavfi','-i','sine=f=440:d=1','-f','lavfi','-i','sine=f=660:d=1','-map','0','-map','1','-c:a','mp2','-f','mpegts',join(root,'two.ts')]);
+    expect(two.status,String(two.stderr)).toBe(0);
+    writeFileSync(join(root,'private.ts'),patchTsStream(readFileSync(join(root,'two.ts')),0x101,0x99,true));
+    writeFileSync(join(root,'private-data.ts'),patchTsStream(readFileSync(join(root,'two.ts')),0x101,0x99,false));
+    for(const input of ['private.ts','private-data.ts']){
+      await compare(ffmpeg,root,input,{after:['-c','copy','-f','framecrc'],ext:'crc'},`${input}-copy`);
+      await compare(ffmpeg,root,input,{after:['-c:a','copy','-f','framemd5'],ext:'md5'},`${input}-md5`);
+    }
+    // Stereo DTS muxed by Native as stream type 0x82 next to a mono MPEG audio stream: Native's dts_probe identifies it
+    // and the default selection (most channels) picks it alone.
+    encode(root,encoded[1]!);
+    const mixed=run(['-i',join(root,'stereo44.dts'),'-f','lavfi','-i','sine=f=440:d=0.6:r=44100','-map','1','-map','0','-c:a:0','mp2','-c:a:1','copy','-f','mpegts',join(root,'dts.ts')]);
+    expect(mixed.status,String(mixed.stderr)).toBe(0);
+    const expected=run(['-i',join(root,'dts.ts'),'-c','copy','-f','framecrc',join(root,'native-dts.crc')]);expect(expected.status).toBe(0);
+    expect(readFileSync(join(root,'native-dts.crc'),'latin1')).toMatch(/^#codec_id 0: dts$/m);
+    const refused=await ffmpeg.exec(['-i','/dts.ts','-c','copy','-f','framecrc','/dts.crc']);
+    expect(refused.exitCode).not.toBe(0);expect(JSON.stringify(refused.diagnostics)).toMatch(/stream type 0x82.*dts_probe or ac3_eac3_probe/);
+    expect(existsSync(join(root,'dts.crc'))).toBe(false);
+    // With -map the MPEG audio stream alone matches Native.
+    await compare(ffmpeg,root,'dts.ts',{after:['-map','0:0','-c','copy','-f','framecrc'],ext:'crc'},'dts-ts-map');
+  }finally{rmSync(root,{recursive:true,force:true});}
+},300000);
+it('matches Native input probing of undeclared DTS with leading data before the first frame (dts_probe scans from offset 4096)',async()=>{
+  const {root,ffmpeg}=await setup('edgeffmpeg-dts-lead-');
+  try{
+    encode(root,encoded[1]!);encode(root,encoded[4]!);
+    const junk=(n:number,seed:number)=>Uint8Array.from({length:n},(_,i)=>(i*131+seed*17+7)&255);
+    const files:Record<string,Uint8Array>={
+      'junk300.dts':Buffer.concat([junk(300,1),readFileSync(join(root,'stereo44.dts'))]),
+      'junk5000.bin':Buffer.concat([junk(5000,2),readFileSync(join(root,'c51_48.dts'))]),
+      'junk6_le.bin':Buffer.concat([junk(6,3),dtsToLe(readFileSync(join(root,'stereo44.dts')))]),
+    };
+    for(const name of Object.keys(files)){
+      writeFileSync(join(root,name),files[name]!);
+      await compare(ffmpeg,root,name,{after:['-f','s16le'],ext:'s16'},`${name}-s16`);
+      await compare(ffmpeg,root,name,{after:['-f','framemd5'],ext:'md5'},`${name}-md5`);
+    }
+    // dts_probe steps over 16-bit words: a stream at an odd offset is not counted, Native finds no format and the port
+    // leaves the input unclaimed as well.
+    writeFileSync(join(root,'junk7.bin'),Buffer.concat([junk(7,4),readFileSync(join(root,'stereo44.dts'))]));
+    expect(run(['-i',join(root,'junk7.bin'),'-f','s16le',join(root,'native-junk7.s16')]).status).not.toBe(0);
+    const odd=await ffmpeg.exec(['-i','/junk7.bin','-f','s16le','/junk7.s16']);expect(odd.exitCode).not.toBe(0);expect(existsSync(join(root,'junk7.s16'))).toBe(false);
+  }finally{rmSync(root,{recursive:true,force:true});}
+},300000);
