@@ -186,6 +186,9 @@ export function compileAudioFilterChain(description: string, negotiation: { read
   const steps: AudioFilterStep[] = [],nodes:Descriptor[]=[];
   for (const token of tokens) {
     const text = token.trim(),equals=text.indexOf('='),descriptor=descriptors.get(equals<0?text:text.slice(0,equals));
+    const name=equals<0?text:text.slice(0,equals);
+    // Two-input filters: Native rejects them in a simple filtergraph (exactly 1 input and 1 output); they run in -filter_complex graphs.
+    if(!descriptor&&(name==='sidechaincompress'||name==='sidechaingate'))throw new AudioFilterError(`Unsupported audio filter: ${text} (${name} has a main and a sidechain input; a simple filtergraph needs exactly 1 input and 1 output, so use -filter_complex)`);
     if(!descriptor)throw new AudioFilterError(`Unsupported audio filter: ${text}`);
     steps.push(descriptor.parse(text) as AudioFilterStep);nodes.push(descriptor);
   }

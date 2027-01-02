@@ -1,0 +1,48 @@
+sidechaincompress, sidechaingate and asendcmd audio graph filters
+(src/audio-graph/sidechain.ts, src/audio-graph/asendcmd.ts)
+
+src/audio-graph/sidechain.ts adapts FFmpeg libavfilter/af_sidechaincompress.c
+(the sidechaincompress activate, query_formats, config_output and
+process_command with compressor_config_output) and libavfilter/af_agate.c
+(the sidechaingate activate, scquery_formats, scconfig_output with
+agate_config_input, and its ff_filter_process_command): both inputs are
+consumed one frame per activation into AVAudioFifos, runs of the samples both
+hold are processed, status is forwarded from the main input then the
+sidechain, and the output layout and time base are the main input's. The
+per-sample compressor() and gate() kernels, output_gain and the option tables
+are the shared ports in src/audio/dynamics.ts, src/audio/acompressor.ts and
+src/audio/agate.ts (NOTICE-ACOMPRESSOR, NOTICE-AGATE); this change splits the
+kernels into config and per-call functions taking a separate sidechain and
+level_sc without changing their single-input arithmetic.
+
+src/audio-graph/asendcmd.ts adapts libavfilter/f_sendcmd.c (asendcmd):
+skip_comments, parse_command, parse_commands, parse_interval,
+parse_intervals, cmp_intervals, init and filter_frame, with the
+libavutil/avstring.c av_get_token and av_strtok rules. src/audio-graph/graph.ts
+delivers the commands like libavfilter/avfiltergraph.c
+avfilter_graph_send_command with AVFILTER_CMD_FLAG_ONE and
+libavfilter/avfilter.c avfilter_process_command / ff_filter_process_command.
+
+Copyright (C) 2001-2010 Krzysztof Foltman, Markus Schmidt, Thor Harald Johansen and others
+Copyright (C) 2001-2010 Krzysztof Foltman, Markus Schmidt, Thor Harald Johansen, Damien Zammit
+Copyright (c) 2015 Paul B Mahol
+Copyright (c) 2012 Stefano Sabatini
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+The arithmetic follows the pinned darwin-arm64 objects af_sidechaincompress.o
+and af_agate.o (fmadd sites as in NOTICE-ACOMPRESSOR/NOTICE-AGATE) with the
+reference-host log/exp of src/audio/darwin-libm.ts.
+
+This is a scoped adaptation: option expressions, SI/dB suffixes and option
+constants (in filter options and in command arguments), quoting inside the
+filter options, timeline enable (sidechaingate's internal timeline, as an
+option or a command), inputs whose sample rates differ (Native inserts
+aresample), upward sidechaingate with a threshold that reaches log(0),
+non-finite samples or gains, asendcmd command files and [expr] commands, and
+commands that would reach amix's runtime options are refused before output.
+Commands to buffer sources, sinks, format filters and converters are not
+modelled beyond their ENOSYS/AVERROR_PATCHWELCOME results. The linux/x64
+reference is not modelled.

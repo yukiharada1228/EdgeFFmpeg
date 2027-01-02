@@ -1,0 +1,42 @@
+{
+  "id": "audio-graph.sidechain-arrival-order",
+  "status": "known-difference-native-unstable",
+  "reference": {
+    "artifacts": {
+      "ffmpeg": "1b86106f46cfa087eec387b83bc37ba95bdea5043e738259cac9b7c01c2eab92"
+    },
+    "commit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "scope": "sidechaincompress and sidechaingate whose main and sidechain pads are fed from two separate input files.",
+  "observed": "The same pinned Native command produces outputs of different lengths across runs. Both filters' activate() consumes one queued frame per pad into an AVAudioFifo, processes the samples both FIFOs hold, and forwards EOF as soon as either pad acknowledges it, dropping FIFO samples the other pad never matched. fftools/ffmpeg_sched.c delivers the two demuxer/decoder threads' frames in arrival order, so how many frames of the longer (or equally long) input are queued when the other input's EOF is acknowledged varies. Samples are identical over the common length; only the tail length and the last frame size differ. Edge requests the input with the most failed abuffer requests (choose_input) and never takes an unrequested frame, so it always produces min(main, sidechain) samples, which is the longest Native outcome and occurs in every recorded case.",
+  "interpretation": "Inferred from the pinned scheduler and filter sources plus repeated runs; not a proof of every interleaving. Byte-exact claims cover graphs whose two pads are fed from one input file (asplit, join, amix, amerge and acrossfade compositions); for separate files tests/differential/sidechain-dynamics.test.ts checks that every Native run is a prefix of Edge's output.",
+  "fullConformance": false,
+  "records": [
+    {
+      "command": "-i sine440_1.0s_s16.wav -i pinknoise_1.0s_s16.wav -filter_complex sidechaincompress -c:a pcm_f64le -f framemd5 -",
+      "runs": 12,
+      "distinctOutputs": 3,
+      "note": "Equal lengths (16000 samples each): 16000 samples in 7 runs, 15360 in 4, 14336 in 1."
+    },
+    {
+      "command": "-i sine440_1.0s_s16.wav -i noise_0.7s_stereo_s16.wav -filter_complex sidechaincompress=threshold=0.05 -c:a pcm_f64le -f framemd5 -",
+      "runs": 12,
+      "distinctOutputs": 3,
+      "note": "Shorter stereo sidechain (11200 samples): 11200 samples in 6 runs, 10240 in 4, 9216 in 2."
+    },
+    {
+      "command": "-i sine300_0.5s_s16.wav -i noise_1.0s_s16.wav -filter_complex sidechaingate -c:a pcm_f64le -f framemd5 -",
+      "runs": 12,
+      "distinctOutputs": 3,
+      "note": "Shorter main input (8000 samples): 8000 samples in 4 runs, 6144 in 7, 7168 in 1."
+    },
+    {
+      "command": "-i noise_1.0s_s16.wav -i sine300_0.5s_s16.wav -filter_complex sidechaingate -c:a pcm_f64le -f framemd5 -",
+      "runs": 12,
+      "distinctOutputs": 2,
+      "note": "Shorter sidechain (8000 samples): 8000 samples in 10 runs, 7168 in 2."
+    }
+  ]
+}

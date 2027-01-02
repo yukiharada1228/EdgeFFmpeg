@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later
  * Option tables of FFmpeg 9.0.2 (946fcce07b6dcd0331c8cc609192aeff5e1924f8) libavfilter/af_amix.c, af_amerge.c,
- * af_join.c and split.c, parsed with the process_options shorthand rules of libavfilter/avfilter.c and the
- * set_string_number/set_string_bool value rules of libavutil/opt.c for constant values.
+ * af_join.c, split.c, af_afade.c (acrossfade) and f_sendcmd.c (asendcmd), parsed with the process_options shorthand rules of libavfilter/avfilter.c and the
+ * set_string_number/set_string_bool value rules of libavutil/opt.c for constant values. The sidechaincompress/sidechaingate
+ * tables are the acompressor/agate ones (sidechain.ts).
  * See packages/avfilter/NOTICE-AUDIO-GRAPH.
  */
 import {parseTimeDuration} from '@edge-ffmpeg/avutil';
@@ -13,22 +14,31 @@ import {acrossfadeCurve,acrossfadeCurveNames} from './acrossfade.js';
 import type {AcrossfadeSettings} from './acrossfade.js';
 import type {GraphLayout} from './layout.js';
 import {parseGraphLayout} from './layout.js';
+import {parseSidechainOptions} from './sidechain.js';
+import type {SidechainConfiguration} from './sidechain.js';
+import {SendCommandSyntaxError,parseSendCommands} from './asendcmd.js';
+import type {SendInterval} from './asendcmd.js';
 /** A refusal that mirrors a native option error (native rejects the same text). */
 export class AudioGraphOptionError extends AudioGraphError {}
-export type AudioGraphFilterName='amix'|'amerge'|'join'|'asplit'|'acrossfade';
-export const audioGraphFilterNames:readonly AudioGraphFilterName[]=Object.freeze(['amix','amerge','join','asplit','acrossfade']);
+export type AudioGraphFilterName='amix'|'amerge'|'join'|'asplit'|'acrossfade'|'sidechaincompress'|'sidechaingate'|'asendcmd';
+export const audioGraphFilterNames:readonly AudioGraphFilterName[]=Object.freeze(['amix','amerge','join','asplit','acrossfade','sidechaincompress','sidechaingate','asendcmd']);
 export interface AmixConfiguration {readonly filter:'amix';readonly inputs:number;readonly duration:AmixDuration;readonly dropoutTransition:number;readonly weights:readonly number[];readonly weightSum:number;readonly normalize:boolean}
 export interface AmergeConfiguration {readonly filter:'amerge';readonly inputs:number}
 export interface JoinConfiguration {readonly filter:'join';readonly inputs:number;readonly layout:GraphLayout;readonly map:string|null}
 export interface AsplitConfiguration {readonly filter:'asplit';readonly outputs:number}
 export interface AcrossfadeConfiguration extends AcrossfadeSettings {readonly filter:'acrossfade'}
-export type AudioGraphConfiguration=AmixConfiguration|AmergeConfiguration|JoinConfiguration|AsplitConfiguration|AcrossfadeConfiguration;
-const shorthands:Readonly<Record<AudioGraphFilterName,readonly string[]>>=Object.freeze({
+export type {SidechainConfiguration};
+/** asendcmd with its parsed, sorted intervals. */
+export interface AsendcmdConfiguration {readonly filter:'asendcmd';readonly intervals:readonly SendInterval[]}
+export type AudioGraphConfiguration=AmixConfiguration|AmergeConfiguration|JoinConfiguration|AsplitConfiguration|AcrossfadeConfiguration|SidechainConfiguration|AsendcmdConfiguration;
+const shorthands:Readonly<Record<Exclude<AudioGraphFilterName,'sidechaincompress'|'sidechaingate'>,readonly string[]>>=Object.freeze({
   amix:['inputs','duration','dropout_transition','weights','normalize'],amerge:['inputs','layout_mode'],join:['inputs','channel_layout','map'],asplit:['outputs'],
-  acrossfade:['inputs','nb_samples','duration','overlap','curve1','curve2']
+  acrossfade:['inputs','nb_samples','duration','overlap','curve1','curve2'],
+  // commands/c and filename/f share their fields, so the positional order skips the aliases.
+  asendcmd:['commands','filename']
 });
 /** AVOption aliases sharing a field with a shorthand option. */
-const aliases:Readonly<Partial<Record<AudioGraphFilterName,Readonly<Record<string,string>>>>>=Object.freeze({acrossfade:Object.freeze({n:'inputs',ns:'nb_samples',d:'duration',o:'overlap',c1:'curve1',c2:'curve2'})});
+const aliases:Readonly<Partial<Record<AudioGraphFilterName,Readonly<Record<string,string>>>>>=Object.freeze({acrossfade:Object.freeze({n:'inputs',ns:'nb_samples',d:'duration',o:'overlap',c1:'curve1',c2:'curve2'}),asendcmd:Object.freeze({c:'commands',f:'filename'})});
 /** The acrossfade "curve" unit constants. */
 const curveConstants:Readonly<Record<string,number>>=Object.freeze(Object.fromEntries([['nofade',-1],...acrossfadeCurveNames.map((name,index)=>[name,index] as const)]));
 /** set_string_number for AV_OPT_TYPE_INT: a decimal integer or a named constant of the option's unit. */
@@ -64,6 +74,7 @@ function bool(key:string,value:string):boolean{
 }
 /** Parses one filter instance's options (process_options: positional values follow the declaration order until a key appears). */
 export function parseAudioGraphFilter(name:AudioGraphFilterName,text:string|null):AudioGraphConfiguration{
+  if(name==='sidechaincompress'||name==='sidechaingate')return parseSidechainOptions(name,text,message=>new AudioGraphOptionError(message));
   const options=filterOptions(text,shorthands[name],rest=>new AudioGraphOptionError(`${name}: no option name near '${rest}'`));
   const values=new Map<string,string>();
   for(const option of options){
@@ -107,6 +118,14 @@ export function parseAudioGraphFilter(name:AudioGraphFilterName,text:string|null
       const curve1=acrossfadeCurve(get('curve1')===undefined?0:integer(name,'curve1',get('curve1')!,-1,22,curveConstants));
       const curve2=acrossfadeCurve(get('curve2')===undefined?0:integer(name,'curve2',get('curve2')!,-1,22,curveConstants));
       return Object.freeze({filter:name,inputs,nbSamples,duration,overlap,curve1,curve2});
+    }
+    case 'asendcmd':{
+      // init: exactly one of commands and filename.
+      const commands=get('commands'),filename=get('filename');
+      if((commands!==undefined?1:0)+(filename!==undefined?1:0)!==1)throw new AudioGraphOptionError('One and only one of the filename or commands options must be specified');
+      if(filename!==undefined)throw new AudioGraphError('asendcmd command files are not implemented');
+      try{return Object.freeze({filter:name,intervals:parseSendCommands(commands!)});}
+      catch(error){if(error instanceof SendCommandSyntaxError)throw new AudioGraphOptionError(error.message);throw error;}
     }
   }
 }
