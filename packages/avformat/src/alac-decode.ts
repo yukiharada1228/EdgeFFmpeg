@@ -10,8 +10,8 @@ import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {parseFrameLimit} from '@edge-ffmpeg/cli';
 import {AlacDecoder,AlacError,ALAC_EXTRADATA_SIZE} from '@edge-ffmpeg/avcodec';
 import type {AlacDecodedFrame} from '@edge-ffmpeg/avcodec';
-import {MatroskaDemuxError,openMatroskaFile} from '@edge-ffmpeg/containers';
-import type {MatroskaFile,Mp4Input,Mp4TrackInfo} from '@edge-ffmpeg/containers';
+import {cafPacketsOrThrow,CafError,MatroskaDemuxError,openMatroskaFile} from '@edge-ffmpeg/containers';
+import type {CafDemux,MatroskaFile,Mp4Input,Mp4TrackInfo} from '@edge-ffmpeg/containers';
 import type {AudioFrameData} from '@edge-ffmpeg/avutil';
 import {resolveFlacOutput} from './flac-output.js';
 import {compileFlacTransform,executeDecodedAudioTransform} from './flac-transform.js';
@@ -24,8 +24,8 @@ const unsupported=(message:string):never=>{throw new ExecutionError('unsupported
 const codecOption=(name:string)=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(name)||name==='-acodec';
 const lastFormat=(options:readonly {readonly name:string;readonly value:string|null}[])=>options.filter(option=>option.name==='-f').at(-1)?.value??undefined;
 
-/** One demuxed ALAC packet. */
-export interface AlacSourcePacket {readonly data:Uint8Array}
+/** One demuxed ALAC packet; discardPadding is the AV_PKT_DATA_SKIP_SAMPLES discard count (CAF remainder frames). */
+export interface AlacSourcePacket {readonly data:Uint8Array;readonly discardPadding?:number}
 /** The demuxed stream: the decoder extradata and a fresh packet iterator per pass. */
 export interface AlacPacketSource {
  readonly label:string;readonly extradata:Uint8Array;readonly channels:number;
@@ -64,7 +64,11 @@ export function decodeAlacAudioFrames(source:AlacPacketSource,options:DecodedAud
    const encoded=resources.allocate(packet.data.length);
    let frame;
    try{encoded.data.set(packet.data);frame=decoder!.decode(encoded.data);}finally{encoded.release();}
-   if(frame)return frame;
+   if(!frame)continue;
+   // decode.c discard_samples: discard_padding applies only when it does not exceed the frame (a whole-frame discard drops it).
+   const padding=packet.discardPadding??0;
+   if(padding>0&&padding<=frame.samples){if(padding===frame.samples)continue;return {...frame,samples:frame.samples-padding};}
+   return frame;
   }
  }
  async function prepare():Promise<DecodedAudioMetadata>{
@@ -282,4 +286,27 @@ export async function executeAlacMatroskaDecode(command:ParsedCommand,context:Ba
  const packetSource:AlacPacketSource={label:'Matroska',extradata,channels,signature:[track.index,frames.length].join('/'),
   packets(signal){return (async function*():AsyncGenerator<AlacSourcePacket>{for(const frame of frames){signal.throwIfAborted();yield {data:await readMatroskaFrame(source,frame,prefix,maxReadBytes,signal)};}})();}};
  return runAlacDecode(command,context,source,request,packetSource);
+}
+
+/**
+ * CAF input whose stream is ALAC (cafdec.c: the 'alac' kuki cookie, old frma-prefixed or new 24-byte form, as 36-byte
+ * extradata; packets from the packet table with the remainder frames as discard padding), decoded to a PCM output.
+ */
+export async function executeAlacCafDecode(command:ParsedCommand,context:BackendContext,reader:ReadHandle,demux:CafDemux):Promise<readonly string[]>{
+ const request=compileRequest(command,['caf'],'CAF');
+ const stream=demux.stream,extradata=stream.extradata;
+ if(!extradata||extradata.length<ALAC_EXTRADATA_SIZE)throw new ExecutionError('invalid-data','extradata is too small');
+ if(stream.initialPadding)unsupported('ALAC in CAF with priming frames (skip samples) is not implemented');
+ if(request.maps.length>1||request.maps.some(map=>!/^0(?::(?:0|a(?::0)?))?\??$/.test(map)))unsupported('ALAC decoding requires exactly one selected audio stream');
+ const tags=demux.metadata.some(([key])=>key.toLowerCase()!=='encoder');
+ if(tags&&!request.stripMetadata&&['wav','aiff','au'].includes(request.outputConfiguration.format))unsupported('CAF metadata cannot yet be written to '+request.outputConfiguration.format+'; use -map_metadata -1');
+ const source:AlacPacketSource={label:'CAF',extradata,channels:extradata[21]||stream.channels,signature:[stream.numPackets,stream.numBytes].join('/'),
+  packets(signal){
+   return (async function*():AsyncGenerator<AlacSourcePacket>{
+    try{
+     for await(const packet of cafPacketsOrThrow(demux)){signal.throwIfAborted();yield packet.skipSamples?.end?{data:packet.data,discardPadding:packet.skipSamples.end}:{data:packet.data};}
+    }catch(error){if(error instanceof CafError)throw new ExecutionError(error.code==='invalid-data'?'invalid-data':error.code==='resource-limit'?'resource-budget':'unsupported-command',error.message);throw error;}
+   })();
+  }};
+ return runAlacDecode(command,context,reader,request,source);
 }

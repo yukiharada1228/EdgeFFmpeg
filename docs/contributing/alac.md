@@ -80,7 +80,8 @@ converts them through swresample), including more than two channels without a WA
 LIST/INFO metadata for container outputs unless `-map_metadata -1`; empty input; `-b:a`, `-ar`, `-ac`,
 `-sample_fmt`, `-frame_size`, filters, `-movflags`, input options; `3gp`/`3g2`/`psp` (Native's `Could not find tag for
 codec alac`, exit 234, raised where `avformat_write_header` fails: after the encoder option refusals, exit 222/234,
-and `alac_encode_init`'s invalid prediction orders, exit 234); CAF and every other muxer.
+and `alac_encode_init`'s invalid prediction orders, exit 234); every other muxer. CAF output (`-f caf`/`.caf`) and
+ALAC in CAF input (decode, and stream copy into CAF) are covered by [CAF](caf.md).
 
 ## Decoding route (`packages/avformat/src/alac-decode.ts`)
 
@@ -126,7 +127,7 @@ layout and signal, the encoder/decoder refusals, the put_bits abort rule, the mo
 (v0, v0 + `btrt`, v1 + `wave`/`chan`) and ftyp brands, the `alac` atom search, the option parser and the backend
 routes with an in-memory filesystem.
 
-Not covered: Workers/workerd runs, Linux reference evidence (level 2 is refused under `linux-x64`), CAF, ALAC stream
-copy between containers, and encoding from inputs other than WAV. ALAC MOV (QuickTime v1 entry) stream copy is
+Not covered: Workers/workerd runs, Linux reference evidence (level 2 is refused under `linux-x64`), ALAC stream
+copy between containers other than CAF to CAF ([CAF](caf.md)), and encoding from inputs other than WAV. ALAC MOV (QuickTime v1 entry) stream copy is
 refused; copying ALAC from a v0 m4a/mp4 entry through the generic MP4 stream-copy path was already accepted before this
 port and is not byte-exact with Native (pre-existing, not claimed).

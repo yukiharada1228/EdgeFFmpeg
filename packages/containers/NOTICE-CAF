@@ -1,0 +1,26 @@
+Scoped Apple CAF (Core Audio Format) demuxer and muxer
+
+src/caf.ts adapts the pinned FFmpeg 9.0.2 sources
+(commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8): libavformat/cafdec.c
+(probe, read_desc_chunk, read_kuki_chunk for AAC and ALAC, read_pakt_chunk,
+read_info_chunk, read_header, read_packet, read_seek), libavformat/cafenc.c
+(codec_flags, samples_per_packet, caf_write_init, caf_write_header,
+put_variable_length_num, caf_write_packet, caf_write_trailer for a seekable
+output), libavformat/caf.c (ff_codec_caf_tags), libavformat/mov_chan.c
+(ff_mov_read_chan and the mov_ch_layout_map channel lists),
+libavformat/isom.c (ff_mov_write_chan and mov_channel_layout,
+ff_mp4_read_dec_config_descr), libavformat/isom.h
+(ff_mov_get_lpcm_codec_id), libavformat/mov_esds.c (ff_mov_read_esds),
+libavformat/utils.c (ff_get_pcm_codec_id), libavformat/mov.c
+(ff_mp4_read_descr_len) and libavutil/dict.c (av_dict_set replacement order).
+Copyright (c) 2007 Justin Ruggles (cafdec.c), (c) 2011 Carl Eugen Hoyos
+(cafenc.c), (c) 2007 Justin Ruggles (caf.c), (c) 2011 Justin Ruggles
+(mov_chan.c) and other FFmpeg contributors.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation: FLAC and Opus cookies, HE-AAC
+cookies, custom (non-native) channel orders for PCM, short final packets,
+truncated chunks and chunk sequences Native reads past their bounds are
+refused; the input is always seekable and the output is written with its
+sizes known in advance (the seekable trailer's data size and pakt chunk).

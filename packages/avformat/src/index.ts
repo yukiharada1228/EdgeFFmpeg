@@ -4,6 +4,7 @@ import {executeImaWavDecode} from './ima-wav-decode.js';import {executeMp3Decode
 import {executeAc3,planAc3Command} from './ac3-decode.js';
 import {executeWavpack,planWavpackCommand,wavpackInputDeclared} from './wavpack-decode.js';
 import {apeInputDeclared,detectApeInput,executeApeDecode,planApeCommand} from './ape-decode.js';
+import {routeCafInput} from './caf-input.js';
 import {bmpProbeScore,probeBmpInput} from './bmp-probe.js';
 import {probePngInput} from './png-probe.js';
 import {probeGifInput} from './gif-probe.js';
@@ -585,6 +586,14 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         const input=command.inputs[0]!;
         if(apeInputDeclared(command)){planApeCommand(command);context.signal.throwIfAborted();return executeApeDecode(command,context,acceptedReader??await waitImaWavIo(context.filesystem.openRead(input.url),context.signal),{numericProfile});}
         if(!input.options.some(option=>option.name==='-f')&&acceptedReader&&await detectApeInput(acceptedReader,context.signal))return executeApeDecode(command,context,acceptedReader,{numericProfile});
+      }
+      // Apple CAF (cafdec.c): -f caf, or an undeclared input read_probe claims ('caff', version 1, a 32-byte desc). PCM streams
+      // continue to the PCM backend's caf descriptor with -f caf declared; ALAC and AAC are decoded, ALAC and adpcm_ima_qt
+      // copied into caf and every codec listed by framecrc/framemd5 stream copy on the CAF route.
+      if(!flacInput&&command.inputs.length===1){
+        const routed=await routeCafInput(command,context,acceptedReader);
+        if(routed&&'outputs' in routed)return routed.outputs;
+        if(routed)command=routed.command;
       }
       // Raw AC-3/E-AC-3: -f ac3/eac3, or an undeclared input the ac3_eac3_probe claims (it must begin with a syncword);
       // the probe picks the eac3 demuxer when any frame it counts has bsid > 10.

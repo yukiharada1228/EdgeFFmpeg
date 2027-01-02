@@ -7,8 +7,8 @@ import type {BackendContext,ReadHandle} from '@edge-ffmpeg/core';
 import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {parseFrameLimit} from '@edge-ffmpeg/cli';
 import {getPcmFormat} from '@edge-ffmpeg/avcodec';
-import {MatroskaDemuxError,openMatroskaFile,rawPcmCodec} from '@edge-ffmpeg/containers';
-import type {MatroskaFile,Mp4Input,Mp4TrackInfo} from '@edge-ffmpeg/containers';
+import {cafPacketsOrThrow,CafError,MatroskaDemuxError,openMatroskaFile,rawPcmCodec} from '@edge-ffmpeg/containers';
+import type {CafDemux,MatroskaFile,Mp4Input,Mp4TrackInfo} from '@edge-ffmpeg/containers';
 import {resolveFlacOutput} from './flac-output.js';
 import {compileFlacTransform,executeDecodedAudioTransform} from './flac-transform.js';
 import {decodeAacAudioFrames} from './aac-frames.js';
@@ -310,4 +310,29 @@ export async function executeAacAdtsDecode(command:ParsedCommand,context:Backend
  const packetSource:AacPacketSource={label:'ADTS',extradata:null,sampleRate,channels,signature:[frames.length,sampleRate,channels].join('/'),
   packets(passSignal){return (async function*():AsyncGenerator<AacSourcePacket>{for(const frame of frames){passSignal.throwIfAborted();const bytes=await waitIo(reader.readAt(frame.offset,frame.size,passSignal),passSignal);if(bytes.length!==frame.size)throw new ExecutionError('invalid-data','Unexpected ADTS read length');yield {data:bytes};}})();}};
  return runAacDecode(command,context,reader,request,packetSource);
+}
+
+const CAF:AacInputFormat={label:'CAF',formats:['caf']};
+/**
+ * CAF input whose stream is AAC (cafdec.c: the esds kuki cookie's DecSpecificInfo as extradata, pakt priming and
+ * remainder frames as AV_PKT_DATA_SKIP_SAMPLES on the first and last packets), decoded to a PCM output.
+ */
+export async function executeAacCafDecode(command:ParsedCommand,context:BackendContext,reader:ReadHandle,demux:CafDemux):Promise<readonly string[]>{
+ const request=compileRequest(command,CAF);
+ const stream=demux.stream;
+ if(request.maps.length>1||request.maps.some(map=>!/^0(?::(?:0|a(?::0)?))?\??$/.test(map)))unsupported('AAC decoding requires exactly one selected audio stream');
+ const label=METADATA_LABEL[request.outputConfiguration.format];
+ if(label&&!request.stripMetadata&&demux.metadata.some(([key])=>key.toLowerCase()!=='encoder'))unsupported(`Input metadata for the ${label} muxer is not implemented; use -map_metadata -1`);
+ const extradata=stream.extradata?stream.extradata.slice():null;
+ const source:AacPacketSource={label:'CAF',extradata,sampleRate:stream.sampleRate,channels:stream.channels,signature:[stream.numPackets,stream.numBytes,stream.sampleRate,stream.channels].join('/'),
+  packets(signal){return (async function*():AsyncGenerator<AacSourcePacket>{
+   try{
+    for await(const packet of cafPacketsOrThrow(demux)){
+     signal.throwIfAborted();
+     const side=packet.skipSamples;
+     yield side?{data:packet.data,...(side.start?{skipSamples:side.start}:{}),...(side.end?{discardPadding:side.end}:{})}:{data:packet.data};
+    }
+   }catch(error){if(error instanceof CafError)throw new ExecutionError(error.code==='invalid-data'?'invalid-data':error.code==='resource-limit'?'resource-budget':'unsupported-command',error.message);throw error;}
+  })();}};
+ return runAacDecode(command,context,reader,request,source);
 }

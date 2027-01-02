@@ -256,7 +256,7 @@ describe('ALAC refusals',()=>{
     [['-i','/three-21.wav','-c:a','alac'],'/three21.m4a',/requires the 3\.0 channel layout/],
     [['-i','/tagged.wav','-c:a','alac'],'/tagged.m4a',/WAV input metadata/],
     [['-i','/s16.wav','-c:a','alac'],'/nobitexact.mkv',/requires -bitexact/],
-    [['-i','/s16.wav','-c:a','alac'],'/out.caf',/CAF output is not implemented/],
+    // CAF output of the encoder is implemented and compared with Native in tests/differential/caf.test.ts.
     [['-i','/s16.wav','-c:a','alac','-b:a','256k'],'/b.m4a',/bit_rate option/],
     [['-i','/s16.wav','-c:a','alac','-ar','22050'],'/ar.m4a',/-ar with the ALAC encoder/],
     [['-i','/s16.wav','-c:a','alac','-sample_fmt','s32p'],'/fmt.m4a',/Unsupported option: -sample_fmt|-sample_fmt with the ALAC encoder/],

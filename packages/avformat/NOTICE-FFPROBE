@@ -60,6 +60,11 @@ The ffprobe port under src/ffprobe/ is adapted from FFmpeg at fixed commit
 - libavformat/ape.c and apetag.c through the containers ape demuxer, and
   libavcodec/apedec.c (ape_decode_init's sample_fmt and
   bits_per_raw_sample) for Monkey's Audio inputs (see NOTICE-APE).
+- libavformat/cafdec.c through the containers caf demuxer (see
+  ../containers/NOTICE-CAF), with the decoder parameters
+  avformat_find_stream_info copies back from libavcodec/alac.c
+  (alac_decode_init's sample_fmt, bits_per_raw_sample and ff_alac_ch_layouts),
+  the aac decoder's output layout and adpcm.c's adpcm_ima_qt sample_fmt.
 - fftools/ffprobe.c print_private_data, print_pkt_side_data (type names) and
   the video branch of show_stream, and libavutil/rational.c (av_reduce for
   display_aspect_ratio).
