@@ -3,7 +3,7 @@
 import {filterOptions} from '../video-syntax.js';
 import {parseFilterPixelFormat} from '../format-pixel-format.js';
 import {VideoFilterParseError,singlePad,defineVideoOperator} from './descriptor.js';
-import {highDepthFormats,negotiationOrder} from './formats.js';
+import {highDepthFormats,negotiationOrder,packedYuv422Formats} from './formats.js';
 export type FormatStep={readonly name:'format';readonly pixelFormat:string|null;readonly pixelFormats:readonly string[]|null};
 export const formatOperator=defineVideoOperator<FormatStep>({name:'format',role:'identity',paths:['linear','graph','stream','actor','timed'],examples:['format=gray','format=pix_fmts=yuv444p|gray'],
  parse(token){
@@ -17,4 +17,4 @@ export const formatOperator=defineVideoOperator<FormatStep>({name:'format',role:
   const pixelFormats=Object.freeze(candidates);return singlePad(Object.freeze({name:'format',pixelFormat:pixelFormats.length===1?pixelFormats[0]!:null,pixelFormats}));
  },
  // Without pix_fmts Native sets no formats (every format passes); the storage layouts here stand in for that list.
- formats:step=>step.pixelFormats??[...negotiationOrder,...highDepthFormats]});
+ formats:step=>step.pixelFormats??[...negotiationOrder,...highDepthFormats,...packedYuv422Formats]});

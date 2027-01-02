@@ -43,29 +43,52 @@ export function componentResizeSamples(input:PixelLayout,output:PixelLayout):rea
   return {source:previous,target,width:p.width,height:p.height,q6:rgb,paired:false,range:target.name==='A'?null:monochrome?(['gray','ya8','gray16be','ya16be'].includes(output.pixelFormat)?'full':null):gray&&!['gray','gray16be','ya8','ya16be'].includes(output.pixelFormat)&&!componentQ9?'limited':['gray','gray16be','ya8','ya16be'].includes(output.pixelFormat)&&!gray?'full':null,constant:null,q9:componentQ9};
  });
 }
+/** ff_hyscale_fast_c / ff_hcscale_fast_c (SWS_FAST_BILINEAR on 8-bit sources): the source increment and width of the axis. */
+export interface FastBilinearHorizontal {readonly xInc:number;readonly srcW:number}
+/**
+ * The horizontal stage of one component: the input reader, hScale (or the fast bilinear scaler) and the range conversion, as
+ * the signed intermediate the vertical scaler reads. h is the horizontal axis (null when unscaled).
+ */
+export function componentHorizontal(frame:VideoFrameData,outputPixelFormat:string,sample:ResizeSample,h:ChromaAxis|null,signal?:AbortSignal,mapped?:MonoColors,fast?:FastBilinearHorizontal):(y:number,x:number)=>number{
+ const wideInput=!!mapped||['gray16be','ya16be','rgb48be','rgba64be'].includes(frame.pixelFormat),wideOutput=outputPixelFormat==='ya16be'||outputPixelFormat==='gray16be';
+ const monochrome=!mapped&&['monow','monob'].includes(frame.pixelFormat),rgb=components(mapped?'rgba64be':frame.pixelFormat),read=(name:Name,y:number,x:number)=>{if(mapped)return monoColorSample(frame,mapped,name==='A'?3:'RGB'.indexOf(name),y,x);if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const c=rgb.find(c=>c.name===name)!;const at=y*frame.linesizes[c.plane]!+x*c.step+c.offset;return wideInput?frame.planes[c.plane]![at]!*256+frame.planes[c.plane]![at+1]!:frame.planes[c.plane]![at]!;};
+ const {target}=sample;
+ const readSample=(y:number,x:number)=>{
+  if(monochrome){const bit=(frame.planes[0]![y*frame.linesizes[0]!+(x>>3)]!>>(7-(x&7)))&1;return (bit^(frame.pixelFormat==='monow'?1:0))*16383;}
+  if(!sample.q6){const c=sample.source!,at=y*frame.linesizes[c.plane]!+x*c.step+c.offset;return wideInput?frame.planes[c.plane]![at]!*256+frame.planes[c.plane]![at+1]!:frame.planes[c.plane]![at]!;}
+  const name=target.name;if(name==='A'){const alpha=read('A',y,x);return wideInput?alpha:alpha*64+(alpha>>2);}
+  if(isPaletteInput(frame.pixelFormat))return paletteYuv(frame,target.name,y,x)*64;
+  let r=read('R',y,x*(sample.paired?2:1)),g=read('G',y,x*(sample.paired?2:1)),b=read('B',y,x*(sample.paired?2:1));
+  if(sample.paired){r+=read('R',y,2*x+1);g+=read('G',y,2*x+1);b+=read('B',y,2*x+1);}
+  if(wideInput){if(sample.paired){r=(r+1)>>1;g=(g+1)>>1;b=(b+1)>>1;}return Math.floor((name==='Y'?rgbLuma(r,g,b)+134234112:name==='U'?-4865*r-9528*g+14392*b+1073758208:14392*r-12061*g-2332*b+1073758208)/32768);}
+  return name==='Y'?Math.floor((rgbLuma(r,g,b)+524544)/512):rgbChromaQ6(name as 'U'|'V',r,g,b,sample.paired?2:1);
+ };
+ // The fast scaler reads eight-bit samples directly; positions at or past the last source sample repeat it (the tail loop).
+ const fastValue=fast&&!sample.q6&&!wideInput&&!monochrome?(y:number,x:number)=>{
+  const xpos=x*fast.xInc,xx=Math.floor(xpos/65536),alpha=(xpos%65536)>>9;
+  if(xx>=fast.srcW-1)return readSample(y,fast.srcW-1)*128;
+  const left=readSample(y,xx),right=readSample(y,xx+1);
+  return target.name==='Y'?(left<<7)+(right-left)*alpha:left*(alpha^127)+right*alpha;
+ }:null;
+ return (y:number,x:number)=>{
+  let value:number;
+  if(fastValue)value=fastValue(y,x);
+  else{
+   let sum=0;if(h)for(let k=0;k<h.taps;k++){if((k&4095)===0)signal?.throwIfAborted();const coefficient=h.coefficients[x*h.taps+k]!;if(coefficient!==0)sum+=readSample(y,h.positions[x]!+k)*coefficient;}else sum=readSample(y,x)*16384;
+   value=Math.min(wideOutput?524287:32767,Math.floor(sum/(wideInput?(wideOutput?2048:32768):sample.q6||monochrome?(wideOutput?512:8192):wideOutput?8:128)));
+  }
+  if(sample.range==='full'&&(sample.q6||monochrome||frame.metadata.colorRange!==2))value=wideOutput?Math.min(524287,Math.floor((value*306429-10041161728)/262144)):Math.min(32767,Math.floor((value*19078-39084288)/16384));else if(sample.range==='limited')value=Math.floor((value*14071+33561472)/16384);
+  return value;
+ };
+}
 /** Sequential component evaluation with one reusable signed32 output row. */
-export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,samples:readonly ResizeSample[],rowWidth:number,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,signal?:AbortSignal,mapped?:MonoColors):Uint8Array{
+export function renderComponentResize(frame:VideoFrameData,output:PixelLayout,samples:readonly ResizeSample[],rowWidth:number,axis:(one:number,src:number,dst:number)=>ChromaAxis|null,signal?:AbortSignal,mapped?:MonoColors,fast?:(sample:ResizeSample,targetWidth:number)=>FastBilinearHorizontal|undefined):Uint8Array{
  const wideInput=!!mapped||['gray16be','ya16be','rgb48be','rgba64be'].includes(frame.pixelFormat),packedWide=output.pixelFormat==='ya16be',wideOutput=packedWide||output.pixelFormat==='gray16be';
- const monochrome=!mapped&&['monow','monob'].includes(frame.pixelFormat),data=new Uint8Array(output.bytes).fill(['rgb0','bgr0','0rgb','0bgr'].includes(output.pixelFormat)?255:0),sums=new Int32Array(rowWidth),rgb=components(mapped?'rgba64be':frame.pixelFormat),read=(name:Name,y:number,x:number)=>{if(mapped)return monoColorSample(frame,mapped,name==='A'?3:'RGB'.indexOf(name),y,x);if(frame.pixelFormat==='pal8')return paletteChannel(frame,name,y,x);const c=rgb.find(c=>c.name===name)!;const at=y*frame.linesizes[c.plane]!+x*c.step+c.offset;return wideInput?frame.planes[c.plane]![at]!*256+frame.planes[c.plane]![at+1]!:frame.planes[c.plane]![at]!;},clip=(value:number)=>Math.max(0,Math.min(255,value));
+ const monochrome=!mapped&&['monow','monob'].includes(frame.pixelFormat),data=new Uint8Array(output.bytes).fill(['rgb0','bgr0','0rgb','0bgr'].includes(output.pixelFormat)?255:0),sums=new Int32Array(rowWidth),clip=(value:number)=>Math.max(0,Math.min(255,value));
  for(const sample of samples){
   const c=monochrome&&sample.q9?frameInverseCoefficients({...frame.metadata,colorRange:1}):null;
   const {target}=sample,q=output.planes[target.plane]!,h=sample.constant===null?axis(16384,sample.width,q.width):null,v=sample.constant===null?axis(4096,sample.height,q.height):null;
-  const readSample=(y:number,x:number)=>{
-   if(monochrome){const bit=(frame.planes[0]![y*frame.linesizes[0]!+(x>>3)]!>>(7-(x&7)))&1;return (bit^(frame.pixelFormat==='monow'?1:0))*16383;}
-   if(!sample.q6){const c=sample.source!,at=y*frame.linesizes[c.plane]!+x*c.step+c.offset;return wideInput?frame.planes[c.plane]![at]!*256+frame.planes[c.plane]![at+1]!:frame.planes[c.plane]![at]!;}
-   const name=target.name;if(name==='A'){const alpha=read('A',y,x);return wideInput?alpha:alpha*64+(alpha>>2);}
-   if(isPaletteInput(frame.pixelFormat))return paletteYuv(frame,target.name,y,x)*64;
-   let r=read('R',y,x*(sample.paired?2:1)),g=read('G',y,x*(sample.paired?2:1)),b=read('B',y,x*(sample.paired?2:1));
-   if(sample.paired){r+=read('R',y,2*x+1);g+=read('G',y,2*x+1);b+=read('B',y,2*x+1);}
-   if(wideInput){if(sample.paired){r=(r+1)>>1;g=(g+1)>>1;b=(b+1)>>1;}return Math.floor((name==='Y'?rgbLuma(r,g,b)+134234112:name==='U'?-4865*r-9528*g+14392*b+1073758208:14392*r-12061*g-2332*b+1073758208)/32768);}
-   return name==='Y'?Math.floor((rgbLuma(r,g,b)+524544)/512):rgbChromaQ6(name as 'U'|'V',r,g,b,sample.paired?2:1);
-  };
-  const horizontal=(y:number,x:number)=>{
-   let sum=0;if(h)for(let k=0;k<h.taps;k++){if((k&4095)===0)signal?.throwIfAborted();const coefficient=h.coefficients[x*h.taps+k]!;if(coefficient!==0)sum+=readSample(y,h.positions[x]!+k)*coefficient;}else sum=readSample(y,x)*16384;
-   let value=Math.min(wideOutput?524287:32767,Math.floor(sum/(wideInput?(wideOutput?2048:32768):sample.q6||monochrome?(wideOutput?512:8192):wideOutput?8:128)));
-   if(sample.range==='full'&&(sample.q6||monochrome||frame.metadata.colorRange!==2))value=wideOutput?Math.min(524287,Math.floor((value*306429-10041161728)/262144)):Math.min(32767,Math.floor((value*19078-39084288)/16384));else if(sample.range==='limited')value=Math.floor((value*14071+33561472)/16384);
-   return value;
-  };
+  const horizontal=sample.constant===null?componentHorizontal(frame,output.pixelFormat,sample,h,signal,mapped,fast?.(sample,q.width)):()=>0;
   for(let y=0;y<q.height;y++){
    signal?.throwIfAborted();const write=(x:number,value:number)=>{const at=q.offset+y*q.rowBytes+x*target.step+target.offset;if(wideOutput){data[at]=value>>8;data[at+1]=value&255;}else data[at]=value;};
    if(sample.constant!==null){for(let x=0;x<q.width;x++){if((x&4095)===0)signal?.throwIfAborted();write(x,wideOutput&&target.name==='A'?65535:sample.constant);}continue;}

@@ -17,3 +17,5 @@ export {pixelDitherCheckpointBytes,pixelDitherStateFrames,pixelDitherConfigurati
 export type {PixelDitherConfiguration} from './pixel-dither-state.js';
 export {convertYuvRangeToJpeg,canConvertYuvRangeToJpeg,rangeToJpegSample,RangeConversionError} from './range-convert.js';
 export {highDepthPixelFormats,isHighDepthPixelFormat,pixelConversionRefusal} from './high-depth.js';
+export {packedYuv422Formats,isPackedYuv422,packedYuvScalers,packedYuvConversionRefusal,packedYuvSliceDependent,effectivePackedScaler,PackedYuvConversionError} from './packed-yuv422.js';
+export type {PackedYuvScaler} from './packed-yuv422.js';

@@ -2,7 +2,7 @@
 // Adapted format negotiation and loss scoring; see ../NOTICE for provenance.
 import {requireVideoPath} from './video-ops/registry.js';
 import type {StaticVideoStep} from './video-ops/registry.js';
-import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,negotiableFormat,frameStorageFormat,highDepthFormat,highDepthOperators,requireExecutableFormat,declaredFormats,storageFormat,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from './video-ops/formats.js';
+import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,negotiableFormat,frameStorageFormat,highDepthFormat,highDepthOperators,packedYuv422Format,packedYuv422Operators,requireExecutableFormat,declaredFormats,storageFormat,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from './video-ops/formats.js';
 import type {FormatGroup as Group} from './video-ops/formats.js';
 /** Bounded linear negotiation over every native format; picks without storage here are refused. */
 export type NegotiationStep=StaticVideoStep;
@@ -50,7 +50,10 @@ export function negotiateVideoFormats(source:string,steps:readonly NegotiationSt
   // A scaler converting a 10/16-bit link feeds only those operators or the output: other operators declare their executable
   // eight-bit subset here, where Native lists (and would keep) the high bit depth format.
   if(highDepthFormat(current)&&requireVideoPath(node.step!.name,'linear').role==='resize'&&node.next!==end&&!highDepthOperators.has(node.next!.step!.name))throw new Error(`Video filter ${node.next!.step!.name} input negotiates a conversion from ${current}, which is not implemented`);
+  // Packed 4:2:2 links likewise reach only the row-level operators and the scaler.
+  if(packedYuv422Format(current)&&!packedYuv422Operators.has(node.step!.name))throw new Error(`Video filter ${node.step!.name} input negotiates ${current}, which is not implemented`);
   const output=root(node.output!),selected=choose(current,output.values);output.values=[selected];
+  if(packedYuv422Format(selected)&&node.next!==end&&!packedYuv422Operators.has(node.next!.step!.name))throw new Error(`Video filter ${node.next!.step!.name} input negotiates ${selected}, which is not implemented`);
   if(storageFormat(selected)!==selected||!frameStorageFormat(selected))requireExecutableFormat(selected,node.next===end?'Video output':`Video filter ${node.next!.step!.name} input`,current);current=selected;
   const step=node.step!,role=requireVideoPath(step.name,'linear').role;
   if(role==='resize'||role==='frame')result.push(Object.freeze({...(role==='frame'?{operation:step.name}:{}),step,pixelFormat:storageFormat(selected),...(storageFormat(selected)!==selected?{negotiatedFormat:selected}:{})}));

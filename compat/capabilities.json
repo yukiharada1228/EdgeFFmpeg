@@ -44593,9 +44593,12 @@
       "id": "pixelFormat.uyvy422",
       "kind": "pixelFormat",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/packed-yuv422.test.ts",
+        "tests/differential/packed-yuv422.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -44603,7 +44606,8 @@
       "reference": {
         "name": "uyvy422",
         "flags": "IO..."
-      }
+      },
+      "notes": "Packed U Y0 V Y1 macropixels, rows of 4*ceil(w/2) bytes. Declared rawvideo input/output, rawvideo encode and stream copy, framecrc/framemd5, lavfi sources converted to it, and the linear null/copy/format/vflip/scale chain. swscale conversions with yuv420p, yuv422p, yuv444p, gray, rgb24, rgba and the other packed 4:2:2 layouts in both directions, at unchanged and changed sizes, with the default bicubic scaler and -sws_flags bilinear/fast_bilinear/neighbor (packages/swscale/src/packed-yuv422.ts, NOTICE-PACKED-YUV422): the unscaled packedCopy, yuyv/uyvy to yuv420p/yuv422p, yuv422p interleave and LQ yuv420p interleave wrappers, the packed input readers into the generic scaler, and the yuv2422_1/_2/_X writers through packed_vscale, fast bilinear horizontal scaling included. Byte-exact against the pinned Native ffmpeg on macOS arm64 (tests/differential/packed-yuv422.test.ts: identity, 678 unscaled and 932 scaled conversions, -filter_threads slice checks, filter chains on the CLI and plan API, -cpuflags 0, padded-stride API, refusals; negotiation allowlist in tests/differential/video-negotiation.test.ts; unit restatement in tests/unit/packed-yuv422.test.ts). Refused before output: odd output widths into packed layouts, yuyv/uyvy to yuv420p at odd heights, the LQ yuv420p interleaver from four rows without an explicit -filter_threads (Native slices by host CPU count), other -sws_flags values, non-bicubic flags with -vf or without a packed side, the x86 profile for generic/yuyvtoyuv420 paths, non-bicubic scalers on the scalar profile, full-range YUV sources, other formats (nv12, Y210, AYUV, ...), yuv4mpegpipe (Native status 183 reproduced), FFV1, Matroska/AVI rawvideo, other filters that list the layout (il, field, ...) and the -filter_complex/stream/activation/timed paths. Workers suite not run for this item. See docs/contributing/packed-yuv422.md."
     },
     {
       "id": "pixelFormat.uyyvyy411",
@@ -46566,9 +46570,12 @@
       "id": "pixelFormat.yuyv422",
       "kind": "pixelFormat",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/packed-yuv422.test.ts",
+        "tests/differential/packed-yuv422.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -46576,15 +46583,19 @@
       "reference": {
         "name": "yuyv422",
         "flags": "IO..."
-      }
+      },
+      "notes": "Packed Y0 U Y1 V macropixels, rows of 4*ceil(w/2) bytes. Declared rawvideo input/output, rawvideo encode and stream copy, framecrc/framemd5, lavfi sources converted to it, and the linear null/copy/format/vflip/scale chain. swscale conversions with yuv420p, yuv422p, yuv444p, gray, rgb24, rgba and the other packed 4:2:2 layouts in both directions, at unchanged and changed sizes, with the default bicubic scaler and -sws_flags bilinear/fast_bilinear/neighbor (packages/swscale/src/packed-yuv422.ts, NOTICE-PACKED-YUV422): the unscaled packedCopy, yuyv/uyvy to yuv420p/yuv422p, yuv422p interleave and LQ yuv420p interleave wrappers, the packed input readers into the generic scaler, and the yuv2422_1/_2/_X writers through packed_vscale, fast bilinear horizontal scaling included. Byte-exact against the pinned Native ffmpeg on macOS arm64 (tests/differential/packed-yuv422.test.ts: identity, 678 unscaled and 932 scaled conversions, -filter_threads slice checks, filter chains on the CLI and plan API, -cpuflags 0, padded-stride API, refusals; negotiation allowlist in tests/differential/video-negotiation.test.ts; unit restatement in tests/unit/packed-yuv422.test.ts). Refused before output: odd output widths into packed layouts, yuyv/uyvy to yuv420p at odd heights, the LQ yuv420p interleaver from four rows without an explicit -filter_threads (Native slices by host CPU count), other -sws_flags values, non-bicubic flags with -vf or without a packed side, the x86 profile for generic/yuyvtoyuv420 paths, non-bicubic scalers on the scalar profile, full-range YUV sources, other formats (nv12, Y210, AYUV, ...), yuv4mpegpipe (Native status 183 reproduced), FFV1, Matroska/AVI rawvideo, other filters that list the layout (il, field, ...) and the -filter_complex/stream/activation/timed paths. Workers suite not run for this item. See docs/contributing/packed-yuv422.md."
     },
     {
       "id": "pixelFormat.yvyu422",
       "kind": "pixelFormat",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/packed-yuv422.test.ts",
+        "tests/differential/packed-yuv422.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -46592,7 +46603,8 @@
       "reference": {
         "name": "yvyu422",
         "flags": "IO..."
-      }
+      },
+      "notes": "Packed Y0 V Y1 U macropixels, rows of 4*ceil(w/2) bytes. Declared rawvideo input/output, rawvideo encode and stream copy, framecrc/framemd5, lavfi sources converted to it, and the linear null/copy/format/vflip/scale chain. swscale conversions with yuv420p, yuv422p, yuv444p, gray, rgb24, rgba and the other packed 4:2:2 layouts in both directions, at unchanged and changed sizes, with the default bicubic scaler and -sws_flags bilinear/fast_bilinear/neighbor (packages/swscale/src/packed-yuv422.ts, NOTICE-PACKED-YUV422): the unscaled packedCopy, yuyv/uyvy to yuv420p/yuv422p, yuv422p interleave and LQ yuv420p interleave wrappers, the packed input readers into the generic scaler, and the yuv2422_1/_2/_X writers through packed_vscale, fast bilinear horizontal scaling included. Byte-exact against the pinned Native ffmpeg on macOS arm64 (tests/differential/packed-yuv422.test.ts: identity, 678 unscaled and 932 scaled conversions, -filter_threads slice checks, filter chains on the CLI and plan API, -cpuflags 0, padded-stride API, refusals; negotiation allowlist in tests/differential/video-negotiation.test.ts; unit restatement in tests/unit/packed-yuv422.test.ts). Refused before output: odd output widths into packed layouts, yuyv/uyvy to yuv420p at odd heights, the LQ yuv420p interleaver from four rows without an explicit -filter_threads (Native slices by host CPU count), other -sws_flags values, non-bicubic flags with -vf or without a packed side, the x86 profile for generic/yuyvtoyuv420 paths, non-bicubic scalers on the scalar profile, full-range YUV sources, other formats (nv12, Y210, AYUV, ...), yuv4mpegpipe (Native status 183 reproduced), FFV1, Matroska/AVI rawvideo, other filters that list the layout (il, field, ...) and the -filter_complex/stream/activation/timed paths. Workers suite not run for this item. See docs/contributing/packed-yuv422.md."
     },
     {
       "id": "protocol.input.async",
