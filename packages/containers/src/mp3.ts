@@ -483,7 +483,14 @@ async function* mp3Packets(bytes:Bytes,info:Mp3Info,stream:MpaHeader):AsyncItera
    // parser at flush) or junk the decoder would reject and drop.
    const rest=await bytes.read(at,Number(size-at<256n?size-at:256n));
    const text=String.fromCharCode(...rest.subarray(0,8));
-   if((text.startsWith('TAG')&&size-at>=BigInt(ID3v1_TAG_SIZE))||(text==='APETAGEX'&&size-at>=BigInt(APE_TAG_FOOTER_BYTES)))return;
+   // A tag followed by further frames (a concatenation of tagged files) is junk the parser resyncs past in Native, where
+   // only the tags at the end of the file are excluded; that resync is not ported.
+   if(text.startsWith('TAG')&&size-at>=BigInt(ID3v1_TAG_SIZE)){if(await hasLaterFrame(bytes,at+BigInt(ID3v1_TAG_SIZE),stream.layer))throw new Mp3DemuxError('unsupported','Junk between MP3 frames is not supported (an ID3v1 tag followed by more frames)');return;}
+   if(text==='APETAGEX'&&size-at>=BigInt(APE_TAG_FOOTER_BYTES)){
+    const flags=rest.length>=24?(rest[20]!|rest[21]!<<8|rest[22]!<<16|rest[23]!<<24)>>>0:0,tagSize=rest.length>=16?BigInt((rest[12]!|rest[13]!<<8|rest[14]!<<16|rest[15]!<<24)>>>0):0n;
+    if(await hasLaterFrame(bytes,at+BigInt(APE_TAG_FOOTER_BYTES)+(flags&0x20000000?tagSize:0n),stream.layer))throw new Mp3DemuxError('unsupported','Junk between MP3 frames is not supported (an APE tag followed by more frames)');
+    return;
+   }
    if(await hasLaterFrame(bytes,at,stream.layer))throw new Mp3DemuxError('unsupported','Junk between MP3 frames is not supported');
    return;
   }
@@ -503,6 +510,7 @@ async function* mp3Packets(bytes:Bytes,info:Mp3Info,stream:MpaHeader):AsyncItera
  }
 }
 async function hasLaterFrame(bytes:Bytes,at:bigint,layer:number):Promise<boolean>{
+ if(at>=bytes.size)return false;
  const rest=await bytes.read(at,Number(bytes.size-at<65536n?bytes.size-at:65536n));
  for(let i=0;i+4<=rest.length;i++){const h=emptyMpaHeader();if(decodeMpaHeader(h,rb32(rest,i))===0&&h.layer===layer)return true;}
  return false;

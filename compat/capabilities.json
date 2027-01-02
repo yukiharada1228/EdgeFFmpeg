@@ -21887,7 +21887,8 @@
         "tests/unit/ffprobe-containers.test.ts",
         "tests/differential/ffprobe-containers.test.ts",
         "tests/unit/ffprobe-writers.test.ts",
-        "tests/differential/ffprobe-writers.test.ts"
+        "tests/differential/ffprobe-writers.test.ts",
+        "tests/differential/url-protocols.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -21898,7 +21899,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Scoped TypeScript port of mp3dec.c with the generic ID3v2/probe/timing code: consecutive ID3v2.2/2.3/2.4 text, TXXX, COMM and genre frames (unsynchronisation, native dictionary order and date merge), ID3v1 tails, Xing/Info/LAME (frames, bytes, encoder delay/padding skip_samples and discard_padding, start_time, ReplayGain, CRC-checked encoder tag) and VBRI headers, 64 KiB resync, parser packet timeline in 1/14112000, truncated final frames and ID3v1/APE tails, mp3_read_probe scoring and the bit-rate duration estimate. Current darwin-arm64 evidence: ffprobe format/stream/tag fields and all packets (pts, duration, size, position, skip/discard) match for 30 generated fixtures; raw ID3v1 and ID3v2 encoding-3 dictionary bytes (tagBytes/streamTagBytes, Latin-1 and invalid UTF-8 included) match ffprobe -of json=sv=ignore on 3 constructed tags. Undeclared inputs with an mp3-style extension but a weak MP3 score defer to a registered audio container probe, so native-generated WAV files named .mp3/.mp2/.m2a/.mpa decode as WAV like native (24 CLI comparisons); an unclaimed weak candidate is still refused. Seeking, attached pictures, chapters, PRIV/USLT/compressed ID3v2 frames, ID3 ReplayGain tags, junk between frames, parameter changes and the parser-averaged bit rate of header-less VBR streams are refused or unreported. See docs/contributing/mp3.md. Layer I and Layer II frames are accepted with the parser's header-based codec id (mp1/mp2), 384/1152-sample packet durations and no Xing/VBRI parsing (mp3_parse_vbr_tags is Layer III only); ffprobe fields and packets match on 28 mp1/mp2 fixtures. ffprobe: -show_streams/-show_format with the default and json writers (nw/nk/c), -select_streams and -f mp3 for every mp3-suite fixture (Xing/Info/VBRI, the duration and bit-rate estimates, ID3v2/ID3v1 format tags as raw dictionary bytes, the LAME encoder stream tag and Replay Gain side data); inputs whose stream bit rate Native averages over its probing window and weak (non-retry) probe scores are refused (tests/differential/ffprobe-containers.test.ts, docs/contributing/ffprobe.md). ffprobe writers: -of compact/csv/flat/ini/xml (with every private option) and -show_entries selections give byte-exact stdout against the pinned Native ffprobe on this demuxer's ffprobe-supported inputs (tests/differential/ffprobe-writers.test.ts, docs/contributing/ffprobe.md)."
+      "notes": "Scoped TypeScript port of mp3dec.c with the generic ID3v2/probe/timing code: consecutive ID3v2.2/2.3/2.4 text, TXXX, COMM and genre frames (unsynchronisation, native dictionary order and date merge), ID3v1 tails, Xing/Info/LAME (frames, bytes, encoder delay/padding skip_samples and discard_padding, start_time, ReplayGain, CRC-checked encoder tag) and VBRI headers, 64 KiB resync, parser packet timeline in 1/14112000, truncated final frames and ID3v1/APE tails, mp3_read_probe scoring and the bit-rate duration estimate. Current darwin-arm64 evidence: ffprobe format/stream/tag fields and all packets (pts, duration, size, position, skip/discard) match for 30 generated fixtures; raw ID3v1 and ID3v2 encoding-3 dictionary bytes (tagBytes/streamTagBytes, Latin-1 and invalid UTF-8 included) match ffprobe -of json=sv=ignore on 3 constructed tags. Undeclared inputs with an mp3-style extension but a weak MP3 score defer to a registered audio container probe, so native-generated WAV files named .mp3/.mp2/.m2a/.mpa decode as WAV like native (24 CLI comparisons); an unclaimed weak candidate is still refused. Seeking, attached pictures, chapters, PRIV/USLT/compressed ID3v2 frames, ID3 ReplayGain tags, junk between frames, parameter changes and the parser-averaged bit rate of header-less VBR streams are refused or unreported. See docs/contributing/mp3.md. Layer I and Layer II frames are accepted with the parser's header-based codec id (mp1/mp2), 384/1152-sample packet durations and no Xing/VBRI parsing (mp3_parse_vbr_tags is Layer III only); ffprobe fields and packets match on 28 mp1/mp2 fixtures. ffprobe: -show_streams/-show_format with the default and json writers (nw/nk/c), -select_streams and -f mp3 for every mp3-suite fixture (Xing/Info/VBRI, the duration and bit-rate estimates, ID3v2/ID3v1 format tags as raw dictionary bytes, the LAME encoder stream tag and Replay Gain side data); inputs whose stream bit rate Native averages over its probing window and weak (non-retry) probe scores are refused (tests/differential/ffprobe-containers.test.ts, docs/contributing/ffprobe.md). ffprobe writers: -of compact/csv/flat/ini/xml (with every private option) and -show_entries selections give byte-exact stdout against the pinned Native ffprobe on this demuxer's ffprobe-supported inputs (tests/differential/ffprobe-writers.test.ts, docs/contributing/ffprobe.md). An ID3v1 or APE tag followed by more MP3 frames (files joined with the concat protocol or cat) is refused as junk between frames; Native resyncs past such a mid-stream tag, and the demuxer previously ended the stream at it silently (tests/differential/url-protocols.test.ts sweeps joined tagged fixtures: identical bytes or this refusal)."
     },
     {
       "id": "demuxer.mp4",
@@ -47202,9 +47203,13 @@
       "id": "protocol.input.concat",
       "kind": "protocol",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/url-protocols.test.ts",
+        "tests/differential/url-protocols.test.ts",
+        "tests/workers/url-protocols-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -47212,7 +47217,8 @@
       "reference": {
         "name": "concat",
         "direction": "input"
-      }
+      },
+      "notes": "concat:a|b|... (libavformat/concat.c concat_open/concat_read/concat_seek): nodes split at '|' with runs of separators skipped, an empty URI or empty first node failing with ENOENT, every node opened with the inherited whitelist (default 'concat,file,subfile') and laid end to end as one seekable input of the summed size (zero-size nodes included). Node URLs follow url_find_protocol and ffurl_open_whitelist: 'file:' and plain absolute virtual paths, nested subfile and concat, Native's whitelist errors (data, pipe, ...), 'Impossible to open the ... protocol for reading' for write-only protocols, 'Protocol not found' for unknown schemes, the file protocol's 'Error parsing options string' and VFS ENOENT/ENOTDIR/EACCES statuses. Byte-identical to the pinned Native ffmpeg on macOS arm64 for WAV (copy, s16le, framecrc, framemd5, PCM re-encode; pairs, separator runs, empty nodes, nested subfile, a 3 s file), every MP3 fixture as a one-node concat and joined MP3 pairs (copy and s16le), MP4/AAC (mov and ADTS copy, s16le, PCM WAV), rawvideo through hflip/vflip/negate on the media and timed backends, the CLI launcher and Workers/R2. Joined MP3 files whose first file ends with an ID3v1 or APE tag are refused by the MP3 demuxer (Native resyncs past a mid-stream tag; previously the demuxer stopped there silently). Refused: relative node paths and '.'/'..' components (no host working directory), directories as nodes, -start/-end on concat inputs (Native: 'Option start not found.'), -f concat/image2 over the protocol. Resolved before any backend by the URL protocol layer (packages/avformat/src/url-protocols.ts, NOTICE-URL-PROTOCOLS) on the media and timed video backends, the Node CLI launcher and Workers/R2; protocol inputs become virtual files every demuxer reads like a plain file. Native open failures keep their log lines (context prefixes dropped), final 'Error opening input: <av_err2str>' and exit status. Top-level protocols that are not ported are refused before any output: concatf, crypto, cache and async (tee, md5, icecast and prompeg as inputs fail with Native's EIO 'Impossible to open the ... protocol for reading'). ffprobe still refuses protocol URLs. See docs/contributing/url-protocols.md."
     },
     {
       "id": "protocol.input.concatf",
@@ -47250,9 +47256,13 @@
       "id": "protocol.input.data",
       "kind": "protocol",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/url-protocols.test.ts",
+        "tests/differential/url-protocols.test.ts",
+        "tests/workers/url-protocols-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -47260,7 +47270,8 @@
       "reference": {
         "name": "data",
         "direction": "input"
-      }
+      },
+      "notes": "data:[content-type][;options],payload (libavformat/data_uri.c data_open/data_read): the ',' delimiter, the content-type '/' check, av_strncasecmp's prefix match of 'base64' (so ';b' and an empty option also select base64; an option after a trailing ';' is never visited), av_base64_decode with its 3*(n/4)+1 output bound (unpadded input is truncated, decoding stops silently at '=' and fails with INVALIDDATA on any other non-alphabet byte), and literal payloads without percent-decoding, as upstream. Native reads data: URLs with no url_seek and no size, so only payloads that stay whole in the 32768-byte AVIOContext buffer behave like a file: accepted are payloads of at most 32768 bytes that are RIFF/WAVE or ISO BMFF (ftyp) files, with -f absent or wav/mov/mp4/m4a/3gp/3g2/mj2. Byte-identical to the pinned Native ffmpeg on macOS arm64 for WAV (copy, s16le, framecrc, framemd5, PCM re-encode, at the 32768-byte boundary) and MP4/AAC (mov and ADTS copy, s16le, PCM WAV) payloads, base64 option spellings and trailing data after padding; Native's 'No ',' delimiter in URI', 'Invalid content-type' and 'Invalid base64 in URI' failures reproduced. Refused: larger payloads (Native's unseekable demuxing differs there), MP3 and every other content (the demuxers' size-dependent duration/padding logic differs on an unsized input; Native's probe failure on unrecognized text payloads, status 183, is not reproduced), data: inside concat/subfile (Native's whitelist error is reproduced) and data: outputs (Native's EIO reproduced). Resolved before any backend by the URL protocol layer (packages/avformat/src/url-protocols.ts, NOTICE-URL-PROTOCOLS) on the media and timed video backends, the Node CLI launcher and Workers/R2; protocol inputs become virtual files every demuxer reads like a plain file. Native open failures keep their log lines (context prefixes dropped), final 'Error opening input: <av_err2str>' and exit status. Top-level protocols that are not ported are refused before any output: concatf, crypto, cache and async (tee, md5, icecast and prompeg as inputs fail with Native's EIO 'Impossible to open the ... protocol for reading'). ffprobe still refuses protocol URLs. See docs/contributing/url-protocols.md."
     },
     {
       "id": "protocol.input.fd",
@@ -47506,9 +47517,13 @@
       "id": "protocol.input.subfile",
       "kind": "protocol",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/url-protocols.test.ts",
+        "tests/differential/url-protocols.test.ts",
+        "tests/workers/url-protocols-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -47516,7 +47531,8 @@
       "reference": {
         "name": "subfile",
         "direction": "input"
-      }
+      },
+      "notes": "subfile,,start,S,end,E,,:url and -start/-end (libavformat/subfile.c subfile_options/subfile_open/subfile_read/subfile_seek): url_alloc_for_protocol's option string with any separator character (pairs until an empty key, repeated keys overriding, the remaining text glued to 'subfile' and 'subfile:' stripped, so a lost ':' names another file), 'Key ... not found.' and 'Error parsing options string ...', the dictionary options applied after it in command-line order, 'end before start', end 0 meaning the end of the input, the inner URL opened with the inherited whitelist (default 'file', so 'subfile:concat:...' fails with Native's whitelist error while a subfile inside concat may read concat). Values are plain decimal integers; negative values reproduce 'Value ... out of range [0 - 9.22337e+18]' (EINVAL in the URL, 'Error setting option ...' and ERANGE for -start/-end). Byte-identical to the pinned Native ffmpeg on macOS arm64 for WAV, MP3 (copy, s16le) and MP4/AAC (mov and ADTS copy, s16le, PCM WAV) files embedded in larger files, through URL options, -start/-end, dictionary overrides, end 0, inside concat and over concat, rawvideo on the media and timed backends, the CLI launcher and Workers/R2. Refused: av_expr/hex/float/SI-suffixed values and values above 2^53 (Native evaluates them as doubles), start at or past the end of the input, end past the end of the input (Native reports the requested end as the size while reads stop at EOF), stream-specifier forms (-start:a), -start/-end on outputs or non-subfile inputs (Native: 'Option start not found.', status 8), relative inner paths. Subfile inner inputs are always seekable virtual files (a non-seekable inner protocol such as pipe fails Native's whitelist check first, reproduced). Resolved before any backend by the URL protocol layer (packages/avformat/src/url-protocols.ts, NOTICE-URL-PROTOCOLS) on the media and timed video backends, the Node CLI launcher and Workers/R2; protocol inputs become virtual files every demuxer reads like a plain file. Native open failures keep their log lines (context prefixes dropped), final 'Error opening input: <av_err2str>' and exit status. Top-level protocols that are not ported are refused before any output: concatf, crypto, cache and async (tee, md5, icecast and prompeg as inputs fail with Native's EIO 'Impossible to open the ... protocol for reading'). ffprobe still refuses protocol URLs. See docs/contributing/url-protocols.md."
     },
     {
       "id": "protocol.input.tcp",
@@ -47730,9 +47746,13 @@
       "id": "protocol.output.md5",
       "kind": "protocol",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/url-protocols.test.ts",
+        "tests/differential/url-protocols.test.ts",
+        "tests/workers/url-protocols-r2.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -47740,7 +47760,8 @@
       "reference": {
         "name": "md5",
         "direction": "output"
-      }
+      },
+      "notes": "md5:[target] (libavformat/md5proto.c md5_open/md5_write/md5_close): the MD5 of every byte the muxer writes, 32 lowercase hex digits and a newline, written when the output closes to the target virtual file (opened then, always truncating: fftools' overwrite check applies to file URLs only, so -n still replaces it; 'file:' prefix stripped) or, without a target, reported as a 'protocol-stdout' diagnostic (Native writes it to standard output). The md5 protocol has no url_seek, so only muxers whose bytes do not depend on a seekable output are accepted: crc, framecrc, framemd5, framehash, hash, md5, streamhash, rawvideo and the raw PCM muxers (s8/u8, s16/u16/s24/u24/s32/u32/f32/f64 le/be, alaw, mulaw); -f null opens no file, so nothing is written, as in Native. Digest text identical to the pinned Native ffmpeg for twelve muxers over file, concat, data and subfile inputs, rawvideo after a filter, standard output and -n. Refused before any output: other muxers (wav, mp4, mp3, flac, matroska, au, aiff, ...: their non-seekable layouts are not ported), md5: without -f (format guessing from the digest URL), nested protocol or relative targets. Differences: a backend that aborts writes no digest (Native's md5_close still writes the digest of the partial output); a target open failure reports 'Error closing file: <errno>' with the errno's status. The result's outputs list the digest file, or nothing for standard output. Resolved before any backend by the URL protocol layer (packages/avformat/src/url-protocols.ts, NOTICE-URL-PROTOCOLS) on the media and timed video backends, the Node CLI launcher and Workers/R2; protocol inputs become virtual files every demuxer reads like a plain file. Native open failures keep their log lines (context prefixes dropped), final 'Error opening input: <av_err2str>' and exit status. Top-level protocols that are not ported are refused before any output: concatf, crypto, cache and async (tee, md5, icecast and prompeg as inputs fail with Native's EIO 'Impossible to open the ... protocol for reading'). ffprobe still refuses protocol URLs. See docs/contributing/url-protocols.md."
     },
     {
       "id": "protocol.output.pipe",

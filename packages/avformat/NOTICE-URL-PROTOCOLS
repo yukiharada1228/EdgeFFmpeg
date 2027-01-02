@@ -1,0 +1,26 @@
+URL protocols over the virtual filesystem (data, md5, concat, subfile)
+
+src/url-protocols.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2):
+libavformat/data_uri.c (data_open's delimiter, content-type and option walk, data_read), libavformat/md5proto.c
+(md5_open, md5_write, md5_close with ff_data_to_hex's lowercase digest and the trailing newline, the target opened at
+close or standard output), libavformat/concat.c (concat_open's node split, size and whitelist handling, concat_read,
+concat_seek), libavformat/subfile.c (subfile_options, subfile_open's end-before-start check and INT64_MAX end,
+subfile_read, subfile_seek), libavformat/avio.c (url_alloc_for_protocol's read/write capability messages and its
+"proto,<sep>key<sep>value<sep>...<sep><sep>" option string, ffurl_open_whitelist's av_opt_set_dict of the caller's
+options, ffurl_connect's protocol whitelist check and default_whitelist), libavutil/base64.c (av_base64_decode and its
+map2 table), libavutil/opt.c's integer range message and fftools' "Error opening input"/"Error opening output"
+statuses. url_find_protocol is the containers package's port (NOTICE-CONCAT). data_uri.c: Copyright (c) 2012 Nicolas
+George. md5proto.c: Copyright (c) 2010 Mans Rullgard. concat.c: Copyright (c) 2006 Steve Lhomme, Copyright (c) 2007
+Wolfram Gloger, Copyright (c) 2010 Michele Orru. subfile.c: Copyright (c) 2014 Nicolas George. base64.c: Copyright
+(c) 2006 Ryan Martell and the FFmpeg developers.
+
+The MP3 demuxer change in ../containers/src/mp3.ts (an ID3v1/APE tag followed by more frames is refused as junk)
+follows libavformat/mp3dec.c, where only the tags at the end of the file are excluded.
+
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
+pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.
+Protocol inputs are resolved into virtual files before any backend runs; only shapes whose Native bytes equal those
+of a seekable file are accepted. Not adapted: data: payloads over the 32768-byte AVIOContext buffer and payloads
+other than RIFF/WAVE and ISO BMFF files (Native reads data: URLs unsized and unseekable), md5: outputs of muxers whose
+bytes depend on a seekable output, md5: without -f, av_expr option values, subfile windows reaching past the end of
+the input, relative inner paths, the concatf, crypto, cache, async and tee protocols, and protocol URLs in ffprobe.
