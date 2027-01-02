@@ -11,7 +11,9 @@ export interface WavOutputFormat {
   /** Use bigint for masks above32bits;only the explicit Native profile accepts them. */
   readonly channelMask?: number | bigint | null;
 }
-export interface WavMuxOptions { readonly sampleCount: bigint; readonly metadataProfile?: ReferenceMetadataProfile; readonly bitexact?:boolean; readonly maxWriteBytes: number; readonly signal?: AbortSignal }
+export interface WavMuxOptions { readonly sampleCount: bigint; readonly metadataProfile?: ReferenceMetadataProfile; readonly bitexact?:boolean; readonly maxWriteBytes: number; readonly signal?: AbortSignal;
+  /** Native fact count (maxpts - minpts + last_duration rescaled) when packet timestamps do not advance by exact sample counts; default the sample count. */
+  readonly factSamples?: bigint }
 const formats: Record<WavPcmCodec, { bits: number; tag: number }> = {
   pcm_alaw:{bits:8,tag:6},pcm_mulaw:{bits:8,tag:7},
   pcm_u8: { bits: 8, tag: 1 }, pcm_s16le: { bits: 16, tag: 1 }, pcm_s24le: { bits: 24, tag: 1 },
@@ -50,7 +52,7 @@ export function validateWavOutput(format:WavOutputFormat,samples:bigint,options:
   layout({...format},samples,options.metadataProfile,options.bitexact);
 }
 /** `placeholder` writes the values native emits before its seekable trailer rewrites them. */
-function header(format: WavOutputFormat, samples: bigint, metadataProfile?:ReferenceMetadataProfile,bitexact=false,placeholder=false): { bytes: Uint8Array; blockAlign: number; dataBytes: bigint } {
+function header(format: WavOutputFormat, samples: bigint, metadataProfile?:ReferenceMetadataProfile,bitexact=false,placeholder=false,factSamples?:bigint): { bytes: Uint8Array; blockAlign: number; dataBytes: bigint } {
   const {bits,tag,channels,sampleRate,blockAlign,byteRate,native,mask,extensible,fmtSize,software,softwareBytes,infoBodyBytes,infoSize,headerBytes,dataBytes,riffSize}=layout(format,samples,metadataProfile,bitexact);
   const bytes=new Uint8Array(headerBytes),view=new DataView(bytes.buffer);
   function text(value: string, offset: number): void { for (let i = 0; i < value.length; i++) bytes[offset + i] = value.charCodeAt(i); }
@@ -62,7 +64,7 @@ function header(format: WavOutputFormat, samples: bigint, metadataProfile?:Refer
     bytes.set([0, 0, 0x10, 0, 0x80, 0, 0, 0xaa, 0, 0x38, 0x9b, 0x71], 48);
   }
   let offset = 20 + fmtSize;
-  if (tag !== 1) { text('fact', offset); view.setUint32(offset + 4, 4, true); view.setUint32(offset + 8, placeholder?0:wavFactSamples(native,samples), true); offset += 12; }
+  if (tag !== 1) { text('fact', offset); view.setUint32(offset + 4, 4, true); view.setUint32(offset + 8, placeholder?0:factSamples!==undefined?Number(factSamples):wavFactSamples(native,samples), true); offset += 12; }
   if(infoSize){text('LIST',offset);view.setUint32(offset+4,infoBodyBytes,true);text('INFO',offset+8);text('ISFT',offset+12);view.setUint32(offset+16,softwareBytes,true);text(software,offset+20);offset+=infoSize;}
   text('data', offset); view.setUint32(offset + 4, placeholder?0xffffffff:Number(dataBytes), true);
   return { bytes, blockAlign, dataBytes };
@@ -87,7 +89,9 @@ export async function muxWav(output: WriteHandle, format: WavOutputFormat, packe
     if (!Number.isSafeInteger(maxWriteBytes) || maxWriteBytes <= 0) throw new WavError('resource-limit', 'Invalid WAV write limit');
     // Snapshot caller metadata before the first await.
     const stableFormat = { ...format };
-    const { bytes, blockAlign, dataBytes } = header(stableFormat, sampleCount, metadataProfile, bitexact);
+    const factSamples=options.factSamples;
+    if(factSamples!==undefined&&(typeof factSamples!=='bigint'||factSamples<0n||factSamples>0xffffffffn))throw new WavError('invalid-data','Invalid WAV fact sample count');
+    const { bytes, blockAlign, dataBytes } = header(stableFormat, sampleCount, metadataProfile, bitexact, false, factSamples);
     async function write(bytes: Uint8Array): Promise<void> {
       for (let offset = 0; offset < bytes.length; offset += maxWriteBytes) {
         signal?.throwIfAborted();

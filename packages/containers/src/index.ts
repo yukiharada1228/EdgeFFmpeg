@@ -80,3 +80,7 @@ export {readFlacSeekTimestamp} from './flac/seek-timestamp.js';
 export type {FlacSeekTimestamp} from './flac/seek-timestamp.js';
 export {seekFlacTimestamp} from './flac/seek.js';
 export type {FlacSeekOptions} from './flac/seek.js';
+export {probeWavFormatTag,openWmaWav,readWmaWavPackets,wmaPacketDuration,WmaWavError,WMA_FAMILY_TAGS} from './wma-wav.js';
+export type {WmaWavInfo,WmaWavOptions,WmaWavPacket} from './wma-wav.js';
+export {muxFrameMd5,FrameMd5Error} from './framemd5.js';
+export type {FrameMd5AudioFormat,FrameMd5Options} from './framemd5.js';

@@ -144,3 +144,6 @@ export {pngZlibHeaderRejected} from './png-zlib-header.js';
 
 export {decodeImaWavBlock,ImaWavError} from './ima-wav.js';
 export type {ImaWavFormat,ImaWavOptions,ImaWavDecodedBlock} from './ima-wav.js';
+
+export {WmaDecoder,WmaDecodeError,wmaFrameLenBits,wmaTotalGainToBits,wmaSineWindow} from './wma/decoder.js';
+export type {WmaDecoderConfig,WmaDecodedFrame,WmaDecodeResult} from './wma/decoder.js';

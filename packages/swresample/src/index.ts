@@ -7,3 +7,7 @@ export type { AudioResampleOptions, AudioResamplePlan, ResampleSampleFormat } fr
 export { createAudioResampleState, serializeAudioResampleCheckpoint, deserializeAudioResampleCheckpoint } from './resample-state.js';
 export type { AudioResampleState, AudioResampleCheckpoint, AudioResampleCheckpointPlan, AudioResampleCheckpointFormat, AudioResampleCheckpointLimits } from './resample-state.js';
 export { fusedMultiplyAdd } from './fma.js';
+export { fma32, fma64 } from './fma.js';
+export { CSplitRadix, NeonSplitRadix, fmaf, ptwoMap, splitRadixMap, splitRadixTable } from './tx-float.js';
+export { convertFltpToS16Neon, interleaveFltp } from './neon-convert.js';
+export { fma as darwinFma, darwinAtan2, darwinCos, darwinExp, darwinExp10, darwinExp2, darwinHypot, darwinLog, darwinLog10, darwinLog2, darwinSin, darwinSinCos, darwinTan } from './darwin-libm.js';

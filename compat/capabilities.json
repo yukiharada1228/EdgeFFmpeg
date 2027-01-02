@@ -8970,9 +8970,12 @@
       "id": "codec.wmav1",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/wma.test.ts",
+        "tests/unit/wma.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8980,15 +8983,19 @@
       "reference": {
         "name": "wmav1",
         "flags": "DEAIL."
-      }
+      },
+      "notes": "WMA v1/v2 decoded to fltp, a port of libavcodec/wmadec.c, wma.c and wma_common.c with the wmadata.h tables. It handles the extradata flags (use_exp_vlc, use_bit_reservoir, use_variable_block_len with 1-4 extra block sizes), including the 8-byte 0xd extradata workaround. Exponents are decoded as VLC deltas or LSP curves (pow_m1_4 with its fused multiply-add), with noise coding, high-band gains, ms-stereo, coefficient escapes and short-block exponent reuse. Superframes in the bit reservoir are decoded with Native's memory behaviour, including the nb_frames <= 0 append that adds bits to a byte length, and the Native error returns (the rest of a packet is dropped). The arithmetic is the pinned arm64 DEFAULT: the av_tx full inverse MDCT (ff_tx_mdct_inv_float_c around an instruction-level ff_tx_fft_sr_ns_float_neon), NEON vector_fmul_add, vector_fmul_reverse and butterflies_float, reference libm exp2/cos, and the recorded libsystem_m sinf neighbours in the sine windows. Input is WAV with format tag 0x160/0x161 (WAVEFORMATEX cbSize extradata), packetized like the wav demuxer. Outputs are s16le (NEON fcvtzs/sri/sqrshrn conversion), f32le, WAV (pcm_s16le/pcm_f32le; the fact count comes from the muxed pts), framemd5 and framecrc. Timestamps follow decode.c (the packet pts goes only to its first frame, skip_samples = 2*frame_len, EOF drain), ffmpeg_dec audio_ts_process and the ffmpeg_mux non-monotonic DTS fixup; the decode error rate exit status 69 is reproduced. These match complete Native files on Node and the CLI launcher for reference-encoded streams (8-48 kHz, mono/stereo, 24-128 kb/s) and for synthesized LSP/reservoir/variable-block and corrupted streams. Refused before output: wmapro/wmavoice/wmalossless (tags 0x162/0x0a/0x163), WAVEFORMATEXTENSIBLE WMA, WMA v1 with both VLC exponents and variable block lengths (Native reads bands outside its tables), -cpuflags, filters, -ac/-ar, seeking and frame limits, stream copy, and WAV output of input metadata other than ISFT unless -map_metadata -1 is given. ASF, AVI and Matroska input are not routed (no demuxer in this tree). See docs/contributing/wma.md. Encoding is unimplemented."
     },
     {
       "id": "codec.wmav2",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/wma.test.ts",
+        "tests/unit/wma.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8996,7 +9003,8 @@
       "reference": {
         "name": "wmav2",
         "flags": "DEAIL."
-      }
+      },
+      "notes": "WMA v1/v2 decoded to fltp, a port of libavcodec/wmadec.c, wma.c and wma_common.c with the wmadata.h tables. It handles the extradata flags (use_exp_vlc, use_bit_reservoir, use_variable_block_len with 1-4 extra block sizes), including the 8-byte 0xd extradata workaround. Exponents are decoded as VLC deltas or LSP curves (pow_m1_4 with its fused multiply-add), with noise coding, high-band gains, ms-stereo, coefficient escapes and short-block exponent reuse. Superframes in the bit reservoir are decoded with Native's memory behaviour, including the nb_frames <= 0 append that adds bits to a byte length, and the Native error returns (the rest of a packet is dropped). The arithmetic is the pinned arm64 DEFAULT: the av_tx full inverse MDCT (ff_tx_mdct_inv_float_c around an instruction-level ff_tx_fft_sr_ns_float_neon), NEON vector_fmul_add, vector_fmul_reverse and butterflies_float, reference libm exp2/cos, and the recorded libsystem_m sinf neighbours in the sine windows. Input is WAV with format tag 0x160/0x161 (WAVEFORMATEX cbSize extradata), packetized like the wav demuxer. Outputs are s16le (NEON fcvtzs/sri/sqrshrn conversion), f32le, WAV (pcm_s16le/pcm_f32le; the fact count comes from the muxed pts), framemd5 and framecrc. Timestamps follow decode.c (the packet pts goes only to its first frame, skip_samples = 2*frame_len, EOF drain), ffmpeg_dec audio_ts_process and the ffmpeg_mux non-monotonic DTS fixup; the decode error rate exit status 69 is reproduced. These match complete Native files on Node and the CLI launcher for reference-encoded streams (8-48 kHz, mono/stereo, 24-128 kb/s) and for synthesized LSP/reservoir/variable-block and corrupted streams. Refused before output: wmapro/wmavoice/wmalossless (tags 0x162/0x0a/0x163), WAVEFORMATEXTENSIBLE WMA, WMA v1 with both VLC exponents and variable block lengths (Native reads bands outside its tables), -cpuflags, filters, -ac/-ar, seeking and frame limits, stream copy, and WAV output of input metadata other than ISFT unless -map_metadata -1 is given. ASF, AVI and Matroska input are not routed (no demuxer in this tree). See docs/contributing/wma.md. Encoding is unimplemented."
     },
     {
       "id": "codec.wmavoice",
@@ -17137,9 +17145,12 @@
       "id": "decoder.wmav1",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/wma.test.ts",
+        "tests/unit/wma.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -17147,15 +17158,19 @@
       "reference": {
         "name": "wmav1",
         "flags": "A....D"
-      }
+      },
+      "notes": "WMA v1/v2 decoded to fltp, a port of libavcodec/wmadec.c, wma.c and wma_common.c with the wmadata.h tables. It handles the extradata flags (use_exp_vlc, use_bit_reservoir, use_variable_block_len with 1-4 extra block sizes), including the 8-byte 0xd extradata workaround. Exponents are decoded as VLC deltas or LSP curves (pow_m1_4 with its fused multiply-add), with noise coding, high-band gains, ms-stereo, coefficient escapes and short-block exponent reuse. Superframes in the bit reservoir are decoded with Native's memory behaviour, including the nb_frames <= 0 append that adds bits to a byte length, and the Native error returns (the rest of a packet is dropped). The arithmetic is the pinned arm64 DEFAULT: the av_tx full inverse MDCT (ff_tx_mdct_inv_float_c around an instruction-level ff_tx_fft_sr_ns_float_neon), NEON vector_fmul_add, vector_fmul_reverse and butterflies_float, reference libm exp2/cos, and the recorded libsystem_m sinf neighbours in the sine windows. Input is WAV with format tag 0x160/0x161 (WAVEFORMATEX cbSize extradata), packetized like the wav demuxer. Outputs are s16le (NEON fcvtzs/sri/sqrshrn conversion), f32le, WAV (pcm_s16le/pcm_f32le; the fact count comes from the muxed pts), framemd5 and framecrc. Timestamps follow decode.c (the packet pts goes only to its first frame, skip_samples = 2*frame_len, EOF drain), ffmpeg_dec audio_ts_process and the ffmpeg_mux non-monotonic DTS fixup; the decode error rate exit status 69 is reproduced. These match complete Native files on Node and the CLI launcher for reference-encoded streams (8-48 kHz, mono/stereo, 24-128 kb/s) and for synthesized LSP/reservoir/variable-block and corrupted streams. Refused before output: wmapro/wmavoice/wmalossless (tags 0x162/0x0a/0x163), WAVEFORMATEXTENSIBLE WMA, WMA v1 with both VLC exponents and variable block lengths (Native reads bands outside its tables), -cpuflags, filters, -ac/-ar, seeking and frame limits, stream copy, and WAV output of input metadata other than ISFT unless -map_metadata -1 is given. ASF, AVI and Matroska input are not routed (no demuxer in this tree). See docs/contributing/wma.md."
     },
     {
       "id": "decoder.wmav2",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/wma.test.ts",
+        "tests/unit/wma.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -17163,7 +17178,8 @@
       "reference": {
         "name": "wmav2",
         "flags": "A....D"
-      }
+      },
+      "notes": "WMA v1/v2 decoded to fltp, a port of libavcodec/wmadec.c, wma.c and wma_common.c with the wmadata.h tables. It handles the extradata flags (use_exp_vlc, use_bit_reservoir, use_variable_block_len with 1-4 extra block sizes), including the 8-byte 0xd extradata workaround. Exponents are decoded as VLC deltas or LSP curves (pow_m1_4 with its fused multiply-add), with noise coding, high-band gains, ms-stereo, coefficient escapes and short-block exponent reuse. Superframes in the bit reservoir are decoded with Native's memory behaviour, including the nb_frames <= 0 append that adds bits to a byte length, and the Native error returns (the rest of a packet is dropped). The arithmetic is the pinned arm64 DEFAULT: the av_tx full inverse MDCT (ff_tx_mdct_inv_float_c around an instruction-level ff_tx_fft_sr_ns_float_neon), NEON vector_fmul_add, vector_fmul_reverse and butterflies_float, reference libm exp2/cos, and the recorded libsystem_m sinf neighbours in the sine windows. Input is WAV with format tag 0x160/0x161 (WAVEFORMATEX cbSize extradata), packetized like the wav demuxer. Outputs are s16le (NEON fcvtzs/sri/sqrshrn conversion), f32le, WAV (pcm_s16le/pcm_f32le; the fact count comes from the muxed pts), framemd5 and framecrc. Timestamps follow decode.c (the packet pts goes only to its first frame, skip_samples = 2*frame_len, EOF drain), ffmpeg_dec audio_ts_process and the ffmpeg_mux non-monotonic DTS fixup; the decode error rate exit status 69 is reproduced. These match complete Native files on Node and the CLI launcher for reference-encoded streams (8-48 kHz, mono/stereo, 24-128 kb/s) and for synthesized LSP/reservoir/variable-block and corrupted streams. Refused before output: wmapro/wmavoice/wmalossless (tags 0x162/0x0a/0x163), WAVEFORMATEXTENSIBLE WMA, WMA v1 with both VLC exponents and variable block lengths (Native reads bands outside its tables), -cpuflags, filters, -ac/-ar, seeking and frame limits, stream copy, and WAV output of input metadata other than ISFT unless -map_metadata -1 is given. ASF, AVI and Matroska input are not routed (no demuxer in this tree). See docs/contributing/wma.md."
     },
     {
       "id": "decoder.wmavoice",
@@ -23897,7 +23913,8 @@
         "tests/differential/atrim.test.ts",
         "tests/integration/atrim-r2.test.ts",
         "tests/differential/asetpts.test.ts",
-        "tests/integration/asetpts-r2.test.ts"
+        "tests/integration/asetpts-r2.test.ts",
+        "tests/differential/wma.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -23908,7 +23925,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM and scoped mono/stereo IMA WAV 2/3/4/5-bit compressed metadata/packet ranges. IMA Native default packet byte grouping, nominal fact duration and bounded compressed CLI connection have finite pinned Native Node/workerd/R2 evidence. PCM packet boundaries remain budget-dependent. RF64/BW64/RIFX, streaming unknown sizes, multiple data chunks, arbitrary metadata preservation and other compressed audio remain unimplemented. IMA ancillary metadata requires stripping; encoding/copy remains refused. Strict malformed-input checks can differ from Native. PCM seeking at/beyond EOF retains its explicit unsupported fallback; IMA byte-rate block seeking has separate scoped evidence. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; general filter/ratio/production/platform behavior remains unfinished. See docs/contributing/audio-remix-rate-order.md. Scoped atrim (stateless neighbours, unchanged rate) now runs on IMA input with Native output time; see docs/contributing/atrim.md. Scoped asetpts (expression subset, Native frame boundaries, stateless neighbours, unchanged rate) now runs on PCM/G.711 WAV and IMA input with Native output time and mux timestamps; see docs/contributing/asetpts.md."
+      "notes": "Finite little-endian RIFF/WAVE linear/G.711 PCM and scoped mono/stereo IMA WAV 2/3/4/5-bit compressed metadata/packet ranges. IMA Native default packet byte grouping, nominal fact duration and bounded compressed CLI connection have finite pinned Native Node/workerd/R2 evidence. PCM packet boundaries remain budget-dependent. RF64/BW64/RIFX, streaming unknown sizes, multiple data chunks, arbitrary metadata preservation and other compressed audio remain unimplemented. IMA ancillary metadata requires stripping; encoding/copy remains refused. Strict malformed-input checks can differ from Native. PCM seeking at/beyond EOF retains its explicit unsupported fallback; IMA byte-rate block seeking has separate scoped evidence. See docs/contributing/ima-wav.md. Finite IMA anull/constant float-fixed-double volume/aformat/apad/asetnsamples, scalar rate and mono/stereo conversion now use Native filter-format boundaries and FIR/rematrix order. Node/R2 and real launcher output bytes, framecrc scheduling and rollback controls are scoped separately; general filter/ratio/production/platform behavior remains unfinished. See docs/contributing/audio-remix-rate-order.md. Scoped atrim (stateless neighbours, unchanged rate) now runs on IMA input with Native output time; see docs/contributing/atrim.md. Scoped asetpts (expression subset, Native frame boundaries, stateless neighbours, unchanged rate) now runs on PCM/G.711 WAV and IMA input with Native output time and mux timestamps; see docs/contributing/asetpts.md. WMA v1/v2 (tags 0x160/0x161) WAVEFORMATEX input is packetized like Native (ff_pcm_default_packet_size blocks, bit-rate packet durations) for the wmav1/wmav2 decoders; see docs/contributing/wma.md."
     },
     {
       "id": "demuxer.wavarc",
