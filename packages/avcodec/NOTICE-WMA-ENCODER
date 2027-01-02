@@ -1,0 +1,37 @@
+Scoped WMA v1/v2 encoders
+
+src/wma/encoder.ts and src/wma/mdct-forward.ts adapt the pinned FFmpeg 9.0.2 sources
+(commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8):
+
+- encoder.ts: libavcodec/wmaenc.c (encode_init, apply_window_and_mdct,
+  init_exp, encode_exp_vlc, encode_block, encode_frame, encode_superframe)
+  and libavcodec/put_bits.h (init_put_bits, put_bits, align_put_bits,
+  flush_put_bits). The ff_wma_init state (libavcodec/wma.c: frame length,
+  exponent bands, coefs_end, high bands, coefficient VLC choice, sine
+  windows) is taken from the decoder port (decoder.ts, see NOTICE-WMA), and
+  init_coef_vlc's int_table is rebuilt from the wmadata.h levels. The window
+  kernels follow libavutil/aarch64/float_dsp_neon.S
+  (ff_vector_fmul_scalar_neon, ff_vector_fmul_reverse_neon,
+  ff_vector_fmul_neon: every product rounded).
+- mdct-forward.ts: libavutil/tx_template.c (ff_tx_mdct_init,
+  ff_tx_mdct_fwd, ff_tx_mdct_gen_exp) and libavutil/tx.c
+  (ff_tx_gen_split_radix_parity_revtab with FF_TX_MAP_SCATTER) over the
+  split-radix NEON FFT model of @edge-ffmpeg/swresample
+  (libavutil/aarch64/tx_float_neon.S). The CMUL contraction (fnmul + fmadd,
+  fmul + fmadd) is the one the reference tx_float.o contains, as in the AC-3
+  float encoder's forward transform (NOTICE-AC3-ENCODER).
+
+The WMA encoder was written by Michael Niedermayer; the transforms are by
+Lynne; other FFmpeg contributors. LGPL-2.1-or-later; see COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original sources and full notices
+remain in the pinned upstream submodule. FFmpeg is only a development
+reference and is not executed or linked into this code.
+
+Scope and divergences: the default arm64 (NEON) arithmetic profile. ff_exp10
+uses the reference libm exp2 model and the MDCT twiddles the reference libm
+cos/sin model of @edge-ffmpeg/swresample, both rounded to binary32 as the C
+stores them. Encoded packets match the pinned reference byte for byte (see
+docs/contributing/wma-encoder-asf-muxer.md). The encoders only write what
+upstream writes (VLC exponents, fixed block length, no bit reservoir, no
+noise-coded bands). Bit rates above 2147483647 (where Native's float to int
+conversions saturate) are refused by the caller.

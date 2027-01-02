@@ -43,4 +43,5 @@ use JavaScript math rounded to binary32 and were compared with the reference
 tables and transform outputs. Not ported and refused by the callers: the
 cpuflags 0 profile, WMA v1 streams with both VLC exponents and variable
 block lengths (decode_exp_vlc then reads exponent bands outside its tables
-in Native), wmapro, wmavoice, wmalossless and the encoders.
+in Native), wmapro, wmavoice and wmalossless. The encoders are described in
+NOTICE-WMA-ENCODER.

@@ -11,7 +11,7 @@ const values = new Set(["-sws_flags", "-dialnorm", "-dsur_mode", "-center_mixlev
   // MPEG program stream muxer settings (packetsize, muxrate, preload); the program stream routes refuse -muxdelay/-muxpreload explicitly.
   "-packetsize", "-muxrate", "-preload", "-muxdelay", "-muxpreload",
   // mov/mp4/ismv fragmentation AVOptions; the MP4 copy backend parses them, other backends refuse them explicitly.
-  "-movflags", "-frag_duration", "-frag_size", "-min_frag_duration", "-fragment_index",
+  "-movflags", "-packet_size", "-frag_duration", "-frag_size", "-min_frag_duration", "-fragment_index",
   // mpegts muxer m2ts_mode; only the pcm_bluray encode route applies it, the MPEG-TS copy routes refuse every mpegts_* option.
   "-mpegts_m2ts_mode",
   // ffv1 encoder AVOptions; the ffv1 backend refuses the unsupported ones (two-pass, remap) explicitly.

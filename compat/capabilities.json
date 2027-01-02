@@ -28577,9 +28577,12 @@
       "id": "encoder.wmav1",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/wma-encoder-asf.test.ts",
+        "tests/unit/wma-encoder-asf.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28587,15 +28590,19 @@
       "reference": {
         "name": "wmav1",
         "flags": "A....D"
-      }
+      },
+      "notes": "WMA v1 encoder, a port of libavcodec/wmaenc.c on the shared ff_wma_init state of the decoder port (wma.c tables, coefficient VLC choice, exponent and high bands). It writes what the upstream encoder writes: flags2 = 1 extradata (VLC exponents only, no bit reservoir, fixed block length), ms-stereo for two channels, the fixed exponent 20 in every band, no noise-coded bands (their high_band_coded bits are 0), the 128-step total_gain binary search with its linear fallback (the packet holds the last encode_frame attempt) and 'N' padding to block_align = bit_rate * frame_len / (sample_rate * 8), capped at 32768. The arithmetic is the pinned arm64 DEFAULT: NEON vector_fmul_scalar/vector_fmul_reverse/vector_fmul, the forward av_tx MDCT (ff_tx_mdct_fwd_float_c with its contracted CMULs around an instruction-level ff_tx_fft_sr_ns_float_neon and the scatter map), binary32 quantisation widened for lrint, and ff_exp10 through the reference libm exp2. Input is PCM WAV (pcm_u8/s16le/s24le/s32le, mono or stereo, converted exactly to fltp as swresample does) framed by the buffersink frame size with encode.c's silence padding of the last frame; packet pts is frame pts - initial_padding. Outputs are the asf muxer (.asf/.wma/.wmv, -f asf; muxer.asf) and framecrc/framemd5, byte-identical to Native on Node and the CLI launcher at 8-48 kHz, mono and stereo, the default (128k), 24k-3000k and every integer input format; payloads round-trip through demuxer.asf and the wma decoders. encode_init failures (more than two channels, rates above 48 kHz, bit rates below 24000) and option errors keep Native's messages and exit statuses but are raised before any output (Native has already created an empty file). Refused before output: other input formats (float PCM, WMA re-encoding), -ar/-ac/-sample_fmt, filters, seeking and frame limits, -metadata, other muxers, and bit rates above 2147483647. See docs/contributing/wma-encoder-asf-muxer.md."
     },
     {
       "id": "encoder.wmav2",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/wma-encoder-asf.test.ts",
+        "tests/unit/wma-encoder-asf.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -28603,7 +28610,8 @@
       "reference": {
         "name": "wmav2",
         "flags": "A....D"
-      }
+      },
+      "notes": "WMA v2 encoder, a port of libavcodec/wmaenc.c on the shared ff_wma_init state of the decoder port (wma.c tables, coefficient VLC choice, exponent and high bands). It writes what the upstream encoder writes: flags2 = 1 extradata (VLC exponents only, no bit reservoir, fixed block length), ms-stereo for two channels, the fixed exponent 20 in every band, no noise-coded bands (their high_band_coded bits are 0), the 128-step total_gain binary search with its linear fallback (the packet holds the last encode_frame attempt) and 'N' padding to block_align = bit_rate * frame_len / (sample_rate * 8), capped at 32768. The arithmetic is the pinned arm64 DEFAULT: NEON vector_fmul_scalar/vector_fmul_reverse/vector_fmul, the forward av_tx MDCT (ff_tx_mdct_fwd_float_c with its contracted CMULs around an instruction-level ff_tx_fft_sr_ns_float_neon and the scatter map), binary32 quantisation widened for lrint, and ff_exp10 through the reference libm exp2. Input is PCM WAV (pcm_u8/s16le/s24le/s32le, mono or stereo, converted exactly to fltp as swresample does) framed by the buffersink frame size with encode.c's silence padding of the last frame; packet pts is frame pts - initial_padding. Outputs are the asf muxer (.asf/.wma/.wmv, -f asf; muxer.asf) and framecrc/framemd5, byte-identical to Native on Node and the CLI launcher at 8-48 kHz, mono and stereo, the default (128k), 24k-3000k and every integer input format; payloads round-trip through demuxer.asf and the wma decoders. encode_init failures (more than two channels, rates above 48 kHz, bit rates below 24000) and option errors keep Native's messages and exit statuses but are raised before any output (Native has already created an empty file). Refused before output: other input formats (float PCM, WMA re-encoding), -ar/-ac/-sample_fmt, filters, seeking and frame limits, -metadata, other muxers, and bit rates above 2147483647. See docs/contributing/wma-encoder-asf-muxer.md."
     },
     {
       "id": "encoder.wmv1",
@@ -37770,9 +37778,12 @@
       "id": "muxer.asf",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/wma-encoder-asf.test.ts",
+        "tests/unit/wma-encoder-asf.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -37781,7 +37792,8 @@
         "name": "asf",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "ASF muxer (libavformat/asfenc.c, the asf muxer only; asf_stream is refused) for one wmav1/wmav2 audio stream encoded from PCM WAV on a seekable output. The header objects follow asf_write_header1: file properties (creation time ff_asf_avtime_to_filetime(0), preroll 3100 ms, flags 2, packet_size, the summed bit rate), the empty header extension, the extended content description with mux.c's encoder tag as WM/EncodingSettings (none with -bitexact), the audio stream properties with the FORCE_WAVEFORMATEX ff_put_wav_header and the block_align error-correction spread, the codec list (\"Windows Media Audio V8\" for wmav2, the descriptor name for wmav1) and the data object. Packets follow put_frame/flush_packet: multiple payloads with replicated data, single-payload fragments for payloads of packet_size - 46 bytes or more, the frag_len1 - 1 split, the 63-payload and 65535 ms limits, byte or word padding length and the 0x82 error-correction bytes; audio never keeps the key flag, so no simple index is written. Timestamps are rescaled to 1/1000 with AV_ROUND_NEAR_INF and shifted by avoid_negative_ts (make_non_negative); asf_write_trailer's header rewrite (file size, data size, packet count, durations) comes from a first pass. The packet_size option (100-65536, expressions, llrint) is parsed after the encoder opens with Native's ERANGE/EINVAL statuses. Byte-identical to Native for 22.05/44.1/48 kHz mono and stereo at the default, 64k and 128k, the 8-32 kHz classes at 24k-320k, packet sizes 100-65536 and 1.5-3 Mb/s payloads. Not ported: video streams (no ASF stream copy or video encoder route; ASF inputs and stream copy are refused), chapters/markers, stream languages, aspect-ratio metadata, -metadata and creation_time tags, WAV input metadata unless -map_metadata -1, and non-seekable outputs. See docs/contributing/wma-encoder-asf-muxer.md."
     },
     {
       "id": "muxer.asf_stream",

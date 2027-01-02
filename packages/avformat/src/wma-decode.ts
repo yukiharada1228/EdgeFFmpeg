@@ -68,7 +68,8 @@ export function planWmaCommand(command:ParsedCommand):WmaPlan{
  const defaults:Record<OutputFormat,OutputCodec>={s16le:'pcm_s16le',f32le:'pcm_f32le',wav:'pcm_s16le',framecrc:'pcm_s16le',framemd5:'pcm_s16le'};
  const selected=codec??defaults[format as OutputFormat];
  if(selected==='copy')unsupported('WMA stream copy is not implemented');
- if(['wmav1','wmav2','wmapro'].includes(selected))unsupported(`The ${selected} encoder is not implemented`);
+ if(selected==='wmapro')unsupported('The wmapro encoder is not implemented');
+ if(selected==='wmav1'||selected==='wmav2')unsupported(`The ${selected} encoder is not implemented for decoded WMA input (transcoding WMA); it encodes PCM WAV input`);
  if(selected!=='pcm_s16le'&&selected!=='pcm_f32le')unsupported('Unsupported WMA output codec: '+selected);
  if(format==='s16le'&&selected!=='pcm_s16le'||format==='f32le'&&selected!=='pcm_f32le')unsupported('Raw PCM mux format must match the selected codec');
  return Object.freeze({format:format as OutputFormat,codec:selected as OutputCodec,inputCodec:inputCodec as 'wmav1'|'wmav2'|null,overwrite,noOverwrite,bitexact,stripMetadata,input:input.url,output:output.url});

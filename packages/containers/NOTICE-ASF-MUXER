@@ -1,0 +1,15 @@
+Scoped ASF muxer (the `asf` muxer; not asf_stream)
+
+src/asf/mux.ts follows libavformat/asfenc.c (asf_write_header, asf_write_header1, put_header, end_header,
+put_payload_parsing_info, flush_packet, put_payload_header, put_frame, asf_write_packet, asf_write_trailer and the
+packet_size option), libavformat/asf.h (ff_asf_avtime_to_filetime), libavformat/asf_tags.c (GUIDs),
+libavformat/riffenc.c (ff_put_wav_header with FF_PUT_WAV_HEADER_FORCE_WAVEFORMATEX, for the WMA codecs) and
+libavformat/aviobuf.c (avio_put_str16le, the little-endian writers).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2000, 2001 Fabrice Bellard and the FFmpeg developers. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation for audio streams on a seekable output: video streams, chapters (markers),
+stream languages and their mutual exclusion, aspect-ratio metadata, the simple index (never written for audio, whose
+packets lose the key flag in asf_write_packet), creation_time metadata and non-seekable/streamed output are not ported.
+See docs/contributing/wma-encoder-asf-muxer.md.
