@@ -8,13 +8,16 @@ import type {AudioFrameData,MediaPacket,PcmCodec} from '@edge-ffmpeg/avutil';
  * 'framecrc' prints them after the ffmpeg_mux monotonic-DTS fix-up (AVFMT_TS_NONSTRICT); 'samples' ignores them
  * (raw PCM is AVFMT_NOTIMESTAMPS, WAV writes no fact chunk for codec tag 1, and the md5/hash/streamhash (hashenc.c) and crc
  * (crcenc.c) muxers hash only packet data); 'contiguous' covers every other muxer, which may use timestamps (the WAV fact count
- * from maxpts-minpts+last_duration, ...) and is only reproduced for gapless timestamps.
+ * from maxpts-minpts+last_duration, ...) and is only reproduced for gapless timestamps; 'timestamped' (nut) stores every packet
+ * timestamp, so gapless packets keep the first frame's timestamp, shifted to zero when negative (the muxer's avoid_negative_ts
+ * make_non_negative default).
  */
-export type RetimedOutputMode = 'framecrc'|'samples'|'contiguous';
+export type RetimedOutputMode = 'framecrc'|'samples'|'contiguous'|'timestamped';
 const integerWav:ReadonlySet<string>=new Set(['pcm_u8','pcm_s16le','pcm_s24le','pcm_s32le']);
 const dataHash:ReadonlySet<string>=new Set(['md5','hash','streamhash','crc']);
 export function retimedOutputMode(format:string,codec:PcmCodec):RetimedOutputMode {
   if(format==='framecrc')return 'framecrc';
+  if(format==='nut')return 'timestamped';
   if(rawPcmCodec(format)===codec||format==='wav'&&integerWav.has(codec)||dataHash.has(format))return 'samples';
   return 'contiguous';
 }
@@ -47,7 +50,7 @@ export async function* mapTimestampRefusals(frames:AsyncIterable<AudioFrameData>
 export async function* checkRetimedFrames(frames:AsyncIterable<AudioFrameData>,mode:RetimedOutputMode,format:string):AsyncIterable<AudioFrameData> {
   let next:bigint|undefined;
   for await(const frame of mapTimestampRefusals(frames)){
-    if(mode==='contiguous'){
+    if(mode==='contiguous'||mode==='timestamped'){
       if(!frame.pts)throw new ExecutionError('unsupported-filter',`asetpts output without timestamps is not implemented for ${format} output`);
       const {value,timeBase:{num,den}}=frame.pts,ticks=value*num*BigInt(frame.sampleRate);
       if(den<1n||ticks%den!==0n)throw new ExecutionError('unsupported-filter',`asetpts timestamps that are not whole samples are not implemented for ${format} output`);
@@ -64,7 +67,7 @@ export async function* checkRetimedFrames(frames:AsyncIterable<AudioFrameData>,m
  * either ignored by the muxer or were checked contiguous, so packets are restamped from zero for the sample-position muxers.
  */
 export async function* retimedPackets(packets:AsyncIterable<MediaPacket>,mode:RetimedOutputMode):AsyncIterable<MediaPacket> {
-  let last:bigint|null=null,position=0n;
+  let last:bigint|null=null,position:bigint|null=mode==='timestamped'?null:0n;
   for await(const packet of packets){
     if(mode==='framecrc'){
       let {pts,dts}=packet;
@@ -74,6 +77,7 @@ export async function* retimedPackets(packets:AsyncIterable<MediaPacket>,mode:Re
     }else{
       const duration=packet.duration??0n,scale=packet.timeBase;
       if(scale.num!==1n)throw new ExecutionError('invalid-arguments','Retimed PCM packets require a sample time base');
+      if(position===null){if(packet.pts===null)throw new ExecutionError('invalid-arguments','Retimed PCM packets require timestamps');position=packet.pts<0n?0n:packet.pts;}
       yield {...packet,pts:position,dts:position};
       position+=duration;
     }

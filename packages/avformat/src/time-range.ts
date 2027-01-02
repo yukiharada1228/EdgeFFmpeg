@@ -25,7 +25,7 @@ export function pcmPacketSpan(sampleRate: number): bigint {
   return span;
 }
 /** PCM copy and re-encode have different FFmpeg trim boundary rules. */
-export function pcmTimeRange(total: bigint, sampleRate: number, input: TimeOptions, output: TimeOptions, copy: boolean, maxFrames: bigint | null = null, outputSampleRate = sampleRate, packetSpan = pcmPacketSpan(sampleRate)): { start: bigint; samples: bigint; span: bigint; firstPacketSamples: bigint; pts: bigint } {
+export function pcmTimeRange(total: bigint, sampleRate: number, input: TimeOptions, output: TimeOptions, copy: boolean, maxFrames: bigint | null = null, outputSampleRate = sampleRate, packetSpan = pcmPacketSpan(sampleRate), packetAlignedSeek = false): { start: bigint; samples: bigint; span: bigint; firstPacketSamples: bigint; pts: bigint } {
   const rate = BigInt(sampleRate), base = 1000000n;
   const nearOutput = (time: bigint) => (time * BigInt(outputSampleRate) + base / 2n) / base;
   const near = (time: bigint) => (time * rate + base / 2n) / base;
@@ -44,11 +44,12 @@ export function pcmTimeRange(total: bigint, sampleRate: number, input: TimeOptio
     let stop: bigint;
     if (copy) stop = inputStart + ceil(output.seek + outputDuration);
     // A positive output limit rounded to zero samples lets the first native frame through.
-    else if (outputDuration > 0n && nearOutput(outputDuration) === 0n) stop = inputStart + (outputOffset / span + 1n) * span;
+    else if (outputDuration > 0n && nearOutput(outputDuration) === 0n) stop = packetAlignedSeek ? (start / span + 1n) * span : inputStart + (outputOffset / span + 1n) * span;
     else stop = start + nearOutput(outputDuration);
     if (stop < end) end = stop;
   }
-  const firstPacketSamples = copy ? span : span - outputOffset % span;
+  // A packet-aligned input seek (NUT) starts at the packet holding the target: the decoded input trim shortens that first packet too.
+  const firstPacketSamples = copy ? span : span - (packetAlignedSeek ? start : outputOffset) % span;
   if (maxFrames !== null) {
     if (maxFrames < 0n) throw new ExecutionError('invalid-arguments','Negative normalized PCM frame limit');
     const limitedSamples = maxFrames === 0n ? 0n : firstPacketSamples + (maxFrames - 1n) * span;

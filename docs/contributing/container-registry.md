@@ -105,7 +105,15 @@ Steps 1 to 9 run before any output exists. Put every refusal that native would r
 - `layoutMask`: the source mask, or else the default layout when the layout is guessed or converted. WAV and W64 use it.
 - `channelLayout`: the native layout name, or `''` when the mask has none. framecrc refuses `''`.
 
-`framing` gives the selected range's packet boundaries (span, first packet, schedule or sections), which framecrc uses to regroup packets.
+- `streamEncoder` (optional): the output stream's `encoder` tag as fftools sets it (`Lavc63.1.102 <codec>`, `Lavc <codec>` when bitexact, or the input's `ContainerStreamInfo.streamEncoder` on stream copy). Only muxers that write stream metadata read it (nut).
+
+`framing` gives the selected range's packet boundaries (span, first packet, schedule or sections), which framecrc uses to regroup packets. `nativePcmPacketSizes` (`pcm-native-packets.ts`) yields the same packet sizes for muxers that need each packet's size before its bytes (nut).
+
+Three optional fields were added for the NUT port ([NUT support](nut-support.md)). No other format sets them:
+
+- `demux.packetSeek`: native input `-ss` lands on a packet boundary before the target and decoding trims that packet. `pcmTimeRange` then starts the first output packet at the next input packet boundary. Stream copy, and reframing or resampling chains, are refused with input `-ss`.
+- `mux.nativeDefaultCodec`: native's default codec when it is not PCM (nut: mp2). A command without `-c` is refused as unimplemented in step 3 instead of using `defaultCodec`.
+- `info.streamEncoder`: the input stream's `encoder` tag, carried to `ContainerOutputStream.streamEncoder` on stream copy.
 
 The registry table checks every export when it loads, and fails with `Invalid container registration: <name>` when any of these is broken:
 

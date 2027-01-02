@@ -8,6 +8,8 @@ export interface ContainerStreamInfo {
   readonly blockAlign:number;readonly durationSamples:bigint;
   /** True when the native demuxer exports global metadata (tags, comments) for this input: refused unless the muxer sets dropsMetadata, since nothing carries tags to a muxer. */
   readonly metadata?:boolean;
+  /** The stream's native `encoder` metadata tag, which fftools copies to the output stream on stream copy (muxers that write stream metadata read it as ContainerOutputStream.streamEncoder). */
+  readonly streamEncoder?:string;
 }
 /** An opened finite input: packets start at an exact sample frame and carry at most maxPacketBytes. */
 export interface ContainerInput<I extends ContainerStreamInfo=ContainerStreamInfo> {readonly info:I;packets(startSample?:bigint,maxPacketBytes?:number):AsyncIterable<MediaPacket>}
@@ -39,6 +41,9 @@ export interface ContainerDemuxer<I extends ContainerStreamInfo=ContainerStreamI
   packetSpan?(info:I):bigint;
   /** Input -ss at or beyond the end selects nothing, as native does, instead of failing as unimplemented. */
   readonly seekBeyondEnd?:boolean;
+  /** Native input -ss lands on a packet boundary at or before the target (a NUT syncpoint) rather than on the exact sample, and decoding
+   * trims the first packet: decoded output then starts with the rest of the packet holding the target. Stream copy with input -ss is refused. */
+  readonly packetSeek?:boolean;
 }
 export interface ContainerOption {readonly name:string;readonly value:string|null}
 export type ContainerFraming=NonNullable<FrameCrcOptions['framing']>;
@@ -56,6 +61,9 @@ export interface ContainerOutputStream {
   readonly bitexact:boolean;
   /** This format's own output options (mux.options), in command order. */
   readonly options:readonly ContainerOption[];
+  /** The output stream's `encoder` metadata as fftools sets it: "Lavc63.1.102 <codec>" when encoding ("Lavc <codec>" when bitexact),
+   * the input stream's tag on stream copy, else null. Only muxers that write stream metadata read it. */
+  readonly streamEncoder?:string|null;
 }
 export interface ContainerMuxOptions {readonly maxWriteBytes:number;readonly signal:AbortSignal;
   /** Packet boundaries of the selected range, for per-packet muxers (framecrc); absent, each packet is one Native packet with its own timestamps. */
@@ -69,6 +77,8 @@ export interface ContainerMuxer {
   readonly extensions?:readonly string[];
   /** Codec when no -c is given. */
   readonly defaultCodec:PcmCodec;
+  /** Native default codec when it is not PCM (nut: mp2): a command without -c is then refused as unimplemented instead of using defaultCodec. */
+  readonly nativeDefaultCodec?:string;
   /** Encodings written; checked before the output policy. */
   supports(codec:PcmCodec):boolean;
   /** Error for an unsupported codec (native status); default unsupported-command `<label> muxer does not support <codec>`. */

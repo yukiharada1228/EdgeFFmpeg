@@ -49,7 +49,7 @@ import { decodePcm, encodePcm, isIntegerPcm, getPcmFormat, isPcmCodec as isPcm }
 import { ExecutionError, ResourceContext } from '@edge-ffmpeg/core';
 import { negotiateFilterRate } from './filter-rate-refusal.js';
 import type { ReadHandle, ExecutionBackend } from '@edge-ffmpeg/core';
-import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,outputContainerFor} from '@edge-ffmpeg/containers';
+import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,ffmpegReferenceEncoderSoftware,outputContainerFor} from '@edge-ffmpeg/containers';
 import type {ContainerOption,ContainerOutputStream} from '@edge-ffmpeg/containers';
 function requirePcm(codec: string | null): PcmCodec {
   if (codec === null || !isPcm(codec)) throw new ExecutionError('unsupported-command', `Unsupported PCM codec: ${codec}`);
@@ -227,7 +227,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if (!muxer) return unsupported(`Output requires ${containerOutputListing} or an explicit raw PCM format`);
       const foreignOption = formatOptions.find(option => !muxer.options?.includes(option.name));
       if (foreignOption) unsupported(`Unsupported output option: ${foreignOption.name}`);
-      if (codec === null) codec = muxer.defaultCodec;
+      if (codec === null) {
+        if (muxer.nativeDefaultCodec !== undefined) unsupported(`The ${muxer.label} muxer's native default codec ${muxer.nativeDefaultCodec} is not implemented; select a PCM codec with -c:a`);
+        codec = muxer.defaultCodec;
+      }
       let filters: AudioFilterChain | undefined;
       if (filterSpec !== null) {
         try { filters = compileAudioFilterChain(filterSpec,{outputSampleFormat:getPcmFormat(requirePcm(codec === 'copy' ? 'pcm_s16le' : codec)).sampleFormat}); }
@@ -267,6 +270,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if(codec==='copy'||remixing)unsupported('Rate conversion currently requires unchanged channels and encoding');
       }
       const padding=filters?.has('generatesOutput')??false;
+      if(demuxer.packetSeek&&inputTime.seek>0n){
+        if(codec==='copy')unsupported('Input seeking with stream copy from this input format is not implemented');
+        if(resampling||filters&&(filters.reframes||filters.clocked||filters.retimes||padding))unsupported('Input seeking from this input format with a reframing, clocked, retiming, padding or resampling chain is not implemented');
+      }
       const packetDuration=resolveDuration(outputTime);
       const packetSubsample=(padding||resampling)&&packetDuration!==null&&packetDuration>0n&&(packetDuration*BigInt(resultRate)+500000n)/1000000n===0n;
       const packetTime=packetSubsample?{...outputTime,duration:null,stop:null}:outputTime;
@@ -295,7 +302,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         ? pcmTimeRange(transformedSamples,resultRate,timeOptions(),packetTime,false,null,resultRate)
         : filters?.reframes
         ? pcmTimeRange(filters.outputSamples(inputRange.samples,audio.info.sampleRate,{configuredInput:true,channels:audio.info.channels}),filteredRate,timeOptions(),padding?packetTime:outputTime,false,padding?null:maxFrames,filteredRate,filters.outputPacketSamples(inputRange.span))
-        : pcmTimeRange(audio.info.durationSamples, audio.info.sampleRate, inputTime, outputTime, codec === 'copy', maxFrames, filteredRate, inputSpan);
+        : pcmTimeRange(audio.info.durationSamples, audio.info.sampleRate, inputTime, outputTime, codec === 'copy', maxFrames, filteredRate, inputSpan, demuxer.packetSeek ?? false);
       let resampledSchedule=resampling?filteredPacketSchedule(inputRange.samples,inputSpan,audio.info.sampleRate,resultRate,filterSamplePlan):undefined;
       if(resampledSchedule){
         resampledSchedule=slicePacketSchedule(resampledSchedule,range.start,range.samples);
@@ -400,7 +407,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const layouts: Record<number,string> = {4:'mono',3:'stereo',11:'2.1',7:'3.0',263:'4.0',51:'quad',55:'5.0',63:'5.1',1543:'5.0(side)',1551:'5.1(side)',1807:'6.1',1599:'7.1'};
       const inferred=defaultChannelLayout(audio.info.channels),channelMask=remixing?null:audio.info.channelMask;
       const channelLayout = remixing?(channels===1?'mono':'stereo'):audio.info.channelMask ? layouts[audio.info.channelMask] ?? (inferred?.mask===BigInt(audio.info.channelMask)?inferred.name:'') : (guessLayout ? inferred?.name : undefined) ?? `${audio.info.channels} channels`;
-      const stream: ContainerOutputStream = {codec:outputCodec,channels,sampleRate:resultRate,channelMask,layoutMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions};
+      const stream: ContainerOutputStream = {codec:outputCodec,channels,sampleRate:resultRate,channelMask,layoutMask:channelMask??((remixing||guessLayout)?defaultChannelLayout(channels)?.mask??null:null),channelLayout,samples:range.samples,bitexact,options:formatOptions,streamEncoder:codec==='copy'?audio.info.streamEncoder??null:`${bitexact?'Lavc':ffmpegReferenceEncoderSoftware} ${outputCodec}`};
       muxer.validate?.(stream);
       context.signal.throwIfAborted();
       const destination = await context.filesystem.openWrite(output.url, { overwrite });

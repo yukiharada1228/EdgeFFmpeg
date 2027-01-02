@@ -33,7 +33,7 @@ export type {Mp4MuxTrack,Mp4MuxSample} from './mp4/mux-metadata.js';
 export {openBmpStream,BmpStreamError} from './bmp-stream.js';
 export type {BmpStreamOptions} from './bmp-stream.js';
 
-export {ffmpegReferenceMuxerSoftware,muxerSoftware} from './reference-metadata.js';
+export {ffmpegReferenceEncoderSoftware,ffmpegReferenceMuxerSoftware,muxerSoftware} from './reference-metadata.js';
 export type {ReferenceMetadataProfile} from './reference-metadata.js';
 
 export {openFlacPacketRanges} from './flac/ranges.js';
