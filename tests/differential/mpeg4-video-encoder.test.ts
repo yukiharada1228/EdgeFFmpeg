@@ -123,6 +123,27 @@ it('writes the raw m4v, AVI, MP4, MOV, ipod and Matroska muxers with Native time
  for(const [args,output] of cases)await compare(args,output);
  expect(cases.length).toBe(22);
 },900000);
+it('writes the MOV tapt atom for non-square stream aspect ratios and the other muxers without it, like Native',async()=>{
+ // mov_write_trak_tag (MODE_MOV): tapt (clef/prof/enof) when st->sample_aspect_ratio is set and not 1.0; never in the MP4 family.
+ const yuv=fixture('mandelbrot',96,64,10),src=['-f','lavfi','-i','testsrc=size=176x144:rate=25:sar=16/11','-frames:v','5'];
+ const cases:readonly (readonly [readonly string[],string])[]=[
+  [[...yuv,'-aspect','16:9',...one],'wide.mov'],[[...yuv,'-bitexact','-aspect','4:3',...one],'four.mov'],[[...yuv,'-aspect','3:2',...one],'square.mov'],
+  [[...yuv,'-aspect','10:11',...one],'narrow.mov'],[[...yuv,'-aspect','300:7',...one],'extreme.mov'],[[...yuv,'-aspect','1',...one],'one.mov'],
+  [[...src,...one],'sar.mov'],[[...src,'-bitexact',...one],'sar-bitexact.mov'],[['-f','lavfi','-i','testsrc=size=176x144:rate=25:sar=1/1','-frames:v','5',...one],'unit.mov'],
+  [[...yuv,'-aspect','16:9',...one],'wide.mp4'],[[...yuv,'-c:v','mpeg4','-aspect','16:9',...one],'wide.m4v'],[[...src,...one],'sar.mp4'],[[...src,'-c:v','mpeg4','-f','ipod',...one],'sar.ipod'],
+ ];
+ for(const [args,output] of cases)await compare(args,output);
+ expect(cases.length).toBe(13);
+},600000);
+it('ignores negative -q:v values like ffmpeg_mux_init.c and keeps the default rate control',async()=>{
+ const yuv=fixture('mandelbrot',96,64,10),src=['-f','lavfi','-i','testsrc=size=176x144:rate=25','-frames:v','5'];
+ const cases:readonly (readonly [readonly string[],string])[]=[
+  [[...src,'-q:v','-1',...one],'neg.avi'],[[...yuv,'-c:v','mpeg4','-q:v','-2',...one,...m4v],'neg.m4v'],[[...yuv,'-q:v','-0.5','-b:v','100k',...one],'neg.mp4'],
+  [[...yuv,'-qscale:v','-3','-aspect','16:9',...one],'neg.mov'],[[...src,'-q','-1','-bitexact',...one],'neg.mkv'],
+ ];
+ for(const [args,output] of cases)await compare(args,output);
+ expect(cases.length).toBe(5);
+},600000);
 it('follows the GOP, bit rate, quantizer, prediction, thread, DSP, aspect and frame rate options',async()=>{
  const yuv=fixture('mandelbrot',160,112,36);
  const options:readonly (readonly string[])[]=[
@@ -167,6 +188,14 @@ it('fails like Native for options the encoder and muxers reject',async()=>{
  await fails([...src,'-c:v','mpeg4','-qmin','0'],'out.avi',/qmin and or qmax are invalid/,234);
  await fails([...src,'-c:v','mpeg4'],'out.m1v',/mpeg1video muxer supports only codec mpeg1video for type video/,234);
  await fails([...src,'-c:v','mpeg4'],'out.m2v',/mpeg2video muxer supports only codec mpeg2video for type video/,234);
+ // The encoder opens before avformat_write_header: encoder refusals win over the raw MPEG-1/2 muxers' codec check.
+ await fails([...src,'-c:v','mpeg4','-qmin','0'],'out.m1v',/qmin and or qmax are invalid/,234);
+ await fails([...src,'-c:v','mpeg4','-qmin','9','-qmax','3'],'out.m2v',/qmin and or qmax are invalid/,234);
+ await fails([...src,'-c:v','mpeg4','-bf','-1'],'out.m1v',/max b frames must be 0 or positive/,234);
+ await fails([...src,'-c:v','mpeg4','-flags','+cgop'],'out.m2v',/closed gop with scene change detection/,176);
+ await fails([...src,'-c:v','mpeg4','-flags','+low_delay'],'out.m1v',/low delay forcing is only available for mpeg2/,234);
+ await fails(['-f','lavfi','-i','color=size=8192x16:rate=25','-frames:v','1','-c:v','mpeg4'],'out.m1v',/dimensions too large for MPEG-4/,234);
+ await fails([...src,'-c:v','mpeg4','-q:v','-1'],'out.m1v',/mpeg1video muxer supports only codec mpeg1video for type video/,234);
  await fails([...src,'-c:v','mpeg2video','-f','m4v'],'out.m4v',/m4v muxer supports only codec mpeg4 for type video/,234);
  await fails([...src,'-c:v','mpeg1video','-f','m4v'],'out.bin',/m4v muxer supports only codec mpeg4 for type video/,234);
 },300000);
@@ -212,6 +241,8 @@ it('runs through the Node CLI launcher like Native',()=>{
   ['-f','rawvideo','-pixel_format','yuv420p','-video_size','96x64','-i','in.yuv','-threads','2','out.avi'],
   ['-f','rawvideo','-pixel_format','yuv420p','-video_size','96x64','-i','in.yuv','-threads','1','out.mp4'],
   ['-f','lavfi','-i','testsrc=size=96x64:rate=25','-frames:v','10','-bitexact','-threads','1','out.mkv'],
+  ['-f','rawvideo','-pixel_format','yuv420p','-video_size','96x64','-framerate','25','-i','in.yuv','-threads','1','-aspect','16:9','out.mov'],
+  ['-f','lavfi','-i','testsrc=size=96x64:rate=25','-frames:v','5','-q:v','-1','-threads','1','out.avi'],
  ];
  let index=0;
  for(const command of commands){

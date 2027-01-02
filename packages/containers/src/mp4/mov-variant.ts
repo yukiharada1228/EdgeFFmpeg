@@ -165,6 +165,7 @@ function movie(plan:readonly Mp4MuxTrack[],streams:readonly MovVariantStream[],o
      });
     });
     if(mode==='psp'){trak.u32(0x34);trak.fourcc('uuid');trak.fourcc('USMT');trak.u32(0x21d24fce);trak.u32(0xbb88695c);trak.u32(0xfac9c740);trak.u32(0x1c);trak.fourcc('MTDT');trak.u32(0x00010012);trak.u32(0x0a);trak.u32(0x55c40000);trak.u32(1);trak.u32(0);}
+    if(isMov&&video)movTapt(trak,stream);
    });
   }
   userData(moov,mode,bitexact);
@@ -229,6 +230,20 @@ function trackWidth1616(stream:MovVariantStream,mode:MovWriterMode):bigint{
   if(!width||width>UINT32_MAX)width=plain;
  }
  return width>UINT32_MAX?0n:width;
+}
+/**
+ * mov_write_trak_tag in MODE_MOV: a video track whose AVStream.sample_aspect_ratio is set and not 1.0 gets mov_write_tapt_tag
+ * (clef and prof from the codec sample aspect ratio, enof from the coded size). Only routes that model the stream ratio
+ * (streamSampleAspectRatio) can reach it.
+ */
+function movTapt(w:Writer,stream:MovVariantStream){
+ const st=stream.streamSampleAspectRatio;if(!st||!st.num||st.num/st.den===1)return;
+ const sar=stream.sampleAspectRatio??{num:0,den:1};
+ // av_rescale(num, width, den) (NEAR_INF, 0 for a zero denominator) truncated to int32, then "width << 16" as a 32-bit value.
+ const scaled=sar.den?(BigInt(sar.num)*BigInt(stream.width)+BigInt(sar.den)/2n)/BigInt(sar.den):0n,width=Number(BigInt.asIntN(32,scaled));
+ const shifted=(value:number)=>((value|0)<<16)>>>0,height=shifted(stream.height);
+ w.u32(68);w.fourcc('tapt');
+ for(const[name,value]of [['clef',shifted(width)],['prof',shifted(width)],['enof',shifted(stream.width)]] as const){w.u32(20);w.fourcc(name);w.u32(0);w.u32(value);w.u32(height);}
 }
 /** mov_write_btrt_tag (write_btrt defaults to MODE_MP4): skipped when every rate is zero. */
 function btrt(w:Writer,clusters:readonly Cluster[],scale:bigint,trackDuration:bigint,stream:MovVariantStream){

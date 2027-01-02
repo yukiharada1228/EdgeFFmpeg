@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest';
 import {buildMovVariant,muxMovVariant,checkMovVariantCodecs,describeMovVariantStreams,inspectMovVariantSource,MovVariantRefusal,MOV_LIBAVFORMAT_IDENT} from '@edge-ffmpeg/containers';
-import type {Mp4MuxTrack,Mp4TrackInfo,MovVariantMode,MovVariantStream,MovVariantSource} from '@edge-ffmpeg/containers';
+import type {Mp4MuxTrack,Mp4TrackInfo,MovVariantMode,MovWriterMode,MovVariantStream,MovVariantSource} from '@edge-ffmpeg/containers';
 
 // Independent restatement of the pinned libavformat/movenc.c rules the MOV-family writer ports:
 // ftyp brand table, free/wide + mdat (32/64-bit) header, build_chunks' 1 MiB merge, stsz/stco/co64
@@ -230,4 +230,20 @@ it('refuses an MPEG-4 VOS colour description in mov only and sdtp on an edited t
  for(const mode of ['ipod','3gp','3g2'] as const)await expect(describe(colour,mode)).resolves.toHaveLength(1);
  await expect(describe(plain,'3gp',undefined,{},facts({sampleDependencies:new Uint8Array([8])}))).resolves.toMatchObject([{sampleDependencies:new Uint8Array([8])}]);
  await expect(describe(plain,'3gp',undefined,{packetCount:1n},facts({sampleDependencies:new Uint8Array([8])}))).rejects.toThrow('MOV-family copy of sdtp sample dependencies on an edited track is not implemented');
+});
+it('writes tapt after mdia in MOV mode only for a non-square stream aspect ratio, like mov_write_trak_tag',()=>{
+ // Restatement: clef/prof width = round(sar.num*width/sar.den) << 16, enof = coded width << 16, heights = height << 16.
+ const tapt=(clean:number,width:number,height:number)=>[...be32(68),...ascii('tapt'),...['clef','prof','enof'].flatMap((name,i)=>[...be32(20),...ascii(name),...be32(0),...be32((i<2?clean:width)*65536),...be32(height*65536)])];
+ const tracks=plan([{type:'video',sizes:[5,6],duration:512}]);
+ const trakChildren=(stream:MovVariantStream,mode:MovWriterMode)=>find(parse(buildMovVariant(tracks,[stream],{mode,bitexact:true,maxMetadataBytes:1<<20}).moov),'moov/trak')[0]!.children;
+ const sar=(num:number,den:number)=>({sampleAspectRatio:{num,den},streamSampleAspectRatio:{num,den}});
+ for(const [num,den,clean] of [[16,11,47],[4,3,43],[10,11,29],[3,2,48]] as const){
+  const children=trakChildren(video({width:32,height:16,...sar(num,den)}),'mov');
+  expect(children.map(box=>box.type)).toEqual(['tkhd','edts','mdia','tapt']);
+  const box=children[3]!;expect([...be32(box.body.length+8),...ascii('tapt'),...box.body]).toEqual(tapt(clean,32,16));
+  // tkhd keeps the coded width in MOV mode.
+  expect(words(children[0]!.body).slice(-2)).toEqual([32*65536,16*65536]);
+ }
+ for(const stream of [video(),video(sar(1,1)),video(sar(0,1)),video({sampleAspectRatio:{num:16,den:11}})])expect(trakChildren(stream,'mov').map(box=>box.type)).toEqual(['tkhd','edts','mdia']);
+ for(const mode of ['mp4','ipod','3gp','3g2'] as const)expect(trakChildren(video(sar(16,11)),mode).some(box=>box.type==='tapt')).toBe(false);
 });

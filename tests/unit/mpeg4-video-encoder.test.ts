@@ -302,12 +302,17 @@ describe('MPEG-4 video output options',()=>{
   expect(prepare(`${lavfi} -fflags +bitexact -f m4v out.m4v`)!.request).toMatchObject({codecBitexact:false,formatBitexact:true});
   expect(prepare(`${lavfi} -aspect 16:9 -f m4v out.m4v`)!.request.displayAspect).toEqual({num:16n,den:9n});
   expect(prepare(`${lavfi} -g 900 -f m4v out.m4v`)!.request).toMatchObject({gopSize:600,warnings:['keyframe interval too large!, reducing it from 900 to 600']});
+  // ffmpeg_mux_init.c applies -q:v only when it is >= 0: negative values keep the default rate control.
+  for(const q of ['-1','-2','-0.5'])expect(prepare(`${lavfi} -q:v ${q} out.avi`)!.request.globalQuality,q).toBeNull();
+  // The raw MPEG-1/2 muxers' codec refusal is raised after the encoder opens (writeMpeg4Video), so prepare carries the muxer.
+  expect(prepare(`${lavfi} -c:v mpeg4 out.m1v`)!.request.muxer).toBe('mpeg1video');
+  expect(prepare(`${lavfi} -c:v mpeg4 out.m2v`)!.request).toMatchObject({muxer:'mpeg2video',globalHeader:false});
   expect(prepare(`${lavfi} -bf 0 -mpeg_quant 0 -data_partitioning false -alternate_scan 0 -f m4v out.m4v`)).not.toBeNull();
  });
  it('fails with Native statuses and refuses what is not ported',()=>{
   const statuses:readonly (readonly [string,RegExp,number])[]=[
    [`${lavfi} -bf -1 out.avi`,/max b frames/,234],[`${lavfi} -flags +cgop -f m4v out.m4v`,/closed gop/,176],[`${lavfi} -flags +low_delay out.mp4`,/low delay forcing/,234],
-   [`${lavfi} -qmin 9 -qmax 3 out.avi`,/qmin and or qmax/,234],[`${lavfi} -c:v mpeg4 out.m1v`,/mpeg1video muxer supports only codec mpeg1video/,234],[`${lavfi} -c:v mpeg2video -f m4v out.m4v`,/m4v muxer supports only codec mpeg4/,234],
+   [`${lavfi} -qmin 9 -qmax 3 out.avi`,/qmin and or qmax/,234],[`${lavfi} -c:v mpeg4 -qmin 0 out.m1v`,/qmin and or qmax/,234],[`${lavfi} -c:v mpeg4 -bf -1 out.m2v`,/max b frames/,234],[`${lavfi} -c:v mpeg2video -f m4v out.m4v`,/m4v muxer supports only codec mpeg4/,234],
    [`${lavfi} -qmin 100 out.avi`,/qmin out of range/,222],[`${lavfi} -mpeg_quant 2 out.avi`,/mpeg_quant out of range/,222],
   ];
   for(const [args,message,status] of statuses){const error=failure(args);expect(error.message,args).toMatch(message);expect(error.exitCode,args).toBe(status);}
@@ -315,7 +320,7 @@ describe('MPEG-4 video output options',()=>{
    [`${lavfi} -bf 2 out.avi`,/B-frames/],[`${lavfi} -bf 20 out.avi`,/B-frames/],[`${lavfi} -flags +mv4 out.avi`,/four-vector/],[`${lavfi} -flags +qpel out.avi`,/quarter-pel/],[`${lavfi} -flags +ildct out.avi`,/Interlaced/],
    [`${lavfi} -flags +pass1 out.avi`,/Two-pass/],[`${lavfi} -flags +psnr out.avi`,/Only the bitexact, aic and global_header/],[`${lavfi} -trellis 1 out.avi`,/Trellis/],[`${lavfi} -mbd bits out.avi`,/Macroblock decisions/],
    [`${lavfi} -mpeg_quant 1 out.avi`,/MPEG quantizer/],[`${lavfi} -data_partitioning 1 out.avi`,/data partitioning/],[`${lavfi} -alternate_scan 1 out.avi`,/alternate scan/],[`${lavfi} -qmax 40 out.avi`,/-qmax above 31/],
-   [`${lavfi} -q:v -2 out.avi`,/Negative -q:v/],[`${lavfi} out.mkv`,/requires -bitexact/],[`${lavfi} -c:v mpeg4 out.ts`,/MPEG-4 video output is implemented for/],[`${lavfi} -c:a aac out.mp4`,/one video stream/],
+   [`${lavfi} out.mkv`,/requires -bitexact/],[`${lavfi} -c:v mpeg4 out.ts`,/MPEG-4 video output is implemented for/],[`${lavfi} -c:a aac out.mp4`,/one video stream/],
    [`${lavfi} -ps 100 out.avi`,/-ps is not implemented/],[`${lavfi} -metadata title=x out.mp4`,/-metadata is not implemented/],[`${lavfi} -flags +global_header out.avi`,/global_header with AVI/],[`${lavfi} -pix_fmt yuv444p out.avi`,/yuv444p is not implemented/],
   ];
   for(const [args,message] of refusals){const error=failure(args);expect(error.code,args).toBe('unsupported-command');expect(error.message,args).toMatch(message);}

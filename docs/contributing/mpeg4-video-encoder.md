@@ -32,7 +32,7 @@ Capabilities, all `partial`: `encoder.mpeg4`, `codec.mpeg4`, `muxer.m4v`.
 
 The encoder is selected by `-c:v mpeg4`, or by the muxer's default video codec. The reference build has no libx264, so the default video codec of `avi`, `mp4`, `mov` and `matroska` is mpeg4, as is that of `-f m4v`. A `.m4v` name selects the `ipod` muxer (registered before `m4v` with the same extension), whose default is h264: `out.m4v` needs `-c:v mpeg4`, and only `-f m4v` writes the raw stream. The route serves a `-f lavfi` video source (or a zero-input `-filter_complex` testsrc graph) and declared rawvideo input, like the MPEG-1/2 route: the output is rewritten to rawvideo, and the backend passes its yuv420p frames to the attached session.
 
-The raw muxers are `FF_OFMT_FLAG_ONLY_DEFAULT_CODECS`: `-c:v mpeg2video -f m4v` fails with `m4v muxer supports only codec mpeg4 for type video` (exit 234), and `-c:v mpeg4 out.m1v` with the mpeg1video muxer's message.
+The raw muxers are `FF_OFMT_FLAG_ONLY_DEFAULT_CODECS`: `-c:v mpeg2video -f m4v` fails with `m4v muxer supports only codec mpeg4 for type video` (exit 234), and `-c:v mpeg4 out.m1v` with the mpeg1video muxer's message. That check is `avformat_write_header`, which runs after the encoder opened, so encoder refusals (for example `-qmin 0`, or dimensions too large for MPEG-4) win over it with an m1v/m2v output, as in Native.
 
 ## Encoder
 
@@ -65,13 +65,13 @@ The mpeg4 encoder is slice threaded: `-threads N` gives N slice contexts (clampe
 
 ### Rate control
 
-Without `-q:v`, the one-pass rate control runs at `-b:v` (default 200k), as for MPEG-1/2, except that the wanted bits use the current picture's pts (low delay).
+A negative `-q:v` is ignored, as `ffmpeg_mux_init.c` sets `AV_CODEC_FLAG_QSCALE` and `global_quality` only for `qscale >= 0`. Without `-q:v` (or with a negative one), the one-pass rate control runs at `-b:v` (default 200k), as for MPEG-1/2, except that the wanted bits use the current picture's pts (low delay).
 
 ## Outputs
 
 - Raw m4v (`-f m4v`): packets back to back, the headers in band.
 - AVI (`.avi`, `-f avi`): `FMP4` in `strh` and the BITMAPINFOHEADER (24 bits, no extradata), the encoder bit rate in `avih`, key frames in `idx1`, VFR timing.
-- MP4, MOV and ipod (`.mp4`, `.mov`, `-c:v mpeg4 .m4v`): the `mp4v` sample entry with `esds` (object type 0x20, the extradata as DecoderSpecificInfo, the encoder bit rate and the computed average), the `Lavc63.1.102 mpeg4` (or, bitexact, `Lavc mpeg4`) compressor name in MOV and MP4 modes, `pasp` for a sample aspect ratio, a track timescale doubled from the encoder time base up to at least 10000 and the movie timescale 1000.
+- MP4, MOV and ipod (`.mp4`, `.mov`, `-c:v mpeg4 .m4v`): the `mp4v` sample entry with `esds` (object type 0x20, the extradata as DecoderSpecificInfo, the encoder bit rate and the computed average), the `Lavc63.1.102 mpeg4` (or, bitexact, `Lavc mpeg4`) compressor name in MOV and MP4 modes, `pasp` for a sample aspect ratio, in MOV mode the `tapt` atom (`clef`/`prof` with the aspect-scaled width, `enof` with the coded width) when the stream sample aspect ratio is set and not 1 (`mov_write_trak_tag`; the MP4 family never writes it), a track timescale doubled from the encoder time base up to at least 10000 and the movie timescale 1000.
 - Matroska (requires `-bitexact` or `-fflags +bitexact`, like the other Matroska outputs): `V_MPEG4/ISO/ASP` with the extradata as CodecPrivate, DefaultDuration, colour range tv, the matrix of the bars sources and the `Lavc mpeg4` encoder tag.
 
 The MOV family and AVI hold the packets (within the resident budget) because their index precedes or follows the media; raw m4v and Matroska stream.
@@ -100,7 +100,9 @@ These are refused as not implemented, before any output:
   - 24 lavfi source commands (six sources, fixed quantizer, rate control, AC prediction, GOP)
   - 25 moving rawvideo fixtures: mandelbrot, life, testsrc2, cellauto, scrolling crops and noise rendered by Native, plus LCG noise, from 1x1 to 720x576, with slice splits up to 32 contexts, gop 0/1, quantizer 1 and several bit rates
   - 22 raw m4v/AVI/MP4/MOV/ipod/Matroska commands
+  - 13 sample-aspect commands: `-aspect` and lavfi `sar=` to `.mov` (the `tapt` atom for non-square ratios, none for 3:2 on 96x64, 1 and `sar=1/1`) and to `.mp4`, `.m4v` and `-f ipod` (no `tapt`)
+  - 5 negative `-q:v` commands (ignored, default rate control) over raw m4v, AVI, MP4, MOV and Matroska
   - 44 option commands: GOP, bit rates, quantizer spellings, AC prediction, bitexact flags, threads, `-cpuflags 0`, aspect ratios (including an extended 255-reduced one), frame rates, frame limits
   - 9 rawvideo conversion commands, 10 automatic-thread commands
-  - 9 Native failure statuses, 28 refusals (including the linux-x64 profile)
-  - the Node CLI launcher (4 commands)
+  - 16 Native failure statuses (including encoder refusals that win over the m1v/m2v muxer check), 28 refusals (including the linux-x64 profile)
+  - the Node CLI launcher (6 commands, including `-aspect 16:9` to `.mov` and `-q:v -1` to `.avi`)
