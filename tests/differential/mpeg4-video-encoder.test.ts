@@ -144,6 +144,15 @@ it('ignores negative -q:v values like ffmpeg_mux_init.c and keeps the default ra
  for(const [args,output] of cases)await compare(args,output);
  expect(cases.length).toBe(5);
 },600000);
+it('encodes -flags +qscale without a usable -q:v at the fixed quality 0 (qscale qmin) like ff_mpv_encode_init',async()=>{
+ const yuv=fixture('mandelbrot',96,64,10),src=['-f','lavfi','-i','testsrc=size=176x144:rate=25','-frames:v','5'];
+ const cases:readonly (readonly [readonly string[],string])[]=[
+  [[...yuv,'-c:v','mpeg4','-flags','+qscale',...one,...m4v],'out.m4v'],[[...yuv,'-flags','+qscale',...one],'out.avi'],[[...yuv,'-flags','+qscale','-b:v','50k',...one],'rate.mp4'],
+  [[...yuv,'-flags','+qscale','-q:v','-1','-qmin','4',...one],'neg.mov'],[[...src,'-flags','+qscale','-bitexact',...one],'lavfi.mkv'],[[...yuv,'-c:v','mpeg4','-flags','+qscale','-qmin','1',...one,...m4v],'qmin1.m4v'],
+ ];
+ for(const [args,output] of cases)await compare(args,output);
+ expect(cases.length).toBe(6);
+},600000);
 it('follows the GOP, bit rate, quantizer, prediction, thread, DSP, aspect and frame rate options',async()=>{
  const yuv=fixture('mandelbrot',160,112,36);
  const options:readonly (readonly string[])[]=[

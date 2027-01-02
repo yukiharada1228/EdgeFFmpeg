@@ -176,6 +176,9 @@ export function prepareMpeg4VideoOutput(command:ParsedCommand,profile:Expression
    if(!Number.isSafeInteger(globalQuality)||globalQuality>2147483647)unsupported('-q:v values beyond the int range are not implemented');
   }
  }
+ // ff_mpv_encode_init takes fixed_qscale from AV_CODEC_FLAG_QSCALE alone: with -flags +qscale and no usable -q:v every
+ // picture uses frame->quality = global_quality = 0 (qscale clipped to qmin) and encode_picture skips its I-picture qscale 3 lift.
+ if(globalQuality===null&&(flags&codecFlags.qscale))globalQuality=0;
  if(muxer==='matroska')requireMatroskaBitexact(formatBitexact);
  retained.push({name:'-f',value:'rawvideo'},{name:'-c:v',value:'rawvideo'});
  const globalHeader=explicitGlobalHeader||muxer==='mp4'||muxer==='mov'||muxer==='ipod'||muxer==='matroska';

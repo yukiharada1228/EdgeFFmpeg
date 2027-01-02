@@ -156,6 +156,16 @@ it('follows the GOP, bit rate, quantizer, no-op flag and thread, DSP, aspect and
  }
  expect(checked).toBe(41);
 },1800000);
+it('encodes -flags +qscale without a usable -q:v at the fixed quality 0 (qscale qmin) like ff_mpv_encode_init',async()=>{
+ const yuv=fixture('mandelbrot',176,144,20),src=['-f','lavfi','-i','testsrc=size=176x144:rate=25','-frames:v','12'];
+ const cases:readonly (readonly [readonly string[],string])[]=[
+  [[...yuv,'-flags','+qscale'],'out.h263'],[[...yuv,'-flags','+qscale','-b:v','50k'],'rate.h263'],[[...yuv,'-flags','+qscale','-q:v','-1'],'neg.h263'],
+  [[...yuv,'-flags','+qscale','-qmin','5'],'qmin.h263'],[[...yuv,'-flags','+qscale','-qmin','1'],'qmin1.h263'],[[...yuv,'-flags','+qscale','-q:v','5'],'q5.h263'],
+  [[...yuv,'-flags','+qscale+bitexact','-g','4'],'gop.h263'],[[...src,'-flags','+qscale'],'lavfi.3gp'],[[...yuv,...h263,'-flags','+qscale'],'out.mov'],
+ ];
+ for(const [args,output] of cases)await compare(args,output,{framemd5:output.endsWith('.h263')});
+ expect(cases.length).toBe(9);
+},900000);
 it('converts other rawvideo formats and scales to a standard size like the inserted scaler before encoding',async()=>{
  const cases:readonly (readonly [string,number])[]=[['rgb24',128*96*3],['bgra',128*96*4],['gray',128*96],['yuv444p',128*96*3],['nv12',128*96*3/2],['yuv422p',128*96*2]];
  for(const [format,bytes] of cases)await compare(['-f','rawvideo','-pixel_format',format,'-video_size','128x96','-i',raw(format,bytes),...h263],'out.h263');

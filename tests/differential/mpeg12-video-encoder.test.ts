@@ -121,6 +121,15 @@ it('writes the raw muxers, MPEG-TS and Matroska with Native timestamps, defaults
  for(const [args,output] of cases)await compare(args,output);
  expect(cases.length).toBe(16);
 },900000);
+it('encodes -flags +qscale without -q:v at the fixed quality 0 (qscale qmin) like ff_mpv_encode_init',async()=>{
+ const yuv=fixture('mandelbrot',176,144,20);
+ const cases:readonly (readonly [readonly string[],string])[]=[
+  [[...yuv,'-flags','+qscale',...one],'out.m2v'],[[...yuv,'-flags','+qscale','-bf','2',...one],'bf.m2v'],[[...yuv,'-flags','+qscale','-b:v','50k','-qmin','3',...one],'rate.m1v'],
+  [[...yuv,'-flags','+qscale','-qmin','1',...one],'qmin1.ts'],
+ ];
+ for(const [args,output] of cases)await compare(args,output);
+ expect(cases.length).toBe(4);
+},600000);
 it('follows the GOP, B-frame, bit rate, quantizer, VLC, thread, DSP, aspect and frame rate options',async()=>{
  const yuv=fixture('mandelbrot',160,112,36);
  const options:readonly (readonly string[])[]=[

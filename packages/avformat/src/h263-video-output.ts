@@ -160,6 +160,10 @@ export function prepareH263VideoOutput(command:ParsedCommand,profile:ExpressionN
   // ffmpeg_mux_init.c sets AV_CODEC_FLAG_QSCALE and global_quality only for qscale >= 0; a negative value is ignored.
   globalQuality=Math.trunc(118*qscale);
   if(!Number.isSafeInteger(globalQuality)||globalQuality>2147483647)unsupported('-q:v values beyond the int range are not implemented');
+ }else if(flags&codecFlags.qscale){
+  // ff_mpv_encode_init takes fixed_qscale from AV_CODEC_FLAG_QSCALE alone: with -flags +qscale and no usable -q:v every
+  // picture uses frame->quality = global_quality = 0 (qscale clipped to qmin) and encode_picture skips its I-picture qscale 3 lift.
+  globalQuality=0;
  }
  retained.push({name:'-f',value:'rawvideo'},{name:'-c:v',value:'rawvideo'});
  const request:H263VideoRequest=Object.freeze({url:output.url,codec:'h263',muxer:muxer as H263Muxer|FailingMuxer,globalQuality,bitRate,qmin,qmax,gopSize,flags,refusal,codecBitexact,formatBitexact,displayAspect,overwrite,noOverwrite,warnings:Object.freeze(warnings)});

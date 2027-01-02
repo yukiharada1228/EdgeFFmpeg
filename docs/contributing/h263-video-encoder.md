@@ -50,7 +50,7 @@ The checks before the size checks fail while parsing the options; the others wai
 - `fcode_tab` is the default one (all 1), so `f_code` is 1 and `ff_fix_long_mvs` (range `16 << 1` half-pels) turns macroblocks with vectors beyond -16..15.5 pixels intra.
 - No flip-flop rounding (`no_rounding` stays 0), no `h263_pred` (no DC/AC prediction, no `ff_h263_clean_intra_table_entries`).
 - The DC scale is `ff_mpeg1_dc_scale_table` (8 at every qscale), so the intra DC is quantized by 64.
-- `min_qcoeff`/`max_qcoeff` are -127/127: `clip_coeffs` clips the AC levels when the quantizer overflows, and the rate-controlled I pictures are coded at qscale 3 when the estimate is below 3 (`encode_picture`'s "reduce clipping problems").
+- `min_qcoeff`/`max_qcoeff` are -127/127: `clip_coeffs` clips the AC levels when the quantizer overflows, and the rate-controlled I pictures are coded at qscale 3 when the estimate is below 3 (`encode_picture`'s "reduce clipping problems"). The lift is keyed on `AV_CODEC_FLAG_QSCALE`, as is `fixed_qscale` in `ff_mpv_encode_init`: `-flags +qscale` without a usable `-q:v` (none, or a negative one) encodes every picture at `frame->quality = global_quality = 0`, that is qscale `-qmin`, with no rate control and no lift.
 - One slice context: the h263 encoder has no `AV_CODEC_CAP_SLICE_THREADS`, so `-threads` has no effect, `rtp_mode` stays 0 and no GOB headers are written.
 - `write_slice_end` only flushes to the byte boundary (no MPEG-4 stuffing).
 
@@ -85,11 +85,12 @@ These are refused as not implemented, after Native's open checks and before any 
   - an independent baseline H.263 decoder (picture header, COD/MCBPC/CBPY/MVD/TCOEF with the escape, the median vector predictor with the picture-edge rules and the -32..31 wrap, the H.263 dequantizer, half-pel bilinear prediction with the chroma vector rounding, a floating-point IDCT) that reads back the picture types, temporal references, formats and quantizers, reconstructs every picture above a PSNR floor, and finds skipped macroblocks, intra macroblocks in P pictures from long motion, clamped intra DCs, the 0xff DC code, levels clipped to 127 and the qscale-3 I pictures of the rate control
   - temporal references at other rates, encoder refusals, the option parser's selection, parsing, statuses, refusals and the open-check order, and the pixel-format choice
 - `tests/unit/mov-variant.test.ts`: the `h263`/`s263` sample entries with `d263`, `fiel` and `pasp` restated byte by byte
-- `tests/differential/h263-video-encoder.test.ts`, byte-exact against the pinned darwin-arm64 Native ffmpeg (15 of the raw outputs also decoded by Native and compared as framemd5):
+- `tests/differential/h263-video-encoder.test.ts`, byte-exact against the pinned darwin-arm64 Native ffmpeg (22 of the raw outputs also decoded by Native and compared as framemd5):
   - 18 lavfi source commands (six sources over the five sizes, fixed quantizer, rate control, GOP)
   - 23 moving rawvideo fixtures: mandelbrot, life, testsrc2, cellauto, scrolling crops (vectors beyond the H.263 range), noise at quantizer 1, a moving box, flat 0/2/128/253/255 blocks (the DC clamp and the 0xff code), at all five sizes, with gop 0/1, quantizers 1 to 31 and several bit rates
   - 20 raw h263/MOV/3GP/3G2 commands (defaults, forced formats, bitexact, `-aspect`, lavfi `sar=`, NTSC rates)
   - 41 option commands: GOP, bit rates, quantizer spellings, negative `-q:v`, the no-op `+aic`/`+global_header`/threads, bitexact flags, `-cpuflags 0`, aspect ratios, frame rates up to 90000/1001, frame limits
+  - 9 `-flags +qscale` commands without a usable `-q:v` (none, negative, with `-b:v`, `-qmin`, raw h263, 3GP and MOV)
   - 10 rawvideo conversion and scaling commands
   - 29 Native failure statuses (sizes, B-frames, qpel, OBMC with mbd, interlacing, closed GOP, low delay, qmin/qmax, their order, the mp4/ipod/psp tag failure and the raw muxers' codec checks), 21 refusals and the linux-x64 profile
   - the Node CLI launcher (4 commands and a picture-size failure)

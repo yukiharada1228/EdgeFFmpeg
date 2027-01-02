@@ -65,7 +65,7 @@ The mpeg4 encoder is slice threaded: `-threads N` gives N slice contexts (clampe
 
 ### Rate control
 
-A negative `-q:v` is ignored, as `ffmpeg_mux_init.c` sets `AV_CODEC_FLAG_QSCALE` and `global_quality` only for `qscale >= 0`. Without `-q:v` (or with a negative one), the one-pass rate control runs at `-b:v` (default 200k), as for MPEG-1/2, except that the wanted bits use the current picture's pts (low delay).
+A negative `-q:v` is ignored, as `ffmpeg_mux_init.c` sets `AV_CODEC_FLAG_QSCALE` and `global_quality` only for `qscale >= 0`. Without `-q:v` (or with a negative one), the one-pass rate control runs at `-b:v` (default 200k), as for MPEG-1/2, except that the wanted bits use the current picture's pts (low delay). `-flags +qscale` is the exception: `ff_mpv_encode_init` takes `fixed_qscale` from the flag alone, so without a usable `-q:v` every picture is coded at `global_quality` 0 (qscale `-qmin`), with neither rate control nor the rate-controlled I pictures' qscale 3 lift.
 
 ## Outputs
 

@@ -228,6 +228,10 @@ export function prepareMpegVideoOutput(command:ParsedCommand,profile:ExpressionN
   if(qscale<0)unsupported('Negative -q:v values (which leave AV_CODEC_FLAG_QSCALE set with a negative global_quality) are not implemented');
   globalQuality=Math.trunc(118*qscale);
   if(!Number.isSafeInteger(globalQuality)||globalQuality>2147483647)unsupported('-q:v values beyond the int range are not implemented');
+ }else if(flags&codecFlags.qscale){
+  // ff_mpv_encode_init takes fixed_qscale from AV_CODEC_FLAG_QSCALE alone: -flags +qscale without -q:v encodes every
+  // picture at frame->quality = global_quality = 0 (qscale clipped to qmin) instead of running rate control.
+  globalQuality=0;
  }
  if(muxer==='matroska')requireMatroskaBitexact(formatBitexact);
  retained.push({name:'-f',value:'rawvideo'},{name:'-c:v',value:'rawvideo'});
