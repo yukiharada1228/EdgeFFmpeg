@@ -1,4 +1,5 @@
 import {withFilterInputFiles} from './filter-files.js';
+import {withUrlProtocols} from './url-protocols.js';
 import {routeTta} from './tta-dispatch.js';
 import {probeImaWav,waitImaWavIo} from './ima-wav-probe.js';
 import {executeImaWavDecode} from './ima-wav-decode.js';import {executeMp3Decode,acceptMp3Input} from './mp3-decode.js';import {executeMpegAudioCopy,wantsMpegAudioCopy} from './mp3-copy.js';
@@ -1253,7 +1254,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       return muxer.noFile ? [] : [output.url];
     }
   };
-  return withFilterInputFiles(backend);
+  return withUrlProtocols(withFilterInputFiles(backend));
 }
 
 /** Backward-compatible factory name for the finite audio/rawvideo backend. */
@@ -1262,6 +1263,8 @@ export const createWavBackend = createMediaBackend;
 export { planPcmMemory } from './memory-plan.js';
 export type { PcmMemoryRequest, PcmMemoryPlan } from './memory-plan.js';
 
+export {withUrlProtocols,resolveUrlProtocols,avBase64Decode,dataUriPayload,parseSubfileUrl,collapseDictionary,ProtocolOpenFailure,ProtocolRefusal,DATA_URI_MAX_BYTES,MD5_OUTPUT_MUXERS} from './url-protocols.js';
+export type {ProtocolResolution,SubfileUrl,SubfileDictionary,ProtocolStatus} from './url-protocols.js';
 export {OutputGroupError} from './output-group.js';
 export type {OutputEffect,OutputStatus} from './output-group.js';
 export {ComplexVideoFailure} from './complex-video.js';
