@@ -12,6 +12,8 @@ import{parseMp4FragmentOptions,MP4_FRAGMENT_OPTIONS}from'./mp4-fragment-options.
 import type{Mp4FragmentOptions}from'./mp4-fragment-options.js';
 import{isTextSubtitleInput,mergeEncodedText,mergedPackets}from'./mp4-copy-text.js';
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
+/** The FF_MOV_FLAG_* bits movenc.h defines (1<<0 .. 1<<24). */
+const MOVENC_FLAG_BITS=(1<<25)-1;
 /** Native av_guess_format by extension for the MOV family (mp4 precedes psp for ".mp4"). */
 export type Mp4CopyMode='mp4'|'ismv'|MovVariantMode;
 /** Names of the single pinned mov,mp4,m4a,3gp,3g2,mj2 demuxer accepted by the copy path. */
@@ -78,7 +80,8 @@ export async function executeMp4Copy(command:ParsedCommand,context:BackendContex
  if(fragment.failure)headerFailure(fragment.failure.logged,fragment.failure.reason,fragment.failure.exitCode);
  const fragmentMode=mode==='mp4'||mode==='mov'||mode==='ismv'?mode as MovFragmentMode:null,fragmentFlags=fragmentMode?resolveMovFragmentFlags(fragmentMode,fragment.settings):0;
  if(fragment.settings.movflags&MOV_FLAGS.hybrid_fragmented&&fragment.settings.movflags&MOV_FLAGS.faststart)headerFailure(['Setting both hybrid_fragmented and faststart is not supported.'],'Invalid argument',234);
- if(fragment.given&&!fragmentFlags&&fragment.settings.movflags)unsupported('-movflags without fragmentation (faststart, rtphint, metadata and colour flags) is not implemented');
+ // Bits 25..31 name no FF_MOV_FLAG_* and change nothing in movenc.c (Native writes the plain mp4 for -movflags 2147483648).
+ if(fragment.given&&!fragmentFlags&&fragment.settings.movflags&MOVENC_FLAG_BITS)unsupported('-movflags without fragmentation (faststart, rtphint, metadata and colour flags) is not implemented');
  if(fragmentFlags){
   if(textSelected||selected.some(track=>track.type==='subtitle'))unsupported('Fragmented output of mov_text subtitles is not implemented');
   return executeMp4Fragments(context,{handle,clockSource:await prepareMp4CopyClock(source,{selectedTracks:selected.map(track=>track.index),maxSamples,maxIndexBytes,maxPacketBytes:context.budget.maxBufferBytes,maxFrameBytes:Math.floor(context.budget.maxResidentBytes/2),signal:context.signal}),selected,mode:fragmentMode!,bitexact,maxIndexBytes,maxSamples,maxMetadataBytes,fragment,output:output.url,overwrite});

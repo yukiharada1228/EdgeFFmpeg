@@ -80,7 +80,12 @@ file; EdgeFFmpeg creates none):
 
 - Option values: an undefined name (`Undefined constant or missing '(' in '...'`, `Unable to parse "movflags" option value
   "..."`, `Error setting option ... to value ....`, exit 234), out-of-range integers (`Value ... for parameter '...' out of
-  range [...]`, exit 222). Named flags, decimal integers, `+`/`-` and the `none`/`all`/`default`/`min`/`max` constants are
+  range [...]`, exit 222, with `%f` printing every integer digit or `inf`). `-movflags` follows `write_number`'s
+  `AV_OPT_TYPE_FLAGS` branch instead of the int range: a `+`/`-` token is combined with the stored value read as
+  `unsigned int` in 64-bit arithmetic (`(int64_t)d` saturates as on arm64), the result must pass the 32-bit flags test
+  (`Value ... for parameter 'movflags' is not a valid set of 32bit integer flags`, exit 222), and 2^31..2^32-1 are stored
+  through an `int` (`4294967295` and `all` reach the `hybrid_fragmented`+`faststart` refusal; bits 25..31 name no flag
+  and change nothing). Named flags, decimal integers, `+`/`-` and the `none`/`all`/`default`/`min`/`max` constants are
   parsed like `av_opt_set`; other expressions (`*`, `|`, SI suffixes, fractions) are refused as not implemented.
 - `hybrid_fragmented` with `faststart`: `Setting both hybrid_fragmented and faststart is not supported.` (exit 234).
 
@@ -116,10 +121,13 @@ every test.
   skip_trailer, fragment_index, faststart), mp4 without bitexact, ismv with and without bitexact and with frag_duration,
   two mov combinations, and MJPEG in mov with three combinations: 136 byte-exact outputs.
 - `.ismv`/`.isma` extension selection and `av_opt_set` token forms (`a++b`, a bare number, `-` removal, `none`).
+- `-movflags` 32-bit flags semantics (values at and above 2^31, 64-bit `+`/`-` combination, the flags test, saturation)
+  and `%f` of long out-of-range integer values: 4 accepted outputs (one byte-exact fragmented, three plain mp4 by
+  framemd5) and 9 refusals.
 - Native option and `mov_init` refusals (8) and the unported flags/shapes (15), none of which opens an output.
 
-`tests/unit/mp4-fragment.test.ts` (7 tests) restates the rules independently: `mov_init`'s implicit flags, the ftyp brand
-table, `set_string_number` token parsing and range errors, a frag_keyframe/empty_moov/default_base_moof file built box by
+`tests/unit/mp4-fragment.test.ts` (8 tests) restates the rules independently: `mov_init`'s implicit flags, the ftyp brand
+table, `set_string_number` token parsing and range errors, the `AV_OPT_TYPE_FLAGS` branch against a BigInt restatement, a frag_keyframe/empty_moov/default_base_moof file built box by
 box (tfhd defaults from the second sample, trun first-sample flags, tfdt, mfra/tfra/mfro, the empty mvhd and trex), the
 MAKE_ZERO shift with each track starting at dts 0, the 10 MHz `av_rescale_delta`, refusals and the output transaction.
 

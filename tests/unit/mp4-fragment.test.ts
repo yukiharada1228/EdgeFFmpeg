@@ -1,7 +1,7 @@
 import {it,expect} from 'vitest';
 import {planMovFragments,muxMovFragments,resolveMovFragmentFlags,MOV_FLAGS} from '@edge-ffmpeg/containers';
 import type {Mp4MuxTrack,Mp4TrackInfo,MovVariantStream,MovFragmentSettings,MovFragmentPacketRef,MovFragmentMode} from '@edge-ffmpeg/containers';
-import {parseMp4FragmentOptions,parseMovFlags} from '../../packages/avformat/src/mp4-fragment-options.js';
+import {formatFixed,parseMp4FragmentOptions,parseMovFlags} from '../../packages/avformat/src/mp4-fragment-options.js';
 import {createAacCopyClock} from '../../packages/containers/src/mp4/aac-copy-clock.js';
 import {ftyp} from '../../packages/containers/src/mp4/mov-fragment.js';
 
@@ -71,6 +71,34 @@ it('parses movflags and the integer fragmentation options like av_opt_set',()=>{
  expect(parseMp4FragmentOptions([{name:'-movflags',value:'a+b'}]).failure).toEqual({logged:["Undefined constant or missing '(' in 'a'",'Unable to parse "movflags" option value "a+b"','Error setting option movflags to value a+b.'],reason:'Invalid argument',exitCode:234});
  expect(parseMp4FragmentOptions([{name:'-frag_size',value:'-5'}]).failure).toEqual({logged:["Value -5.000000 for parameter 'frag_size' out of range [0 - 2.14748e+09]",'Error setting option frag_size to value -5.'],reason:'Result too large',exitCode:222});
  expect(()=>parseMovFlags('frag_keyframe|empty_moov')).toThrow('-movflags expression values are not implemented');
+});
+
+it('ports write_number\'s AV_OPT_TYPE_FLAGS branch for movflags (32-bit flags test, unsigned 64-bit combination)',()=>{
+ // Independent restatement: flags are an unsigned 32-bit word; a '+'/'-' token ORs/ANDNOTs the stored word with the
+ // token saturated to int64 (BigInt), and the result must lie in [-1, 2^32-1]; the stored int is its low 32 bits.
+ const naive=(value:string):number|string=>{
+  let word=0n;
+  for(const part of value.match(/[+-]?[^+-]*/g)!.filter(Boolean)){
+   const cmd=/^[+-]/.test(part)?part[0]:'',token=cmd?part.slice(1):part;
+   const d=token==='all'?-1:token==='none'?0:token==='frag_keyframe'?8:Number(token);
+   const sat=d>=2**63?(1n<<63n)-1n:BigInt(d);
+   const r=cmd==='+'?word|sat:cmd==='-'?word&~sat:BigInt(d);
+   if(r< -1n||r>0xFFFFFFFFn)return `invalid ${Number(r)}`;
+   word=BigInt.asUintN(32,r);
+  }
+  return Number(BigInt.asIntN(32,word));
+ };
+ for(const value of ['2147483648','4294967295','all','all+8','frag_keyframe-4294967304','4294967295-4294967295','2147483648+8','none+frag_keyframe'])
+  expect(parseMovFlags(value),value).toBe(naive(value));
+ for(const [value,shown] of [['+4294967304','4294967304.000000'],['4294967296','4294967296.000000'],['+99999999999999999999','9223372036854775808.000000'],['99999999999999999999','100000000000000000000.000000']] as const){
+  expect(naive(value),value).toMatch(/^invalid/);
+  expect(parseMp4FragmentOptions([{name:'-movflags',value}]).failure).toEqual({logged:[`Value ${shown} for parameter 'movflags' is not a valid set of 32bit integer flags`,`Error setting option movflags to value ${value}.`],reason:'Result too large',exitCode:222});
+ }
+ expect(formatFixed(1e22)).toBe('10000000000000000000000.000000');
+ expect(formatFixed(99999999999999999999999)).toBe('99999999999999991611392.000000');
+ expect(formatFixed(Infinity)).toBe('inf');
+ expect(formatFixed(-5)).toBe('-5.000000');
+ expect(parseMp4FragmentOptions([{name:'-frag_duration',value:'10000000000000000000000'}]).failure?.logged[0]).toBe("Value 10000000000000000000000.000000 for parameter 'frag_duration' out of range [0 - 2.14748e+09]");
  expect(()=>parseMp4FragmentOptions([{name:'-frag_duration',value:'1.5'}])).toThrow('-frag_duration expression values are not implemented');
 });
 

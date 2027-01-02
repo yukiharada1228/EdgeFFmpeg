@@ -20,8 +20,28 @@ const bound=(value:number)=>value===INT_MAX?'2.14748e+09':value===INT_MIN?'-2.14
 function invalid(name:string,value:string,expression:string,rest:string):never{
  throw new OptionFailure({logged:[`Undefined constant or missing '(' in '${expression}'`,`Unable to parse "${name}" option value "${rest}"`,`Error setting option ${name} to value ${value}.`],reason:'Invalid argument',exitCode:234});
 }
+/** %f of a double as av_log prints it: every integer digit (no exponent form), six decimals, and inf/nan spelled out. */
+export function formatFixed(number:number):string{
+ if(Number.isNaN(number))return 'nan';
+ if(!Number.isFinite(number))return number<0?'-inf':'inf';
+ // A double of magnitude 2^53 or more is an integer; BigInt gives its exact decimal expansion as glibc/Darwin printf does.
+ if(Number.isInteger(number))return (Object.is(number,-0)?'-':'')+BigInt(number).toString()+'.000000';
+ return number.toFixed(6);
+}
+/** llrint under the default round-to-nearest-even mode, for the magnitudes write_number's flags test reaches (below 2^53). */
+function llrint(number:number):number{
+ const rounded=Math.round(number);
+ return Math.abs(number%1)===0.5?2*Math.round(number/2):rounded;
+}
+/** (int64_t)d on arm64 (fcvtzs): truncation toward zero, saturating at INT64_MIN/INT64_MAX, NaN to 0. */
+function toInt64(number:number):bigint{
+ if(Number.isNaN(number))return 0n;
+ if(number>=9223372036854775808)return (1n<<63n)-1n;
+ if(number< -9223372036854775808)return -(1n<<63n);
+ return BigInt(Math.trunc(number));
+}
 function range(name:string,value:string,number:number,min:number,max:number):void{
- if(number<min||number>max)throw new OptionFailure({logged:[`Value ${number.toFixed(6)} for parameter '${name}' out of range [${bound(min)} - ${bound(max)}]`,`Error setting option ${name} to value ${value}.`],reason:'Result too large',exitCode:222});
+ if(number<min||number>max)throw new OptionFailure({logged:[`Value ${formatFixed(number)} for parameter '${name}' out of range [${bound(min)} - ${bound(max)}]`,`Error setting option ${name} to value ${value}.`],reason:'Result too large',exitCode:222});
 }
 /**
  * av_expr_parse_and_eval for the forms this port evaluates: an optional sign and a decimal integer or a named constant.
@@ -41,21 +61,26 @@ function evaluate(name:string,value:string,expression:string,rest:string,constan
  else return invalid(name,value,expression,rest);
  return sign*number;
 }
-/** set_string_number for AV_OPT_TYPE_FLAGS (movflags, default 0, range INT_MIN..INT_MAX). */
+/**
+ * set_string_number + write_number for AV_OPT_TYPE_FLAGS (movflags, default 0). A flags option skips the INT_MIN..INT_MAX
+ * range test: a '+'/'-' token combines with the stored value read as unsigned int in 64-bit arithmetic
+ * (intnum | (int64_t)d, intnum & ~(int64_t)d), the result must pass the 32-bit flags test, and llrint(d) is stored
+ * through an int (so 2^31..2^32-1 keep their low 32 bits). Returns the stored int.
+ */
 export function parseMovFlags(value:string):number{
- const name='movflags';let flags=0,rest=value;
+ const name='movflags';let stored=0,rest=value;
  for(;;){
   let command='';
   if(rest[0]==='+'||rest[0]==='-'){command=rest[0];rest=rest.slice(1);}
   let length=0;while(length<255&&length<rest.length&&rest[length]!=='+'&&rest[length]!=='-')length++;
   const token=length?rest.slice(0,length):rest;
-  // av_opt_find on the named constants, else the expression evaluator with the unit's constants.
+  // av_opt_find on the named constants, else the expression evaluator with the unit's constants (min/max are INT_MIN/INT_MAX).
   let number=Object.hasOwn(MOV_FLAG_NAMES,token)?MOV_FLAG_NAMES[token]!:evaluate(name,value,token,rest,MOV_FLAG_NAMES,0,INT_MIN,INT_MAX);
-  if(command==='+')number=flags|number;else if(command==='-')number=flags&~number;
-  range(name,value,number,INT_MIN,INT_MAX);
-  flags=number|0;
+  if(command){const intnum=BigInt(stored>>>0);number=Number(command==='+'?intnum|toInt64(number):intnum&~toInt64(number));}
+  if(number< -1.5||number>0xFFFFFFFF+0.5||((llrint(number*256)%256)+256)%256)throw new OptionFailure({logged:[`Value ${formatFixed(number)} for parameter '${name}' is not a valid set of 32bit integer flags`,`Error setting option ${name} to value ${value}.`],reason:'Result too large',exitCode:222});
+  stored=Number(BigInt.asIntN(32,BigInt(llrint(number))));
   rest=rest.slice(length);
-  if(!length||!rest.length)return flags;
+  if(!length||!rest.length)return stored;
  }
 }
 /** set_string_number + write_number for an AV_OPT_TYPE_INT option. */

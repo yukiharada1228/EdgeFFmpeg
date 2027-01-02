@@ -117,6 +117,44 @@ it('selects ismv by the .ismv and .isma extensions and parses movflags tokens li
  }finally{rmSync(root,{recursive:true,force:true});}
 },600000);
 
+it('applies write_number\'s 32-bit flags test and unsigned 64-bit +/- combination to movflags like Native',async()=>{
+ verifyReference();const root=mkdtempSync(join(tmpdir(),'edge-mp4-fragment-flags32-'));
+ try{
+  generate(root);
+  // 2^31..2^32-1 pass the flags test (no INT range test) and are stored through an int; bits 25..31 name no flag.
+  expect(await compare(root,'av.mp4',['-c','copy','-fflags','+bitexact','-movflags','2147483648+8','-f','mp4'],'flags32.mp4')).toBe('same');
+  // Without a fragmentation bit both sides write the plain mp4 they write with no -movflags (the nonfragmented mp4 copy is
+  // compared by framemd5, as it is not byte-identical to Native).
+  const plain=(side:'native'|'edge')=>readFileSync(join(root,side+'-flags32-plain.mp4'));
+  runNative(['-i',join(root,'av.mp4'),'-c','copy','-fflags','+bitexact','-f','mp4','-y',join(root,'native-flags32-plain.mp4')]);
+  expect((await edge(root,['-i','/av.mp4','-c','copy','-fflags','+bitexact','-f','mp4','-y','/edge-flags32-plain.mp4'])).exitCode).toBe(0);
+  for(const flags of ['2147483648','frag_keyframe-4294967304','4294967295-4294967295']){
+   const n=runNative(['-i',join(root,'av.mp4'),'-c','copy','-fflags','+bitexact','-movflags',flags,'-f','mp4','-y',join(root,'native-flags32.mp4')]);expect(n.status,flags+n.stderr).toBe(0);
+   const e=await edge(root,['-i','/av.mp4','-c','copy','-fflags','+bitexact','-movflags',flags,'-f','mp4','-y','/edge-flags32.mp4']);expect(e.exitCode,flags+JSON.stringify(e.diagnostics)).toBe(0);
+   expect(readFileSync(join(root,'native-flags32.mp4')).equals(plain('native')),flags).toBe(true);
+   expect(readFileSync(join(root,'edge-flags32.mp4')).equals(plain('edge')),flags).toBe(true);
+   expect(framemd5(join(root,'edge-flags32.mp4')),flags).toBe(framemd5(join(root,'native-flags32.mp4')));
+  }
+  const invalid=(value:string,shown:string):Refusal=>({exitCode:222,messages:[`Value ${shown} for parameter 'movflags' is not a valid set of 32bit integer flags`,`Error setting option movflags to value ${value}.`],nativeMessage:'Could not write header (incorrect codec parameters ?): Result too large'});
+  const cases:[string,Refusal][]=[
+   // intnum | (int64_t)d in 64 bits: 0 | 4294967304 is not wrapped to frag_keyframe.
+   ['+4294967304',invalid('+4294967304','4294967304.000000')],
+   ['4294967296',invalid('4294967296','4294967296.000000')],
+   ['99999999999999999999',invalid('99999999999999999999','100000000000000000000.000000')],
+   // (int64_t)1e20 saturates to INT64_MAX on arm64.
+   ['+99999999999999999999',invalid('+99999999999999999999','9223372036854775808.000000')],
+   // All 32 bits (and "all" = ~0) reach mov_init's hybrid_fragmented+faststart check.
+   ['4294967295',{exitCode:234,messages:['Setting both hybrid_fragmented and faststart is not supported.']}],
+   ['all+8',{exitCode:234,messages:['Setting both hybrid_fragmented and faststart is not supported.']}],
+  ];
+  for(const [flags,refusal] of cases)expect(await compare(root,'av.mp4',['-c','copy','-fflags','+bitexact','-movflags',flags,'-f','mp4'],'refused.mp4',refusal),flags).toBe('refused');
+  // %f prints every integer digit of an out-of-range int option value (no exponent form), and inf.
+  const range=(option:string,value:string,shown:string):[readonly string[],Refusal]=>[[option,value],{exitCode:222,messages:[`Value ${shown} for parameter '${option.slice(1)}' out of range [0 - 2.14748e+09]`,`Error setting option ${option.slice(1)} to value ${value}.`],nativeMessage:'Could not write header (incorrect codec parameters ?): Result too large'}];
+  for(const [options,refusal] of [range('-frag_duration','10000000000000000000000','10000000000000000000000.000000'),range('-frag_size','99999999999999999999999','99999999999999991611392.000000'),range('-min_frag_duration','9'.repeat(400),'inf')])
+   expect(await compare(root,'av.mp4',['-c','copy',...options,'-f','mp4'],'refused.mp4',refusal),options.join(' ')).toBe('refused');
+ }finally{rmSync(root,{recursive:true,force:true});}
+},600000);
+
 it('reproduces Native option and mov_init refusals before any output is opened',async()=>{
  verifyReference();const root=mkdtempSync(join(tmpdir(),'edge-mp4-fragment-native-refusal-'));
  try{
