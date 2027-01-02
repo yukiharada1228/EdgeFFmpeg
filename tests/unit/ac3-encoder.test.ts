@@ -185,7 +185,7 @@ describe('ac3 / ac3_fixed encoders (ac3enc.c)',()=>{
    let thrown:unknown=null;try{compile([...args]);}catch(error){thrown=error;}
    expect(thrown,args.join(' ')).toMatchObject({message,exitCode:status});
   }
-  for(const [args,message] of [[['-c:a','eac3','/o.ac3'],/E-AC-3 encoding/],[['-c:a','ac3','-room_type','small','/o.ac3'],/room_type/],[['-c:a','ac3','/o.avi'],/\.avi/],[['-c:a','ac3','/o.m2ts'],/M2TS/],[['-c:a','ac3','/o.mkv'],/requires -bitexact/],[['-c:a','mp2','-c:a','ac3','-c:v','x','/o.ac3'],/codec option/]] as const)
+  for(const [args,message] of [[['-c:a','eac3','/o.mov'],/E-AC-3 output to "mov" is not implemented/],[['-c:a','ac3','-room_type','small','/o.ac3'],/room_type/],[['-c:a','ac3','/o.avi'],/\.avi/],[['-c:a','ac3','/o.m2ts'],/M2TS/],[['-c:a','ac3','/o.mkv'],/requires -bitexact/],[['-c:a','mp2','-c:a','ac3','-c:v','x','/o.ac3'],/codec option/]] as const)
    expect(()=>compile([...args]),args.join(' ')).toThrow(message);
   expect(ac3EncodeRequested(parseArgv(['-i','/a.wav','/o.ac3']))).toBe(true);
   expect(ac3EncodeRequested(parseArgv(['-i','/a.wav','/o.mka']))).toBe(true);

@@ -1,0 +1,59 @@
+E-AC-3 encoder (eac3), its encode framing and its MP4/Matroska/raw outputs
+
+src/ac3/encoder.ts (shared with the AC-3 encoders of NOTICE-AC3-ENCODER)
+adapts the pinned FFmpeg 9.0.2 sources
+(commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8) for ff_eac3_encoder
+(AC3ENC_FLOAT 1, s->eac3 = 1):
+
+- libavcodec/eac3enc.c: eac3_exponent_init and eac3_frame_expstr_index_tab
+  (over ff_eac3_frm_expstr of libavcodec/eac3_data.c, shared with the decoder
+  port under NOTICE-AC3), ff_eac3_get_frame_exp_strategy,
+  ff_eac3_set_cpl_states, eac3_output_frame_header (independent substream 0,
+  no mixing metadata, the info metadata block, the converter sync flag,
+  the frame or per-block exponent strategy syntax and the converter exponent
+  strategies, one SNR offset) and eac3_encode_init.
+- libavcodec/ac3enc.c, the s->eac3 branches: validate_options (the 6/3/2/1
+  blocks per frame selection with its minimum and maximum bit rates and
+  "invalid bit rate" error, words per frame, the nearest AC-3 rate code for
+  the bandwidth and coupling tables, the frame_size_min reduction against the
+  1536-sample rate), ac3_validate_metadata (no AC-3 mix level validation, the
+  info metadata for dsur_mode on stereo with the copyright/original defaults),
+  ac3_adjust_frame_size for every E-AC-3 rate, exp_strategy_reuse_tab for
+  each numblkscod, count_frame_bits_fixed (evaluated at init, before any frame
+  exponent strategy is known) and count_frame_bits, bit_alloc_init
+  (db_per_bit_code 2), output_audio_block (no block switch, dither, coupling
+  strategy exists, bit allocation or SNR offset fields; the spectral extension
+  and enhanced coupling flags; implied first coupling coordinates and leak)
+  and output_frame_end (a single crc2 from byte 2).
+- libavcodec/ac3enc_template.c (apply_mdct for num_blocks blocks, the
+  ff_eac3_set_cpl_states call of apply_channel_coupling) and ac3enc_float.c
+  (scale_coefficients over num_blocks).
+
+../avformat/src/ac3-encode.ts adapts the framing around the encoder for
+256 * num_blocks sample frames (libavcodec/encode.c pad_last_frame and
+encode_set_packet_props, avctx->frame_num for the converter sync flag), the
+FF_OFMT_FLAG_ONLY_DEFAULT_CODECS check of the raw ac3 and eac3 muxers, and
+libavformat/movenc.c handle_eac3 (the AC-3 parser's bit rate for data_rate,
+the concatenation of frames of fewer than six blocks into six-block samples
+with the summed duration and end_pts from the completing packet, the
+dropped incomplete last sample) and mov_write_eac3_tag (the dec3 box for one
+independent substream without dependent substreams).
+../containers/src/mp4/mov-variant.ts writes the 'ec-3' sample entry through
+the AC-3 branches of mov_write_audio_tag and the has_dolby dby1 brand.
+
+The E-AC-3 encoder was written by Justin Ruggles (eac3enc.c: Copyright (c)
+2011 Justin Ruggles) with other FFmpeg contributors. LGPL-2.1-or-later; see
+COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original
+sources and full notices remain in the pinned upstream submodule. FFmpeg is
+only a development reference and is not executed or linked into this code.
+
+Scope and divergences: the float encoder in the default arm64 (NEON)
+arithmetic profile (refused elsewhere). Dependent substreams and additional
+independent substreams (which the encoder never writes), AHT, spectral
+extension and enhanced coupling (always off upstream), the mixing metadata
+(dmix_mode and the Lt/Rt and Lo/Ro levels), dheadphone_mode, dsurex_mode,
+audio production information, copyright/original overrides,
+audio_service_type, per_frame_metadata and cutoff are not adapted and are
+refused by the encoding route, as are MOV, M4A, MPEG-TS and MPEG program
+stream output and an MP4 stream too short for one six-block sample (Native
+writes a moov without a track).

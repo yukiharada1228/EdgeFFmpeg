@@ -13,14 +13,15 @@ import type {Mp4MuxTrack,Mp4Timing} from './mux-metadata.js';
 export type MovVariantMode='mov'|'ipod'|'3gp'|'3g2'|'psp';
 /** Writer modes: the stream-copy MOV family plus MODE_MP4 (encoded and fragmented paths) and MODE_ISM (the ismv muxer, always fragmented). */
 export type MovWriterMode=MovVariantMode|'mp4'|'ismv';
-export type MovVariantCodec='h264'|'hevc'|'mpeg4'|'h263'|'aac'|'mjpeg'|'alac'|'mov_text'|'ac3';
+export type MovVariantCodec='h264'|'hevc'|'mpeg4'|'h263'|'aac'|'mjpeg'|'alac'|'mov_text'|'ac3'|'eac3';
 /** Output codec parameters: what ffmpeg stream copy hands to movenc.c for one stream. */
 export interface MovVariantStream {
  readonly codec:MovVariantCodec;
  /** Sample entry fourcc written by movenc.c (track->tag): 'tx3g' or, for QuickTime text, 'text' for mov_text. */
  readonly tag:string;
  /** AVCodecParameters.extradata: avcC body, MPEG-4 DecoderSpecificInfo, the 36-byte ALAC 'alac' atom or the tx3g sample description;
-  * for AC-3 the complete 'dac3' box mov_write_ac3_tag derives from the first packet. */
+  * for AC-3 the complete 'dac3' box mov_write_ac3_tag derives from the first packet, for E-AC-3 the 'dec3' box of
+  * mov_write_eac3_tag. */
  readonly extradata:Uint8Array;
  /** AVCodecParameters.bit_rate after mov.c demuxing. */
  readonly bitRate:bigint;
@@ -71,7 +72,7 @@ class Writer {
 }
 const ascii=(value:string)=>Uint8Array.from(value,c=>c.charCodeAt(0));
 /** AVMediaType of an output stream. */
-const kindOf=(stream:MovVariantStream):'video'|'audio'|'subtitle'=>stream.codec==='aac'||stream.codec==='alac'||stream.codec==='ac3'?'audio':stream.codec==='mov_text'?'subtitle':'video';
+const kindOf=(stream:MovVariantStream):'video'|'audio'|'subtitle'=>stream.codec==='aac'||stream.codec==='alac'||stream.codec==='ac3'||stream.codec==='eac3'?'audio':stream.codec==='mov_text'?'subtitle':'video';
 const matrix=(w:Writer)=>{w.u32(0x10000);w.u32(0);w.u32(0);w.u32(0);w.u32(0x10000);w.u32(0);w.u32(0);w.u32(0);w.u32(0x40000000);};
 /** movenc.c put_descr: always a four-byte expandable size. */
 const putDescriptor=(w:Writer,tag:number,size:number)=>{w.u8(tag);for(let i=3;i>0;i--)w.u8((size>>>(7*i))|0x80);w.u8(size&0x7f);};
@@ -83,7 +84,7 @@ function identification(streams:readonly MovVariantStream[],mode:MovWriterMode,l
  const minor=mode==='3gp'?(hasH264?0x100:0x200):mode==='3g2'?(hasH264?0x20000:0x10000):0x200;
  // mov_write_ftyp_tag: MP4 does not repeat its isom major brand and ends with mp41.
  // MODE_MP4 lists dby1 (has_dolby: an AC-3 stream) before the other compatible brands.
- w.box('ftyp',b=>{b.fourcc(major);b.u32(minor);b.fourcc(major);if(mode==='mp4'&&streams.some(s=>s.codec==='ac3'))b.fourcc('dby1');if(mode!=='mov'){if(mode!=='mp4')b.fourcc('isom');b.fourcc('iso2');if(hasH264)b.fourcc('avc1');}if(mode==='mp4')b.fourcc('mp41');});
+ w.box('ftyp',b=>{b.fourcc(major);b.u32(minor);b.fourcc(major);if(mode==='mp4'&&streams.some(s=>s.codec==='ac3'||s.codec==='eac3'))b.fourcc('dby1');if(mode!=='mov'){if(mode!=='mp4')b.fourcc('isom');b.fourcc('iso2');if(hasH264)b.fourcc('avc1');}if(mode==='mp4')b.fourcc('mp41');});
  if(mode==='psp')profile(w,streams);
  w.u32(8);w.fourcc(mode==='mov'?'wide':'free');w.u32(0);w.fourcc('mdat');
  return w;
@@ -232,7 +233,7 @@ function videoEntry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,trackId:
 function audioEntry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,trackId:number,clusters:readonly Cluster[],scale:bigint,trackDuration:bigint,skipChan:boolean){
  const channels=stream.channels!,rate=stream.sampleRate!;
  if(stream.codec==='alac')return alacEntry(w,stream,mode,clusters,scale,trackDuration,skipChan);
- if(stream.codec==='ac3')return ac3Entry(w,stream,mode,clusters,scale,trackDuration,skipChan);
+ if(stream.codec==='ac3'||stream.codec==='eac3')return ac3Entry(w,stream,mode,clusters,scale,trackDuration,skipChan);
  // mov_write_audio_tag: AAC is audio_vbr, so MOV writes SoundDescription v1 (v2 above 16-bit rates or two channels).
  if(mode==='mov'&&(rate>65535||!channels||channels>2))throw new Mp4Error('unsupported','MOV SoundDescription version 2 is not implemented');
  w.box(stream.tag,b=>{
