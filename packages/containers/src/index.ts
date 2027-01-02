@@ -8,8 +8,8 @@ export { openRawPcm, muxRawPcm, rawPcmCodec, RawPcmError } from './raw-pcm.js';
 export type { RawPcmFormat, RawPcmParameters, RawPcmOptions, RawPcmInfo, RawPcmInput, RawPcmMuxOptions } from './raw-pcm.js';
 export { muxFrameCrc, frameCrcChecksum, frameCrcListing, FrameCrcError } from './framecrc.js';
 export type { FrameCrcAudioFormat, FrameCrcOptions, PacketListing, PacketRowChecksum } from './framecrc.js';
-export {muxFrameMd5} from './framemd5.js';
-export type {FrameMd5Options} from './framemd5.js';
+export {muxFrameMd5,FrameMd5Error} from './framemd5.js';
+export type {FrameMd5AudioFormat,FrameMd5Options} from './framemd5.js';
 export {muxFrameHashStreams} from './framehash-streams.js';
 export type {FrameHashStream,FrameHashStreamsOptions} from './framehash-streams.js';
 export { openAiff, muxAiff, supportsAiffCodec, validateAiffOutput, AiffError, openAiffImaQt, muxAiffImaQt, validateAiffImaQtOutput } from './aiff.js';
@@ -205,3 +205,5 @@ export {openFixedPacketVideo,muxPackedVideo,v210DemuxPacketBytes,PackedVideoStre
 export type {FixedPacketVideoOptions,FixedPacketVideoInfo,FixedPacketVideoInput,PackedVideoMuxOptions} from './v210-stream.js';
 export {openAsf,probeAsf,AsfError,AsfPacketReader,asfCodecLongNames,asfAudioFrameDuration,asfBitsPerSample} from './asf/index.js';
 export type {AsfInput,AsfOpenOptions,AsfHeader,AsfStreamHeader,AsfRational,AsfRawPacket,AsfCodec,AsfAudioCodec,AsfVideoCodec,AsfErrorCode} from './asf/index.js';
+export {probeWavFormatTag,openWmaWav,readWmaWavPackets,wmaPacketDuration,WmaWavError,WMA_FAMILY_TAGS} from './wma-wav.js';
+export type {WmaWavInfo,WmaWavOptions,WmaWavPacket} from './wma-wav.js';

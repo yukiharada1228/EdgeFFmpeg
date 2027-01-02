@@ -8,6 +8,7 @@ import {executeWavpack,planWavpackCommand,wavpackInputDeclared} from './wavpack-
 import {apeInputDeclared,detectApeInput,executeApeDecode,planApeCommand} from './ape-decode.js';
 import {routeCafInput} from './caf-input.js';
 import {bmpProbeScore,probeBmpInput} from './bmp-probe.js';
+import {executeWma,planWmaCommand} from './wma-decode.js';
 import {probePngInput} from './png-probe.js';
 import {probeGifInput} from './gif-probe.js';
 import {createGifBackend} from './gif-stream.js';
@@ -137,7 +138,7 @@ import {parseImaWavBlockSize} from './ima-wav-encode-options.js';
 import {ADPCM_SWF_SAMPLE_RATES,IMA_WAV_BLOCK_SIZE_DEFAULT,MP2_ENCODER_SAMPLE_RATES,MP2_FRAME_SIZE} from '@edge-ffmpeg/avcodec';
 import {encodeMp2Packets,mp2EncoderArithmetic,mp2ScratchBytes,mp2StreamTotals,parseMp2BitRate,planMp2Output} from './mp2-encode-packets.js';
 import type { ReadHandle, WriteHandle, ExecutionBackend } from '@edge-ffmpeg/core';
-import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,detectRawAc3,detectRawDts,detectWv,outputContainerFor,image2CodecForPath,image2NumberTest,image2OpenedProbeScore} from '@edge-ffmpeg/containers';
+import {containerFormat,containerOutputListing,containerOutputOptions,detectAudioContainer,detectRawAc3,detectRawDts,detectWv,outputContainerFor,image2CodecForPath,image2NumberTest,image2OpenedProbeScore,probeWavFormatTag,WMA_FAMILY_TAGS} from '@edge-ffmpeg/containers';
 import type {ContainerOption,ContainerOutputStream} from '@edge-ffmpeg/containers';
 function requirePcm(codec: string | null): PcmCodec {
   if (codec === null || !isPcm(codec)) throw new ExecutionError('unsupported-command', `Unsupported PCM codec: ${codec}`);
@@ -630,6 +631,14 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         // its codec from the first 2048 bytes (bmp_probe is the first image pipe probe).
         if(image2OpenedProbeScore(input.url)>await bmpProbeScore(acceptedReader,context.signal))return createImage2InputBackend({arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment}).execute({...command,inputs:[{...input,options:[{name:'-f',value:'image2'},{name:'-pattern_type',value:'none'},...(input.options.some(option=>/^-((c|codec)(:v(:0)?|:0)?|vcodec)$/.test(option.name))?[]:[{name:'-c:v',value:'bmp'}]),...input.options]}]},context);
         return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
+      // An undeclared WAV carrying a WMA-family format tag: wmav1/wmav2 are decoded, wmapro/wmavoice/wmalossless refused.
+      // (A declared -f wav input keeps its I/O-free refusals and is dispatched with the IMA WAV probe below.)
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')){
+        const tag=await probeWavFormatTag(acceptedReader,{maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),signal:context.signal});
+        const family=tag===null?undefined:WMA_FAMILY_TAGS[tag];
+        if(family==='wmav1'||family==='wmav2'){planWmaCommand(command);context.signal.throwIfAborted();return executeWma(command,context,acceptedReader);}
+        if(family)unsupported(`The ${family} decoder is not implemented; only wmav1 and wmav2 are`);
+      }
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeAsf(acceptedReader,Math.max(1,Math.min(16,context.budget.maxBufferBytes)),context.signal))return executeAsfCopy(command,context,acceptedReader,numericProfile==='darwin-arm64');
       // Raw WavPack (wvdec.c): -f wv, or an undeclared input wv_probe claims (score 100 on the first block header).
       if(!flacInput&&command.inputs.length===1){
@@ -798,6 +807,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           }
           context.signal.throwIfAborted();const handle=acceptedReader??await waitImaWavIo(context.filesystem.openRead(input.url),context.signal),reader=Object.freeze({size:handle.size,readAt:handle.readAt.bind(handle)});
           const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===input.url?Promise.resolve(reader):fs.openRead(url)}};
+          const tag=await probeWavFormatTag(reader,{maxReadBytes:Math.min(65536,context.budget.maxBufferBytes),signal:context.signal}),family=tag===null?undefined:WMA_FAMILY_TAGS[tag];
+          if(family==='wmav1'||family==='wmav2'){planWmaCommand(command);context.signal.throwIfAborted();return executeWma(command,context,reader);}
+          if(family)unsupported(`The ${family} decoder is not implemented; only wmav1 and wmav2 are`);
           const info=await probeImaWav(reader,context.signal,Math.min(65536,context.budget.maxBufferBytes));
           if(info){if(yuv4mpeg)throw yuv4mpegNoStreamError();if(info.adpcmYamaha)return executeAdpcmWavDecode(command,context,reader,info);return executeImaWavDecode(command,context,reader,info);}
         }

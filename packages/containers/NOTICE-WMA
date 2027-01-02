@@ -1,0 +1,21 @@
+Scoped WAV input for WMA v1/v2 and framemd5 output
+
+src/wma-wav.ts follows libavformat/wavdec.c (wav_read_header chunk walk,
+set_max_size, wav_read_packet), libavformat/riffdec.c (ff_get_wav_header:
+WAVEFORMATEX and its cbSize extradata), libavformat/pcm.c
+(ff_pcm_default_packet_size) and the packet timing of libavformat/demux.c
+(compute_pkt_fields) with libavcodec/utils.c get_audio_frame_duration
+(frame_bytes * 8 * sample_rate / bit_rate for WMAV1/WMAV2).
+src/framemd5.ts follows libavformat/hashenc.c (framehash_write_header and
+framehash_write_packet with MD5) and libavformat/framehash.c
+(ff_framehash_write_header). src/wav-mux.ts takes the Native pcm_f32le fact
+count (wavenc.c: maxpts - minpts + last_duration) from its caller.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2001, 2002 Fabrice Bellard, (c) 2009 Daniel Verkamp and other
+FFmpeg contributors. LGPL-2.1-or-later. See COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original sources and full notices
+remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation: only seekable RIFF files with format
+tag 0x160/0x161 and a known data size are read. RF64/BW64/RIFX,
+WAVEFORMATEXTENSIBLE WMA, the other WMA-family codecs and seeking are
+refused or not routed.

@@ -1,0 +1,15 @@
+Scoped WMA v1/v2 decode path
+
+src/wma-decode.ts models, around the wmav1/wmav2 decoders, the pinned FFmpeg
+9.0.2 (commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8) decoding pipeline:
+libavcodec/decode.c (decode_simple_internal resubmitting packet remainders
+and dropping them on error, ff_decode_frame_props_from_pkt, discard_samples
+with the initial skip_samples of avctx->delay), fftools/ffmpeg_dec.c
+(audio_ts_process, the decode error rate check and its exit status),
+fftools/ffmpeg_mux.c (mux_fixup_ts for AVFMT_TS_NONSTRICT muxers) and
+libavformat/wavenc.c (the fact count of pcm_f32le output).
+Copyright (c) 2000-2003 Fabrice Bellard and other FFmpeg contributors.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original sources and full notices remain in the pinned upstream submodule.
+Filters, format/rate/layout conversion other than the planar float to
+s16/f32 packing, seeking, frame limits and -cpuflags are refused.

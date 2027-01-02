@@ -1,0 +1,16 @@
+Shared float transforms and conversions used by the WMA v1/v2 decoder
+
+The WMA decoder (packages/avcodec/src/wma) uses four modules of this package:
+src/tx-float.ts (see NOTICE-TX-FLOAT) for the split-radix NEON FFT under its
+inverse MDCT, src/fma.ts (fma32) for the binary32 fused multiply-adds,
+src/darwin-libm.ts (see NOTICE-DARWIN-LIBM) for the reference host's exp2()
+and cos(), and src/neon-convert.ts (see NOTICE-AC3) for swresample's default
+arm64 planar float to s16 conversion, which the WMA decode path applies per
+decoded frame like Native (the first len & ~15 samples through
+conv_flt_to_s16_neon / conv_fltp_to_s16_2ch_neon, the rest through lrintf).
+These files (and their NOTICE-TX-FLOAT, NOTICE-DARWIN-LIBM and NOTICE-AC3)
+are byte-identical to the versions other decoders and filters added on
+parallel branches, so that the trees merge cleanly; those notices describe
+the modules as a whole, including users that are not part of this branch.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt.
