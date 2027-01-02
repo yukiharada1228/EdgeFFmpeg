@@ -87,6 +87,11 @@ import {tmixOperator} from './tmix.js';
 import {framerateOperator} from './framerate.js';
 import {lut3dOperator,haldclutOperator} from './lut3d.js';
 import {lut1dOperator} from './lut1d.js';
+import {separatefieldsOperator} from './separatefields.js';
+import {weaveOperatorDescriptor,doubleweaveOperator} from './weave.js';
+import {telecineOperator} from './telecine.js';
+import {fieldorderOperator} from './fieldorder.js';
+import {setparamsOperatorDescriptor,setfieldOperator} from './setparams.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -185,6 +190,13 @@ export const videoOperators=Object.freeze([
  lut3dOperator,
  haldclutOperator,
  lut1dOperator,
+ separatefieldsOperator,
+ weaveOperatorDescriptor,
+ doubleweaveOperator,
+ telecineOperator,
+ fieldorderOperator,
+ setparamsOperatorDescriptor,
+ setfieldOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;

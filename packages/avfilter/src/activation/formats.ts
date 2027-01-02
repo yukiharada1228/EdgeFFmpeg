@@ -10,6 +10,7 @@ import type {GraphVideoStep} from "./resolver.js";
 import {videoOperator} from "../video-ops/registry.js";
 import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,packedFrameStorageFormat,requireExecutableFormat,executableFormat,declaredFormats,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from "../video-ops/formats.js";
 import {VideoFilterParseError} from "../video-ops/descriptor.js";
+import type {VideoUpstreamNode} from "../video-ops/descriptor.js";
 import type {FormatGroup as Group} from "../video-ops/formats.js";
 export interface Geometry{readonly sampleAspectRatio?:Rational;readonly format:string;readonly width:number;readonly height:number}
 export type NegotiatedStep=GraphVideoStep|{readonly name:'source';readonly geometry:Geometry}|{readonly name:'sink'|'#ptsfloor'};
@@ -75,6 +76,13 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
   }if(!progressed)throw new Error('Unresolved video graph geometry');
  }
  if(remaining.size)throw new Error('Video graph geometry budget exceeded');
+ // Configurations completed from the chain feeding input 0 (fieldorder), then colour properties that no converter here reads.
+ const converts=(node:Node)=>{const input=node.inputs[0]?.geometry,output=node.outputs[0]?.geometry;return !!input&&!!output&&(input.format!==output.format||input.width!==output.width||input.height!==output.height);};
+ for(const node of registration){const op=videoOperator(node.step.name);if(!op?.upstreamStep)continue;const chain:VideoUpstreamNode[]=[];for(let link=node.inputs[0];link&&chain.length<=registration.length;link=link.from.inputs[0])chain.push(Object.freeze({name:link.from.step.name,step:link.from.step,automatic:automaticNodes.has(link.from),converts:converts(link.from)}));node.step=op.upstreamStep(node.step as never,chain,node.inputs[0]!.geometry!) as NegotiatedStep;}
+ for(const node of registration){if(videoOperator(node.step.name)?.colorProperties?.(node.step as never)!==true)continue;
+  const pending=[...node.outputs.map(link=>link.to)],seen=new Set<Node>();
+  while(pending.length){const next=pending.pop()!;if(seen.has(next))continue;seen.add(next);if(next.step.name==='scale'&&converts(next))throw new VideoFilterParseError(`${node.step.name} colour properties followed by a pixel format or size conversion (${next.step.name}) are not implemented`,1,'unsupported-filter');for(const link of next.outputs)pending.push(link.to);}
+ }
  const indices=new Map(registration.map((node,index)=>[node,index])),originalIndices=new Map(nodes.map((node,index)=>[node,index])),sinkIndices=new Map(sinks.map((node,index)=>[node,index]));
  const registered=Object.freeze(registration.map((node,index)=>{const snapshot=Object.freeze(Object.fromEntries(Object.entries(node.step).map(([key,value])=>[key,Array.isArray(value)?Object.freeze([...value]):value]))) as NegotiatedStep;return Object.freeze({index,step:snapshot,originalIndex:originalIndices.get(node)??null,sourceIndex:sourceBindings.get(node)??null,sinkIndex:sinkIndices.get(node)??null,automatic:automaticNodes.has(node),inputs:Object.freeze(node.inputs.map(link=>link.geometry!)),outputs:Object.freeze(node.outputs.map(link=>link.geometry!))});}));
  const links=Object.freeze(registration.flatMap(node=>node.inputs.map(link=>Object.freeze({from:Object.freeze({node:indices.get(link.from)!,pad:link.fromPad}),to:Object.freeze({node:indices.get(link.to)!,pad:link.toPad}),geometry:link.geometry!}))));

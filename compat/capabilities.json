@@ -31528,9 +31528,13 @@
       "id": "filter.doubleweave",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31538,7 +31542,8 @@
       "reference": {
         "name": "doubleweave",
         "flags": ".S"
-      }
+      },
+      "notes": "doubleweave: vf_weave.c with double_weave: the input clock is kept, each frame after the first weaves with the previous one (prev's pts, cur's duration and properties), the field order swapping with the input frame_count_out parity; interlaced set, top-field flag from first_field. query_formats rejects paletted formats. Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED and the field filters that read them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.drawbox",
@@ -31982,9 +31987,13 @@
       "id": "filter.fieldorder",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -31992,7 +32001,8 @@
       "reference": {
         "name": "fieldorder",
         "flags": "T."
-      }
+      },
+      "notes": "fieldorder: vf_fieldorder.c: order tff/bff (default tff); interlaced frames of the other order move one line up or down (h<=2: zero line step), in place when the frame is writable there (weave, doubleweave and converting scale outputs) or into a fresh frame otherwise (telecine keeps references to its outputs), which changes the replacement line; progressive and same-order frames pass unchanged; the top-field flag is set or cleared. The timed planner derives writability from the upstream chain: interlaced frames straight from the decoder (Native's writability there depends on thread timing; 2-3 differing runs in 100-150 were measured), any other unknown producer, fieldorder after fieldorder and fresh frames of at most two lines (uninitialised in Native) are refused. query_formats excludes vertically subsampled, bitstream and paletted formats (yuv420p/nv12 inputs negotiate yuyv422, which has no storage here and is refused by name). enable= (timeline generic) is refused. Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED and the field filters that read them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.fillborders",
@@ -34806,9 +34816,13 @@
       "id": "filter.separatefields",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34816,7 +34830,8 @@
       "reference": {
         "name": "separatefields",
         "flags": ".."
-      }
+      },
+      "notes": "separatefields: vf_separatefields.c activate: each frame yields the pending second field of the previous frame (pts prev+cur, its duration) then its own first field (pts*2; the bottom field unless the frame is top field first), both with the interlaced flag cleared; EOF flushes the pending field with pts prev+EOF pts, which is the output EOF pts. config_props_output: time base den*2, frame rate num*2 (not reduced), 'height must be even' (AVERROR_INVALIDDATA, 183); 4:2:0 heights 4n+2 (Native reads past the chroma plane) are refused. No options ('No option name near', 234; enable= 176). Every format with frame storage runs (fields copied line by line). Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED and the field filters that read them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.setdar",
@@ -34842,9 +34857,13 @@
       "id": "filter.setfield",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34852,15 +34871,20 @@
       "reference": {
         "name": "setfield",
         "flags": ".."
-      }
+      },
+      "notes": "setfield: vf_setparams.c with init_setfield: mode auto/bff/tff/prog (-1..2) sets or clears the interlaced and top-field flags of each frame, which passes unchanged in its clock; enable= is AVERROR_PATCHWELCOME (176); colour options are 'Option not found' (8). Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED and the field filters that read them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.setparams",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -34868,7 +34892,8 @@
       "reference": {
         "name": "setparams",
         "flags": ".."
-      }
+      },
+      "notes": "setparams: vf_setparams.c: field_mode as setfield; range, color_primaries, color_trc (to 256), colorspace (to 17), chroma_location and alpha_mode are parsed with Native's unit constants, bounds and statuses. Frames here carry no colour properties and no implemented output records them, so they are accepted only where they change no output byte: any pixel format or size conversion (scale, including converters the planner inserts and -pix_fmt) downstream of a non-auto colour property, where Native's converter reads them, is refused at plan time. Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED and the field filters that read them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.setpts",
@@ -35703,9 +35728,13 @@
       "id": "filter.telecine",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -35713,7 +35742,8 @@
       "reference": {
         "name": "telecine",
         "flags": ".."
-      }
+      },
+      "notes": "telecine: vf_telecine.c: pattern digits (default 23; 'No pattern provided.' and 'Provided pattern includes non-numeric characters.' with AVERROR_INVALIDDATA 183; a pattern of zeros only, which makes Native's encoder fail, is refused), first_field; config_output time base * 2n/sum, frame rate * sum/2n (av_mul_q), ts_unit, and EINVAL 'The input needs a constant frame rate; current rate of n/d is invalid'. filter_frame: start_time latch, merged frames from the buffered picture (first_field lines) and the new one, whole copies per two fields, odd remainders buffered; outputs take the input's properties and duration with the accumulated flags of their s->frame slot (interlaced never cleared), pts start_time + av_rescale(frames sent, ts_unit); guess_status_pts at EOF. query_formats rejects bitstream and paletted formats. Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED and the field filters that read them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.testsrc",
@@ -36478,9 +36508,13 @@
       "id": "filter.weave",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-field-filters.test.ts",
+        "tests/differential/video-field-filters.test.ts",
+        "tests/unit/video-operator-registry.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -36488,7 +36522,8 @@
       "reference": {
         "name": "weave",
         "flags": ".S"
-      }
+      },
+      "notes": "weave: vf_weave.c under the default activate: frames paired, a fresh frame twice the height (weave_slice with the last-slice compensation for odd subsampled chroma heights, thread-count independent), cur's properties, interlaced set and the top-field flag from first_field (top/t/bottom/b), pts cur/2 truncated in the time base num*2 (frame rate den*2, not reduced); the input status with guess_status_pts (rescaled current pts); a held odd frame is dropped. query_formats rejects paletted formats. The framecrc stream time base is reduced as avpriv_set_pts_info does. Registered video operator with role rate on the activation actors and the timed executor (chainOnly, refusesCommands), reached on the CLI through createTimedVideoBackend with declared rawvideo input (framecrc/rawvideo outputs; framemd5 compared as per-frame MD5). Frames carry AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST on the timed event (interlaced/topFieldFirst) and rate outputs may set them; they are observable through setpts INTERLACED and the field filters that read them (the timed backend has no yuv4mpegpipe, mpeg2video or mjpeg output, so header/encoder use of the flags is not compared). Colour properties are not carried by frames. The media backend (linear, frame-graph and replay paths), multi-node graphs, runtime commands, generic thread options, quoting and the 10/16-bit layouts (no frame storage on the timed path) are refused before output."
     },
     {
       "id": "filter.xbr",

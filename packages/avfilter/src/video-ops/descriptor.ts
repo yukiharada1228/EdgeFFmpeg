@@ -46,7 +46,10 @@ export interface VideoRateClock {readonly timeBase:Rational;readonly frameRate:R
  * (tpad's solid-colour frames) with no pushed frame behind it. pts is in outputClock. duration is the output frame
  * duration in outputClock: absent is 1 (fps), null keeps the pushed frame's own duration. */
 /** metadata, on a pushed frame, is av_dict_set on the outgoing frame: the entries are added after the frame's own, in order. */
-export type VideoRateOutput<F>={readonly frame:F;readonly generated?:undefined;readonly pts:bigint;readonly duration?:bigint|null;readonly metadata?:Readonly<Record<string,string>>}|{readonly frame?:undefined;readonly generated:VideoFrameData;readonly pts:bigint;readonly duration:bigint};
+/** interlaced and topFieldFirst, when present, replace AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST of the
+ * outgoing frame (a pushed frame keeps its own otherwise; a generated frame has neither). */
+export interface VideoRateFieldFlags {readonly interlaced?:boolean;readonly topFieldFirst?:boolean}
+export type VideoRateOutput<F>=({readonly frame:F;readonly generated?:undefined;readonly pts:bigint;readonly duration?:bigint|null;readonly metadata?:Readonly<Record<string,string>>}|{readonly frame?:undefined;readonly generated:VideoFrameData;readonly pts:bigint;readonly duration:bigint})&VideoRateFieldFlags;
 export interface VideoRateConverterOptions<F> {
  /** Payload bytes of a retained frame, added to stateBytes while held. */
  bytes?(frame:F):number;
@@ -58,6 +61,8 @@ export interface VideoRateConverterOptions<F> {
  duration?(frame:F):bigint;
  /** AV_FRAME_FLAG_INTERLACED of a pushed frame, for converters that read it (yadif parity=auto and deint=interlaced). */
  interlaced?(frame:F):boolean;
+ /** AV_FRAME_FLAG_TOP_FIELD_FIRST of a pushed frame, for converters that read it (separatefields, fieldorder, telecine). */
+ topFieldFirst?(frame:F):boolean;
  readonly signal?:AbortSignal;readonly maxStateBytes?:number;
  /** Filter instance name for configuration messages (Parsed_fps_0). */
  readonly instance?:string;
@@ -252,15 +257,31 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
  transition?<F>(step:T,clock:VideoRateClock,shape:VideoShape,ptsOf:(frame:F)=>bigint|null):VideoTransitionInstance<F>;
  /** Timed plan marks the node as carrying per-frame state. */
  stateful?(step:T):boolean;
+ /** Timed planner, after negotiation and geometry: the configuration completed from the chain feeding input 0, nearest
+  * first, and the negotiated input shape (frame flags and buffer writability that depend on the upstream filters, as
+  * fieldorder reads them). Refusals throw VideoFilterParseError. */
+ upstreamStep?(step:T,upstream:readonly VideoUpstreamNode[],input:VideoShape):T;
+ /** The operator sets frame colour properties (setparams range, colorspace, ...) that frames here do not carry: the timed
+  * planner refuses any pixel format or size conversion downstream, where Native's converter would read them. */
+ colorProperties?(step:T):boolean;
 }
+/** One node of the chain feeding a timed node: its name and negotiated configuration, whether the planner inserted it
+ * (an automatic converter) and whether its output differs in format or size from its input. */
+export interface VideoUpstreamNode {readonly name:string;readonly step:VideoStep;readonly automatic:boolean;readonly converts:boolean}
 /** Freezes a descriptor, its path list and its examples; explicit type arguments type every hook. */
 /** The frame event of a rate output in an output link of this time base: a pushed event restamped (duration 1 when
  * absent, its own when null) or a generated frame as a new event. unwrap reads the event a pushed frame carries. */
 export function rateOutputEvent<F>(output:VideoRateOutput<F>,timeBase:Rational,unwrap:(frame:F)=>FrameEvent):FrameEvent{
  const pts={value:output.pts,timeBase};
- if(output.generated)return {kind:'frame',frame:{...output.generated,pts},duration:output.duration};
+ const flags=(event:FrameEvent):FrameEvent=>{
+  if(output.interlaced===undefined&&output.topFieldFirst===undefined)return event;
+  const interlaced=output.interlaced??event.interlaced===true,topFieldFirst=output.topFieldFirst??event.topFieldFirst===true,rest:{-readonly [K in keyof FrameEvent]?:FrameEvent[K]}={...event};
+  delete rest.interlaced;delete rest.topFieldFirst;
+  return {...rest as FrameEvent,...(interlaced?{interlaced}:{}),...(topFieldFirst?{topFieldFirst}:{})};
+ };
+ if(output.generated)return flags({kind:'frame',frame:{...output.generated,pts},duration:output.duration});
  const event=unwrap(output.frame as F);
- return {...event,duration:output.duration===undefined?1n:output.duration===null?event.duration:output.duration,frame:{...event.frame,pts,...(output.metadata?{metadata:{...event.frame.metadata,...output.metadata}}:{})}};
+ return flags({...event,duration:output.duration===undefined?1n:output.duration===null?event.duration:output.duration,frame:{...event.frame,pts,...(output.metadata?{metadata:{...event.frame.metadata,...output.metadata}}:{})}});
 }
 export function defineVideoOperator<S extends VideoStep,T extends VideoStep=S>(descriptor:VideoOperatorDescriptor<S,T>):VideoOperatorDescriptor<S,T>{return Object.freeze({...descriptor,paths:Object.freeze([...descriptor.paths]),examples:Object.freeze([...descriptor.examples])});}
 export const singlePad=<S>(configuration:S):FilterPads<S>=>({inputs:1,outputs:1,configuration});
