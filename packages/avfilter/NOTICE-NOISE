@@ -1,0 +1,32 @@
+Scoped noise video filter
+
+The option table, init, init_noise (the Gaussian, uniform, averaged and
+pattern noise tables and the prev_shift pointers), query_formats,
+config_input, ff_line_noise_c, ff_line_noise_avg_c, noise, filter_slice and
+filter_frame in src/video-ops/noise.ts follow libavfilter/vf_noise.c and
+libavfilter/vf_noise.h. The generator is the av_lfg_init/av_lfg_get
+adaptation of libavutil/lfg.c shared from ../avutil/src/lfg.ts (see
+../avutil/NOTICE), and log() is the libsystem_m port of
+../swresample/src/darwin-libm.ts (see NOTICE-DARWIN-LIBM).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_noise.c and vf_noise.h are Copyright (c) 2002 Michael Niedermayer and
+Copyright (c) 2013 Paul B Mahol. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete noise filter: only
+the eight-bit planar members of the query_formats list with frame storage
+here (yuv420p, yuv422p, yuv444p, yuvj420p, yuvj422p, yuvj444p, nv12, nv21,
+yuva420p, gbrp) run; the 16-bit, float and other planar members are refused
+at plan time. The x86 assembly (x86/vf_noise.c) is not ported; the C
+line_noise and line_noise_avg paths run. enable= timelines, generic options
+and runtime commands are refused, and configurations with a temporal or
+averaged component (state carried from frame to frame) are refused on the
+stateless linear, graph and stream paths.
+
+Numeric notes: the darwin-arm64 reference build (vf_noise.o) divides by
+UINT_MAX + 1.0 and (float)UINT_MAX as exact multiplications by 2^-32, fuses
+w = x1*x1 + x2*x2 and the pattern term y1/2 + patt*strength*0.35 into fmadd,
+clips y1 through float with fmaxnm/fminnm (NaN clips to -128) and stores the
+table entries through fcvtzs and strb; these are reproduced. ff_line_noise_avg_c
+reads its source bytes as int8_t and stores the low byte of the sum, as the
+C code and the object code do.

@@ -49,6 +49,7 @@ export type {ThreadFrameLease,ThreadFrameQueueOptions,ThreadFrameQueueResult} fr
 export {reduceBoundedRational} from './bounded-rational.js';
 export type {ReducedRational} from './bounded-rational.js';
 export {numberToBoundedRational} from './number-rational.js';
+export {Lfg} from './lfg.js';
 
 export {snapshotFrameMetadata} from './frame-metadata.js';
 export {formatPrint} from './expression/format-print.js';

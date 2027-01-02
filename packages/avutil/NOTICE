@@ -86,3 +86,9 @@ strtol/strtoul, atoi) as the darwin-arm64 reference's libc
 results are checked in tests/fixtures/subtitles/libc-vectors.json and text-format-vectors.json. color-table.ts (moved here from
 avfilter so the subtitle decoder can share it) is the av_parse_color name table described in
 ../avfilter/NOTICE-COLORS.
+
+lfg.ts adapts av_lfg_init and av_lfg_get from FFmpeg libavutil/lfg.c and lfg.h
+(Copyright (c) 2008 Michael Niedermayer) and the single-block av_md5_sum of
+libavutil/md5.c (Copyright (C) 2006 Michael Niedermayer) at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8, licensed LGPL-2.1-or-later. It is
+shared by the AC-3 decoder dither and the noise video filter tables.

@@ -1,0 +1,35 @@
+Scoped vignette video filter
+
+The option table, var_names, init, the pix_fmts list, get_natural_factor,
+update_context, get_dither_value, filter_frame and config_props in
+src/video-ops/vignette.ts follow libavfilter/vf_vignette.c. The angle, x0
+and y0 expressions use the libavutil/eval.c adaptation of
+../avutil/src/expression (see ../avutil/NOTICE); hypot() and cos() are the
+libsystem_m ports of ../swresample/src/darwin-libm.ts (see
+NOTICE-DARWIN-LIBM), and the aspect option follows the AV_OPT_TYPE_RATIONAL
+rules of libavutil/opt.c (set_string_number, write_number,
+double_to_rational) with the av_d2q/av_reduce adaptations of ../avutil.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_vignette.c is Copyright (c) 2013 Clement Boesch. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete vignette filter:
+only the members of the pix_fmts list with frame storage here (yuv444p,
+yuv422p, yuv420p, rgb24, bgr24, gray) run; yuv411p, yuv410p and yuv440p are
+refused at plan time. Expressions that read r (the input link frame rate,
+which frame operators here do not receive), call time() or print(), or call
+a libm function without a libsystem_m port are refused. enable= timelines,
+generic options and runtime commands are refused. The dither sequence (which
+continues from frame to frame) and expressions of n, t, pts or tb or with
+stateful calls are refused on the stateless linear, graph and stream paths;
+the actor and timed paths run them with one state per stream.
+
+Numeric notes: the darwin-arm64 reference build (vf_vignette.o) truncates
+(x - x0) * xscale with frintz (in double, never narrowed to int), clips the
+angle through float with fmaxnm/fminnm (NaN clips to 0), multiplies luma and
+packed samples by the float factor in float32, fuses the chroma
+factor * (sample - 127) + 127 into one float fmadd, adds the double dither
+and converts with fcvtzs before av_clip_uint8; these are reproduced. The
+linux-x64 profile uses the unfused float sum and cvttsd2si's INT_MIN for NaN
+and out-of-range values; that profile is not verified against a Linux
+reference.

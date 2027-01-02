@@ -72,18 +72,20 @@ const generic=['threads','thread_type','extra_hw_frames'];
  * av_opt_get_key_value whitespace and trailing separators, last-wins overrides. Quoting, option files and the generic
  * AVFilterContext options are refused. enable= on a filter without timeline support fails with AVERROR_PATCHWELCOME
  * (176) after every option is applied; on a timeline filter it is refused (the timeline is not implemented here).
+ * aliases are further option names that are never positional (AVOptions sharing the previous option's field).
  */
-export function scanNativeOptions(filter:string,args:string|null,shorthand:readonly string[]):{readonly options:readonly {readonly name:string;readonly value:string}[];readonly enable:boolean}{
+export function scanNativeOptions(filter:string,args:string|null,shorthand:readonly string[],aliases:readonly string[]=[]):{readonly options:readonly {readonly name:string;readonly value:string}[];readonly enable:boolean}{
  if(args===null)return {options:[],enable:false};
  // The graph parser has already removed one quoting level; a second level would need av_get_token again.
  if(/['\\]/.test(args))throw optionRefusal(`Quoted or escaped ${filter} options are not implemented`);
  let enable=false;const result:{readonly name:string;readonly value:string}[]=[];
  for(const pair of scanTrimOptions(args,shorthand,{noName:rest=>nativeOptionError(`No option name near '${rest}'`,234)})){
   const {name}=pair;
-  if(!shorthand.includes(name)&&name.startsWith('/')&&[...shorthand,...generic,'enable'].includes(name.slice(1)))throw optionRefusal(`${filter} option ${name} (loading the value from a file) is not implemented`);
+  const known=shorthand.includes(name)||aliases.includes(name);
+  if(!known&&name.startsWith('/')&&[...shorthand,...aliases,...generic,'enable'].includes(name.slice(1)))throw optionRefusal(`${filter} option ${name} (loading the value from a file) is not implemented`);
   if(name==='enable'){enable=true;continue;}
   if(generic.includes(name))throw optionRefusal(`${filter} generic option ${name} is not implemented`);
-  if(!shorthand.includes(name))throw unknownOption(filter,name);
+  if(!known)throw unknownOption(filter,name);
   result.push(pair);
  }
  return {options:result,enable};
