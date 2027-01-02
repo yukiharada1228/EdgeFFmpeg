@@ -57,7 +57,8 @@ export interface AudioFilterChain {
   planSamples(inputSamples:bigint,inputRate?:number,options?:AudioCountOptions):AudioFilterCountPlan;
   outputSamples(inputSamples: bigint,inputRate?:number,options?:AudioCountOptions): bigint;
   requiredBufferSamples(inputSamples:bigint,inputRate?:number,options?:AudioCountOptions):readonly number[];
-  outputPacketSamples(inputSpan: bigint): bigint;
+  /** Output packet span for an input span; `inputRate` lets a rate-dependent span (replaygain) resolve. */
+  outputPacketSamples(inputSpan: bigint, inputRate?: number): bigint;
   packetSections(inputSamples:bigint,inputSpan:bigint,inputRate?:number,configuredInput?:boolean,channels?:number,origin?:bigint|null):readonly AudioPacketSection[];
   validateInputFormat(format:Pick<AudioPadFormat,'sampleRate'|'channels'|'channelLayout'>,insertion?:AudioStreamInsertion):void;
   resolvedSampleFormat(input:AudioSampleFormat):AudioSampleFormat;
@@ -324,7 +325,7 @@ export function compileAudioFilterChain(description: string, negotiation: { read
       }
       return Object.freeze(sections.map(section=>Object.freeze(section)));
     },
-    outputPacketSamples(inputSpan:bigint):bigint {return steps.reduce((span,step,index)=>nodes[index]!.packetSpan?.(step)??span,inputSpan);},
+    outputPacketSamples(inputSpan:bigint,inputRate?:number):bigint {let rate=inputRate;return steps.reduce((span,step,index)=>{const next=nodes[index]!.packetSpan?.(step,rate)??span;rate=rate===undefined?undefined:nodes[index]!.outputRate?.(step)??rate;return next;},inputSpan);},
     outputSampleRate(inputRate: number): number { return steps.reduce((rate,step,index)=>nodes[index]!.outputRate?.(step)??rate,inputRate); },
     requiresScalarRounding(input: AudioSampleFormat): boolean {
       let current = input, required = false;

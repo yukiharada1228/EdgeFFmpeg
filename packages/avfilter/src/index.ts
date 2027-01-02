@@ -2,6 +2,8 @@ export {compileAudioFilterChain,audioFilterCapabilities,splitAudioFilterChain} f
 export {AudioTimestampRefusal,parseAudioSetPts,setAudioPts} from './audio/asetpts.js';
 export type {AudioSetPtsStep} from './audio/asetpts.js';
 export {AudioFilterError} from './audio/descriptor.js';
+export {parseAnoisesrc,anoisesrcFrames,anoisesrcTotalSamples,NoiseGenerator,LaggedFibonacci,randomNoiseSeed} from './audio/anoisesrc.js';
+export type {AudioNoiseSourceStep} from './audio/anoisesrc.js';
 export type {AudioFilterStep,AudioRateBoundary,AudioCountRateBoundary,AudioCountOptions,AudioStreamInsertion,AudioFilterCountStage,AudioFilterCountPlan,AudioFilterChain} from './audio/chain.js';
 export type {AudioFilterProcessOptions,AudioFilterCapabilities,AudioFilterDescriptor,AudioFilterDeclaredCapabilities,AudioPacketChange,AudioPacketRun,AudioReservation} from './audio/descriptor.js';
 export type {AudioReservationPlan,AudioPlannedReservation} from './audio/chain.js';

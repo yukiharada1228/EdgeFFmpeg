@@ -1,0 +1,18 @@
+ReplayGain scanner (src/audio/replaygain.ts)
+
+src/audio/replaygain.ts adapts FFmpeg libavfilter/af_replaygain.c: the
+freqinfos coefficient table, query_formats (packed flt, stereo, the listed
+sample rates), config_input (sample_rate / 20 sample windows), the Yule and
+Butterworth filters, calc_stereo_peak, calc_stereo_rms, calc_replaygain and
+the track_gain/track_peak log lines of request_frame.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 1998 - 2009 Conifer Software
+LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation. The filter contractions and the
+float32 fmadd of calc_stereo_rms follow the pinned macOS arm64 reference
+object (af_replaygain.o). log10 is JavaScript's, accepted only when every
+result within four ulps gives the same histogram slot; a window on a
+rounding boundary is refused. The summary is reported as two 'filter-log'
+diagnostics when the scanner consumes its whole input.

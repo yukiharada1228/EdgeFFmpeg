@@ -30,6 +30,7 @@ import {executeComplexVideo} from './complex-video.js';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {rejectNativeNumericOptions} from './native-numeric.js';
+import {lavfiNoiseSource} from './lavfi-noise-source.js';
 import {executeRawVideo} from './raw-video.js';
 import {filteredPacketSchedule,slicePacketSchedule} from './packet-schedule.js';
 import {clipPacketSections,packetSectionSamplesForFrames} from './packet-sections.js';
@@ -81,6 +82,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
     async execute(command, context) {
       // Provider callbacks must not change the request or VFS capabilities after probing.
       command={global:command.global.map(option=>({...option})),inputs:command.inputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))})),outputs:command.outputs.map(file=>({url:file.url,options:file.options.map(option=>({...option}))}))};
+      // `-f lavfi -i anoisesrc=...` becomes a virtual raw f64le mono input read in the source's frames.
+      const noise=lavfiNoiseSource(command);let noiseSpan:bigint|null=null;
+      if(noise){command=noise.command;noiseSpan=noise.packetSpan;const fs=context.filesystem;context={...context,filesystem:{...fs,openRead:url=>url===noise.url?Promise.resolve(noise.handle):fs.openRead(url)}};}
       rejectNativeNumericOptions(command,numericProfile);
       refuseMediaFrameSelection(command);
       for(const option of command.global)if(option.name==='-max_error_rate')parseNativeFloatOption(option.value??'',option.name,numericProfile);
@@ -273,7 +277,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       const scalarRequired = resampling || (remixing&&mixInternal!=='s16') || (filters ? filters.requiresScalarRounding(getPcmFormat(pcmCodec).sampleFormat) : !isIntegerPcm(pcmCodec) && isIntegerPcm(outputCodec));
       if (codec !== 'copy' && scalarRequired && !scalarConversion) unsupported('This conversion currently requires -cpuflags 0 to pin scalar rounding/rematrix arithmetic');
       const sampleBytes = Math.max(resampling?resampleWidth:0,getPcmFormat(pcmCodec).frameBytesPerSample, getPcmFormat(outputCodec).frameBytesPerSample, filters?.maxBytesPerSample ?? 0,remixing?(mixInternal==='dbl'?8:mixInternal==='flt'?4:2):0);
-      const inputSpan=demuxer.packetSpan?.(audio.info)??pcmPacketSpan(audio.info.sampleRate);
+      const inputSpan=noiseSpan??demuxer.packetSpan?.(audio.info)??pcmPacketSpan(audio.info.sampleRate);
       const inputRange = pcmTimeRange(audio.info.durationSamples,audio.info.sampleRate,inputTime,timeOptions(),false,null,audio.info.sampleRate,inputSpan);
       // Decoded PCM timestamps start at zero after input selection (no -copyts on this path).
       const clocked=filters?.clocked??false;
@@ -290,11 +294,11 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       let range = retimed
         ? {start:0n,samples:inputRange.samples,span:inputSpan,firstPacketSamples:inputSpan,pts:0n}
         : clocked && !resampling
-        ? (()=>{const plan=planClockedOutput(filters!.packetSections(inputRange.samples,inputSpan,audio.info.sampleRate,true,audio.info.channels,0n),filterSamplePlan!.samples,filterSamplePlan!.origin??null,filteredRate,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},maxFrames);clockedSections=plan.sections;return {start:plan.start,samples:plan.samples,span:filters!.outputPacketSamples(inputRange.span),firstPacketSamples:plan.sections[0]?.firstPacketSamples??filters!.outputPacketSamples(inputRange.span),pts:plan.pts};})()
+        ? (()=>{const plan=planClockedOutput(filters!.packetSections(inputRange.samples,inputSpan,audio.info.sampleRate,true,audio.info.channels,0n),filterSamplePlan!.samples,filterSamplePlan!.origin??null,filteredRate,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},maxFrames);clockedSections=plan.sections;return {start:plan.start,samples:plan.samples,span:filters!.outputPacketSamples(inputRange.span,audio.info.sampleRate),firstPacketSamples:plan.sections[0]?.firstPacketSamples??filters!.outputPacketSamples(inputRange.span,audio.info.sampleRate),pts:plan.pts};})()
         : resampling
         ? pcmTimeRange(transformedSamples,resultRate,timeOptions(),packetTime,false,null,resultRate)
         : filters?.reframes
-        ? pcmTimeRange(filters.outputSamples(inputRange.samples,audio.info.sampleRate,{configuredInput:true,channels:audio.info.channels}),filteredRate,timeOptions(),padding?packetTime:outputTime,false,padding?null:maxFrames,filteredRate,filters.outputPacketSamples(inputRange.span))
+        ? pcmTimeRange(filters.outputSamples(inputRange.samples,audio.info.sampleRate,{configuredInput:true,channels:audio.info.channels}),filteredRate,timeOptions(),padding?packetTime:outputTime,false,padding?null:maxFrames,filteredRate,filters.outputPacketSamples(inputRange.span,audio.info.sampleRate))
         : pcmTimeRange(audio.info.durationSamples, audio.info.sampleRate, inputTime, outputTime, codec === 'copy', maxFrames, filteredRate, inputSpan);
       let resampledSchedule=resampling?filteredPacketSchedule(inputRange.samples,inputSpan,audio.info.sampleRate,resultRate,filterSamplePlan):undefined;
       if(resampledSchedule){
@@ -357,7 +361,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       filters?.validateInputFormat(filterInputFormat,...(resampling?[{beforeStep:rateBoundary!.beforeStep,transform:(frames:AsyncIterable<AudioFrameData>)=>frames,outputFormat:{...filterInputFormat,sampleRate:resultRate,sampleFormat:rateBoundary!.outputFormat}}]:[]));
       // Native frames through the whole retimed chain, output -ss/-t/-to on their timestamps (output atrim, encoder recording time, -ss shift), then -frames.
       const retimedFrames=(frames:AsyncIterable<AudioFrameData>):AsyncIterable<AudioFrameData>=>{
-        const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal};
+        const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal,log:(message:string)=>context.reportDiagnostic?.({code:'filter-log',message})};
         const filtered=refuseConvertedTimestampOverflow(filters!.process(frames,{...options,inputFormat:filterInputFormat}),remixing||resampling||mixSource!==targetSampleFormat);
         const selected=selectClockedOutput(filtered,{seek:outputSeek?outputTime.seek:null,duration:resolveDuration(outputTime)},{...options,resources:new ResourceContext(context.budget,context.signal)});
         return checkRetimedFrames(limitAudioFrames(selected,maxFrames),retimedMode!,outputFormat!);
@@ -381,7 +385,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         retimedPlan={samples,frames};range={...range,samples};
       }
       async function* encoded() {
-        const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal};
+        const options={maxFrameBytes:context.budget.maxBufferBytes,signal:context.signal,log:(message:string)=>context.reportDiagnostic?.({code:'filter-log',message})};
         if(retimed){
           let samples=0n,frames=0n;
           for await(const frame of retimedFrames(decoded())){const output=remixing?remixAudioFrame(frame,channels as 1|2,targetSampleFormat,{...options,arithmetic:remixArithmetic}):frame;samples+=BigInt(frame.samples);frames++;yield encodePcm(output,outputCodec,options);}

@@ -3,7 +3,9 @@ import type {AudioConversionOptions,AudioSampleFormat} from '@edge-ffmpeg/swresa
 import type {AudioPadFormat} from '../pad-checkpoint.js';
 export class AudioFilterError extends Error {}
 export interface AudioFilterStepBase {readonly name:string}
-export interface AudioFilterProcessOptions extends AudioConversionOptions {readonly inputFormat?:AudioPadFormat}
+export interface AudioFilterProcessOptions extends AudioConversionOptions {readonly inputFormat?:AudioPadFormat;
+  /** Native AV_LOG_INFO lines a filter prints (replaygain's EOF summary), without the '[instance @ address] ' prefix. */
+  readonly log?:(message:string)=>void}
 /** Per-step facts consumers query instead of filter names. stateless and changesRate follow from apply and outputRate; stream-only and output-generating steps always reframe. */
 export interface AudioFilterCapabilities {
   /** Emits packets beyond its input's, including from a configured empty input (apad tail, adelay silence). */
@@ -86,8 +88,8 @@ export interface AudioFilterDescriptor<S extends AudioFilterStepBase> {
    * Required for a step that declares generatesOutput: the generated packets are its count change.
    */
   count?(step:S,samples:bigint,rate:number|undefined,context:AudioCountContext):AudioCountChange;
-  /** Fixed output packet span. */
-  packetSpan?(step:S):bigint;
+  /** Fixed output packet span; `rate` is the step's input sample rate when the caller knows it (replaygain's span is rate / 20). */
+  packetSpan?(step:S,rate:number|undefined):bigint;
   /** Largest sample buffer held between input frames (AudioFilterChain.maxBufferedSamples). */
   bufferedSamples?(step:S):number;
   /** Intermediate width and arithmetic; the last non-null kind is the chain outputSampleFormat. Default for an array set: the widest listed width, no kind. */

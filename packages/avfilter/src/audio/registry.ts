@@ -26,3 +26,7 @@ export {stereowiden} from './stereowiden.js';
 export {aecho} from './aecho.js';
 export {atrim} from './atrim.js';
 export {asetpts} from './asetpts.js';
+export {stereotools} from './stereotools.js';
+export {deesser} from './deesser.js';
+export {aemphasis} from './aemphasis.js';
+export {replaygain} from './replaygain.js';
