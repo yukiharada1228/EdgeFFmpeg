@@ -77,6 +77,14 @@ export interface MotionShared {
  /** cur_pic.motion_val[0]: [x, y] pairs at (block index + 4), zeroed per picture. */
  motionVal:Int16Array;
  source:MotionPicture|null;last:MotionPicture|null;next:MotionPicture|null;
+ /** Offset of sample (0, 0) in the source and reference planes (the EDGE_WIDTH border of padded pictures); 0 by default. */
+ readonly origin?:number;
+ /** me.unrestricted_mv (MPEG-4): get_limits allows vectors 16 samples past the picture edges of this size. */
+ readonly unrestricted?:{readonly width:number;readonly height:number};
+ /** out_format FMT_H263: the P-frame search penalises against the median predictor (MPEG-1 uses the left one). */
+ readonly h263Pred?:boolean;
+ /** me.mv_penalty: the codec's vector bit table per f_code (mpeg12enc.c's when absent). */
+ readonly mvPenalty?:readonly Uint8Array[];
 }
 /** Index of table entry xy in the (mb_height + 2) * mb_stride + 1 mv tables, which start at mb_stride + 1. */
 export const mvIndex=(shared:MotionShared,xy:number)=>2*(xy+shared.mbStride+1);
@@ -103,7 +111,8 @@ export class MotionEstimator {
   return this.mapGeneration;
  }
  private limits(x:number,y:number):void{
-  const s=this.shared,range=MAX_MV>>1;
+  const s=this.shared,range=MAX_MV>>1,u=s.unrestricted;
+  if(u){this.xmin=Math.max(-x-16,-range);this.ymin=Math.max(-y-16,-range);this.xmax=Math.min(-x+u.width,range);this.ymax=Math.min(-y+u.height,range);return;}
   this.xmin=Math.max(-x,-range);this.ymin=Math.max(-y,-range);
   this.xmax=Math.min(-x+s.mbWidth*16-16,range);this.ymax=Math.min(-y+s.mbHeight*16-16,range);
  }
@@ -234,7 +243,7 @@ export class MotionEstimator {
  }
  private setup(mbX:number,mbY:number):void{
   const s=this.shared;this.mbX=mbX;this.mbY=mbY;
-  this.srcOff=16*mbY*s.stride+16*mbX;this.refOff=this.srcOff;
+  this.srcOff=(s.origin??0)+16*mbY*s.stride+16*mbX;this.refOff=this.srcOff;
   this.refs[0]=s.last?.y??null;this.refs[2]=s.next?.y??null;
   this.limits(16*mbX,16*mbY);
   this.penaltyFactor=this.lambda>>FF_LAMBDA_SHIFT;this.subPenaltyFactor=this.penaltyFactor;this.mbPenaltyFactor=this.penaltyFactor;
@@ -243,7 +252,7 @@ export class MotionEstimator {
  estimateP(mbX:number,mbY:number):void{
   const s=this.shared,P=this.P,best=new Int32Array(2),shift=1,xy=mbY*s.mbStride+mbX;
   this.setup(mbX,mbY);
-  this.currentMvPenalty=mvPenalty[s.fCode]!;this.skip=false;
+  this.currentMvPenalty=(s.mvPenalty??mvPenalty)[s.fCode]!;this.skip=false;
   const src=s.source!.y,stride=s.stride;
   const sum=pixSum(src,this.srcOff,stride);
   const varc=pixNorm1(src,this.srcOff,stride)-Math.floor(sum*sum/256)+500;
@@ -260,7 +269,7 @@ export class MotionEstimator {
    if(P[7]>this.ymax*(1<<shift))P[7]=this.ymax*(1<<shift);
    P[8]=midPred(P[2],P[4],P[6]);P[9]=midPred(P[3],P[5],P[7]);
   }
-  this.predX=P[2];this.predY=P[3];
+  if(s.h263Pred&&!this.firstSliceLine){this.predX=P[8]!;this.predY=P[9]!;}else{this.predX=P[2];this.predY=P[3];}
   let dmin=this.epzs(best,0,s.pMvTable,(1<<16)>>shift);
   const vard=sse(src,this.srcOff,this.refs[0]!,this.refOff+best[1]!*stride+best[0]!,stride,16,16);
   s.mcMbVar[xy]=(vard+128)>>8;this.mcMbVarSumTemp+=(vard+128)>>8;
@@ -282,7 +291,7 @@ export class MotionEstimator {
  /** estimate_motion_b for one direction. */
  private estimateB(mbX:number,mbY:number,table:Int16Array,refIndex:number,fCode:number,forward:boolean):number{
   const s=this.shared,P=this.P,best=new Int32Array(2),shift=1,xy=mbY*s.mbStride+mbX;
-  this.currentMvPenalty=mvPenalty[fCode]!;
+  this.currentMvPenalty=(s.mvPenalty??mvPenalty)[fCode]!;
   this.limits(16*mbX,16*mbY);
   P.fill(0);
   const at=(i:number)=>mvIndex(s,i);
@@ -305,7 +314,7 @@ export class MotionEstimator {
  }
  /** check_bidir_mv (16x16, no qpel). */
  private checkBidir(fx:number,fy:number,bx:number,by:number,pfx:number,pfy:number,pbx:number,pby:number):number{
-  const s=this.shared,stride=s.stride,pf=mvPenalty[s.fCode]!,pb=mvPenalty[s.bCode]!,dest=this.scratchpad;
+  const s=this.shared,stride=s.stride,table=s.mvPenalty??mvPenalty,pf=table[s.fCode]!,pb=table[s.bCode]!,dest=this.scratchpad;
   putPixels(dest,0,this.refs[0]!,this.refOff+(fy>>1)*stride+(fx>>1),stride,16,16,((fy&1)<<1)|(fx&1));
   avgPixels(dest,0,this.refs[2]!,this.refOff+(by>>1)*stride+(bx>>1),stride,16,16,((by&1)<<1)|(bx&1));
   return (pf[fx-pfx+MAX_DMV]!+pf[fy-pfy+MAX_DMV]!)*this.mbPenaltyFactor+(pb[bx-pbx+MAX_DMV]!+pb[by-pby+MAX_DMV]!)*this.mbPenaltyFactor+sad(s.source!.y,this.srcOff,dest,0,stride,16,16);
@@ -356,20 +365,20 @@ export class MotionEstimator {
  }
  /** mb_var_thread's per-macroblock variance for I-frame rate control. */
  intraVariance(mbX:number,mbY:number):void{
-  const s=this.shared,xy=mbY*s.mbStride+mbX,src=s.source!.y,o=16*mbY*s.stride+16*mbX;
+  const s=this.shared,xy=mbY*s.mbStride+mbX,src=s.source!.y,o=(s.origin??0)+16*mbY*s.stride+16*mbX;
   const sum=pixSum(src,o,s.stride),varc=(pixNorm1(src,o,s.stride)-Math.floor(sum*sum/256)+500+128)>>8;
   s.mbVar[xy]=varc;s.mbMean[xy]=(sum+128)>>8;this.mbVarSumTemp+=varc;
  }
 }
 
-/** ff_get_best_fcode for MPEG-1/2 (strict compliance normal limits MPEG-2 vectors to +-256 half-pels). */
-export function bestFcode(s:MotionShared,table:Int16Array,type:number,mbNum:number):number{
+/** ff_get_best_fcode (strict compliance normal limits MPEG-2 vectors to +-256 half-pels); `fcodeTab` is m->fcode_tab (mpeg12enc.c's by default). */
+export function bestFcode(s:MotionShared,table:Int16Array,type:number,mbNum:number,fcodeTab:Uint8Array=fcodeTable):number{
  const range=s.isMpeg2?256:INT_MAX>>1,score=new Int32Array(8);
  for(let i=0;i<8;i++)score[i]=mbNum*(8-i);
  for(let y=0;y<s.mbHeight;y++){
   for(let x=0,xy=y*s.mbStride;x<s.mbWidth;x++,xy++){
    if(s.mbType[xy]!&type){
-    const mx=table[mvIndex(s,xy)]!,my=table[mvIndex(s,xy)+1]!,fcode=Math.max(fcodeTable[mx+MAX_MV]!,fcodeTable[my+MAX_MV]!);
+    const mx=table[mvIndex(s,xy)]!,my=table[mvIndex(s,xy)+1]!,fcode=Math.max(fcodeTab[mx+MAX_MV]!,fcodeTab[my+MAX_MV]!);
     if(mx>=range||mx< -range||my>=range||my< -range)continue;
     for(let j=0;j<fcode&&j<8;j++)if(s.pictType===PICT_B||s.mcMbVar[xy]!<s.mbVar[xy]!)score[j]=score[j]!-170;
    }
@@ -379,9 +388,9 @@ export function bestFcode(s:MotionShared,table:Int16Array,type:number,mbNum:numb
  for(let i=1;i<8;i++)if(score[i]!>bestScore){bestScore=score[i]!;best=i;}
  return best;
 }
-/** ff_fix_long_mvs for MPEG-1/2 (range 8 << f_code): truncation (B-frames) or conversion to intra (P-frames). */
-export function fixLongMvs(s:MotionShared,table:Int16Array,fCode:number,type:number,truncate:boolean):void{
- const range=8<<fCode;
+/** ff_fix_long_mvs (range 8 << f_code for MPEG-1/2, 16 << f_code for MPEG-4): truncation (B-frames) or conversion to intra (P-frames). */
+export function fixLongMvs(s:MotionShared,table:Int16Array,fCode:number,type:number,truncate:boolean,rangeBase=8):void{
+ const range=rangeBase<<fCode;
  for(let y=0;y<s.mbHeight;y++){
   for(let x=0,xy=y*s.mbStride;x<s.mbWidth;x++,xy++){
    if(!(s.mbType[xy]!&type))continue;

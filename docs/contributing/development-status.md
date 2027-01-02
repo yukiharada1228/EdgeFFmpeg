@@ -279,6 +279,18 @@ at a fixed `-q:v` and with the default `-b:v` rate control, `-bf`, `-g`, `-threa
 16-CPU profile. Interlaced coding, 4:2:2, trellis, RD macroblock decisions, 4MV/qpel,
 two-pass and VBV rate control are refused. See
 [MPEG-1/2 video encoders](mpeg12-video-encoder.md).
+The mpeg4 encoder ports mpeg4videoenc.c with the H.263 helpers and the MPEG-4 branches
+of the mpegvideo_enc.c core (low-delay I/P VOPs, VOS/VOL/GOP/VOP headers, DC and AC
+prediction, the unified run-level tables, unrestricted vectors over padded references,
+flip-flop rounding, the H.263 quantizer and video packets per slice context), reusing the
+MPEG-1/2 motion estimation, rate control and DSP. lavfi video sources and declared rawvideo
+input encode to raw m4v (`-f m4v`), AVI (FMP4), MP4/MOV/ipod (mp4v with esds) and Matroska
+byte-exact with the reference at a fixed `-q:v` and with the default `-b:v` rate control,
+`-g`, `-flags +aic/+bitexact/+global_header`, `-threads` and `-aspect`; mpeg4 is also the
+default video codec of avi, mp4, mov and matroska in the reference build. B-frames, qpel,
+4MV, interlacing, data partitioning, the MPEG quantizer, trellis, RD macroblock decisions,
+two-pass and VBV rate control are refused. See
+[MPEG-4 Part 2 video encoder](mpeg4-video-encoder.md).
 The MPEG program stream muxers (mpeg, vob, dvd, svcd, vcd) port mpegenc.c: pack and
 system headers (the DVD-Video bounds and the VCD per-stream headers), MPEG-1/MPEG-2 PES
 headers with P-STD fields, stuffing and padding, the AC-3 private_stream_1 sub-header, DVD

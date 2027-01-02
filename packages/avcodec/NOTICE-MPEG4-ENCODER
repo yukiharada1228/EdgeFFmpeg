@@ -1,0 +1,65 @@
+The MPEG-4 Part 2 video encoder in src/mpeg4/ adapts the pinned FFmpeg 9.0.2 sources
+at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/mpeg4videoenc.c: encode_init (the 8192 dimension limit, the time base
+  denominator limit, time_increment_bits, the global-header extradata),
+  mpeg4_encode_visual_object_header, mpeg4_encode_vol_header (with the LIBAVCODEC_IDENT
+  user data), mpeg4_encode_gop_header, mpeg4_encode_picture_header,
+  ff_set_mpeg4_time, mpeg4_encode_mb for I and P macroblocks, mpeg4_pred_dc,
+  decide_ac_pred, restore_ac_coeffs, get_block_rate, mpeg4_encode_dc,
+  mpeg4_encode_ac_coeffs, mpeg4_encode_blocks_intra/inter, ff_mpeg4_stuffing,
+  ff_mpeg4_encode_video_packet_header, init_uni_dc_tab, init_uni_mpeg4_rl_tab and
+  the fcode_tab initialisation. Copyright (c) 2000, 2001 Fabrice Bellard;
+  (c) 2002-2010 Michael Niedermayer.
+- libavcodec/ituh263enc.c (init_mv_penalty, ff_h263_encode_motion,
+  ff_h263_mpeg4_reset_dc, ff_h263_aspect_to_info), libavcodec/h263.c
+  (ff_h263_pred_motion, ff_h263_update_motion_val), libavcodec/h263.h
+  (ff_h263_clean_intra_table_entries), libavcodec/h263enc.h (get_p_cbp) and
+  libavcodec/mpeg4video.c (ff_mpeg4_clean_buffers,
+  ff_mpeg4_get_video_packet_prefix_length). Copyright (c) 2000, 2001 Fabrice
+  Bellard; (c) 2002-2004 Michael Niedermayer; (c) 2001 Juan J. Sierralta P.
+- libavcodec/mpegvideo_enc.c: the MPEG-4 branches of ff_mpv_encode_init (the H.263
+  quantizer biases and matrices, low_delay, unrestricted vectors, flip-flop
+  rounding), load_input_picture, set_bframe_chain_length, select_input_picture,
+  frame_start, frame_end (draw_edges of the references), ff_mpv_encode_picture,
+  encode_picture, estimate_qp, set_frame_distances, encode_thread (video packets of
+  the slice contexts), encode_mb_internal, mpv_reconstruct_mb, clip_coeffs,
+  ff_block_permute and dct_quantize_c. Copyright (c) 2000, 2001 Fabrice Bellard;
+  (c) 2002-2004 Michael Niedermayer.
+- libavcodec/mpegvideo.c (ff_mpv_init_context_frame: the per-slice dc_val and
+  ac_val buffers, ff_init_block_index, ff_clean_intra_table_entries,
+  ff_set_qscale), libavcodec/mpegvideo_motion.c (mpeg_motion_internal with the
+  FMT_H263 chroma vector), libavcodec/mpegvideo_unquantize.c (the H.263
+  dequantizers; libavcodec/neon/mpegvideo.c gives the same int16 results) and
+  libavcodec/hpeldsp.c (the put_no_rnd_pixels half-pel interpolations).
+  Copyright (c) 2000-2004 Fabrice Bellard, Michael Niedermayer and contributors.
+- libavcodec/motion_est.c: the unrestricted-vector get_limits and the median
+  predictor of ff_estimate_p_frame_motion for FMT_H263, and the 16 << f_code range
+  of ff_fix_long_mvs (added to the shared src/mpeg12/motion.ts, see
+  NOTICE-MPEG12-ENCODER). Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2004
+  Michael Niedermayer.
+- src/mpeg4/tables.ts copies libavcodec/h263data.c (the MCBPC, CBPY and MVD VLCs and
+  ff_h263_rl_inter), libavcodec/mpeg4data.h (the DC VLCs, ff_mpeg4_rl_intra and the
+  DC scale tables) and libavcodec/mpegvideodata.c (the alternate scans).
+  Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael Niedermayer.
+
+The motion estimation (src/mpeg12/motion.ts), the one-pass rate control
+(src/mpeg12/ratecontrol.ts) and the pixel kernels (src/mpeg12/dsp.ts) are shared with
+the MPEG-1/2 encoders; see NOTICE-MPEG12-ENCODER. The forward DCTs come from
+src/mjpeg-fdct.ts and the reconstruction IDCTs from src/mjpeg-idct.ts; see
+NOTICE-MJPEG.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the COPYING.LGPLv2.1 and LICENSES/LGPL-2.1-or-later.txt files and
+the full notices in the pinned upstream submodule.
+
+The adaptation keeps the encoder's state literally: the low-delay input queue,
+picture_in_gop_number counted per encode call, the flip-flop rounding toggled on
+every P picture (and kept across a scene-change I picture), the references padded
+by draw_edges from the 16-aligned reconstruction, the per-slice-context dc_val and
+ac_val buffers with their video-packet resets, the motion_val table updated with the
+coded vectors, and the p_mv_table carried across pictures. B-frames, quarter-pel,
+global motion compensation, four-vector macroblocks, interlaced coding, data
+partitioning, the MPEG quantizer, trellis quantization, mb_decision bits/rd,
+two-pass and VBV-constrained rate control, adaptive quantization, the RTP payload
+size and the other non-default mpegvideo options are not ported.

@@ -212,7 +212,8 @@ describe('AVI muxer and demuxer port',()=>{
       [['-f','s16le','-ar','8000','-ac','1','-i','/pcm','/out.avi'],/default audio codec ac3 is not implemented/],
       [['-f','s16le','-ar','8000','-ac','1','-i','/pcm','-c:a','pcm_s24le','/out.avi'],/AVI muxer does not support pcm_s24le/],
       [['-f','s16le','-ar','8000','-ac','1','-i','/pcm','-c:a','pcm_s16le','-write_channel_mask','0','/out.avi'],/Unsupported option/],
-      [['-f','rawvideo','-pixel_format','yuv420p','-s','7x5','-i','/video','/out.avi'],/default video codec mpeg4/],
+      // The avi default video codec mpeg4 is encoded by the mpeg4 route now (tests/unit/mpeg4-video-encoder.test.ts); its unported B-frames are refused.
+      [['-f','rawvideo','-pixel_format','yuv420p','-s','7x5','-i','/video','-bf','1','/out.avi'],/MPEG-4 B-frames/],
       [['-f','rawvideo','-pixel_format','yuv420p','-s','7x5','-i','/video','-c:v','rawvideo','-pix_fmt','yuv444p','/out.avi'],/yuv444p rawvideo AVI output is not implemented/],
       [['-f','rawvideo','-pixel_format','bgr24','-s','7x5','-i','/bgr','-c:v','copy','/out.avi'],/BI_RGB/],
       [['-f','rawvideo','-pixel_format','yuv420p','-s','7x5','-i','/video','-filter_complex','null','-c:v','rawvideo','/out.avi'],/filter_complex/],
