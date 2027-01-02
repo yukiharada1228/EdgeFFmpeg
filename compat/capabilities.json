@@ -3560,9 +3560,12 @@
       "id": "codec.h263",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/h263-video-encoder.test.ts",
+        "tests/differential/h263-video-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -3570,7 +3573,8 @@
       "reference": {
         "name": "h263",
         "flags": "DEV.L."
-      }
+      },
+      "notes": "Baseline H.263 encoding (encoder.h263) at the five standard picture sizes, written as raw h263 (muxer.h263), 3GP/3G2 (s263) and MOV (h263) with d263, byte-exact with the pinned reference. The h263 decoder (decoder.h263), the h263p (H.263+) encoder and the flv (Sorenson H.263) encoder are not implemented; -c:v h263p and -c:v flv are refused. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/h263-video-encoder.test.ts: 18 lavfi source commands over six sources at the five picture sizes with fixed quantizer, rate control and GOP; 23 moving rawvideo fixtures (mandelbrot, life, testsrc2, cellauto, scrolling crops with vectors beyond the +-16 pixel range, noise at quantizer 1, flat 0/2/128/253/255 blocks for the DC clamp and the 0xff code) at all five sizes; 20 raw h263/MOV/3GP/3G2 commands; 41 option commands; 9 -flags +qscale commands without a usable -q:v, coded at the fixed global_quality 0 like ff_mpv_encode_init; 10 conversion and scaling commands; 22 raw outputs also decoded by Native and compared as framemd5; 29 Native failure statuses; 21 refusals plus the linux-x64 profile; 5 Node CLI launcher commands). tests/unit/h263-video-encoder.test.ts checks the bitstream with an independent baseline H.263 decoder. Details in docs/contributing/h263-video-encoder.md."
     },
     {
       "id": "codec.h263i",
@@ -26168,9 +26172,13 @@
       "id": "encoder.h263",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/h263-video-encoder.test.ts",
+        "tests/differential/h263-video-encoder.test.ts",
+        "tests/unit/mov-variant.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26178,7 +26186,8 @@
       "reference": {
         "name": "h263",
         "flags": "V....D"
-      }
+      },
+      "notes": "Port of ituh263enc.c (h263_encode_picture_header for H.263v1, h263_encode_mb for I/P macroblocks, h263_encode_block with the 8-bit intra DC clamped to 1..254 and 128 coded as 0xff, ff_h263_rl_inter with the 7+1+6+8 escape) and the AV_CODEC_ID_H263 branches of mpegvideo_enc.c on the mpeg4 encoder's core (packages/avcodec/src/h263/encoder.ts subclassing src/mpeg4/encoder.ts through MpegVideoEncoderVariant): baseline H.263 (no annexes) I/P pictures from yuv420p at 128x96, 176x144, 352x288, 704x576 and 1408x1152, restricted vectors with f_code 1 (longer vectors become intra), no flip-flop rounding, the MPEG-1 DC scale, coefficients clipped to -127..127, qscale 3 for rate-controlled I pictures, skipped P macroblocks, one slice context (no GOB headers), the default -b:v rate control or -q:v, -g with intra-only 0/1 and the 600 clamp, temporal references from the 1800000/60060 clock. Native's ff_mpv_encode_init failures are reproduced with message, status and order: other picture sizes ('The specified picture size of WxH is not valid for the H.263 codec', 234), multiples of 4, above 2048x1152, -bf above 0 ('B-frames not supported by codec'), negative -bf, qpel, OBMC with mbd, interlacing, closed GOP (176), low delay, qmin/qmax. Refused before any output: -obmc 1, -mb_info, +mv4, two-pass, trellis, mbd bits/rd, -ps, VBV, -qmax above 31, codec flags other than bitexact/aic/global_header (no effect on h263), full-range input, the linux-x64 profile, and the h263p and flv encoders. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/h263-video-encoder.test.ts: 18 lavfi source commands over six sources at the five picture sizes with fixed quantizer, rate control and GOP; 23 moving rawvideo fixtures (mandelbrot, life, testsrc2, cellauto, scrolling crops with vectors beyond the +-16 pixel range, noise at quantizer 1, flat 0/2/128/253/255 blocks for the DC clamp and the 0xff code) at all five sizes; 20 raw h263/MOV/3GP/3G2 commands; 41 option commands; 9 -flags +qscale commands without a usable -q:v, coded at the fixed global_quality 0 like ff_mpv_encode_init; 10 conversion and scaling commands; 22 raw outputs also decoded by Native and compared as framemd5; 29 Native failure statuses; 21 refusals plus the linux-x64 profile; 5 Node CLI launcher commands). tests/unit/h263-video-encoder.test.ts checks the bitstream with an independent baseline H.263 decoder. Details in docs/contributing/h263-video-encoder.md."
     },
     {
       "id": "encoder.h263p",
@@ -37212,7 +37221,8 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/mov-variant.test.ts",
-        "tests/differential/mov-variant.test.ts"
+        "tests/differential/mov-variant.test.ts",
+        "tests/differential/h263-video-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -37223,7 +37233,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. 3g2 specifics: ftyp 3g2a/0x10000 (or 3g2b/0x20000 with H.264) + isom/iso2[/avc1]. MJPEG is refused with Native's codec-tag message and exit 234 (Native leaves an empty file). Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than ©too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference)."
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. 3g2 specifics: ftyp 3g2a/0x10000 (or 3g2b/0x20000 with H.264) + isom/iso2[/avc1]. MJPEG is refused with Native's codec-tag message and exit 234 (Native leaves an empty file). Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than ©too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference). Encoded H.263 (the h263 encoding route, docs/contributing/h263-video-encoder.md): the 's263' sample entry with d263 (FFMP, level 10), fiel (progressive) and pasp, h263 being the default video codec of this muxer, byte-exact with the pinned reference (tests/differential/h263-video-encoder.test.ts)."
     },
     {
       "id": "muxer.3gp",
@@ -37233,7 +37243,8 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/mov-variant.test.ts",
-        "tests/differential/mov-variant.test.ts"
+        "tests/differential/mov-variant.test.ts",
+        "tests/differential/h263-video-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -37244,7 +37255,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. 3gp specifics: ftyp 3gp4 (or 3gp6/0x100 with H.264) + isom/iso2[/avc1], no movie udta without metadata. MJPEG is refused with Native's codec-tag message and exit 234 (Native leaves an empty file); AMR/H.263 are not available from the demuxer and mov_text (3GPP timed text profiles) is refused. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than ©too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference)."
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. 3gp specifics: ftyp 3gp4 (or 3gp6/0x100 with H.264) + isom/iso2[/avc1], no movie udta without metadata. MJPEG is refused with Native's codec-tag message and exit 234 (Native leaves an empty file); AMR/H.263 are not available from the demuxer and mov_text (3GPP timed text profiles) is refused. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than ©too, -movflags. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, fragmented/faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference). Encoded H.263 (the h263 encoding route, docs/contributing/h263-video-encoder.md): the 's263' sample entry with d263 (FFMP, level 10), fiel (progressive) and pasp, h263 being the default video codec of this muxer, byte-exact with the pinned reference (tests/differential/h263-video-encoder.test.ts)."
     },
     {
       "id": "muxer.a64",
@@ -38681,9 +38692,12 @@
       "id": "muxer.h263",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/h263-video-encoder.test.ts",
+        "tests/differential/h263-video-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38692,7 +38706,8 @@
         "name": "h263",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Raw h263 muxer of rawenc.c (ff_raw_write_packet, FF_OFMT_FLAG_ONLY_DEFAULT_CODECS: -c:v mpeg4/mpeg1video/mpeg2video fail with \"h263 muxer supports only codec h263 for type video\", exit 234, the mpeg4 case after its encoder opened) for the h263 encoding route, selected by .h263 or -f h263, whose default video codec is h263. Packets are written back to back. Stream copy into h263 is not ported; the h263 demuxer is not implemented. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/h263-video-encoder.test.ts: 18 lavfi source commands over six sources at the five picture sizes with fixed quantizer, rate control and GOP; 23 moving rawvideo fixtures (mandelbrot, life, testsrc2, cellauto, scrolling crops with vectors beyond the +-16 pixel range, noise at quantizer 1, flat 0/2/128/253/255 blocks for the DC clamp and the 0xff code) at all five sizes; 20 raw h263/MOV/3GP/3G2 commands; 41 option commands; 9 -flags +qscale commands without a usable -q:v, coded at the fixed global_quality 0 like ff_mpv_encode_init; 10 conversion and scaling commands; 22 raw outputs also decoded by Native and compared as framemd5; 29 Native failure statuses; 21 refusals plus the linux-x64 profile; 5 Node CLI launcher commands). tests/unit/h263-video-encoder.test.ts checks the bitstream with an independent baseline H.263 decoder. Details in docs/contributing/h263-video-encoder.md."
     },
     {
       "id": "muxer.h264",
@@ -39405,7 +39420,8 @@
         "tests/unit/mov-video-mux.test.ts",
         "tests/differential/prores-encoder.test.ts",
         "tests/unit/mp4-fragment.test.ts",
-        "tests/differential/mp4-fragment.test.ts"
+        "tests/differential/mp4-fragment.test.ts",
+        "tests/differential/h263-video-encoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -39416,7 +39432,7 @@
         "kind": "muxer",
         "flags": "E"
       },
-      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels), MJPEG (jpeg, progressive fiel); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. MOV specifics: ftyp 'qt  ', wide placeholder, mhlr/dhlr Pascal handlers, FFMP vendor and copied compressor name, SoundDescription v1 + wave/frma/esds + chan (multichannel_as_mono), Macintosh mdhd languages, udta ©swr; no tmcd (no timecode input). MOV SoundDescription v2 (rates above 65535) is refused. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than ©too, -movflags without fragmentation. Fragmented mov output (-movflags frag_keyframe/empty_moov/separate_moof/... and -frag_duration) is byte-exact on the corpora and generated inputs, MJPEG included; see docs/contributing/mp4-fragmented.md. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference). An MPEG-4 VOS colour description is refused in MOV (Native writes colr). Encoded ALAC (-c:a alac from WAV): SoundDescription v1 with wave (frma, cookie, terminator) and chan, mono/stereo up to 65535 Hz, byte-exact (docs/contributing/alac.md). mov_text tracks (encoded from SRT/ASS/WebVTT, copied from MP4/MOV, or encoded from a second text input next to copied streams) go through the byte-exact MOV-family writer; see docs/contributing/mov-text.md. Encoded AC-3 (-c:a ac3/ac3_fixed from WAV): SoundDescription v1 with wave (frma, dac3) and chan, mono/stereo only (more channels are refused), byte-exact (docs/contributing/ac3-encoder.md). Encoded MPEG-4 Part 2 video (the mp4/mov default codec mpeg4 of the reference build, or -c:v mpeg4 for .m4v/ipod, from lavfi or rawvideo input): mp4v with the encoder's global-header extradata in esds, the encoder compressor name, pasp, in MOV mode the tapt atom (clef/prof/enof) for a non-square stream sample aspect ratio (mov_write_trak_tag), the doubled track timescale and movie timescale 1000, byte-exact (docs/contributing/mpeg4-video-encoder.md). Encoded ProRes video (-c:v prores/prores_aw from rawvideo, packages/containers/src/mov/video-mux.ts, NOTICE-MOV-VIDEO, docs/contributing/prores-encoder.md): a separate single-track mOV muxer (movenc.c MODE_MOV) for one keyframe-only video stream produced by the ProRes encoder path: ftyp qt, wide+mdat, moov with mvhd (av_gcd_q movie timescale, at least 1000), tkhd, edts/elst, mdhd (track timescale doubled to at least 10000, language 32767), mhlr/dhlr handlers, vmhd, dinf, stsd video entry (FFMP vendor, compressor name from the encoder metadata: Lavc <encoder> with codec or format bitexact, otherwise Lavc63.1.102 <encoder>; bits_per_coded_sample depth; fiel for the field order), stts, stsc/stco from build_chunks (1 MiB chunks), stsz constant or table, and udta ©swr Lavf63.1.102 unless -fflags bitexact. Sample sizes are planned by a first encoding pass because the sequential WriteHandle needs the mdat size before the payload; layout refusals happen before the output is opened and the output commits only after the moov. Explicitly refused or not compared: every other codec/stream combination (audio, multiple tracks, streamcopy), colr/pasp/clap/gama/metadata/chapters, version-1 duration boxes, co64 and 64-bit mdat, edit delays, fragmentation/movflags, faststart, timecode tracks. Native evidence: byte-exact file comparisons in tests/differential/prores-encoder.test.ts against the pinned reference on macOS arm64. No workerd, production Cloudflare or compatibility certification evidence."
+      "notes": "Byte-exact scoped movenc.c port on the one-input/one-output MP4 stream-copy path (packages/containers/src/mp4/mov-variant.ts, NOTICE-MOVENC); scope, layout, refusals and evidence in docs/contributing/mov-family-muxers.md. Codecs: H.264 (avc1, ISO avcC), MPEG-4 Part 2 (mp4v, object type 0x20), AAC-LC (mp4a, 1024-sample frames, 1-2 channels), MJPEG (jpeg, progressive fiel); every stream must be copy. Whole-file md5 and Native framemd5 match the pinned darwin-arm64 reference for the 85 mp4-demux and 26 H.264 MP4 corpus inputs with and without -fflags +bitexact (222 byte-exact outputs), plus Native-generated stereo/96 kHz AAC, language, mono-pair, handler-name and H.264+AAC inputs with -fflags +bitexact, -bitexact and no flag. Bitexact off writes the Lavf63.1.102 encoder tag as Native does. MOV specifics: ftyp 'qt  ', wide placeholder, mhlr/dhlr Pascal handlers, FFMP vendor and copied compressor name, SoundDescription v1 + wave/frma/esds + chan (multichannel_as_mono), Macintosh mdhd languages, udta ©swr; no tmcd (no timecode input). MOV SoundDescription v2 (rates above 65535) is refused. Refused before any output opens: PCM (the demuxer lacks mov.c uncompressed chunk packetization), other sample entries/avc3/non-LC AAC/more than 2 channels, non-square SAR, H.264 colour descriptions or monochrome, video timescales below 10000, nonzero creation times, display matrices, source user data other than ©too, -movflags without fragmentation. Fragmented mov output (-movflags frag_keyframe/empty_moov/separate_moof/... and -frag_duration) is byte-exact on the corpora and generated inputs, MJPEG included; see docs/contributing/mp4-fragmented.md. Not covered: files above 4 GiB against Native (unit-tested only), Workers/workerd runs, Linux reference evidence, faststart output, metadata/chapters/tmcd/timecode, encoding. Source sdtp: samples with sample_is_depended_on 2 become disposable and the video stbl gets Native's sdtp (refused on tracks whose edit list drops samples). QuickTime handler names of 128+ bytes keep their Pascal length byte (signed-char mov.c on the pinned arm64 reference). An MPEG-4 VOS colour description is refused in MOV (Native writes colr). Encoded ALAC (-c:a alac from WAV): SoundDescription v1 with wave (frma, cookie, terminator) and chan, mono/stereo up to 65535 Hz, byte-exact (docs/contributing/alac.md). mov_text tracks (encoded from SRT/ASS/WebVTT, copied from MP4/MOV, or encoded from a second text input next to copied streams) go through the byte-exact MOV-family writer; see docs/contributing/mov-text.md. Encoded AC-3 (-c:a ac3/ac3_fixed from WAV): SoundDescription v1 with wave (frma, dac3) and chan, mono/stereo only (more channels are refused), byte-exact (docs/contributing/ac3-encoder.md). Encoded MPEG-4 Part 2 video (the mp4/mov default codec mpeg4 of the reference build, or -c:v mpeg4 for .m4v/ipod, from lavfi or rawvideo input): mp4v with the encoder's global-header extradata in esds, the encoder compressor name, pasp, in MOV mode the tapt atom (clef/prof/enof) for a non-square stream sample aspect ratio (mov_write_trak_tag), the doubled track timescale and movie timescale 1000, byte-exact (docs/contributing/mpeg4-video-encoder.md). Encoded ProRes video (-c:v prores/prores_aw from rawvideo, packages/containers/src/mov/video-mux.ts, NOTICE-MOV-VIDEO, docs/contributing/prores-encoder.md): a separate single-track mOV muxer (movenc.c MODE_MOV) for one keyframe-only video stream produced by the ProRes encoder path: ftyp qt, wide+mdat, moov with mvhd (av_gcd_q movie timescale, at least 1000), tkhd, edts/elst, mdhd (track timescale doubled to at least 10000, language 32767), mhlr/dhlr handlers, vmhd, dinf, stsd video entry (FFMP vendor, compressor name from the encoder metadata: Lavc <encoder> with codec or format bitexact, otherwise Lavc63.1.102 <encoder>; bits_per_coded_sample depth; fiel for the field order), stts, stsc/stco from build_chunks (1 MiB chunks), stsz constant or table, and udta ©swr Lavf63.1.102 unless -fflags bitexact. Sample sizes are planned by a first encoding pass because the sequential WriteHandle needs the mdat size before the payload; layout refusals happen before the output is opened and the output commits only after the moov. Explicitly refused or not compared: every other codec/stream combination (audio, multiple tracks, streamcopy), colr/pasp/clap/gama/metadata/chapters, version-1 duration boxes, co64 and 64-bit mdat, edit delays, fragmentation/movflags, faststart, timecode tracks. Native evidence: byte-exact file comparisons in tests/differential/prores-encoder.test.ts against the pinned reference on macOS arm64. No workerd, production Cloudflare or compatibility certification evidence. Encoded H.263 (the h263 encoding route, docs/contributing/h263-video-encoder.md): the 'h263' sample entry with d263 (FFMP, level 10), fiel (progressive) and pasp with -c:v h263, byte-exact with the pinned reference (tests/differential/h263-video-encoder.test.ts)."
     },
     {
       "id": "muxer.mp2",

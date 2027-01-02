@@ -73,7 +73,7 @@ P macroblocks choose intra when the SAD against the rounded mean plus `16 * lamb
 
 ### Rate control
 
-Without `-q:v`, the one-pass rate control of `ratecontrol.c` runs at `-b:v` (default 200k). Its defaults are `bit_rate_tolerance` 4000000 (raised to five frames' bits when a frame's share exceeds it), `qcompress` 0.5, `qblur` 0.5, `i_qfactor` -0.8, `b_qfactor` 1.25/1.25 and `max_qdiff` 3.
+Without `-q:v` (and without `-flags +qscale`, which `ff_mpv_encode_init` turns into `fixed_qscale` alone, coding every picture at `global_quality` 0, i.e. qscale `-qmin`), the one-pass rate control of `ratecontrol.c` runs at `-b:v` (default 200k). Its defaults are `bit_rate_tolerance` 4000000 (raised to five frames' bits when a frame's share exceeds it), `qcompress` 0.5, `qblur` 0.5, `i_qfactor` -0.8, `b_qfactor` 1.25/1.25 and `max_qdiff` 3.
 
 The predictors, the short-term qscale blur and the `last_qscale_for` limits are kept as in C. The binary32 stores are reproduced with `Math.fround`:
 - `RateControlEntry.qscale`, the quant factors, `q` and `br_compensation` of `ff_rate_estimate_qscale`

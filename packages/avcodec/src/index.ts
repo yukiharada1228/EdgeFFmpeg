@@ -150,6 +150,8 @@ export type {Mpeg12Codec,Mpeg12EncoderOptions,Mpeg12Frame,Mpeg12Packet} from './
 export {mpeg12FrameRates,mpeg2FrameRates} from './mpeg12/tables.js';
 export {Mpeg4VideoEncoder,Mpeg4EncoderError,MPEG4_LIBAVCODEC_IDENT} from './mpeg4/encoder.js';
 export type {Mpeg4EncoderOptions,Mpeg4Frame,Mpeg4Packet} from './mpeg4/encoder.js';
+export {H263VideoEncoder,H263EncoderError,H263_FORMATS,h263SizeError,h263SourceFormat} from './h263/encoder.js';
+export type {H263EncoderOptions,H263Frame,H263Packet} from './h263/encoder.js';
 export {Vp8Decoder,Vp8DecodeError,Vp8Picture,vp8FrameHeaderInfo} from './vp8/decoder.js';
 export {Vp8RangeCoder} from './vp8/range-coder.js';
 export type {Vp8DecoderOptions,Vp8DecodeResult,Vp8Frame,Vp8FrameHeaderInfo} from './vp8/decoder.js';

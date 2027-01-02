@@ -218,6 +218,9 @@ The [mpeg4 (MPEG-4 Part 2) encoder](docs/contributing/mpeg4-video-encoder.md) po
 mpeg4videoenc.c on the same core (I/P VOPs, DC/AC prediction, unrestricted vectors,
 flip-flop rounding, resync markers per slice) and writes raw m4v, AVI, MP4/MOV/ipod and
 Matroska byte-exact with native, also as the default video codec of those muxers.
+The [h263 (baseline H.263) encoder](docs/contributing/h263-video-encoder.md) subclasses
+that core for the five standard picture sizes (restricted vectors, the FLC intra DC, the
+H.263 run-level escape) and writes raw `.h263`, `.3gp`/`.3g2` and MOV byte-exact with native.
 The [MPEG program stream muxers](docs/contributing/mpegps-muxer.md) (`mpeg`, `vob`, `dvd`,
 `svcd`, `vcd`) port mpegenc.c and write `.mpg`/`.vob`/`.dvd` byte-exact with native for
 encoded MPEG-1/2 video (alone or with mp2 audio from a WAV input), mp2 and AC-3 encodes of

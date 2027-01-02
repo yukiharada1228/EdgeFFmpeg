@@ -79,7 +79,7 @@ const FF_ASPECT_EXTENDED=15;
 const h263PixelAspect:readonly (readonly [number,number])[]=[[0,1],[1,1],[12,11],[10,11],[16,11],[40,33]];
 
 /** put_bits.h: a big-endian bit writer. */
-class BitWriter {
+export class BitWriter {
  private data:Uint8Array;private length=0;private acc=0;private bits=0;
  constructor(capacity:number,private readonly limit:number){this.data=new Uint8Array(Math.max(64,Math.min(capacity,limit)));}
  private byte(value:number):void{
@@ -200,14 +200,14 @@ function aspectToInfo(sar:{num:number;den:number}):number{
 /** av_log2 for positive 32-bit values (0 for 0). */
 const log2=(v:number)=>v<=0?0:31-Math.clz32(v);
 
-interface Planes {readonly y:Uint8Array;readonly cb:Uint8Array;readonly cr:Uint8Array}
-interface Picture extends Planes {
+export interface Planes {readonly y:Uint8Array;readonly cb:Uint8Array;readonly cr:Uint8Array}
+export interface Picture extends Planes {
  pts:number;displayNumber:number;codedNumber:number;pictType:number;key:boolean;
  /** Reconstructed planes with the EDGE_WIDTH borders (frame_reconstruction_bitfield covers I and P). */
  recon:Planes|null;
 }
 /** The per-slice MPVEncContext state of encode_thread, with its own dc_val and ac_val buffers. */
-interface Slice {
+export interface Slice {
  readonly me:MotionEstimator;
  startMbY:number;endMbY:number;
  readonly pb:BitWriter;
@@ -215,51 +215,76 @@ interface Slice {
  resyncMbX:number;resyncMbY:number;firstSliceLine:boolean;
 }
 
+/**
+ * The codec switches of ff_mpv_encode_init and ff_h263_encode_init the shared mpegvideo_enc core reads. The MPEG-4 values
+ * are the default; ../h263/encoder.ts subclasses the encoder with the H.263 ones and its own picture header and
+ * macroblock syntax.
+ */
+export interface MpegVideoEncoderVariant {
+ readonly codec:'mpeg4'|'h263';
+ /** me.unrestricted_mv: vectors may point 16 samples past the edges, and frame_end pads the references with draw_edges. */
+ readonly unrestrictedMv:boolean;
+ /** flipflop_rounding: no_rounding toggles on every P picture. */
+ readonly flipflopRounding:boolean;
+ /** h263_pred: MPEG-4 DC/AC prediction, whose buffers ff_h263_clean_intra_table_entries resets for non-intra macroblocks. */
+ readonly h263Pred:boolean;
+ /** m->fcode_tab[mv + MAX_MV]. */
+ readonly fcodeTable:Uint8Array;
+ /** s->min_qcoeff and s->max_qcoeff: the clip_coeffs range. */
+ readonly minQcoeff:number;readonly maxQcoeff:number;
+ /** y_dc_scale_table and c_dc_scale_table. */
+ readonly yDcScaleTable:Uint8Array;readonly cDcScaleTable:Uint8Array;
+}
+const mpeg4Variant:MpegVideoEncoderVariant=Object.freeze({codec:'mpeg4',unrestrictedMv:true,flipflopRounding:true,h263Pred:true,fcodeTable:mpeg4FcodeTable,minQcoeff:-2048,maxQcoeff:2047,yDcScaleTable,cDcScaleTable});
+
 /** The MPEG-4 Part 2 encoder (MPVMainEncContext with Mpeg4EncContext) for one stream. */
 export class Mpeg4VideoEncoder {
  readonly mbWidth:number;readonly mbHeight:number;readonly mbNum:number;
- private readonly opts:Mpeg4EncoderOptions;
- private readonly stride:number;private readonly uvStride:number;private readonly rows:number;private readonly uvRows:number;
- private readonly origin:number;private readonly uvOrigin:number;
- private readonly mbStride:number;private readonly b8Stride:number;
- private readonly shared:MotionShared;
- private readonly slices:Slice[]=[];
- private readonly rtpMode:boolean;
- private readonly rc:RateControl|null;
- private readonly aspectInfo:number;private readonly aspect:[number,number];private readonly sar:{readonly num:number;readonly den:number};
- private readonly timeIncrementBits:number;
- private readonly intraOnly:boolean;private readonly gopSize:number;
- private readonly permutation:Uint8Array;private readonly scantable:Uint8Array;private readonly permutated:Uint8Array;
- private readonly rasterEnd=new Uint8Array(64);
- private readonly permutatedH=new Uint8Array(64);private readonly permutatedV=new Uint8Array(64);
- private readonly qmat:Int32Array[]=[];
- private readonly fdct:(block:Int16Array)=>void;
- private readonly idctPut:(block:Int16Array,dest:Uint8Array,offset:number,stride:number)=>void;
- private readonly idctAdd:(block:Int16Array,dest:Uint8Array,offset:number,stride:number)=>void;
- private readonly blocks:Int16Array[]=[];private readonly blockLastIndex=new Int32Array(6);
- private readonly blockIndex=new Int32Array(6);
- private readonly ebuf:Uint8Array;private readonly mcbuf:Uint8Array;
- private readonly inputPicture:(Picture|null)[]=new Array(MPVENC_MAX_B_FRAMES+1).fill(null);
- private readonly reordered:(Picture|null)[]=new Array(MPVENC_MAX_B_FRAMES+1).fill(null);
- private lastPic:Picture|null=null;private nextPic:Picture|null=null;private cur:Picture|null=null;
- private inputPictureNumber=0;private codedPictureNumber=0;private pictureInGopNumber=0;
- private userSpecifiedPts:number|null=null;
- private pictType=PICT_I;private qscale=1;private lambda=0;private lambda2=0;
- private yDcScale=8;private cDcScale=8;
- private readonly lastLambdaFor=new Int32Array(5);private lastNonBPictType=0;
- private time=0;private lastNonBTime=0;private timeBase=0;private lastTimeBase=0;
- private noRounding=false;private acPredFlag=false;
- private pictureNumber=0;
- private mbVarSum=0;private mcMbVarSum=0;private quality=0;
- private readonly mbIntraTable:Uint8Array;
- private readonly extradataBytes:Uint8Array|null;
- constructor(options:Mpeg4EncoderOptions,limits:{readonly maxPacketBytes:number}){
-  const {width,height}=options;
+ protected readonly opts:Mpeg4EncoderOptions;
+ protected readonly stride:number;protected readonly uvStride:number;protected readonly rows:number;protected readonly uvRows:number;
+ protected readonly origin:number;protected readonly uvOrigin:number;
+ protected readonly mbStride:number;protected readonly b8Stride:number;
+ protected readonly shared:MotionShared;
+ protected readonly slices:Slice[]=[];
+ protected readonly rtpMode:boolean;
+ protected readonly rc:RateControl|null;
+ protected readonly aspectInfo:number;protected readonly aspect:[number,number];protected readonly sar:{readonly num:number;readonly den:number};
+ protected readonly timeIncrementBits:number;
+ protected readonly intraOnly:boolean;protected readonly gopSize:number;
+ protected readonly permutation:Uint8Array;protected readonly scantable:Uint8Array;protected readonly permutated:Uint8Array;
+ protected readonly rasterEnd=new Uint8Array(64);
+ protected readonly permutatedH=new Uint8Array(64);protected readonly permutatedV=new Uint8Array(64);
+ protected readonly qmat:Int32Array[]=[];
+ protected readonly fdct:(block:Int16Array)=>void;
+ protected readonly idctPut:(block:Int16Array,dest:Uint8Array,offset:number,stride:number)=>void;
+ protected readonly idctAdd:(block:Int16Array,dest:Uint8Array,offset:number,stride:number)=>void;
+ protected readonly blocks:Int16Array[]=[];protected readonly blockLastIndex=new Int32Array(6);
+ protected readonly blockIndex=new Int32Array(6);
+ protected readonly ebuf:Uint8Array;protected readonly mcbuf:Uint8Array;
+ protected readonly inputPicture:(Picture|null)[]=new Array(MPVENC_MAX_B_FRAMES+1).fill(null);
+ protected readonly reordered:(Picture|null)[]=new Array(MPVENC_MAX_B_FRAMES+1).fill(null);
+ protected lastPic:Picture|null=null;protected nextPic:Picture|null=null;protected cur:Picture|null=null;
+ protected inputPictureNumber=0;protected codedPictureNumber=0;protected pictureInGopNumber=0;
+ protected userSpecifiedPts:number|null=null;
+ protected pictType=PICT_I;protected qscale=1;protected lambda=0;protected lambda2=0;
+ protected yDcScale=8;protected cDcScale=8;
+ protected readonly lastLambdaFor=new Int32Array(5);protected lastNonBPictType=0;
+ protected time=0;protected lastNonBTime=0;protected timeBase=0;protected lastTimeBase=0;
+ protected noRounding=false;protected acPredFlag=false;
+ protected pictureNumber=0;
+ protected mbVarSum=0;protected mcMbVarSum=0;protected quality=0;
+ protected readonly mbIntraTable:Uint8Array;
+ protected readonly extradataBytes:Uint8Array|null;
+ protected readonly variant:MpegVideoEncoderVariant;
+ constructor(options:Mpeg4EncoderOptions,limits:{readonly maxPacketBytes:number},variant:MpegVideoEncoderVariant=mpeg4Variant){
+  const {width,height}=options,mpeg4=variant.codec==='mpeg4';
+  this.variant=variant;
   if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1)throw new Mpeg4EncoderError('Invalid MPEG-4 video dimensions');
-  if(width>=1<<13||height>=1<<13)throw new Mpeg4EncoderError('dimensions too large for MPEG-4');
   if(options.qmin>options.qmax||options.qmin<=0)throw new Mpeg4EncoderError('qmin and or qmax are invalid, they must be 0 < min <= max');
+  // mpeg4videoenc.c encode_init runs after ff_mpv_encode_init.
+  if(mpeg4&&(width>=1<<13||height>=1<<13))throw new Mpeg4EncoderError('dimensions too large for MPEG-4');
   const g=gcd(options.timeBase.den,options.timeBase.num),timeBase={num:options.timeBase.num/g,den:options.timeBase.den/g};
-  if(timeBase.den>(1<<16)-1)throw new Mpeg4EncoderError(`timebase ${timeBase.num}/${timeBase.den} not supported by MPEG 4 standard, the maximum admitted value for the timebase denominator is ${(1<<16)-1}`);
+  if(mpeg4&&timeBase.den>(1<<16)-1)throw new Mpeg4EncoderError(`timebase ${timeBase.num}/${timeBase.den} not supported by MPEG 4 standard, the maximum admitted value for the timebase denominator is ${(1<<16)-1}`);
   this.opts={...options,timeBase};
   let gopSize=options.gopSize;if(gopSize>600)gopSize=600;
   this.intraOnly=gopSize<=1;this.gopSize=this.intraOnly?12:gopSize;
@@ -285,7 +310,7 @@ export class Mpeg4VideoEncoder {
    pMvTable:mvTable(),bForwMvTable:mvTable(),bBackMvTable:mvTable(),bBidirForwMvTable:mvTable(),bBidirBackMvTable:mvTable(),
    mbType:new Int32Array(mbArray),mbVar:new Int32Array(mbArray),mcMbVar:new Int32Array(mbArray),mbMean:new Uint8Array(mbArray),
    motionVal:new Int16Array(0),source:null,last:null,next:null,
-   origin:this.origin,unrestricted:{width,height},h263Pred:true,mvPenalty:h263MvPenalty};
+   origin:this.origin,...(variant.unrestrictedMv?{unrestricted:{width,height}}:{}),h263Pred:true,mvPenalty:h263MvPenalty};
   // y_size + 2 * c_size entries per slice (ac_val 16 per entry), addressed from b8_stride + 1.
   const ycSize=this.b8Stride*(2*this.mbHeight+1)+2*this.mbStride*(this.mbHeight+1)+2;
   for(let i=0;i<nbSlices;i++){
@@ -310,7 +335,7 @@ export class Mpeg4VideoEncoder {
   for(let i=0;i<6;i++)this.blocks.push(new Int16Array(64));
   this.ebuf=new Uint8Array(16*this.stride+8*this.uvStride+32);
   this.mcbuf=new Uint8Array(18*this.stride+20*this.uvStride);
-  if(options.globalHeader){
+  if(mpeg4&&options.globalHeader){
    const pb=new BitWriter(1024,1024);
    this.writeVisualObjectHeader(pb);this.writeVolHeader(pb);pb.align();
    this.extradataBytes=pb.bytes().slice();
@@ -327,11 +352,11 @@ export class Mpeg4VideoEncoder {
  /** Bytes resident in the encoder's picture buffers for one picture (with its EDGE_WIDTH borders). */
  static pictureBytes(width:number,height:number):number{const mbw=(width+15)>>4,mbh=(height+15)>>4,stride=16*mbw+2*EDGE_WIDTH,rows=16*mbh+2*EDGE_WIDTH;return stride*rows*3/2;}
 
- private allocPlanes():Planes{
+ protected allocPlanes():Planes{
   return {y:new Uint8Array(this.stride*this.rows),cb:new Uint8Array(this.uvStride*this.uvRows),cr:new Uint8Array(this.uvStride*this.uvRows)};
  }
  /** load_input_picture: copies the frame into an aligned picture with the right and bottom edges replicated. */
- private loadPicture(frame:Mpeg4Frame):Picture{
+ protected loadPicture(frame:Mpeg4Frame):Picture{
   const {width,height}=this.opts,stride=this.stride,uvStride=this.uvStride,planes=this.allocPlanes();
   const cw=(width+1)>>1,ch=(height+1)>>1;
   const copy=(dst:Uint8Array,dstOff:number,dstStride:number,src:Uint8Array,srcStride:number,w:number,h:number)=>{for(let r=0;r<h;r++)dst.set(src.subarray(r*srcStride,r*srcStride+w),dstOff+r*dstStride);};
@@ -345,7 +370,7 @@ export class Mpeg4VideoEncoder {
   }
   return {...planes,pts:frame.pts,displayNumber:0,codedNumber:0,pictType:0,key:false,recon:null};
  }
- private loadInput(frame:Mpeg4Frame|null):void{
+ protected loadInput(frame:Mpeg4Frame|null):void{
   // low_delay (no B-frames): encoding_delay 0.
   let encodingDelay=0,flushOffset=1,pic:Picture|null=null;
   if(frame){
@@ -365,7 +390,7 @@ export class Mpeg4VideoEncoder {
   this.inputPicture[encodingDelay]=pic;
  }
  /** set_bframe_chain_length with max_b_frames 0 (b_strategy 0). */
- private setBframeChainLength():void{
+ protected setBframeChainLength():void{
   const input=this.inputPicture;
   if(this.reordered[0]||!input[0])return;
   const chosen=input[0];
@@ -376,7 +401,7 @@ export class Mpeg4VideoEncoder {
   }
   this.reordered[0]=chosen;input[0]=null;chosen.codedNumber=this.codedPictureNumber++;
  }
- private selectInput():Picture|null{
+ protected selectInput():Picture|null{
   for(let i=1;i<=MPVENC_MAX_B_FRAMES;i++)this.reordered[i-1]=this.reordered[i]!;
   this.reordered[MPVENC_MAX_B_FRAMES]=null;
   this.setBframeChainLength();
@@ -386,14 +411,14 @@ export class Mpeg4VideoEncoder {
   return pic;
  }
  /** update_qscale for the linear quantizer. */
- private updateQscale():void{
+ protected updateQscale():void{
   this.qscale=Math.min(Math.max((this.lambda*139+FF_LAMBDA_SCALE*64)>>(FF_LAMBDA_SHIFT+7),this.opts.qmin),this.opts.qmax);
   this.lambda2=(this.lambda*this.lambda+(FF_LAMBDA_SCALE>>1))>>FF_LAMBDA_SHIFT;
  }
  /** ff_set_qscale: the DC scales follow the (identity) chroma qscale table. */
- private setQscale(qscale:number):void{
+ protected setQscale(qscale:number):void{
   this.qscale=Math.min(Math.max(qscale,1),31);
-  this.yDcScale=yDcScaleTable[this.qscale]!;this.cDcScale=cDcScaleTable[this.qscale]!;
+  this.yDcScale=this.variant.yDcScaleTable[this.qscale]!;this.cDcScale=this.variant.cDcScaleTable[this.qscale]!;
  }
 
  /** ff_mpv_encode_picture with one input frame (or null to drain); returns the packet it produces, if any. */
@@ -409,7 +434,7 @@ export class Mpeg4VideoEncoder {
   for(const slice of this.slices)slice.pb.reset();
   this.encodePicture(signal);
   // frame_end: the reference gets its EDGE_WIDTH borders for the unrestricted vectors of the next picture.
-  if(!this.intraOnly&&pic.recon)this.drawEdges(pic.recon);
+  if(this.variant.unrestrictedMv&&!this.intraOnly&&pic.recon)this.drawEdges(pic.recon);
   this.lastLambdaFor[this.pictType]=this.quality;
   this.lastNonBPictType=this.pictType;
   main.align();
@@ -422,7 +447,7 @@ export class Mpeg4VideoEncoder {
   return packet;
  }
  /** draw_edges_8_c with EDGE_TOP | EDGE_BOTTOM over the 16-aligned picture (h_edge_pos = 16 * mb_width). */
- private drawEdges(planes:Planes):void{
+ protected drawEdges(planes:Planes):void{
   const draw=(data:Uint8Array,stride:number,origin:number,w:number,h:number,edge:number)=>{
    for(let y=0;y<h;y++){const row=origin+y*stride,left=data[row]!,right=data[row+w-1]!;data.fill(left,row-edge,row);data.fill(right,row+w,row+w+edge);}
    const first=origin-edge,last=origin+(h-1)*stride-edge;
@@ -434,14 +459,14 @@ export class Mpeg4VideoEncoder {
   draw(planes.cr,this.uvStride,this.uvOrigin,w>>1,h>>1,EDGE_WIDTH>>1);
  }
  /** encode_picture. */
- private encodePicture(signal?:AbortSignal):void{
+ protected encodePicture(signal?:AbortSignal):void{
   const pic=this.cur!,s=this.shared,opts=this.opts;
   // set_frame_distances and ff_set_mpeg4_time
   this.time=pic.pts*opts.timeBase.num;
   s.ppTime=this.time-this.lastNonBTime;this.lastNonBTime=this.time;
   this.lastTimeBase=this.timeBase;this.timeBase=Math.floor(this.time/opts.timeBase.den);
   if(this.pictType===PICT_I)this.noRounding=false;
-  else this.noRounding=!this.noRounding;
+  else if(this.variant.flipflopRounding)this.noRounding=!this.noRounding;
   if(opts.globalQuality===null){
    this.lambda=this.lastLambdaFor[this.lastNonBPictType]!;
    this.updateQscale();
@@ -469,7 +494,7 @@ export class Mpeg4VideoEncoder {
   // sc_threshold 0: any positive score turns a P-frame into an I-frame.
   if(sceneChange>0&&this.pictType===PICT_P){this.pictType=PICT_I;s.pictType=PICT_I;pic.pictType=PICT_I;s.mbType.fill(CANDIDATE_MB_TYPE_INTRA);}
   if(this.pictType===PICT_P){
-   s.fCode=bestFcode(s,s.pMvTable,CANDIDATE_MB_TYPE_INTER,this.mbNum,mpeg4FcodeTable);
+   s.fCode=bestFcode(s,s.pMvTable,CANDIDATE_MB_TYPE_INTER,this.mbNum,this.variant.fcodeTable);
    fixLongMvs(s,s.pMvTable,s.fCode,CANDIDATE_MB_TYPE_INTER,false,16);
   }
   // estimate_qp
@@ -478,6 +503,8 @@ export class Mpeg4VideoEncoder {
    if(this.quality<0)throw new Mpeg4EncoderError('Rate control failed');
   }else this.quality=opts.globalQuality!;
   this.lambda=this.quality;this.updateQscale();
+  // Reduce clipping problems of the +-127 coefficient range (H.263) in rate-controlled I pictures.
+  if(this.qscale<3&&this.variant.maxQcoeff<=128&&this.pictType===PICT_I&&opts.globalQuality===null)this.qscale=3;
   pic.key=this.pictType===PICT_I;pic.pictType=this.pictType;
   if(pic.key)this.pictureInGopNumber=0;
   // Intra-only streams reconstruct nothing; the packet does not depend on it.
@@ -489,7 +516,7 @@ export class Mpeg4VideoEncoder {
  }
 
  /** mpeg4_encode_visual_object_header: simple profile, level 1 (profile and level are unset). */
- private writeVisualObjectHeader(pb:BitWriter):void{
+ protected writeVisualObjectHeader(pb:BitWriter):void{
   pb.put32(VOS_STARTCODE);pb.put(8,0x01);
   pb.put32(VISUAL_OBJ_STARTCODE);
   pb.put(1,1);pb.put(4,1);pb.put(3,1);// is_visual_object_identifier, vo_ver_id 1, priority
@@ -498,7 +525,7 @@ export class Mpeg4VideoEncoder {
   pb.stuffing();
  }
  /** mpeg4_encode_vol_header(0, 0) for the simple object type, with the "Lavc" user data unless bitexact. */
- private writeVolHeader(pb:BitWriter):void{
+ protected writeVolHeader(pb:BitWriter):void{
   const opts=this.opts;
   pb.put32(0x100);pb.put32(0x120);
   pb.put(1,0);pb.put(8,1);// random access vol, SIMPLE_VO_TYPE
@@ -522,7 +549,7 @@ export class Mpeg4VideoEncoder {
   if(!opts.bitexact){pb.put32(USER_DATA_STARTCODE);for(let i=0;i<MPEG4_LIBAVCODEC_IDENT.length;i++)pb.put(8,MPEG4_LIBAVCODEC_IDENT.charCodeAt(i));}
  }
  /** mpeg4_encode_gop_header. */
- private writeGopHeader(pb:BitWriter):void{
+ protected writeGopHeader(pb:BitWriter):void{
   const den=this.opts.timeBase.den;
   pb.put32(GOP_STARTCODE);
   const time=this.cur!.pts*this.opts.timeBase.num;
@@ -535,7 +562,7 @@ export class Mpeg4VideoEncoder {
   pb.stuffing();
  }
  /** mpeg4_encode_picture_header. */
- private writePictureHeader(pb:BitWriter):void{
+ protected writePictureHeader(pb:BitWriter):void{
   const opts=this.opts,den=opts.timeBase.den;
   if(this.pictType===PICT_I){
    if(!opts.globalHeader){this.writeVisualObjectHeader(pb);this.writeVolHeader(pb);}
@@ -556,7 +583,7 @@ export class Mpeg4VideoEncoder {
   if(this.pictType!==PICT_I)pb.put(3,this.shared.fCode);
  }
  /** ff_mpeg4_encode_video_packet_header. */
- private writeVideoPacketHeader(pb:BitWriter,mbX:number,mbY:number):void{
+ protected writeVideoPacketHeader(pb:BitWriter,mbX:number,mbY:number):void{
   const mbNumBits=log2(this.mbNum-1)+1;
   pb.put(this.pictType===PICT_I?16:this.shared.fCode+15,0);
   pb.put(1,1);
@@ -565,13 +592,13 @@ export class Mpeg4VideoEncoder {
   pb.put(1,0);
  }
  /** ff_init_block_index followed by ff_update_block_index for macroblock (mbX, mbY). */
- private setBlockIndex(mbX:number,mbY:number):void{
+ protected setBlockIndex(mbX:number,mbY:number):void{
   const b8=this.b8Stride,mbs=this.mbStride,bi=this.blockIndex;
   bi[0]=b8*(mbY*2)+mbX*2;bi[1]=bi[0]+1;bi[2]=b8*(mbY*2+1)+mbX*2;bi[3]=bi[2]+1;
   bi[4]=mbs*(mbY+1)+b8*this.mbHeight*2+mbX;bi[5]=mbs*(mbY+this.mbHeight+2)+b8*this.mbHeight*2+mbX;
  }
  /** ff_mpeg4_clean_buffers (AC of the row above) and ff_h263_mpeg4_reset_dc at a video packet start. */
- private resetPredictors(slice:Slice,mbX:number,mbY:number):void{
+ protected resetPredictors(slice:Slice,mbX:number,mbY:number):void{
   const b8=this.b8Stride,mbs=this.mbStride,base=b8+1,dc=slice.dcVal,ac=slice.acVal;
   const lXy=(2*mbY-1)*b8+mbX*2-1,uXy=2*this.mbHeight*b8+mbY*mbs+mbX-1,vXy=uXy+mbs*(this.mbHeight+1);
   ac.fill(0,16*(base+lXy),16*(base+lXy+b8*2+1));
@@ -583,7 +610,7 @@ export class Mpeg4VideoEncoder {
   for(let i=u-mbs-1;i<u;i++){dc[base+i]=1024;dc[base+i+v-u]=1024;}
  }
  /** ff_clean_intra_table_entries for a non-intra macroblock that was intra before. */
- private cleanIntraTableEntries(slice:Slice,xy:number):void{
+ protected cleanIntraTableEntries(slice:Slice,xy:number):void{
   if(!this.mbIntraTable[xy])return;
   this.mbIntraTable[xy]=0;
   const b8=this.b8Stride,base=b8+1,bi=this.blockIndex,dc=slice.dcVal,ac=slice.acVal,x=bi[0]!;
@@ -596,7 +623,7 @@ export class Mpeg4VideoEncoder {
  }
 
  /** encode_thread for one slice context. */
- private encodeSlice(slice:Slice,signal?:AbortSignal):void{
+ protected encodeSlice(slice:Slice,signal?:AbortSignal):void{
   const s=this.shared,pb=slice.pb;
   slice.resyncMbX=0;slice.resyncMbY=0;slice.firstSliceLine=true;
   for(let mbY=slice.startMbY;mbY<slice.endMbY;mbY++){
@@ -621,14 +648,16 @@ export class Mpeg4VideoEncoder {
     const mv=s.motionVal,b8=this.b8Stride,at=(index:number)=>2*(index+4),bx=this.blockIndex[0]!;
     for(const index of [bx,bx+1,bx+b8,bx+b8+1]){mv[at(index)]=motionX;mv[at(index)+1]=motionY;}
     if(intra){s.pMvTable[ti]=0;s.pMvTable[ti+1]=0;}
-    else this.cleanIntraTableEntries(slice,xy);
+    else if(this.variant.h263Pred)this.cleanIntraTableEntries(slice,xy);
    }
   }
-  pb.stuffing();pb.align();
+  this.writeSliceEnd(pb);
  }
+ /** write_slice_end: ff_mpeg4_stuffing, then flush_put_bits. */
+ protected writeSliceEnd(pb:BitWriter):void{pb.stuffing();pb.align();}
 
  /** encode_mb_internal (4:2:0), mpeg4_encode_mb and mpv_reconstruct_mb. */
- private encodeMacroblock(slice:Slice,mbX:number,mbY:number,intra:boolean,motionX:number,motionY:number):void{
+ protected encodeMacroblock(slice:Slice,mbX:number,mbY:number,intra:boolean,motionX:number,motionY:number):void{
   const s=this.shared,pic=this.cur!,{width,height}=this.opts,stride=this.stride,uvStride=this.uvStride,qscale=this.qscale;
   const blocks=this.blocks,skipDct=[false,false,false,false,false,false];
   let srcY=pic.y,srcCb=pic.cb,srcCr=pic.cr;const wrapY=stride,wrapC=uvStride;
@@ -677,7 +706,7 @@ export class Mpeg4VideoEncoder {
   }
  }
  /** mpeg_motion_internal for 16x16 frame prediction with the H.263 chroma vector (put, or put_no_rnd when no_rounding). */
- private motion(destY:Uint8Array,destCb:Uint8Array,destCr:Uint8Array,dOffY:number,dOffC:number,ref:Planes,mx:number,my:number,mbX:number,mbY:number):void{
+ protected motion(destY:Uint8Array,destCb:Uint8Array,destCr:Uint8Array,dOffY:number,dOffC:number,ref:Planes,mx:number,my:number,mbX:number,mbY:number):void{
   const stride=this.stride,uvStride=this.uvStride,op=this.noRounding?putPixelsNoRnd:putPixels;
   const dxy=((my&1)<<1)|(mx&1),srcX=mbX*16+(mx>>1),srcY=mbY*16+(my>>1);
   const uvdxy=dxy|(my&2)|((mx&2)>>1),uvX=srcX>>1,uvY=srcY>>1;
@@ -696,7 +725,7 @@ export class Mpeg4VideoEncoder {
   op(destCr,dOffC,crData,crOff,uvStride,8,8,uvdxy);
  }
  /** dct_quantize_c with the H.263 biases (intra 0, inter -1/4), clip_coeffs and ff_block_permute; returns block_last_index. */
- private quantize(block:Int16Array,n:number,qscale:number,intra:boolean):number{
+ protected quantize(block:Int16Array,n:number,qscale:number,intra:boolean):number{
   this.fdct(block);
   let startI:number,lastNonZero:number,bias:number;
   const qmat=this.qmat[qscale]!;
@@ -720,32 +749,33 @@ export class Mpeg4VideoEncoder {
     max|=level;
    }else block[j]=0;
   }
-  const overflow=2047<max;
+  const overflow=this.variant.maxQcoeff<max;
   if(this.opts.dsp==='neon'&&lastNonZero>0){
    const temp=new Int16Array(64);
    for(let i=0;i<=lastNonZero;i++){const j=scan[i]!;temp[j]=block[j]!;block[j]=0;}
    for(let i=0;i<=lastNonZero;i++){const j=scan[i]!;block[this.permutation[j]!]=temp[j]!;}
   }
   if(overflow){
-   for(let i=intra?1:0;i<=lastNonZero;i++){const j=this.permutated[i]!,level=block[j]!;block[j]=level>2047?2047:level< -2048?-2048:level;}
+   const maxLevel=this.variant.maxQcoeff,minLevel=this.variant.minQcoeff;
+   for(let i=intra?1:0;i<=lastNonZero;i++){const j=this.permutated[i]!,level=block[j]!;block[j]=level>maxLevel?maxLevel:level<minLevel?minLevel:level;}
   }
   return lastNonZero;
  }
  /** dct_unquantize_h263_intra (int16 stores). */
- private unquantizeIntra(block:Int16Array,n:number,qscale:number):void{
+ protected unquantizeIntra(block:Int16Array,n:number,qscale:number):void{
   const qmul=qscale<<1,qadd=(qscale-1)|1;
   block[0]=block[0]!*(n<4?this.yDcScale:this.cDcScale);
   const count=this.acPredFlag?63:this.rasterEnd[this.blockLastIndex[n]!]!;
   for(let i=1;i<=count;i++){const level=block[i]!;if(level)block[i]=level<0?level*qmul-qadd:level*qmul+qadd;}
  }
  /** dct_unquantize_h263_inter (int16 stores). */
- private unquantizeInter(block:Int16Array,n:number,qscale:number):void{
+ protected unquantizeInter(block:Int16Array,n:number,qscale:number):void{
   const qmul=qscale<<1,qadd=(qscale-1)|1,count=this.rasterEnd[this.blockLastIndex[n]!]!;
   for(let i=0;i<=count;i++){const level=block[i]!;if(level)block[i]=level<0?level*qmul-qadd:level*qmul+qadd;}
  }
 
  /** mpeg4_encode_ac_coeffs from scan position i to last_index. */
- private writeAc(pb:BitWriter,block:Int16Array,lastIndex:number,start:number,scan:Uint8Array,table:{bits:Uint32Array;len:Uint8Array}):void{
+ protected writeAc(pb:BitWriter,block:Int16Array,lastIndex:number,start:number,scan:Uint8Array,table:{bits:Uint32Array;len:Uint8Array}):void{
   let lastNonZero=start-1,i=start;
   for(;i<lastIndex;i++){
    const level=block[scan[i]!]!;
@@ -761,7 +791,7 @@ export class Mpeg4VideoEncoder {
   else pb.put(30,esc3(1,run,level));
  }
  /** ff_h263_pred_motion for block 0. */
- private predMotion(slice:Slice,mbX:number):[number,number]{
+ protected predMotion(slice:Slice,mbX:number):[number,number]{
   const mv=this.shared.motionVal,b8=this.b8Stride,xy=this.blockIndex[0]!,at=(index:number)=>2*(index+4);
   const ax=mv[at(xy-1)]!,ay=mv[at(xy-1)+1]!;
   if(slice.firstSliceLine){
@@ -776,7 +806,7 @@ export class Mpeg4VideoEncoder {
   return [midPred(ax,bx,cx),midPred(ay,by,cy)];
  }
  /** ff_h263_encode_motion. */
- private motionCode(pb:BitWriter,val:number,fCode:number):void{
+ protected motionCode(pb:BitWriter,val:number,fCode:number):void{
   if(val===0){pb.put(1,1);return;}
   const bitSize=fCode-1,range=1<<bitSize,bits=6+bitSize;
   val=(val<<(32-bits))>>(32-bits);
@@ -787,7 +817,7 @@ export class Mpeg4VideoEncoder {
   if(bitSize>0)pb.put(bitSize,low);
  }
  /** mpeg4_encode_mb for an inter macroblock of a P-frame (16x16, no dquant, no B-frames to check for the skip). */
- private writeInterMacroblock(slice:Slice,mbX:number,motionX:number,motionY:number):void{
+ protected writeInterMacroblock(slice:Slice,mbX:number,motionX:number,motionY:number):void{
   const pb=slice.pb;
   let cbp=0;
   for(let i=0;i<6;i++)if(this.blockLastIndex[i]!>=0)cbp|=1<<(5-i);
@@ -805,13 +835,13 @@ export class Mpeg4VideoEncoder {
   }
  }
  /** mpeg4_pred_dc. */
- private predDc(slice:Slice,n:number):{pred:number;dir:number}{
+ protected predDc(slice:Slice,n:number):{pred:number;dir:number}{
   const base=this.b8Stride+1,dc=slice.dcVal,at=base+this.blockIndex[n]!,wrap=n<4?this.b8Stride:this.mbStride;
   const a=dc[at-1]!,b=dc[at-1-wrap]!,c=dc[at-wrap]!;
   return Math.abs(a-b)<Math.abs(b-c)?{pred:c,dir:1}:{pred:a,dir:0};
  }
  /** get_block_rate over the intra AC coefficients. */
- private blockRate(block:Int16Array,lastIndex:number,scan:Uint8Array):number{
+ protected blockRate(block:Int16Array,lastIndex:number,scan:Uint8Array):number{
   let last=0,rate=0;
   for(let j=1;j<=lastIndex;j++){
    const level=block[scan[j]!]!;
@@ -824,7 +854,7 @@ export class Mpeg4VideoEncoder {
   return rate;
  }
  /** decide_ac_pred (every macroblock of a picture has the same qscale: no rescaling); returns ac_pred. */
- private decideAcPred(slice:Slice,dir:number[],scans:Uint8Array[],zigzagLastIndex:Int32Array):boolean{
+ protected decideAcPred(slice:Slice,dir:number[],scans:Uint8Array[],zigzagLastIndex:Int32Array):boolean{
   const blocks=this.blocks,perm=this.permutation,ac=slice.acVal,base=this.b8Stride+1;
   let score=0;
   zigzagLastIndex.set(this.blockLastIndex);
@@ -850,7 +880,7 @@ export class Mpeg4VideoEncoder {
   return false;
  }
  /** restore_ac_coeffs. */
- private restoreAcCoeffs(slice:Slice,dir:number[],scans:Uint8Array[],zigzagLastIndex:Int32Array):void{
+ protected restoreAcCoeffs(slice:Slice,dir:number[],scans:Uint8Array[],zigzagLastIndex:Int32Array):void{
   const perm=this.permutation,ac=slice.acVal,base=this.b8Stride+1;
   this.blockLastIndex.set(zigzagLastIndex);
   for(let n=0;n<6;n++){
@@ -861,7 +891,7 @@ export class Mpeg4VideoEncoder {
   }
  }
  /** mpeg4_encode_mb for an intra macroblock (I or P picture). */
- private writeIntraMacroblock(slice:Slice,mbX:number,mbY:number):void{
+ protected writeIntraMacroblock(slice:Slice,mbX:number,mbY:number):void{
   void mbX;void mbY;
   const pb=slice.pb,blocks=this.blocks,dc=slice.dcVal,base=this.b8Stride+1;
   const dcDiff=[0,0,0,0,0,0],dir=[0,0,0,0,0,0];

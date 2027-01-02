@@ -33,7 +33,7 @@ export type Mpeg4Muxer='m4v'|'avi'|'mp4'|'mov'|'ipod'|'matroska';
 /** What an MPEG-4 video output carries past the rawvideo rewrite. */
 export interface Mpeg4VideoRequest {
  /** The raw MPEG-1/2 muxers are carried so that their codec refusal follows the encoder open, as in ffmpeg. */
- readonly url:string;readonly codec:'mpeg4';readonly muxer:Mpeg4Muxer|'mpeg1video'|'mpeg2video';
+ readonly url:string;readonly codec:'mpeg4';readonly muxer:Mpeg4Muxer|'mpeg1video'|'mpeg2video'|'h263';
  /** global_quality (FF_QP2LAMBDA * -q:v, truncated), or null for the default rate control. */
  readonly globalQuality:number|null;
  readonly bitRate:number;readonly qmin:number;readonly qmax:number;readonly gopSize:number;readonly maxBFrames:0;
@@ -56,9 +56,9 @@ const videoSpecifiers=['',':v',':v:0',':0'];
  * The muxer av_guess_format resolves for -f or the file name. A .m4v name selects the ipod muxer (registered before m4v, same
  * score), whose default video codec is h264; only -f m4v selects the raw muxer.
  */
-export function mpeg4OutputMuxer(file:ParsedCommand['outputs'][number]):Mpeg4Muxer|'mpeg1video'|'mpeg2video'|'other'{
+export function mpeg4OutputMuxer(file:ParsedCommand['outputs'][number]):Mpeg4Muxer|'mpeg1video'|'mpeg2video'|'h263'|'other'{
  const format=formatOf(file);
- if(format!==null)return format==='m4v'||format==='avi'||format==='mp4'||format==='mov'||format==='ipod'||format==='matroska'||format==='mpeg1video'||format==='mpeg2video'?format:'other';
+ if(format!==null)return format==='m4v'||format==='avi'||format==='mp4'||format==='mov'||format==='ipod'||format==='matroska'||format==='mpeg1video'||format==='mpeg2video'||format==='h263'?format:'other';
  if(/\.m4v$/i.test(file.url))return 'ipod';
  if(/\.avi$/i.test(file.url))return 'avi';
  if(/\.mp4$/i.test(file.url))return 'mp4';
@@ -66,6 +66,7 @@ export function mpeg4OutputMuxer(file:ParsedCommand['outputs'][number]):Mpeg4Mux
  if(/\.mkv$/i.test(file.url))return 'matroska';
  if(/\.m1v$/i.test(file.url))return 'mpeg1video';
  if(/\.m2v$/i.test(file.url))return 'mpeg2video';
+ if(/\.h263$/i.test(file.url))return 'h263';
  return 'other';
 }
 /** Whether this output is an MPEG-4 encode: -c:v mpeg4, or no video codec and a muxer whose default video codec is mpeg4. */
@@ -175,10 +176,13 @@ export function prepareMpeg4VideoOutput(command:ParsedCommand,profile:Expression
    if(!Number.isSafeInteger(globalQuality)||globalQuality>2147483647)unsupported('-q:v values beyond the int range are not implemented');
   }
  }
+ // ff_mpv_encode_init takes fixed_qscale from AV_CODEC_FLAG_QSCALE alone: with -flags +qscale and no usable -q:v every
+ // picture uses frame->quality = global_quality = 0 (qscale clipped to qmin) and encode_picture skips its I-picture qscale 3 lift.
+ if(globalQuality===null&&(flags&codecFlags.qscale))globalQuality=0;
  if(muxer==='matroska')requireMatroskaBitexact(formatBitexact);
  retained.push({name:'-f',value:'rawvideo'},{name:'-c:v',value:'rawvideo'});
  const globalHeader=explicitGlobalHeader||muxer==='mp4'||muxer==='mov'||muxer==='ipod'||muxer==='matroska';
- const request:Mpeg4VideoRequest=Object.freeze({url:output.url,codec:'mpeg4',muxer:muxer as Mpeg4Muxer|'mpeg1video'|'mpeg2video',globalQuality,bitRate,qmin,qmax,gopSize,maxBFrames:0,threads,threadType,acPred:(flags&codecFlags.aic)!==0,globalHeader,codecBitexact,formatBitexact,displayAspect,overwrite,noOverwrite,warnings:Object.freeze(warnings)});
+ const request:Mpeg4VideoRequest=Object.freeze({url:output.url,codec:'mpeg4',muxer:muxer as Mpeg4Muxer|'mpeg1video'|'mpeg2video'|'h263',globalQuality,bitRate,qmin,qmax,gopSize,maxBFrames:0,threads,threadType,acPred:(flags&codecFlags.aic)!==0,globalHeader,codecBitexact,formatBitexact,displayAspect,overwrite,noOverwrite,warnings:Object.freeze(warnings)});
  return Object.freeze({command:{global:command.global,inputs:command.inputs,outputs:[{url:output.url,options:retained}]},request});
 }
 /** The stream the backend describes when it starts writing. */
@@ -224,7 +228,7 @@ export async function writeMpeg4Video(context:BackendContext,request:Mpeg4VideoR
    threads:sliceThreads(request,stream.height),bitexact:request.codecBitexact,acPred:request.acPred,globalHeader:request.globalHeader,dsp:stream.arithmetic==='scalar'?'c':'neon'},{maxPacketBytes});
  }catch(error){if(error instanceof Mpeg4EncoderError)invalid(error.message,error.exitCode);throw error;}
  // FF_OFMT_FLAG_ONLY_DEFAULT_CODECS of the raw MPEG-1/2 muxers: avformat_write_header (EINVAL) runs after the encoder opened.
- if(request.muxer==='mpeg1video'||request.muxer==='mpeg2video')invalid(`${request.muxer} muxer supports only codec ${request.muxer} for type video`);
+ if(request.muxer==='mpeg1video'||request.muxer==='mpeg2video'||request.muxer==='h263')invalid(`${request.muxer} muxer supports only codec ${request.muxer} for type video`);
  // The muxers receive the encoder's sample aspect ratio, which ff_mpv_encode_init reduced to 255/255.
  const coded=encoder.sampleAspectRatio,streamSar:Rational={num:BigInt(coded.num),den:BigInt(coded.den)};
  // Resident pictures: the input copy, the reference and the current reconstruction.
