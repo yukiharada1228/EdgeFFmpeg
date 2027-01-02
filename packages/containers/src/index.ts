@@ -38,6 +38,8 @@ export {MatroskaDemuxError} from './matroska/ebml.js';
 export {muxMp4} from './mp4/mux.js';
 export {planMp4Copy} from './mp4/copy-plan.js';
 export {buildMovVariant,muxMovVariant,MOV_LIBAVFORMAT_IDENT} from './mp4/mov-variant.js';
+export {planMovFragments,muxMovFragments,resolveMovFragmentFlags,MOV_FLAGS,MOV_FLAG_NAMES} from './mp4/mov-fragment.js';
+export type {MovFragmentMode,MovFragmentSettings,MovFragmentPacketRef,MovFragmentPiece,MovFragmentOptions,MovFragmentLayout,MovFragmentMuxOptions} from './mp4/mov-fragment.js';
 export type {MovVariantMode,MovWriterMode,MovVariantCodec,MovVariantStream,MovVariantOptions,MovVariantLayout,MovVariantMuxOptions} from './mp4/mov-variant.js';
 export {inspectMovVariantSource} from './mp4/mov-variant-source.js';
 export type {MovVariantSource,MovVariantSourceTrack,MovVariantSourceOptions} from './mp4/mov-variant-source.js';

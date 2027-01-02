@@ -105,7 +105,9 @@ Refused as not implemented (exit 1), before the output opens:
 - Source properties whose output is not ported: nonzero creation times, display matrices, movie/track user data
   other than an iTunes `©too` or a QuickTime `©swr` encoder atom (replaced by `mux.c` anyway), top-level
   `meta`/`udta`, and extra trak/moov boxes.
-- `-movflags` (faststart, fragmentation): refused by the option parser, as for `mp4`.
+- `-movflags` and the fragmentation options: refused for ipod, 3gp, 3g2 and psp; `-movflags` without fragmentation
+  (`faststart`, ...) is refused for mov as for `mp4`. Fragmented mov (and mp4, ismv) output is
+  [Fragmented MP4/MOV output](mp4-fragmented.md).
 
 ## Evidence
 

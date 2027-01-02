@@ -1490,9 +1490,24 @@ The same copy path now writes the mov, ipod, 3gp, 3g2 and psp muxers with
 byte-exact Native output (whole-file md5 and Native framemd5) for H.264,
 MPEG-4 Part 2, AAC-LC and MOV MJPEG: 888 corpus outputs for mov/ipod/3gp/3g2,
 16 psp outputs with 206 reproduced PSP refusals, 81 generated-input outputs,
-extension selection and the m4a/3gp/3g2 demuxer aliases. PCM, fragmented or
-faststart output, metadata and Workers runs remain open. See
+extension selection and the m4a/3gp/3g2 demuxer aliases. PCM, faststart
+output, metadata and Workers runs remain open. See
 [MOV-family muxers](mov-family-muxers.md).
+
+## Fragmented MP4/MOV output and ismv
+
+The copy path also writes fragmented mp4 and mov (`-movflags frag_keyframe`,
+`empty_moov`, `default_base_moof`, `omit_tfhd_offset`, `separate_moof`,
+`frag_every_frame`, `skip_trailer`, `-frag_duration`, `-min_frag_duration`,
+`-frag_size`, `-fragment_index`) and the `ismv` muxer, replaying the demuxer
+order, mux.c's interleaver and `avoid_negative_ts` in front of a port of
+movenc.c's fragment state machine (moof/traf/tfhd/tfdt/trun/tfxd, mfra). Output
+is byte-exact (whole-file md5 and Native framemd5) for 1110 corpus outputs in
+five modes and 136 generated-input outputs (H.264, MPEG-4, AAC, MOV MJPEG;
+video+audio, B-frames, audio only, frag_duration-driven, long audio). Native
+option and `mov_init` refusals are reproduced; `dash`/`cmaf`/`global_sidx`,
+`isml`, `ism_lookahead`, `delay_moov`, `hybrid_fragmented` and the encoder
+routes are refused. See [Fragmented MP4/MOV output](mp4-fragmented.md).
 
 The latest fully passing root report (v18, 2026-11-21T10:50:28.827Z) passed1004tests,
 448contracts and14gates with stable source/reference. It covers the MP4 mux/CLI

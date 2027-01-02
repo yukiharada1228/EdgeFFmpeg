@@ -123,7 +123,7 @@ it('refuses unported source properties and codec variants before opening any out
    const result=await edge(root,['-i','/'+input,'-c','copy','-f',mode,'-y','/edge.out']);
    expect(result.exitCode,input).toBe(1);expect(result.diagnostics.map(d=>d.message)).toEqual([message]);expect(existsSync(join(root,'edge.out'))).toBe(false);
   }
-  const movflags=await edge(root,['-i','/x-stereo.mp4','-c','copy','-movflags','+faststart','-f','mov','-y','/edge.out']);expect(movflags.exitCode).toBe(1);expect(movflags.diagnostics[0]!.message).toBe('Unsupported option: -movflags');
+  const movflags=await edge(root,['-i','/x-stereo.mp4','-c','copy','-movflags','+faststart','-f','mov','-y','/edge.out']);expect(movflags.exitCode).toBe(1);expect(movflags.diagnostics[0]!.message).toBe('-movflags without fragmentation (faststart, rtphint, metadata and colour flags) is not implemented');
   const encode=await edge(root,['-i','/x-stereo.mp4','-c:v','copy','-c:a','aac','-f','3gp','-y','/edge.out']);expect(encode.exitCode).toBe(1);expect(encode.diagnostics[0]!.message).toBe('MP4 encoding is not implemented; selected streams require copy');
   expect(readdirSync(root).filter(name=>name.startsWith('edge'))).toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});}
