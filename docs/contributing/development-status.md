@@ -34,6 +34,16 @@ libm functions, 32 inverse MDCTs and 48 DSP cases match the pinned static librar
 reference over 16 output variants, and all twelve test vectors decoded byte-exact during development. Mapping
 families 2 and 255 and a silent channel after its stream's channel are refused. See [Opus decoder](opus.md).
 
+DTS core decoding: a port of dcadec.c/dca_core.c, dcadsp.c, dcadct.c, synth_filter.c and dca_parser.c decodes the
+core substream (channel arrangements 0-9 with 64x/128x LFE, Huffman/block/raw quantization, transients, high-frequency
+VQ, ADPCM, joint intensity, sum/difference) from raw `.dts` (dts_probe, the `.dts` extension bonus and its mp3 tie, the
+DCA parser with junk and truncation; 16-bit BE/LE and 14-bit BE/LE bitstreams) to s16le/s32le/f32le/WAV/framemd5/
+framecrc, and copies it into the raw dts muxer; Matroska files with one A_DTS track decode and copy the same way, with
+the av_rescale_delta frame clock. The default float path reproduces the pinned arm64 NEON synthesis filter,
+the 32-point inverse MDCT over an emulated ff_tx_fft16_ns_float_neon and the NEON LFE interpolation; `-bitexact`/`-flags
++bitexact` selects the fixed-point S32P path. Both match native byte for byte on encoder-made and synthesized streams.
+XCH/XXCH/X96/XBR and the extension substream (XLL, LBR) are refused unless `-core_only 1`; DTS in MPEG-TS is refused. See [DTS core decoder](dts.md).
+
 mov_text (3GPP timed text) joins the subtitle path and the MOV family: ports of movtextenc.c/movtextdec.c encode
 SRT/ASS/WebVTT into mp4, mov (QuickTime `text`) and ipod with movenc.c's tx3g entry, handlers, `nmhd`/`gmhd` and
 subtitle end samples (style records for bold/italic/underline/colour/alpha/font/size, highlight boxes), decode MP4/MOV

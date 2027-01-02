@@ -134,6 +134,8 @@ function probeScore(buf:Uint8Array,size:number,url:string|undefined):number{
  if(nodat===2)score=Math.min(24,score);
  return score;
 }
+/** The mp3 demuxer's av_probe_input_format3 score for one probe buffer (other raw probes compare against it). */
+export function mp3ProbeBufferScore(buf:Uint8Array,url?:string):number{return probeScore(buf,buf.length,url);}
 /** av_probe_input_buffer2 for mp3 alone: the score native reports once it
  * exceeds AVPROBE_SCORE_RETRY, or any positive score at end of file. */
 export async function probeMp3(input:ReadHandle,options:Mp3Options):Promise<{score:number;strong:boolean}>{

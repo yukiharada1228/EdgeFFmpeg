@@ -202,6 +202,11 @@ The [ac3 and ac3_fixed encoders](docs/contributing/ac3-encoder.md) port ac3enc.c
 (the float profile with the NEON FFT and fused multiply-adds Native arm64 runs, and the
 int32 profile) for WAV input and write raw `.ac3`, Matroska, MP4/MOV/M4A and MPEG-TS
 byte-exact with native for every accepted channel layout, sample rate and AC-3 bit rate.
+The [DTS core decoder and the raw dts demuxer/muxer](docs/contributing/dts.md) port
+dcadec.c/dca_core.c (float path with the NEON synthesis filter Native arm64 runs, fixed-point
+path under `-bitexact`) and dtsdec.c/dca_parser.c, and decode raw `.dts` (16-bit and 14-bit,
+big- and little-endian) and Matroska DTS to PCM, WAV and frame hashes and copy it to `.dts`
+byte-exact with native.
 The [mpeg1video and mpeg2video encoders](docs/contributing/mpeg12-video-encoder.md) port
 mpeg12enc.c and the mpegvideo encoder core (EPZS motion estimation, B-frames, the one-pass
 rate control and slice contexts) for lavfi video sources and rawvideo input, and write raw

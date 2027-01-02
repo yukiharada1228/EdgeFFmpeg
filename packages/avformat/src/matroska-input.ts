@@ -22,6 +22,7 @@ import {strtolBase0} from './ffprobe/flac.js';
 import {assertH264RawStreams,h264RawCodecOption,h264RawOutputRequested,preflightH264RawOutput,writeH264Raw} from './h264-raw-output.js';
 import type {H264RawPlan} from './h264-raw-output.js';
 import {aacDecodeOutputRequested,executeAacMatroskaDecode} from './aac-decode.js';
+import {executeDtsMatroska} from './dts-decode.js';
 import {executeAlacMatroskaDecode} from './alac-decode.js';
 import {opusParserSamples,planWebmStream,vp8ParserFrame,vp9ParserFrame} from './matroska-webm-stream.js';
 import {executeOpusMatroskaDecode,executeVorbisMatroskaDecode,vorbisDecodeRequested} from './vorbis-decode.js';
@@ -385,6 +386,8 @@ export async function executeMatroskaInput(command:ParsedCommand,context:Backend
   if(!raw&&vorbisDecodeRequested(command)){const routed=await executeVorbisMatroskaDecode(command,context,source);if(routed)return routed;}
   // A_OPUS audio decoded to any output: the opus route (the same CodecDelay/DiscardPadding model, the decoder's drain).
   if(!raw&&vorbisDecodeRequested(command)){const routed=await executeOpusMatroskaDecode(command,context,source);if(routed)return routed;}
+  // A file whose only track is A_DTS: the DTS route (decoding to PCM/frame hashes, or copy into the raw dts muxer).
+  if(!raw){const routed=await executeDtsMatroska(command,context,source);if(routed)return routed;}
   const parsed=await openMatroskaInput(source,context);
   if(raw)return executeMatroskaH264Raw(context,parsed,raw);
   const output=command.outputs[0]!,codecs=output.options.filter(option=>/^-(c|codec)(?::[va](?::\d+)?|:\d+)?$/.test(option.name)||option.name==='-vcodec'||option.name==='-acodec');
